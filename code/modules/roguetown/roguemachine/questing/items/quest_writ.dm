@@ -33,11 +33,11 @@ GLOBAL_LIST_EMPTY(quest_scrolls)
 			var/refund = assigned_quest.calculate_deposit()
 			var/mob/giver = assigned_quest.quest_giver_reference?.resolve()
 			if(giver && SStreasury.has_account(giver))
-				SStreasury.give_money_account(refund, giver, "contract scroll refund to [giver.real_name]")
+				SStreasury.give_money_account(refund, giver, "契约卷轴退款给[giver.real_name]")
 			else if(assigned_quest.quest_receiver_reference)
 				var/mob/receiver = assigned_quest.quest_receiver_reference.resolve()
 				if(receiver && SStreasury.has_account(receiver))
-					SStreasury.give_money_account(refund, receiver, "contract scroll refund to [receiver.real_name]")
+					SStreasury.give_money_account(refund, receiver, "契约卷轴退款给[receiver.real_name]")
 		qdel(assigned_quest)
 		assigned_quest = null
 	STOP_PROCESSING(SSprocessing, src)
@@ -72,8 +72,8 @@ GLOBAL_LIST_EMPTY(quest_scrolls)
 		update_compass(quest_bearer)
 		var/message = "[last_compass_direction]"
 		if(last_z_level_hint)
-			message += " ([last_z_level_hint])"
-		to_chat(quest_bearer, span_info("卷轴向你低语，目标位于[message]"))
+			message += "，在[last_z_level_hint]"
+		to_chat(quest_bearer, span_info("卷轴向你低语，目标位于[message]。"))
 
 /obj/item/quest_writ/examine(mob/user)
 	. = ..()
@@ -203,7 +203,7 @@ GLOBAL_LIST_EMPTY(quest_scrolls)
 	data["writ_type"] = Q.writ_type
 	data["circumstance"] = Q.circumstance_text
 	data["pickup_region"] = Q.target_spawn_area
-	data["target_region"] = Q.region
+	data["target_region"] = get_threat_region_display_name(Q.region)
 	data["delivery_destination"] = Q.target_delivery_location ? initial(Q.target_delivery_location.name) : null
 	data["delivery_item"] = Q.target_delivery_item ? initial(Q.target_delivery_item.name) : null
 	data["fetch_item"] = Q.target_item_type ? initial(Q.target_item_type.name) : null
@@ -279,17 +279,17 @@ GLOBAL_LIST_EMPTY(quest_scrolls)
 	var/distance_text
 	switch(distance)
 		if(0 to 7)
-			distance_text = " 附近"
+			distance_text = "，近在身旁"
 		if(8 to 14)
-			distance_text = " 极近"
+			distance_text = "，离你很近"
 		if(15 to 40)
-			distance_text = " 较近"
+			distance_text = "，离你不远"
 		if(41 to 100)
 			distance_text = ""
 		if(101 to INFINITY)
-			distance_text = " 遥远"
+			distance_text = "，离你很远"
 
-	last_compass_direction = "[distance_text]（[distance] 步）朝 [direction_text]"
+	last_compass_direction = "[get_direction_display(direction_text)][distance_text]（[distance] 步）"
 	if(!last_z_level_hint)
 		last_z_level_hint = "本层"
 

@@ -113,8 +113,8 @@
 /area/rogue/under/tomb/sewer)
 "px" = (
 /obj/item/clothing/cloak/heartfelt{
-	name = "shit stained cloak";
-	desc = "You are the lord of this shithouse."
+	name = "沾了屎的斗篷";
+	desc = "你就是这间茅厕的领主。"
 	},
 /turf/open/floor/rogue/metal/barograte/open,
 /area/rogue/under/tomb/sewer)

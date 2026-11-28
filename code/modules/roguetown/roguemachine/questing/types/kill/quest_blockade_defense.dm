@@ -62,7 +62,7 @@
 	if(ER)
 		return "解除[ER.name]的封锁"
 	if(region)
-		return "封锁防御：[region]"
+		return "封锁防御：[get_threat_region_display_name(region)]"
 	return "破除贸易封锁"
 
 /datum/quest/kill/blockade_defense/get_objective_text()
@@ -295,7 +295,7 @@
 		B.active_scroll_ref = null
 		B.active_quest_ref = null
 	if(funding_fund && funding_cost > 0)
-		SStreasury.mint(funding_fund, funding_cost, "Blockade writ recall refund ([recaller ? recaller.real_name : "unknown"])")
+		SStreasury.mint(funding_fund, funding_cost, "Blockade writ recall refund ([recaller ? recaller.real_name : "未知"])")
 		if(funding_fund == SStreasury.burgher_pledge_fund)
 			record_round_statistic(STATS_PLEDGE_CONSUMED, -funding_cost)
 	if(warrant_consumed > 0)
@@ -334,7 +334,7 @@
 	if(payout > 0)
 		if(lead && SStreasury.has_account(lead))
 			var/datum/fund/lead_account = SStreasury.get_account(lead)
-			SStreasury.mint(lead_account, payout, "Blockade defense reward ([quest_giver_name || "Crown"] -> [lead.real_name])")
+			SStreasury.mint(lead_account, payout, "Blockade defense reward ([quest_giver_name || "王权"] → [lead.real_name])")
 			var/tax_amt = 0
 			if(!levy_exempt)
 				tax_amt = SStreasury.apply_tax(lead_account, payout, TAX_CATEGORY_CONTRACT_LEVY, "Blockade defense")
@@ -381,7 +381,7 @@
 		return title
 	// TODO: flavor - plain placeholder, rewrite
 	if(region)
-		return "寻宝：[region]"
+		return "寻宝：[get_threat_region_display_name(region)]"
 	return "寻宝"
 
 /datum/quest/kill/blockade_defense/hoard_recovery/get_objective_text()

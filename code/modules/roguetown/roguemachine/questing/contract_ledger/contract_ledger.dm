@@ -280,7 +280,7 @@ GLOBAL_LIST_INIT(contract_proxy_officials, list(
 	if(SStreasury.get_balance(user) < HOARD_RECOVERY_PLEDGE)
 		to_chat(user, span_warning("发起寻宝令状需要[HOARD_RECOVERY_PLEDGE]枚玛门的押金。"))
 		return
-	if(!SStreasury.burn(pledge_account, HOARD_RECOVERY_PLEDGE, "寻宝押金([TR.region_name])"))
+	if(!SStreasury.burn(pledge_account, HOARD_RECOVERY_PLEDGE, "寻宝押金（[get_threat_region_display_name(TR.region_name)]）"))
 		to_chat(user, span_warning("该押金无法从你的账户中扣除。"))
 		return
 	var/datum/quest/kill/blockade_defense/Q = SSquestpool.issue_hoard_recovery_request(TR, user, pledge_account, HOARD_RECOVERY_PLEDGE)

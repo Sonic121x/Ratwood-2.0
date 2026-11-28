@@ -4,6 +4,7 @@
 
 /obj/structure/bed/rogue/bedroll/magic
 	name = "魔法睡袋"
+	debris = null
 	desc = "一只由奥术临时凝成的睡袋。它看起来与普通睡袋几乎一样，只在边缘流转着淡蓝色微光。"
 	var/expire_at = 0
 

@@ -207,7 +207,7 @@
 	// need a destination picker here.
 	var/area/chosen_destination
 
-	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "防御委托([chosen_type] 位于 [chosen_region.region_name])"))
+	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "防御委托（[get_ledger_quest_type_display(chosen_type)]，地点为[get_threat_region_display_name(chosen_region.region_name)]）"))
 		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
 		return
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)
@@ -281,7 +281,7 @@
 	if(chosen.has_active_scroll())
 		to_chat(steward, span_warning("该封锁已有令状在外流传。"))
 		return FALSE
-	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "封锁防御令状([region_name])"))
+	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "封锁防御令状（[get_threat_region_display_name(region_name)]）"))
 		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
 		return FALSE
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)
@@ -343,7 +343,7 @@
 	if(existing && !QDELETED(existing) && !existing.failed && !existing.complete)
 		to_chat(steward, span_warning("该地区已有一份寻宝令状在外流传。"))
 		return
-	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "寻宝令状([region_name])"))
+	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "寻宝令状（[get_threat_region_display_name(region_name)]）"))
 		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
 		return
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)

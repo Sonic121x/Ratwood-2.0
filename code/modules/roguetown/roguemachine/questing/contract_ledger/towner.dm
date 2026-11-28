@@ -211,7 +211,7 @@ GLOBAL_LIST_INIT(towner_posting_descriptors, list(
 		if(SStreasury.discretionary_fund.balance < cost)
 			to_chat(poster, span_warning("王室金库余额不足。需要 [cost]m，现有 [SStreasury.discretionary_fund.balance]m。"))
 			return
-		if(!SStreasury.burn(SStreasury.discretionary_fund, cost, "王室镇民委托([chosen_type])"))
+		if(!SStreasury.burn(SStreasury.discretionary_fund, cost, "王室镇民委托（[get_ledger_quest_type_display(chosen_type)]）"))
 			to_chat(poster, span_warning("王室金库拒付这笔支取。"))
 			return
 	else
@@ -223,8 +223,8 @@ GLOBAL_LIST_INIT(towner_posting_descriptors, list(
 			return
 		// Debit the poster's fund account through the treasury API
 		// and mint the fee into the Crown's Purse; the refund below mirrors this.
-		SStreasury.burn(SStreasury.get_account(poster), cost, "镇民契约发布([chosen_type])")
-		SStreasury.mint(SStreasury.discretionary_fund, cost, "镇民契约发布([chosen_type])")
+		SStreasury.burn(SStreasury.get_account(poster), cost, "镇民契约发布（[get_ledger_quest_type_display(chosen_type)]）")
+		SStreasury.mint(SStreasury.discretionary_fund, cost, "镇民契约发布（[get_ledger_quest_type_display(chosen_type)]）")
 
 	var/to_hand = (params["delivery"] == "hand")
 	var/datum/quest/dispatched = SSquestpool.issue_towner_quest(chosen_type, poster, tier, to_hand, variety)

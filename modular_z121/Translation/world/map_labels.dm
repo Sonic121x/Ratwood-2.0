@@ -17,7 +17,37 @@
 		"northeast" = "东北方",
 		"southeast" = "东南方",
 		"northwest" = "西北方",
-		"southwest" = "西南方"
+		"southwest" = "西南方",
+		"north-northeast" = "东北偏北",
+		"east-northeast" = "东北偏东",
+		"east-southeast" = "东南偏东",
+		"south-southeast" = "东南偏南",
+		"south-southwest" = "西南偏南",
+		"west-southwest" = "西南偏西",
+		"west-northwest" = "西北偏西",
+		"north-northwest" = "西北偏北"
 	)
-	var/direction_name = dir2text(direction)
+	var/direction_name = istext(direction) ? direction : dir2text(direction)
 	return display_names[direction_name] || direction_name
+
+/proc/get_threat_region_display_name(region)
+	var/static/list/display_names = list(
+		THREAT_REGION_AZURE_BASIN = "腐木谷盆地",
+		THREAT_REGION_AZURE_GROVE = "腐木谷林地",
+		THREAT_REGION_AZUREAN_COAST = "腐木谷海岸",
+		THREAT_REGION_MOUNT_DECAP = "断首山",
+		THREAT_REGION_TERRORBOG = "恐惧沼泽",
+		THREAT_REGION_ROCKHILL_BASIN = "岩丘盆地",
+		THREAT_REGION_ROCKHILL_BOG_NORTH = "北部恐惧沼泽",
+		THREAT_REGION_ROCKHILL_BOG_WEST = "西部恐惧沼泽",
+		THREAT_REGION_ROCKHILL_BOG_SOUTH = "南部恐惧沼泽",
+		THREAT_REGION_ROCKHILL_BOG_SUNKMIRE = "恐惧沼泽的诅咒泥沼",
+		THREAT_REGION_ROCKHILL_WOODS_NORTH = "杀戮林北部",
+		THREAT_REGION_ROCKHILL_WOODS_SOUTH = "杀戮林南部",
+		THREAT_REGION_ROCKHILL_OUTER_GROVE = "岩丘外围林地",
+		THREAT_REGION_DESERT_NEAR = "阿尔-阿舒尔沙丘",
+		THREAT_REGION_DESERT_DEEP = "沙丘深处",
+		THREAT_REGION_JUNGLE = "恐惧丛林",
+		THREAT_REGION_ISLAND = "新王田郊野"
+	)
+	return display_names[region] || region

@@ -110,10 +110,10 @@
 		// Ratwood deviation: integer ledger, so the guild cut is debited off the bearer and minted into the tavern fund.
 		if(guild_fee > 0 && tavern_fund && SStreasury.bank_accounts[user] >= guild_fee)
 			SStreasury.bank_accounts[user] -= guild_fee
-			SStreasury.mint(tavern_fund, guild_fee, "行会抽成 - [completed_quest.quest_type]")
+			SStreasury.mint(tavern_fund, guild_fee, "行会抽成（[get_ledger_quest_type_display(completed_quest.quest_type)]）")
 			guild_paid = guild_fee
 	if(completed_quest.source == QUEST_SOURCE_RUMOR && tavern_fund)
 		var/rumor_fee = round(gross_reward * RUMOR_CONTACT_FEE_PCT)
 		if(rumor_fee > 0)
-			SStreasury.mint(tavern_fund, rumor_fee, "牵线引荐费 - [completed_quest.quest_type]")
+			SStreasury.mint(tavern_fund, rumor_fee, "牵线引荐费（[get_ledger_quest_type_display(completed_quest.quest_type)]）")
 	return guild_paid

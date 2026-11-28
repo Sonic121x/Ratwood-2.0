@@ -306,7 +306,7 @@
 	var/skim = FLOOR(concordat_tithe_debt, 1)
 	if(skim <= 0)
 		return
-	if(transfer(discretionary_fund, church_fund, skim, "协约什一税（[tax_category]）"))
+	if(transfer(discretionary_fund, church_fund, skim, "协约什一税（[get_tax_category_pretty_name(tax_category)]）"))
 		concordat_tithe_debt -= skim
 
 /// Books the mammon a charter shielded from the Crown, by category, for the Chronicle.

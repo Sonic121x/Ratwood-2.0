@@ -66,8 +66,8 @@
 		SStreasury.mint(SStreasury.discretionary_fund, total_price, "Stockpile Withdraw")
 		record_round_statistic(STATS_STOCKPILE_REVENUE, total_price)
 	else
-		var/actor_suffix = user ? " 由 [user.real_name]" : ""
-		SStreasury.log_fund_entry(new /datum/treasury_entry(null, SStreasury.discretionary_fund, SStreasury.discretionary_fund, 0, "Subsidy Withdraw: [D.name][actor_suffix]"))
+		var/actor_suffix = user ? "（[user.real_name]领取）" : ""
+		SStreasury.log_fund_entry(new /datum/treasury_entry(null, SStreasury.discretionary_fund, SStreasury.discretionary_fund, 0, "补贴提货：[D.name][actor_suffix]"))
 	var/obj/item/I = new D.item_type(parent_structure.loc)
 	I.stockpile_withdrawn = TRUE
 	if(ishuman(user) && is_community_contribution_eligible(user))
@@ -119,11 +119,11 @@
 	SStreasury.dirty_market_view()
 	var/chartered = SStreasury.royal_custom_active && SStreasury.royal_custom_unlocked
 	if(!using_stipend)
-		SStreasury.mint(SStreasury.discretionary_fund, unit_cost, "Direct import reimbursement: [D.name] from [region.name]")
+		SStreasury.mint(SStreasury.discretionary_fund, unit_cost, "直接进口垫款收回：从[region.name]购入[D.name]")
 	record_round_statistic(STATS_STOCKPILE_DIRECT_IMPORTS, price)
 	record_material_flow(MATERIAL_FLOW_IN, MATERIAL_SOURCE_LOCAL_IMPORT, D.item_type, 1, price)
 	if(!using_stipend && chartered && surcharge > 0)
-		SStreasury.mint(SStreasury.discretionary_fund, surcharge, "Royal Custom: direct import of [D.name]")
+		SStreasury.mint(SStreasury.discretionary_fund, surcharge, "王权关税：直接进口[D.name]")
 		record_round_statistic(STATS_STOCKPILE_REVENUE, surcharge)
 	var/obj/item/I = new D.item_type(parent_structure.loc)
 	if(!user.put_in_hands(I))
