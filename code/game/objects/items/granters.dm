@@ -210,3 +210,23 @@
 		desc = "这张卷轴曾写满魔法经文，如今其中知识已被他人抽走，表面空空如也。它已经毫无用处。"
 		icon_state = "scroll"
 		user.visible_message(span_warning("[src]上的魔法墨迹被硬生生抽离了！"))
+
+/obj/item/book/granter/spell/explosion
+	name = "爆裂魔法卷轴"
+	desc = "教你施展爆裂魔法。"
+	spell = /datum/action/cooldown/spell/z121/self/explosion
+	spellname = "爆裂魔法"
+	icon = 'icons/roguetown/items/misc.dmi'
+	icon_state = "scrolldarkred"
+	oneuse = TRUE
+	drop_sound = 'sound/foley/dropsound/paper_drop.ogg'
+	pickup_sound = 'sound/blank.ogg'
+	remarks = list("你感受到了爆裂魔法的强大……", "你逐渐了解了这一最强攻击魔法……", "Explosion……")
+
+/obj/item/book/granter/spell/explosion/onlearned(mob/living/carbon/user)
+	..()
+	if(oneuse)
+		name = "被抽空的卷轴"
+		desc = "这张卷轴曾写满魔法经文，如今其中知识已被他人抽走，表面空空如也。它已经毫无用处。"
+		icon_state = "scroll"
+		user.visible_message(span_warning("[src]上的魔法墨迹被硬生生抽离了！"))
