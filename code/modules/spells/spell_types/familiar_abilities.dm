@@ -130,11 +130,11 @@
 	if(QDELETED(selected_corpse))
 		to_chat(user, span_notice("那股气味已经散去了。"))
 		return FALSE
-	var/direction_text = dir2text(get_dir(user.loc, selected_corpse.loc))
+	var/direction_text = get_direction_display(get_dir(user.loc, selected_corpse.loc))
 
 	user.visible_message(
 		span_warning("[user.name]眯起了眼睛。"),
-		span_notice("墓冢之息正将你引向[direction_text]。")
+		span_notice(direction_text ? "墓冢之息正将你引向[direction_text]。" : "你闻到了墓冢之息，却辨不出方向。")
 	)
 	return TRUE
 

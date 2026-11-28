@@ -73,7 +73,7 @@
 
 /atom/movable/screen/buildmode/dirswitch/New(bld, dir)
 	src.dir = dir
-	name = dir2text(dir)
+	name = get_direction_display(dir)
 	return ..(bld)
 
 /atom/movable/screen/buildmode/dirswitch/Click()

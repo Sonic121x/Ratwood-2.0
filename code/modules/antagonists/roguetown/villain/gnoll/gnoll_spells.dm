@@ -154,14 +154,14 @@
 		to_chat(user, span_notice("[tracked_target.real_name] 的气味正从你的[user_turf.z > target_turf.z ? "下方" : "上方"]飘来。"))
 	else
 		var/dist = get_dist(user, tracked_target)
-		var/dir_text = dir2text(get_dir(user, tracked_target))
+		var/dir_text = get_direction_display(get_dir(user, tracked_target))
 
 		if(dist <= 1)
 			to_chat(user, span_boldnotice("猎物就在这里！鲜血与钢铁！"))
 		else if(dist < 10)
-			to_chat(user, span_notice("[dir_text] 方向的气味极其浓烈。他们离得非常近。"))
+			to_chat(user, span_notice("[dir_text]的气味极其浓烈。他们离得非常近。"))
 		else
-			to_chat(user, span_notice("你在 [dir_text] 方向捕捉到了一丝 [tracked_target.real_name] 的微弱气味。"))
+			to_chat(user, span_notice("你捕捉到一丝从[dir_text]飘来的气味，是[tracked_target.real_name]的。"))
 
 /obj/effect/proc_holder/spell/invoked/gnoll_sniff/proc/notify_tracked_target(mob/living/target)
 	if(!is_valid_hunted(target))

@@ -190,7 +190,7 @@
 	. = ..()
 	. += rail_examine()
 	if(secondary_direction)
-		. += span_smallnotice("激活后，这段轨道会切换为[dir2text(secondary_direction)]。")
+		. += span_smallnotice("激活后，这段轨道会转向[get_direction_display(secondary_direction)]。")
 
 /obj/structure/minecart_rail/proc/rail_examine()
 	return span_notice("将这段轨道连接到传动轴上，可为经过的矿车提供动量。")

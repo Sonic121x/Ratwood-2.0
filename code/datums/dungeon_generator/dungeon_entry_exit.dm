@@ -165,7 +165,7 @@ GLOBAL_LIST_INIT(dungeon_exits, list())
 	if(the_other_exit)
 		var/direction_text = get_precise_direction_between(src, the_other_exit)
 		if(direction_text)
-			. += "这处出口似乎低鸣着微弱魔力，牵引着我朝[direction_text]方向前进。"
+			. += "这处出口似乎低鸣着微弱魔力，牵引着我朝[get_direction_display(direction_text)]前进。"
 
 /obj/structure/dungeon_exit/Destroy()
 	entry = null

@@ -315,12 +315,12 @@ GLOBAL_VAR_INIT(mobids, 1)
 						strz = "更上方"
 		if(directional)
 			var/dir = get_dir(L, src)
-			strdir = dir2text(dir)
+			strdir = get_direction_display(dir)
 		//message + "from" + strz if we have it. If we do we add "and" + "strdir", otherwise only "strdir".
 		//If there's a z difference: "A rock can be heard falling" + "from" + "below/above/etc" + "and" + "northeast"
 		//No z difference: "A rock can be heard falling" + "from" + "northeast"
 		//No dir difference:"A rock can be heard falling" + "from" + "above"
-		var/fullmsg = span_warning("[message]，来自[strz ? "<b>[strz]</b>" : ""][strdir ? "[strz ? "与" : ""]<b>[strdir]</b>" : ""]。")
+		var/fullmsg = span_warning("[message][strz || strdir ? "，来自" : ""][strz ? "<b>[strz]</b>" : ""][strdir ? "[strz ? "与" : ""]<b>[strdir]</b>" : ""]。")
 		to_chat(L, fullmsg)
 /**
  * Show a message to all mobs in earshot of this one

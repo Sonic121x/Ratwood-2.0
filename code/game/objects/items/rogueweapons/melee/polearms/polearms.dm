@@ -1684,7 +1684,7 @@
 	icon_state = "inpick"
 	desc = "双手握持并靠近矛刃时，短矛十分灵活。握住矛柄末端，将其刺入对手护甲的薄弱处——难以施展，但成功后威力惊人。"
 	blade_class = BCLASS_PICK
-	attack_verb = list("impales", "刺入")
+	attack_verb = list("刺穿", "刺入")
 	hitsound = list('sound/combat/hits/pick/genpick (1).ogg', 'sound/combat/hits/pick/genpick (2).ogg')
 	reach = 1
 	clickcd = 18

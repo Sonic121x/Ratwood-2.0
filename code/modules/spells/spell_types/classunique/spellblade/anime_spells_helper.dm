@@ -116,20 +116,20 @@ without going through the click pipeline, so spells can deliver weapon-style str
 			else
 				target.simple_woundcritroll(blade_class, wound_damage, user, def_zone, crit_message = TRUE, ranged = TRUE)
 
-	var/attack_verb = "strikes"
+	var/attack_verb = "击打"
 	var/hit_sound
 	switch(blade_class)
 		if(BCLASS_CUT)
-			attack_verb = "slashes"
+			attack_verb = "劈砍"
 			hit_sound = pick('sound/combat/hits/bladed/largeslash (1).ogg', 'sound/combat/hits/bladed/largeslash (2).ogg', 'sound/combat/hits/bladed/largeslash (3).ogg')
 		if(BCLASS_BLUNT)
-			attack_verb = "smashes"
+			attack_verb = "猛砸"
 			hit_sound = pick('sound/combat/hits/blunt/genblunt (1).ogg', 'sound/combat/hits/blunt/genblunt (2).ogg', 'sound/combat/hits/blunt/genblunt (3).ogg')
 		if(BCLASS_STAB)
-			attack_verb = "stabs"
+			attack_verb = "刺击"
 			hit_sound = pick('sound/combat/hits/bladed/genthrust (1).ogg', 'sound/combat/hits/bladed/genthrust (2).ogg')
 		if(BCLASS_BURN)
-			attack_verb = "scorches"
+			attack_verb = "灼烧"
 			hit_sound = 'sound/items/firelight.ogg'
 
 	playsound(get_turf(target), hit_sound, 100, TRUE)
@@ -146,7 +146,7 @@ without going through the click pipeline, so spells can deliver weapon-style str
 				if(extra_msg)
 					armor_msg += extra_msg
 		target.visible_message(
-			span_danger("[user]用[weapon_name][attack_verb]了\the [target]的[parse_zone(def_zone)]！[armor_msg]"),
+			span_danger("[user]用[weapon_name][attack_verb]了[target]的[parse_zone(def_zone)]！[armor_msg]"),
 			span_danger("[user][attack_verb]了我的[span_userdanger(parse_zone(def_zone))]！[armor_msg]"),
 			null, COMBAT_MESSAGE_RANGE)
 

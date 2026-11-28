@@ -90,7 +90,7 @@
 			L.balloon_alert_to_viewers("<font color='#7B68EE'>重力适应（[remaining] 秒）！</font>")
 		if(L.STASTR <= str_threshold)
 			if(arcyne_strike(owner, L, null, crush_damage, target_zone, BCLASS_BLUNT, \
-				spell_name = "Gravity", damage_type = BRUTE, \
+				spell_name = name, damage_type = BRUTE, \
 				skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
 				continue
 			if(!adapted)
@@ -101,7 +101,7 @@
 				to_chat(L, span_userdanger("重力碾压着我，但我仍站稳了！"))
 		else
 			if(arcyne_strike(owner, L, null, resisted_damage, target_zone, BCLASS_BLUNT, \
-				spell_name = "Gravity", damage_type = BRUTE, \
+				spell_name = name, damage_type = BRUTE, \
 				skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
 				continue
 			if(!adapted)

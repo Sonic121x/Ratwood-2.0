@@ -2307,7 +2307,7 @@
 			closest_track = nearby_track
 	if(!closest_track)
 		return
-	var/dir_text = dir2text(get_dir(src, closest_track))
+	var/dir_text = get_direction_display(get_dir(src, closest_track))
 	var/dist_text = ""
 	switch(min_dist)
 		if(0 to 1)
@@ -2318,7 +2318,7 @@
 			dist_text = "几步之外"
 		else
 			dist_text = "远处"
-	to_chat(src, span_notice("你发现了一条隐约的踪迹，方向：[dir_text]，距离：[dist_text]。"))
+	to_chat(src, span_notice("你发现了一条隐约的踪迹，[dir_text ? "在[dir_text]，" : ""][dist_text]。"))
 
 /proc/found_ping(atom/A, client/C, state)
 	if(!A || !C || !state)

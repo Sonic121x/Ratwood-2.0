@@ -147,8 +147,8 @@
 		if(distance == 0)
 			to_chat(user, span_notice("目标就在这里！"))
 		else
-			var/direction_text = dir2text(direction)
-			to_chat(user, span_notice("目标位于你 [direction_text] 方向 [distance] 格之外。"))
+			var/direction_text = get_direction_display(direction)
+			to_chat(user, span_notice("目标在你的[direction_text]，距你 [distance] 格。"))
 
 	// Check if the target is downed and adjacent
 	if(user.Adjacent(marked_target) && !(marked_target.mobility_flags & MOBILITY_STAND) && !marked_target.buckled)

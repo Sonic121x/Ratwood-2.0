@@ -42,7 +42,7 @@
 	displayed_damage = 40
 
 	var/geo_mode = TUMULT_MODE_ERUPT
-	var/static/list/mode_labels = list(TUMULT_MODE_ERUPT = "石堆", TUMULT_MODE_CHARGE = "冲撞")
+	var/static/list/mode_labels = list(TUMULT_MODE_ERUPT = "石冢", TUMULT_MODE_CHARGE = "冲撞")
 	var/erupt_cooldown = 10 SECONDS
 	var/charge_cooldown = 12 SECONDS
 
@@ -144,7 +144,7 @@
 			victim.visible_message(span_warning("[victim]稳住身形，抵住了爆发！"))
 			continue
 		if(arcyne_strike(caster, victim, null, erupt_direct, target_zone, BCLASS_BLUNT, \
-			spell_name = "Cairn", damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
+			spell_name = mode_labels[TUMULT_MODE_ERUPT], damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
 			continue
 		victim.apply_status_effect(/datum/status_effect/debuff/vulnerable, vuln_duration)
 		to_chat(victim, span_userdanger("岩石在我脚下爆发！"))
@@ -164,7 +164,7 @@
 			if(spell_guard_check(victim, TRUE))
 				continue
 			if(arcyne_strike(caster, victim, null, erupt_aoe, target_zone, BCLASS_BLUNT, \
-				spell_name = "Cairn", damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
+				spell_name = mode_labels[TUMULT_MODE_ERUPT], damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
 				continue
 			victim.apply_status_effect(/datum/status_effect/debuff/vulnerable, vuln_duration)
 			var/push_dir = get_dir(T, victim) || get_dir(caster, victim) || pick(GLOB.cardinals)
@@ -322,7 +322,7 @@
 		return
 	if(ishuman(L))
 		if(arcyne_strike(H, L, null, barrel_damage, H.zone_selected || BODY_ZONE_CHEST, BCLASS_BLUNT, \
-			spell_name = "Ramstam", damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
+			spell_name = "滚石冲撞", damage_type = BRUTE, skip_animation = TRUE) == ARCYNE_STRIKE_WARDED)
 			return
 	else
 		L.adjustBruteLoss(barrel_damage)

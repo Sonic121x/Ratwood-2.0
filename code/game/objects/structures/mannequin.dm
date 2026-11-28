@@ -184,7 +184,7 @@
 	var/dat
 
 	dat += EquippableSlots()
-	dat += "<HR>旋转模特：<B><A href='byond://?src=[REF(src)];command=turn_mannequin'>[dir2text(dir)]</A></B>"
+	dat += "<HR>旋转模特：<B><A href='byond://?src=[REF(src)];command=turn_mannequin'>[get_direction_display(dir)]</A></B>"
 	dat += "<BR><A href='byond://?src=[REF(src)];command=close' style='position:absolute;right:50px'>关闭</A>"
 
 	var/datum/browser/noclose/popup = new(user, "mannequin[REF(src)]", "<div align='center'>模特穿戴</div>", 275, 425)

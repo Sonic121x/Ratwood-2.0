@@ -156,11 +156,11 @@
 		var/obj/structure/leyline/L = entry["leyline"]
 		var/dist = entry["dist"]
 		var/same_z = entry["same_z"]
-		var/direction = dir2text(get_dir(user, L))
+		var/direction = get_direction_display(get_dir(user, L))
 		if(!direction)
 			direction = "在你脚下"
 		else
-			direction = "在[direction]方"
+			direction = "在[direction]"
 		if(!same_z)
 			if(L.z > user_z)
 				direction += "，在你上方"

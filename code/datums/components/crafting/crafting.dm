@@ -413,7 +413,7 @@
 								X.OnCrafted(user.dir, user)
 								X.add_fingerprint(user)
 								if(R.loud)
-									X.loud_message("能听见施工的动静。")
+									X.loud_message("能听见施工的动静")
 						else
 							var/atom/movable/I = new R.result (T)
 							// Apply pottery quality if this is a pottery item

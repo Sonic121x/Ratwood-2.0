@@ -634,7 +634,7 @@
 	var/mob/living/carbon/human/prey = input("选择一名目标。") as null|anything in prey_list
 	if(!prey || !prey.z)
 		return
-	var/dir_text = dir2text(get_dir(H, prey))
+	var/dir_text = get_direction_display(get_dir(H, prey))
 	var/dist = get_dist(H, prey)
 	var/proximity_text = "很远"
 	if(dist <= 5)
@@ -646,7 +646,7 @@
 		z_text = "，在上方某处"
 	else if(prey.z < H.z)
 		z_text = "，在下方某处"
-	to_chat(H, span_danger("匕首指向[dir_text]。[prey.real_name]感觉[proximity_text][z_text]。"))
+	to_chat(H, span_danger("[dir_text ? "匕首指向[dir_text]" : "匕首没有指向任何方位"]。你感觉[prey.real_name][proximity_text][z_text]。"))
 	cooldown = world.time + 2 MINUTES
 
 /obj/item/rogueweapon/huntingknife/idagger/steel/profane/examine(mob/user)

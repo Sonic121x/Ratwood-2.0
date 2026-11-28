@@ -7,7 +7,7 @@
 	item_state = "pouch"
 	slot_flags = ITEM_SLOT_HIP|ITEM_SLOT_NECK|ITEM_SLOT_CLOAK
 	w_class = WEIGHT_CLASS_NORMAL
-	attack_verb = list("whips", "lashes")
+	attack_verb = list("抽打", "鞭打")
 	max_integrity = 300
 	equip_sound = 'sound/blank.ogg'
 	content_overlays = FALSE

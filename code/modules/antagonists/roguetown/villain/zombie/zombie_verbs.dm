@@ -22,5 +22,5 @@
 	if(isnull(closest_dist))
 		to_chat(src, span_warning("我什么气味也没闻到……"))
 		return FALSE
-	to_chat(src, span_warning("[closest_dist] 米外，[dir2text(the_dir)]……"))
+	to_chat(src, span_warning("[closest_dist] 米外[the_dir ? "，在[get_direction_display(the_dir)]" : ""]……"))
 	return TRUE

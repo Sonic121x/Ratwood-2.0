@@ -107,7 +107,7 @@
 
 	// Provide detailed location information based on distance
 	var/distance_desc
-	var/direction_text = dir2text(direction)
+	var/direction_text = get_direction_display(direction)
 
 	switch(distance)
 		if(0 to 3)
@@ -132,7 +132,7 @@
 	else
 		bond_feeling = " 这份纽带正在衰弱。"
 
-	to_chat(parent_mob, span_info("我感知到[bonded_with]位于我的[direction_text]方向[distance_desc]处。[bond_feeling]"))
+	to_chat(parent_mob, span_info("我感知到[bonded_with]在[direction_text || "这里"]，[distance_desc]。[bond_feeling]"))
 
 /datum/component/familial_bond/proc/on_parent_death(mob/living/source)
 	SIGNAL_HANDLER

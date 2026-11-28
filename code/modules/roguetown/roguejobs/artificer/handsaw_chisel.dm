@@ -158,7 +158,7 @@
 /datum/intent/chisel
 	name = "凿刻"
 	icon_state = "inchisel"
-	attack_verb = list("chisels")
+	attack_verb = list("凿击")
 	hitsound = list('sound/combat/hits/pick/genpick (1).ogg', 'sound/combat/hits/pick/genpick (2).ogg')
 	animname = "strike"
 	item_d_type = "stab"

@@ -120,8 +120,8 @@
 								if(2 to 999)
 									strz = "更上方"
 					var/dir = get_dir(L, user)
-					strdir = dir2text(dir)
-					var/fullmsg = span_warning("军旗发出尖啸，从[strz ? "<b>[strz]</b>" : ""][strdir ? "[strz ? "与" : ""]<b>[strdir]</b>" : ""]牵动着我的心神。")
+					strdir = get_direction_display(dir)
+					var/fullmsg = span_warning("军旗的尖啸声[strz || strdir ? "从" : ""][strz ? "<b>[strz]</b>" : ""][strdir ? "[strz ? "与" : ""]<b>[strdir]</b>" : ""]传来，牵动着我的心神。")
 					to_chat(L, fullmsg)
 
 //Another, to give energy and a very poor heal to nearby retinue.

@@ -12,7 +12,7 @@
 					if("dir")
 						var/atom/A = target
 						if(istype(A))
-							vv_update_display(target, "dir", dir2text(A.dir) || A.dir)
+							vv_update_display(target, "dir", get_direction_display(A.dir) || A.dir)
 					if("ckey")
 						var/mob/living/L = target
 						if(istype(L))

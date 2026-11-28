@@ -219,8 +219,8 @@
 		if(get_dist(H, src) > 10)
 			continue
 		H.add_stress(/datum/stressevent/treefather_loss)
-		var/tree_dir = dir2text(get_dir(H, src))
-		to_chat(H, span_boldwarning("我[tree_dir]方向的一棵圣树倒下了！这片土地的自然能量似乎受到了扰乱。"))
+		var/tree_dir = get_direction_display(get_dir(H, src))
+		to_chat(H, span_boldwarning("[tree_dir || "这里"]的一棵圣树倒下了！这片土地的自然能量似乎受到了扰乱。"))
 		playsound(H, 'sound/misc/jack_killing_2.ogg', 60, FALSE)
 
 /obj/structure/flora/roguetree/wise/proc/fling_nearby_mobs()
