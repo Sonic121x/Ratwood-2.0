@@ -72,3 +72,20 @@
 
 /datum/job/roguetown/tester
 	display_title = "测试员"
+
+/proc/get_job_title_display(job_title)
+	var/datum/job/job = SSjob.GetJob(job_title)
+	if(job?.display_title)
+		return job.display_title
+	switch(job_title)
+		if("Mortician")
+			return "殡葬师"
+		if("Guild Handler")
+			return "行会经办人"
+	return job_title
+
+/proc/format_eligible_jobs(list/job_titles)
+	var/list/display_titles = list()
+	for(var/job_title in job_titles)
+		display_titles += get_job_title_display(job_title)
+	return english_list(display_titles, nothing_text = "无", and_text = "或", comma_text = "、")

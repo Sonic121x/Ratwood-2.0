@@ -43,7 +43,7 @@ GLOBAL_LIST_INIT(tavern_positions, list("Innkeeper", "Tapster", "Cook"))
 	townie_contract_gate_exempt_names = list()
 	for(var/datum/job/J as anything in occupations)
 		if(J.townie_contract_gate_exempt)
-			townie_contract_gate_exempt_names |= J.title
+			townie_contract_gate_exempt_names |= (J.display_title || J.title)
 	for(var/path in subtypesof(/datum/advclass))
 		var/datum/advclass/AC = path
 		if(!initial(AC.townie_contract_gate_exempt) || !initial(AC.name))

@@ -92,7 +92,7 @@
 	if(delivery_area_type)
 		var/area/quest_area = delivery_area_type
 		if(ispath(quest_area, /area) && !(user.job in allowed_jobs))
-			to_chat(user, span_warning("这个包裹已封装，需投递至 [initial(quest_area.name)]，只能由以下身份开启：[english_list(allowed_jobs)]！"))
+			to_chat(user, span_warning("这个包裹已封装，需投递至[initial(quest_area.name)]。仅限以下职业开封：[format_eligible_jobs(allowed_jobs)]。"))
 			return FALSE
 
 	if(!do_after(user, 2 SECONDS, target = src))
@@ -129,7 +129,7 @@
 
 	. += span_info("这个包裹的收件地是 [initial(delivery_area.name)]。")
 	. += (user.job in allowed_jobs) ? \
-		span_notice("身为[user.job]，你有权开启此物。") : \
+		span_notice("身为[get_job_title_display(user.job)]，你有权开启此物。") : \
 		span_warning("它封有行会的官方印记——唯有获授权者方可开启！")
 
 /obj/item/parcel/towner_caravan

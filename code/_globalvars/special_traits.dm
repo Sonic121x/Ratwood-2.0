@@ -136,7 +136,7 @@ GLOBAL_LIST_INIT(special_traits, build_special_traits())
 	var/triumphs_spent = 0
 	for(var/datum/quirk/Q in player.prefs.quirks)
 		if(job && length(job.quirk_restrictions) && (Q.type in job.quirk_restrictions))
-			to_chat(character, span_warning("作为[character.job]，我的职责容不下[Q.name]。它不会生效。"))
+			to_chat(character, span_warning("作为[job.display_title || character.job]，我的职责容不下[Q.name]。它不会生效。"))
 			continue
 		var/conflicting_trait = Q.blocked_by_incompatible_traits(character)
 		if(conflicting_trait)

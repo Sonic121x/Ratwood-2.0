@@ -567,7 +567,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 			output += "<br>[carbon.real_name]"
 			output += "<br>[carbon.real_name]"
 			if (carbon.job)
-				output += " - [carbon.job]"
+				output += " - [get_job_title_display(carbon.job)]"
 	output += "<br>我的信条是鲜血，我的信仰是钢铁。在这些灵魂尽归我所有之前，我绝不会停歇。用那把渎神匕首替格拉加尔囚禁他们的灵魂。"
 
 	if(window)
