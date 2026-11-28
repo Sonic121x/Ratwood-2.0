@@ -407,3 +407,4 @@
 #include "spells/casting_factors_catalog.dm"
 #include "spells/casting_factors.dm"
 #include "virtues/metamagic.dm"
+#include "spells/arcane/explosion.dm"

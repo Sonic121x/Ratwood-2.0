@@ -87,6 +87,10 @@
 	return charge_time
 
 /datum/action/cooldown/spell/z121/self/Trigger(trigger_flags)
+	// 点击类技能交给上游注册鼠标蓄力，避免这里直接施法。
+	if(click_to_activate)
+		return ..()
+
 	if(!owner || z121_casting || z121_selecting || !z121_check(TRUE, owner))
 		return FALSE
 	z121_selecting = TRUE
