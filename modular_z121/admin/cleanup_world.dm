@@ -16,6 +16,14 @@
 // 同一数值，避免两处各写一遍而产生不一致。60 SECONDS 经 time.dm 宏展开为 600。
 #define WORLD_CLEANUP_DELAY (60 SECONDS)
 
+/mob/living/var/world_cleanup_had_player = FALSE
+
+/datum/controller/subsystem/custom_bootstrap/proc/world_cleanup_on_player_login(datum/source, mob/player)
+	SIGNAL_HANDLER
+	if(isliving(player))
+		var/mob/living/body = player
+		body.world_cleanup_had_player = TRUE
+
 // -----------------------------------------------------------------------------
 // 目标物品类型缓存
 // 返回一个 type -> TRUE 的关联表，包含所有需要被清理的物品“基类及其子类”。
@@ -27,7 +35,9 @@
 	// “生肉/腐肉”同属 rogue/meat 基类（腐肉只改名不换类型）也一并覆盖。
 	return typecacheof(list(
 		/obj/item/organ,                                       // 器官（内脏、眼睛等）
-		/obj/item/rogueweapon,                                 // 武器（roguetown 所有武器的基类）
+		/obj/item/rogueweapon,
+		/obj/item/gun/ballistic/revolver/grenadelauncher/bow,
+		/obj/item/gun/ballistic/revolver/grenadelauncher/crossbow,
 		/obj/item/clothing,                                    // 衣服（含 /obj/item/clothing/armor 等子类）
 		/obj/item/bodypart,                                    // 肢体（含 /obj/item/bodypart/head 头颅子类）
 		/obj/item/skull,                                       // 颅骨（独立于肢体类型）
@@ -66,13 +76,10 @@
 // （关着的箱子/柜子其内容物 loc 是 closet 本身、非 turf，本就不会被清理。）
 // -----------------------------------------------------------------------------
 /proc/world_cleanup_protective_structure_typecache()
-	// typecacheof() 同样会展开子类：
-	//   /obj/structure/rack 覆盖 /obj/structure/rack/rogue/shelf 等货架；
-	//   /obj/structure/closet 覆盖 /obj/structure/closet/crate/chest 等箱子。
+	// 桌子和货架始终保护同格物品。箱柜需另查当前开关状态。
 	return typecacheof(list(
 		/obj/structure/table,     // 桌子
 		/obj/structure/rack,      // 货架 / 陈列架（shelf 为其子类）
-		/obj/structure/closet,    // 箱子 / 储物柜 / 板条箱（chest、crate 为其子类）
 	))
 
 // -----------------------------------------------------------------------------
@@ -89,6 +96,10 @@
 	for(var/obj/structure/S in T)
 		if(protective_typecache[S.type])
 			return TRUE
+		if(istype(S, /obj/structure/closet))
+			var/obj/structure/closet/closet = S
+			if(closet.opened)
+				return TRUE
 	return FALSE
 
 // 残骸属于独立的贴花类型，需单独判断，并沿用地面与承托物保护规则。
@@ -101,12 +112,13 @@
 // “污渍清理白名单（排除项）”类型缓存
 // 游戏里的“污渍”统一是 /obj/effect/decal/cleanable（血迹、泥污、食物残渍、呕吐物等），
 // 它们本就是可被拖把/清洁清除的脏污，正是本指令要一并清掉的目标。
-// 但同一类型树下的 sigil（符文标记）属于“刻意绘制的功能性符号”，可能正参与仪式/召唤，
-// 误删会破坏他人正在进行的玩法，故默认排除。若确实想连符文一起清掉，删除此项即可。
+// 仪式、传送和召唤符文分属不同分支，均应保留。
 // -----------------------------------------------------------------------------
 /proc/world_cleanup_stain_excluded_typecache()
 	return typecacheof(list(
-		/obj/effect/decal/cleanable/sigil,   // 符文标记：功能性、可能用于仪式，默认豁免
+		/obj/effect/decal/cleanable/sigil,
+		/obj/effect/decal/cleanable/roguerune,
+		/obj/effect/decal/cleanable/graggar_sigil,
 	))
 
 // -----------------------------------------------------------------------------
@@ -149,11 +161,30 @@
 	// 必须躺在地面（loc 为 turf），而非被容器/载具/其他生物携带。
 	if(!isturf(L.loc))
 		return FALSE
-	// 关键保护：只要该躯体当前持有 client（在线）、ckey/key（占用过账号）、
-	// 或绑定了 mind（拥有意识/可被玩家附身返回），就视为“玩家相关”，绝不删除。
-	if(L.client || L.ckey || L.key || L.mind)
+	// 玩家离体后仍保留原身。纯 NPC 也会初始化 mind，但没有玩家账号。
+	if(L.world_cleanup_had_player || L.client || L.key || L.mind?.key)
 		return FALSE
+	if(iscarbon(L))
+		var/mob/living/carbon/body = L
+		if(body.last_mind?.key)
+			return FALSE
 	return TRUE
+
+// 删除地面容器或尸体也会销毁其内容物。保护与角色相连的头颅及其所在的地面对象。
+/proc/world_cleanup_linked_head_targets()
+	var/list/protected = list()
+	for(var/mob/living/carbon/human/body as anything in GLOB.human_list)
+		var/obj/item/bodypart/head/head = body.harmless_live_head_source
+		if(isdullahan(body))
+			var/datum/species/dullahan/species = body.dna.species
+			head = species.my_head
+		if(QDELETED(head))
+			continue
+		protected[head] = TRUE
+		var/atom/target = get_atom_on_turf(head)
+		if(target != body)
+			protected[target] = TRUE
+	return protected
 
 // -----------------------------------------------------------------------------
 // 真正执行清理（倒计时结束后由定时器回调）
@@ -162,6 +193,7 @@
 /proc/world_cleanup_perform(initiator_name)
 	// 预先构建一次类型缓存，循环内重复查表，避免反复重建。
 	var/list/item_typecache = world_cleanup_item_typecache()
+	var/list/linked_head_targets = world_cleanup_linked_head_targets()
 	// 受保护结构类型缓存：用于判定某地块上是否有桌子/货架/箱柜等承托物。
 	var/list/protective_typecache = world_cleanup_protective_structure_typecache()
 	// 按地块缓存“是否受保护”的结果（turf -> TRUE/FALSE）。
@@ -181,7 +213,7 @@
 	// 保证一颗坏对象不会中断整轮清理（满足“某项效果失败仍继续”的要求）。
 	for(var/obj/item/I in world)
 		try
-			if(!world_cleanup_should_delete_item(I, item_typecache))
+			if(linked_head_targets[I] || !world_cleanup_should_delete_item(I, item_typecache))
 				continue
 			// 物品已确认在地面(turf)上且类型命中；再查它所在地块是否受保护。
 			// 先读缓存，未命中再实际扫描并写回缓存（FALSE 也会写回，故用 isnull 判定是否已算过）。
@@ -203,9 +235,9 @@
 	// —— 第二步：清理非玩家尸体 ——
 	// 遍历 GLOB.dead_mob_list（全体死亡生物，性能远优于再遍历一遍 world），
 	// 仅删除通过非玩家尸体校验的躯体。
-	for(var/mob/living/L in GLOB.dead_mob_list)
+	for(var/mob/living/L in GLOB.dead_mob_list.Copy())
 		try
-			if(!world_cleanup_is_npc_corpse(L))
+			if(linked_head_targets[L] || !world_cleanup_is_npc_corpse(L))
 				continue
 			// 与物品一致：处于受保护地块（如停尸台、敞开的棺木/储物柜）上的尸体同样豁免。
 			var/turf/corpse_turf = L.loc
@@ -223,7 +255,7 @@
 	// —— 第三步：清理残骸 ——
 	for(var/obj/effect/decal/remains/remains in world)
 		try
-			if(!world_cleanup_should_delete_remains(remains, protective_typecache))
+			if(linked_head_targets[remains] || !world_cleanup_should_delete_remains(remains, protective_typecache))
 				continue
 			qdel(remains)
 			deleted_remains++
@@ -237,7 +269,7 @@
 	// 因此这里不套用 turf 保护逻辑，只跳过排除名单（如符文 sigil）。
 	for(var/obj/effect/decal/cleanable/stain in world)
 		try
-			if(QDELETED(stain))
+			if(QDELETED(stain) || linked_head_targets[stain])
 				continue
 			// 命中排除名单（功能性符文等）则保留，避免破坏正在进行的仪式玩法。
 			if(stain_excluded_typecache[stain.type])
@@ -260,7 +292,7 @@
 /client/proc/cleanup_world()
 	set category = "-GameMaster-"
 	set name = "清理世界"
-	set desc = "提前 60 秒发布公告，随后删除散落地面的器官、装备、头颅、颅骨、肢体、屠宰材料、残骸和非玩家尸体。"
+	set desc = "提前 60 秒发布公告，随后清除地面装备、器官、肢体、屠宰材料、残骸、非玩家尸体和污渍。"
 
 	// 权限校验：只有具备管理员权限者可执行，防止越权调用。
 	if(!check_rights(R_ADMIN))
@@ -269,7 +301,7 @@
 	// 二次确认对话框：给管理员一个“优雅取消”的入口（满足可取消的要求）。
 	// 选择 Cancel 或直接关闭弹窗（返回值非 "Yes"）都会安全中止。
 	var/confirm = alert(src,
-		"这会向全服发布预警，并在 60 秒后删除所有地块上散落的器官、装备、头颅、颅骨、肢体、屠宰材料、残骸和非玩家尸体。桌子、货架或敞开的箱柜中的物品和残骸会保留。继续？",
+		"向全服预警，并在 60 秒后清除地面装备（含弓弩）、器官、头颅、颅骨、肢体、屠宰材料、残骸、非玩家尸体和污渍。桌子、货架及敞开的箱柜会保护同格的物品、残骸和尸体。玩家遗体、与角色相连的头颅和仪式符文会保留。继续？",
 		"清理世界",
 		"是", "取消")
 	if(confirm != "是")
@@ -277,14 +309,11 @@
 		to_chat(src, span_notice("世界清理已取消。未发布公告，也不会删除任何内容。"))
 		return
 
-	// 发布全服醒目公告：使用 priority_announce 弹出带标题的高亮通知并播放提示音，
-	// 让全场玩家都能注意到清扫预告，从而有时间收好地面上需要保留的物品。
-	// 文案中明确告知玩家：放在桌子、货架或敞开的箱柜上的物品不会被清理，
-	// 引导玩家把想保留的东西归置到这些承托物上，而非散落在地面。
-	priority_announce(
-		"世界将在60秒后清理地面上的垃圾,包括装备和武器、颅骨、残骸,以及屠宰材料(肉、脂肪、兽头、皮毛、骨头、兽角、羽毛、蛛丝、甲壳、蛛毒等),同时会清除地面上的所有污渍(血迹、泥污等),若是有想要保留的物品,请尽快收好(放在桌子、货架或敞开的箱柜上的物品和残骸不会被清理)",
-		title = "WORLD CLEANUP INCOMING",
-		sound = 'sound/misc/bell.ogg')
+	// 先向所有在线客户端发送文字，提示音另按个人设置和角色听力播放。
+	to_chat(world, "<h1 class='alert'>世界清理预告</h1><span class='alert'>60 秒后将清除地面上的装备（含弓弩）、器官、头颅、颅骨、肢体、屠宰材料、残骸、非玩家尸体和污渍。请收好要保留的物品，或放在桌子、货架上或箱柜里。玩家遗体、与角色相连的头颅和仪式符文会保留。</span>")
+	for(var/client/listener in GLOB.clients)
+		if(listener.prefs?.toggles & SOUND_ANNOUNCEMENTS)
+			listener.mob?.playsound_local(null, 'sound/misc/bell.ogg', 100)
 
 	// 即时反馈给触发者本人 + 写入管理日志/管理频道，形成操作留痕。
 	to_chat(src, span_notice("已发布世界清理公告。地面物品、残骸和非玩家尸体将在 60 秒后清除。"))

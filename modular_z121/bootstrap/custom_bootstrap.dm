@@ -17,6 +17,9 @@ SUBSYSTEM_DEF(custom_bootstrap)
 
 /datum/controller/subsystem/custom_bootstrap/Initialize(timeofday)
 	. = ..()
+	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(world_cleanup_on_player_login))
+	for(var/mob/living/body in GLOB.player_list)
+		body.world_cleanup_had_player = TRUE
 	register_z121_ethos()
 	// 接入所有玩家的账号提示存档、角色登录与检视信号。
 	register_z121_ooc_examine()
