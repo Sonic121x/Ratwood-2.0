@@ -15,7 +15,7 @@
 	reason = entry_reason
 	from_name = from_fund ? from_fund.name : (from_label || "void")
 	to_name = to_fund ? to_fund.name : "void"
-	set_fund_display_names(from_fund, to_fund)
+	set_fund_display_names(from_fund, to_fund, from_label)
 	currency = from_fund ? from_fund.currency : to_fund?.currency
 
 /datum/treasury_entry/proc/format()

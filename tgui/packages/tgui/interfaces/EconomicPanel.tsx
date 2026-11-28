@@ -130,7 +130,7 @@ type BlockadeFactionOption = {
   name: string;
 };
 
-type LedgerEntry = {
+type LedgerEntry = Record<'from_label' | 'to_label', string | null> & {
   kind: string;
   from: string;
   to: string;
@@ -279,10 +279,10 @@ export const EconomicPanel = () => {
     if (ledgerKind !== 'all' && e.kind !== ledgerKind) return false;
     if (ledgerFund) {
       const needle = ledgerFund.toLowerCase();
-      if (
-        !e.from.toLowerCase().includes(needle) &&
-        !e.to.toLowerCase().includes(needle)
-      ) {
+      const matches = [e.from, e.to, e.from_label, e.to_label].some(
+        (account) => account?.toLowerCase().includes(needle),
+      );
+      if (!matches) {
         return false;
       }
     }
@@ -307,7 +307,7 @@ export const EconomicPanel = () => {
     }
     const groups = new Map<string, DisplayRow>();
     for (const e of filteredLedger) {
-      const key = `${e.kind}|${e.from}|${e.to}|${e.reason || ''}`;
+      const key = JSON.stringify([e.kind, e.from, !!e.from_label, e.to, !!e.to_label, e.reason || '']); // 自定义修改：汇总时区分机构与同名个人账户。
       const existing = groups.get(key);
       if (existing) {
         existing.amount += e.amount;
@@ -798,8 +798,8 @@ export const EconomicPanel = () => {
                             {{ mint: '铸币', burn: '销毁', transfer: '转账' }[e.kind] || e.kind}
                           </span>
                         </Table.Cell>
-                        <Table.Cell>{e.from}</Table.Cell>
-                        <Table.Cell>{e.to}</Table.Cell>
+                        <Table.Cell>{e.from_label || e.from}</Table.Cell>
+                        <Table.Cell>{e.to_label || e.to}</Table.Cell>
                         <Table.Cell>
                           {e.amount}
                           {e.currency ? e.currency.charAt(0) : ''}

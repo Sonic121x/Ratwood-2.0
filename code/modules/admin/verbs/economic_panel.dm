@@ -251,8 +251,8 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 		var/seconds = total_seconds % 60
 		ledger_serialized += list(list(
 			"kind" = E.kind,
-			"from" = E.from_name,
-			"to" = E.to_name,
+			"from" = E.from_name, "from_label" = E.from_fund_label,
+			"to" = E.to_name, "to_label" = E.to_fund_label,
 			"amount" = E.amount,
 			"currency" = E.currency,
 			"reason" = E.reason,

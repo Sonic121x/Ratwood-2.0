@@ -28,17 +28,17 @@ const signFor = (entry: LedgerEntry): { color: string; prefix: string } => {
       return { color: INK, prefix: '' };
   }
 };
-const FUND_LABEL: Record<string, string> = { "Crown's Purse": '王室金库', 'Burgher Pledge': '市民认捐', 'Church Fund': '教会基金', 'Merchant Fund': '商人基金', 'Bathhouse Fund': '浴场基金', 'Tavern Earnings': '酒馆收入', void: '无' };
+
 const partyFor = (entry: LedgerEntry): string => {
   switch (entry.kind) {
     case 'mint':
-      return FUND_LABEL[entry.to] || entry.to;
+      return entry.to;
     case 'burn':
-      return FUND_LABEL[entry.from] || entry.from;
+      return entry.from;
     case 'transfer':
-      return `${FUND_LABEL[entry.from] || entry.from} → ${FUND_LABEL[entry.to] || entry.to}`;
+      return `${entry.from} → ${entry.to}`;
     default:
-      return `${FUND_LABEL[entry.from] || entry.from} → ${FUND_LABEL[entry.to] || entry.to}`;
+      return `${entry.from} → ${entry.to}`;
   }
 };
 

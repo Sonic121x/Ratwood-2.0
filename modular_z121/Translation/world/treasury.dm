@@ -14,13 +14,23 @@
 		return "酒馆收入"
 	return null
 
+/datum/fund/proc/get_display_name()
+	return get_institution_display_name() || name
+
+/datum/loan/proc/get_debtor_display_name()
+	return target_fund?.get_institution_display_name() || debtor_name
+
 /datum/treasury_entry
 	var/from_fund_label
 	var/to_fund_label
 
-/datum/treasury_entry/proc/set_fund_display_names(datum/fund/from_fund, datum/fund/to_fund)
-	from_fund_label = from_fund?.get_institution_display_name()
-	to_fund_label = to_fund?.get_institution_display_name()
+/datum/treasury_entry/proc/set_fund_display_names(datum/fund/from_fund, datum/fund/to_fund, from_label)
+	from_fund_label = from_fund ? from_fund.get_institution_display_name() : (from_label ? null : "无")
+	to_fund_label = to_fund ? to_fund.get_institution_display_name() : "无"
+
+/datum/treasury_entry/proc/matches_ledger_filter(filter)
+	return findtext(from_name, filter) || findtext(to_name, filter) || findtext(reason, filter) || \
+		findtext(from_fund_label, filter) || findtext(to_fund_label, filter) || findtext(get_reason_display(), filter)
 
 /datum/treasury_entry/proc/get_reason_display()
 	if(!reason)

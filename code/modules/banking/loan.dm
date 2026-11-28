@@ -75,8 +75,8 @@
 /datum/loan/proc/format()
 	var/pct = round(interest_rate * 100)
 	if(defaulted)
-		return "[debtor_name]：本金[principal]m，日利率[pct]%，期限[days_total]天——尚欠[get_remaining_due()]m（已于第[due_on_day]天违约）"
-	return "[debtor_name]：本金[principal]m，日利率[pct]%，期限[days_total]天——应还[get_remaining_due()]m（第[due_on_day]天到期，剩余[days_until_due()]天）"
+		return "[get_debtor_display_name()]：本金[principal]m，日利率[pct]%，期限[days_total]天——尚欠[get_remaining_due()]m（已于第[due_on_day]天违约）"
+	return "[get_debtor_display_name()]：本金[principal]m，日利率[pct]%，期限[days_total]天——应还[get_remaining_due()]m（第[due_on_day]天到期，剩余[days_until_due()]天）"
 
 /datum/loan/proc/get_debtor_mob()
 	if(!debtor_ref)
@@ -143,7 +143,7 @@
 		if(L.defaulted)
 			REMOVE_TRAIT(debtor, TRAIT_DEBTOR, TRAIT_GENERIC)
 			REMOVE_TRAIT(debtor, L.get_faction_debtor_trait(), TRAIT_GENERIC)
-			to_chat(debtor, span_notice("违约的污名已被洗清。你欠[destination.name]的债务已全部偿还。"))
+			to_chat(debtor, span_notice("违约的污名已被洗清。你欠[destination.get_display_name()]的债务已全部偿还。"))
 		loans -= L
 		qdel(L)
 	return amount
@@ -195,7 +195,7 @@
 			ADD_TRAIT(debtor, TRAIT_DEBTOR, TRAIT_GENERIC)
 			ADD_TRAIT(debtor, L.get_faction_debtor_trait(), TRAIT_GENERIC)
 			var/still_owed = L.get_remaining_due()
-			send_ooc_note("<b>神经主：</b> 你借入的[L.principal]m贷款已到期，但你无力偿还。已扣押[seized]m；你仍欠[destination.name][still_owed]m。债务清偿前，你将被标记为违约者。", name = debtor.real_name)
+			send_ooc_note("<b>神经主：</b> 你借入的[L.principal]玛门贷款已到期，但你无力偿还。已扣押[seized]玛门，你仍欠[destination.get_display_name()][still_owed]玛门。债务清偿前，你将被标记为违约者。", name = debtor.real_name)
 			record_round_statistic(STATS_LOANS_DEFAULTED, 1)
 			log_game("LOAN DEFAULT: [L.debtor_name] defaulted on [outstanding]m loan from [destination.name]. [seized]m seized, [still_owed]m remaining.")
 
@@ -230,7 +230,7 @@
 		announce_indenture_default(L, seized, still_owed)
 		record_round_statistic(STATS_LOANS_DEFAULTED, 1)
 		log_admin("INDENTURE DEFAULT: [target.name] defaulted on [L.principal]m owed to [source.name]. [seized]m seized, [still_owed]m remaining.")
-		message_admins("INDENTURE DEFAULT: [target.name] defaulted on [L.principal]m owed to [source.name]. [seized]m seized, [still_owed]m remaining.")
+		message_admins("契约违约：[target.get_display_name()]未按期偿还向[source.get_display_name()]借入的[L.principal]玛门。已扣押[seized]玛门，尚欠[still_owed]玛门。")
 
 /datum/controller/subsystem/treasury/proc/announce_indenture_default(datum/loan/L, seized, still_owed)
 	var/datum/fund/source = L.source_fund

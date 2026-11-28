@@ -50,7 +50,7 @@
 		"recall_blocker" = reason,
 		"seconds_until_recallable" = seconds_until_recallable,
 		"refund" = Q.funding_cost,
-		"refund_fund" = Q.funding_fund ? Q.funding_fund.name : null,
+		"refund_fund" = Q.funding_fund?.get_display_name(),
 	)
 
 /// Per-region TP budget multiplier, exposed so the Steward's UI can surface "this region
@@ -176,7 +176,7 @@
 			return
 
 	if(source_fund && source_fund.balance < cost)
-		to_chat(steward, span_warning("[source_fund.name]余额不足。需要 [cost]m，现有 [source_fund.balance]m。"))
+		to_chat(steward, span_warning("[source_fund.get_display_name()]余额不足。需要 [cost]m，现有 [source_fund.balance]m。"))
 		return
 
 	if(is_alderman_acting)
@@ -208,7 +208,7 @@
 	var/area/chosen_destination
 
 	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "防御委托（[get_ledger_quest_type_display(chosen_type)]，地点为[get_threat_region_display_name(chosen_region.region_name)]）"))
-		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
+		to_chat(steward, span_warning("[source_fund.get_display_name()]拒付这笔支取。"))
 		return
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)
 		record_round_statistic(STATS_PLEDGE_CONSUMED, cost)
@@ -282,7 +282,7 @@
 		to_chat(steward, span_warning("该封锁已有令状在外流传。"))
 		return FALSE
 	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "封锁防御令状（[get_threat_region_display_name(region_name)]）"))
-		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
+		to_chat(steward, span_warning("[source_fund.get_display_name()]拒付这笔支取。"))
 		return FALSE
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)
 		record_round_statistic(STATS_PLEDGE_CONSUMED, cost)
@@ -344,7 +344,7 @@
 		to_chat(steward, span_warning("该地区已有一份寻宝令状在外流传。"))
 		return
 	if(source_fund && cost > 0 && !SStreasury.burn(source_fund, cost, "寻宝令状（[get_threat_region_display_name(region_name)]）"))
-		to_chat(steward, span_warning("[source_fund.name]拒付这笔支取。"))
+		to_chat(steward, span_warning("[source_fund.get_display_name()]拒付这笔支取。"))
 		return
 	if(source_fund == SStreasury.burgher_pledge_fund && cost > 0)
 		record_round_statistic(STATS_PLEDGE_CONSUMED, cost)
@@ -429,6 +429,6 @@
 	scom_announce("针对[get_threat_region_display_name(region_name)]的封锁令状已被撤回。")
 	playsound(src, 'sound/items/inqslip_sealed.ogg', 50, FALSE, -1)
 	if(refund > 0 && refund_fund)
-		to_chat(steward, span_notice("令状已撤回。[refund]m 已退还给[refund_fund.name]。"))
+		to_chat(steward, span_notice("令状已撤回。[refund]m 已退还给[refund_fund.get_display_name()]。"))
 	else
 		to_chat(steward, span_notice("令状已撤回。"))

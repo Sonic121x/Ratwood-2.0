@@ -62,7 +62,7 @@
 	linked_fund = SStreasury.resolve_fund_by_id(get_fund_id())
 	if(!linked_fund && !fund_warned)
 		fund_warned = TRUE
-		var/msg = "[src] at [AREACOORD(src)] could not resolve linked fund (id '[get_fund_id()]'). Bashing and deposits will fail."
+		var/msg = "位于[AREACOORD(src)]的[src]找不到绑定的基金（标识为[get_fund_id()]），敲击取款和存款均无法生效。"
 		log_admin(msg)
 		message_admins(msg)
 	return linked_fund
@@ -289,7 +289,7 @@
 		update_shaking()
 		drill(src)
 		qdel(I)
-		message_admins("[usr.key] has applied the Crustacean to [src].")
+		message_admins("[usr.key]已将贪婪之蟹装到[src]上。")
 		return
 
 	if(istype(I, /obj/item/roguecoin/gilbranze))
@@ -321,7 +321,7 @@
 		visible_message(span_info("贪婪之蟹被从[src]上又敲松了一点！<b>[knockitoff]</b>!"))
 		if(knockitoff >= 10)
 			playsound(src, 'sound/misc/bug.ogg', 70, TRUE)
-			message_admins("[usr.key] has knocked the Crustacean off of [src].")
+			message_admins("[usr.key]已将贪婪之蟹从[src]上敲落。")
 			visible_message(span_warning("那只螃蟹从[src]上掉了下来！"))
 			knockedoffbefore = 1
 			new /obj/item/coveter(loc)
@@ -374,9 +374,9 @@
 	var/datum/fund/F = get_linked_fund()
 	if(F)
 		if(Adjacent(user))
-			. += span_notice("[F.name] 目前存有：[F.balance] 玛门。")
+			. += span_notice("[F.get_display_name()]目前存有[F.balance]玛门。")
 		else
-			. += span_notice("[F.name] 的余额在远处无法窥见。靠近些才能清点钱币。")
+			. += span_notice("[F.get_display_name()]的余额在远处无法窥见。靠近些才能清点钱币。")
 	else
 		. += span_warning("这台颌口金库未绑定任何金库。请通知管理员。")
 	. += span_info("只有 [get_authority_label()] 才能从这台颌口金库提款或开具借据——需通过神经锁的机构页签，而非颌口金库本身。")
@@ -432,10 +432,10 @@
 		to_chat(user, span_warning("请填写一个正数金额。"))
 		return
 	if(!can_withdraw(user, amount))
-		to_chat(user, span_warning("[F.name] 拒绝支付该金额。"))
+		to_chat(user, span_warning("[F.get_display_name()]拒绝支付该金额。"))
 		return
 	if(F.balance < amount)
-		to_chat(user, span_warning("[F.name] 无法支付 [amount]m 的提款。"))
+		to_chat(user, span_warning("[F.get_display_name()]无法支付这笔[amount]玛门的提款。"))
 		return
 	if(!SStreasury.burn(F, amount, "NERVELOCK withdrawal by [user.real_name]"))
 		return
@@ -468,7 +468,7 @@
 		to_chat(user, span_warning("利率须为所列利率之一。"))
 		return
 	if(F.balance < amount)
-		say("[F.name] 目前无法承担 [amount]m 的贷款。")
+		say("[F.get_display_name()]目前无法承担这笔[amount]玛门的贷款。")
 		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 		return
 	var/rate = rate_pct / 100
@@ -528,7 +528,7 @@
 		to_chat(user, span_warning("利率须为所列利率之一。"))
 		return
 	if(F.balance < amount)
-		say("[F.name] 目前无法承担 [amount]m 的契约。")
+		say("[F.get_display_name()]目前无法承担这笔[amount]玛门的契约。")
 		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 		return
 	var/rate = rate_pct / 100
@@ -545,9 +545,9 @@
 	QDEL_IN(contract, 2 MINUTES)
 	playsound(get_turf(user), 'sound/misc/coindispense.ogg', 60, FALSE, -1)
 	if(user.put_in_hands(contract))
-		to_chat(user, span_notice("一份以你之名签署、致 [target_fund.name]、金额 [amount]m 的契约，滑入了我手中。"))
+		to_chat(user, span_notice("一份以你之名签署、致[target_fund.get_display_name()]、金额为[amount]玛门的契约滑入了我手中。"))
 	else
-		to_chat(user, span_notice("一份以你之名签署、致 [target_fund.name]、金额 [amount]m 的契约，出现在我脚边。"))
+		to_chat(user, span_notice("一份以你之名签署、致[target_fund.get_display_name()]、金额为[amount]玛门的契约出现在我脚边。"))
 	log_admin("INDENTURE WRIT: [key_name(user)] drafted [amount]m from [F.name] to [target_fund.name] over [term]d at [rate_pct]%/day.")
 
 /obj/structure/roguemachine/vaultbank/proc/draft_patronage_writ(mob/living/carbon/human/user)
@@ -845,13 +845,13 @@
 		return
 	if(!can_withdraw(user, amount))
 		if(are_withdrawals_suspended_for(user))
-			to_chat(user, span_warning("[F.name]没有反应，浴场主管暂时停止向[is_bathhouse_worker(user) ? "雇员" : "代理人"]付款。"))
+			to_chat(user, span_warning("[F.get_display_name()]没有反应，浴场主管暂时停止向[is_bathhouse_worker(user) ? "雇员" : "代理人"]付款。"))
 		else
-			to_chat(user, span_warning("[F.name]拒绝支付这笔款项，我今天只能再支取[get_withdraw_remaining(user)]m。"))
+			to_chat(user, span_warning("[F.get_display_name()]拒绝支付这笔款项，我今天只能再支取[get_withdraw_remaining(user)]玛门。"))
 		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 		return
 	if(F.balance < amount)
-		to_chat(user, span_warning("[F.name]无法支付[amount]m的取款。"))
+		to_chat(user, span_warning("[F.get_display_name()]无法支付这笔[amount]玛门的取款。"))
 		return
 	if(!SStreasury.burn(F, amount, "NERVELOCK withdrawal by [user.real_name]"))
 		return

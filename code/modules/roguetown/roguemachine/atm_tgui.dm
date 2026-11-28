@@ -109,7 +109,7 @@
 		funds += list(list(
 			"id" = fid,
 			"label" = SStreasury.indenture_faction_label(F),
-			"name" = F.get_institution_display_name() || F.name,
+			"name" = F.get_display_name(),
 			"can_issue" = (V && V.can_issue_loan(user)) ? TRUE : FALSE,
 			"can_withdraw" = (V && V.can_withdraw(user)) ? TRUE : FALSE,
 			"can_view" = (V && V.can_view(user)) ? TRUE : FALSE,
@@ -168,7 +168,7 @@
 					institutional_loans += list(list(
 						"creditor_id" = fid,
 						"creditor_label" = L.source_fund ? SStreasury.indenture_faction_label(L.source_fund) : "王权",
-						"debtor" = L.debtor_name,
+						"debtor" = L.get_debtor_display_name(),
 						"is_institutional" = L.is_institutional ? TRUE : FALSE,
 						"target_id" = L.target_fund ? SStreasury.get_fund_id(L.target_fund) : "",
 						"target_label" = L.target_fund ? SStreasury.indenture_faction_label(L.target_fund) : "",
@@ -405,7 +405,7 @@
 	var/outstanding = L.get_remaining_due()
 	pay_amt = min(pay_amt, outstanding, target.balance)
 	if(pay_amt < 1)
-		say("[target.get_institution_display_name() || target.name]的库银太薄，无力付款。")
+		say("[target.get_display_name()]的库银太薄，无力付款。")
 		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 		return
 	var/paid = SStreasury.repay_indenture(L, pay_amt)
@@ -420,7 +420,7 @@
 			still_active = check
 			break
 	if(!still_active)
-		say("契约已全额偿还。[paid]m 已转至[L.source_fund.get_institution_display_name() || L.source_fund.name]。")
+		say("契约已全额偿还。[paid]m 已转至[L.source_fund.get_display_name()]。")
 	else
 		say("[paid]m 已转账。契约尚余 [still_active.get_remaining_due()]m。")
 

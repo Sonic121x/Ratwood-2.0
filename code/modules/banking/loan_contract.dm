@@ -89,7 +89,7 @@
 		return
 
 	if(issuing_fund.balance < principal)
-		to_chat(user, span_warning("[issuing_fund.name]的库银不足以兑现这份令状."))
+		to_chat(user, span_warning("[issuing_fund.get_display_name()]的库银不足以兑现这份令状。"))
 		return
 	if(!SStreasury.transfer(issuing_fund, account, principal, "贷款本金"))
 		to_chat(user, span_warning("神经锁拒绝转账."))
@@ -138,14 +138,14 @@
 			to_chat(user, span_warning("[SStreasury.indenture_faction_label(target_fund)]已经有一份尚未清偿的契约."))
 			return
 	var/pct = round(interest_rate * 100)
-	var/choice = alert(user, "代表[SStreasury.indenture_faction_label(target_fund)], 接受[issuing_fund.name]提供的[principal]m借款契约, 在[term_days]天后到期且利率为[pct]%/天? 应还总额: [total_due]m. 此事将公开宣告.", "契约令状", "盖印", "拒绝")
+	var/choice = alert(user, "你是否代表[SStreasury.indenture_faction_label(target_fund)]接受[issuing_fund.get_display_name()]提供的[principal]玛门借款？借款将在[term_days]天后到期，日利率为[pct]%，共需偿还[total_due]玛门。此事将公开宣告。", "契约令状", "盖印", "拒绝")
 	if(choice != "盖印")
 		to_chat(user, span_notice("我将契约放在一旁, 没有盖印."))
 		return
 	if(QDELETED(src) || QDELETED(user))
 		return
 	if(issuing_fund.balance < principal)
-		to_chat(user, span_warning("[issuing_fund.name]的库银不足以兑现此契约."))
+		to_chat(user, span_warning("[issuing_fund.get_display_name()]的库银不足以兑现此契约。"))
 		return
 	if(!SStreasury.transfer(issuing_fund, target_fund, principal, "契约本金"))
 		to_chat(user, span_warning("神经锁拒绝转账."))

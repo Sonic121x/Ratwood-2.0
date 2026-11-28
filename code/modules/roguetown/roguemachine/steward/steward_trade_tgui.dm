@@ -114,7 +114,7 @@
 		var/datum/treasury_entry/E = SStreasury.ledger[i]
 		if(crown_name && E.from_name != crown_name && E.to_name != crown_name)
 			continue
-		if(filter && !findtext(E.reason, filter) && !findtext(E.from_name, filter) && !findtext(E.to_name, filter))
+		if(filter && !E.matches_ledger_filter(filter))
 			continue
 		matched++
 		if(matched < window_start)
@@ -123,10 +123,10 @@
 			break
 		entries += list(list(
 			"kind" = E.kind,
-			"from" = E.from_name,
-			"to" = E.to_name,
+			"from" = E.from_fund_label || E.from_name,
+			"to" = E.to_fund_label || E.to_name,
 			"amount" = E.amount,
-			"reason" = E.reason || "",
+			"reason" = E.get_reason_display(),
 		))
 	return list(
 		"entries" = entries,
