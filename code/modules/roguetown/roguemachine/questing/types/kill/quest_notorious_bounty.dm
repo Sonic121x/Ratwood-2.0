@@ -211,7 +211,7 @@
 	var/mob/living/bearer = quest_receiver_reference?.resolve()
 	var/datum/fellowship/F = bearer?.current_fellowship
 	var/mob/living/party_leader = F?.get_leader()
-	message_admins("[key_name_admin(boss)] has taken over notorious bounty '[boss_name]' at [ADMIN_COORDJMP(boss_turf)] ([region]), fighting a fellowship led by [party_leader ? key_name_admin(party_leader) : "an unknown party"].")
+	message_admins("[key_name_admin(boss)]已接手恶名悬赏目标“[boss_name]”，位于[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]），正与[party_leader ? key_name_admin(party_leader) : "未知团长"]率领的冒险团交战。")
 	addtimer(CALLBACK(src, PROC_REF(release_boss)), NOTORIOUS_BOUNTY_CONTROL_TIME)
 	leash_boss()
 
@@ -262,7 +262,7 @@
 	clear_hunter_marks()
 	clear_boss_marker()
 	to_chat(boss, span_warning("你的灵魂得以解脱。观战狩猎的最后一程，或投入内克拉的怀抱，梦见新生。"))
-	message_admins("[key_name_admin(boss)] was released from notorious bounty '[boss_name]' after dying to the hunting party")
+	message_admins("[key_name_admin(boss)]被狩猎队击杀，已解除对恶名悬赏目标“[boss_name]”的控制。")
 	boss.ghostize(FALSE)
 
 /datum/quest/kill/notorious_bounty/proc/get_hunting_party()
@@ -287,7 +287,7 @@
 		names += (M == bearer) ? "[M.real_name]（持契者）" : M.real_name
 	if(!length(names))
 		return "他们尚未有人现身。"
-	return "他们是 [english_list(names)]。"
+	return "他们是[jointext(names, "、")]。"
 
 /datum/quest/kill/notorious_bounty/proc/refresh_hunter_marks()
 	var/mob/living/boss = boss_ref?.resolve()
@@ -392,5 +392,5 @@
 	var/turf/boss_turf = get_turf(boss)
 	to_chat(boss, span_danger("<b>狩猎队前来围猎，却未能了结你。你安然脱身——[NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH] 凯旋归你所有。</b>"))
 	boss.adjust_triumphs(NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH, TRUE, "notorious bounty: outlasted the hunt")
-	message_admins("[key_name_admin(boss)] outlasted notorious bounty '[boss_name]' at [ADMIN_COORDJMP(boss_turf)] ([region]).")
+	message_admins("[key_name_admin(boss)]操控的恶名悬赏目标“[boss_name]”在[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]）的围猎中存活。")
 	return TRUE

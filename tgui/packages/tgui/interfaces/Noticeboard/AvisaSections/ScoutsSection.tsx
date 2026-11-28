@@ -96,7 +96,7 @@ const RegionRow = ({ region }: { region: ScoutRegion }) => {
   return (
     <tr>
       <td style={cellStyle}>
-        <div style={{ fontWeight: 'bold' }}>{region.region_name}</div>
+        <div style={{ fontWeight: 'bold' }}>{region.region_label || region.region_name}</div>
       </td>
       <td style={cellWithDivider}>
         <span

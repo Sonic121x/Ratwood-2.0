@@ -105,7 +105,7 @@
 		if(!ER)
 			continue
 		var/datum/threat_region/TR = B.get_threat_region()
-		out[ER.name] = TR ? "[ER.name] ([TR.region_name])" : ER.name
+		out[ER.name] = TR ? "[ER.name]（[get_threat_region_display_name(TR.region_name)]）" : ER.name
 	return out
 
 /obj/structure/roguemachine/contractledger/proc/commission_defense_from_tgui(mob/user, list/params)
@@ -260,9 +260,9 @@
 	var/source_label = is_directive ? "以请令" : (funding == "crown" ? "由王室金库" : "由市民认捐")
 	var/bonus_label = bonus_label_text ? " - <i>[bonus_label_text]</i>" : ""
 	if(in_hands)
-		to_chat(steward, span_notice("委托[source_label]拟就，交入你手：<b>[dispatched.title || dispatched.quest_type]</b>，位于 [chosen_region.region_name][levy_exempt ? " - <i>免征关税</i>" : ""][bonus_label]。"))
+		to_chat(steward, span_notice("委托[source_label]拟就，交入你手：<b>[dispatched.title || get_ledger_quest_type_display(dispatched.quest_type)]</b>，位于[get_threat_region_display_name(chosen_region.region_name)][levy_exempt ? " - <i>免征关税</i>" : ""][bonus_label]。"))
 	else
-		to_chat(steward, span_notice("委托[source_label]张贴：<b>[dispatched.title || dispatched.quest_type]</b>，位于 [chosen_region.region_name][levy_exempt ? " - <i>免征关税</i>" : ""][bonus_label]。"))
+		to_chat(steward, span_notice("委托[source_label]张贴：<b>[dispatched.title || get_ledger_quest_type_display(dispatched.quest_type)]</b>，位于[get_threat_region_display_name(chosen_region.region_name)][levy_exempt ? " - <i>免征关税</i>" : ""][bonus_label]。"))
 
 /// Blockade commissions bypass the threat-region picker entirely — region param is the
 /// economic region name, resolved to a live /datum/blockade. Multiple writs may be in
@@ -337,7 +337,7 @@
 		to_chat(steward, span_warning("该地区的宝藏太过微不足道，不足以发起寻宝令状——至少需要 [HOARD_RECOVERY_HOARD_MINIMUM] 枚玛门。"))
 		return
 	if(TR.has_active_blockade())
-		to_chat(steward, span_warning("[TR.region_name]正处于封锁之中——请改为委托封锁防御令状。"))
+		to_chat(steward, span_warning("[get_threat_region_display_name(TR.region_name)]正处于封锁之中——请改为委托封锁防御令状。"))
 		return
 	var/datum/quest/kill/blockade_defense/existing = TR.active_hoard_recovery_ref?.resolve()
 	if(existing && !QDELETED(existing) && !existing.failed && !existing.complete)
@@ -383,7 +383,7 @@
 		"day" = GLOB.dayspassed,
 	))
 	SSquestpool.log_event("defense_issue", "[steward.real_name] commissioned hoard recovery on [region_name] (faction [Q.faction_id], hoard [TR.banditry_hoard]) for [cost]m ([funding])[levy_exempt ? " (levy-exempt)" : ""][bonus_label_text ? " ([bonus_label_text])" : ""]")
-	scom_announce("已为 [region_name] 签发寻宝令状[bonus_label_text ? " - 附有 [bonus_label_text]" : ""]。")
+	scom_announce("已为[get_threat_region_display_name(region_name)]签发寻宝令状[bonus_label_text ? " - 附有 [bonus_label_text]" : ""]。")
 	playsound(src, 'sound/misc/coindispense.ogg', 60, FALSE, -1)
 	var/source_label = is_directive ? "以请令" : (funding == "crown" ? "由王室金库" : "由市民认捐")
 	to_chat(steward, span_notice("寻宝令状[source_label]拟就，交入你手：<b>[Q.get_title()]</b>[levy_exempt ? " - <i>免征关税</i>" : ""][bonus_label_text ? " - <i>[bonus_label_text]</i>" : ""]。"))
@@ -426,7 +426,7 @@
 		to_chat(steward, span_warning("该令状无法撤回。"))
 		return
 	SSquestpool.log_event("defense_recall", "[steward.real_name] recalled blockade writ on [region_name][refund > 0 && refund_fund ? " (refunded [refund]m to [refund_fund.name])" : ""]")
-	scom_announce("针对 [region_name] 的封锁令状已被撤回。")
+	scom_announce("针对[get_threat_region_display_name(region_name)]的封锁令状已被撤回。")
 	playsound(src, 'sound/items/inqslip_sealed.ogg', 50, FALSE, -1)
 	if(refund > 0 && refund_fund)
 		to_chat(steward, span_notice("令状已撤回。[refund]m 已退还给[refund_fund.name]。"))

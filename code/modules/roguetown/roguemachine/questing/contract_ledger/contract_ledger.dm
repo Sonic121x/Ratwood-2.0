@@ -260,14 +260,14 @@ GLOBAL_LIST_INIT(contract_proxy_officials, list(
 	if(!TR)
 		return
 	if(TR.banditry_hoard < HOARD_RECOVERY_HOARD_MINIMUM)
-		to_chat(user, span_warning("[TR.region_name]的宝藏低于[HOARD_RECOVERY_HOARD_MINIMUM]枚玛门——你无法为其发起寻宝令状。"))
+		to_chat(user, span_warning("[get_threat_region_display_name(TR.region_name)]的宝藏低于[HOARD_RECOVERY_HOARD_MINIMUM]枚玛门——你无法为其发起寻宝令状。"))
 		return
 	if(TR.has_active_blockade())
-		to_chat(user, span_warning("[TR.region_name]正处于封锁之中——必须以封锁防御令状将其清除。"))
+		to_chat(user, span_warning("[get_threat_region_display_name(TR.region_name)]正处于封锁之中——必须以封锁防御令状将其清除。"))
 		return
 	var/datum/quest/existing = TR.active_hoard_recovery_ref?.resolve()
 	if(existing && !QDELETED(existing))
-		to_chat(user, span_warning("一份针对[TR.region_name]的寻宝令状已在外流传。"))
+		to_chat(user, span_warning("一份针对[get_threat_region_display_name(TR.region_name)]的寻宝令状已在外流传。"))
 		return
 	var/datum/fellowship/F = user.current_fellowship
 	if(!F || length(F.get_members()) < BLOCKADE_FELLOWSHIP_REQUIREMENT)
@@ -286,10 +286,10 @@ GLOBAL_LIST_INIT(contract_proxy_officials, list(
 	var/datum/quest/kill/blockade_defense/Q = SSquestpool.issue_hoard_recovery_request(TR, user, pledge_account, HOARD_RECOVERY_PLEDGE)
 	if(!Q)
 		SStreasury.mint(pledge_account, HOARD_RECOVERY_PLEDGE, "寻宝押金退还(签发失败)")
-		to_chat(user, span_warning("此刻无法为[TR.region_name]发起寻宝令状。你的押金已退还。"))
+		to_chat(user, span_warning("此刻无法为[get_threat_region_display_name(TR.region_name)]发起寻宝令状。你的押金已退还。"))
 		return
 	playsound(src, 'sound/items/inqslip_sealed.ogg', 50, TRUE, -1)
-	to_chat(user, span_notice("已为[TR.region_name]签发寻宝令状。"))
+	to_chat(user, span_notice("已为[get_threat_region_display_name(TR.region_name)]签发寻宝令状。"))
 	SSquestpool.log_event("hoard_recovery_request", "[user.real_name] called a hoard recovery on [TR.region_name] (hoard [TR.banditry_hoard], pledge [HOARD_RECOVERY_PLEDGE])")
 
 /obj/structure/roguemachine/contractledger/proc/build_pool_listing()

@@ -7,7 +7,7 @@ import { Window } from '../layouts';
 import { InnkeeperRumorPanel } from './ContractLedgerInnkeeper';
 import { StewardDefensePanel } from './ContractLedgerSteward';
 import { TownerPostingPanel } from './ContractLedgerTowner';
-
+import { getThreatRegionName, type ThreatRegionData } from './common/displayNames';
 type Contract = {
   ref: string;
   title: string;
@@ -42,7 +42,7 @@ type ActiveContract = {
   complete: BooleanLike;
 };
 
-type ContractLedgerData = {
+type ContractLedgerData = ThreatRegionData & {
   is_handler: BooleanLike;
   balance: number;
   has_account: BooleanLike;
@@ -78,8 +78,8 @@ const FILTER_LABELS: Record<string, string> = {
   Easy: '简单',
   Medium: '中等',
   Hard: '困难',
+  Notorious: '恶名昭著',
 };
-
 const QUEST_TYPE_LABELS: Record<string, string> = {
   Retrieval: '寻回',
   Courier: '递送',
@@ -225,7 +225,7 @@ export const ContractLedger = () => {
                     }
                     onClick={() => setActiveRegion(region)}
                   >
-                    {FILTER_LABELS[region] || region} ({count})
+                    {region === ALL_REGIONS ? FILTER_LABELS.All : getThreatRegionName(data, region)} ({count})
                   </div>
                 );
               })}
@@ -336,7 +336,7 @@ const ContractCard = (props: { contract: Contract }) => {
       <div className="ContractLedger__CardRow">
         <span className="ContractLedger__CardLabel">地点</span>
         <span className="ContractLedger__CardValue">
-          {c.area || c.region || '未知'}
+          {getThreatRegionName(data, c.area || c.region) || '未知'}
         </span>
       </div>
       <div className="ContractLedger__CardRow">
@@ -546,7 +546,7 @@ const ActiveStrip = (props: {
             <span className="ContractLedger__ActiveRow__Meta">
               {QUEST_TYPE_LABELS[a.type] || a.type} &middot;{' '}
               {FILTER_LABELS[a.difficulty] || a.difficulty} &middot;{' '}
-              {a.region || a.area || '未知'}
+              {getThreatRegionName(data, a.region || a.area) || '未知'}
               {a.progress_required > 1 &&
                 ` - ${a.progress_current}/${a.progress_required}`}
               {!!a.complete && ' - 可以交付'}

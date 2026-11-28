@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 
 import { useBackend } from '../backend';
-
+import { getThreatRegionName, type ThreatRegionData } from './common/displayNames';
 type DefenseLogEntry = {
   title: string;
   type: string;
@@ -19,7 +19,7 @@ type BlockadeRecallEntry = {
   refund_fund: string | null;
 };
 
-type StewardData = {
+type StewardData = ThreatRegionData & {
   pledge_balance: number;
   pledge_refill_base: number;
   pledge_refill_per_player: number;
@@ -174,15 +174,15 @@ const SubTabBar = (props: {
   );
 };
 
-const HistoryView = (props: { log: DefenseLogEntry[] }) => {
-  if (!props.log.length) {
+const HistoryView = ({ data }: { data: StewardData }) => {
+  if (!data.defense_log?.length) {
     return (
       <div className="ContractLedger__InnkeeperEmpty">
         本周尚未有委任自市民认捐中支取.
       </div>
     );
   }
-  const rows = [...props.log].reverse();
+  const rows = [...data.defense_log].reverse();
   return (
     <div className="ContractLedger__InnkeeperHistory">
       {rows.map((r, i) => (
@@ -191,7 +191,7 @@ const HistoryView = (props: { log: DefenseLogEntry[] }) => {
             {r.title}
           </span>
           <span className="ContractLedger__InnkeeperHistoryMeta">
-            {COMMISSION_LABELS[r.type] || r.type} &middot; {r.region}{' '}
+            {COMMISSION_LABELS[r.type] || r.type} &middot; {getThreatRegionName(data, r.region)}{' '}
             &middot; 第 {r.day} 天 &middot; {coin(r.cost)}
           </span>
         </div>
@@ -399,7 +399,7 @@ const ComposeView = () => {
                 : '';
             const label = isBlockade
               ? data.blockade_region_labels?.[r] || r
-              : r;
+              : getThreatRegionName(data, r);
             return (
               <option key={r} value={r}>
                 {label}
@@ -414,7 +414,7 @@ const ComposeView = () => {
         region &&
         (() => {
           const flavor = regionRewardFlavor(
-            region,
+            getThreatRegionName(data, region),
             data.region_tp_multipliers?.[region],
           );
           if (!flavor) return null;
@@ -572,12 +572,12 @@ const ComposeView = () => {
       {isBlockade && recallEntry && (
         <div className="ContractLedger__InnkeeperFlavor">
           {recallEntry.recall_eligible
-            ? `${recallEntry.region} 已有令状在流通中, 且无人应答. 现在可以召回它${
+            ? `${getThreatRegionName(data, recallEntry.region)}已有令状在流通中，且无人应答。现在可以召回它${
                 recallEntry.refund > 0 && recallEntry.refund_fund
                   ? ` (退还 ${coin(recallEntry.refund)} 至 ${recallEntry.refund_fund})`
                   : ''
               }.`
-            : `${recallEntry.region} 已有令状在流通中. 它无法被召回: ${recallEntry.recall_blocker ?? '原因不明'}.`}
+            : `${getThreatRegionName(data, recallEntry.region)}已有令状在流通中。无法召回令状（${recallEntry.recall_blocker ?? '原因不明'}）。`}
         </div>
       )}
 
@@ -658,7 +658,7 @@ export const StewardDefensePanel = () => {
       {subTab === 'compose' ? (
         <ComposeView />
       ) : (
-        <HistoryView log={data.defense_log || []} />
+        <HistoryView data={data} />
       )}
     </div>
   );

@@ -161,7 +161,7 @@
 	var/list/rows = list()
 	for(var/T in SSregionthreat.threat_regions)
 		var/datum/threat_region/TR = T
-		var/list/row = list()
+		var/list/row = list("region_label" = get_threat_region_display_name(TR.region_name))
 		row["region_name"] = TR.region_name
 		row["danger_level"] = TR.get_danger_level()
 		row["danger_color"] = TR.get_danger_color()

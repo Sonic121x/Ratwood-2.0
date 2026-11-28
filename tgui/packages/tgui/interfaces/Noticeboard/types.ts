@@ -33,8 +33,8 @@ export type ScoutRegion = {
   blockade_faction_label: string;
   blockade_region_label: string;
   blockade_days_active: number;
+  region_label: string;
 };
-
 export type TradeOrderRequirement = {
   label: string;
   quantity: number;

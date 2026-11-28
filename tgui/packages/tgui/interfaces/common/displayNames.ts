@@ -1,3 +1,12 @@
+export type ThreatRegionData = {
+  region_labels: Record<string, string>;
+};
+
+export const getThreatRegionName = (data: ThreatRegionData, region: string) => {
+  const label = data.region_labels?.[region];
+  return typeof label === 'string' ? label : region;
+};
+
 export const CARD_DISPLAY: Record<string, string> = {
   'Card Battle': '阿莱特对战', 'Card Table': '牌桌', Invitation: '邀请',
   Hand: '手牌', cards: '张', Match: '对局', Draw: '牌库', Discard: '弃牌堆',

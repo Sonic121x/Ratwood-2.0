@@ -19,7 +19,7 @@
 	var/area/AR = get_area(src)
 	var/datum/threat_region/TR = SSregionthreat.get_region(AR.threat_region)
 	if(TR)
-		. += span_notice("这片区域属于" + TR.region_name + "威胁区域的一部分。")
+		. += span_notice("此地属于[get_threat_region_display_name(TR.region_name)]威胁区域。")
 	else
 		. += span_notice("这片区域不属于守卫的辖区")
 

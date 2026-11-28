@@ -30,7 +30,7 @@
 	var/direction_name = istext(direction) ? direction : dir2text(direction)
 	return display_names[direction_name] || direction_name
 
-/proc/get_threat_region_display_name(region)
+/proc/get_threat_region_display_names()
 	var/static/list/display_names = list(
 		THREAT_REGION_AZURE_BASIN = "腐木谷盆地",
 		THREAT_REGION_AZURE_GROVE = "腐木谷林地",
@@ -50,4 +50,12 @@
 		THREAT_REGION_JUNGLE = "恐惧丛林",
 		THREAT_REGION_ISLAND = "新王田郊野"
 	)
+	return display_names
+
+/proc/get_threat_region_display_name(region)
+	var/list/display_names = get_threat_region_display_names()
 	return display_names[region] || region
+
+/obj/structure/roguemachine/contractledger/ui_static_data(mob/user)
+	. = ..()
+	.["region_labels"] = get_threat_region_display_names()

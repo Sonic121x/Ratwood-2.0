@@ -94,7 +94,7 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 		blockades += list(list(
 			"region_id" = B.region_id,
 			"region_name" = ER ? ER.name : B.region_id,
-			"threat_region" = B.threat_region_name,
+			"threat_region" = get_threat_region_display_name(B.threat_region_name),
 			"faction_name" = F ? F.name_plural : B.faction_id,
 			"day_started" = B.day_started,
 			"has_active_scroll" = B.has_active_scroll() ? TRUE : FALSE,

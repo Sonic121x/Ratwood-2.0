@@ -16,7 +16,7 @@
 		var/per_player = (level == DANGER_LEVEL_BLEAK) ? BANDITRY_DRAIN_BLEAK_PER_PLAYER : BANDITRY_DRAIN_DANGEROUS_PER_PLAYER
 		result["total"] += cost
 		result["by_region"][TR.region_name] = cost
-		result["lines"] += "[TR.region_name] ([level == DANGER_LEVEL_BLEAK ? "凶险" : "危险"]) -[cost]m ([base_cost] 基础 + [per_player]m/人 x [pop])"
+		result["lines"] += "[get_threat_region_display_name(TR.region_name)] ([level == DANGER_LEVEL_BLEAK ? "凶险" : "危险"]) -[cost]m ([base_cost] 基础 + [per_player]m/人 x [pop])"
 	return result
 
 /datum/controller/subsystem/economy/proc/total_banditry_hoard()

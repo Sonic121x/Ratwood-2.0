@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
-
+import { getThreatRegionName, type ThreatRegionData } from './common/displayNames';
 type RumorLogEntry = {
   title: string;
   type: string;
@@ -11,7 +11,7 @@ type RumorLogEntry = {
   day: number;
 };
 
-type InnkeeperData = {
+type InnkeeperData = ThreatRegionData & {
   rumor_points: number;
   rumor_refill_base: number;
   rumor_refill_per_player: number;
@@ -144,15 +144,15 @@ const SubTabBar = (props: {
   );
 };
 
-const HistoryView = (props: { log: RumorLogEntry[] }) => {
-  if (!props.log.length) {
+const HistoryView = ({ data }: { data: InnkeeperData }) => {
+  if (!data.rumor_log?.length) {
     return (
       <div className="ContractLedger__InnkeeperEmpty">
         本周尚无流言传出.
       </div>
     );
   }
-  const rows = [...props.log].reverse();
+  const rows = [...data.rumor_log].reverse();
   return (
     <div className="ContractLedger__InnkeeperHistory">
       {rows.map((r, i) => (
@@ -161,7 +161,7 @@ const HistoryView = (props: { log: RumorLogEntry[] }) => {
             {r.title}
           </span>
           <span className="ContractLedger__InnkeeperHistoryMeta">
-            {QUEST_TYPE_LABELS[r.type] || r.type} &middot; {r.region}{' '}
+            {QUEST_TYPE_LABELS[r.type] || r.type} &middot; {getThreatRegionName(data, r.region)}{' '}
             &middot; 第 {r.day} 天 &middot; {r.in_hands ? '手中' : '告示板上'}
           </span>
         </div>
@@ -263,7 +263,7 @@ const ComposeView = () => {
                 : '';
             return (
               <option key={r} value={r}>
-                {r}
+                {getThreatRegionName(data, r)}
                 {suffix}
               </option>
             );
@@ -277,7 +277,7 @@ const ComposeView = () => {
             type === RECOVERY_TYPE
               ? data.region_delivery_multipliers?.[region]
               : data.region_tp_multipliers?.[region];
-          const flavor = regionRewardFlavor(region, mult);
+          const flavor = regionRewardFlavor(getThreatRegionName(data, region), mult);
           if (!flavor) return null;
           return (
             <div
@@ -392,7 +392,7 @@ export const InnkeeperRumorPanel = () => {
       {subTab === 'compose' ? (
         <ComposeView />
       ) : (
-        <HistoryView log={data.rumor_log || []} />
+        <HistoryView data={data} />
       )}
     </div>
   );
