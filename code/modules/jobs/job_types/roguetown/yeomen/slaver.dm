@@ -7,7 +7,7 @@
 	spawn_positions = 1
 	selection_color = JCOLOR_YEOMAN
 	allowed_races = ACCEPTED_RACES
-	tutorial = "你是奴隶贸易长臂中的众多手指之一，远离世界最东南端最激烈的竞争，你已在这座公国中确立了自己作为首屈一指的奴隶贩子的地位。让你的奴隶去干活，或者把他们拍卖掉，从低镇驻军那里获取新奴隶，或是通过不那么光彩的手段。"
+	tutorial = "你是奴隶贸易长臂中的众多手指之一，远离世界最东南端最激烈的竞争，你已在这座公国中确立了自己作为首屈一指的奴隶贩子的地位。让你的奴隶去干活，或者把他们拍卖掉，从下城区驻军那里获取新奴隶，或是通过不那么光彩的手段。"
 	display_order = JDO_SLAVER
 	job_traits = list(TRAIT_SLEUTH)
 	advclass_cat_rolls = list(CTAG_SLAVER = 2)
@@ -34,7 +34,7 @@
 
 /datum/advclass/slaver
 	name = "奴隶贩子"
-	tutorial = "你是奴隶贸易长臂中的众多手指之一，远离世界最东南端最激烈的竞争，你已在这座公国中确立了自己作为首屈一指的奴隶贩子的地位。让你的奴隶去干活，或者把他们拍卖掉，从低镇驻军那里获取新奴隶，或是通过不那么光彩的手段。"
+	tutorial = "你是奴隶贸易长臂中的众多手指之一，远离世界最东南端最激烈的竞争，你已在这座公国中确立了自己作为首屈一指的奴隶贩子的地位。让你的奴隶去干活，或者把他们拍卖掉，从下城区驻军那里获取新奴隶，或是通过不那么光彩的手段。"
 	outfit = /datum/outfit/job/roguetown/slaver/basic
 	category_tags = list(CTAG_SLAVER)
 	subclass_languages = list(/datum/language/celestial)

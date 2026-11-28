@@ -102,7 +102,7 @@
 					var/tag = entry["tag"]
 					var/time = entry["timestamp"]
 
-					contents += "[tag ? " ( [tag] )" : ""]于[time]广播：<br>"
+					contents += "[tag ? " ( [get_building_display(tag)] )" : ""]于[time]广播：<br>"
 					contents += "[msg]<br><hr>"
 
 			contents += "<br><a href='?src=\ref[src];switchtab=[TAB_ROUSMAIN]'>\[返回\]</a>"
@@ -115,7 +115,7 @@
 			else
 				for(var/obj/structure/broadcast_horn/paid/H in SSroguemachine.broadcaster_machines)
 					var/locked_text = H.is_locked ? "已锁定" : "未锁定"
-					contents += "街巷传声筒 [H.broadcaster_tag ? " ( [H.broadcaster_tag] )" : ""] "
+					contents += "街巷传声筒 [H.broadcaster_tag ? " ( [get_building_display(H.broadcaster_tag)] )" : ""] "
 					contents += "<span style='float:right;'>[locked_text] <a href='?src=\ref[src];togglehorn=\ref[H]'>\[切换\]</a></span><br>"
 			contents += "<br><a href='?src=\ref[src];switchtab=[TAB_ROUSMAIN]'>\[返回\]</a>"
 

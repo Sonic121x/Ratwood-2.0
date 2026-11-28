@@ -176,7 +176,7 @@
 	else
 		loc.visible_message(span_warning("当王冠工作时，发出可怕的刮擦声..."))
 		if(!has_reported)
-			send_ooc_note("有一名自由民的寄生虫正在榨取一台神经锁！位置：[location_tag ? location_tag : "未知"]", job = list("Grand Duke", "Steward", "Clerk"))
+			send_ooc_note("有一名自由民的寄生虫正在榨取一台神经锁！位置：[location_tag ? get_building_display(location_tag) : "未知"]", job = list("Grand Duke", "Steward", "Clerk"))
 			has_reported = TRUE
 		playsoundtoken(src, 'sound/misc/TheDrill.ogg', 70, SOUND_RANGE + 1, vary = TRUE)
 		addtimer(CALLBACK(src, PROC_REF(drill_payout)), 100) // The time it takes to complete an interval. If you adjust this, please adjust the sound too. It's 'about' perfect at 100. Anything less It'll start overlapping.

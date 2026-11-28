@@ -24,7 +24,7 @@
 	else
 		. += span_info("里面的老鼠很安静。")
 	if(broadcaster_tag)
-		. += span_info("它[broadcaster_tag ? " 的标识为 [broadcaster_tag]" : ""]。")
+		. += span_info("它的标识为 [get_building_display(broadcaster_tag)]。")
 
 /obj/structure/broadcast_horn/redstone_triggered()
 	toggle_horn()

@@ -961,7 +961,7 @@ GLOBAL_LIST_INIT(hallucination_list, list(
 	target.Paralyze(300)
 	target.playsound_local(target, 'sound/misc/deth.ogg', 100, 0)
 	target.silent += 10
-	to_chat(target, "<span class='deadsay'><b>[target.real_name]</b> 已在 <b>[get_area_name(target)]</b> 死去。</span>")
+	to_chat(target, "<span class='deadsay'><b>[target.real_name]</b> 已在 <b>[get_building_area_display(target)]</b> 死去。</span>")
 	if(prob(50))
 		var/mob/fakemob
 		var/list/dead_people = list()

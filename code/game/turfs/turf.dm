@@ -87,7 +87,7 @@
 	if(flags_1 & INITIALIZED_1)
 		stack_trace("Warning: [src]([type]) initialized multiple times!")
 	flags_1 |= INITIALIZED_1
-
+	if(mapload && name != initial(name) && istype(src, /turf/closed/wall)) { remember_building_label("name", name); }
 	// by default, vis_contents is inherited from the turf that was here before
 	vis_contents.Cut()
 

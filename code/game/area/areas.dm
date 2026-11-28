@@ -418,9 +418,9 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 	if(!client)
 		return
 	if(A.first_time_text && A.detail_text)
-		to_chat(client, span_info("你进入了<a href='?src=[REF(A)];getdescription=1'>[A.name]</a>。"))
+		to_chat(client, span_info("你进入了<a href='?src=[REF(A)];getdescription=1'>[A.building_label_display("name", A.name)]</a>。"))
 	else if (A.first_time_text) // Avoid trivial introduction
-		to_chat(client, span_info("你进入了[A.name]。"))
+		to_chat(client, span_info("你进入了[A.building_label_display("name", A.name)]。"))
 	if(A.first_time_text in mind.areas_entered)
 		return
 	mind.areas_entered += A.first_time_text
@@ -429,7 +429,7 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 	T.maptext = {"<span style='vertical-align:top; text-align:center;
 				color: #820000; font-size: 300%;
 				text-shadow: 1px 1px 2px black, 0 0 1em black, 0 0 0.2em black;
-				font-family: "山海万花哥特 W", "Pterra";'>[A.first_time_text]</span>"}
+				font-family: "山海万花哥特 W", "Pterra";'>[get_building_display(A.first_time_text)]</span>"}
 	T.maptext_width = 205
 	T.maptext_height = 209
 	T.maptext_x = 12
@@ -563,7 +563,7 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 	..()
 	if(href_list["getdescription"])
 		if(detail_text)
-			to_chat(usr, span_info("[detail_text]"))
+			to_chat(usr, span_info("[get_building_display(detail_text)]"))
 
 /area/start
 	name = "起始区域"

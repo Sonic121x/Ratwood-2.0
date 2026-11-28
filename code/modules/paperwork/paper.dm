@@ -405,7 +405,7 @@
 		else
 			. += "<span style='[seal_style]'>上面带有一个属于[seal_label]的完整蜡封。</span>"
 	if(mailer)
-		. += "寄件人是[mailer]，收件人是[mailedto]。"
+		. += "寄件人是[mailer]，收件人是[get_hermes_address_display(mailedto)]。"
 	if(admin_observer)
 		. += "<a href='?src=[REF(src)];read=1'>阅读</a>"
 	else if(!mailer && !is_scroll)
@@ -966,7 +966,7 @@
 			. += "上面附着一张[note.name]……"
 			. += note.examine(user)
 	if(mailer)
-		. += "寄件人是[mailer]，收件人是[mailedto]。</a>"
+		. += "寄件人是[mailer]，收件人是[get_hermes_address_display(mailedto)]。</a>"
 
 /obj/item/smallDelivery/attackby(obj/item/W, mob/user, params)
 	if(istype(W, /obj/item/rogueweapon/huntingknife))

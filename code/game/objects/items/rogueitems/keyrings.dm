@@ -57,7 +57,7 @@
 	if(contents.len)
 		desc = span_info("可挂 \Roman[contents.len] 把钥匙，包括：")
 		for(var/obj/item/I in contents)
-			desc += span_info("\n- [I.name ? "[I.name]。" : "\t一把未知钥匙。"]")
+			desc += span_info("\n- [I.name ? "[I.building_label_display("name", I.name)]。" : "\t一把未知钥匙。"]")
 	else
 		desc = ""
 

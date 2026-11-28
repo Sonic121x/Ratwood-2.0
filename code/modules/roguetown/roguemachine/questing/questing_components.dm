@@ -69,7 +69,7 @@
 		if(user_quest && (user_quest.quest_type in list(QUEST_KILL_EASY, QUEST_CLEAR_OUT, QUEST_RAID, QUEST_BOUNTY, QUEST_NOTORIOUS_BOUNTY)) && istype(parent, user_quest.target_mob_type))
 			examine_list += span_notice("这看起来正是你任务的目标：[user_quest.title]！")
 			if(Q.target_spawn_area != get_area(get_turf(src)))
-				examine_list += span_notice("不过，最后一次报告称它在[Q.target_spawn_area]一带。")
+				examine_list += span_notice("不过，最后一次报告称它在[get_building_display(Q.target_spawn_area)]一带。")
 			break
 
 /datum/component/quest_object/proc/find_quest_scrolls(atom/container)

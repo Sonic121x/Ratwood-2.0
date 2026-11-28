@@ -795,32 +795,32 @@
 
 //Rockhill Slaver/Baron and Related Keys
 /obj/item/roguekey/baron
-	name = "低镇庄园钥匙"
-	desc = "通往低镇庄园的钥匙，那是男爵的住所。"
+	name = "下城区庄园钥匙"
+	desc = "通往下城区庄园的钥匙，那是男爵的住所。"
 	icon_state = "brownkey"
 	lockid = "BaronManor"
 
 /obj/item/roguekey/baronguest
-	name = "低镇庄园客房钥匙"
-	desc = "通往低镇庄园客房的钥匙。"
+	name = "下城区庄园客房钥匙"
+	desc = "通往下城区庄园客房的钥匙。"
 	icon_state = "brownkey"
 	lockid = "BaronManorGuest"
 
 /obj/item/roguekey/slaverhouse
 	name = "奴隶贩子办公室钥匙"
-	desc = "通往低镇奴隶贩子办公室的钥匙。"
+	desc = "通往下城区奴隶贩子办公室的钥匙。"
 	icon_state = "brownkey"
 	lockid = "SlaverHome"
 
 /obj/item/roguekey/slaverdungeon
 	name = "奴隶贩子地牢钥匙"
-	desc = "通往低镇奴隶贩子地牢的钥匙。"
+	desc = "通往下城区奴隶贩子地牢的钥匙。"
 	icon_state = "spikekey"
 	lockid = "DTManorCells"
 
 /obj/item/roguekey/slaverpillory
 	name = "拍卖枷锁钥匙"
-	desc = "用于打开低镇奴隶贩子枷锁的钥匙。"
+	desc = "用于打开下城区奴隶贩子枷锁的钥匙。"
 	icon_state = "brownkey"
 	lockid = "SlaveAuction"
 

@@ -869,7 +869,7 @@
 		if(!user.is_literate())
 			. += "我完全看不懂上面写了什么。"
 		else
-			. += "上面写着“[wrotesign]”。"
+			. += "上面写着“[building_label_display("wrotesign", wrotesign)]”。"
 
 /obj/structure/fluff/customsign/arrow
 	icon_state = "shitsign"

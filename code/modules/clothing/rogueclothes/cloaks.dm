@@ -792,7 +792,7 @@
 
 /obj/item/clothing/cloak/lordcloak/baronycloak
 	name = "男爵领斗篷"
-	desc = "一件采用低镇男爵领纹章配色的斗篷。"
+	desc = "一件采用下城区男爵领纹章配色的斗篷。"
 
 /obj/item/clothing/cloak/lordcloak/baronycloak/lordcolor(primary,secondary)
 	return //ignores the ducal scheme, only the barony one applies
@@ -1292,7 +1292,7 @@
 
 /obj/item/clothing/cloak/shadowcloak/vanguard
 	name = "先锋斗篷"
-	desc = "一件深色斗篷，以低镇男爵的胸针扣合。由先锋所穿戴"
+	desc = "一件深色斗篷，以下城区男爵的胸针扣合。由先锋所穿戴"
 
 /obj/item/clothing/cloak/thief_cloak
 	name = "无赖披巾"
@@ -1777,7 +1777,7 @@
 
 /obj/item/clothing/cloak/wardencloak
 	name = "守林人斗篷"
-	desc = "谷地森林守林人所穿的斗篷。它以低镇男爵的胸针扣合。"
+	desc = "谷地森林守林人所穿的斗篷。它以下城区男爵的胸针扣合。"
 	icon_state = "wardencloak"
 	alternate_worn_layer = CLOAK_BEHIND_LAYER
 	slot_flags = ITEM_SLOT_BACK_R|ITEM_SLOT_CLOAK

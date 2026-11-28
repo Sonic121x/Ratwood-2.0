@@ -34,7 +34,7 @@ GLOBAL_LIST_EMPTY(player_letter_history)
 		for(var/obj/structure/roguemachine/mail/H in SSroguemachine.hermailers)
 			new_hermes_list += list(list(
 				"num" = H.ournum,
-				"tag" = H.mailtag || "",
+				"tag" = get_building_display(H.mailtag) || "",
 			))
 		cached_hermes_list = new_hermes_list
 		hermes_cache_expires = world.time + 20
@@ -321,7 +321,7 @@ GLOBAL_LIST_EMPTY(player_letter_history)
 	return ""
 
 /datum/fax_panel/proc/hermes_label(obj/structure/roguemachine/mail/X)
-	return "赫尔墨斯 #[X.ournum][X.mailtag ? " ([X.mailtag])" : ""]"
+	return "赫尔墨斯 #[X.ournum][X.mailtag ? " ([get_building_display(X.mailtag)])" : ""]"
 
 /// Puts mail into the Master of Mails. Warns the admin if it couldn't get a grid slot; it stays collectable at a HERMES either way.
 /datum/fax_panel/proc/deliver_to_mastermail(mob/user, obj/item/mail)

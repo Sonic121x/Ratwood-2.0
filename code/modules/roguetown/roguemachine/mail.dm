@@ -734,7 +734,7 @@
 
 /obj/structure/roguemachine/mail/examine(mob/user)
 	. = ..()
-	. += "<a href='?src=[REF(src)];directory=1'>目录：</a> [mailtag]"
+	. += "<a href='?src=[REF(src)];directory=1'>目录：</a> [get_building_display(mailtag)]"
 
 /obj/structure/roguemachine/mail/proc/view_directory(mob/user)
 	var/dat
@@ -742,9 +742,9 @@
 		if(X.obfuscated)
 			continue
 		if(X.mailtag)
-			dat += "#[X.ournum] [X.mailtag]<br>"
+			dat += "#[X.ournum] [get_building_display(X.mailtag)]<br>"
 		else
-			dat += "#[X.ournum] [capitalize(get_area_name(X))]<br>"
+			dat += "#[X.ournum] [capitalize(get_building_area_display(X))]<br>"
 
 	var/datum/browser/popup = new(user, "hermes_directory", "<center>赫尔墨斯目录</center>", 387, 420)
 	popup.set_content(dat)

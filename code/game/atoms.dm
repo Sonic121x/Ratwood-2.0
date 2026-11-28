@@ -166,7 +166,7 @@
 	SHOULD_CALL_PARENT(TRUE)
 	if(flags_1 & INITIALIZED_1)
 		stack_trace("Warning: [src]([type]) initialized multiple times!")
-	flags_1 |= INITIALIZED_1; if(mapload) { name = get_update_map_display(name); desc = get_update_map_display(desc); }
+	flags_1 |= INITIALIZED_1; if(mapload) { initialize_map_labels(); }
 
 	//atom color stuff
 	if(color)
@@ -380,10 +380,10 @@
  * COMSIG_ATOM_GET_EXAMINE_NAME signal
  */
 /atom/proc/get_examine_name(mob/user)
-	. = "\a [src]"
-	var/list/override = list(gender == PLURAL ? "一些" : " ", " ", "[name]")
+	. = building_examine_name()
+	var/list/override = list(gender == PLURAL ? "一些" : " ", " ", "[building_label_display("name", name)]")
 	if(article)
-		. = "[article] [src]"
+		. = "[article] [building_label_sources ? building_label_display("name", name) : src]"
 		override[EXAMINE_POSITION_ARTICLE] = article
 	if(SEND_SIGNAL(src, COMSIG_ATOM_GET_EXAMINE_NAME, user, override) & COMPONENT_EXNAME_CHANGED)
 		. = override.Join("")
@@ -418,7 +418,7 @@
 	. = list("[get_examine_string(user, TRUE)].[get_inspect_button()]")
 
 	if(desc)
-		. += span_info("[desc]")
+		. += span_info("[building_label_display("desc", desc)]")
 
 	if(reagents)
 		if(reagents.flags & TRANSPARENT)

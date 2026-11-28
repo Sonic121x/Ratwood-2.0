@@ -244,9 +244,9 @@
 	// 优先使用地图作者提供的 location_name；若没有，则只在区名本身不是英文时才回显它。
 	var/location_name = target_area.vars["location_name"]
 	if(istext(location_name) && length(location_name))
-		return location_name
+		return get_building_display(location_name)
 
-	var/formatted_area_name = get_area_name(found_person, TRUE)
+	var/formatted_area_name = format_text(get_building_area_display(found_person))
 	if(!length(formatted_area_name))
 		return "未知区域"
 	if(has_latin_letters(formatted_area_name))
