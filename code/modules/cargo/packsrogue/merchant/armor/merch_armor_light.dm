@@ -81,6 +81,11 @@
 	cost = 20 // No one buying this lmao it costs 1 fur
 	contains = list(/obj/item/clothing/gloves/roguetown/angle)
 
+/datum/supply_pack/rogue/light_armor/heavy_leather_boots
+	name = "硬化皮靴"
+	cost = 25
+	contains = list(/obj/item/clothing/shoes/roguetown/boots/leather/reinforced)
+
 /datum/supply_pack/rogue/light_armor/fingerless_leather_gloves
 	name = "露指皮手套"
 	cost = 20

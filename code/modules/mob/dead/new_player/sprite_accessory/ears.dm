@@ -120,6 +120,7 @@
 	color_keys = 3
 	color_key_names = list("耳朵", "内耳", "绒毛")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/big/fennec_bigger
 	icon_state = "fenbig2"
@@ -127,6 +128,7 @@
 	color_keys = 3
 	color_key_names = list("耳朵", "内耳", "绒毛")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/fish
 	name = "鱼"
@@ -194,6 +196,7 @@
 	color_keys = 3
 	color_key_names = list("耳朵", "内耳", "耳尖")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/pede
 	name = "蜈蚣王"
@@ -393,6 +396,7 @@
 	color_keys = 2
 	color_key_names = list("耳朵", "内耳")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/big/acrador_short
 	icon_state = "acrador_short"
@@ -400,6 +404,7 @@
 	color_keys = 2
 	color_key_names = list("耳朵", "内耳")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/big/sandfox_large
 	icon_state = "sandfox"
@@ -407,6 +412,7 @@
 	color_keys = 2
 	color_key_names = list("耳朵", "内耳")
 	relevant_layers = list(BODY_ADJ_LAYER)
+	can_flick = TRUE
 
 /datum/sprite_accessory/ears/lynx
 	name = "猞猁"

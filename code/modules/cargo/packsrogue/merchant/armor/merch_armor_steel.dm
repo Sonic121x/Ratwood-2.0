@@ -71,6 +71,11 @@
 	cost = 50 // 1 Steel
 	contains = list(/obj/item/clothing/neck/roguetown/chaincoif)
 
+/datum/supply_pack/rogue/armor_steel/chaincoif_steel_full
+	name = "全覆式锁链护头巾"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/neck/roguetown/chaincoif/full)
+
 /datum/supply_pack/rogue/armor_steel/chainmantle
 	name = "锁链披肩"
 	cost = 50 // 1 Steel

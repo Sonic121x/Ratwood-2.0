@@ -212,6 +212,11 @@
 	cost = 20
 	contains = list(/obj/item/gun/ballistic/revolver/grenadelauncher/crossbow)
 
+/datum/supply_pack/rogue/Knave/siegecrossbow
+	name = "攻城弩"
+	cost = 100
+	contains = list(/obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/heavy)
+
 /datum/supply_pack/rogue/Knave/recurvebow
 	name = "反曲弓"
 	cost = 20
@@ -261,11 +266,20 @@
 	cost = 20
 	contains = list(/obj/item/quiver/bolts)
 
+/datum/supply_pack/rogue/Knave/quivers/heavybolts
+	name = "重型弩矢箭袋"
+	cost = 40
+	contains = list(/obj/item/quiver/heavybolts)
+
 /datum/supply_pack/rogue/Knave/Sarrows
 	name = "钢锥头箭"
 	cost = 3
 	contains = list(/obj/item/ammo_casing/caseless/rogue/arrow/steel)
 
+/datum/supply_pack/rogue/Knave/Hbolts
+	name = "重型弩矢"
+	cost = 2
+	contains = list(/obj/item/ammo_casing/caseless/rogue/heavy_bolt)
 /datum/supply_pack/rogue/Knave/Warrows
 	name = "水箭 ×5"
 	cost = 1

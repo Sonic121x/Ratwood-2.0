@@ -55,18 +55,18 @@
 	smeltresult = /obj/item/ingot/bronze
 
 /obj/item/rogueweapon/pick/woodcutter/dolabra
-	name = "debug long dolabra"
+	name = "调试用长柄军团斧镐"
 	icon = 'icons/roguetown/weapons/64.dmi'
-	icon_state = "pdolabra"
+	icon_state = "copperdolabra"
 	gripsprite = TRUE
 	force = 28
 	force_wielded = 32
-	desc = "you shouldn't be seeing this, scream at a coder!"
+	desc = "你不该看到这个东西，去喊程序员吧！"
 	dropshrink = 0.7
 	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra, /datum/intent/pick)
-	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long/woodcutter, /datum/intent/axe/bash/dolabra, /datum/intent/pick/ranged/dolabra)
+	gripped_intents = list(/datum/intent/axe/cut/long/dolabra, /datum/intent/axe/chop/long/woodcutter, /datum/intent/axe/bash/dolabra, /datum/intent/pick/ranged/dolabra)
 	max_integrity = 750
-	max_blade_int = 1200
+	max_blade_int = 550
 	associated_skill = /datum/skill/combat/axes
 	wlength = WLENGTH_LONG
 	w_class = WEIGHT_CLASS_BULKY
@@ -77,44 +77,159 @@
 	inhand_y_dimension = 64
 	bigboy = TRUE
 	special = /datum/special_intent/greatsword_swing
-	
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/copper
+	name = "铜制军团斧镐"
+	force = 15
+	force_wielded = 18
+	desc = "一柄长柄军团斧镐，长握柄由硬化橡木雕成。这一柄的斧刃由纯铜制成，看上去相当单薄，其后是一根长镐尖。"
+	max_integrity = 250
+	max_blade_int = 250
+	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra, /datum/intent/pick)
+	gripped_intents = list(/datum/intent/axe/cut/long/dolabra/copper, /datum/intent/axe/chop/long/woodcutter, /datum/intent/axe/bash/dolabra/copper, /datum/intent/pick/ranged/dolabra/copper)
+	wdefense = 3
+	wdefense_wbonus = 2
+	smeltresult = /obj/item/ingot/copper
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/iron
+	name = "铁制军团斧镐"
+	icon_state = "irondolabra"
+	force = 22
+	force_wielded = 28
+	desc = "一柄长柄军团斧镐，长握柄由硬化橡木雕成。这一柄的斧刃由纯铁精工打造，臻于完美。\
+	其后的镐尖修长锋利，针尖般锐利地立在斧刃之后。"
+	max_integrity = 400
+	max_blade_int = 350
+	wdefense = 4
+	wdefense_wbonus = 2
+	smeltresult = /obj/item/ingot/iron
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/albranze
+	name = "阿尔青铜军团斧镐"
+	icon_state = "bronzedolabra"
+	desc = "一柄长柄军团斧镐，长握柄由硬化橡木雕成。这一柄的斧刃由珍贵的阿尔布朗兹制成——那是明矾与青铜的昂贵合金，据传比钢更坚固。\
+	其后的镐尖同样锋利，硬度胜过普赛多尼亚最强的各种钢合金。"
+	wdefense = 6
+	wdefense_wbonus = 2
+	smeltresult = /obj/item/ingot/bronze
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/steel
+	name = "钢制军团斧镐"
+	icon_state = "steeldolabra"
+	force = 24
+	force_wielded = 30
+	desc = "军团斧镐近来的新产物，这一柄以钢而非惯用的阿尔布朗兹制成，配有一面现代钢打磨出的斧刃，刃口锋利得邪乎，强度似乎不输旧款。\
+	然而它背后的镐尖已不复当年之勇；看来到头来，阿尔布朗兹仍自有其用处，深受普赛多尼亚各地工程师的青睐。"
+	max_integrity = 490
+	max_blade_int = 450
+	wdefense = 5
+	wdefense_wbonus = 2
+	smeltresult = /obj/item/ingot/steel
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/silver
+	name = "银制军团斧镐"
+	icon_state = "silverdolabra"
+	force = 24 // same as steel should be lowered if this becomes a problem
+	force_wielded = 30
+	desc = "为满足工程师与矿工在危机时刻以银制武器武装自身的需求而开发。这柄以纯圣银锻造的军团斧镐，是所有遭遇它的异民的克星。\
+	一面锋利得邪乎的银斧刃，配上一根同样锋利的镐尖；见到这件武器的人都会在它面前退缩。"
+	max_integrity = 500
+	max_blade_int = 450
+	wdefense = 6
+	wdefense_wbonus = 2
+	is_silver = TRUE
+	smeltresult = /obj/item/ingot/silver
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/silver/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_TENNITE,\
+		added_force = 0,\
+		added_blade_int = 50,\
+		added_int = 50,\
+		added_def = 2,\
+	)
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/gold
+	name = "金制军团斧镐"
+	icon_state = "golddolabra"
+	force = 34
+	force_wielded = 42 // OUCH
+	desc = "一柄以纯金打造的军团斧镐，更多是为了炫耀；若你还能称它为武器或工具的话，它在战场内外都毫无实用价值。\
+	配有斧刃与一根纯金长镐尖，柄身则是纯银——这东西真该留在你发现它的展示架上。"
+	max_integrity = 50 //you won't be using this in combat ever
+	max_blade_int = 75 // will retain its blade however
+	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra, /datum/intent/pick)
+	gripped_intents = list(/datum/intent/axe/cut/long/dolabra/gold, /datum/intent/axe/chop/long/woodcutter, /datum/intent/axe/bash/dolabra/gold, /datum/intent/pick/ranged/dolabra/gold)
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/rogueweapon/pick/woodcutter/dolabra/blacksteel
+	name = "黑钢军团斧镐"
+	icon = 'icons/roguetown/weapons/64.dmi'
+	icon_state = "blacksteeldolabra"
+	desc = "一柄以黑钢打造的军团斧镐，这是你能产出的材料所能达到的巅峰；它是阿尔布朗兹军团斧镐的精炼版本，更为精致，也更为坚固。\
+	配有一面锋利如剃刀的斧刃与一根针尖般细的纯黑钢镐尖，无论你拿它去对付什么，这件工具都撑得住。"
+	force = 30
+	force_wielded = 34
+	max_integrity = 1000 // more than a blacksteel pickaxe
+	wdefense = 6
+	wdefense_wbonus = 3
+	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra/pioneer, /datum/intent/pick)
+	gripped_intents = list(/datum/intent/axe/cut/long/dolabra/pioneer, /datum/intent/axe/chop/long/woodcutter/pioneer, /datum/intent/axe/bash/dolabra/pioneer, /datum/intent/pick/ranged/dolabra/pioneer)
+	smeltresult = /obj/item/ingot/blacksteel
+
 /obj/item/rogueweapon/pick/woodcutter/dolabra/pioneer
 	name = "镀金军团斧镐"
 	icon = 'icons/roguetown/weapons/64.dmi'
-	icon_state = "pdolabra"
+	icon_state = "eleonora"
 	desc = "一柄长柄军团斧镐，握柄由硬化枫木雕成。磨损的黑钢斧刃早已失去漆光，刃后伸出一根长镐尖。柄身饰有金色加固箍，顶端装着沉重的金制锤头。"
 	force = 30
 	force_wielded = 34
 	max_integrity = 1000
-	wdefense = 6
+	wdefense = 8
 	wdefense_wbonus = 3
 	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra/pioneer, /datum/intent/pick)
 	gripped_intents = list(/datum/intent/axe/cut/long/dolabra/pioneer, /datum/intent/axe/chop/long/woodcutter/pioneer, /datum/intent/axe/bash/dolabra/pioneer, /datum/intent/pick/ranged/dolabra/pioneer)
 	special = /datum/special_intent/greatsword_swing
 	smeltresult = /obj/item/ingot/gold
 
-/obj/item/rogueweapon/pick/woodcutter/dolabra/blacksteel
-	name = "黑钢军团斧镐"
-	icon = 'icons/roguetown/weapons/64.dmi'
-	icon_state = "edolabra"
-	desc = "一把长柄的鹤嘴斧镐，握柄以硬化枫木雕制而成，前端装有抛光黑钢斧刃，刃后接一长鹤嘴镐头。"
-	force = 30
-	force_wielded = 34
-	max_integrity = 1000 // more than a blacksteel pickaxe
-	wdefense = 6
-	wdefense_wbonus = 3
-	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/axe/bash/dolabra, /datum/intent/pick)
-	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long/woodcutter, /datum/intent/axe/bash/dolabra, /datum/intent/pick/ranged/dolabra)
-	smeltresult = /obj/item/ingot/blacksteel
 
-/obj/item/rogueweapon/pick/woodcutter/dolabra/albranze
-	name = "铝青铜军团斧镐"
-	icon = 'icons/roguetown/weapons/64.dmi'
-	icon_state = "bdolabra" // albranze is a bronze aluminium mix, aluminium was traditionally more expensive than even silver and gold combined
-	desc = "一把长柄鹤嘴斧镐，柄身以处理过的橡木制成，配抛光白铜斧头，刃后接一镐头。"
-	wdefense = 6
-	wdefense_wbonus = 2
-	smeltresult = /obj/item/ingot/bronze
+/datum/intent/axe/cut/long/dolabra/copper //its copper so it gets even less demolition modifiers
+	demolition_mod = 2
+
+/datum/intent/axe/bash/dolabra/copper
+	demolition_mod = 2
+
+/datum/intent/pick/ranged/dolabra/copper
+	demolition_mod = 2
+
+/datum/intent/axe/cut/long/dolabra
+	demolition_mod = 4
+
+/datum/intent/axe/bash/dolabra
+	demolition_mod = 4
+
+/datum/intent/pick/ranged/dolabra
+	demolition_mod = 4
+
+/datum/intent/axe/cut/long/dolabra/pioneer
+	demolition_mod = 7
+
+/datum/intent/axe/bash/dolabra/pioneer
+	demolition_mod = 7
+
+/datum/intent/pick/ranged/dolabra/pioneer
+	demolition_mod = 7
+
+/datum/intent/axe/cut/long/dolabra/gold
+	demolition_mod = 10
+
+/datum/intent/axe/bash/dolabra/gold
+	demolition_mod = 10
+
+/datum/intent/pick/ranged/dolabra/gold
+	demolition_mod = 10
 
 /obj/item/rogueweapon/pick/woodcutter/dolabra/getonmobprop(tag)
 	. = ..()

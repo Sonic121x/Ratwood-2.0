@@ -1802,6 +1802,50 @@
 	additional_items = list(/obj/item/ingot/silverblessed, /obj/item/ingot/silverblessed)//3 blades so 1 more buillion over non-psydonite silver urumi
 	display_category = ITEM_CAT_WEAPONS_FLAILS
 
+// DOLABRAS, SMITHED VERSIONS, ENGINEERED ONES ARE CHEAPER TO PRODUCE
+
+/datum/anvil_recipe/weapons/copper/dolabra
+	name = "铜制军团斧镐（+3 铜锭）（+1 长杖）（锻造）"
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/copper
+	additional_items = list(/obj/item/ingot/copper, /obj/item/ingot/copper, /obj/item/ingot/copper, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	craftdiff = 2
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/iron/dolabra
+	name = "铁制军团斧镐（+3 铁锭）（+1 长杖）（锻造）"
+	additional_items = list(/obj/item/ingot/iron, /obj/item/ingot/iron, /obj/item/ingot/iron, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/iron
+	craftdiff = 3
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/steel/dolabra
+	name = "钢制军团斧镐（+3 钢锭）（+1 丝绸）（+1 长杖）（锻造）"
+	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/natural/silk, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/steel
+	craftdiff = 4
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/silver/dolabra
+	name = "银制军团斧镐（+3 银锭）（+1 丝绸）（+1 长杖）（锻造）"
+	additional_items = list(/obj/item/ingot/silver, /obj/item/ingot/silver, /obj/item/ingot/silver, /obj/item/natural/silk, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/silver
+	craftdiff = 5
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/gold/dolabra
+	name = "金制军团斧镐（+3 金锭，+1 丝绸，+2 银锭，+1 多佩尔石，+1 长杖）（锻造）"
+	additional_items = list(/obj/item/ingot/gold, /obj/item/ingot/gold, /obj/item/ingot/gold, /obj/item/natural/silk, /obj/item/ingot/silver, /obj/item/ingot/silver, /obj/item/roguegem/diamond, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/gold
+	craftdiff = 6
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/blacksteel/dolabra
+	name = "黑钢军团斧镐（+2 黑钢锭，+1 丝绸，+1 多佩尔石，+1 长杖）（锻造）"
+	additional_items = list(/obj/item/ingot/blacksteel, /obj/item/ingot/blacksteel, /obj/item/natural/silk, /obj/item/roguegem/diamond, /obj/item/rogueweapon/woodstaff/quarterstaff)
+	created_item = /obj/item/rogueweapon/pick/woodcutter/dolabra/blacksteel
+	craftdiff = 5
+	display_category = ITEM_CAT_WEAPONS_AXES
+
 /// BLESSED SILVER, BULLION VARIANTS - FALLBACK
 //cutting out the duplicate variables so it's more clear what these subtypes actually do
 /datum/anvil_recipe/weapons/psy/axe/inq

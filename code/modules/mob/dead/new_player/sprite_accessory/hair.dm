@@ -289,6 +289,10 @@
 	name = "渐变（无）"
 	icon_state = "fade-none"
 
+/datum/sprite_accessory/hair/head/librarian
+	name = "图书管理员"
+	icon_state = "librarian"
+
 /datum/sprite_accessory/hair/head/lowfade
 	name = "渐变（低）"
 	icon_state = "fade-low"
