@@ -706,3 +706,10 @@ GLOBAL_LIST_EMPTY(cmode_tracks_by_name)
 	shortname = "黑兽卯"
 	credits = "边狱巴士"
 	musicpath = list('modular_z121/sound/music/zilu.ogg')
+
+/datum/combat_music/aizo
+	name = "AIZO"
+	desc = "死灭回游"
+	shortname = "AIZO"
+	credits = "King Gnu"
+	musicpath = list('modular_z121/sound/music/aizo.ogg')
