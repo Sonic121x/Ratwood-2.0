@@ -24,7 +24,7 @@ GLOBAL_LIST_INIT(custom_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/invoked/magic_satiety,
 	/datum/action/cooldown/spell/z121/invoked/projectile/mini_magic_missile,
 	/datum/action/cooldown/spell/z121/invoked/pain,
-	/datum/action/cooldown/spell/z121/self/explosion,
+//	/datum/action/cooldown/spell/z121/self/explosion,
 	/datum/action/cooldown/spell/z121/self/z121_portal,
 	/datum/action/cooldown/spell/z121/invoked/restore_pristine,
 	/datum/action/cooldown/spell/z121/self/sensory_sharing,
