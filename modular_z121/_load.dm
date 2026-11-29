@@ -283,6 +283,7 @@
 #include "quirks/crimson_invocations.dm"
 #include "quirks/crimson_rites.dm"
 #include "quirks/crimson_code.dm"
+#include "quirks/casting_circle.dm"
 // 自定义美德：魅魔血脉（限女性身体、消耗 24 凯旋点；获得 魅魔血脉/美貌/传奇情人 三特性。
 // 每当被内射：随机获得 12 分钟"餍足"（对应属性 +1）+ 随餍足数量递增的心情；对方获得 4 分钟
 // "魅魔之吻"（心情'与魅魔交合' + 力量-1/耐力-1）；对方处于该状态时再次内射不会餍足。
