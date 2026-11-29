@@ -25,7 +25,6 @@ GLOBAL_LIST_INIT(custom_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/invoked/projectile/mini_magic_missile,
 	/datum/action/cooldown/spell/z121/invoked/pain,
 //	/datum/action/cooldown/spell/z121/self/explosion,
-	/datum/action/cooldown/spell/z121/self/z121_portal,
 	/datum/action/cooldown/spell/z121/invoked/restore_pristine,
 	/datum/action/cooldown/spell/z121/self/sensory_sharing,
 	/datum/action/cooldown/spell/z121/invoked/small_bet,
@@ -37,5 +36,4 @@ GLOBAL_LIST_INIT(custom_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/self/weather_control, // 自定义 T3：掌控天时（晴/雨/雪）
 //	/datum/action/cooldown/spell/z121/invoked/xylix_laughter,
 	/datum/action/cooldown/spell/z121/invoked/xray_vision,
-	/datum/action/cooldown/spell/z121/invoked/yixinghuanying,
 ))

@@ -801,7 +801,9 @@
 /mob/living/carbon/human/do_dodge(mob/living/attacker, turf/turfy)
 	var/highwayman_bonus = has_status_effect(/datum/status_effect/z121_highwayman_counter) && z121_highwayman_armor_allowed(src)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0
-	if(!highwayman_bonus && !glory_bonus)
+	var/spatial_bonus = has_status_effect(/datum/status_effect/buff/z121_spatial_blur) ? 15 : 0
+	var/use_counter_rules = highwayman_bonus || glory_bonus
+	if(!use_counter_rules && !spatial_bonus)
 		return ..()
 	if(dodge_sanity)
 		return FALSE
@@ -863,6 +865,8 @@
 			if(attacker?.used_intent?.unarmed)
 				prob2defend = prob2defend - (attacker.get_skill_level(/datum/skill/combat/unarmed) * 10)
 				prob2defend = prob2defend + (human_dodger.get_skill_level(/datum/skill/combat/unarmed) * 10)
+				if(!use_counter_rules && attacker.STASPD > STASPD)
+					prob2defend -= (attacker.STASPD - STASPD) * 10
 
 		var/ignore_DE_bonus = FALSE
 
@@ -896,15 +900,19 @@
 				prob2defend -= 10
 				ignore_DE_bonus = TRUE
 		
-		if(!is_in_cone)
+		if(!is_in_cone || (!use_counter_rules && STASPD <= 9))
 			ignore_DE_bonus = TRUE
 		if(attacking_item && IL)	//Skilldiff applies extra stamloss, tentative
-			drained += (attacker.get_skill_level(attacking_item.associated_skill) - human_dodger.get_skill_level(IL.associated_skill))
+			var/skill_difference = attacker.get_skill_level(attacking_item.associated_skill) - human_dodger.get_skill_level(IL.associated_skill)
+			drained += skill_difference * (use_counter_rules ? 1 : 2)
 
 			if(istype(attacker.rmb_intent, /datum/rmb_intent/swift) && attacking_item.wbalance != WBALANCE_HEAVY)
-				drained += 3	//We drain extra stam if we're being attacked by swift stance
+				if(use_counter_rules)
+					drained += 3
+				else if(dodgetime <= CLICK_CD_FAST)
+					drained += abs(round((CLICK_CD_HEAVY - dodgetime) / 2))
 
-		if(has_trait && human_dodger.mind && !ignore_DE_bonus && human_dodger.STASPD > 10)
+		if(has_trait && human_dodger.mind && !ignore_DE_bonus && (!use_counter_rules || STASPD > 10))
 			prob2defend = 90	//We cap it out if we have Dodge Expert as a Player.
 
 		if(dodgetime <= CLICK_CD_DODGE && !ignore_DE_bonus && has_trait && human_dodger.mind)
@@ -914,64 +922,12 @@
 			if(istype(mainh, /obj/item/rogueweapon/shield) || istype(offh, /obj/item/rogueweapon/shield))	//why do I have to pre-empt the worst of you
 				max_dodge = MAX_DODGE_FLOOR
 				changeNext_def(CLICK_CD_DODGE)
-		prob2defend = clamp((prob2defend + max_dodge + (highwayman_bonus ? 20 : 0) + glory_bonus), 5, (90 + max_dodge))
+		prob2defend = clamp(prob2defend + max_dodge + (highwayman_bonus ? 20 : 0) + glory_bonus + spatial_bonus, 5, 90 + max_dodge)
 
-		//------------Dual Wielding Checks------------
-		var/attacker_dualw
-		var/defender_dualw
-		var/extraattroll
-		var/extradefroll
-		var/mainhand = get_active_held_item()
-		var/offhand	= get_inactive_held_item()
-
-		//Dual Wielder defense disadvantage
-		if(mainhand && offhand)
-			if(HAS_TRAIT(src, TRAIT_DUALWIELDER) && istype(offhand, mainhand))
-				extradefroll = prob(prob2defend)
-				defender_dualw = TRUE
-
-		//dual-wielder attack advantage
-		var/obj/item/mainh = attacker.get_active_held_item()
-		var/obj/item/offh = attacker.get_inactive_held_item()
-		if(mainh && offh && HAS_TRAIT(attacker, TRAIT_DUALWIELDER))
-			if(istype(mainh, offh))
-				extraattroll = prob(prob2defend)
-				attacker_dualw = TRUE
-		//----------Dual Wielding check end---------
-
-		var/attacker_feedback
-		if(attacker.client?.prefs.showrolls && (attacker_dualw || defender_dualw))
-			attacker_feedback = "以优势发动攻击。（[100 - ((prob2defend / 100) * (prob2defend / 100) * 100)]%）"
-
-		if(client?.prefs.showrolls)
-			var/text = "闪避判定……[prob2defend]%"
-			if((defender_dualw || attacker_dualw))
-				if(defender_dualw && attacker_dualw)
-					text += " 双方的双持效果相互抵消！"
-				else//If we're defending against or as a dual wielder, we roll disadv. But if we're both dual wielding it cancels out.
-					text += " 劣势判定，需连续成功两次！（[(prob2defend / 100) * (prob2defend / 100) * 100]%）"
-			to_chat(src, span_info("[text]"))
-
-		if(src.has_status_effect(/datum/status_effect/swingdelay/penalty))
-			prob2defend -= 50
-
-		var/dodge_status = FALSE
-		if((!defender_dualw && !attacker_dualw) || (defender_dualw && attacker_dualw)) //They cancel each other out
-			if(attacker_feedback)
-				attacker_feedback = "优势被抵消了！"
-			if(prob(prob2defend))
-				dodge_status = TRUE
-		else if(attacker_dualw)
-			if(prob(prob2defend) && extraattroll)
-				dodge_status = TRUE
-		else if(defender_dualw)
-			if(prob(prob2defend) && extradefroll)
-				dodge_status = TRUE
-
-		if(attacker_feedback)
-			to_chat(attacker, span_info("[attacker_feedback]"))
-
-		if(!dodge_status)
+		if(use_counter_rules)
+			if(!z121_roll_counter_dodge(attacker, prob2defend))
+				return FALSE
+		else if(!z121_roll_ordinary_dodge(attacker, prob2defend))
 			return FALSE
 		if(!attacker?.mind) // For NPC, reduce the drained to 5 stamina
 			drained = drained_npc
@@ -1029,6 +985,74 @@
 
 	dodge_sanity = FALSE
 	return TRUE
+
+// 单独获得空间模糊时保留普通闪避的双持惩罚和先祖重掷。
+/mob/living/carbon/human/proc/z121_roll_ordinary_dodge(mob/living/attacker, chance)
+	var/dualwield_penalty = HAS_TRAIT(src, TRAIT_DUALWIELDER) && can_dualwield(get_active_held_item(), get_inactive_held_item())
+	if(dualwield_penalty)
+		chance = max(chance - 5, 0)
+	if(client?.prefs.showrolls)
+		to_chat(src, span_info("闪避判定……[guarded_roll(chance, attacker)]%[dualwield_penalty ? " (-5%)" : ""]"))
+	if(has_status_effect(/datum/status_effect/swingdelay/penalty))
+		chance -= 50
+	return prob(chance) || ancestor_reroll(chance)
+
+/mob/living/carbon/human/proc/z121_roll_counter_dodge(mob/living/attacker, prob2defend)
+	//------------Dual Wielding Checks------------
+	var/attacker_dualw
+	var/defender_dualw
+	var/extraattroll
+	var/extradefroll
+	var/mainhand = get_active_held_item()
+	var/offhand	= get_inactive_held_item()
+
+	//Dual Wielder defense disadvantage
+	if(mainhand && offhand)
+		if(HAS_TRAIT(src, TRAIT_DUALWIELDER) && istype(offhand, mainhand))
+			extradefroll = prob(prob2defend)
+			defender_dualw = TRUE
+
+	//dual-wielder attack advantage
+	var/obj/item/mainh = attacker.get_active_held_item()
+	var/obj/item/offh = attacker.get_inactive_held_item()
+	if(mainh && offh && HAS_TRAIT(attacker, TRAIT_DUALWIELDER))
+		if(istype(mainh, offh))
+			extraattroll = prob(prob2defend)
+			attacker_dualw = TRUE
+	//----------Dual Wielding check end---------
+
+	var/attacker_feedback
+	if(attacker.client?.prefs.showrolls && (attacker_dualw || defender_dualw))
+		attacker_feedback = "以优势发动攻击。（[100 - ((prob2defend / 100) * (prob2defend / 100) * 100)]%）"
+
+	if(client?.prefs.showrolls)
+		var/text = "闪避判定……[prob2defend]%"
+		if((defender_dualw || attacker_dualw))
+			if(defender_dualw && attacker_dualw)
+				text += " 双方的双持效果相互抵消！"
+			else//If we're defending against or as a dual wielder, we roll disadv. But if we're both dual wielding it cancels out.
+				text += " 劣势判定，需连续成功两次！（[(prob2defend / 100) * (prob2defend / 100) * 100]%）"
+		to_chat(src, span_info("[text]"))
+
+	if(src.has_status_effect(/datum/status_effect/swingdelay/penalty))
+		prob2defend -= 50
+
+	var/dodge_status = FALSE
+	if((!defender_dualw && !attacker_dualw) || (defender_dualw && attacker_dualw)) //They cancel each other out
+		if(attacker_feedback)
+			attacker_feedback = "优势被抵消了！"
+		if(prob(prob2defend))
+			dodge_status = TRUE
+	else if(attacker_dualw)
+		if(prob(prob2defend) && extraattroll)
+			dodge_status = TRUE
+	else if(defender_dualw)
+		if(prob(prob2defend) && extradefroll)
+			dodge_status = TRUE
+
+	if(attacker_feedback)
+		to_chat(attacker, span_info("[attacker_feedback]"))
+	return dodge_status
 
 /datum/species/proc/z121_highwayman_counter_harm(mob/living/carbon/human/user, mob/living/carbon/human/target, datum/martial_art/attacker_style)
 	if(HAS_TRAIT(user, TRAIT_PACIFISM))

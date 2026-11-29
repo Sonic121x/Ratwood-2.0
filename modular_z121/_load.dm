@@ -83,6 +83,7 @@
 #include "spells/arcane/restore_pristine.dm"
 #include "spells/arcane/sensory_sharing.dm"
 #include "spells/arcane/small_bet.dm"
+#include "spells/arcane/spatial_aspect.dm"
 #include "spells/arcane/storage_spell.dm"
 #include "spells/arcane/projection_spell.dm"
 #include "spells/arcane/summon_magic_bedroll.dm"
