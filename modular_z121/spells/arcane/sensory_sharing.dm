@@ -1,6 +1,6 @@
 // modular_z121 自定义奥术法术：视觉共享（Visual Sharing）
 // ---------------------------------------------------------------------------
-// 设计目标：一个 T2 实用 / 羁绊法术。
+// 设计目标：一个 T2 侦察法术。
 //   施法者吟唱咒文 -> do_after 引导 3 秒 -> 弹窗从 7 格内选择一名目标 ->
 //   目标会收到“是否接受”的弹窗 -> 接受后，双方在 3 分钟内共享视觉：
 //   双方各获得一道“临时法术”，可在“自己的视角”与“对方的视角”之间随时切换。
@@ -17,15 +17,12 @@
 //
 // 注册方式（均在 modular_z121 内）：
 //   1) modular_z121/_load.dm            -> #include 本文件
-//   2) modular_z121/spells/_registry.dm -> 加入 custom_learnable_spells 列表
-//   （沿用既有类型路径 /datum/action/cooldown/spell/z121/self/sensory_sharing，
-//     故仅改“显示名”为“视觉共享”，无需改动上述两处注册。）
+//   2) modular_z121/spells/arcane/minor_aspects.dm -> 加入侦察次法相
 // ---------------------------------------------------------------------------
 
 // ===== 可调参数集中定义（文件末尾统一 #undef，避免污染全局命名空间）=====
 // 之所以用 #define 把这些“数值旋钮”集中放在顶部，是为了平衡性调整一目了然，
 // 不必在长长的过程代码里到处翻找魔法数字。
-#define SENSORY_MANA_COST     3              // “法力 / 法术点”消耗（cost）= 3
 #define SENSORY_CHANNEL_TIME  (3 SECONDS)    // 引导 / 蓄力时长（do_after）= 3 秒
 #define SENSORY_RESOURCE_COST 5              // “额外资源消耗”：每次施放抽取的疲劳/耐力（primary_resource_cost）= 5
 #define SENSORY_DURATION      (3 MINUTES)    // 视觉共享效果持续时间 = 3 分钟
@@ -191,7 +188,7 @@
 	name = "视觉共享"
 	desc = "一道奇妙的法术，借魔力将两人的视觉彼此相连——可随时切换，透过对方的双眼观察世界。"
 	spell_tier = 2                          // T2 法术
-	point_cost = SENSORY_MANA_COST                // “法力 / 法术点”消耗 = 3
+	point_cost = 1
 	primary_resource_cost = SENSORY_RESOURCE_COST    // “额外资源消耗”= 5（施法抽取的疲劳/耐力）
 	hold_drain = 1                         // 引导期间的持续抽取
 	charge_time = SENSORY_CHANNEL_TIME       // 引导 3 秒（get_charge_time() 返回它驱动 do_after）
@@ -592,7 +589,6 @@
 	return TRUE
 
 // ===== 清理顶部定义的宏，避免泄漏到全局命名空间、与其它文件冲突 =====
-#undef SENSORY_MANA_COST
 #undef SENSORY_CHANNEL_TIME
 #undef SENSORY_RESOURCE_COST
 #undef SENSORY_DURATION

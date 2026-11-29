@@ -18,7 +18,6 @@ GLOBAL_LIST_INIT(custom_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/invoked/pain,
 //	/datum/action/cooldown/spell/z121/self/explosion,
 	/datum/action/cooldown/spell/z121/invoked/restore_pristine,
-	/datum/action/cooldown/spell/z121/self/sensory_sharing,
 	/datum/action/cooldown/spell/z121/invoked/small_bet,
 	/datum/action/cooldown/spell/z121/self/storage_spell,
 	/datum/action/cooldown/spell/z121/self/projection_spell,
