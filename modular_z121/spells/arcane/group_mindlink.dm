@@ -568,7 +568,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	name = "群体心灵链接"
 	desc = "邀请自身视野内最多五名面容与真名公开的玩家，经同意及五秒引导建立十五分钟的心灵链接。成员可以聊天、私聊、创建小房间并直接视听旁观彼此。主链接不可中途追加成员；输入 ,m 向当前会话发言，使用 IC 下的群体心灵链接重开窗口。"
 	associated_skill = /datum/skill/magic/arcane
-	point_cost = 5
+	point_cost = 1
 	xp_gain = TRUE
 	cooldown_time = 5 MINUTES
 	spell_tier = 3

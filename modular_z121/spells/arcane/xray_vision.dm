@@ -32,7 +32,7 @@
 /datum/action/cooldown/spell/z121/invoked/xray_vision
 	name = "透视术"
 	desc = "赋予目标 10 秒的透视能力，使其能够看穿墙壁与遮挡。"
-	point_cost = 2
+	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 10
 	hold_drain = 1

@@ -36,7 +36,7 @@
 	glow_intensity = GLOW_INTENSITY_LOW
 	charge_slowdown = 2
 	xp_gain = TRUE
-	point_cost = 4
+	point_cost = 1
 
 /datum/action/cooldown/spell/z121/invoked/group_darkvision/z121_apply(atom/cast_on)
 	var/mob/user = owner
@@ -87,7 +87,7 @@
 /datum/action/cooldown/spell/z121/invoked/group_enlarge
 	name = "群体巨化术"
 	desc = "暂时将自身与身旁近处的活物放大成高大魁梧的巨型姿态。本就魁梧如巨人或身形娇小者不受影响。"
-	point_cost = 4
+	point_cost = 1
 	button_icon_state = "enlarge"
 	primary_resource_cost = 70
 	hold_drain = 1
@@ -221,7 +221,7 @@
 /datum/action/cooldown/spell/z121/invoked/group_longstrider
 	name = "群体远行者之步"
 	desc = "赐予施法者与周围 1 格内活物持续 30 分钟的崎岖地形自由通行能力。"
-	point_cost = 4
+	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 100
 	hold_drain = 0
@@ -305,7 +305,7 @@
 /datum/action/cooldown/spell/z121/invoked/group_leap
 	name = "群体腾跃术"
 	desc = "强化施法者与周围 1 格内活物的双腿，使其在更长时间内高高跃起。"
-	point_cost = 4
+	point_cost = 1
 	primary_resource_cost = 70
 	hold_drain = 1
 	charge_time = 2 SECONDS

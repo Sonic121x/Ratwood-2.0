@@ -3,25 +3,29 @@
 	return istype(target) && !QDELETED(target) \
 		&& !HAS_TRAIT(target, TRAIT_BIGGUY) && !HAS_TRAIT(target, TRAIT_PETITE)
 
-/datum/action/cooldown/spell/z121/invoked/shrink
-	name = "缩小术"
-	desc = "以魔力使一具身躯变得娇小轻盈，步履灵巧，行踪难辨，约莫维持一分钟。天生矮小的族裔不会变得更小；已然娇小或拥有巨人体魄者不受此术影响。"
-	point_cost = 2
+// 学习和遗忘法术会匹配子类型，单体和群体缩小术须各自独立。
+/datum/action/cooldown/spell/z121/invoked/z121_shrink_base
 	button_icon = 'modular_z121/icon/custompell.dmi'
-	button_icon_state = "shrink"
-	primary_resource_cost = 35
 	hold_drain = 1
-	charge_time = 1 SECONDS
-	cooldown_time = 2 MINUTES
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	charge_slowdown = 3
-	spell_tier = 2
-	invocations = list("轻盈缩小吧！")
 	invocation_type = "shout"
 	associated_skill = /datum/skill/magic/arcane
 	spell_color = GLOW_COLOR_BUFF
 	glow_intensity = GLOW_INTENSITY_LOW
 	cast_range = 7
+
+/datum/action/cooldown/spell/z121/invoked/shrink
+	parent_type = /datum/action/cooldown/spell/z121/invoked/z121_shrink_base
+	name = "缩小术"
+	desc = "以魔力使一具身躯变得娇小轻盈，步履灵巧，行踪难辨，约莫维持一分钟。天生矮小的族裔不会变得更小；已然娇小或拥有巨人体魄者不受此术影响。"
+	point_cost = 2
+	button_icon_state = "shrink"
+	primary_resource_cost = 35
+	charge_time = 1 SECONDS
+	cooldown_time = 2 MINUTES
+	spell_tier = 2
+	invocations = list("轻盈缩小吧！")
 
 /datum/action/cooldown/spell/z121/invoked/shrink/z121_apply(atom/cast_on)
 	var/list/targets = list(cast_on)
@@ -37,10 +41,10 @@
 	return TRUE
 
 /datum/action/cooldown/spell/z121/invoked/group_shrink
-	parent_type = /datum/action/cooldown/spell/z121/invoked/shrink
+	parent_type = /datum/action/cooldown/spell/z121/invoked/z121_shrink_base
 	name = "群体缩小术"
 	desc = "让缩小的魔力环绕自身，使身旁近处的众生变得娇小轻盈，步履灵巧，行踪难辨，约莫维持两分钟。天生矮小的族裔不会变得更小；已然娇小或拥有巨人体魄者不受此术影响。"
-	point_cost = 4
+	point_cost = 1
 	button_icon_state = "shrink"
 	primary_resource_cost = 70
 	charge_time = 2 SECONDS

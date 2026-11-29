@@ -1,6 +1,6 @@
 // modular_z121 自定义奥术法术：洞悉万物（Insight into All Things）
 // ---------------------------------------------------------------------------
-// 设计目标：一个 T2 实用法术。激活法术 -> 框架蓄力 3 秒 -> 点击选定一名目标
+// 设计目标：一个 T2 侦察法术。激活法术 -> 框架蓄力 3 秒 -> 点击选定一名目标
 //           （点自己或点他人）-> 目标获得 360° 全方位视野。
 //           视野持续时间由“施法者”的奥术技能等级按规格表缩放。
 //
@@ -15,11 +15,10 @@
 //
 // 注册方式（均在 modular_z121 内）：
 //   1) modular_z121/_load.dm            -> #include 本文件
-//   2) modular_z121/spells/_registry.dm -> 加入 custom_learnable_spells 列表
+//   2) modular_z121/spells/arcane/minor_aspects.dm -> 加入侦察次法相
 // ---------------------------------------------------------------------------
 
 // ===== 可调参数（文件末尾统一 #undef，避免污染全局命名空间）=====
-#define INSIGHT_MANA_COST     3             // 法力 / 法术点消耗（cost）
 #define INSIGHT_CHANNEL_TIME  (3 SECONDS)   // 蓄力时长（由 invoked 基类的点击拦截按 charge_time 校验）
 #define INSIGHT_COOLDOWN      (30 SECONDS)  // 成功施放后的冷却（30 秒）
 #define INSIGHT_RESOURCE_COST 10            // “额外资源消耗”：每次施放抽取的疲劳/耐力（primary_resource_cost）
@@ -36,7 +35,7 @@
 	name = "洞悉万物"
 	desc = "一道实用法术，借由魔力让目标对四周环境了如指掌——任何踏出门去的冒险者都不可或缺的本领。"
 	spell_tier = 2                          // T2 法术
-	point_cost = INSIGHT_MANA_COST                // “法力 / 法术点”消耗 = 3
+	point_cost = 1
 	primary_resource_cost = INSIGHT_RESOURCE_COST    // “额外资源消耗”= 10（施法时抽取的疲劳/耐力）
 	charge_time = INSIGHT_CHANNEL_TIME       // 蓄力 3 秒（基类点击拦截会校验是否蓄满）
 	cooldown_time = INSIGHT_COOLDOWN        // 冷却 = 30 秒（由 z121_ready 强制执行）
@@ -208,7 +207,6 @@
 	icon_state = "astrata_gaze"
 
 // ===== 清理顶部定义的宏，避免泄漏到全局命名空间、与其它文件冲突 =====
-#undef INSIGHT_MANA_COST
 #undef INSIGHT_CHANNEL_TIME
 #undef INSIGHT_COOLDOWN
 #undef INSIGHT_RESOURCE_COST

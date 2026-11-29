@@ -43,10 +43,11 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 		if(H.is_void_clone())
 			to_chat(H, span_warning("虚空分身无法学习或调整法术。"))
 			return TRUE
-	// 自定义法术只能消耗实用额度，不能伪装成法相选项绕过限制。
+	// 只允许从所选法相自己的候选列表学习。
 	if(action == "pointbuy_toggle" || action == "choice_toggle")
-		var/path = text2path(params["spell_path"])
-		if((path in GLOB.custom_learnable_spells) || (path in GLOB.z121_admin_learnable_spells))
+		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[text2path(params["aspect_path"])]
+		var/list/options = action == "pointbuy_toggle" ? aspect?.pointbuy_spells : aspect?.choice_spells
+		if(!(text2path(params["spell_path"]) in options))
 			return TRUE
 	if(action == "utility_toggle")
 		var/path = text2path(params["spell_path"])
@@ -64,13 +65,16 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 		if(H.is_void_clone())
 			return
 	for(var/aspect_text in pointbuy_selections)
+		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[text2path(aspect_text)]
+		if(!aspect || get_pointbuy_spent(aspect_text, aspect) > aspect.pointbuy_budget)
+			to_chat(owner, span_warning("所选法术超过法相的选学额度，请重新选择。"))
+			return
 		for(var/spell_text in pointbuy_selections[aspect_text])
-			var/path = text2path(spell_text)
-			if((path in GLOB.custom_learnable_spells) || (path in GLOB.z121_admin_learnable_spells))
+			if(!(text2path(spell_text) in aspect.pointbuy_spells))
 				return
 	for(var/aspect_text in staged_choices)
-		var/path = text2path(staged_choices[aspect_text])
-		if((path in GLOB.custom_learnable_spells) || (path in GLOB.z121_admin_learnable_spells))
+		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[text2path(aspect_text)]
+		if(!(text2path(staged_choices[aspect_text]) in aspect?.choice_spells))
 			return
 	for(var/path_text in staged_utilities)
 		var/path = text2path(path_text)

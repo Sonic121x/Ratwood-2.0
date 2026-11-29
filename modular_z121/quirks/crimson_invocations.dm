@@ -358,6 +358,12 @@
 		/datum/action/cooldown/spell/z121/invoked/xylix_laughter = "赛利克斯，把这颗心里最荒诞的那根弦拨响。让笑声接管他的呼吸！",
 		/datum/action/cooldown/spell/z121/invoked/xray_vision = "墙知道另一面的秘密，吾眼也当知道。让砖石交还所遮之景！",
 		/datum/action/cooldown/spell/z121/invoked/yixinghuanying = "形与影争了太久的先后。听令，互换足下之地！",
+		/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture = "听，脚边裂了第一声。围在吾身侧的八面明镜啊，谁准你们只照出一个世界？应吾足音，一齐碎裂！",
+		/datum/action/cooldown/spell/projectile/z121_spatial_slash = list(
+			"吾指尖与汝眉间，原来只隔着一道折痕。天地这张纸，今日便从此处裁开。一线，斩！",
+			"谁说刀锋只识直路？借新月一弯，挑开层层天幕。弧光尽处，才是吾落刃之地！",
+		),
+		/datum/action/cooldown/spell/z121_spatial_blur = "嘘，影子，迟半步再跟上。让来剑去赴它眼中的约，把真正的身形藏在那一寸偏差里。",
 		/datum/action/cooldown/spell/z121/self/conjure_flying_broom = "扫尽尘埃的老友，今夜的长街在天上。来吾手边，随吾起飞！",
 		/datum/action/cooldown/spell/z121/invoked/shadow_step = "夜色为门，足底为钥。让下一片阴影，替吾接住这一步。",
 		/datum/action/cooldown/spell/form_blade = list(

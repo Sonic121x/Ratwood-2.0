@@ -75,6 +75,7 @@
 #include "spells/arcane/insight_all_things.dm"
 #include "spells/arcane/legilimency.dm"
 #include "spells/arcane/locate_person.dm"
+#include "spells/arcane/minor_aspects.dm"
 #include "spells/arcane/magic_satiety.dm"
 #include "spells/arcane/mini_magic_missile.dm"
 #include "spells/arcane/moonlight_greatsword_spells.dm"

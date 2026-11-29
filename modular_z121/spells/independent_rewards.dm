@@ -11,7 +11,12 @@
 	S.source_aspect = null
 
 /datum/magic_aspect/revoke_spells(datum/mind/target, list/skip_spells)
-	return ..(target, (skip_spells || list()) | target.z121_independent_spells)
+	var/list/preserve = (skip_spells || list()) | target.z121_independent_spells
+	// 选学候选也可能是旧版已购法术或其他来源的赠法，解绑时只收回由本法相授予的选项。
+	for(var/datum/action/cooldown/spell/spell in target.spell_list)
+		if((spell.type in pointbuy_spells) && spell.source_aspect != type)
+			preserve |= spell.type
+	return ..(target, preserve)
 
 /datum/mind/proc/z121_grand_config(list/config)
 	if(!z121_grand_utility_budget)

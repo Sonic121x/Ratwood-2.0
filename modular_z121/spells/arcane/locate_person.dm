@@ -34,6 +34,7 @@
 
 /datum/action/cooldown/spell/z121/self/locate_person
 	parent_type = /datum/action/cooldown/spell/z121/self/z121_locate_base
+	point_cost = 1
 
 /datum/action/cooldown/spell/z121/self/yandere_locate_person
 	parent_type = /datum/action/cooldown/spell/z121/self/z121_locate_base
