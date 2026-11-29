@@ -922,7 +922,6 @@
 	hold_drain = 0
 	charge_time = 0
 	cooldown_time = 1 SECONDS
-	cooldown_min = 1 SECONDS
 	cast_range = 0
 	associated_skill = /datum/skill/magic/arcane
 	miracle = FALSE
@@ -1090,7 +1089,6 @@
 	hold_drain = 1
 	charge_time = 0
 	cooldown_time = 5 MINUTES
-	cooldown_min = 5 MINUTES
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z | SPELL_REQUIRES_NO_MOVE
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "harmless_dismemberment"

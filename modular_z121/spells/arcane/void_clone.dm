@@ -471,7 +471,6 @@
 	hold_drain = 0
 	charge_time = 0
 	cooldown_time = 30 MINUTES
-	cooldown_min = 30 MINUTES
 	spell_tier = 3
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "void_clone"
@@ -709,7 +708,6 @@
 	hold_drain = 0
 	charge_time = 0
 	cooldown_time = 1 SECONDS
-	cooldown_min = 1 SECONDS
 	associated_skill = /datum/skill/magic/arcane
 	miracle = FALSE
 	gesture_required = FALSE

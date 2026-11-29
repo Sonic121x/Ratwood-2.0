@@ -196,7 +196,6 @@
 	hold_drain = 1                         // 引导期间的持续抽取
 	charge_time = SENSORY_CHANNEL_TIME       // 引导 3 秒（get_charge_time() 返回它驱动 do_after）
 	cooldown_time = SENSORY_COOLDOWN        // 冷却 = 3 分钟（由 z121_ready 强制执行）
-	cooldown_min = SENSORY_COOLDOWN         // 即便被“加速”，冷却也不会低于 3 分钟
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	charge_slowdown = 1                   // 引导时略微减速
 	associated_skill = /datum/skill/magic/arcane
@@ -527,7 +526,6 @@
 	hold_drain = 0
 	charge_time = 0                          // 即时生效，无需引导
 	cooldown_time = 1 SECONDS               // 1 秒小冷却，纯防误触连点
-	cooldown_min = 1 SECONDS
 	associated_skill = /datum/skill/magic/arcane
 	miracle = FALSE
 	gesture_required = FALSE                // 仅切换视角，不需要空手

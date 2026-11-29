@@ -57,8 +57,6 @@
 	hold_drain = 0                        // 引导期间不额外持续抽取资源
 	charge_time = WEATHER_CHANNEL_TIME      // 引导时长（get_charge_time() 返回它来驱动 do_after）
 	cooldown_time = WEATHER_COOLDOWN       // 基础冷却为 24 分钟
-	cooldown_min = WEATHER_COOLDOWN        // 沿用现有冷却配置，不限制智力、地脉或管理员倍率修正
-	is_cdr_exempt = FALSE                  // 参与通用冷却修正
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z | SPELL_REQUIRES_NO_MOVE
 	charge_slowdown = 1                  // 引导时略微减速，体现凝聚伟力的代价
 	associated_skill = /datum/skill/magic/arcane // 关联技能：奥术（用于经验获取等）

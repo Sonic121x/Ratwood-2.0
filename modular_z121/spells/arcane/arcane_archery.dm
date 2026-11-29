@@ -13,8 +13,6 @@
 	hold_drain = 0
 	primary_resource_cost = 0
 	cooldown_time = 1 SECONDS
-	cooldown_min = 1 SECONDS
-	is_cdr_exempt = TRUE
 	associated_skill = /datum/skill/magic/arcane
 	button_icon = 'icons/roguetown/weapons/ammo.dmi'
 	button_icon_state = "arrow"
@@ -88,7 +86,6 @@
 	name = "武器绑定"
 	desc = "指尖记得那道旧弦的触感，弓臂也记得掌心的温度。轻声唤它，散落在远处的回音便会循着这份记忆归来；除非那张弓已彻底沉默。"
 	cooldown_time = 1 MINUTES
-	cooldown_min = 1 MINUTES
 	button_icon = 'icons/mob/actions/roguespells.dmi'
 	button_icon_state = "fetch"
 	invocations = list("循我余音，归来弦上。")
@@ -96,7 +93,7 @@
 /datum/action/cooldown/spell/z121/self/z121_arcane_archery/binding/get_spell_statistics(mob/living/user)
 	. = ..()
 	var/obj/item/bow = user?.mind?.z121_bound_bow_ref?.resolve()
-	. += span_info("当前绑定：[bow ? bow.name : "无"]；冷却60秒。原弓毁坏后，主手持魔弓可重新绑定。")
+	. += span_info("当前绑定：[bow ? bow.name : "无"]。原弓毁坏后，主手持魔弓可重新绑定。")
 
 /datum/action/cooldown/spell/z121/self/z121_arcane_archery/binding/z121_apply(atom/cast_on)
 	var/mob/living/user = owner

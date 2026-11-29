@@ -39,7 +39,6 @@
 	primary_resource_cost = INSIGHT_RESOURCE_COST    // “额外资源消耗”= 10（施法时抽取的疲劳/耐力）
 	charge_time = INSIGHT_CHANNEL_TIME       // 蓄力 3 秒（基类点击拦截会校验是否蓄满）
 	cooldown_time = INSIGHT_COOLDOWN        // 冷却 = 30 秒（由 z121_ready 强制执行）
-	cooldown_min = INSIGHT_COOLDOWN         // 即便被“加速”，冷却也不会低于 30 秒
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "insight_all_things"               // 动作按钮图标态（若 dmi 暂无该态仅显示为空，不影响编译）

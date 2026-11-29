@@ -19,7 +19,6 @@
 	hold_drain = 0
 	charge_time = STORAGE_CHANNEL_TIME
 	cooldown_time = STORAGE_COOLDOWN
-	cooldown_min = STORAGE_COOLDOWN
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	charge_slowdown = 0
 	associated_skill = /datum/skill/magic/arcane

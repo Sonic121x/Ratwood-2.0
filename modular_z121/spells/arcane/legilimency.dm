@@ -48,7 +48,6 @@
 	primary_resource_cost = LEGILIMENCY_RESOURCE_COST    // “额外资源消耗”= 15（施法时抽取的疲劳/耐力）
 	charge_time = LEGILIMENCY_CHANNEL_TIME       // 蓄力 2 秒（基类点击拦截会校验是否蓄满）
 	cooldown_time = LEGILIMENCY_COOLDOWN        // 冷却 = 1 分钟（由 z121_ready 强制执行）
-	cooldown_min = LEGILIMENCY_COOLDOWN         // 即便被“加速”，冷却也不会低于 1 分钟
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "Legilimency"               // 动作按钮图标态（对应 custompell.dmi 中的 Legilimency 贴图）

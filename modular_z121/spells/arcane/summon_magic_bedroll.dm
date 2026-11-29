@@ -11,7 +11,6 @@
 	primary_resource_cost = 1
 	charge_time = 0
 	cooldown_time = 30 SECONDS
-	cooldown_min = 0.5 SECONDS
 	cast_range = -1
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	point_cost = 1

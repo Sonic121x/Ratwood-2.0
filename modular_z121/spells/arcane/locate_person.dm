@@ -16,7 +16,6 @@
 	hold_drain = 1
 	charge_time = 0
 	cooldown_time = 1 MINUTES
-	cooldown_min = 1 MINUTES
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	spell_tier = 2
 	button_icon = 'modular_z121/icon/custompell.dmi'

@@ -51,7 +51,6 @@
 	primary_resource_cost = ANTISPOIL_RESOURCE_COST       // 额外资源消耗（疲劳/耐力）= 8
 	charge_time = ANTISPOIL_CHANNEL_TIME          // 蓄力 1 秒（基类点击拦截会校验是否蓄满）
 	cooldown_time = ANTISPOIL_COOLDOWN           // 冷却 = 10 秒（由 z121_ready 强制执行）
-	cooldown_min = ANTISPOIL_COOLDOWN            // 即便被“加速”，冷却也不会低于 10 秒
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	button_icon = 'modular_z121/icon/custompell.dmi' // 动作按钮图标来源（项目自定义法术图集）
 	button_icon_state = "anti_spoil"                 // 动作按钮图标态（若 dmi 暂无该态仅显示为空，不影响编译）

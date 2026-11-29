@@ -147,7 +147,6 @@
 	name = "月之波动"
 	desc = "月光的力量在剑身之上涌动，只待你的意志下达命令。"
 	cooldown_time = 10 MINUTES
-	cooldown_min = 10 MINUTES
 	charge_time = 0
 	charge_slowdown = 2
 	invocations = list("月光，奔涌吧。")

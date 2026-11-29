@@ -11,8 +11,6 @@
 	xp_gain = TRUE
 	charge_time = Z121_PORTAL_CHANNEL
 	cooldown_time = 12 MINUTES
-	cooldown_min = 12 MINUTES
-	is_cdr_exempt = FALSE
 	primary_resource_cost = 0
 	hold_drain = 0
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
