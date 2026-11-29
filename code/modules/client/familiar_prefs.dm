@@ -88,7 +88,7 @@
 					familiar_name = new_name
 					to_chat(user, "<span class='notice'>魔宠姓名已设为[new_name]。</span>")
 				else
-					to_chat(user, "<font color='red'>无效姓名。姓名长度必须在2到[MAX_NAME_LEN]个字符之间，且只能包含A-Z、a-z、-、'、.和,。</font>")
+					to_chat(user, "<font color='red'>[invalid_name_message()]</font>") // 自定义修改：魔宠命名提示使用相同的中文姓名规则。
 				
 		if ("familiar_pronouns")
 			var/list/pronoun_options = list(

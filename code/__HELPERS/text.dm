@@ -159,33 +159,36 @@
 	else
 		return trim(html_encode(name), max_length)
 
+/proc/is_chinese_name_character(codepoint)
+	return (codepoint >= 0x3400 && codepoint <= 0x4DBF) || (codepoint >= 0x4E00 && codepoint <= 0x9FFF) || (codepoint >= 0xF900 && codepoint <= 0xFAFF) // 自定义修改：姓名接受基本汉字、扩展 A 和兼容汉字。
+
+/proc/contains_chinese_name_character(value)
+	var/char_count = length_char(value)
+	for(var/i in 1 to char_count)
+		if(is_chinese_name_character(text2ascii_char(value, i)))
+			return TRUE
+	return FALSE // 自定义修改：识别含汉字的姓名，供单字名校验和入场补姓共用。
+
+/proc/invalid_name_message(allow_numbers = FALSE)
+	var/allowed_letters = allow_numbers ? "字母或数字" : "字母"
+	return "无效名称。最多[MAX_NAME_LEN]个字符，可使用汉字、[allowed_letters]、空格和半角标点（- ' . ,）。可以只用一个汉字。没有汉字时，至少需要两个[allowed_letters]。" // 自定义修改：各命名入口统一说明单字中文名及数字限制。
+
 //Filters out undesirable characters from names
 /proc/reject_bad_name(t_in, allow_numbers=0, max_length=MAX_NAME_LEN)
-	if(!t_in || length(t_in) > max_length)
+	if(!istext(t_in))
+		return
+	var/char_count = length_char(t_in) // 自定义修改：按完整字符计算长度，每个汉字计一个字符。
+	if(!char_count || char_count > max_length)
 		return //Rejects the input if it is null or if it is longer then the max length allowed
 
 	var/number_of_alphanumeric	= 0
 	var/last_char_group			= 0
 	var/t_out = ""
 
-	for(var/i=1, i<=length(t_in), i++)
-		var/ascii_char = text2ascii(t_in,i)
-		switch(ascii_char)
-			// A  .. Z
-			if(65 to 90)
-				t_out += ascii2text(ascii_char)
-				number_of_alphanumeric++
-				last_char_group = 4
-
-			// a  .. z
-			if(97 to 122)
-				t_out += ascii2text(ascii_char)
-				number_of_alphanumeric++
-				last_char_group = 4
-
-			// special accented characters (diacritical)
-			if(192 to 383)
-				t_out+= ascii2text(ascii_char)
+	for(var/i in 1 to char_count)
+		var/codepoint = text2ascii_char(t_in, i) // 自定义修改：按字符位置读取码点，避免拆开多字节姓名。
+		switch(codepoint)
+			if(65 to 90, 97 to 122, 192 to 383)
 				number_of_alphanumeric++
 				last_char_group = 4
 
@@ -195,7 +198,6 @@
 					continue	//suppress at start of string
 				if(!allow_numbers)
 					continue
-				t_out += ascii2text(ascii_char)
 				number_of_alphanumeric++
 				last_char_group = 3
 
@@ -203,27 +205,29 @@
 			if(39,45,46,44)			//Common name punctuation
 				if(!last_char_group)
 					continue
-				t_out += ascii2text(ascii_char)
 				last_char_group = 2
 
 			//Space
 			if(32)
 				if(last_char_group <= 1)
 					continue	//suppress double-spaces and spaces at start of string
-				t_out += ascii2text(ascii_char)
 				last_char_group = 1
 
 			// accounts for fallback character on poor encoding
 			if(65533)
 				continue
 			else
-				return
+				if(!is_chinese_name_character(codepoint))
+					return
+				number_of_alphanumeric++
+				last_char_group = 4 // 自定义修改：汉字按姓名中的字母处理。
+		t_out += ascii2text(codepoint)
 
-	if(number_of_alphanumeric < 2)
+	if(number_of_alphanumeric < 2 && !contains_chinese_name_character(t_out)) // 自定义修改：允许单字中文名，沿用其他姓名的最短长度。
 		return		//protects against tiny names like "A" and also names like "' ' ' ' ' ' ' '"
 
 	if(last_char_group == 1)
-		t_out = copytext(t_out,1,length(t_out))	//removes the last character (in this case a space)
+		t_out = copytext_char(t_out, 1, -1) // 自定义修改：按字符去掉末尾空格。
 
 	return t_out
 

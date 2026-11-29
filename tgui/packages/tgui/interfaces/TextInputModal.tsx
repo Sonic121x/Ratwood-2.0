@@ -117,6 +117,11 @@ export const TextInputModal = (props) => {
               {/* height:100% propagates the Stack.Item's grown height down to the TextArea */}
               <div
                 style={{ height: '100%' }}
+                onKeyDownCapture={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                    event.stopPropagation(); // 自定义修改：选字按键交给输入法处理，避免文本框失焦或弹窗提前提交、关闭。
+                  }
+                }}
                 onDrop={handleBlockedInput}
                 onPaste={handleBlockedInput}
               >

@@ -1060,6 +1060,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	//Sanitize
 
 	real_name = reject_bad_name(real_name)
+	if(nickname)
+		nickname = reject_bad_name(nickname) || initial(nickname) // 自定义修改：读档时按创建角色的规则校验昵称，保留合法中文昵称。
 	gender = sanitize_gender(gender)
 	if(!real_name)
 		real_name = random_unique_name(gender)

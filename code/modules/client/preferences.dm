@@ -1694,7 +1694,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						if(new_name)
 							real_name = new_name
 						else
-							to_chat(user, "<font color='red'>无效名称。名称长度应为2到[MAX_NAME_LEN]个字符，只能包含 A-Z, a-z, -, ', . 和 ,。</font>")
+							to_chat(user, "<font color='red'>[invalid_name_message()]</font>") // 自定义修改：显示支持中文姓名的校验规则。
 
 				if("nickname")
 					var/new_name = tgui_input_text(user, "选择您角色的昵称（用于高亮）：", "昵称", nickname, encode = FALSE)
@@ -1703,7 +1703,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						if(new_name)
 							nickname = new_name
 						else
-							to_chat(user, "<font color='red'>无效名称。名称长度应为2到[MAX_NAME_LEN]个字符，只能包含 A-Z, a-z, -, ', . 和 ,。</font>")
+							to_chat(user, "<font color='red'>[invalid_name_message()]</font>") // 自定义修改：昵称与角色姓名使用相同的校验提示。
 
 				if("subclassoutfit")
 					var/list/choices = list("无")
@@ -2954,7 +2954,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 			real_name = pref_species.random_name(gender)
 
 		if(roundstart_checks)
-			if(CONFIG_GET(flag/humans_need_surnames) && ((pref_species.id == "human") || (pref_species.id == "humen")))
+			if(CONFIG_GET(flag/humans_need_surnames) && ((pref_species.id == "human") || (pref_species.id == "humen")) && !contains_chinese_name_character(real_name)) // 自定义修改：含汉字的姓名入场时不追加随机英文姓氏。
 				var/firstspace = findtext(real_name, " ")
 				var/name_length = length(real_name)
 				if(!firstspace)	//we need a surname
@@ -3156,7 +3156,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	else
 		var/sanitized_name = reject_bad_name(raw_name,namedata["allow_numbers"])
 		if(!sanitized_name)
-			to_chat(user, "<font color='red'>无效名称。名称长度应为2到[MAX_NAME_LEN]个字符，只能包含 A-Z, a-z,[namedata["allow_numbers"] ? ",0-9," : ""] -, ' 和 .。</font>")
+			to_chat(user, "<font color='red'>[invalid_name_message(namedata["allow_numbers"])]</font>") // 自定义修改：按当前自定义名称的数字权限显示命名规则。
 			return
 		else
 			custom_names[name_id] = sanitized_name

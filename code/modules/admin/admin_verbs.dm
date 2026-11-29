@@ -483,7 +483,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 	if(new_name)
 		new_name = reject_bad_name(new_name, allow_numbers = TRUE)
 		if(!new_name)
-			to_chat(src, span_warning("该名称不符合要求。最多使用[MAX_NAME_LEN]个字母、数字、空格或简单标点。"))
+			to_chat(src, span_warning(invalid_name_message(allow_numbers = TRUE))) // 自定义修改：幽灵命名提示同时说明汉字和数字规则。
 			return
 	prefs.admin_ghost_name = new_name || null
 	prefs.save_preferences()

@@ -21,7 +21,7 @@
 			else
 				real_name = new_name
 		else
-			to_chat(src, "<font color='red'>无效名称。你的名字长度必须在 2 到 [MAX_NAME_LEN] 个字符之间，且只能包含 A-Z、a-z、-、'、. 和 ,。</font>")
+			to_chat(src, "<font color='red'>[invalid_name_message()]</font>") // 自定义修改：面具命名提示使用相同的中文姓名规则。
 			return
 	GLOB.chosen_names -= old_name
 	GLOB.chosen_names += real_name
