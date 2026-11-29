@@ -172,6 +172,8 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/z121/invoked/yixinghuanying = TRUE,
 	/datum/action/cooldown/spell/z121/self/group_mindlink = TRUE,
 	/datum/action/cooldown/spell/z121/self/harmless_dismemberment_select = TRUE,
+	/datum/action/cooldown/spell/z121/self/illusory_attire = TRUE,
+	/datum/action/cooldown/spell/z121/self/illusory_food = TRUE,
 	/datum/action/cooldown/spell/z121/self/locate_person = TRUE,
 	/datum/action/cooldown/spell/z121/self/moonlight_weapon_spell = TRUE,
 	/datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/moonlight_blessing = TRUE,

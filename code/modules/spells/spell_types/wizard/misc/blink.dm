@@ -31,6 +31,7 @@
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 
 	var/max_range = 5
+	var/ignore_blink_barriers = FALSE // 自定义修改：供管理员闪现跳过路径、落点和禁传限制。
 	var/phase = /obj/effect/temp_visual/blink
 	var/phase_sound = 'sound/magic/blink.ogg'
 	var/phase_beam = "purple_lightning"
@@ -54,7 +55,10 @@
 	var/turf/T = get_turf(cast_on)
 	var/turf/start = get_turf(owner)
 
-	var/dest_err = arcyne_validate_blink_dest(T, owner)
+	if(!start || !T || start.z != T.z) // 自定义修改：穿障闪现也必须选中同层的有效地块。
+		to_chat(owner, span_warning("我只能闪现到同一层的地块！"))
+		return FALSE
+	var/dest_err = ignore_blink_barriers ? null : arcyne_validate_blink_dest(T, owner) // 自定义修改：允许穿障闪现选中被阻挡的落点。
 	if(dest_err)
 		to_chat(owner, span_warning(dest_err))
 		return FALSE
@@ -64,7 +68,7 @@
 		to_chat(owner, span_warning("那个地点太远了！我最多只能闪现 [max_range] 格。"))
 		return FALSE
 
-	var/path_err = arcyne_validate_blink_path(start, T)
+	var/path_err = ignore_blink_barriers ? null : arcyne_validate_blink_path(start, T) // 自定义修改：允许穿障闪现越过沿途障碍。
 	if(path_err)
 		to_chat(owner, span_warning(path_err))
 		return FALSE
@@ -93,7 +97,13 @@
 	animate(img, alpha = 0, time = 1.5 SECONDS, easing = LINEAR_EASING)
 	QDEL_IN(img, 1.5 SECONDS)
 
-	do_teleport(owner, T, channel = TELEPORT_CHANNEL_MAGIC)
+	if(ignore_blink_barriers) // 自定义修改：管理员闪现直接移动到指定格，绕过禁传区域与传送拦截，并保留移动日志及视角复位。
+		if(!owner.forceMove(T))
+			return FALSE
+		log_game("[key_name(owner)] has teleported from [loc_name(start)] to [loc_name(T)]")
+		owner.cancel_camera()
+	else
+		do_teleport(owner, T, channel = TELEPORT_CHANNEL_MAGIC)
 
 	owner.visible_message(span_danger("<b>[owner]在神秘紫光中消失！</b>"), span_notice("<b>我于刹那间穿梭空间完成闪现！</b>"))
 	return TRUE

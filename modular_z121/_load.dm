@@ -72,6 +72,8 @@
 #include "spells/arcane/dash.dm"
 #include "spells/arcane/harmless_dismemberment.dm"
 #include "spells/arcane/heal_pristine.dm"
+#include "spells/arcane/illusory_attire.dm"
+#include "spells/arcane/illusory_food.dm"
 #include "spells/arcane/insight_all_things.dm"
 #include "spells/arcane/legilimency.dm"
 #include "spells/arcane/locate_person.dm"

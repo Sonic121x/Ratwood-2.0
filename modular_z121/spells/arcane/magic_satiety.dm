@@ -1,6 +1,6 @@
 // modular_z121 自定义奥术法术：魔力果腹（Magic Satiety）
 // ---------------------------------------------------------------------------
-// 设计目标：一个 T2 实用法术。激活法术 -> 框架蓄力 3 秒 -> 点击选定一名目标
+// 设计目标：一个 T2 幻造法术。激活法术 -> 框架蓄力 3 秒 -> 点击选定一名目标
 //           （点自己或点他人）-> 为目标恢复一部分饱食度（饥饿值）。
 //           恢复量随“施法者”的奥术技能等级缩放；同时给目标施加一个固定时长的
 //           心情负面（压力）事件，提示：“我难道只能以魔法果腹吗？”。
@@ -15,11 +15,10 @@
 //
 // 注册方式（均在 modular_z121 内）：
 //   1) modular_z121/_load.dm            -> #include 本文件
-//   2) modular_z121/spells/_registry.dm -> 加入 custom_learnable_spells 列表
+//   2) modular_z121/spells/arcane/minor_aspects.dm -> 加入幻造次法相的候选法术
 // ---------------------------------------------------------------------------
 
 // ===== 可调参数（文件末尾统一 #undef，避免污染全局命名空间）=====
-#define SATIETY_MANA_COST       4             // 法力 / 法术点消耗（cost）
 #define SATIETY_RESOURCE_COST   20            // 每次施放抽取的疲劳/耐力（primary_resource_cost）
 #define SATIETY_CHANNEL_TIME    (3 SECONDS)   // 蓄力时长（由 invoked 基类的点击拦截按 charge_time 校验）
 #define SATIETY_COOLDOWN        (30 SECONDS)  // 成功施放后的冷却（30 秒）
@@ -45,7 +44,7 @@
 	name = "魔力果腹"
 	desc = "一道以魔力充饥的法术。除非身边再无任何食物，否则不建议使用——它会带来精神的负担。"
 	spell_tier = 2                          // T2 法术
-	point_cost = SATIETY_MANA_COST                // 法力 / 法术点消耗 = 4
+	point_cost = 1
 	primary_resource_cost = SATIETY_RESOURCE_COST    // 额外资源消耗（疲劳/耐力）= 20
 	charge_time = SATIETY_CHANNEL_TIME       // 蓄力 3 秒（基类点击拦截会校验是否蓄满）
 	cooldown_time = SATIETY_COOLDOWN        // 冷却 = 30 秒（由 z121_ready 强制执行）
@@ -161,7 +160,6 @@
 	desc = span_red("我难道只能以魔法果腹吗？")        // 规格要求展示的副作用提示语
 
 // ===== 清理顶部定义的宏，避免泄漏到全局命名空间、与其它文件冲突 =====
-#undef SATIETY_MANA_COST
 #undef SATIETY_RESOURCE_COST
 #undef SATIETY_CHANNEL_TIME
 #undef SATIETY_COOLDOWN

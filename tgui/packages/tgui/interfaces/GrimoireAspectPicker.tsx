@@ -105,7 +105,7 @@ export const GrimoireAspectPicker = () => {
   const hasUnspentUtilities =
     max_utilities > 0 && utility_points_spent < max_utilities;
   const canSeal = utilityOnly
-    ? utility_points_spent > 0 || hasUnbinds
+    ? selected_utilities.length > 0 || utility_points_spent > 0 || hasUnbinds // 自定义修改：只选免费实用法术时也能确认学习。
     : hasAny || hasUnbinds;
   const sealReady = utilityOnly
     ? utility_points_spent >= max_utilities

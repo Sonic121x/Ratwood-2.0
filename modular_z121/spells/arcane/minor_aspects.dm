@@ -31,3 +31,20 @@
 		/datum/action/cooldown/spell/z121/self/group_mindlink,
 		/datum/action/cooldown/spell/z121/invoked/group_leap,
 	)
+
+/datum/magic_aspect/z121_phantasmal_creation
+	name = "幻造术"
+	latin_name = "次法相·幻造"
+	desc = "从五道法术中任选三道。你可以为一桌幻宴裁制礼服，让记忆中的兵刃重现掌中，也可以用魔力充饥、为旅人盛一杯清水。"
+	aspect_type = ASPECT_MINOR
+	school_color = GLOW_COLOR_ARCANE
+	binding_chants = list("愿心中所绘，在我手中成形。", "幻造，与我同在！")
+	unbinding_chants = list("我收起描摹万物的画笔。", "幻造，离我而去！")
+	pointbuy_budget = 3
+	pointbuy_spells = list(
+		/datum/action/cooldown/spell/z121/self/illusory_food,
+		/datum/action/cooldown/spell/z121/self/illusory_attire,
+		/datum/action/cooldown/spell/z121/self/projection_spell,
+		/datum/action/cooldown/spell/z121/invoked/magic_satiety,
+		/datum/action/cooldown/spell/z121/invoked/clearwater_spring,
+	)

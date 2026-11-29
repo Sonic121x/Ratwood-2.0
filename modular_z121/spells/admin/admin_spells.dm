@@ -1,7 +1,7 @@
 /datum/action/cooldown/spell/z121/invoked/adminkill
 	name = "管理员处决"
 	desc = "以管理员之力立即杀死选中的目标。"
-	point_cost = 1
+	point_cost = 0
 	primary_resource_cost = 0
 	hold_drain = 0
 	charge_time = 0
@@ -35,7 +35,7 @@
 /datum/action/cooldown/spell/z121/invoked/adminheal
 	name = "管理员复原"
 	desc = "立即完全治疗选中的生物目标；若目标已经死亡，则尝试将其复活并完全治疗。"
-	point_cost = 1
+	point_cost = 0
 	primary_resource_cost = 0
 	hold_drain = 0
 	charge_time = 0
@@ -71,8 +71,8 @@
 
 /datum/action/cooldown/spell/blink/z121_admin
 	name = "管理员闪现"
-	desc = "传送到同一位面内选中的位置，最远可达20格；仍受障碍物和传送区域限制。"
-	point_cost = 1
+	desc = "无视障碍和禁传区域，闪现到同一层内选中的地块，最远20格。"
+	point_cost = 0
 	primary_resource_cost = 0
 	hold_drain = 0
 	charge_time = 0
@@ -84,26 +84,12 @@
 	max_range = 20
 	cast_range = 20
 	charge_required = FALSE
-
-// 保留途经区域的禁传检查，其他判定、施法通知和传送效果复用父级。
-/datum/action/cooldown/spell/blink/z121_admin/cast(atom/cast_on)
-	var/turf/start = get_turf(owner)
-	var/turf/destination = get_turf(cast_on)
-	if(start && destination)
-		var/list/turf_list = getline(start, destination)
-		if(length(turf_list))
-			turf_list.len--
-		for(var/turf/traversal_turf in turf_list)
-			var/area/traversal_area = get_area(traversal_turf)
-			if(traversal_area?.noteleport)
-				to_chat(owner, span_warning("这片区域不允许我传送！"))
-				return FALSE
-	return ..()
+	ignore_blink_barriers = TRUE
 
 /datum/action/cooldown/spell/z121/invoked/mimicry/copy
 	name = "物品复制"
 	desc = "复制触手可及的物品及其液体和容器内容。容器内容最多递归复制8层，并跳过抽象物品、循环分支和无法装入容器的物品。"
-	point_cost = 1
+	point_cost = 0
 	primary_resource_cost = 0
 	hold_drain = 0
 	charge_time = 0

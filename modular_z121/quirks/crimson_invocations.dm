@@ -336,6 +336,8 @@
 		/datum/action/cooldown/spell/z121/invoked/heal_pristine = "寄居血肉的痛楚啊，竖耳听旨。烈火留下的灼印，重锤留下的青痕，吾只许你们活到此刻。以此身初成时的模样，再度苏醒吧！",
 		/datum/action/cooldown/spell/z121/invoked/heal_pristine/greater = "伤口，你张口索血已久。吾以生者之名合起你的齿，让每一滴赤潮，尽归应行之河！",
 		/datum/action/cooldown/spell/z121/invoked/insight_all_things = "万物把秘密裹得再紧，也留下一线经纬。在吾眼前，逐层展开！",
+		/datum/action/cooldown/spell/z121/self/illusory_attire = "以夜幕为绸，以赤月为针！吾今裁下王者的盛装，且看谁能认出这一袭月光！",
+		/datum/action/cooldown/spell/z121/self/illusory_food = "今夜吾宴请诸王，只借诸位一寸舌尖。揭盖吧，让空盘也飘香！",
 		/datum/action/cooldown/spell/z121/invoked/legilimency = "汝心门前的守卫啊，且数清自己的念头。少的那一念，已在吾掌中！",
 		/datum/action/cooldown/spell/z121/self/z121_locate_base = "天地辽阔，仍容不下一条全无来路的足迹。让吾得见那人所在。",
 		/datum/action/cooldown/spell/z121/self/locate_person = "纷纷足印，吾只问其中一双。循名字走过的路，为吾指向其人。",
