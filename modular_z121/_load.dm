@@ -208,13 +208,6 @@
 // (B) movement slowed (movespeed modifier); (C) all progress-bar/do_after actions slowed (physiology.do_after_speed);
 // (D) staying idle (no move/click) for a while slowly heals injuries & refills food/water (broken by any activity).
 #include "alchemy/refining_potions/sloth_potion.dm"		// 怠惰药水 (skip actions + slow move/do_after; idle-rest regen)
-// 回忆药剂：唯一未被占用的等级5气味"洁净的风"(=强效耐力灵药 big_stamina_potion 的 smells_like，
-// 种子粉/炼金奥兹姆/圣蓟 major=3 任取两味=6) + 清水70/强效魔力药水30；炼金5级(大师)；产出30单位。
-// 效果：消化满5单位后，被传送回饮者【上一次睡觉的地点】(由自包含轮询子系统 SSmemory_sleep 持续记录)。
-// Memory Potion: "clean wind" scent (lvl5, the ONLY unused one = big_stamina_potion's smells_like) +
-// 70 water/30 strong mana potion; alchemy lvl5 (Master); 30u output; after digesting >=5u, teleports the
-// drinker back to where they last slept (a self-contained polling subsystem, SSmemory_sleep, records it).
-#include "alchemy/refining_potions/memory_potion.dm"		// 回忆药剂 (teleport to last sleep spot after 5u)
 // 把精炼配方接入原版炼金指南"炼金秘要"——新增"精炼药剂"分类并渲染各配方详情(覆盖其 New/分类/详情 过程)。
 // Surfaces the refining formulas inside the vanilla alchemy guide under a "精炼药剂" (Refined Potions) category.
 #include "alchemy/refining_guide.dm"
@@ -273,7 +266,6 @@
 //鼠木编辑 - 治疗面板模块加载
 #include "admin/heal_panel.dm"
 //鼠木编辑 - 治疗面板模块加载结束
-#include "storytellers/god_blessings.dm"
 // 自定义美德：死亡回归，按清晨保存身体、特性与积分，每日一次。
 #include "virtues/never_ending.dm"
 #include "virtues/death_return_snapshot.dm"

@@ -77,10 +77,6 @@
 /obj/item/reagent_containers/glass/bottle/rogue/sloth_potion
 	list_reagents = list(/datum/reagent/sloth_potion = 50)
 
-// 回忆药剂瓶
-/obj/item/reagent_containers/glass/bottle/rogue/memory_potion
-	list_reagents = list(/datum/reagent/memory_potion = 50)
-
 // 禁欲药水瓶
 /obj/item/reagent_containers/glass/bottle/rogue/forced_chastity
 	list_reagents = list(/datum/reagent/forced_chastity_potion = 50)
