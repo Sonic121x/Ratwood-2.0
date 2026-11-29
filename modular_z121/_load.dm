@@ -408,3 +408,5 @@
 #include "spells/casting_factors.dm"
 #include "virtues/metamagic.dm"
 #include "spells/arcane/explosion.dm"
+// 爆裂魔法
+#include "items/clothing/head/hats.dm"
