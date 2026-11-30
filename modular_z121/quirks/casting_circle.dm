@@ -25,6 +25,8 @@
 	var/obj/effect/z121_casting_circle/circle
 	var/datum/active_spell
 	var/clear_at = 0
+	var/inscription_started_at
+	var/inscription_duration = 0
 	var/static/list/icons_by_aspect = list(
 		/datum/magic_aspect/pyromancy = 'modular_z121/quirks/casting_circle/pyromancy.dmi',
 		/datum/magic_aspect/cryomancy = 'modular_z121/quirks/casting_circle/cryomancy.dmi',
@@ -36,6 +38,7 @@
 		/datum/magic_aspect/battlewardry = 'modular_z121/quirks/casting_circle/battlewardry.dmi',
 		/datum/magic_aspect/augmentation = 'modular_z121/quirks/casting_circle/augmentation.dmi',
 		/datum/magic_aspect/z121_spatial = 'modular_z121/quirks/casting_circle/z121_spatial.dmi',
+		/datum/magic_aspect/z121_fulu = 'modular_z121/quirks/casting_circle/z121_fulu.dmi',
 	)
 
 /datum/component/z121_casting_circle/Initialize()
@@ -63,6 +66,7 @@
 /datum/component/z121_casting_circle/proc/clear_circle()
 	SIGNAL_HANDLER
 	active_spell = null
+	inscription_duration = 0
 	clear_at = 0
 	STOP_PROCESSING(SSmousecharge, src)
 	if(circle)
@@ -76,12 +80,6 @@
 	var/datum/spell = channeling_spell(holder)
 	if(!spell || spell == active_spell)
 		return
-	active_spell = spell
-	clear_at = 0
-	if(!circle)
-		circle = new(null)
-		holder.vis_contents += circle
-		START_PROCESSING(SSmousecharge, src)
 	var/datum/action/cooldown/spell/modern = spell
 	var/aspect
 	if(istype(modern))
@@ -89,8 +87,25 @@
 	else
 		var/obj/effect/proc_holder/spell/legacy = spell
 		aspect = legacy.source_aspect
-	circle.icon = icons_by_aspect[aspect] || initial(circle.icon)
+	show_circle(spell, aspect)
 	update_progress(holder, legacy_start)
+
+/datum/component/z121_casting_circle/proc/show_circle(datum/spell, aspect)
+	active_spell = spell
+	inscription_duration = 0
+	clear_at = 0
+	if(!circle)
+		var/mob/living/carbon/human/holder = parent
+		circle = new(null)
+		holder.vis_contents += circle
+		START_PROCESSING(SSmousecharge, src)
+	circle.icon = icons_by_aspect[aspect] || initial(circle.icon)
+	circle.set_step(0)
+
+/datum/component/z121_casting_circle/proc/start_inscription(datum/action/cooldown/spell/z121_fulu/formula, duration)
+	show_circle(formula, formula.source_aspect)
+	inscription_started_at = world.time
+	inscription_duration = max(1, duration)
 
 /datum/component/z121_casting_circle/proc/on_charge_ended(datum/source, datum/spell, complete = FALSE)
 	SIGNAL_HANDLER
@@ -109,7 +124,15 @@
 		if(world.time >= clear_at)
 			clear_circle()
 		return
-	if(QDELETED(active_spell) || active_spell != channeling_spell(parent))
+	if(QDELETED(active_spell))
+		clear_circle()
+		return
+	if(inscription_duration)
+		// 最后一笔由画符动作确认落成，避免读条末刻被打断时仍然合印。
+		var/fraction = (world.time - inscription_started_at) / inscription_duration
+		circle.set_step(clamp(floor(fraction * Z121_CIRCLE_STEPS), 0, Z121_CIRCLE_STEPS - 1))
+		return
+	if(active_spell != channeling_spell(parent))
 		clear_circle()
 		return
 	update_progress(parent)

@@ -31,7 +31,7 @@
 		list("item" = /obj/item/reagent_containers/food/snacks/grown/z121/ginger, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份姜"),
 		list("item" = /obj/item/reagent_containers/food/snacks/grown/z121/scallion, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份葱"),
 		list("item" = /datum/reagent/consumable/ethanol/ricewine, "kind" = "reagent", "amount" = 5, "time" = 3 SECONDS, "text" = "加入适量米酒"),
-		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 3, "time" = 3 SECONDS, "text" = "加入少许盐")
+		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 1, "time" = 3 SECONDS, "text" = "加入少许盐")
 	)
 
 /datum/z121_cuisine_preparation_recipe/dongpo
@@ -63,7 +63,7 @@
 		list("item" = /obj/item/reagent_containers/food/snacks/rogue/veg/cabbage_sliced, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份卷心菜丝"),
 		list("item" = /obj/item/reagent_containers/food/snacks/rogue/veg/onion_sliced, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份洋葱片"),
 		list("item" = /obj/item/reagent_containers/food/snacks/grown/z121/scallion, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份葱"),
-		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 2, "time" = 3 SECONDS, "text" = "加入少许盐")
+		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 1, "time" = 3 SECONDS, "text" = "加入少许盐")
 	)
 
 /datum/z121_cuisine_preparation_recipe/meat_bun
@@ -154,7 +154,7 @@
 	result_type = /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_raw/white_chicken
 	steps = list(
 		list("item" = /obj/item/reagent_containers/food/snacks/grown/z121/ginger, "kind" = "food", "amount" = 0, "time" = 3 SECONDS, "text" = "加入一份姜"),
-		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 2, "time" = 3 SECONDS, "text" = "加入少许盐"),
+		list("item" = /datum/reagent/consumable/sodiumchloride, "kind" = "reagent", "amount" = 1, "time" = 3 SECONDS, "text" = "加入少许盐"),
 		list("item" = /datum/reagent/consumable/ethanol/ricewine, "kind" = "reagent", "amount" = 5, "time" = 3 SECONDS, "text" = "加入适量米酒")
 	)
 

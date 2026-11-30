@@ -202,6 +202,8 @@
 	// 把路径赋给有类型的变量，再用 initial() 读取默认值。
 	var/list/candidates = GLOB.utility_spells.Copy()
 	for(var/aspect_path in GLOB.magic_aspect_singletons)
+		if(aspect_path == /datum/magic_aspect/z121_fulu)
+			continue
 		var/datum/magic_aspect/A = GLOB.magic_aspect_singletons[aspect_path]
 		candidates |= A.fixed_spells
 		candidates |= A.choice_spells

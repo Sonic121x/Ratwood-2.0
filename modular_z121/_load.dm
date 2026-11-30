@@ -87,6 +87,10 @@
 #include "spells/arcane/sensory_sharing.dm"
 #include "spells/arcane/small_bet.dm"
 #include "spells/arcane/spatial_aspect.dm"
+#include "spells/fulu/inscription.dm"
+#include "spells/fulu/wards.dm"
+#include "spells/fulu/strikes.dm"
+#include "spells/fulu/flying_weapon.dm"
 #include "spells/arcane/storage_spell.dm"
 #include "spells/arcane/projection_spell.dm"
 #include "spells/arcane/summon_magic_bedroll.dm"
@@ -219,6 +223,7 @@
 #include "items/magic_bedroll.dm"
 #include "items/endless_pots.dm"
 #include "items/goldface_supply_packs.dm"
+#include "items/teleport_stone.dm"
 // 自定义药水成品瓶：为 modular_z121 各自定义炼金药水（精力/暖心/温酒/克林卡特/驱兽/隐身/飞行/
 // 万能修复/变性/媚药）补一个"预装 50 单位该药水的玻璃瓶物品"，使其能作为即用消耗品在商店兑换。
 // Pre-filled bottles for the module's custom potions, so they can be sold as ready-to-use consumables.

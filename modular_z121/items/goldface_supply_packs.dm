@@ -29,3 +29,9 @@
 	cost = 1500
 	static_cost = TRUE
 	contains = list(/obj/item/reagent_containers/glass/z121_endless_pot/milk)
+
+/datum/supply_pack/rogue/magic/teleport_stone
+	name = /obj/item/teleport_stone::name
+	cost = 2026
+	static_cost = TRUE
+	contains = list(/obj/item/teleport_stone)

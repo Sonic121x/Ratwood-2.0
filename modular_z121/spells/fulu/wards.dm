@@ -1,0 +1,162 @@
+/datum/action/cooldown/spell/z121_fulu/proc/can_attach(mob/living/carbon/human/user, mob/living/carbon/human/patient)
+	if(!istype(patient) || patient.stat == DEAD || !(user == patient || user.Adjacent(patient)))
+		to_chat(user, span_warning("须把此符贴在自己或身旁活人的身上。"))
+		return FALSE
+	if(patient != user && patient.anti_magic_check())
+		to_chat(user, span_warning("符上的朱文在触及对方时黯淡下来。"))
+		return FALSE
+	return TRUE
+
+/datum/action/cooldown/spell/z121_fulu/horse
+	name = "甲马符"
+	desc = "贴于身上，速度 +3，动作冷却乘以 0.85，持续 20 秒。"
+	button_icon_state = "horse"
+	edict = "甲马着足，神行如风。急急如律令！"
+
+/datum/action/cooldown/spell/z121_fulu/horse/release(mob/living/carbon/human/user, atom/target)
+	var/mob/living/carbon/human/runner = target
+	if(!can_attach(user, runner))
+		return FALSE
+	runner.apply_status_effect(/datum/status_effect/buff/z121_fulu_horse)
+	return TRUE
+
+/datum/status_effect/buff/z121_fulu_horse
+	id = "z121_fulu_horse"
+	duration = 20 SECONDS
+	effectedstats = list(STATKEY_SPD = 3)
+	alert_type = /atom/movable/screen/alert/status_effect/buff/z121_fulu_horse
+
+/datum/status_effect/buff/z121_fulu_horse/nextmove_modifier()
+	return 0.85
+
+/atom/movable/screen/alert/status_effect/buff/z121_fulu_horse
+	name = "甲马符"
+	desc = "足下生风，速度 +3，动作冷却乘以 0.85。"
+	icon = 'modular_z121/spells/fulu/fulu.dmi'
+	icon_state = "horse"
+
+/datum/action/cooldown/spell/z121_fulu/ward
+	name = "护体灵符"
+	desc = "贴于身上，20 秒内吸收最多 120 点伤害。再次贴符会补满护盾并刷新持续时间。"
+	button_icon_state = "ward"
+	edict = "金光卫体，百邪辟易。敕！"
+
+/datum/action/cooldown/spell/z121_fulu/ward/release(mob/living/carbon/human/user, atom/target)
+	var/mob/living/carbon/human/protected = target
+	if(!can_attach(user, protected))
+		return FALSE
+	protected.apply_status_effect(/datum/status_effect/buff/z121_fulu_ward)
+	return TRUE
+
+/atom/movable/screen/alert/status_effect/buff/z121_fulu_ward
+	name = "护体灵符"
+	desc = "朱印护身，护盾破碎时余伤仍会及身。"
+	icon = 'modular_z121/spells/fulu/fulu.dmi'
+	icon_state = "ward"
+
+/datum/status_effect/buff/z121_fulu_ward
+	id = "z121_fulu_ward"
+	duration = 20 SECONDS
+	alert_type = /atom/movable/screen/alert/status_effect/buff/z121_fulu_ward
+	var/remaining = 120
+
+/mob/living/var/datum/status_effect/buff/z121_fulu_ward/z121_fulu_ward
+
+/datum/status_effect/buff/z121_fulu_ward/on_apply()
+	. = ..()
+	if(.)
+		owner.z121_fulu_ward = src
+
+/datum/status_effect/buff/z121_fulu_ward/refresh()
+	..()
+	remaining = initial(remaining)
+
+/datum/status_effect/buff/z121_fulu_ward/on_remove()
+	if(owner?.z121_fulu_ward == src)
+		owner.z121_fulu_ward = null
+	return ..()
+
+// 返回此次可抵消的伤害。只要还有余伤，护盾在进入下一个伤害入口前便已耗尽。
+/datum/status_effect/buff/z121_fulu_ward/proc/absorb(amount)
+	var/absorbed = min(max(amount, 0), remaining)
+	remaining -= absorbed
+	if(remaining <= 0)
+		owner.visible_message(span_warning("[owner]身上的朱印碎成了金光！"))
+		qdel(src)
+	return absorbed
+
+// 有些近战攻击通过物种直接结算，并以此处的返回值判断能否造成创伤。
+/datum/species/apply_damage(damage, damagetype = BRUTE, def_zone = null, blocked, mob/living/carbon/human/H, forced = FALSE, spread_damage = FALSE)
+	if(H?.z121_fulu_ward && damage > blocked && !(H.status_flags & GODMODE) && (damagetype == BRUTE || damagetype == BURN))
+		var/mult = 1
+		if(!forced)
+			mult = (1 - H.physiology.damage_resistance / 100) * (damagetype == BRUTE ? brutemod * H.physiology.brute_mod : burnmod * H.physiology.burn_mod)
+		mult *= CONFIG_GET(number/damage_multiplier)
+		if(mult > 0)
+			var/effective = (damage - blocked) * mult
+			var/absorbed = H.z121_fulu_ward.absorb(effective)
+			if(absorbed >= effective)
+				return 0
+			blocked += absorbed / mult
+	return ..()
+
+// 电击、坠落等也可直接损伤肢体，绕开物种的 apply_damage。
+/obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)
+	if(owner?.z121_fulu_ward && !(owner.status_flags & GODMODE) && (!required_status || status == required_status))
+		var/mult = CONFIG_GET(number/damage_multiplier) * (1 - blocked / 100)
+		if(mult > 0)
+			if(brute > 0)
+				brute -= owner.z121_fulu_ward.absorb(max(0, brute * mult - brute_reduction)) / mult
+			if(burn > 0 && owner.z121_fulu_ward)
+				burn -= owner.z121_fulu_ward.absorb(max(0, burn * mult - burn_reduction)) / mult
+	return ..()
+
+// 此处已过种族的毒性反转和免疫判定，同样保留治疗与直接设置生命状态的语义。
+/datum/status_effect/buff/z121_fulu_ward/proc/remaining_loss(amount)
+	var/mult = CONFIG_GET(number/damage_multiplier)
+	if(mult <= 0)
+		return amount
+	return amount - absorb(amount * mult) / mult
+
+/mob/living/adjustToxLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
+		amount = z121_fulu_ward.remaining_loss(amount)
+	return ..()
+
+/mob/living/adjustOxyLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
+		amount = z121_fulu_ward.remaining_loss(amount)
+	return ..()
+
+/mob/living/adjustCloneLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
+		amount = z121_fulu_ward.remaining_loss(amount)
+	return ..()
+
+/obj/item/organ/applyOrganDamage(d, maximum = maxHealth)
+	if(owner?.z121_fulu_ward && d > 0 && maximum > damage && !(owner.status_flags & GODMODE))
+		d = min(d, maximum - damage)
+		d -= owner.z121_fulu_ward.absorb(d)
+	return ..()
+
+/datum/action/cooldown/spell/z121_fulu/bone
+	name = "续骨符"
+	desc = "贴于选定部位，接合一处骨折，治疗该处最多 30 点蛮力伤及 30 点烧伤。"
+	button_icon_state = "bone"
+	edict = "断骨相续，筋脉归元。敕！"
+
+/datum/action/cooldown/spell/z121_fulu/bone/release(mob/living/carbon/human/user, atom/target)
+	var/mob/living/carbon/human/patient = target
+	if(!can_attach(user, patient))
+		return FALSE
+	var/obj/item/bodypart/limb = patient.get_bodypart(check_zone(user.zone_selected))
+	var/datum/wound/fracture/fracture = limb?.has_wound(/datum/wound/fracture)
+	if(!limb || (!fracture && !limb.brute_dam && !limb.burn_dam))
+		to_chat(user, span_warning("此处无伤骨可续。"))
+		return FALSE
+	if(fracture)
+		limb.remove_wound(fracture)
+	limb.heal_damage(30, 30)
+	patient.update_damage_overlays()
+	patient.visible_message(span_notice("[patient]的[limb.name]上泛起一圈暖光。"))
+	return TRUE

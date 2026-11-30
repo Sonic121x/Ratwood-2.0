@@ -328,6 +328,7 @@ SUBSYSTEM_DEF(migrants)
 	// Adding antag datums can move your character to places, so here's a bandaid
 	if(spawn_on_location)
 		character.forceMove(assignment.spawn_location)
+	character.remember_teleport_stone_spawn() // 自定义修改：炉石记录本次移民波次的最终落点
 
 	if(role.grant_lit_torch)
 		grant_lit_torch(character)

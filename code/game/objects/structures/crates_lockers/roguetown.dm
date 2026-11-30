@@ -65,6 +65,7 @@
 		/obj/item/roguecoin/silver/pile=4,
 		/obj/item/rogueweapon/pick=23,
 		/obj/item/riddleofsteel=2,
+		/obj/item/teleport_stone=1, // 自定义修改：将炉石作为稀有物品加入普通宝箱的随机池
 		/obj/item/clothing/neck/roguetown/talkstone=2)
 	if(prob(70))
 		var/I = pickweight(loot)

@@ -43,6 +43,10 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 		if(H.is_void_clone())
 			to_chat(H, span_warning("虚空分身无法学习或调整法术。"))
 			return TRUE
+	var/requested_aspect = action == "attune" ? params["path"] : params["aspect_path"]
+	if(requested_aspect == "[/datum/magic_aspect/z121_fulu]" && !owner.mind.z121_can_learn_fulu())
+		to_chat(owner, span_warning("这门信义符法仅传予出身风郡、能够修习此主法相的人。"))
+		return TRUE
 	// 只允许从所选法相自己的候选列表学习。
 	if(action == "pointbuy_toggle" || action == "choice_toggle")
 		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[text2path(params["aspect_path"])]
@@ -63,6 +67,10 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 	if(ishuman(owner))
 		var/mob/living/carbon/human/H = owner
 		if(H.is_void_clone())
+			return
+	if((/datum/magic_aspect/z121_fulu in staged_majors) || length(pointbuy_selections["[/datum/magic_aspect/z121_fulu]"]))
+		if(!owner.mind.z121_can_learn_fulu())
+			to_chat(owner, span_warning("我没有修习信义符法的资格。"))
 			return
 	for(var/aspect_text in pointbuy_selections)
 		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[text2path(aspect_text)]
@@ -112,6 +120,10 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 /datum/mind/AddSpell(datum/spell_or_action, mob/living/user)
 	if(istype(spell_or_action, /datum/action/cooldown/spell))
 		var/datum/action/cooldown/spell/S = spell_or_action
+		if(istype(S, /datum/action/cooldown/spell/z121_fulu) && !(S in spell_list))
+			if(!z121_can_receive_fulu(S))
+				qdel(S)
+				return
 		if(z121_confirming_picker && !(S in spell_list))
 			if(!z121_confirming_picker.z121_valid_learner() || !z121_can_learn_custom(current, S.type))
 				qdel(S)

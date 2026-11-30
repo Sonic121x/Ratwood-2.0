@@ -456,6 +456,7 @@
 /datum/special_trait/wild_night/on_apply(mob/living/carbon/human/character, silent)
 	var/turf/location = get_spawn_turf_for_job("Pilgrim")
 	character.forceMove(location)
+	character.remember_teleport_stone_spawn() // 自定义修改：炉石记录特殊开局重新分配的出生点
 	grant_lit_torch(character)
 
 /datum/special_trait/atrophy

@@ -574,6 +574,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 	if(job && !job.override_latejoin_spawn(character))
 		testing("basedtest 6")
 		SSjob.SendToLateJoin(character)
+		character.remember_teleport_stone_spawn(TRUE) // 自定义修改：炉石记录晚加入落点，供没有专属出生标记的职业使用
 		testing("basedtest 7")
 //		if(!arrivals_docked)
 		var/atom/movable/screen/splash/Spl = new(character.client, TRUE)
