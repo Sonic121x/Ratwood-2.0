@@ -168,6 +168,16 @@
 		/datum/sprite_accessory/snout/front/shadekin,
 	)
 
+/datum/customizer/organ/wings/anthro/shadekin
+	customizer_choices = list(
+		/datum/customizer_choice/organ/wings/anthro,
+		/datum/customizer_choice/organ/wings/moth/shadekin,
+	)
+
+// 蛾翼沿用原有花纹，装配普通翅膀以免赋予跳跃加成。
+/datum/customizer_choice/organ/wings/moth/shadekin
+	organ_type = /obj/item/organ/wings/anthro
+
 // 旧角色使用通用定制器的类型路径；在校验前迁移路径，保留眼色、吻部样式和启用状态。
 /datum/preferences/validate_customizer_entries()
 	if(istype(pref_species, /datum/species/shadekin) && islist(customizer_entries))

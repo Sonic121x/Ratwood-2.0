@@ -191,6 +191,7 @@
 		/datum/customizer/organ/snout/anthro/shadekin,
 		/datum/customizer/organ/ears/shadekin,
 		/datum/customizer/organ/horns/anthro,
+		/datum/customizer/organ/wings/anthro/shadekin,
 		/datum/customizer/organ/neck_feature/anthro,
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
