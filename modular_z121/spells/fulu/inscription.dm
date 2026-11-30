@@ -74,10 +74,16 @@
 	var/list/inscribed = list()
 
 /datum/action/cooldown/spell/z121_fulu/Destroy()
-	for(var/obj/item/z121_fulu/seal as anything in inscribed.Copy())
-		qdel(seal)
+	for(var/obj/item/z121_fulu/pile as anything in inscribed.Copy())
+		qdel(pile)
 	inscribed = null
 	return ..()
+
+/datum/action/cooldown/spell/z121_fulu/proc/total_sheets()
+	var/total = 0
+	for(var/obj/item/z121_fulu/pile as anything in inscribed)
+		total += pile.quantity
+	return total
 
 /datum/action/cooldown/spell/z121_fulu/proc/usable_parchment(obj/item/paper/paper, mob/living/user)
 	var/static/list/sheets = list(/obj/item/paper, /obj/item/paper/natural, /obj/item/paper/construction)
@@ -109,7 +115,7 @@
 	var/obj/item/paper/paper = cast_on
 	if(!istype(scribe) || !istype(paper) || !usable_parchment(paper, scribe))
 		return FALSE
-	if(length(inscribed) >= 3)
+	if(total_sheets() >= 3)
 		to_chat(scribe, span_warning("我留在世上的[name]已有三张。"))
 		return FALSE
 	if(scribe.get_blood_volume() < blood_cost)
@@ -127,7 +133,7 @@
 	if(finished)
 		finished = !QDELETED(src) && owner == scribe && (src in scribe.mind?.spell_list) && can_cast_spell() && usable_parchment(paper, scribe) && paper.loc == paper_location
 	if(finished)
-		finished = length(inscribed) < 3 && scribe.get_blood_volume() >= blood_cost
+		finished = total_sheets() < 3 && scribe.get_blood_volume() >= blood_cost
 	if(!QDELETED(circle))
 		circle.on_charge_ended(scribe, src, finished)
 	if(!finished)
@@ -135,14 +141,22 @@
 	var/turf/place = get_turf(paper)
 	qdel(paper)
 	scribe.adjust_blood_volume(-blood_cost)
-	var/obj/item/z121_fulu/seal = new(place, src)
-	scribe.put_in_hands(seal)
-	to_chat(scribe, span_notice("我收笔结印，画成了[name]（已存 [length(inscribed)]/3）。"))
+	var/obj/item/z121_fulu/pile
+	for(var/obj/item/z121_fulu/held in scribe.get_held_items())
+		if(held.can_stack(src, WEAKREF(scribe.mind)))
+			pile = held
+			break
+	if(pile)
+		pile.quantity++
+	else
+		pile = new(place, src)
+		scribe.put_in_hands(pile)
+	to_chat(scribe, span_notice("我收笔结印，画成了[name]（已存 [total_sheets()]/3）。"))
 	return TRUE
 
 /datum/action/cooldown/spell/z121_fulu/get_spell_statistics(mob/living/user)
 	var/list/stats = ..()
-	stats += span_info("中键点空白羊皮纸画符，点自己可用手中纸张。画符需 6 秒及 [blood_cost] 单位血液。已存 [length(inscribed)]/3 张。")
+	stats += span_info("中键点空白羊皮纸画符，点自己可用手中纸张。画符需 6 秒及 [blood_cost] 单位血液。已存 [total_sheets()]/3 张。")
 	return stats
 
 /datum/action/cooldown/spell/z121_fulu/proc/release(mob/living/carbon/human/user, atom/target)
@@ -158,9 +172,10 @@
 	max_integrity = 30
 	var/datum/action/cooldown/spell/z121_fulu/formula
 	var/datum/weakref/scribe_mind
+	var/quantity = 1
 	var/activating = FALSE
 
-/obj/item/z121_fulu/Initialize(mapload, datum/action/cooldown/spell/z121_fulu/source)
+/obj/item/z121_fulu/Initialize(mapload, datum/action/cooldown/spell/z121_fulu/source, datum/weakref/original_scribe)
 	var/static/icon/item_icons
 	if(!item_icons)
 		item_icons = icon(initial(icon))
@@ -171,10 +186,10 @@
 	if(istype(source))
 		icon_state = source.button_icon_state
 	. = ..()
-	if(!istype(source) || !source.owner?.mind)
+	if(QDELETED(source) || (!original_scribe && !source.owner?.mind))
 		return INITIALIZE_HINT_QDEL
 	formula = source
-	scribe_mind = WEAKREF(source.owner.mind)
+	scribe_mind = original_scribe || WEAKREF(source.owner.mind)
 	source.inscribed += src
 	name = source.name
 	desc = "[source.desc] 唯画符者可激发。"
@@ -186,11 +201,40 @@
 	scribe_mind = null
 	return ..()
 
+/obj/item/z121_fulu/proc/can_stack(datum/action/cooldown/spell/z121_fulu/source, datum/weakref/maker)
+	return !activating && !QDELETED(source) && formula == source && scribe_mind == maker
+
+/obj/item/z121_fulu/examine(mob/user)
+	. = ..()
+	. += span_info("共 [quantity] 张[name]。同一人绘制的同种符箓可叠在一起。")
+	if(quantity > 1)
+		. += span_info("用空手点击另一只手中的符叠，可取出一张。")
+
+/obj/item/z121_fulu/attack_hand(mob/user)
+	if(activating || quantity <= 1 || user.get_inactive_held_item() != src || user.get_active_held_item() || user.incapacitated())
+		return ..()
+	quantity--
+	var/obj/item/z121_fulu/single = new(get_turf(user), formula, scribe_mind)
+	user.put_in_hands(single)
+	return TRUE
+
 /obj/item/z121_fulu/attack_self(mob/user)
 	activate(user, user)
 
 /obj/item/z121_fulu/pre_attack(atom/target, mob/living/user, params)
 	if(..())
+		return TRUE
+	if(istype(target, /obj/item/z121_fulu))
+		var/obj/item/z121_fulu/other = target
+		if(src == other || activating || other.activating || !user.is_holding(src) || !user.CanReach(other))
+			return TRUE
+		if(!other.can_stack(formula, scribe_mind))
+			to_chat(user, span_warning("只有同一人绘制的同种符箓才能合叠。"))
+			return TRUE
+		other.quantity += quantity
+		quantity = 0
+		to_chat(user, span_notice("我将符箓叠在一起，共 [other.quantity] 张[other.name]。"))
+		qdel(src)
 		return TRUE
 	if(target.GetComponent(/datum/component/storage))
 		return FALSE
@@ -198,14 +242,14 @@
 	return TRUE
 
 /obj/item/z121_fulu/afterattack(atom/target, mob/living/user, proximity, params)
-	if(!proximity)
+	if(!proximity && !istype(target, /obj/item/z121_fulu))
 		activate(user, target)
 
 /obj/item/z121_fulu/proc/activate(mob/living/carbon/human/user, atom/target)
 	if(activating || QDELETED(src) || QDELETED(formula) || !istype(user) || !user.is_holding(src) || user.incapacitated())
 		return
 	if(!user.mind || scribe_mind?.resolve() != user.mind || formula.owner != user || !(formula in user.mind.spell_list))
-		to_chat(user, span_warning("这张符上的血契不应我的敕令。"))
+		to_chat(user, span_warning("这符上的血契不应我的敕令。"))
 		return
 	if(!formula.can_cast_spell())
 		return
@@ -218,4 +262,7 @@
 		return
 	user.say(formula.edict, forced = "spell")
 	user.log_message("激发了[name]，目标为 [key_name(target)]。", LOG_ATTACK)
-	qdel(src)
+	if(--quantity <= 0)
+		qdel(src)
+	else
+		activating = FALSE

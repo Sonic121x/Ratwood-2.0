@@ -232,6 +232,7 @@
 		/datum/action/cooldown/spell/projectile/soulshot = "吾魂分出一缕作矢，无须铁镞也能认得归处。出击！",
 		/datum/action/cooldown/spell/aetherknife = "以太深处未曾见血的那道锋，借吾五指立形。匕首出鞘！",
 		/datum/action/cooldown/spell/blink = "此步既已踏出，何必经过中途？闭眼在此，睁眼在彼！",
+		/datum/action/cooldown/spell/blink/z121_spatial = "让脚下未落的这一步，踏在吾眼中那片土地上！",
 		/datum/action/cooldown/spell/fly = "云下空着一条大道。吾向长风借翼，沿天而行！",
 		/datum/action/cooldown/spell/lesser_knock = "小锁也有小小的梦。让它梦见主人轻旋钥匙，悄悄开启。",
 		/datum/action/cooldown/spell/levitation = "尘土，莫再牵吾衣角。容吾离地三寸，歇在半空。",

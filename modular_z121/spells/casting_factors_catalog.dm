@@ -27,6 +27,7 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/blade_dance = TRUE,
 	/datum/action/cooldown/spell/blade_storm = TRUE,
 	/datum/action/cooldown/spell/blink = TRUE,
+	/datum/action/cooldown/spell/blink/z121_spatial = TRUE,
 	/datum/action/cooldown/spell/caedo = TRUE,
 	/datum/action/cooldown/spell/cataclysm = TRUE,
 	/datum/action/cooldown/spell/charge = TRUE,
