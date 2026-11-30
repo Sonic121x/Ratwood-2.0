@@ -413,7 +413,11 @@
 			lactation_label = "After Impregnation"
 	dat += "<br>Breast size: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=breast_size''>[find_key_by_value(GLOB.named_breast_sizes, breasts_entry.breast_size)]</a>"
 	dat += "<br>Lactation: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=lactating''>[lactation_label]</a>"
-	dat += "<br>乳穴: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=milk_hole''>[breasts_entry.has_milk_hole ? "是" : "否"]</a>"
+	// Milk hole is extreme content; only editable while the Extreme ERP pref is enabled.
+	if(prefs?.extreme_erp)
+		dat += "<br>乳穴: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=milk_hole''>[breasts_entry.has_milk_hole ? "是" : "否"]</a>"
+	else
+		dat += "<br>乳穴: [breasts_entry.has_milk_hole ? "是" : "否"] (requires Extreme ERP)"
 
 /datum/customizer_choice/organ/breasts/handle_topic(mob/user, list/href_list, datum/preferences/prefs, datum/customizer_entry/entry, customizer_type)
 	..()
@@ -434,6 +438,9 @@
 				else
 					breasts_entry.lactating = LACTATION_DISABLED
 		if("milk_hole")
+			if(!prefs?.extreme_erp)
+				to_chat(user, span_warning("You must enable Extreme ERP content to use the milk hole."))
+				return
 			breasts_entry.has_milk_hole = !breasts_entry.has_milk_hole
 
 /datum/customizer_entry/organ/breasts

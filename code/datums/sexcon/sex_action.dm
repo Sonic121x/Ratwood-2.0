@@ -51,6 +51,13 @@
 	var/cock_part = cock_on_target ? target_sex_part : user_sex_part
 	return (cock_part & SEX_PART_COCK) != 0
 
+/// Milk hole acts are extreme ERP content: both participants must have the
+/// extreme_erp preference enabled, matching existing extreme gates (e.g. tailmaw pears).
+/datum/sex_action/proc/breast_hole_extreme_erp_allowed(mob/living/carbon/human/user, mob/living/carbon/human/target)
+	if(!((user_sex_part | target_sex_part) & SEX_PART_BREAST_HOLE))
+		return TRUE
+	return !!(user?.client?.prefs?.extreme_erp && target?.client?.prefs?.extreme_erp)
+
 /datum/sex_action/proc/can_perform(mob/living/carbon/human/user, mob/living/carbon/human/target)
 	if(solo)
 		if(user != target)
@@ -58,6 +65,8 @@
 	else if(user == target)
 		return FALSE
 	if(!user_knows_required_spell(user))
+		return FALSE
+	if(!breast_hole_extreme_erp_allowed(user, target))
 		return FALSE
 	return has_accessible_needed_parts(user, target)
 
@@ -88,6 +97,8 @@
 	else if(user == target)
 		return FALSE
 	if(!user_knows_required_spell(user))
+		return FALSE
+	if(!breast_hole_extreme_erp_allowed(user, target))
 		return FALSE
 	if(!has_all_needed_parts(user, null, user_sex_part, user_needs_chastity))
 		return FALSE
