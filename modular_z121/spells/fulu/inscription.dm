@@ -161,6 +161,15 @@
 	var/activating = FALSE
 
 /obj/item/z121_fulu/Initialize(mapload, datum/action/cooldown/spell/z121_fulu/source)
+	var/static/icon/item_icons
+	if(!item_icons)
+		item_icons = icon(initial(icon))
+		item_icons.Scale(22, 22)
+		// 四周各补五个透明像素，让缩小的符面保持在 32×32 格中央。
+		item_icons.Crop(-4, -4, 27, 27)
+	icon = item_icons
+	if(istype(source))
+		icon_state = source.button_icon_state
 	. = ..()
 	if(!istype(source) || !source.owner?.mind)
 		return INITIALIZE_HINT_QDEL
@@ -169,7 +178,6 @@
 	source.inscribed += src
 	name = source.name
 	desc = "[source.desc] 唯画符者可激发。"
-	icon_state = source.button_icon_state
 
 /obj/item/z121_fulu/Destroy()
 	if(formula)
