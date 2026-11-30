@@ -31,6 +31,9 @@
 #include "changelog/entries.dm"
 #include "changelog/changelog.dm"
 #include "ooc/examine_text.dm"
+//鼠木修改 LOOC气泡
+#include "ooc/looc_typing_indicator.dm"
+//鼠木修改 LOOC气泡结束
 #include "jobs/arcane_archer.dm"
 #include "jobs/battle_maid.dm"
 #include "jobs/musketeer.dm"
