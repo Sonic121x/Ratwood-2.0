@@ -99,7 +99,7 @@
 		cuisine_release()
 		return TRUE
 	var/obj/item/reagent_containers/food/snacks/S = new result_type(get_turf(H))
-	// 加热结果可能仍需上桌加工，容器和保质状态继续传递。
+	// 加热结果可能仍需回菜板加工，容器和保质状态继续传递。
 	z121_cuisine_transfer(src, S, TRUE)
 	P.reagents.remove_reagent(liquid_type, liquid_amount)
 	P.update_icon()

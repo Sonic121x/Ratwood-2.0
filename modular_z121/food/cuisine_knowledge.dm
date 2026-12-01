@@ -1,7 +1,7 @@
 #define TRAIT_Z121_CUISINE "美食知识"
 
 /proc/register_z121_cuisine_trait()
-	GLOB.roguetraits[TRAIT_Z121_CUISINE] = span_info("《风味美食录》中的刀工与火候已熟记于心，我能依照信义的做法烹制春卷、狼肉火锅、东坡肉、刀削面、肉包、菜包、四喜丸子、佛跳墙、白切鸡、麻婆豆腐和宫保鸡丁。")
+	GLOB.roguetraits[TRAIT_Z121_CUISINE] = span_info("《风味美食录》中的刀工与火候已熟记于心，我能依照信义的做法烹制春卷、狼肉火锅、东坡肉、刀削面、肉包、菜包、四喜丸子、佛跳墙、白切鸡、麻婆豆腐、宫保鸡丁、回锅肉、辣子鸡、水煮鱼片和酸辣土豆丝。")
 
 /obj/item/book/rogue/z121_cuisine
 	name = "风味美食录"

@@ -17,9 +17,11 @@
 #include "food/cuisine_food.dm"
 #include "food/cuisine_preparation.dm"
 #include "food/cuisine_recipes.dm"
+#include "food/cuisine_board.dm"
 #include "food/cuisine_ingredients.dm"
 #include "food/cuisine_stockpile.dm"
 #include "food/cuisine_expansion.dm"
+#include "food/cuisine_sichuan.dm"
 #include "food/cuisine_cooking.dm"
 #include "food/cuisine_catalog.dm"
 // 腔内蒸馏装置：配方、人工器官、工匠台制作及专用胸部手术。

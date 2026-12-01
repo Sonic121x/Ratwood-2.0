@@ -69,7 +69,7 @@
 	unfolded_structure = /obj/machinery/light/rogue/cauldron/folding
 
 /datum/anvil_recipe/engineering/construct_skill_core
-	name = "魔像技能展示器"
+	name = "构装体技能拓展器"
 	created_item = /obj/item/construct_skill_core
 	req_bar = /obj/item/ingot/copper
 	additional_items = list(/obj/item/roguegear, /obj/item/roguegear)

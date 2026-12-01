@@ -18,22 +18,11 @@
 	cooked_type = null
 	fried_type = null
 
-/obj/item/reagent_containers/food/snacks/grown/z121/pre_attack(atom/A, mob/living/user, params)
-	return ..() || z121_start_cuisine(A, user)
-
-/obj/item/reagent_containers/food/snacks/grown/z121/attackby(obj/item/I, mob/living/user, params)
-	if(!user.cmode && I.z121_start_cuisine(src, user))
-		return TRUE
-	return ..()
-
 /obj/item/reagent_containers/food/snacks/rogue/z121_ingredient
 	parent_type = /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_stage
 	name = "信义食材"
 	faretype = FARE_NEUTRAL
 	eat_effect = null
-
-/obj/item/reagent_containers/food/snacks/rogue/z121_ingredient/pre_attack(atom/A, mob/living/user, params)
-	return ..() || z121_start_cuisine(A, user)
 
 /datum/reagent/consumable/z121_soy_sauce
 	name = "酱油"
@@ -279,7 +268,7 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_ingredient/tofu
 	name = "豆腐"
-	desc = "压制成形的白嫩豆腐。放在桌上加入豆瓣酱，可开始制作麻婆豆腐。"
+	desc = "压制成形的白嫩豆腐。放到信义菜板上加入豆瓣酱，可开始制作麻婆豆腐。"
 	icon_state = "tofu"
 	list_reagents = list(/datum/reagent/consumable/nutriment = NUTRITION_HALF_MEAL)
 
@@ -291,7 +280,7 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_ingredient/abalone_dry
 	name = "鲍鱼干"
-	desc = "干制的鲍鱼肉。放在桌上用空碗盛装，再添足清水，耐心泡发。"
+	desc = "干制的鲍鱼肉。放到信义菜板上用空碗盛装，再添足清水，耐心泡发。"
 	icon_state = "abalone_dry"
 	list_reagents = list(/datum/reagent/consumable/nutriment = NUTRITION_QUARTER_MEAL)
 	foodtype = MEAT
@@ -300,7 +289,7 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_ingredient/sea_cucumber_dry
 	name = "海参干"
-	desc = "干制的海参。放在桌上用空碗盛装，再添足清水，耐心泡发。"
+	desc = "干制的海参。放到信义菜板上用空碗盛装，再添足清水，耐心泡发。"
 	icon_state = "sea_cucumber_dry"
 	list_reagents = list(/datum/reagent/consumable/nutriment = NUTRITION_QUARTER_MEAL)
 	foodtype = MEAT
@@ -309,7 +298,7 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_ingredient/abalone_soaked
 	name = "泡发鲍鱼"
-	desc = "泡发后的饱满鲍鱼肉。放在桌上加入泡发海参，可开始准备佛跳墙。"
+	desc = "泡发后的饱满鲍鱼肉。放到信义菜板上加入泡发海参，可开始准备佛跳墙。"
 	icon_state = "abalone_soaked"
 	list_reagents = list(/datum/reagent/consumable/nutriment = NUTRITION_QUARTER_MEAL)
 	foodtype = MEAT

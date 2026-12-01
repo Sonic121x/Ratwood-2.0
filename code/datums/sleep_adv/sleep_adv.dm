@@ -192,7 +192,7 @@ GLOBAL_LIST_INIT(cross_training_map, list(
 		show_xp = FALSE
 	if(!capped_pre && capped_post && !silent)
 		if(mind.current.construct)
-			to_chat(mind.current, span_nicegreen("若没有技能展示器，我的[LOWER_TEXT(skillref.name)]便无法继续提升。"))
+			to_chat(mind.current, span_nicegreen("若没有构装体技能拓展器，我的[LOWER_TEXT(skillref.name)]便无法继续提升。"))
 			return
 		to_chat(mind.current, span_nicegreen("若不经过休息与冥想，我的[LOWER_TEXT(skillref.name)]已无法再提升……"))
 		if(!COOLDOWN_FINISHED(src, level_up))

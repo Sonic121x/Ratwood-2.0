@@ -56,18 +56,18 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_stage/fried_sixi
 	name = "炸定型的四喜丸子"
-	desc = "外层刚炸定型，内里仍需焖熟。放桌上依次加入适量酱油、少许糖和米酒。"
+	desc = "外层刚炸定型，内里仍需焖熟。放回信义菜板依次加入适量酱油、少许糖和米酒。"
 	icon_state = "fried_sixi"
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_stage/poached_chicken
 	name = "汆熟的白切鸡"
-	desc = "鸡肉已熟。放桌上用菜刀切块，再加适量酱油与少许炼制油脂完成调味。"
+	desc = "鸡肉已熟。放回信义菜板用菜刀切块，再加适量酱油与少许炼制油脂完成调味。"
 	icon_state = "poached_chicken"
 	eat_effect = null
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_stage/soy_cooked
 	name = "熟豆浆"
-	desc = "这碗豆浆已经煮熟。放桌上加少许米醋，静候凝固，再用擀面杖压成豆腐。"
+	desc = "这碗豆浆已经煮熟。放回信义菜板加少许米醋，静候凝固，再用擀面杖压成豆腐。"
 	icon_state = "soy_cooked"
 	eat_effect = null
 	z121_requires_bowl = TRUE
@@ -107,7 +107,7 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_raw/white_chicken
 	name = "待汆白切鸡"
-	desc = "葱姜和米酒调味的生禽肉，汆熟后还需上桌切块调味。"
+	desc = "葱姜和米酒调味的生禽肉，汆熟后还需放回信义菜板切块调味。"
 	icon_state = "raw_white_chicken"
 	result_type = /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_stage/poached_chicken
 	cuisine_time = 60 SECONDS
