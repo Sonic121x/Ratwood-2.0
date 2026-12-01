@@ -58,11 +58,14 @@
 	update_icon()
 	if(on)
 		if(ingredients.len)
+			var/life_elixir = z121_has_life_elixir_ingredients()
+			if(!life_elixir && !reagents.has_reagent(/datum/reagent/water, waterneed))
+				brewing = 0
+				return
 			if(brewing < 20)
-				if(src.reagents.has_reagent(/datum/reagent/water,waterneed))
-					brewing++
-					if(prob(10))
-						playsound(src, "bubbles", 100, FALSE)
+				brewing++
+				if(prob(10))
+					playsound(src, "bubbles", 100, FALSE)
 			else if(brewing == 20)
 				var/list/outcomes = list()
 				for(var/obj/item/ing in src.ingredients)
@@ -85,11 +88,12 @@
 						else
 							outcomes[alching.minor_pot] = 1
 				sortTim(outcomes,cmp=/proc/cmp_numeric_dsc,associative = 1)
-				if(outcomes.len && (outcomes[outcomes[1]] >= 5))
-					var/result_path = outcomes[1]
+				if(life_elixir || (outcomes.len && outcomes[outcomes[1]] >= 5))
+					var/result_path = life_elixir ? /datum/alch_cauldron_recipe/z121_life_elixir : outcomes[1]
 					var/datum/alch_cauldron_recipe/found_recipe = new result_path
 					var/amt2raise = lastuser?.STAINT*2
-					var/in_cauldron = src?.reagents?.get_reagent_amount(/datum/reagent/water)
+					var/base_reagent = life_elixir ? /datum/reagent/erpjuice/cum/z121_life_elixir_base : /datum/reagent/water
+					var/base_amount = life_elixir ? 40 : reagents.get_reagent_amount(base_reagent)
 					// Handle skillgating
 					if(!lastuser)
 						brewing = 0
@@ -99,18 +103,18 @@
 						brewing = 0
 						src.visible_message(span_warning("The ingredients in the cauldron melds together into a disgusting mess! Perhaps a more skilled alchemist is needed for this recipe."))
 						if(reagents)
-							src.reagents.remove_reagent(/datum/reagent/water, in_cauldron)
+							reagents.remove_reagent(base_reagent, base_amount)
 						for(var/obj/item/ing in src.ingredients)
 							qdel(ing)
 						ingredients = list()
-						src.reagents.add_reagent(/datum/reagent/yuck, in_cauldron) // 1 to 1 transmutation of yuck
+						reagents.add_reagent(/datum/reagent/yuck, base_amount) // 1 to 1 transmutation of yuck
 						// Learn from your failure (Yeah you can technically still grind this way you just blow through a lot of ingredients)
 						lastuser?.adjust_experience(/datum/skill/craft/alchemy, amt2raise, FALSE) 
 						return
 					for(var/obj/item/ing in src.ingredients)
 						qdel(ing)
 					if(reagents)
-						src.reagents.remove_reagent(/datum/reagent/water, in_cauldron)
+						reagents.remove_reagent(base_reagent, base_amount)
 					if(found_recipe.output_reagents.len)
 						src.reagents.add_reagent_list(found_recipe.output_reagents)
 					if(found_recipe.output_items.len)

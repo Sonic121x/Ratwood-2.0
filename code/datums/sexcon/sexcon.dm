@@ -756,7 +756,7 @@
 	else
 		cum_chalice.reagents.add_reagent(/datum/reagent/erpjuice/cum, semen_vol)
 
-/datum/sex_controller/proc/ejaculate_container(obj/item/reagent_containers/glass/C)
+/datum/sex_controller/proc/ejaculate_container(obj/item/reagent_containers/glass/C, semen_type = /datum/reagent/erpjuice/cum)
 	if(try_resist_orgasm())
 		return
 	if(C && istype(C))
@@ -764,7 +764,7 @@
 		user.visible_message(span_love("[user] spills into [C]!"))
 		playsound_erp(user, 'sound/misc/mat/endout.ogg', 50, TRUE, extrarange = 0)
 		if(user.getorganslot(ORGAN_SLOT_PENIS))
-			C.reagents.add_reagent(/datum/reagent/erpjuice/cum, get_semen_volume())
+			C.reagents.add_reagent(semen_type, get_semen_volume())
 		else
 			C.reagents.add_reagent(/datum/reagent/erpjuice/femcum, 2)
 	after_ejaculation()
@@ -1250,7 +1250,7 @@
 		return
 	if(!can_ejaculate())
 		return FALSE
-	ejaculate_container(user.get_active_held_item())
+	ejaculate_container(user.get_active_held_item(), user.z121_container_semen_type())
 
 /datum/sex_controller/proc/handle_cock_milking(mob/living/carbon/human/milker)
 	if(arousal < ACTIVE_EJAC_THRESHOLD)
