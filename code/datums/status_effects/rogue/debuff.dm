@@ -1476,10 +1476,11 @@
 	eggs.quantity -= pushed
 	to_chat(H, span_warning("I squeeze out [pushed] egg\s!"))
 	playsound(H, 'sound/magic/slimesquish.ogg', 50, TRUE, -1)
-	var/obj/item/organ/eggs/dropped = new(get_turf(H))
-	dropped.quantity = pushed
-	dropped.color = eggs.color
-	dropped.name = eggs.name
+	if(!H.z121_drop_cookable_eggs(eggs, pushed))
+		var/obj/item/organ/eggs/dropped = new(get_turf(H))
+		dropped.quantity = pushed
+		dropped.color = eggs.color
+		dropped.name = eggs.name
 	if(eggs.quantity <= 0)
 		eggs.Remove(H)
 		qdel(eggs)
