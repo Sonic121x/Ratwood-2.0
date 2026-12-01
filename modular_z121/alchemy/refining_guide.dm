@@ -23,7 +23,11 @@
 //       故必须在 ..() 之前把我们的类型加进去，"精炼药剂"分类才会被建出来。
 /obj/item/recipe_book/alchemy/New()
 	// 中文：把精炼配方抽象基类追加进本书的配方类型表(配方书会自动展开为各具体子配方)。
-	types = types + list(/datum/alch_refining_formula)		// Add refining formulas (abstract base -> subtypes).
+	var/list/visible_formulas = list()
+	for(var/datum/alch_refining_formula/formula as anything in sortNames(subtypesof(/datum/alch_refining_formula)))
+		if(!is_abstract(formula) && !initial(formula.hides_from_books) && initial(formula.name))
+			visible_formulas += formula
+	types = types + visible_formulas
 	. = ..()												// Parent builds categories from the updated types.
 
 // 中文：为精炼配方指定固定分类"精炼药剂"；其余类型沿用父级逻辑。
@@ -41,6 +45,9 @@
 		return ..()											// Let the vanilla book render it.
 
 	// 中文：实例化一份临时配方对象，用于读取其字段与方法(读毕即 qdel，沿用配方书的临时实例做法)。
+	var/datum/alch_refining_formula/formula_type = path
+	if(initial(formula_type.hides_from_books))
+		return ""
 	var/datum/alch_refining_formula/formula = new path()	// Temp instance to read fields/procs.
 
 	// 中文：拼装详情 HTML，外层沿用配方书的 recipe-content 容器以套用既有样式。

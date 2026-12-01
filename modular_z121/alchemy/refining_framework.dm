@@ -54,7 +54,8 @@
 	// 中文：抽象基类标记——配方书据此(is_abstract)只列出【子类】(具体配方)，不列出本基类。
 	abstract_type = /datum/alch_refining_formula			// Base is abstract; only concrete formulas list.
 	// 中文：配方书中的分类名——固定归入"精炼药剂"区(见 refining_guide.dm 对炼金秘要的扩展)。
-	var/category = "精炼药剂"								// Recipe-book category (Refined Potions).
+
+	var/hides_from_books = FALSE
 	// 中文：配方名(成功提示/调试用)。
 	var/name = "精炼药剂"									// Display name.
 	// ========================================================================
@@ -159,19 +160,15 @@ GLOBAL_LIST_EMPTY(alch_refining_formulas)					// Lazily-filled list of all formu
 	if(!ingredients.len)									// No materials loaded.
 		return
 
-	var/life_elixir = z121_has_life_elixir_ingredients()
 	// ---- 沸腾计时(0..19)：锅内液体够多即升温(不限种类，具体底料留待结算校验) ----
 	if(brewing < 20)										// Heating up.
-		if(life_elixir || reagents.total_volume >= waterneed)
+		if(reagents.total_volume >= waterneed)
 			brewing++										// Advance.
 			if(prob(10))									// Occasional bubbling SFX.
 				playsound(src, "bubbles", 100, FALSE)
 		return
 
 	if(brewing != 20)										// Already finalized.
-		return
-	if(life_elixir)
-		z121_finish_life_elixir()
 		return
 
 	// ---- 第 20 拍：把【原版材料气味】同时按"配方路径"和"气味词"两种维度累计 ----
