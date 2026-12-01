@@ -173,6 +173,15 @@
 	var/datum/weakref/slowed_ai_ref
 	var/ai_delay
 
+/datum/status_effect/z121_arrow_frost/on_creation(mob/living/new_owner, frost_duration = null)
+	if(!isnull(frost_duration))
+		duration = frost_duration
+	return ..()
+
+/datum/status_effect/z121_arrow_frost/refresh(mob/living/new_owner, frost_duration = null)
+	// 弓与魔导枪共用一个减速，短时命中不能提前解除已有的霜缚。
+	duration = max(duration, world.time + (frost_duration || initial(duration)))
+
 /datum/status_effect/z121_arrow_frost/on_apply()
 	RegisterSignal(owner, COMSIG_MOB_MOVESPEED_UPDATED, PROC_REF(slow_movement))
 	owner.update_movespeed()
