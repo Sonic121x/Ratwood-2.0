@@ -42,12 +42,6 @@
 			if(category && !(category in categories))
 				categories += category
 
-/obj/item/recipe_book/proc/is_hidden_alchemy_recipe(path)
-	if(!ispath(path, /datum/alch_cauldron_recipe))
-		return FALSE
-	var/datum/alch_cauldron_recipe/recipe = path
-	return initial(recipe.hides_from_books)
-
 /obj/item/recipe_book/proc/get_recipe_category(path)
 	// Extract category from the recipe
 	var/category = null
@@ -328,8 +322,6 @@
 					var/datum/anvil_recipe/recipe = sub_path
 					if(initial(recipe.hides_from_books))
 						continue
-				if(is_hidden_alchemy_recipe(sub_path))
-					continue
 
 				var/recipe_name = initial(sub_path.name)
 
@@ -345,8 +337,6 @@
 
 				html += "<a class='recipe-link' href='byond://?src=\ref[src];action=view_recipe&recipe=[sub_path]' style='[display_style]'>[recipe_name]</a>"
 		else
-			if(is_hidden_alchemy_recipe(path))
-				continue
 			var/recipe_name = initial(path.name)
 
 			// Check if this recipe belongs to the current category
@@ -571,8 +561,6 @@
 			var/recipe_path = href_list["recipe"]
 			if(recipe_path)
 				var/datum/path = text2path(recipe_path)
-				if(is_hidden_alchemy_recipe(path))
-					return
 				current_recipe = path
 				current_reader << browse(generate_html(current_reader), "window=recipe;size=1000x810")
 			return
@@ -594,8 +582,6 @@
 
 	if(href_list["view_recipe"])
 		var/datum/path = text2path(href_list["view_recipe"])
-		if(is_hidden_alchemy_recipe(path))
-			return
 		current_recipe = path
 		current_reader << browse(generate_html(current_reader), "window=recipe;size=1000x810")
 		return

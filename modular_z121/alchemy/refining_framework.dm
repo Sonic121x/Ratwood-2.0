@@ -159,15 +159,19 @@ GLOBAL_LIST_EMPTY(alch_refining_formulas)					// Lazily-filled list of all formu
 	if(!ingredients.len)									// No materials loaded.
 		return
 
+	var/life_elixir = z121_has_life_elixir_ingredients()
 	// ---- 沸腾计时(0..19)：锅内液体够多即升温(不限种类，具体底料留待结算校验) ----
 	if(brewing < 20)										// Heating up.
-		if(reagents.total_volume >= waterneed)				// Enough liquid (any kind) to boil.
+		if(life_elixir || reagents.total_volume >= waterneed)
 			brewing++										// Advance.
 			if(prob(10))									// Occasional bubbling SFX.
 				playsound(src, "bubbles", 100, FALSE)
 		return
 
 	if(brewing != 20)										// Already finalized.
+		return
+	if(life_elixir)
+		z121_finish_life_elixir()
 		return
 
 	// ---- 第 20 拍：把【原版材料气味】同时按"配方路径"和"气味词"两种维度累计 ----
