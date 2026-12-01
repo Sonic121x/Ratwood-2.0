@@ -71,11 +71,11 @@
 #define TRAIT_ANCIENT_EXISTENCE "ancient_existence"
 
 // 本美德给予的技能加成档数：+3 级。单独定义为常量，便于将来平衡性调整时只改这一处。
-#define ANCIENT_CREATION_SKILL_BONUS 2 // 3 在特定搭配下开局单美德传奇过于超模
+#define ANCIENT_CREATION_SKILL_BONUS 3 // 3 在特定搭配下开局单美德传奇过于超模
 
 // 技能可被提升到的最高等级：6 级（= SKILL_LEVEL_LEGENDARY / 传说级）。
 // 需求中"up to 6"与"上限设为 6"都对应这一数值，统一引用同一常量避免硬编码魔法数字。
-#define ANCIENT_CREATION_SKILL_CAP SKILL_LEVEL_MASTER //SKILL_LEVEL_LEGENDARY 在特定搭配下开局单美德传奇过于超模
+#define ANCIENT_CREATION_SKILL_CAP SKILL_LEVEL_EXPERT //SKILL_LEVEL_LEGENDARY 在特定搭配下开局单美德传奇过于超模
 
 
 // ----------------------------------------------------------------------------
@@ -86,19 +86,19 @@
 // ----------------------------------------------------------------------------
 /datum/virtue/utility/ancient_creation
 	// 菜单中显示的美德名（"金属构造受限"是限制说明，不写进名字本身）。
-	name = "远古造物（-12）"
+	name = "远古造物（-8）"
 	// 角色内描述（in-character）：呼应"自远古存活至今、见证矮人灭绝、知识与技艺历经千年累积"的设定。
 	desc = "我是一个自远古便已存在的个体，甚至亲历过矮人一族的灭绝。我的学识横跨数千年的历史，技艺也在漫长的岁月里层层累积。"
 	// custom_text 用机制语言把硬性规则讲清楚，避免玩家误解适用种族、加成范围与上限。
 	custom_text = "【仅限金属构装体获取】\n\
 	获得【亘古长存】特性：\n\
 	智力 +1、意志 +1；\n\
-	识字技能 +2（最高 5 级）；\n\
-	工匠系列全部技能 +2（最高 5 级），并将工匠系列技能的等级上限提升至 5 级（大师级）。"
+	识字技能 +3（最高 4 级）；\n\
+	工匠系列全部技能 +3（最高 4 级），并将工匠系列技能的等级上限提升至 4 级（专家级）。"
 	// 消耗 12 点凯旋点数。基类 New() 会自动把"Costs 12 TRIUMPH"追加到 desc。
 	// check_triumphs() 会在 apply_virtue 流程开头校验并扣除；若领取者非金属构装体，
 	//   apply_to_human 会把这笔点数全额退还（见下）。
-	triumph_cost = 12
+	triumph_cost = 8
 	// 为什么"不"用任何静态通道（added_stats / added_traits / added_skills）：
 	//   所有效果都必须先通过"种族限制"判定后才允许授予，而 handle_stats / handle_traits /
 	//   handle_skills 都在 apply_to_human 之后无条件执行——若把效果放进静态通道，非构装体
@@ -298,7 +298,7 @@
 	//   幂等：重复调用只是覆盖同一个键，不会产生重复项，二次启动也安全。
 	GLOB.roguetraits[TRAIT_ANCIENT_EXISTENCE] = span_info("我是一件自远古便已存在的造物，\
 		甚至亲历过矮人一族的灭绝。漫长的岁月让我心智敏锐（智力、意志各 +1），\
-		识字与工匠系列技艺也远超常人（识字、工匠系列技能各 +3，上限可达 6 级）。")
+		识字与工匠系列技艺也远超常人（识字、工匠系列技能各 +3，上限可达 4 级）。")
 
 
 // ----------------------------------------------------------------------------
