@@ -6,9 +6,9 @@
 	tutorial = "你们既是调查者，也是外交使，常从那些在多种技艺上展露才能的告解官中被拣选而出。要推动正统教会的谕令，往往只需一次精准出手；至于是靠外交家的辞锋，还是靠刺剑的锋尖，那就由你自己决定。"
 	outfit = /datum/outfit/job/roguetown/puritan/inspector
 	subclass_languages = list(/datum/language/otavan)
-	cmode_music = 'sound/music/psydonite.ogg'
-	pure_heart = TRUE
+	cmode_music = 'sound/music/combat_inspector.ogg'
 	category_tags = list(CTAG_PURITAN)
+	pure_heart = TRUE
 	traits_applied = list(
 		TRAIT_STEELHEARTED,
 		TRAIT_DODGEEXPERT,
@@ -37,12 +37,14 @@
 		/datum/skill/misc/climbing = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/athletics = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/reading = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/magic/holy = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/craft/sewing = SKILL_LEVEL_APPRENTICE
+		/datum/skill/craft/sewing = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/combat/whipsflails = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/swimming = SKILL_LEVEL_EXPERT,
 	)
 	subclass_stashed_items = list(
 		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy,
@@ -59,14 +61,14 @@
 	C.grant_miracles(H, cleric_tier = CLERIC_T2, passive_gain = CLERIC_REGEN_MINOR, devotion_limit = CLERIC_REQ_2) //Capped to T2 miracles.
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/inq
 	neck = /obj/item/clothing/neck/roguetown/gorget/steel
+	cloak = /obj/item/storage/backpack/rogue/satchel/beltpack
 	shoes = /obj/item/clothing/shoes/roguetown/boots/otavan/inqboots
 	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants/otavan
-	cloak = /obj/item/storage/backpack/rogue/satchel/beltpack
-	backr = /obj/item/storage/backpack/rogue/satchel/otavan
+	backr =  /obj/item/storage/backpack/rogue/satchel/otavan
 	head = /obj/item/clothing/head/roguetown/inqhat
 	mask = /obj/item/clothing/mask/rogue/spectacles/inq/spawnpair
 	gloves = /obj/item/clothing/gloves/roguetown/otavan/psygloves
-	wrists = /obj/item/clothing/neck/roguetown/psicross/silver
+	wrists = /obj/item/clothing/wrists/roguetown/sheathebracers
 	id = /obj/item/clothing/ring/signet/silver/inqscomm
 	armor = /obj/item/clothing/suit/roguetown/armor/plate/scale/inqcoat
 	backpack_contents = list(
@@ -79,67 +81,79 @@
 		/obj/item/grapplinghook = 1,
 		/obj/item/storage/belt/rogue/pouch/coins/rich = 1,
 		/obj/item/paper/inqslip/arrival/inq = 1,
-		/obj/item/rogueweapon/scabbard/sheath = 1
+		/obj/item/clothing/ring/signet/silver = 1,
+		/obj/item/clothing/neck/roguetown/psicross/silver = 1,
 		)
 
 
 /datum/outfit/job/roguetown/puritan/inspector/choose_loadout(mob/living/carbon/human/H)
 	. = ..()
-	var/ranged_weapons = list("斯勒弩", "符文锁手枪")
-	var/ranged_choice = input(H, "选择你的远程武器。", "自远方打击。") as anything in ranged_weapons
+	var/ranged_weapons = list("Slurbow", "Runelock Pistol", "Relic, 'Providence' (Siegebow)")
+	var/ranged_choice = input_translation_choice(H, "选择你的远程武器。", "远击制敌", ranged_weapons)
 	switch(ranged_choice)
-		if("斯勒弩")
+		if("Slurbow")
 			H.equip_to_slot_or_del(new /obj/item/storage/belt/rogue/leather/knifebelt/black/psydon, SLOT_BELT, TRUE)
 			H.equip_to_slot_or_del(new /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/slurbow, SLOT_BACK_L, TRUE)
-			var/quivers = list("弩矢 - 钢尖", "裂矢 - 银尖，伤害减半")
-			var/bolt_choice = input(H, "选择你的弹药。", "执起普赛顿的飞矢。") as anything in quivers
+			var/quivers = list("Bolts - Steel-Tipped", "Sunderbolts - Silver-Tipped, Halved Damage", "Pyrobolts - Incendiary-Tipped, Minimal Damage")
+			var/bolt_choice = input_translation_choice(H, "选择你的弩矢。", "领受普赛顿的箭矢", quivers)
 			switch(bolt_choice)
-				if("弩矢 - 钢尖")
+				if("Bolts - Steel-Tipped")
 					H.equip_to_slot_or_del(new /obj/item/quiver/bolts, SLOT_BELT_R, TRUE)
-				if("裂矢 - 银尖，伤害减半")
+				if("Sunderbolts - Silver-Tipped, Halved Damage")
 					H.equip_to_slot_or_del(new /obj/item/quiver/holybolts, SLOT_BELT_R, TRUE)
-		if("符文锁手枪")
+				if("Pyrobolts - Incendiary-Tipped, Minimal Damage")
+					H.equip_to_slot_or_del(new /obj/item/quiver/pyrobolts, SLOT_BELT_R, TRUE)
+		if("Runelock Pistol")
 			ADD_TRAIT(H, TRAIT_FUSILIER, TRAIT_GENERIC)
 			H.adjust_skillrank_up_to(/datum/skill/combat/firearms, SKILL_LEVEL_MASTER, TRUE)
 			H.equip_to_slot_or_del(new /obj/item/storage/belt/rogue/leather/twilight_holsterbelt, SLOT_BELT, TRUE)
 			H.put_in_hands(new /obj/item/gun/ballistic/revolver/rune/twilight_runelock(H), TRUE)
 			H.equip_to_slot_or_del(new /obj/item/quiver/twilight_bullet/runicbag, SLOT_BELT_R, TRUE)
-
-	var/weapons = list("普赛顿长剑", "普赛顿刺剑", "破晓长鞭", "圣痕戟斧", "圣餐刺剑", "圣约折叠军刀")
-	var/weapon_choice = input(H,"亮出你的银兵。", "以祂之名执兵。") as anything in weapons
+		if("Relic, 'Providence' (Siegebow)")
+			H.equip_to_slot_or_del(new /obj/item/storage/belt/rogue/leather/knifebelt/black/psydon, SLOT_BELT, TRUE)
+			H.equip_to_slot_or_del(new /obj/item/quiver/bolt/heavy/stake_silver, SLOT_BELT_R, TRUE)
+			H.put_in_hands(new /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/heavy/relic(H),TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, SKILL_LEVEL_MASTER, TRUE)
+	var/weapons = list("Psydonic Longsword", "Psydonic Rapier", "Daybreak (Whip)", "Stigmata (Halberd)", "Eucharist (Rapier)", "Testament (Folding Sabre)", "Psydonic Tomahawk")
+	var/weapon_choice = input_translation_choice(H, "选择你的银制武器。", "以祂之名挥舞兵刃", weapons)
 	switch(weapon_choice)
-		if("普赛顿长剑")
+		if("Psydonic Longsword")
 			H.put_in_hands(new /obj/item/rogueweapon/sword/long/psysword/preblessed(H), TRUE)
 			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L, TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/swords, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_WIL, 1) // the stats for each weapon choice was retuned to ensure appropriate STR values for wielding. Otherwise, returned to original statline.
 			H.change_stat(STATKEY_SPD, 1)
-		if("普赛顿刺剑")
+		if("Psydonic Rapier")
 			H.put_in_hands(new /obj/item/rogueweapon/sword/rapier/psy/preblessed(H), TRUE)
 			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L, TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/swords, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_WIL, 1)
 			H.change_stat(STATKEY_SPD, 1)
-		if("破晓长鞭")
+		if("Daybreak (Whip)")
 			H.put_in_hands(new /obj/item/rogueweapon/whip/antique/psywhip(H), TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_STR, 1)
 			H.change_stat(STATKEY_PER, 1)
-		if("圣痕戟斧")
+		if("Stigmata (Halberd)")
 			H.put_in_hands(new /obj/item/rogueweapon/halberd/psyhalberd/relic(H), TRUE)
 			H.put_in_hands(new /obj/item/rogueweapon/scabbard/gwstrap(H), TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_WIL, 1)
 			H.change_stat(STATKEY_STR, 1)
-		if("圣餐刺剑")
+		if("Eucharist (Rapier)")
 			H.put_in_hands(new /obj/item/rogueweapon/sword/rapier/psy/relic(H), TRUE)
 			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L, TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/swords, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_WIL, 1)
 			H.change_stat(STATKEY_SPD, 1)
-		if("圣约折叠军刀")
+		if("Testament (Folding Sabre)")
 			H.put_in_hands(new /obj/item/rogueweapon/sword/rapier/psy/folding/relic(H), TRUE)
 			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L, TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/swords, 5, TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 			H.change_stat(STATKEY_WIL, 1)
 			H.change_stat(STATKEY_SPD, 1)
+		if("Psydonic Tomahawk")
+			H.put_in_hands(new /obj/item/rogueweapon/stoneaxe/handaxe/psy/preblessed(H), TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
+			H.change_stat(STATKEY_STR, 1)
+			H.change_stat(STATKEY_PER, 1)

@@ -252,7 +252,7 @@
 
 /obj/effect/proc_holder/spell/invoked/psydefy
 	name = "抗命"
-	desc = "我能赐予濒死之人或自己继续坚持片刻的力量，让生命之火熄灭前仍有机会在世间留下印记。（仅可对濒危者使用；自身濒危时会对自己施放）"
+	desc = "我能以不屈的意志撑住濒死之人，换来片刻喘息。若倒下的是我，我也绝不退却。走到死亡的门槛前，苟延残喘尚且不够——我要在世间留下印记，抗拒这注定的结局。"
 	overlay_icon = 'icons/mob/actions/psydonmiracles.dmi'
 	action_icon = 'icons/mob/actions/psydonmiracles.dmi'
 	overlay_state = "DEFY"
@@ -320,7 +320,7 @@
 		revert_cast()
 		return FALSE
 	if(HAS_TRAIT(target, TRAIT_NOBREATH)) // no avoiding oxy consequencess
-		to_chat(user, span_warning("对方不认为自己濒临死亡，也就没有抗拒死亡的意志。"))
+		to_chat(user, span_warning("行走于生死之间的人，岂会被凡人的恐惧动摇。"))
 		revert_cast()
 		return FALSE
 
@@ -340,7 +340,7 @@
 
 /atom/movable/screen/alert/status_effect/death_defiance
 	name = "抗拒死亡"
-	desc = "我绝不会默默步入长夜！"
+	desc = "纵然脚下便是虚无的深渊，我仍屹立不倒。"
 	icon_state = "buff"
 
 /datum/status_effect/death_defiance // TLDR = you dont die from tox, oxy, you cant be crit state, get crit resistance/reset it stacks, and get some will and con. You are not immortal, but your close to that
@@ -384,7 +384,7 @@
 	owner.visible_message(span_boldwarning("[owner]重新站了起来，每一个动作都在抗拒死亡。"), span_boldwarning("我抗拒死亡，感到力量涌遍全身。"))
 	owner.emote("scream", TRUE)
 	owner.set_resting(FALSE, FALSE)
-	owner.add_filter("death_defience", 2, list("type" = "outline", "color" = "#2e0000", "alpha" = 25,  "size" = 2))
+	owner.add_filter("death_defiance", 2, list("type" = "outline", "color" = "#2e0000", "alpha" = 25,  "size" = 2))
 
 
 /datum/status_effect/death_defiance/on_remove()
@@ -411,8 +411,8 @@
 	if(!HAS_TRAIT(owner, TRAIT_DNR)) // last mercy to the ones without a second chance
 		owner.adjustOxyLoss(130, TRUE)
 	owner.update_stat()
-	owner.visible_message(span_boldwarning("充盈[owner]体内的奇异力量耗尽了，那伤痕累累的身躯随之倒下。"), span_boldwarning("我感到刚刚获得的力量与抗争意志正在离我而去。"))
-	owner.remove_filter("death_defience")
+	owner.visible_message(span_boldwarning("充盈[owner]体内的奇异力量耗尽了，那具身躯再度变得脆弱。"), span_boldwarning("我感到刚刚获得的力量正在消退。"))
+	owner.remove_filter("death_defiance")
 
 
 

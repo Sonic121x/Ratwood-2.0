@@ -37,6 +37,7 @@
 /datum/supply_pack/rogue/bath_rogue/mirrortransform
 	name = "镜像变形卷轴"
 	cost = 50
+	contains = list(/obj/item/book/granter/spell/blackstone/mirror_transform)
 
 /datum/supply_pack/rogue/bath_rogue/waterarrows
 	name = "水箭"

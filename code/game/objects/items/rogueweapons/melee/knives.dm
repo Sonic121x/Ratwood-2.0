@@ -716,7 +716,7 @@
 	desc = "一把纯银匕首；它是吸血鬼、狼人、死徒以及其他一切不洁夜行怪物的克星。掠过刃锋的微光都会化作刺目的炫芒。"
 	icon_state = "sildagger"
 	sheathe_icon = "sildagger"
-	force = 15
+	force = 20
 	wdefense = 6
 	smeltresult = /obj/item/ingot/silver
 	last_used = 0
@@ -733,6 +733,24 @@
 		added_int = 50,\
 		added_def = 2,\
 	)
+
+/obj/item/rogueweapon/huntingknife/idagger/stake
+	name = "削尖的木桩"
+	desc = "一截从暮磨树上折下的枝条，前端削得尖锐。要用它令某些邪物长眠，必须刺穿心脏。"
+	icon_state = "heavystake"
+	possible_item_intents = list(/datum/intent/dagger/thrust/pick, /datum/intent/dagger/thrust/quick, /datum/intent/dagger/cut, /datum/intent/dagger/sucker_punch)
+	force = 12
+	throwforce = 12
+	wdefense = 0
+	max_integrity = 25
+	sellprice = 5
+	slot_flags = ITEM_SLOT_HIP
+	smeltresult = /obj/item/rogueore/coal
+	last_used = 0
+	equip_delay_self = 0 //No delay when stowing away, without a scabbard.
+	unequip_delay_self = 0 //No delay when drawing.
+	inv_storage_delay = 0 //No delay when retrieving from a storage slot.
+	anvilrepair = /datum/skill/craft/crafting
 
 /obj/item/rogueweapon/huntingknife/idagger/silver/stake
 	name = "银尖木桩"

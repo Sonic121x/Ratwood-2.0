@@ -329,16 +329,13 @@
 	desc = "一份印在奥塔瓦羊皮纸上的到任文书：它不是用墨水，而是用鲜血签署。只为某一个特定之人准备。将文书按在自己渗血的伤口上，即可取得合适的签名。完成后，它就可以寄回奥塔瓦了。"
 
 /obj/item/paper/inqslip/arrival/ortho
-	marquevalue = 4
-
-/obj/item/paper/inqslip/arrival/adju
-	marquevalue = 5
+	marquevalue = 8 //At least two Orthodoxists can afford one relic, should they be understaffed and outgunned.
 
 /obj/item/paper/inqslip/arrival/inq
-	marquevalue = 10
+	marquevalue = 16 //Allows for the purchasing of one relic, or a couple lesser items from the Marquette.
 
 /obj/item/paper/inqslip/arrival/abso
-	marquevalue = 6
+	marquevalue = 16 //Ditto.
 
 /obj/item/paper/inqslip/read(mob/user)
 	if(!user.client || !user.hud_used)

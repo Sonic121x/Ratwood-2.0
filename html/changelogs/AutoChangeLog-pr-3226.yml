@@ -1,0 +1,4 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - rscadd: "重做义肢：可以用工具修理，不会流血，治疗奇迹和赦免无法修复。单肢义肢改为可选特质；青铜魔像美德消耗 10 凯旋点，工程技能 +2，并替换全部四肢。"

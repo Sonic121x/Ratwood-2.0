@@ -357,6 +357,18 @@
 	</br>幸福必须靠战斗去争取。我的皮外伤可以用针或烙铁修复。"
 	max_integrity = ARMOR_INT_CHEST_LIGHT_ELITE + 50 //They eat a LOT of abuse.
 
+/obj/item/clothing/suit/roguetown/armor/manual/tool/needle/body/goldenserpent
+	name = "龙皮"
+	desc = "我们在阶梯上相逢，谈起往昔的光景。</br>\
+	我明明未曾在场，他却说我是他的朋友。</br>\
+	我颇为惊讶，直视着他的眼睛问道：</br>\
+	我以为你早在许久以前，便已孤独死去。</br>\
+	哦，不，我没有，我从未失去掌控。</br>\
+	站在你面前的，正是那个卖掉世界的人。"
+	armor = ARMOR_DRAGONSKIN
+	repair_fraction = 0.2
+	max_integrity = 450
+
 /*
  * EMOTE ARMOUR
  */

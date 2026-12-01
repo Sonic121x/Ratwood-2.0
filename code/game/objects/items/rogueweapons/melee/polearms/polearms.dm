@@ -550,7 +550,7 @@
 	name = "坚忍长矛"
 	desc = "一柄华美长矛，表面的银饰已因久置而失去光泽。即便这柄武器不再受祂眷顾，祂仍会引导信徒的手。"
 	icon_state = "psyspear"
-	force = 15
+	force = 25
 	force_wielded = 25
 	is_silver = FALSE
 	smeltresult = /obj/item/ingot/steel
@@ -634,8 +634,8 @@
 	unenchantable = TRUE
 	possible_item_intents = list(SPEAR_THRUST_1H, SPEAR_CUT_1H)
 	gripped_intents = list(SPEAR_THRUST, SPEAR_CUT, /datum/intent/spear/cut/bardiche/cleave, /datum/intent/spear/cut/glaive/sweep)
-	max_blade_int = 300
-	max_integrity = 400
+	max_blade_int = 250
+	max_integrity = 300
 	force = 30
 	force_wielded = 35
 	wdefense = 9

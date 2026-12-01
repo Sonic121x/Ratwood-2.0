@@ -38,7 +38,8 @@
 		/datum/skill/misc/lockpicking = SKILL_LEVEL_MASTER,
 		/datum/skill/misc/tracking = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
-		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/swimming = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/craft/sewing = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/combat/firearms = SKILL_LEVEL_EXPERT,
 	)
 	subclass_stashed_items = list(
@@ -63,34 +64,41 @@
 				H.change_stat(STATKEY_PER, 1)
 				H.change_stat(STATKEY_WIL, -1)
 				H.change_stat(STATKEY_SPD, -1)
-		var/weapons = list("普赛顿匕首", "普赛顿手锤", "普赛顿短剑")
-		var/weapon_choice = input(H,"选择你的武器。", "执起普赛顿的兵刃。") as anything in weapons
+		var/weapons = list("Psydonic Rapier", "Psydonic Shortsword", "Psydonic Tomahawk", "Psydonic Cudgel", "Psydonic Flanged Mace")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "执起普赛顿的兵刃", weapons)
 		switch(weapon_choice)
-			if("普赛顿匕首")
-				l_hand = /obj/item/rogueweapon/huntingknife/idagger/silver/psydagger
-				r_hand = /obj/item/rogueweapon/scabbard/sheath
-				H.adjust_skillrank_up_to(/datum/skill/combat/knives, 4, TRUE)
-			if("普赛顿手锤")
-				l_hand = /obj/item/rogueweapon/mace/cudgel/psy
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
-			if("普赛顿短剑")
+			if("Psydonic Rapier")
+				l_hand = /obj/item/rogueweapon/sword/rapier/psy
+				r_hand = /obj/item/rogueweapon/scabbard/sword
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
+			if("Psydonic Shortsword")
 				l_hand = /obj/item/rogueweapon/sword/short/psy
 				r_hand = /obj/item/rogueweapon/scabbard/sword
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
-		var/quivers = list("铁弩矢箭袋", "银尖裂灭弩矢箭袋 — 伤害减半")
-		var/bolt_choice = input(H,"选择你的弹药。", "执起 普赛顿 的飞矢。") as anything in quivers
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
+			if("Psydonic Tomahawk")
+				l_hand = /obj/item/rogueweapon/stoneaxe/handaxe/psy
+				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_EXPERT, TRUE)
+			if("Psydonic Cudgel")
+				l_hand = /obj/item/rogueweapon/mace/cudgel/psy
+				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
+			if("Psydonic Flanged Mace")
+				l_hand = /obj/item/rogueweapon/mace/cudgel/flanged/psy
+				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
+		var/quivers = list("Bolts - Steel-Tipped", "Sunderbolts - Silver-Tipped, Halved Damage", "Pyrobolts - Incendiary-Tipped, Minimal Damage")
+		var/bolt_choice = input_translation_choice(H, "选择你的弩矢。", "领受普赛顿的箭矢", quivers)
 		switch(bolt_choice)
-			if("铁弩矢箭袋")
+			if("Bolts - Steel-Tipped")
 				beltl = /obj/item/quiver/bolts
-			if("银尖裂灭弩矢箭袋 — 伤害减半")
+			if("Sunderbolts - Silver-Tipped, Halved Damage")
 				beltl = /obj/item/quiver/holybolts
-
+			if("Pyrobolts - Incendiary-Tipped, Minimal Damage")
+				beltl = /obj/item/quiver/pyrobolts
 	head = /obj/item/clothing/head/roguetown/roguehood/psydon/confessor
 	armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/coat/confessor
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/inq
 	backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/slurbow
 	cloak = /obj/item/storage/backpack/rogue/satchel/beltpack
-	wrists = /obj/item/clothing/neck/roguetown/psicross/silver
+	wrists = /obj/item/clothing/wrists/roguetown/sheathebracers
 	gloves = /obj/item/clothing/gloves/roguetown/otavan/psygloves
 	neck = /obj/item/clothing/neck/roguetown/gorget
 	backr = /obj/item/storage/backpack/rogue/satchel/otavan
@@ -110,6 +118,7 @@
 		/obj/item/paper/inqslip/arrival/ortho = 1,
 		/obj/item/inqhound = 1,
 		/obj/item/inqscanner = 1,
+		/obj/item/clothing/neck/roguetown/psicross/silver = 1,
 		)
 
 	var/datum/devotion/C = new /datum/devotion(H, H.patron)

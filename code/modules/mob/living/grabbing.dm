@@ -467,7 +467,7 @@
 		if(do_after(user, 60, target = src))
 			C.visible_message(span_notice("[user]扭动自己的[limb_grabbed]，将其从接口上卸了下来！"), span_notice("我将自己的[limb_grabbed]从接口上卸了下来。"))
 			limb_grabbed.drop_limb()
-			return
+		return
 	playsound(C.loc, "genblunt", 100, FALSE, -1)
 	C.next_attack_msg.Cut()
 	if(isdoll(C))

@@ -44,6 +44,9 @@
 #define TRAIT_CRITICAL_RESISTANCE "重创抗性"
 #define TRAIT_CRIT_THRESHOLD "NPC Respect Crit Threshold"
 #define TRAIT_JOURNEYS_END "旅程终点"
+/// Source-scoped pressure from an intact rescue cocoon; never changes wound data.
+#define TRAIT_SILK_COMPRESSION "silk_compression"
+
 #define TRAIT_BLOOD_RESISTANCE "血稠" //50% less bleeding
 #define TRAIT_RAGE "狂怒"
 #define TRAIT_IRONMAN "Construct" // basically rotman but not really, used for diff flavor of some things
@@ -253,6 +256,8 @@
 #define TRAIT_HORDE "受膏者" //Graggarites also recognize each other
 #define TRAIT_DEPRAVED "堕落者" //Baothans also recognize each other
 #define TRAIT_MATTHIOS_EYES	"马西奥斯之眼" //Examine to see the most expensive item someone has (Replaces shitty-appraisal)
+#define TRAIT_GILDED_SIGHT "gilded_sight"
+#define TRAIT_SILENT_LOCKPICK "silent_lockpick"
 //The Archdevil, Vheslyn, The Leviathan, The Earth Mover
 #define TRAIT_UNFORGIVABLE "Unforgivable" //Handles Vheslynite gibbing, miracle backfires, confession/conversion killing, etc.
 

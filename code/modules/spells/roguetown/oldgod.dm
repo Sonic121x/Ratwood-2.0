@@ -50,15 +50,17 @@
 		if(tw_List.len)
 			playsound(get_turf(user), 'sound/magic/psydonbleeds.ogg', 50, TRUE)
 			C_caster.visible_message(span_warning("一缕银色灵辉从[C_caster]身上延伸而出，连上[C_target]，散发着柔和的光芒……"), span_warning("你开始将自己的灵辉与[C_target]的灵辉交织，将对方的伤口转移到自己身上……"))
-			var/static/list/disallowed_wounds = typecacheof(list(/datum/wound/dismemberment, /datum/wound/facial, /datum/wound/fracture/head, /datum/wound/fracture/neck, /datum/wound/cbt/permanent, /datum/wound/grievous/pre_decapitation, /datum/wound/grievous/pre_skullshatter))
+			var/static/list/disallowed_wounds = typecacheof(list(/datum/wound/dismemberment, /datum/wound/facial, /datum/wound/fracture/head, /datum/wound/fracture/neck, /datum/wound/cbt/permanent, /datum/wound/grievous/pre_decapitation, /datum/wound/grievous/pre_skullshatter, /datum/wound/jammed))
 			for(var/datum/wound/targetwound in tw_List)
 				if(disallowed_wounds[targetwound.type])
 					continue
 				if(move_after(user, 0.5 SECONDS, needhand = FALSE, target = user))
 					if(!targetwound) // it's possible they might've healed on or advanced
 						continue
-					wounds_wept = TRUE // This isn't *particularly* hot code, so this should be fine.
 					var/obj/item/bodypart/c_BP = C_caster.get_bodypart(targetwound.bodypart_owner.body_zone)
+					if(c_BP && !c_BP.is_organic_limb()) // our prosthetic can't carry their wound
+						continue
+					wounds_wept = TRUE // This isn't *particularly* hot code, so this should be fine.
 					// instead of recreating a new wound of the same type as the victims, we can just transfer theirs (includes any existing healing/clotting) over to us
 					var/pre_bleeding = targetwound.bleed_rate
 					targetwound.apply_to_bodypart(c_BP, silent = TRUE, crit_message = FALSE)
@@ -436,7 +438,7 @@
 	// Notify the user and target
 	to_chat(user, span_warning("我牵动[H]的灵辉，赦免了他们的伤势！"))
 	if(HAS_TRAIT(H, TRAIT_INQUISITION)) // inqusition is used to it
-		to_chat(H, span_notice("你感到自己的灵魂被牵动，[user]赦免了你的苦痛。"))
+		to_chat(H, span_notice("你感到灵魂被牵动，[user]赦免了你的苦痛。")) // 自定义修改：将受术者的灵魂感受发给被赦免的目标
 	else
 		to_chat(H, span_danger("银丝扯走了你的一部分灵魂，你感到一阵可怕的撕裂！")) // Someone just tore away something from your lux, that isn't calm
 		to_chat(H, span_notice("你的伤口似乎神秘地消失了，身上的负担也减轻了。"))

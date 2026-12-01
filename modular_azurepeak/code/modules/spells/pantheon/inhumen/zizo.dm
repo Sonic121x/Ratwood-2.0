@@ -737,3 +737,56 @@
 		playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
 		explosion(get_turf(target), heavy_impact_range = 2, light_impact_range = 3, flame_range = 4, smoke = FALSE)
 		return TRUE
+
+
+/// - ZIZO REVIVAL - ///
+
+/obj/effect/proc_holder/spell/invoked/resurrect/zizo
+	name = "无魂复生"
+	invocations = list("无魂之躯，起来！女士在召唤！")
+	invocation_type = "shout"
+	desc = "死亡无法终结野心。在她的教十字旁，将一根骨头放到死去的凡人身上，唤他们回来侍奉她。\
+	她会收走一条肢体上的血肉作为代价，只留下白骨。复生次数太多，便只剩一副骷髅。"
+	debuff_type = null // The limb is the price.
+	required_items = list(/obj/item/natural/bone = 1)
+	alt_required_items = list(/obj/item/natural/bone = 1)
+	recharge_time = 5 MINUTES
+	sound = 'sound/magic/zizo_snuff.ogg'
+	chargedloop = /datum/looping_sound/invokeascendant
+	harms_undead = FALSE
+	overlay_icon = 'icons/mob/actions/zizomiracles.dmi'
+	overlay_state = "revivalevil"
+	action_icon = 'icons/mob/actions/zizomiracles.dmi'
+	action_icon_state = "revivalevil"
+	required_structure = /obj/structure/fluff/psycross/zizocross
+
+/obj/effect/proc_holder/spell/invoked/resurrect/zizo/cast(list/targets, mob/living/user)
+	. = ..()
+	if(!.)
+		return
+	var/mob/living/carbon/human/target = targets[1]
+	if(!ishuman(target) || target.stat == DEAD)
+		return
+	claim_limb(target)
+
+/// Strips one random arm or leg to bone. Sets MOB_UNDEAD so the bone limb stays usable (see bodypart is_disabled()).
+/obj/effect/proc_holder/spell/invoked/resurrect/zizo/proc/claim_limb(mob/living/carbon/human/target)
+	target.mob_biotypes |= MOB_UNDEAD
+	var/list/candidates = list()
+	for(var/obj/item/bodypart/part as anything in target.bodyparts)
+		if(part.skeletonized)
+			continue
+		if(part.body_zone == BODY_ZONE_HEAD || part.body_zone == BODY_ZONE_CHEST)
+			continue
+		candidates += part
+	if(!length(candidates))
+		to_chat(target, span_warning("我的四肢已经没有血肉可供她收取了。"))
+		return
+	var/obj/item/bodypart/claimed = pick(candidates)
+	claimed.skeletonize(FALSE)
+	target.update_body_parts()
+	playsound(target.loc, 'sound/misc/smelter_sound.ogg', 50, FALSE)
+	target.visible_message(
+		span_danger("[target]的[claimed.name]血肉剥落，只剩白骨！"),
+		span_userdanger("我的[claimed.name]只剩白骨。她已收下了应得的报酬。")
+	)

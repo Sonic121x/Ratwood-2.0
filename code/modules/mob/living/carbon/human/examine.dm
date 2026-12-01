@@ -716,6 +716,8 @@
 			for(var/obj/item/stuck_thing as anything in part.embedded_objects)
 				if(stuck_thing.w_class >= WEIGHT_CLASS_SMALL)
 					. += span_bloody("<b>[capitalize(m2)][parse_zone(part.body_zone, part)]里卡着[stuck_thing]！</b>")
+		if(!part.is_organic_limb() && get_location_accessible(src, part.body_zone))
+			. += span_info("[m2]身上装着[part.name]。")
 
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
@@ -975,7 +977,6 @@
 
 	if(HAS_TRAIT(src, TRAIT_MONSTROUS))
 		. += span_userdanger("怪物！异民！")
-		to_chat(user, span_danger("[user == src ? "我" : "此人"]是异民！诸神憎恶这样的异端！"))
 
 	if(name in unknown_names)
 		. += span_info("这是<EM>[name]</EM>.")
@@ -1171,8 +1172,10 @@
 					. += span_greentext("<b>灵辉纯净！</b>")
 				if(HAS_TRAIT(src, TRAIT_LUX_RIPPED))
 					. += span_danger("<b>灵辉已被撕裂！</b>")
-				if(src.virginity == TRUE)
+				if(src.virginity == TRUE && H.patron.type == /datum/patron/inhumen/baotha)
 					. += span_aiprivradio("童贞！")
+				if(H.patron.type == /datum/patron/inhumen/zizo && !is_zizo(src) && (istype(patron, /datum/patron/inhumen/zizo) || (client && (ROLE_ZIZOIDCULTIST in client.prefs.be_special))))
+					. += span_aiprivradio("此人愿意皈依……")
 
 		var/gang_message = get_gang_text(user)
 		if (gang_message)

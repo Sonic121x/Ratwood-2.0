@@ -700,9 +700,9 @@
 	拉教派的惯常做法，它已受香炉烟灰涂抹祝圣，因此能作为施法焦点。"
 	force = 16//Iron quarterstaff level.
 	force_wielded = 22//See above.
-	possible_item_intents = list(SPEAR_BASH, /datum/intent/special/magicarc)//One hand lets you arc divine blast and such.
+	possible_item_intents = list(SPEAR_BASH, /datum/intent/special/magicarc, /datum/intent/shovelscoop)//One hand lets you arc divine blast and such.
 	gripped_intents = list(/datum/intent/spear/bash/ranged/quarterstaff, /datum/intent/spear/thrust/quarterstaff,
-	/datum/intent/axe/chop/stone, /datum/intent/shovelscoop)//Two hands to let you shovel and chop.
+	/datum/intent/shovelscoop, /datum/intent/axe/chop/stone)//Two hands to let you shovel and chop.
 	icon = 'icons/roguetown/weapons/64.dmi'
 	icon_state = "mortstaff"//Temp sprite.
 	associated_skill = /datum/skill/combat/polearms

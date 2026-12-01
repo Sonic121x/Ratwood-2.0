@@ -43,6 +43,8 @@ GLOBAL_LIST_INIT(character_flaws, list(
 	"言语不通 (+2 特质点)"=/datum/charflaw/unintelligible,
 	"木臂 (左) (+2 特质点)"=/datum/charflaw/limbloss/arm_l,
 	"木臂 (右) (+2 特质点)"=/datum/charflaw/limbloss/arm_r,
+	"木腿 (左) (+2 特质点)"=/datum/charflaw/limbloss/leg_l,
+	"木腿 (右) (+2 特质点)"=/datum/charflaw/limbloss/leg_r,
 	"噬血者 (+2 特质点)"=/datum/charflaw/hemophage,
 	"体弱"=/datum/charflaw/weak,
 	"孱弱"=/datum/charflaw/frail,
@@ -62,6 +64,10 @@ GLOBAL_LIST_INIT(character_flaws, list(
 
 /datum/charflaw/proc/on_mob_creation(mob/user)
 	return
+
+/// Whether this vice can apply to the body set in these preferences. Vices that don't fit can't be picked and give no quirk points.
+/datum/charflaw/proc/fits_preferences(datum/preferences/prefs)
+	return TRUE
 
 /datum/charflaw/proc/configure(mob/user)
 	return

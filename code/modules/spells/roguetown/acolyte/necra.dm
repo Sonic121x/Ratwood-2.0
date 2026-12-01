@@ -270,9 +270,9 @@
 		revert_cast()
 		return FALSE
 
-	var/obj/item/roguecoin/silver/C = new(get_turf(target))
-	C.pixel_x = rand(-6, 6)
-	C.pixel_y = rand(-6, 6)
+	var/obj/item/roguecoin/silver/silver_coin = new(get_turf(target))
+	silver_coin.pixel_x = rand(-6, 6)
+	silver_coin.pixel_y = rand(-6, 6)
 
 	to_chat(user, span_notice("你从 [target.real_name] 的遗骸上收取了丧资。"))
 	to_chat(target, span_danger("你尘世的财富正随着仪式一并流逝……"))
@@ -401,25 +401,26 @@
 	req_items = list(/obj/item/clothing/neck/roguetown/psicross)
 	invocations = list("冥下侍女，引我去往那些迷失归途者身边。")
 	invocation_type = "whisper"
-	recharge_time = 15 SECONDS
-	devotion_cost = 35
+	recharge_time = 5 SECONDS
+	devotion_cost = 15
 
 /obj/effect/proc_holder/spell/targeted/locate_dead/cast(list/targets, mob/living/user = usr)
 	. = ..()
 	var/list/mob/corpses = list()
-
-	for(var/mob/living/C in GLOB.dead_mob_list)
-		if(!C.mind || C.contract_spawned)
+	var/list/corpse_titles = list()
+	var/list/name_counts = list() // 自定义修改：为同名同地的遗体分别保留选择项
+	for(var/mob/living/corpse_candidate in GLOB.dead_mob_list)
+		if(!corpse_candidate.mind || corpse_candidate.contract_spawned)
 			continue
 
-		if(istype(C, /mob/living/carbon/human))
-			var/mob/living/carbon/human/B = C
-			if(B.buried)
+		if(istype(corpse_candidate, /mob/living/carbon/human))
+			var/mob/living/carbon/human/corpse_human = corpse_candidate
+			if(corpse_human.buried)
 				continue
 
 		var/time_dead = 0
-		if(C.timeofdeath)
-			time_dead = world.time - C.timeofdeath
+		if(corpse_candidate.timeofdeath)
+			time_dead = world.time - corpse_candidate.timeofdeath
 
 		var/corpse_name
 
@@ -432,16 +433,18 @@
 		else
 			corpse_name = "被遗忘的遗骸，属于 "
 
-		var/list/d_list = C.get_mob_descriptors()
-		var/trait_desc = "[capitalize(build_coalesce_description_nofluff(d_list, C, list(MOB_DESCRIPTOR_SLOT_TRAIT), "%DESC1%"))]"
-		var/stature_desc = "[capitalize(build_coalesce_description_nofluff(d_list, C, list(MOB_DESCRIPTOR_SLOT_STATURE), "%DESC1%"))]"
+		var/list/d_list = corpse_candidate.get_mob_descriptors()
+		var/trait_desc = "[capitalize(build_coalesce_description_nofluff(d_list, corpse_candidate, list(MOB_DESCRIPTOR_SLOT_TRAIT), "%DESC1%"))]"
+		var/stature_desc = "[capitalize(build_coalesce_description_nofluff(d_list, corpse_candidate, list(MOB_DESCRIPTOR_SLOT_STATURE), "%DESC1%"))]"
 		var/descriptor_name = "[trait_desc] [stature_desc]"
 
 		if(descriptor_name == " ")
 			descriptor_name = "未知之人"
 
-		corpse_name += "\a [descriptor_name]……"
-		corpses[corpse_name] = C
+		corpse_name += "[descriptor_name]……"
+		var/corpse_entry = avoid_assoc_duplicate_keys("[corpse_name] - [get_building_area_display(corpse_candidate) || "某个未知之地"]", name_counts)
+		corpses[corpse_entry] = corpse_candidate
+		corpse_titles[corpse_entry] = descriptor_name
 
 	if(!length(corpses))
 		to_chat(user, span_warning("冥下侍女的指引自你手中滑脱了。"))
@@ -496,15 +499,15 @@
 	var/distance_text
 
 	if(dist > 100)
-		distance_text = "它的气息显得十分遥远。"
+		distance_text = "气息很微弱，遗体远在 [dist] 步之外。"
 	else if(dist > 50)
-		distance_text = "那股牵引正在增强，但仍远在他处。"
+		distance_text = "牵引渐强，但还有 [dist] 步。"
 	else if(dist > 20)
-		distance_text = "你感觉那具尸体已经不算太远。"
+		distance_text = "遗体已经不远了，还需走 [dist] 步。"
 	else if(dist > 0)
-		distance_text = "那具尸体已经近在咫尺。"
+		distance_text = "遗体就在附近，相距 [dist] 步。"
 	else
-		distance_text = "它就在这里。"
+		distance_text = "遗体就在这里，相距 0 步。"
 
 	var/direction_text = ""
 
@@ -518,6 +521,6 @@
 		direction_text = "<br><b>•</b> 无法辨明方向"
 
 	var/area/corpse_area = get_area(turf_corpse)
-	var/area_text = corpse_area ? corpse_area.name : "某个未知之地"
+	var/area_text = corpse_area?.building_label_display("name", corpse_area.name) || "某个未知之地"
 
-	to_chat(user, span_notice("冥下侍女正牵引着你的手。[direction_text]<br>[distance_text] 它安息于 <b>[area_text]</b> 之中。"))
+	to_chat(user, span_notice("冥下侍女牵起你的手。[direction_text]<br>[distance_text] [corpse_titles[selected]]的遗体安放在<b>[area_text]</b>。"))

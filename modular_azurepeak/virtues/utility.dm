@@ -239,47 +239,20 @@
 	added_traits = list(TRAIT_SLEUTH)
 	custom_text = "- 右键点击痕迹后，你可标记留下它的人<i>（需要专家技能，且并非该美德独占）</i>。\n- 之后发现的同一目标痕迹会自动高亮；若其当前未潜行或隐形，目标本人也会一并高亮。\n- 缩短追踪冷却，可立即检查痕迹，且移动不再打断追踪。\n- 额外地，无论<i>你自己</i>是否具有贵族身份，都能阅读他人的贵族流言。"
 
-/datum/virtue/utility/bronzearm_r
-	name = "青铜右义臂"
-	desc = "凭借人脉或财富，我的一只手臂被替换成了由青铜与齿轮构成的义肢，能够抓握并持物。也因此，我顺带学会了一点工程学。"
-	custom_text = "将你的右臂替换为青铜义肢。与“木臂（右）”癖性不兼容。"
-	added_skills = list(list(/datum/skill/craft/engineering, 1, 6))
-	incompatible_vices = list(/datum/charflaw/limbloss/arm_r)
-	incompatible_virtues = list(/datum/virtue/utility/bronzearm_l)
-
-/datum/virtue/utility/bronzearm_r/apply_to_human(mob/living/carbon/human/recipient)
-	. = ..()
-	var/obj/item/bodypart/O = recipient.get_bodypart(BODY_ZONE_R_ARM)
-	if(O)
-		O.drop_limb()
-		qdel(O)
-	if(recipient.charflaw)
-		if(recipient.charflaw.type == /datum/charflaw/limbloss/arm_r)
-			to_chat(recipient, span_info("我愚蠢地信了个骗子，竟想把我的木臂换成一条青铜臂。结果它散架了。如今我连手臂都没了。"))
-		else
-			var/obj/item/bodypart/r_arm/prosthetic/bronzeright/L = new()
-			L.attach_limb(recipient)
-
-/datum/virtue/utility/bronzearm_l
-	name = "青铜左义臂"
-	desc = "凭借人脉或财富，我的一只手臂被替换成了由青铜与齿轮构成的义肢，能够抓握并持物。也因此，我顺带学会了一点工程学。"
-	custom_text = "将你的左臂替换为青铜义肢。与“木臂（左）”癖性不兼容。"
-	added_skills = list(list(/datum/skill/craft/engineering, 1, 6))
-	incompatible_vices = list(/datum/charflaw/limbloss/arm_l)
-	incompatible_virtues = list(/datum/virtue/utility/bronzearm_r)
-
-/datum/virtue/utility/bronzearm_l/apply_to_human(mob/living/carbon/human/recipient)
-	. = ..()
-	var/obj/item/bodypart/O = recipient.get_bodypart(BODY_ZONE_L_ARM)
-	if(O)
-		O.drop_limb()
-		qdel(O)
-	if(recipient.charflaw)
-		if(recipient.charflaw.type == /datum/charflaw/limbloss/arm_l)
-			to_chat(recipient, span_info("我愚蠢地信了个骗子，竟想把我的木臂换成一条青铜臂。结果它散架了。如今我连手臂都没了。"))
-		else
-			var/obj/item/bodypart/l_arm/prosthetic/bronzeleft/L = new()
-			L.attach_limb(recipient)
+/datum/virtue/utility/bronzegolem
+	name = "青铜魔像（消耗 10 凯旋点）"
+	desc = "或是因为富有，或是遭遇不测，又或是做了实验，我的四肢都换成了青铜。如今我半是人，半是机械。"
+	triumph_cost = 10
+	added_skills = list(list(/datum/skill/craft/engineering, 2, 6))
+	fitted_prosthetics = list(
+		/obj/item/bodypart/r_arm/prosthetic/bronzeright/fitted,
+		/obj/item/bodypart/l_arm/prosthetic/bronzeleft/fitted,
+		/obj/item/bodypart/r_leg/prosthetic/bronzeright/fitted,
+		/obj/item/bodypart/l_leg/prosthetic/bronzeleft/fitted
+	)
+	incompatible_vices = list(/datum/charflaw/limbloss/arm_r, /datum/charflaw/limbloss/arm_l, /datum/charflaw/limbloss/leg_r, /datum/charflaw/limbloss/leg_l)
+	incompatible_quirks = list(/datum/quirk/bronzearm_r, /datum/quirk/bronzearm_l, /datum/quirk/bronzeleg_r, /datum/quirk/bronzeleg_l)
+	custom_text = "双臂与双腿均替换为青铜义肢。\n- 工程技能 +2。\n- 义肢不会痛、不会流血，也不会自行愈合。机构可能卡死，没有护甲保护时可被拧下。\n- 任何人都能用锤子修理，不懂工程的人修得较慢。\n- 构装体、人偶、软泥怪、复生骷髅、鹰身人及以尾代腿者不可选。"
 
 /datum/virtue/utility/woodwalker
 	name = "林行者"

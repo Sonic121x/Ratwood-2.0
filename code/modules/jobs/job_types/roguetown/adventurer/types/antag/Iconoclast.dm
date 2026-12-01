@@ -1,98 +1,122 @@
 /datum/advclass/iconoclast //Support Cleric, Heavy armor, unarmed, miracles.
 	name = "破像者"
-	tutorial = "你受某个教会派系训练，誓要捍卫 马西奥斯 信条在理念上的纯粹。向富者夺取，施予无用之人，再将其扶起。他们会仰望你，寻求这位盗掠之神的指引。去做他们黑暗中的那道光。"
+	tutorial = "教团训练你守护马西奥斯的信条。夺富人之财，分给世人眼中一文不值的人，让他们也有力量。那些向劫掠之神求指引的人会来找你。做他们黑暗中的明灯。"
+	extra_context = "马西奥斯的神选者受过武器和重甲训练。金蛇失去一只眼睛，装有青铜义臂，只能徒手格斗，连盾牌与拳套武器也无法使用。"
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = ACCEPTED_RACES
 	outfit = /datum/outfit/job/roguetown/bandit/iconoclast
-	subclass_social_rank = SOCIAL_RANK_PEASANT
 	category_tags = list(CTAG_BANDIT)
 	maximum_possible_slots = 1 // We only want one of these.
-	traits_applied = list(
-		TRAIT_HEAVYARMOR,// We are going to be the lord's first heavy armor unarmed class
-		TRAIT_CIVILIZEDBARBARIAN,// To be up to date with other unarmed classes.
-		TRAIT_RITUALIST,
-		)
+	traits_applied = list(TRAIT_CIVILIZEDBARBARIAN, TRAIT_RITUALIST)
 	subclass_stats = list(
-		STATKEY_STR = 2,
-		STATKEY_WIL = 2,
+		STATKEY_STR = 2, // LETS WRASSLE
+		STATKEY_WIL = 2, // This is our Go Big stat, we want lots of stamina for miracles and WRASSLIN.
 		STATKEY_LCK = 2,
-		STATKEY_CON = 2, //We have a total of +10 in stats. +13 if we have a visible bounty.
+		STATKEY_CON = 2
 	)
 	subclass_skills = list(
 		/datum/skill/combat/staves = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/shields = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/magic/holy = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/whipsflails = SKILL_LEVEL_EXPERT, // Gilded flail.
-		/datum/skill/combat/polearms = SKILL_LEVEL_JOURNEYMAN, // Poles or maces if we're a wimp and don't want to engage with unarmed. Not ideal.
 		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_MASTER,  // Unarmed if we want to kick ass for the lord(you do, this is what you SHOULD DO!!)
+		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
 		/datum/skill/craft/crafting = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/craft/carpentry = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/reading = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/climbing = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/craft/sewing = SKILL_LEVEL_NOVICE,
+		/datum/skill/craft/sewing = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN, // We can substitute for a sawbones, but aren't as good and dont have access to surgical tools
-		/datum/skill/misc/athletics = SKILL_LEVEL_MASTER, //We are the True Mathlete
+		/datum/skill/misc/athletics = SKILL_LEVEL_MASTER, // We are the True Mathlete
 		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/tracking = SKILL_LEVEL_APPRENTICE,
 	)
 	cmode_music = 'sound/music/Iconoclast.ogg'
 
 /datum/outfit/job/roguetown/bandit/iconoclast/pre_equip(mob/living/carbon/human/H)
 	..()
-	if (!(istype(H.patron, /datum/patron/inhumen/matthios)))	//This is the only class that forces Matthios. Needed for miracles + limited slot.
-		to_chat(H, span_warning("马西奥斯 正拥我入怀……我必须践行他的信条。我便是他于黑暗中的光。"))
-		H.set_patron(/datum/patron/inhumen/matthios)
+	if(!(istype(H.patron, /datum/patron/inhumen/matthios)))
+		to_chat(H, span_warning("马西奥斯接纳了我。我必恪守祂的信条，做祂在黑暗中的明灯。"))
 	belt = /obj/item/storage/belt/rogue/leather
 	pants = /obj/item/clothing/under/roguetown/trou/leather
-	r_hand = /obj/item/rogueweapon/woodstaff
-	shoes = /obj/item/clothing/shoes/roguetown/shortboots
-	cloak = /obj/item/clothing/cloak/raincloak/furcloak/brown
-	armor = /obj/item/clothing/suit/roguetown/armor/plate
-	shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/random
 	backr = /obj/item/storage/backpack/rogue/satchel
 	backpack_contents = list(
-					/obj/item/needle/thorn = 1,
-					/obj/item/natural/cloth = 1,
-					/obj/item/flashlight/flare/torch = 1,
-					/obj/item/ritechalk = 1,
-					)
-	head = /obj/item/clothing/head/roguetown/roguehood
-
+		/obj/item/needle/thorn = 1,
+		/obj/item/natural/cloth = 1,
+		/obj/item/flashlight/flare/torch = 1,
+		/obj/item/ritechalk = 1,
+	)
 	id = /obj/item/mattcoin
-	var/weapons = list("拳套武器", "连枷与大型连枷", "纯粹徒手")
-	var/weapon_choice = input(H, "选择你的兵器。", "碾碎他们。") as anything in weapons
-	switch(weapon_choice)
-		if("拳套武器")//OG iconoclast
-			H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_MASTER, TRUE)
-			beltr = /obj/item/rogueweapon/katar
-		if("连枷与大型连枷")//no longer both unarmed master & flail master, pick one
-			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)//hand flails and the gilded flail
-			H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)//greatflails, besides drow and gilded flail, count as polearms
-			beltr = /obj/item/rogueweapon/flail/sflail
-		if("纯粹徒手")
-			ADD_TRAIT(H, TRAIT_WEAPONLESS, TRAIT_GENERIC)
-			ADD_TRAIT(H, TRAIT_BADTRAINER, TRAIT_GENERIC)
-			ADD_TRAIT(H, TRAIT_THROWINGARM, TRAIT_GENERIC)//sorta like scarp letting you toss guns at people
-			ADD_TRAIT(H, TRAIT_BIGGUY, TRAIT_GENERIC)//way to breech doors without weapons
-			H.change_stat(STATKEY_STR, 2)//pure unarmed is HIGHLY dependent on your base strength. They are weaponlocked so we reward them.
-			H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_LEGENDARY, TRUE)//pure unarmed parry is kinda terrible, matthios' best boy should punch like no other
-			gloves = /obj/item/clothing/gloves/roguetown/bandages/weighted/iconoclast
-
-	var/techniques = list("腾空飞踢 - 击退与额外伤害", "锁喉摔 - 体力伤害", "碎颚摔 - 眩晕减益", "头槌 - 易伤减益") // cool wrestling moves
-	var/technique_choice = input(H,"选择你的招式。", "把他们摔出去。") as anything in techniques
-	switch(technique_choice)
-		if("腾空飞踢 - 击退与额外伤害")
-			H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/dropkick)
-		if("锁喉摔 - 体力伤害")
-			H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/chokeslam)
-		if("碎颚摔 - 眩晕减益")
-			H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/stunner)
-		if("头槌 - 易伤减益")
-			H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/headbutt)
 	var/datum/devotion/C = new /datum/devotion(H, H.patron)
-	C.grant_miracles(H, cleric_tier = CLERIC_T4, passive_gain = CLERIC_REGEN_MINOR, start_maxed = TRUE)	//Starts off maxed out.
+	C.grant_miracles(H, cleric_tier = CLERIC_T4, passive_gain = CLERIC_REGEN_MAJOR, start_maxed = TRUE) // Starts off maxed out.
+	var/subtype = list("Chosen of Matthios", "Golden Serpent")
+	if(H.mind)
+		var/subtype_choice = input_translation_choice(H, "选择你的道路。", "披甲执兵", subtype)
+		H.set_blindness(0)
+		switch(subtype_choice)
+			if("Chosen of Matthios")
+				r_hand = /obj/item/rogueweapon/woodstaff
+				head = /obj/item/clothing/head/roguetown/roguehood
+				armor = /obj/item/clothing/suit/roguetown/armor/plate
+				beltr = /obj/item/rogueweapon/katar
+				shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/random
+				shoes = /obj/item/clothing/shoes/roguetown/shortboots
+				cloak = /obj/item/clothing/cloak/raincloak/furcloak/brown
+				ADD_TRAIT(H, TRAIT_HEAVYARMOR, TRAIT_GENERIC)
+				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_JOURNEYMAN, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/shields, SKILL_LEVEL_EXPERT, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_JOURNEYMAN, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/magic/holy, SKILL_LEVEL_MASTER, TRUE)
+				H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/raze)
+			if("Golden Serpent") // Pure Pugilist no dodge expert, and unable to use any and all kind of weapons PURE UNARMED.
+				head = /obj/item/clothing/head/roguetown/headband/monk
+				mask = /obj/item/clothing/mask/rogue/eyepatch
+				wrists = /obj/item/clothing/wrists/roguetown/bracers/cloth/monk
+				gloves = /obj/item/clothing/gloves/roguetown/bandages/weighted
+				armor = /obj/item/clothing/suit/roguetown/armor/manual/tool/needle/body/goldenserpent
+				shirt = /obj/item/clothing/suit/roguetown/shirt/robe/monk/holy
+				shoes = /obj/item/clothing/shoes/roguetown/shortboots
+				H.mind.RemoveSpell(/obj/effect/proc_holder/spell/invoked/raze)
+				H.mind.AddSpell(new /datum/action/cooldown/spell/mending/lesser)
+				H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/skulduggery)
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				ADD_TRAIT(H, TRAIT_IGNOREDAMAGESLOWDOWN, TRAIT_GENERIC)
+				ADD_TRAIT(H, TRAIT_WEAPONLESS, TRAIT_GENERIC)
+				ADD_TRAIT(H, TRAIT_BADTRAINER, TRAIT_GENERIC)
+				ADD_TRAIT(H, TRAIT_CIVILIZEDBARBARIAN, TRAIT_GENERIC)
+				ADD_TRAIT(H, TRAIT_BLOOD_RESISTANCE, TRAIT_GENERIC)
+				H.adjust_skillrank_up_to(/datum/skill/combat/wrestling, SKILL_LEVEL_MASTER, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_LEGENDARY, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/misc/sneaking, SKILL_LEVEL_EXPERT, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/misc/lockpicking, SKILL_LEVEL_EXPERT, TRUE)
+				H.change_stat(STATKEY_CON, 2)
+				H.change_stat(STATKEY_LCK, -2)
+				var/techniques = list("Dropkick - Pushback + Extra Damage", "Chokeslam - Stamina Damage", "Stunner - Dazed Debuff", "Headbutt - Vulnerable Debuff")
+				var/technique_choice = input_translation_choice(H, "选择你的格斗招式。", "将对手摔倒", techniques)
+				switch(technique_choice)
+					if("Dropkick - Pushback + Extra Damage")
+						H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/dropkick)
+					if("Chokeslam - Stamina Damage")
+						H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/chokeslam)
+					if("Stunner - Dazed Debuff")
+						H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/stunner)
+					if("Headbutt - Vulnerable Debuff")
+						H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/headbutt)
+				var/static/list/safe_bodyzones = list(
+					BODY_ZONE_HEAD,
+					BODY_ZONE_CHEST,
+					BODY_ZONE_R_ARM,
+					BODY_ZONE_L_LEG,
+					BODY_ZONE_R_LEG,
+				)
+				for(var/obj/item/bodypart/limb in H.bodyparts)
+					if(limb.body_zone in safe_bodyzones)
+						continue
+					limb.drop_limb()
+					qdel(limb)
+				var/obj/item/bodypart/l_arm/prosthetic/bronzeleft/L = new()
+				L.attach_limb(H)
 
 /datum/outfit/job/roguetown/bandit/iconoclast/post_equip(mob/living/carbon/human/H)
 	. = ..()

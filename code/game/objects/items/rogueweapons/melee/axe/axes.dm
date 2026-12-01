@@ -223,6 +223,10 @@
 	w_class = WEIGHT_CLASS_NORMAL
 	grid_width = 32
 	grid_height = 96
+	throwforce = 32 //You ever had an axe thrown at you?
+	throw_speed = 4 //not as lightweight as a hurlbat - reduced range.
+	armor_penetration = PEN_HEAVY //Refers to throwing armor penetration. Heavier than tossblades; you get one throw.
+	embedding = list("embedded_pain_multiplier" = 3, "embed_chance" = 40, "embedded_fall_chance" = 30) //high chance at embed, high chance to fall out on its own.
 	is_tool = TRUE//here instead of on stoneaxe so we dont permit battleaxes to be used as tools.
 
 /obj/item/rogueweapon/stoneaxe/woodcut/bronze
@@ -421,6 +425,45 @@
 
 /obj/item/rogueweapon/stoneaxe/battle/psyaxe/old/ComponentInitialize()
 	return
+
+/obj/item/rogueweapon/stoneaxe/handaxe/psy
+	name = "普赛顿手斧"
+	desc = "「史书偏爱传奇，不爱凡人；爱高贵，不爱残酷；爱慷慨陈词，\
+	不爱无声的作为。史书记得战役，却忘了流过的血。将来史书若还记得我，\
+	它所记下的，也只会是真相的一角。」"
+	icon_state = "tomahawk_silver"
+	embedding = list("embedded_pain_multiplier" = 6, "embed_chance" = 100, "embedded_fall_chance" = 30) //high chance at embed, high chance to fall out on its own.
+	gripped_intents = null
+	thrown_damage_flag = "piercing"
+	minstr = 8
+	smeltresult = /obj/item/ingot/silverblessed
+	special = /datum/special_intent/side_sweep
+	is_tool = FALSE
+	is_silver = TRUE
+	resistance_flags = FIRE_PROOF
+
+/obj/item/rogueweapon/stoneaxe/handaxe/psy/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 50,\
+		added_int = 50,\
+		added_def = 2,\
+	)
+
+/obj/item/rogueweapon/stoneaxe/handaxe/psy/preblessed/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_PSYDONIAN,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 50,\
+		added_int = 50,\
+		added_def = 2,\
+	)
+
 
 /obj/item/rogueweapon/stoneaxe/battle/steppesman
 	name = "阿夫尼克瓦拉什卡斧"
@@ -701,6 +744,9 @@
 	force = 30
 	force_wielded = 35
 	throwforce = 30 // Hey it's a throwing axe
+	throw_speed = 4 //not as lightweight as a hurlbat - reduced range.
+	armor_penetration = PEN_BSTEEL
+	embedding = list("embedded_pain_multiplier" = 3, "embed_chance" = 40, "embedded_fall_chance" = 30) //high chance at embed, high chance to fall out on its own.
 	wdefense = 5
 	unenchantable = TRUE
 

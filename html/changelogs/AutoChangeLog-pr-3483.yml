@@ -1,0 +1,5 @@
+author: "jgDarkWolf"
+delete-after: True
+changes:
+  - rscadd: "齐佐复生奇迹定名为「无魂复生」。"
+  - rscadd: "施放时会高呼祷词。"

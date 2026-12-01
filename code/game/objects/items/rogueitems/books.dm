@@ -298,6 +298,49 @@
 	desc = ""
 	icon_state = "buff"
 
+/obj/item/rogueweapon/mace/cudgel/psyble
+	name = "沉甸甸的《普赛顿圣典》" //Hilarious
+	desc = "「祂落泪了。非为你，非为我，乃为天下万物。」</br>一册皮面圣典，夹满私人的修订与批注，比寻常圣典厚一倍，压手得很。奥塔万教士新发明的哈劳斯印刷机，将祂的教诲传遍普赛多尼亚的每个角落。三卷经书各系着一条绒带：</br>《诗篇》——教士智慧的见证，须细细阐释。</br>《创世》——普赛多尼亚开辟之初的见证，记下往昔的一切。</br>《祷文》——意志的见证，供驱邪与吟诵。"
+	icon = 'icons/roguetown/items/books.dmi'
+	gripped_intents = null //One-handed. Pseudo-sidegrade between the Mace and Warhammer. Exchanges smashing for dislocation.
+	icon_state = "psyble_0"
+	wbalance = WBALANCE_HEAVY
+	force = 25
+	possible_item_intents = list(
+		/datum/intent/bless,
+		/datum/intent/mace/smash,
+	)
+
+/obj/item/rogueweapon/mace/cudgel/psyble/getonmobprop(tag)
+	. = ..()
+	if(tag)
+		switch(tag)
+			if("gen")
+				return list("shrink" = 0.4,
+	"sx" = -2,
+	"sy" = -3,
+	"nx" = 10,
+	"ny" = -2,
+	"wx" = 1,
+	"wy" = -3,
+	"ex" = 5,
+	"ey" = -3,
+	"northabove" = 0,
+	"southabove" = 1,
+	"eastabove" = 1,
+	"westabove" = 0,
+	"nturn" = 0,
+	"sturn" = 0,
+	"wturn" = 0,
+	"eturn" = 0,
+	"nflip" = 0,
+	"sflip" = 0,
+	"wflip" = 0,
+	"eflip" = 0)
+			if("onbelt")
+				return list("shrink" = 0.3,"sx" = -2,"sy" = -5,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 0,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
+
+
 
 /obj/item/book/rogue/law
 	name = "正义法典"

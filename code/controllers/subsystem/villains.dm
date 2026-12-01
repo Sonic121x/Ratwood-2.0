@@ -1,6 +1,7 @@
 /datum/controller/subsystem/gamemode
 	var/list/rolled_villain_events = list()
 	var/list/queued_villains = list()
+	var/list/latejoin_antags = list()
 
 /datum/controller/subsystem/gamemode/proc/count_queued_villains(job_title)
 	. = 0
@@ -24,7 +25,7 @@
 		var/job_title = queued_villains[player.ckey]
 		if(!job_title || !player.client || player.spawning)
 			continue
-		to_chat(player, span_boldwarning("你已被选中，将以 [job_title] 的身份加入反派阵营！"))
+		to_chat(player, span_boldwarning("你已被选中，将以[get_job_title_display(job_title)]的身份加入反派阵营！"))
 		player.AttemptLateSpawn(job_title)
 	queued_villains = list()
 
@@ -35,14 +36,16 @@
 		dat += "请稍候。"
 	else
 		dat += "<b>倾国之患：</b><br>"
-		if(!length(SSgamemode.rolled_villain_events))
+		if(!length(SSgamemode.rolled_villain_events) && !length(SSgamemode.latejoin_antags))
 			dat += "无。<br>"
+		for(var/datum/round_event_control/antagonist/solo/event as anything in SSgamemode.latejoin_antags)
+			dat += "<b>[event.get_display_name()]</b>（[SSgamemode.latejoin_antags[event]] 个名额）<br>"
 		for(var/datum/round_event_control/antagonist/event in SSgamemode.rolled_villain_events)
 			var/slots = 1
 			if(istype(event, /datum/round_event_control/antagonist/solo))
 				var/datum/round_event_control/antagonist/solo/solo_event = event
 				slots = solo_event.get_antag_amount()
-			dat += "<b>[event.name]</b>（[slots] 个名额）<br>"
+			dat += "<b>[event.get_display_name()]</b>（[slots] 个名额）<br>"
 		if(length(SSgamemode.rolled_villain_events))
 			dat += "<i>这些将在回合开始时根据你的反派偏好抽取。</i><br>"
 
@@ -91,11 +94,34 @@ GLOBAL_LIST_EMPTY(antag_setups)
 	var/list/defaults = list()
 	var/chosen_trait
 	var/budget = 20
+	var/guide_link
+	var/list/chosen_skills = list()
 	var/static/list/stat_keys = list(STATKEY_STR, STATKEY_PER, STATKEY_INT, STATKEY_CON, STATKEY_WIL, STATKEY_SPD)
+	var/static/list/skill_options = list(
+		"Knives" = /datum/skill/combat/knives,
+		"Swords" = /datum/skill/combat/swords,
+		"Polearms" = /datum/skill/combat/polearms,
+		"Maces" = /datum/skill/combat/maces,
+		"Axes" = /datum/skill/combat/axes,
+		"Whips & Flails" = /datum/skill/combat/whipsflails,
+		"Bows" = /datum/skill/combat/bows,
+		"Crossbows" = /datum/skill/combat/crossbows,
+		"Slings" = /datum/skill/combat/slings,
+		"Staves" = /datum/skill/combat/staves,
+		"Shields" = /datum/skill/combat/shields,
+		"Unarmed" = /datum/skill/combat/unarmed,
+		"Wrestling" = /datum/skill/combat/wrestling,
+		"Arcane" = /datum/skill/magic/arcane,
+		"Miracles" = /datum/skill/magic/holy,
+		"Lockpicking" = /datum/skill/misc/lockpicking,
+		"Sneaking" = /datum/skill/misc/sneaking,
+		"Climbing" = /datum/skill/misc/climbing,
+	)
 
-/datum/antag_setup/New(mob/living/carbon/human/H, points = 20)
+/datum/antag_setup/New(mob/living/carbon/human/H, points = 20, link)
 	user = H
 	budget = points
+	guide_link = link
 	var/waited = 0
 	while(!H.advjob)
 		sleep(1 SECONDS)
@@ -108,8 +134,6 @@ GLOBAL_LIST_EMPTY(antag_setups)
 		for(var/datum/status_effect/S in H.status_effects)
 			stats[key] -= S.effectedstats[key]
 		defaults[key] = stats[key]
-		if(H.statpack && !islist(H.statpack.stat_array[key]))
-			budget += H.statpack.stat_array[key] * statweight(key)
 	GLOB.antag_setups += src
 	open_menu()
 
@@ -133,11 +157,16 @@ GLOBAL_LIST_EMPTY(antag_setups)
 	contents += "--------------<BR>"
 	contents += "<b>选择一项特质：</b><BR>"
 	contents += "<a href='?src=[REF(src)];trait=dodge'>闪避专家</a><BR>"
-	contents += "<a href='?src=[REF(src)];trait=heavy'>重创抗性</a><BR>"
-	contents += "已选：[chosen_trait]<BR>"
+	contents += "<a href='?src=[REF(src)];trait=blood'>血稠（减少流血）</a><BR>"
+	contents += "已选：[chosen_trait || "无"]<BR>"
 	contents += "--------------<BR>"
+	contents += "<a href='?src=[REF(src)];skills=1'><b>选择两项技能提升至专家：</b></a><BR>"
+	contents += "已选：[length(chosen_skills) ? jointext(skill_labels(chosen_skills), "、") : "无"]<BR>"
+	contents += "--------------<BR>"
+	if(guide_link)
+		contents += "<center><a href='?src=[REF(src)];guide=1'>打开指南</a></center><BR>"
 	contents += "<center><a href='?src=[REF(src)];confirm=1'>\[确认\]</a></center>"
-	var/datum/browser/popup = new(user, "antagsetup", "披甲执兵", 300, 420)
+	var/datum/browser/popup = new(user, "antagsetup", "披甲执兵", 340, 460)
 	popup.set_content(contents)
 	popup.open(FALSE)
 
@@ -157,12 +186,25 @@ GLOBAL_LIST_EMPTY(antag_setups)
 	if(href_list["trait"])
 		if(href_list["trait"] == "dodge")
 			chosen_trait = TRAIT_DODGEEXPERT
-		if(href_list["trait"] == "heavy")
-			chosen_trait = TRAIT_CRITICAL_RESISTANCE
+		if(href_list["trait"] == "blood")
+			chosen_trait = TRAIT_BLOOD_RESISTANCE
 		open_menu()
+	if(href_list["skills"])
+		var/list/options = skill_labels(skill_options), list/names = list()
+		for(var/label in options)
+			names += label
+		var/list/picked = pick_skills(options, names)
+		if(length(picked) == 2)
+			chosen_skills = picked
+		open_menu()
+	if(href_list["guide"])
+		user << link(guide_link)
 	if(href_list["confirm"])
 		if(!chosen_trait)
 			to_chat(user, span_warning("请选择一项特质。"))
+			return
+		if(length(chosen_skills) < 2)
+			to_chat(user, span_warning("请选择两项技能。"))
 			return
 		var/list/applied = list()
 		for(var/key in stat_keys)
@@ -171,6 +213,13 @@ GLOBAL_LIST_EMPTY(antag_setups)
 				user.change_stat(key, diff)
 				applied[key] = diff
 		ADD_TRAIT(user, chosen_trait, TRAIT_GENERIC)
+		var/list/skills_applied = list()
+		for(var/name in chosen_skills)
+			var/skill = skill_options[name]
+			var/before = user.get_skill_level(skill)
+			user.adjust_skillrank_up_to(skill, SKILL_LEVEL_EXPERT)
+			skills_applied[skill] = user.get_skill_level(skill) - before
+		user.mind?.antag_setup_skills = skills_applied
 		user.mind?.antag_setup_stats = applied
 		user.mind?.antag_setup_trait = chosen_trait
 		GLOB.antag_setups -= src

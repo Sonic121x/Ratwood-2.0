@@ -65,11 +65,11 @@
 	var/datum/looping_sound/psydonmusicboxsound/soundloop
 
 /obj/item/psydonmusicbox/examine(mob/user)
-	if(HAS_TRAIT(user, TRAIT_INQUISITION))
-		desc = "一件出自奥塔万大教堂秘法工坊深处的圣遗物。十四个异端的灵魂被束缚在一起，它们会尖啸，并替我们抵御魔法。最好别让异端知晓它的真相，只在危急时刻将其动用。"
-	else
-		desc = "一个手摇驱动的音乐匣，侧面印着奥塔万宗教裁判所的徽记。它散发着沉重而阴郁的气息……"
 	. = ..()
+	if(HAS_TRAIT(usr, TRAIT_INQUISITION))
+		desc = "一件出自奥塔万大教堂秘法工坊深处的圣物。这可怖的机关锁着十五个异教徒的灵魂。他们唱出的哀歌扰乱地脉，使无信者无法施法，也让信徒免受一切魔法侵害。<b>切莫向外人泄露它的真相</b>，只在危急时动用。"
+	else
+		desc = "一只手摇音乐匣，侧面印着奥塔万宗教裁判所的徽记，透着说不出的阴郁。"
 
 /obj/item/psydonmusicbox/attack_self(mob/living/user)
 	. = ..()
@@ -145,7 +145,7 @@
 	var/pestralines =list("'我只是想让自己的药方更加完善……'", "'愿千重瘟疫降临在这台被诅咒机器的持有者身上！佩斯特拉！你听不见我吗？！'", "'我能感到他们从我身边擦过时所承受的痛苦……'")
 	var/eoralines =list("'每一次抚触都像有千万根骨头同时碎裂……'", "'她是异端，可我又怎么下得去手伤害她？！'", "'对不起！我只是想要和平！求你放了我！'")
 	var/dendorlines =list("'祂的疯狂正在呼唤我！呃啊啊……'", "'砸碎这口箱子吧，好让我们用泥土与根须呛死这个奥塔瓦人！'", "'我想念叶间回响的祂之声……求你放我出去……'")
-	var/xylixlines =list("'一、二、三、四，二、二、三、四。怎么，你觉得这很烦？'", "'你知道吗，这里面还有十三个别的家伙！多棒的观众啊，他们甚至连座位都离不开！'", "'我当然全押了！我还以为他手里只是高牌 A 呢！'", "'不，赛利克斯的运势没说错，这回的情况确实糟得很。'")
+	var/xylixlines =list("'一、二、三、四，二、二、三、四。怎么，你觉得这很烦？'", "'你知道吗，这里面还有十四个别的家伙！多棒的观众啊，他们甚至连座位都离不开！'", "'我当然全押了！我还以为他手里只是高牌 A 呢！'", "'不，赛利克斯的运势没说错，这回的情况确实糟得很。'")
 	var/malumlines =list("'这台遭诅咒机器的结构是可以被重塑的……求你把它砸开……'", "'我的技艺本能改变整个世界……'", "'放我出去吧，让我回到我的学徒身边，求你了……'")
 	var/matthioslines =list("'我最后一笔交易……他再也收不到我应有的价值了……全被这些怪物夺走了……'", "'同道啊，我被锁进了这可怖的机关里，放我出去！'", "'我能感觉到我们的镣铐正彼此纠缠着……'")
 	var/zizolines =list("'齐佐！我的魔法失灵了！把这些普赛顿信徒狗崽子全都劈死！'", "'密教徒？这里有扭曲的魔法，提防那音乐！我们的声音全被强迫着唱了出来！'", "'毁掉这口箱子，杀了持有者。你们的魔法就能得到自由。'")
@@ -1520,3 +1520,29 @@ Inquisitorial armory down here
 	resistance_flags = FIRE_PROOF
 	max_integrity = 100
 	always_destroy = TRUE
+
+/obj/item/inqarticles/litany
+	name = "祝兵连祷文"
+	desc = "一份印在奥塔万羊皮纸上的傅油祷文，载有赦罪师的「祝兵礼」。这首诗篇可追溯至初次圣战，信徒曾在出征前夜诵读它，\
+	彼此祝福。依照传统，诵毕应焚化祷文，将余灰涂在选定的武器上，\
+	为其祝圣。</br>未用过的连祷文可以通过赫尔墨斯退还。"
+	icon = 'icons/roguetown/items/misc.dmi'
+	icon_state = "litany"
+	item_state = "litany"
+	possible_item_intents = list(/datum/intent/bless)
+
+/obj/item/inqarticles/litany/afterattack(atom/movable/A, mob/user, proximity)
+	. = ..()
+	if(isitem(A) && user.used_intent.type == /datum/intent/bless)
+		var/datum/component/silverbless/CP = A.GetComponent(/datum/component/silverbless)
+		if(CP)
+			if(!CP.is_blessed && (CP.silver_type & SILVER_PSYDONIAN))
+				playsound(user, 'sound/magic/censercharging.ogg', 100)
+				user.visible_message(span_info("[user]将[src]举在[A]上方……"))
+				if(do_after(user, 50, target = A))
+					CP.try_bless(BLESSING_PSYDONIAN)
+					user.visible_message(span_blue("[user]完成仪式，用[src]为[A]祝圣！"))
+					new /obj/effect/temp_visual/censer_dust(get_turf(A))
+					qdel(src) //Deletes itself upon blessing a single weapon.
+			else
+				to_chat(user, span_info("这件武器已经受过祝福了。"))

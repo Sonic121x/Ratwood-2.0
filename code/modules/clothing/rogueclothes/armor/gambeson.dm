@@ -358,6 +358,31 @@
 	armor = ARMOR_PADDED
 	max_integrity = ARMOR_INT_CHEST_LIGHT_MEDIUM + 30 //280
 
+/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/arbiter
+	name = "裁决官礼服"
+	desc = "结实的皮革、上好的丝绸，再缀以黄金。如此堂皇华贵，自有威仪。非得开口说<i>「这里由我做主」</i>的人，手中又有几分实权？"
+	icon = 'icons/roguetown/clothing/special/hand.dmi'
+	icon_state = "handgambeson"
+	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/hand.dmi'
+	sleeved = 'icons/roguetown/clothing/special/onmob/hand.dmi'
+	color = null
+	detail_tag = "_detail"
+	detail_color = "#404040"
+	shiftable = FALSE
+
+/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/arbiter/Initialize(mapload)
+	. = ..()
+	update_icon()
+
+/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/arbiter/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+
 /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/bikini
 	name = "软垫胸衣"
 	desc = "一件轻薄的软垫胸衣，适合愿意牺牲防护范围，以换取战斗灵活性与敏捷的人。"

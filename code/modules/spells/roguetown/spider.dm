@@ -29,44 +29,143 @@
 	return FALSE
 
 /obj/effect/proc_holder/spell/self/spin_web
+	name = "织蛛网"
+	desc = "先织出薄网，再自动加固。在加固时移动或取消就会留下薄网。停止编织时开始冷却。"
+	overlay_state = "webthin"
+	recharge_time = 30 SECONDS
 	antimagic_allowed = TRUE
 	ignore_cockblock = TRUE
 	sound = 'sound/misc/nutriment.ogg'
-	overlay_icon = 'icons/mob/actions/roguespells.dmi'
-	var/web_type = /obj/structure/spider/stickyweb/thin
+	action_icon = 'icons/mob/actions/arachnid_weaving.dmi'
 	var/spin_time = 4 SECONDS
 	var/stamina_cost = 30
-	var/web_name = "薄蛛网"
+
+/obj/effect/proc_holder/spell/self/spin_web/proc/can_place(turf/T)
+	if(!isfloorturf(T) || T.density || (locate(/obj/structure/bed/rogue/silk) in T))
+		return FALSE
+	var/web_count = 0
+	for(var/obj/structure/spider/stickyweb/web in T)
+		if(QDELETED(web))
+			continue
+		if(!istype(web, /obj/structure/spider/stickyweb/thin))
+			return FALSE
+		web_count++
+	return web_count <= 1
 
 /obj/effect/proc_holder/spell/self/spin_web/cast(mob/living/user)
 	var/turf/web_turf = get_turf(user)
-	if(!isopenturf(web_turf))
-		return TRUE
-	user.visible_message(span_notice("[user]开始织出一张[web_name]。"))
-	if(!do_after(user, spin_time, target = user, progress = TRUE))
+	if(user.loc != web_turf || !can_place(web_turf))
+		to_chat(user, span_warning("我需要一块空地，或一张可以加固的薄网。"))
 		revert_cast(user)
 		return FALSE
-	if(locate(/obj/structure/spider/stickyweb) in web_turf)
-		return TRUE
-	user.stamina_add(stamina_cost)
-	new web_type(web_turf)
+	if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)
+		to_chat(user, span_warning("我累得织不动网了。"))
+		revert_cast(user)
+		return FALSE
+	var/obj/structure/spider/stickyweb/existing_web = locate() in web_turf
+	var/passes = existing_web ? 1 : 2
+	var/completed = 0
+	// The legacy spell framework starts processing before cast(); hold this cooldown until we finish.
+	STOP_PROCESSING(SSfastprocess, src)
+	charge_counter = 0
+	user.visible_message(span_notice("[user]开始吐丝织网。"))
+	for(var/pass in 1 to passes)
+		if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)
+			to_chat(user, span_warning("我没有力气接着织了。"))
+			break
+		var/reinforcing = !isnull(existing_web)
+		var/finished = do_after(user, spin_time, target = reinforcing ? existing_web : user, progress = TRUE)
+		if(QDELETED(src))
+			return FALSE
+		if(!finished || !(src in user.mob_spell_list))
+			break
+		if((reinforcing && QDELETED(existing_web)) || user.loc != web_turf || (locate(/obj/structure/spider/stickyweb) in web_turf) != existing_web || !can_place(web_turf))
+			break
+		if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)
+			to_chat(user, span_warning("我累得没法收尾了。"))
+			break
+		user.stamina_add(stamina_cost)
+		var/created_type = reinforcing ? /obj/structure/spider/stickyweb/thick : /obj/structure/spider/stickyweb/thin
+		var/obj/structure/spider/stickyweb/web = new created_type(web_turf)
+		web.setDir(user.dir)
+		if(reinforcing)
+			qdel(existing_web)
+			to_chat(user, span_notice("我把薄网织成了密实的厚网。"))
+		existing_web = web
+		completed++
+		if(pass < passes)
+			to_chat(user, span_notice("薄网织好了，我开始加固。现在移动或取消，就会留下一张薄网。"))
+	if(!completed)
+		revert_cast(user)
+		return FALSE
+	charge_counter = 0
+	// A completed first pass is a successful cast even when reinforcement is interrupted.
+	// perform() starts the normal recharge after this proc returns.
 	return TRUE
 
-/obj/effect/proc_holder/spell/self/spin_web/thin
-	name = "织薄蛛网"
-	desc = "在你所在的位置织出一张半透明的蛛网。"
-	overlay_state = "webthin"
-	recharge_time = 15 SECONDS
-
-/obj/effect/proc_holder/spell/self/spin_web/dense
-	name = "织密蛛网"
-	desc = "在你所在的位置织出一张厚实、不透光的蛛网。"
-	overlay_state = "webdense"
+/obj/effect/proc_holder/spell/self/spin_silk_bed
+	name = "织蛛丝床"
+	action_icon = 'icons/mob/actions/arachnid_weaving.dmi'
+	desc = "在空地上织一张蛛丝床，睡起来和铺盖卷一样舒服。在原处再织一次就能添上丝帐，让它和普通床一样舒适。"
+	antimagic_allowed = TRUE
+	ignore_cockblock = TRUE
+	sound = 'sound/misc/nutriment.ogg'
+	overlay_state = "bed"
 	recharge_time = 30 SECONDS
-	web_type = /obj/structure/spider/stickyweb/thick
-	spin_time = 8 SECONDS
-	stamina_cost = 60
-	web_name = "密蛛网"
+	var/spin_time = 8 SECONDS
+	var/stamina_cost = 60
+
+/obj/effect/proc_holder/spell/self/spin_silk_bed/proc/can_place(turf/T)
+	if(!isfloorturf(T) || T.density)
+		return FALSE
+	var/beds = 0
+	for(var/obj/O in T)
+		if(QDELETED(O))
+			continue
+		if(istype(O, /obj/structure/bed/rogue/silk))
+			var/obj/structure/bed/rogue/silk/bed = O
+			if(bed.upgraded)
+				return FALSE
+			beds++
+			if(beds > 1)
+				return FALSE
+		else if(istype(O, /obj/structure) || O.density)
+			return FALSE
+	return TRUE
+
+/obj/effect/proc_holder/spell/self/spin_silk_bed/cast(mob/living/user)
+	var/turf/T = get_turf(user)
+	if(user.loc != T || !can_place(T))
+		to_chat(user, span_warning("我需要一块空地，或一张还没织完的蛛丝床。"))
+		revert_cast(user)
+		return FALSE
+	if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)
+		to_chat(user, span_warning("我太累了，没法织床。"))
+		revert_cast(user)
+		return FALSE
+	var/obj/structure/bed/rogue/silk/existing_bed = locate() in T
+	user.visible_message(span_notice("[user]开始吐丝织床。"))
+	var/finished = do_after(user, spin_time, target = user)
+	if(QDELETED(src))
+		return FALSE
+	if(!finished)
+		revert_cast(user)
+		return FALSE
+	if(user.loc != T || (locate(/obj/structure/bed/rogue/silk) in T) != existing_bed || !can_place(T))
+		to_chat(user, span_warning("这里已经没有织床的空间了。"))
+		revert_cast(user)
+		return FALSE
+	if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)
+		to_chat(user, span_warning("我累得没法把床织完了。"))
+		revert_cast(user)
+		return FALSE
+	user.stamina_add(stamina_cost)
+	if(existing_bed)
+		existing_bed.upgrade()
+		to_chat(user, span_notice("我在床铺上方织起一顶丝帐。"))
+	else
+		new /obj/structure/bed/rogue/silk(T)
+	return TRUE
 
 /// Drow Merc mount summon spells, spider spells of a different kind.
 
@@ -142,3 +241,111 @@
 	if(!ishuman(user) || !HAS_TRAIT(user, TRAIT_SPIDERBORN))
 		return null
 	return user.spiderborn_mount?.resolve()
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon
+	name = "织救护茧"
+	desc = "用蛛丝包住身旁的活人或自己，托住伤处。织茧需五秒，移动会打断。可用三次，每次用掉后独立计时，五分钟后恢复。茧内的人可以挣脱，旁人也可以剪开或打破丝茧。"
+	action_icon = 'icons/roguetown/misc/rescue_cocoon.dmi'
+	overlay_state = "intact"
+	range = 1
+	include_user = TRUE
+	antimagic_allowed = TRUE
+	ignore_cockblock = TRUE
+	charge_type = "charges"
+	recharge_time = 3
+	/// Prevents another cast while the current wrapping action is in progress.
+	var/weaving = FALSE
+	/// Time needed to finish wrapping a stationary target.
+	var/weave_time = 5 SECONDS
+	/// Each successfully spent charge returns independently after this delay.
+	var/charge_delay = 5 MINUTES
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/Initialize(mapload)
+	. = ..()
+	STOP_PROCESSING(SSfastprocess, src)
+	update_icon()
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/cast_check(skipcharge, mob/user = usr)
+	// cast_check uses its argument, not the spell's skipcharge field. Spend only after wrapping succeeds.
+	. = ..(TRUE, user)
+	// Parent cast_check also starts time-based recharging, even when charge reservation is skipped.
+	STOP_PROCESSING(SSfastprocess, src)
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/charge_check(mob/user, silent = FALSE)
+	if(!weaving && charge_counter > 0)
+		return TRUE
+	if(!silent)
+		var/reason = weaving ? "你已经在织茧了。" : "你的蛛丝还没恢复到足够织茧的量。"
+		to_chat(user, span_warning(reason))
+	return FALSE
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/can_target(mob/living/target)
+	return !QDELETED(target) && target.stat != DEAD && isturf(target.loc) && !target.buckled && !length(target.buckled_mobs)
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/proc/valid_weave(mob/living/user, mob/living/target)
+	if(QDELETED(src) || QDELETED(user) || !is_species(user, /datum/species/arachnid) || user.incapacitated() || !isturf(user.loc))
+		return FALSE
+	return can_target(target) && user.Adjacent(target) && (src in user.mob_spell_list)
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/cast(list/targets, mob/living/user)
+	var/mob/living/patient = length(targets) ? targets[1] : null
+	if(!isliving(patient) || !charge_check(user) || !valid_weave(user, patient))
+		return FALSE
+	weaving = TRUE
+	user.visible_message(span_notice("[user]吐出蛛丝，手法利落地在[patient == user ? "自己" : "[patient]"]身上一层层缠绕。"), ignored_mobs = list(patient))
+	if(patient == user)
+		to_chat(patient, span_notice("你将蛛丝绕在自己身上，小心地织出一只贴身的茧，托住身体。"))
+	else if(patient.stat == CONSCIOUS)
+		to_chat(patient, span_notice("[user]开始往你身上缠丝。每绕一圈，丝线就更贴紧一些。"))
+	else
+		to_chat(patient, span_notice("恍惚间，你感觉有柔软的东西裹住身体。它贴得很紧，却让人莫名安心。"))
+	var/finished = do_after(user, weave_time, target = patient, extra_checks = CALLBACK(src, PROC_REF(valid_weave), user, patient))
+	if(QDELETED(src))
+		return FALSE
+	weaving = FALSE
+	if(!finished || !valid_weave(user, patient))
+		if(!QDELETED(user))
+			to_chat(user, span_notice("你还没来得及收紧，蛛丝就散开了。"))
+		if(!QDELETED(patient))
+			to_chat(patient, span_notice("丝茧还未成形，缠在你身上的丝就松开了。"))
+		return FALSE
+	var/obj/structure/spider/rescue_cocoon/cocoon = new(get_turf(patient))
+	if(!cocoon.enclose(patient))
+		qdel(cocoon)
+		return FALSE
+	charge_counter--
+	addtimer(CALLBACK(src, PROC_REF(restore_charge)), charge_delay)
+	cocoon.visible_message(span_notice("[user]收紧最后几缕丝，将[patient]裹入层层蛛丝织成的茧里。"), ignored_mobs = list(patient))
+	if(patient == user)
+		to_chat(patient, span_notice("茧织好了。你安顿下来，让亲手织的蛛丝托住身体。"))
+	else if(patient.stat == CONSCIOUS)
+		to_chat(patient, span_notice("[user]收好了丝。丝茧紧贴着你，随你的呼吸微微起伏。"))
+	else
+		to_chat(patient, span_notice("缠绕的感觉渐渐消失，只剩一股均匀的力道裹着全身。"))
+	update_icon()
+	return TRUE
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/revert_cast(mob/user = usr)
+	// The framework can cancel targeting without a successful cast; no charge was reserved.
+	user?.stop_attack()
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/after_cast(list/targets, mob/user = usr)
+	. = ..()
+	// Retain normal cast cleanup, but not its unconditional time-based recharge registration.
+	STOP_PROCESSING(SSfastprocess, src)
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/start_recharge()
+	// The base recharge loop treats recharge_time as elapsed time, not a charge capacity.
+	// Successful casts already schedule their own independent return timer.
+	STOP_PROCESSING(SSfastprocess, src)
+
+/// Return one spent charge; datum destruction cancels any remaining return timers.
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/proc/restore_charge()
+	charge_counter = min(initial(recharge_time), charge_counter + 1)
+	update_icon()
+
+/obj/effect/proc_holder/spell/targeted/weave_rescue_cocoon/update_icon()
+	if(!action)
+		return
+	action.name = "[name] ([charge_counter]/[initial(recharge_time)])"
+	action.build_all_button_icons(force = TRUE)

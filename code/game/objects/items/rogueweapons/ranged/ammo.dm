@@ -1098,6 +1098,7 @@
 	name = "木桩弩矢"
 	damage = 50
 	ammo_type = /obj/item/ammo_casing/caseless/rogue/heavy_bolt/holy
+	icon = 'icons/roguetown/weapons/ammo.dmi'
 	hitsound = 'sound/combat/hits/hi_bolt (3).ogg'
 	speed = 0.5
 	poisontype = /datum/reagent/water/blessed
@@ -1129,6 +1130,77 @@
 		var/mob/living/M = target
 		M.apply_status_effect(/datum/status_effect/debuff/exposed)
 		M.blind_eyes(6)
+
+/obj/item/ammo_casing/caseless/rogue/heavy_bolt/silver
+	name = "银制重弩矢"
+	desc = "一杆蓄势待发的镀银长矛，足以洞穿难以想象之物。装填时，你仿佛感到另一双手引导着自己的手。\
+	是神明在指引，还是你的理智已走到尽头？</br>「神啊，求求您……」"
+	projectile_type = /obj/projectile/bullet/reusable/heavy_bolt/silver
+	icon_state = "silvheavybolt"
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	max_integrity = 30
+	force = 12
+	is_silver = TRUE
+
+/obj/projectile/bullet/reusable/heavy_bolt/silver
+	name = "银制重弩矢"
+	damage = 110
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	armor_penetration = 90
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/heavy_bolt/silver
+	icon_state = "silvheavybolt_proj"
+	hitsound = 'sound/combat/hits/hi_bolt (3).ogg'
+	speed = 0.8 //Same speed as a crossbow bolt.
+
+// STAKE AMMO
+/obj/item/ammo_casing/caseless/rogue/heavy_bolt/stake
+	name = "攻城桩矢"
+	desc = "一截削尖的大乳香树枝，粗细长短都快赶上篱笆桩。\
+	这么大的家伙拿在手里刺敌难免笨重，用重弩射出却正好，\
+	隔得再远也能破咒。</br>「吸血鬼、石像鬼、死灵法师都一样——烤熟了才好。」"
+	projectile_type = /obj/projectile/bullet/reusable/heavy_bolt/stake
+	possible_item_intents = list(/datum/intent/dagger/cut, /datum/intent/dagger/thrust, /datum/intent/dagger/thrust/pick)
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	icon_state = "heavystake"
+	max_integrity = 15
+	force = 20
+
+/obj/projectile/bullet/reusable/heavy_bolt/stake
+	name = "攻城桩矢"
+	damage = 60
+	armor_penetration = 80
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/heavy_bolt/stake
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	icon_state = "heavystake_proj"
+	hitsound = 'sound/combat/hits/hi_bolt (2).ogg'
+	speed = 0.8
+	poisontype = /datum/reagent/water/blessed
+	poisonamount = 6 //Deals 60 BRUTE and 30 BURN, on top of some mild afterburn.
+
+/obj/item/ammo_casing/caseless/rogue/heavy_bolt/stake_silver
+	name = "银尖攻城桩矢"
+	desc = "一截削尖的大乳香树枝，尖端包着祝圣银。粗细长短都快赶上篱笆桩，\
+	拿在手里刺敌难免笨重，用重弩射出却正好，\
+	隔得再远也能破咒。</br>「Requiescat in pace……愿你安息。」"
+	projectile_type = /obj/projectile/bullet/reusable/heavy_bolt/stake_silver
+	possible_item_intents = list(/datum/intent/dagger/cut, /datum/intent/dagger/thrust, /datum/intent/dagger/thrust/pick)
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	icon_state = "silvheavystake"
+	max_integrity = 15
+	force = 20
+	is_silver = TRUE
+
+/obj/projectile/bullet/reusable/heavy_bolt/stake_silver
+	name = "银尖攻城桩矢"
+	damage = 70 // In essence, a lesser version of the traditional silver siegebolts.
+	armor_penetration = 90
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/heavy_bolt/stake_silver
+	icon = 'icons/roguetown/weapons/ammo.dmi'
+	icon_state = "silvheavystake_proj"
+	hitsound = 'sound/combat/hits/hi_bolt (2).ogg'
+	speed = 0.6
+	poisontype = /datum/reagent/water/blessed
+	poisonamount = 4 //Deals 70 BRUTE and 40 BURN, on top of some mild afterburn.
 
 #undef ARROW_DAMAGE
 #undef BOLT_DAMAGE

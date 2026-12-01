@@ -105,6 +105,20 @@
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "护甲")
 
+/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/matthios
+	name = "鎏金长链甲"
+	desc = "闪闪发光的尽是黄金，唯有耀眼的星辰能打破旧模……"
+	icon_state = "matthioshauberk"
+	item_state = "matthioshauberk"
+	armor = ARMOR_PLATE_BSTEEL
+	armor_class = ARMOR_CLASS_MEDIUM
+	max_integrity = ARMOR_INT_CHEST_MEDIUM_STEEL + 50
+	chunkcolor = "#fff385"
+	material_category = ARMOR_MAT_CHAINMAIL
+
+/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/matthios/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "ARMOR")
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/graggar
 	name = "凶暴长锁子甲"
 	desc = "在凶星的怒火面前，殉道者的祝福不值一提。"

@@ -338,6 +338,20 @@
 	max_integrity = ARMOR_INT_SIDE_IRON
 	smeltresult = /obj/item/ingot/iron
 
+/obj/item/clothing/wrists/roguetown/bracers/matthios
+	name = "鎏金护腕"
+	desc = "走开，讨厌的乞丐！"
+	icon_state = "matthiosbracers"
+	item_state = "matthiosbracers"
+	max_integrity = ARMOR_INT_SIDE_ANTAG
+	armor = ARMOR_PLATE_BSTEEL
+	chunkcolor = "#fff385"
+	material_category = ARMOR_MAT_PLATE
+
+/obj/item/clothing/wrists/roguetown/bracers/matthios/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "ARMOR")
+
 /obj/item/clothing/wrists/roguetown/bracers/iron
 	name = "铁臂甲"
 	desc = "保护手臂的铁制臂甲。"
@@ -548,3 +562,85 @@
 		user.update_inv_shirt()
 		playsound(user, 'sound/foley/equip/chain_equip.ogg', 50, TRUE)
 		wrapped = FALSE
+
+/obj/item/clothing/wrists/roguetown/bracers/arbiter
+	name = "黑钢护腕"
+	desc = "审时度势也是勇气。袖中藏有底牌的人最懂这层道理。"
+	color = null
+	armor = ARMOR_PLATE_BSTEEL //chausses parity, unique
+	icon = 'icons/roguetown/clothing/special/hand.dmi'
+	icon_state = "bracersheath"
+
+/obj/item/clothing/wrists/roguetown/bracers/arbiter/ComponentInitialize()
+	. = ..()
+	AddComponent(/datum/component/holster, /obj/item/rogueweapon/huntingknife, null, list(/obj/item/rogueweapon/huntingknife/idagger/stake, /obj/item/rogueweapon/huntingknife/idagger/silver/stake))
+
+/obj/item/clothing/wrists/roguetown/artificedbracers
+	name = "护腕"
+	desc = "保护手臂的钢护腕。"
+	body_parts_covered = ARMS
+	icon_state = "artibracers"
+	item_state = "bracers"
+	armor = ARMOR_PLATE
+	blocksound = PLATEHIT
+	resistance_flags = FIRE_PROOF
+	max_integrity = ARMOR_INT_SIDE_STEEL
+	pickup_sound = 'sound/foley/equip/equip_armor_plate.ogg'
+	equip_sound = 'sound/foley/equip/equip_armor_plate.ogg'
+	anvilrepair = /datum/skill/craft/armorsmithing
+	sewrepair = FALSE
+	smeltresult = /obj/item/ingot/steel
+
+/obj/item/clothing/wrists/roguetown/artificedbracers/ComponentInitialize()
+	AddComponent(/datum/component/hidden_blades, 'sound/misc/grapple_attach.ogg', 'sound/misc/grapple_reel.ogg', "里面的机关卡住了！", "[src]里响起了机械转动声！")
+
+/obj/item/clothing/wrists/roguetown/artificedbracers/attackby(obj/item/storing_item, mob/living/carbon/user, params)
+	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
+	if(hidden_blades && hidden_blades.stow(storing_item, user))
+		return TRUE
+	return ..()
+
+/obj/item/clothing/wrists/roguetown/artificedbracers/attack_right(mob/user)
+	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
+	if(hidden_blades)
+		return hidden_blades.deploy(user)
+	return ..()
+
+/obj/item/clothing/wrists/roguetown/sheathebracers
+	name = "皮护腕"
+	desc = "普通的皮护腕，能给手臂提供些许保护。"
+	body_parts_covered = ARMS
+	icon_state = "hiddenbracers"
+	item_state = "lbracers"
+	max_integrity = ARMOR_INT_SIDE_LEATHER
+	armor = ARMOR_LEATHER
+	blocksound = SOFTHIT
+	blade_dulling = DULLING_BASHCHOP
+	equip_sound = 'sound/foley/equip/rummaging-01.ogg'
+	break_sound = 'sound/foley/cloth_rip.ogg'
+	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
+	anvilrepair = null
+	smeltresult = null
+	sewrepair = TRUE
+	smeltresult = null
+	dropshrink = null
+	salvage_amount = 0 // sry
+	salvage_result = /obj/item/natural/hide/cured
+	color = "#684338"
+	cold_protection = ARM_LEFT | ARM_RIGHT
+	min_cold_protection_temperature = BODYTEMP_COLD_LEVEL_ONE_MAX
+
+/obj/item/clothing/wrists/roguetown/sheathebracers/ComponentInitialize()
+	AddComponent(/datum/component/hidden_blades, 'sound/foley/equip/scabbard_holster.ogg', 'sound/foley/equip/swordsmall1.ogg', "刀鞘卡住了！", "[src]里传出利刃出鞘的声音！")
+
+/obj/item/clothing/wrists/roguetown/sheathebracers/attackby(obj/item/storing_item, mob/living/carbon/user, params)
+	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
+	if(hidden_blades && hidden_blades.stow(storing_item, user))
+		return TRUE
+	return ..()
+
+/obj/item/clothing/wrists/roguetown/sheathebracers/attack_right(mob/user)
+	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
+	if(hidden_blades)
+		return hidden_blades.deploy(user)
+	return ..()

@@ -1,6 +1,9 @@
 /datum/job/roguetown/magician
 	display_title = "宫廷法师"
 
+/datum/job/roguetown/zizocultist
+	display_title = "齐佐教徒"
+
 /datum/job/roguetown/wapprentice
 	display_title = "魔法师助手"
 
