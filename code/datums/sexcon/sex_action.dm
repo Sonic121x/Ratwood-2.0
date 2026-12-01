@@ -132,10 +132,10 @@
 			return FALSE
 	if((parts_to_check & SEX_PART_BREASTS) && !actor.getorganslot(ORGAN_SLOT_BREASTS))
 		return FALSE
-	if(parts_to_check & SEX_PART_BREAST_HOLE)
-		var/obj/item/organ/breasts/milk_hole_breasts = actor.getorganslot(ORGAN_SLOT_BREASTS)
-		if(!milk_hole_breasts?.has_milk_hole)
-			return FALSE
+	// The milk hole is no longer a body-feature toggle: any actor with breasts has it.
+	// The extreme_erp gate is still handled by breast_hole_extreme_erp_allowed().
+	if((parts_to_check & SEX_PART_BREAST_HOLE) && !actor.getorganslot(ORGAN_SLOT_BREASTS))
+		return FALSE
 	if(parts_to_check & SEX_PART_JAWS)
 		if(self && !is_part_self_accessible(actor, SEX_PART_JAWS))
 			return FALSE
@@ -245,8 +245,7 @@
 			return FALSE
 		needs_chest_check = TRUE
 	if(parts_to_check & SEX_PART_BREAST_HOLE)
-		var/obj/item/organ/breasts/milk_hole_breasts = actor.getorganslot(ORGAN_SLOT_BREASTS)
-		if(!milk_hole_breasts?.has_milk_hole)
+		if(!actor.getorganslot(ORGAN_SLOT_BREASTS))
 			return FALSE
 		if(user == actor && !is_part_self_accessible(user, SEX_PART_BREAST_HOLE))
 			return FALSE

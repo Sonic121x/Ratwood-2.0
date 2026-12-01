@@ -5,7 +5,7 @@
 // 复用既有的 /datum/sex_action/tailmaw 基类（modular/code/datums/sexcon/
 //   sex_actions/tailmaw/_tailmaw.dm）：它负责显示条件、thrust 动画与极端内容检查。
 // 尾口部位由 SEX_PART_TAIL_MAW 表示（需要 manticore 尾巴）；乳穴由
-//   SEX_PART_BREAST_HOLE 表示（需要乳房器官的 has_milk_hole 标记）。
+//   SEX_PART_BREAST_HOLE 表示（需要乳房器官，双方开启 extreme_erp 时可用）。
 //
 // 三个方向：
 //   1. 尾巴插入对方的乳穴；

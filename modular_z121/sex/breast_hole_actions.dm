@@ -2,16 +2,15 @@
 // modular_z121/sex/breast_hole_actions.dm
 // 乳穴（Milk Hole）ERP 动作（阴茎 / 手指 / 口 / 强制）
 // ----------------------------------------------------------------------------
-// 需求：角色在「Features → Breasts」里把「Milk hole」选为 YES 后，会在胸部得到
-//   一个可插入的开口；执行该选择的角色在 ERP 面板（Sate Desire）中会多出下列动作。
+// 需求：角色拥有乳房器官（ORGAN_SLOT_BREASTS）即可使用乳穴，不再需要身体特征里的
+//   任何开关；拥有乳房的角色在 ERP 面板（Sate Desire）中会多出下列动作。
 //   乳穴属于极端内容：只有行动双方都开启了「Enable Extreme ERP Content」
 //   （prefs.extreme_erp）时动作才会显示并可执行，见 sex_action.dm 的
-//   breast_hole_extreme_erp_allowed()；未开启时角色定制里的乳穴选项也不能修改。
+//   breast_hole_extreme_erp_allowed()。
 //
-// 数据来源：/obj/item/organ/breasts 的 has_milk_hole 字段。它由角色定制项
-//   /datum/customizer_entry/organ/breasts 经 organ DNA 在角色生成时写入器官。
-//   ERP 的通用部位检查在 code/datums/sexcon/sex_action.dm 中通过
-//   SEX_PART_BREAST_HOLE（code/__DEFINES/sexcon_defines.dm）完成，本文件只写动作本身。
+// 部位检查：ERP 的通用部位检查在 code/datums/sexcon/sex_action.dm 中通过
+//   SEX_PART_BREAST_HOLE（code/__DEFINES/sexcon_defines.dm）完成，只要求乳房器官存在，
+//   本文件只写动作本身。
 //
 //
 //   若承受方（或自慰时本人）正在泌乳，会额外追加一段乳汁描写（见下方 helper）。
