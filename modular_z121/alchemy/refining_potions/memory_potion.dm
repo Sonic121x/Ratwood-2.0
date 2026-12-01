@@ -62,7 +62,7 @@ SUBSYSTEM_DEF(memory_sleep)
 	name = "Memory Sleep Tracker"
 	// 中文：仅游戏运行期轮询；SS_BACKGROUND 低优先后台；SS_NO_INIT 无需初始化阶段(与 god_blessings 一致)。
 	runlevels = RUNLEVEL_GAME
-	flags = SS_BACKGROUND | SS_NO_INIT
+	ss_flags = SS_BACKGROUND | SS_NO_INIT
 	wait = MEMORY_POTION_SLEEP_POLL_INTERVAL
 	// 中文：总开关，便于将来按需停用；停用时 fire() 直接空转，绝不影响其它系统。
 	var/enabled = TRUE

@@ -307,7 +307,7 @@
 	started = TRUE
 	flight = throwingdatum
 	// 物品存在覆盖 throw_at 的实现；命中效果仍需要正确的投掷者归属。
-	source.thrownby = throwingdatum.thrower
+	source.thrownby_ref = throwingdatum.thrower
 	UnregisterSignal(source, COMSIG_MOVABLE_POST_THROW)
 	RegisterSignal(source, COMSIG_MOVABLE_MOVED, PROC_REF(on_weapon_moved))
 	RegisterSignal(flight, COMSIG_QDELETING, PROC_REF(on_flight_finished))
@@ -324,8 +324,8 @@
 	var/datum/thrownthing/current_flight = flight
 	if(current_flight.hitcheck())
 		return
-	var/atom/movable/selected_target = current_flight.target
-	if(ismovable(selected_target) && !QDELETED(selected_target) && selected_target != source && selected_target != current_flight.thrower && selected_target.loc == source.loc)
+	var/atom/movable/selected_target = current_flight.initial_target?.resolve()
+	if(ismovable(selected_target) && !QDELETED(selected_target) && selected_target != source && selected_target != current_flight.get_thrower() && selected_target.loc == source.loc)
 		// 也允许击中被直接点选的倒地目标；不对已离开弹道的目标补远程伤害。
 		current_flight.hit_atom(selected_target)
 
