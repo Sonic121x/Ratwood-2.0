@@ -215,15 +215,13 @@
 		return
 
 	var/list/learnable_skills = list()
-	var/list/skill_datums = list()
-	if(!M.mind)
+	var/datum/sleep_adv/advancement = M.mind?.sleep_adv // 自定义修改：按接受安装角色的技能经验筛选并复核升级资格
+	if(!advancement)
 		return
 	for(var/skill_type in SSskills.all_skills)
 		var/datum/skill/skill = GetSkillRef(skill_type)
-		if(skill in M.skills?.known_skills)
-			if(M?.mind?.sleep_adv.enough_sleep_xp_to_advance(skill_type, 1))
-				LAZYADD(learnable_skills, skill)//we need the actual names of the skill_types so the dialog boxes say "Skill" rather than the type path
-				LAZYADD(skill_datums,skill_type)//hold the skill datums so we can reference them later to use in our leveling up procs
+		if((skill in M.skills?.known_skills) && advancement.enough_sleep_xp_to_advance(skill_type, 1))
+			learnable_skills += skill // 自定义修改：直接保存可升级的技能对象，供目标选择
 
 	if(!length(learnable_skills))//don't waste the core if we can't use it
 		to_chat(user, span_warning("[M]没有可以提升的技能。"))
@@ -235,33 +233,38 @@
 	time_to_upgrade -= (user.get_skill_level(/datum/skill/craft/engineering) * 10)//starts at 10 seconds normally, reduced by 1 second per each engineering skill level above 3
 
 	user.visible_message(span_notice("[user]将[src]抵在[M]的头部。"), span_notice("我开始将[src]植入[M]的头部。"))
-	if(!do_mob(user, M, time_to_upgrade))
+	if(!do_mob(user, M, time_to_upgrade, extra_checks = CALLBACK(src, PROC_REF(can_continue_installation), user, M))) // 自定义修改：安装读条期间持续检查接触条件
 		disable()
 		return
 
-	var/skill_choice = input(M, "提升自己的技能。","技能") as null|anything in learnable_skills
-	if(!skill_choice)
+	var/datum/skill/skill_choice = input(M, "提升自己的技能。","技能") as null|anything in learnable_skills
+	if(QDELETED(src))
 		return
-	for(var/real_skill in skill_datums)//really ugly but I can't think of a way to implement this to show the skill names properly in the dialog box. real_skill is the actual datum for the skill rather than the "Skill" string
-		if(skill_choice == GetSkillRef(real_skill))
-			if(!M?.mind?.sleep_adv.enough_sleep_xp_to_advance(real_skill, 1))//this should only ever happen if you try and install two knowledge cores at the same time for the same skill, which we don't want to happen
-				user.visible_message(span_notice("[src]在[user]手中嘶响后停了下来。"), span_notice("[src]嘶响后恢复了静止状态。"))
-				disable()
-				return
-			M.mind.sleep_adv.adjust_sleep_xp(real_skill, -M.mind.sleep_adv.get_requried_sleep_xp_for_skill(real_skill, 1))
-			M.adjust_skillrank(real_skill, 1, FALSE)
-			//GLOB.scarlet_round_stats[STATS_SKILLS_DREAMED]++ //up for debate whether golems gaining skills like this should count
-			M.visible_message(span_notice("[M]吸收了[src]。"), span_notice("我将[src]吸收入体内，技艺更加精进。"))
-			if(M.get_skill_level(real_skill) >= 4)//if our skill is now expert or more, gain a triumph
-				to_chat(M, span_boldgreen("在[LOWER_TEXT(skill_choice)]方面获得如此精湛的造诣，堪称真正的凯旋。"))
-				M.adjust_triumphs(1)
-			M.allmig_reward++//we also need to do this for RCP and endround triumphs- it's the closest thing Golems have to sleeping.
-			qdel(src)
-			return
-		else //if you click "cancel" in the dialog
-			user.visible_message(span_notice("[src]在[user]手中停止运转。"), span_notice("[src]关闭了。也许[M]还不想提升技能？"))
-			disable()
-			return
+	if(!can_continue_installation(user, M) || M.mind?.sleep_adv != advancement) // 自定义修改：确认选择时再次检查目标、距离和持有状态
+		disable()
+		return
+	if(!(skill_choice in learnable_skills))
+		disable() // 自定义修改：取消选择后复位拓展器，恢复使用和熔炼
+		user.visible_message(span_notice("[src]在[user]手中停止运转。"), span_notice("[src]关闭了。也许[M]还不想提升技能？"))
+		return
+	var/chosen_skill_type = skill_choice.type // 自定义修改：按实际选中的技能结算，支持列表中的每一项
+	if(!advancement.enough_sleep_xp_to_advance(chosen_skill_type, 1))
+		disable()
+		user.visible_message(span_notice("[src]在[user]手中嘶响后停了下来。"), span_notice("[src]嘶响后恢复了静止状态。"))
+		return
+	advancement.adjust_sleep_xp(chosen_skill_type, -advancement.get_requried_sleep_xp_for_skill(chosen_skill_type, 1))
+	M.adjust_skillrank(chosen_skill_type, 1, FALSE)
+	M.visible_message(span_notice("[M]吸收了[src]。"), span_notice("我将[src]吸收入体内，技艺更加精进。"))
+	if(M.get_skill_level(chosen_skill_type) >= 4)
+		to_chat(M, span_boldgreen("在[LOWER_TEXT(skill_choice.name)]方面获得如此精湛的造诣，堪称真正的凯旋。"))
+		M.adjust_triumphs(1)
+	M.allmig_reward++
+	qdel(src)
+
+/obj/item/construct_skill_core/proc/can_continue_installation(mob/living/user, mob/living/carbon/human/target) // 自定义修改：安装者须仍能操作手中的拓展器并触及构装体，兼容自行安装
+	if(QDELETED(user) || QDELETED(target) || !target.construct || user.incapacitated() || user.get_active_held_item() != src)
+		return FALSE
+	return user == target || user.CanReach(target)
 
 /obj/item/construct_skill_core/proc/disable() //reset it to inactive mode to be paired later on
 	in_use = FALSE
