@@ -1,5 +1,6 @@
 /proc/get_update_map_display(value)
 	var/static/list/labels = list(
+		"ducal greatsword" = "公爵大剑", "royal elvish dagger" = "王室精灵匕首", "Kenneth" = "肯尼斯",
 		"Inn Backdoor" = "旅店后门", "Seneschal's Quarters" = "总管住所", "Seneschal's Chambers" = "总管寝室", "Slave Auctions" = "奴隶拍卖场", "sergeant's bedroom" = "军士卧室", "sergeant's office" = "军士办公室", "reinforced roofing" = "加固屋顶", "reinforced window" = "加固窗户",
 		"Nook Bunks" = "林官居铺位", "Nook" = "林官居", "Room II" = "二号房", "Room 1" = "一号房", "Academy Entrance" = "学院入口", "alchemycal spill" = "炼金液体洒漏", "Backdoor" = "后门", "Bakery Key" = "面包房钥匙", "bakery" = "面包房", "exit" = "出口", "Food Shop Peddler Key" = "食铺货郎钥匙",
 		"locker 1" = "一号柜", "locker 2" = "二号柜", "locker 3" = "三号柜", "locker 4" = "四号柜", "locker 5" = "五号柜", "locker 6" = "六号柜", "Lowtown Bakery" = "下城区面包房", "Lowtown Inn Spare Room #1" = "下城区旅店备用房一", "Lowtown Inn Spare Room #2" = "下城区旅店备用房二", "Privy" = "厕所", "Revivification Supplies" = "复苏用品", "rogue den room III key" = "贼窝三号房钥匙", "Roof Access" = "屋顶入口", "Study" = "书房", "watch captain's office" = "巡卫队长办公室", "watch captain's quarters" = "巡卫队长住所", "Windmill Workshop" = "风车工坊",

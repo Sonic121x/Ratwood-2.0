@@ -14,11 +14,12 @@
 	desc = list("<span class='red'>我脑袋里有只小地精对我指手画脚，烦死了！</span>","<span class='red'>“杀了你的朋友。”</span>","<span class='red'>“让他们流血。”</span>","<span class='red'>“别给他们尖叫的时间。”</span>","<span class='red'>“赞美齐佐。”</span>","<span class='red'>“愿十神尽灭。”</span>","<span class='red'>“他们的血肉还能再用。”</span>")
 
 /proc/is_zizocultist(datum/mind/M)
-	return istype(M?.has_antag_datum(/datum/antagonist/zizocultist), /datum/antagonist/zizocultist/leader)
+	var/datum/antagonist/zizocultist/Z = M?.has_antag_datum(/datum/antagonist/zizocultist)
+	return Z && !Z.islesser
 
 /proc/is_zizolackey(datum/mind/M)
 	var/datum/antagonist/zizocultist/Z = M?.has_antag_datum(/datum/antagonist/zizocultist)
-	return Z && !istype(Z, /datum/antagonist/zizocultist/leader)
+	return Z && Z.islesser
 
 GLOBAL_LIST_INIT(ritualslist, build_zizo_rituals())
 
@@ -399,6 +400,41 @@ GLOBAL_LIST_INIT(ritualslist, build_zizo_rituals())
 	zizo_award(assistant, 5)
 	target.visible_message(span_danger("[assistant || user]剖开[target]的胸膛，扯出了其中的灵辉！"))
 	to_chat(user, span_notice("她收下了祭品！"))
+
+/datum/ritual/servantry/offering
+	name = "Offering"
+	icon_type = /obj/item/necro_relics/necro_crystal
+	desc = "呼唤新的教徒来到此地，协助密教。需要一枚暗水晶；教徒超过三人时，所需水晶会增加。"
+
+/datum/ritual/servantry/offering/invoke(mob/living/user, turf/center)
+	var/cost = max(length(SSmapping.retainer.cultists) - 3, 0) + 1
+	var/list/crystals = list()
+	for(var/obj/item/necro_relics/necro_crystal/C in center)
+		crystals += C
+	if(length(crystals) < cost)
+		to_chat(user, span_warning("祭品不足！需要 [cost] 枚暗水晶！"))
+		return
+	to_chat(user, span_notice("各地的齐佐信徒啊……听从我们的呼唤！"))
+	var/list/candidates = pollGhostCandidates("异民密教徒正在呼唤援手！你愿意回应吗？（将以当前选中的角色加入。）", ROLE_ZIZOIDCULTIST, null, null, 20 SECONDS)
+	if(!length(candidates))
+		to_chat(user, span_warning("无人回应。"))
+		return
+	crystals = list()
+	for(var/obj/item/necro_relics/necro_crystal/C in center)
+		crystals += C
+	if(length(crystals) < cost)
+		return
+	for(var/i in 1 to cost)
+		qdel(crystals[i])
+	var/mob/C = pick(candidates)
+	var/client/CL = C.client
+	if(!istype(C, /mob/dead/new_player))
+		C.returntolobby()
+	var/mob/dead/new_player/N = CL?.mob
+	if(istype(N))
+		var/datum/job/J = SSjob.GetJob("Cultist")
+		J.total_positions++
+		N.AttemptLateSpawn("Cultist")
 
 /datum/ritual/servantry/heartache
 	lesser = TRUE
@@ -856,26 +892,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 		var/mob/living/carbon/V = user
 		if(prob(5))
 			record_round_statistic(STATS_ZIZO_PRAISED)
-			V.say(pick( \
-				"赞美齐佐！", \
-				"愿十神尽灭……", \
-				"阿斯特拉塔必将败亡！", \
-				"十神也拦不住我！", \
-				"齐佐为我指路！", \
-				"黑暗女士让我得见真相！", \
-				"我的性命献给齐佐……", \
-				"诅咒你们的兽神！", \
-				"诺克的魔法在齐佐面前算得了什么！", \
-				"阿比索尔不过是一粒盐！", \
-				"佩斯特拉是最污秽的女神！", \
-				"拉沃克斯的正义残缺而迟钝！", \
-				"把烈日暴君从天上拽下来！", \
-				"赛利克斯就是那条非割不可的舌头！", \
-				"把玛勒姆丢进地狱的烈火！", \
-				"只有黑暗精灵掌握着真理！", \
-				"我要将内克拉的死者亵渎一千遍！", \
-				"我要屠戮十神，就像内克拉屠戮普赛顿那样！", \
-				"让伊欧拉名下每一颗心都停止跳动！"))
+			V.say(pick(GLOB.zizo_propaganda))
 		V.add_stress(/datum/stressevent/leechcult)
 
 /datum/ritual/transmutation/silencerleech
@@ -1341,10 +1358,10 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 		to_chat(H, span_warning("嫁接器缺乏灵辉。将祭品绑上去。"))
 		return
 	var/static/list/options = list(
-		"嫁接心脏（免疫流血与断肢）" = /obj/item/organ/zizo_graft/bleed,
-		"嫁接大脑（免疫昏迷）" = /obj/item/organ/zizo_graft/crit,
-		"嫁接肺脏（增强耐力）" = /obj/item/organ/zizo_graft/fatigue,
-		"嫁接肝脏（自愈能力）" = /obj/item/organ/zizo_graft/health,
+		"嫁接心脏（解放力量并提升力量属性）" = /obj/item/organ/zizo_graft/bleed,
+		"嫁接大脑（免疫昏迷和眩晕）" = /obj/item/organ/zizo_graft/crit,
+		"嫁接双肺（增强抗疲劳能力）" = /obj/item/organ/zizo_graft/fatigue,
+		"嫁接肝脏（获得再生能力与重创抗性）" = /obj/item/organ/zizo_graft/health,
 	)
 	var/list/menu = list()
 	for(var/name in options)
@@ -1366,6 +1383,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	var/obj/item/organ/zizo_graft/organ = new organ_path
 	organ.Insert(H)
 	ADD_TRAIT(H, TRAIT_MONSTROUS, TRAIT_GENERIC)
+	H.add_overlay(mutable_appearance('icons/roguetown/cult/halo.dmi', "halo1", ABOVE_ALL_MOB_LAYER))
 	ADD_TRAIT(H, TRAIT_SILVER_WEAK, TRAIT_GENERIC)
 	material--
 	to_chat(H, span_userdanger("嫁接器将器官硬塞进我的血肉！"))
@@ -1406,13 +1424,21 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	name = "嫁接心脏"
 	icon_state = "heartcon-on"
 	slot = "zizo_graft_bleed"
-	graft_traits = list(TRAIT_BLOODLOSS_IMMUNE, TRAIT_NODISMEMBER)
+	graft_traits = list(TRAIT_STRENGTH_UNCAPPED)
+
+/obj/item/organ/zizo_graft/bleed/Insert(mob/living/carbon/M, special = 0, drop_if_replaced = TRUE)
+	. = ..()
+	M.change_stat(STATKEY_STR, 5)
+
+/obj/item/organ/zizo_graft/bleed/Remove(mob/living/carbon/M, special = FALSE, drop_if_replaced = TRUE)
+	M.change_stat(STATKEY_STR, -5)
+	return ..()
 
 /obj/item/organ/zizo_graft/crit
 	name = "嫁接大脑"
 	icon_state = "brain-con"
 	slot = "zizo_graft_crit"
-	graft_traits = list(TRAIT_NOHARDCRIT, TRAIT_NOSOFTCRIT)
+	graft_traits = list(TRAIT_NOHARDCRIT, TRAIT_NOSOFTCRIT, TRAIT_STUNIMMUNE)
 
 /obj/item/organ/zizo_graft/fatigue
 	name = "嫁接肺脏"
@@ -1424,6 +1450,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	name = "嫁接肝脏"
 	icon_state = "liver-con"
 	slot = "zizo_graft_health"
+	graft_traits = list(TRAIT_CRITICAL_RESISTANCE)
 	heal = 1.5
 
 /datum/status_effect/zizo_regen
@@ -1729,7 +1756,8 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 /obj/item/clothing/cloak/cultrobe/Initialize(mapload)
 	. = ..()
 	GLOB.cult_robes += src
-	if(/datum/ritual/fleshcrafting/ascend in GLOB.zizo_researchable)
+	var/datum/ritual/servantry/aspect/gate = GLOB.ritualslist["Open Gate"]
+	if(gate.gate_count >= 3)
 		empower()
 	regen()
 
@@ -2140,6 +2168,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	if(stage == 3)
 		traits += list(TRAIT_NOPAIN, TRAIT_BLOODLOSS_IMMUNE)
 		ADD_TRAIT(target, TRAIT_MONSTROUS, "lesser_rituos")
+		target.add_overlay(mutable_appearance('icons/roguetown/cult/halo.dmi', "halo1", ABOVE_ALL_MOB_LAYER))
 	for(var/trait in traits)
 		if(!HAS_TRAIT(target, trait))
 			ADD_TRAIT(target, trait, "lesser_rituos")
@@ -2197,6 +2226,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	ADD_TRAIT(target, TRAIT_NOSOFTCRIT, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_SPELLCOCKBLOCK, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_MONSTROUS, TRAIT_GENERIC)
+	target.add_overlay(mutable_appearance('icons/roguetown/cult/halo.dmi', "halo1", ABOVE_ALL_MOB_LAYER))
 	ADD_TRAIT(target, TRAIT_SILVER_WEAK, TRAIT_GENERIC)
 	to_chat(target, span_notice("齐佐赐予我力量！哪里出了差错，仪式失败了——可它仍把力量留给了我！"))
 	target.mind.AddSpell(new /obj/effect/proc_holder/spell/self/regenerate)
@@ -2208,7 +2238,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 /datum/ritual/fleshcrafting/ascend
 	name = "ASCEND!"
 	icon_type = /obj/item/clothing/head/roguetown/crown/zizo
-	desc = "在城堡内举行仪式，将统治者置于北侧，将灵辉纯净之人置于南侧献祭。统治者须在亵渎祭坛上待满 5 分钟，你才能飞升。所有人都会收到警报。"
+	desc = "将统治者置于北侧，将一名灵辉纯净的人置于南侧，一同献祭。"
 	center_requirement = /mob/living/carbon/human
 	center_desc = "即将飞升之人"
 	n_req = /mob/living/carbon/human
@@ -2224,75 +2254,31 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	gesture_required = TRUE
 
 /datum/ritual/fleshcrafting/ascend/invoke(mob/living/user, turf/center)
-	var/area/rogue/ritual_area = get_area(center)
-	if(!istype(ritual_area) || !ritual_area.keep_area)
-		to_chat(user, span_warning("飞升仪式必须在城堡内举行。统治者须躺在北侧，灵辉纯净之人须躺在南侧。"))
-		return
 	var/mob/living/carbon/human/cultist = locate() in center.contents
-	if(!cultist || cultist != user || !is_zizo(cultist))
+	if(!cultist || cultist != user || !is_zizocultist(cultist.mind))
 		return
 	var/mob/living/carbon/human/RULER = SSticker.rulermob
-	if(!RULER || RULER.loc != get_step(center, NORTH))
-		to_chat(user, span_warning("飞升仪式必须在城堡内举行。统治者须躺在北侧，灵辉纯净之人须躺在南侧。"))
-		return
 	var/mob/living/carbon/human/cleric = locate() in get_step(center, SOUTH)
-	if(!cleric || cleric.purity == FALSE || cleric.stat == DEAD)
-		to_chat(user, span_warning("飞升仪式必须在城堡内举行。统治者须躺在北侧，灵辉纯净之人须躺在南侧。"))
+	if(!RULER || RULER.loc != get_step(center, NORTH) || !cleric || cleric.purity == FALSE || cleric.stat == DEAD)
+		to_chat(user, span_warning("统治者必须躺在北侧，南侧须有一名灵辉纯净的活人。"))
+		return
+	var/poo = new /obj/effect/temp_visual/opengate(center, 12.5 SECONDS)
+	playsound(user, 'sound/villain/littlescary.ogg', 100, TRUE)
+	if(!do_after(user, 12.5 SECONDS))
+		qdel(poo)
+		return
+	if(QDELETED(RULER) || RULER.loc != get_step(center, NORTH) || QDELETED(cleric) || cleric.stat == DEAD || cleric.loc != get_step(center, SOUTH))
 		return
 	cleric.visible_message(span_danger("[cleric]的身体干瘪下去，断了气！"))
 	cleric.death()
-	RULER.Unconscious(6 MINUTES)
-	priority_announce("难以名状的邪恶正在城堡中苏醒！拿起武器，末日将至！", title = "齐佐", sound = 'sound/villain/seen_wonder.ogg')
+	RULER.gib()
 	for(var/datum/mind/M in SSmapping.retainer.cultists)
 		var/datum/antagonist/zizocultist/Z = M.has_antag_datum(/datum/antagonist/zizocultist)
 		Z?.add_halo()
 	var/datum/particle_weather/storm = new /datum/particle_weather/blood_rain_storm
 	SSParticleWeather.runningWeather = storm
 	storm.start()
-	var/obj/structure/raver/altar/altar = new(RULER.loc)
-	altar.buckle_mob(RULER, TRUE, FALSE)
-	RULER.apply_status_effect(/datum/status_effect/zizo_ascension, cultist, altar)
-	to_chat(user, span_boldnotice("不惜一切代价，让统治者留在祭坛上！"))
-
-/obj/structure/raver/altar
-	name = "亵渎祭坛"
-	desc = "地狱的巨口已然裂开！"
-	max_integrity = 600
-
-/obj/structure/raver/altar/post_buckle_mob(mob/living/M)
-	return
-
-/obj/structure/raver/altar/examine(mob/user)
-	return list("[name]. [desc]")
-
-/datum/status_effect/zizo_ascension
-	id = "zizo_ascension"
-	duration = -1
-	tick_interval = 5 SECONDS
-	var/mob/living/carbon/human/cultist
-	var/obj/structure/raver/altar/altar
-	var/elapsed = 0
-
-/datum/status_effect/zizo_ascension/on_creation(mob/living/new_owner, mob/living/carbon/human/leader, obj/structure/raver/altar/device)
-	cultist = leader
-	altar = device
-	. = ..()
-
-/datum/status_effect/zizo_ascension/tick()
-	if(QDELETED(cultist) || cultist.stat == DEAD || QDELETED(altar) || owner.loc != altar.loc)
-		ascension_fail()
-		return
-	elapsed += 5
-	if(elapsed >= 300)
-		zizo_ascend(cultist)
-		owner.gib()
-		qdel(altar)
-		qdel(src)
-
-/datum/status_effect/zizo_ascension/proc/ascension_fail()
-	priority_announce("天光重现！飞升仪式被阻止了！", title = "安宁", sound = 'sound/misc/triumph.ogg')
-	qdel(altar)
-	qdel(src)
+	zizo_ascend(cultist)
 
 /proc/zizo_ascend(mob/living/carbon/human/cultist)
 	if(QDELETED(cultist) || !cultist.mind)

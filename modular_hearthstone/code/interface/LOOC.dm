@@ -11,7 +11,15 @@
 	return TRUE
 
 /client/proc/get_looc()
+	//鼠木修改 LOOC气泡
+	var/mob/living/typist = isliving(mob) ? mob : null
+	var/mutable_appearance/indicator = typist?.display_looc_typing_indicator()
+	//鼠木修改 LOOC气泡结束
 	var/msg = input(src, "", "looc") as text|null
+	//鼠木修改 LOOC气泡
+	if(indicator && !QDELETED(typist))
+		typist.clear_looc_typing_indicator(indicator)
+	//鼠木修改 LOOC气泡结束
 	do_looc(msg, FALSE)
 
 

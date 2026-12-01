@@ -697,3 +697,47 @@
       setting it to clotting range
   - qol: Cautgery surgery is now only performable if any wound on selected limb can
       be healed with it
+2026-11-29:
+  AlucardHellsingChapel:
+  - rscadd: 无赖的军需品中新增攻城弩与重弩矢袋。
+  - rscadd: 新月新增可冻结目标的费伦提亚投枪。
+  - balance: 移除新月的体质 -2 惩罚。
+  Ilmir037:
+  - rscadd: 大型及特大耳廓狐耳、大型兔耳、长短两款阿克拉多耳
+      和沙狐耳新增抖耳动画。
+  RandomGooberCoder:
+  - bugfix: 修正突进法术的变换矩阵，
+      魔剑的显示方向恢复正常。
+  - bugfix: 魔剑召回后，
+      剑鞘会正确清空。
+  Skuyno:
+  - rscadd: 为支持的半人马类身躯移植了 Skyrat 的生殖器图像。
+  - rscadd: 半人马类的睾丸外观新增隐藏选项。
+  Slav-ie:
+  - rscadd: 人形角色新增「图书管理员」发型。
+  annikaRU:
+  - rscadd: 新增五种可锻造的斧镐，
+      材质为铜、铁、钢、银和金。
+  - qol: 现在可以自行锻造斧镐，
+      所耗材料比请工程师制作略多。
+  - balance: 移除斧镐先前误留的
+      1200 点锋利度。
+  - code_imp: 工程师收徒后，
+      现在能正确授予学徒工程师特质。
+  eirenxiv:
+  - bugfix: 为银面人补上全覆式锁子头巾与重皮靴。
+  ronfino:
+  - qol: 可以在 IC 页签的笔记中编辑记忆。
+  trueroguan:
+  - bugfix: 归魂者第二次摘下头颅时，
+      灵魂不再消失。
+  - bugfix: 无头的归魂者死亡后，灵魂图像会随之熄灭。
+2026-11-30:
+  AlucardHellsingChapel:
+  - bugfix: 修复归魂者的头颅动作。
+  Useroth:
+  - bugfix: 修复鼠标悬停文字和物品描述浮窗中
+      部分字符的显示。
+  Xander3359:
+  - qol: 爆粉运送与药物补给现在会随昼夜周期发放包裹，
+      清醒时也能领取。

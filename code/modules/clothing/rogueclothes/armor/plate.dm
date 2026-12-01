@@ -315,9 +315,12 @@
 	allowed_race = NON_DWARVEN_RACE_TYPES
 
 /obj/item/clothing/suit/roguetown/armor/plate/full/fluted/ornate/ordinator
-	name = "奥塔万宗审庭裁决官板甲"
-	desc = "据说是从格伦泽尔霍夫特-奥塔万战争中幸存下来的遗物，经翻修后以普赛顿之名再度用于诛灭宿敌。 <br> 一件加厚衬垫并额外增设肩甲的沟槽胸甲。你将坚持到底。"
+	name = "裁断官祝圣板甲"
+	desc = "祝圣银制成的沟棱横贯钢板与锁环，甲下垫着厚实的内衬。鲜有人能刺穿这件甲胄，\
+	配穿上它的人更少。<br>据说这批圣物经历过昔日格伦泽尔霍夫特与奥塔万的战争。\
+	如今它们已翻修一新，再度以祂之名迎战宿敌。"
 	icon_state = "ordinatorplate"
+	is_silver = TRUE
 
 /obj/item/clothing/suit/roguetown/armor/plate/full/matthios
 	name = "镀金全板甲"

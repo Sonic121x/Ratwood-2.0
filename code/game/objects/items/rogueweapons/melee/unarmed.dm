@@ -308,3 +308,28 @@
 
 /datum/intent/claw/rend/steel
 	damfactor = 3
+
+/obj/item/rogueweapon/katar/drakkyrmaw
+	name = "金龙之口"
+	desc = "黄金的巨口，无穷的牙齿。你知道这是什么。<br> <br>你还记得自己挣到的第一枚玛门吗？从那一刻起，你的脉搏就与世间的财富一同跳动。你成了这头活兽的一部分，可曾掂量过那枚钱的分量？你还记得它吗，还是它早已被淹没？若想继续做巨兽的一部分，免于沦为饲料，只有一条路。杀。用交易，用税，用刀——杀。"
+	icon_state = "drakkyrfist"
+	possible_item_intents = list(/datum/intent/katar/cut, /datum/intent/katar/thrust, /datum/intent/katar/lirvasbite)
+	wdefense = 6 //lil boost
+	special = /datum/special_intent/drakkyrmaw_bite
+	max_blade_int = 300
+	max_integrity = 300
+	force = 27
+	unenchantable = TRUE
+
+/datum/intent/katar/lirvasbite //snowflake intent
+	name = "剜咬"
+	icon_state = "instrike"
+	attack_verb = list("剜咬", "咬穿")
+	animname = "bite"
+	blade_class = BCLASS_BITE //i really hope this shit's going to work well
+	hitsound = list('sound/combat/hits/bladed/smallslash (1).ogg', 'sound/combat/hits/bladed/smallslash (2).ogg', 'sound/combat/hits/bladed/smallslash (3).ogg')
+	penfactor = 25
+	swingdelay = 1 SECONDS
+	damfactor = 1.5 //bites you bites you bites yo
+	clickcd = CLICK_CD_MASSIVE
+	item_d_type = "stab"

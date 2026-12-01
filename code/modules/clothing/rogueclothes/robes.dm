@@ -94,6 +94,7 @@
 	desc = "圣洁法衣，属于将信仰置于一切之上的人。数百条厚重皮革被细致裁切并缝在布面上，带来无与伦比的舒适与防护。据说披上此衣者将永不知疲倦，这是坚不可摧之信念的恩赐。"
 	icon_state = "monkvestments"
 	item_state = "monkvestments"
+	resistance_flags = FIRE_PROOF
 	icon = 'icons/roguetown/clothing/armor.dmi'
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/armor.dmi'
 	sleeved = 'icons/roguetown/clothing/onmob/helpers/sleeves_armor.dmi'

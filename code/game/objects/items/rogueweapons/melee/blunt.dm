@@ -306,15 +306,78 @@
 	max_integrity = 75
 	sellprice = 35
 
-/obj/item/rogueweapon/mace/cudgel/psy
-	name = "普赛顿手锤"
-	desc = "翼棱银锤的短柄变体，经过重新配重以便单手使用。这类副武器常会神秘地从裁决官腰间“消失”，随后又被某位告解者“找回”，并顺理成章地留为己用。"
-	force = 25
-	force_wielded = 30
+/obj/item/rogueweapon/mace/cudgel/flanged/psy
+	name = "普赛顿翼棱锤"
+	desc = "祂的子民所持的祝圣银锤。弯曲的花梨木柄上刻着指槽，手指握上去便不愿再松开，\
+	无论风雨与胜算如何。</br>「请不要等我……」</br>「我虽离去，我的魔法却永不消亡……」</br>「在潺潺溪水中听我的笑声……」\
+	</br>「在诗人的吟唱中听我的歌……」</br>「在晨曦中感受我的温度……」</br>「在夜星中看见我的光……」\
+	</br>「要知道，我的灵魂永远与你同在……」</br>「织进了我们一同珍爱的世界。」"
+	force = 30
 	minstr = 9
 	wdefense = 5
 	resistance_flags = FIRE_PROOF
 	icon_state = "psyflangedmace"
+	swingsound = BLUNTWOOSH_LARGE
+	is_silver = TRUE
+	smeltresult = /obj/item/ingot/silverblessed
+
+/obj/item/rogueweapon/mace/cudgel/flanged/psy/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 100,\
+		added_int = 50,\
+		added_def = 1,\
+	)
+
+/obj/item/rogueweapon/mace/cudgel/flanged/psy/preblessed/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_PSYDONIAN,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 100,\
+		added_int = 50,\
+		added_def = 1,\
+	)
+
+/obj/item/rogueweapon/mace/cudgel/flanged/psy/getonmobprop(tag)
+	. = ..()
+	if(tag)
+		switch(tag)
+			if("gen")
+				return list("shrink" = 0.6,"sx" = -11,"sy" = -8,"nx" = 12,"ny" = -8,"wx" = -5,"wy" = -8,"ex" = 6,"ey" = -8,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = 90,"sturn" = -90,"wturn" = -90,"eturn" = 90,"nflip" = 0,"sflip" = 8,"wflip" = 8,"eflip" = 0)
+			if("onbelt")
+				return list("shrink" = 0.4,"sx" = -3,"sy" = -4,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 70,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 1,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
+
+/obj/item/rogueweapon/mace/cudgel/flanged/psy/old
+	name = "耐战翼棱锤"
+	desc = "一把历尽岁月的翼棱锤，散发着奇异的力量，遥远又短暂，却如此熟悉。</br>「请不要等我……」\
+	</br>「我虽离去，我的魔法却永不消亡……」</br>「在潺潺溪水中听我的笑声……」</br>「在诗人的吟唱中听我的歌……」\
+	</br>「在晨曦中感受我的温度……」</br>「在夜星中看见我的光……」</br>「要知道，我的灵魂永远与你同在……」\
+	</br>「织进了我们一同珍爱的世界。」"
+	force_wielded = 25
+	wbalance = WBALANCE_NORMAL
+	icon_state = "opsyflangedmace"
+	smeltresult = /obj/item/ingot/iron
+
+/obj/item/rogueweapon/mace/cudgel/flanged/psy/old/ComponentInitialize()
+	return
+
+/obj/item/rogueweapon/mace/cudgel/psy
+	name = "普赛顿手锤"
+	desc = "翼棱银锤的短柄型，重心经过调整，便于单手挥舞。这种副武器常从裁律骑士的腰带上神秘「消失」，再被某位告解官「找回」，从此就留在了后者手里。"
+	possible_item_intents = list(/datum/intent/mace/strike, /datum/intent/mace/strike/wallop)
+	gripped_intents = list(/datum/intent/mace/strike, /datum/intent/mace/strike/wallop, /datum/intent/mace/smash, /datum/intent/effect/daze)
+	force = 25
+	force_wielded = 30
+	minstr = 7
+	wdefense = 5
+	wbalance = WBALANCE_SWIFT
+	resistance_flags = FIRE_PROOF
+	icon_state = "psycudgel"
 	is_silver = TRUE
 	smeltresult = /obj/item/ingot/silverblessed
 
@@ -346,7 +409,8 @@
 	force = 20
 	force_wielded = 25
 	wbalance = WBALANCE_NORMAL
-	icon_state = "opsyflangedmace"
+	icon_state = "opsycudgel"
+	is_silver = FALSE
 	smeltresult = /obj/item/ingot/steel
 
 /obj/item/rogueweapon/mace/cudgel/psy/old/ComponentInitialize()
@@ -686,7 +750,7 @@
 	force = 12//Don't one-hand this.
 	force_wielded = 32//-3 compared to grand mace(steel goden). Better intents.
 	possible_item_intents = list(/datum/intent/mace/strike)
-	gripped_intents = list(/datum/intent/maul, /datum/intent/maul/crush, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
+	gripped_intents = list(/datum/intent/maul, /datum/intent/mace/smash/crush, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
 	name = "大槌"
 	desc = "谁会需要这么大的家伙？它看起来更像是拿来拆墙，而不是拆人的。"
 	icon_state = "sledge"
@@ -724,6 +788,7 @@
 	  不过，只有疯子才会扛着这么沉的家伙到处跑。"
 	icon_state = "cross"
 	force_wielded = 36//+1 compared to grand mace.
+	gripped_intents = list(/datum/intent/maul, /datum/intent/mace/smash/crush, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
 	smeltresult = /obj/item/ingot/steel
 	minstr = 15
 	wdefense_wbonus = 5
@@ -776,11 +841,129 @@
 	desc = "通体覆满尖刺，这正是矮人工匠钟爱的兵器模样。  这一 \
 	把的重心调校得相当出色，让臂力较弱的人也能勉强驾驭。"
 	icon_state = "spiky"
-	gripped_intents = list(/datum/intent/maul/spiked, /datum/intent/maul/crush, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
+	gripped_intents = list(/datum/intent/maul/spiked, /datum/intent/mace/smash/crush, /datum/intent/mace/shatter, /datum/intent/effect/hobble)
 	wdefense_wbonus = 3//7
 	minstr = 10//+1STR from Grudgebearer Smith. It should be fine.
 	smelt_bar_num = 3//Please don't...
 	max_integrity = 320
+
+//Psydonite reliquary maul. Intended for FUCKING SHIT UP.
+/obj/item/rogueweapon/mace/maul/grand/psy
+	name = "梅莉桑德"
+	gripped_intents = list(/datum/intent/mace/smash/crush/demolish, /datum/intent/mace/strike/reach, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
+	desc = "这柄有着爱称的符文巨锤仿照矮人的碎岩锤打造。异端躲在墙后，信徒便用它来讲道，一锤下去，连最顽冥的人也能听得分明。挨实这样一下，再有活力的异端也能好好「歇歇」；运气好的话，还能直接到祂面前告解。"
+	icon_state = "psyhammer"
+	smeltresult = /obj/item/ingot/silverblessed
+	minstr = 10
+	wdefense_wbonus = 8
+	dropshrink = 1
+	is_silver = TRUE
+	max_integrity = 600 // need a lil more cause destroying walls takes a bit of this
+
+/obj/item/rogueweapon/mace/maul/grand/psy/pickup(mob/living/user)
+	if(HAS_TRAIT(user, TRAIT_PSYDONITE))
+		src.minstr = 10//-4, if you have the ability to use this.
+	else
+		src.minstr = 14
+	..()
+
+/obj/item/rogueweapon/mace/maul/grand/psy/ComponentInitialize()
+	AddComponent(\
+	/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_PSYDONIAN\
+	)
+
+/obj/item/rogueweapon/mace/maul/grand/psy/preblessed
+	wdefense = 5
+	max_integrity = 650
+
+/obj/item/rogueweapon/mace/maul/grand/psy/preblessed/ComponentInitialize()
+		AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_PSYDONIAN,\
+		silver_type = SILVER_PSYDONIAN\
+	)
+
+/obj/item/rogueweapon/mace/attack_turf(turf/T, mob/living/user, multiplier)
+	. = ..()
+	if(. && istype(user?.used_intent, /datum/intent/mace/smash/crush/demolish))
+		demolish_turf(T, user)
+
+/obj/item/rogueweapon/mace/attack_obj(obj/O, mob/living/user)
+	. = ..()
+	if(. && istype(user?.used_intent, /datum/intent/mace/smash/crush/demolish))
+		demolish_obj(O, user)
+
+/obj/item/rogueweapon/mace/proc/demolish_turf(turf/T, mob/living/user)
+	if(QDELETED(T))
+		return FALSE
+
+	if(isnull(T.max_integrity))
+		return FALSE
+
+	if(T.max_integrity > 3000)
+		to_chat(user, "太硬了，敲不动！")
+		return FALSE
+
+	var/bonus_damage = round(T.max_integrity * 0.15)
+
+	T.take_damage(bonus_damage, BRUTE, d_type, 1)
+	to_chat(user, span_warning("你一锤将[T]砸得凹陷下去！（+[bonus_damage]）"))
+	return TRUE
+
+/obj/item/rogueweapon/mace/proc/demolish_obj(obj/O, mob/living/user)
+	if(QDELETED(O))
+		return FALSE
+
+	if(isnull(O.max_integrity))
+		return FALSE
+
+	if(O.max_integrity > 3000)
+		to_chat(user, "太硬了，敲不动！")
+		return FALSE
+
+	var/bonus_damage = round(O.max_integrity * 0.15)
+
+	O.take_damage(bonus_damage, BRUTE, d_type, 1)
+	to_chat(user, span_warning("你一锤将[O]砸得凹陷下去！（+[bonus_damage]）"))
+	return TRUE
+
+/datum/intent/mace/strike/reach
+	name = "重击"
+	damfactor = 1.25
+	reach = 2
+
+/datum/intent/mace/smash/crush
+	name = "碾压"
+	attack_verb = list("crushes")
+	icon_state = "incrush"
+	damfactor = 1.75
+	demolition_mod = 1.25 //Deals 83 DMG when swung from the strongest Maul (at a base of 34 DMG) with XIV STR. For comparison, a Steel Flail (which can be one-handed and swung faster) deals 63 DMG under the same parameters.
+	chargedrain = 1.8 //Note that the Maul series is hardlocked to characters that have abnormally high STR, and is otherwise physically unwieldable.
+	chargetime = 10
+	desc = "以巨力击退目标并使其减速。击退距离随力量提升，从 10 点时的 1 格增至 15 点时的 5 格。</br>蓄力会持续消耗体力。</br>力量低于 10 时无法击退或减速。</br>对同一目标每 5 秒只能触发一次。</br>目标倒地时击退距离减半。</br>未蓄满力时最多击退 1 格。"
+
+/datum/intent/mace/shatter
+	name = "击碎"
+	desc = "瞄准薄弱处挥出一击，拆毁构筑物尤其有效。"
+	icon_state = "incrush"
+	blade_class = BCLASS_SMASH
+	attack_verb = list("demolishes", "crushes", "wrecks")
+	animname = "strike"
+	hitsound = list('sound/combat/hits/blunt/metalblunt (1).ogg', 'sound/combat/hits/blunt/metalblunt (2).ogg', 'sound/combat/hits/blunt/metalblunt (3).ogg')
+	item_d_type = "blunt"
+	penfactor = PEN_NONE
+	demolition_mod = 3
+	clickcd = CLICK_CD_HEAVY
+	swingdelay = 10
+
+/datum/intent/mace/smash/crush/demolish
+	name = "摧毁"
+	attack_verb = list("demolishes", "crushes", "wrecks")
+	icon_state = "incrush"
+	desc = "这记重击能震退活物，并对构筑物造成巨大破坏。击退距离随力量提升，从 10 点时的 1 格增至 15 点时的 5 格。</br>蓄力会持续消耗体力。</br>力量低于 10 时无法击退或减速。</br>对同一目标每 5 秒只能触发一次。</br>目标倒地时击退距离减半。</br>未蓄满力时最多击退 1 格。</br>击中构筑物时，每击至少削去其最大耐久的 15%。"
+	demolition_mod = 3.5
 
 /datum/intent/mace/sweep
 	name = "横扫击"
@@ -826,43 +1009,6 @@
 	clickcd = CLICK_CD_HEAVY//Take a guess.
 	icon_state = "instrike"
 	item_d_type = "blunt"
-
-/datum/intent/maul/crush
-	name = "碾压"
-	blade_class = BCLASS_SMASH
-	attack_verb = list("碾压")
-	chargetime = 5
-	damfactor = 1.7
-	intent_intdamage_factor = BLUNT_DEFAULT_INT_DAMAGEFACTOR_HEAVY
-	icon_state = "incrush"
-	desc = "这一击能把站立目标击飞并使其减速。  对同一目 \
-	标连续生效有 5 秒冷却，倒地目标的击退距离减半 \
-	。  若未完全蓄力，击退距离最多只有 1 格。"
-
-//We making it out of the vale with this one. RAAAAAA
-/datum/intent/maul/crush/spec_on_apply_effect(mob/living/H, mob/living/user, params)
-	var/chungus_khan_str = user.STASTR
-	if(H.has_status_effect(/datum/status_effect/debuff/yeetcd))
-		return // Recently knocked back, cannot be knocked back again yet
-	if(chungus_khan_str < 10)
-		return // Too weak to have any effect
-	var/scaling = CLAMP((chungus_khan_str - 10), 1, 4)
-	H.apply_status_effect(/datum/status_effect/debuff/yeetcd)
-	H.Slowdown(scaling)
-	// Copypasta from knockback proc cuz I don't want the math there
-	var/knockback_tiles = scaling // 1 to 4 tiles based on strength
-	if(H.resting)
-		knockback_tiles = max(1, knockback_tiles / 2)
-	if(user?.client?.chargedprog < 100)
-		knockback_tiles = 1 // Minimal knockback on non-charged smash.
-	var/turf/edge_target_turf = get_edge_target_turf(H, get_dir(user, H))
-	if(istype(edge_target_turf))
-		H.safe_throw_at(edge_target_turf, \
-		knockback_tiles, \
-		scaling, \
-		user, \
-		spin = FALSE, \
-		force = H.move_force)
 
 /datum/intent/maul/spiked
 	name = "贯穿重击"

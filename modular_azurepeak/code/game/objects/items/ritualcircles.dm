@@ -26,8 +26,17 @@
 	if(!cult || target.loc != circle.loc || target.stat == DEAD)
 		return
 	if(!cult.islesser || alert(target, "你愿意背弃黑暗女士，解放自己的灵魂吗？", "净化", "接受净化", "抵抗") == "抵抗")
+		new /obj/effect/temp_visual/heal(get_turf(target), "#000000")
+		target.add_filter("deconvert_fail", 2, list(type = "outline", color = "#000000", size = 2))
+		target.transition_filter("deconvert_fail", list(size = 0), 2 SECONDS)
+		addtimer(CALLBACK(target, TYPE_PROC_REF(/atom/movable, remove_filter), "deconvert_fail"), 2 SECONDS)
+		target.visible_message(span_notice("什么也没有发生。"))
 		return
-	to_chat(target, span_userdanger("我终于摆脱了黑暗女士的奴役，也放弃了获得更强力量的机会……"))
+	new /obj/effect/temp_visual/heal(get_turf(target), "#ffd700")
+	target.add_filter("deconvert_win", 2, list(type = "outline", color = "#ffd700", size = 2))
+	target.transition_filter("deconvert_win", list(size = 0), 2 SECONDS)
+	addtimer(CALLBACK(target, TYPE_PROC_REF(/atom/movable, remove_filter), "deconvert_win"), 2 SECONDS)
+	to_chat(target, span_userdanger("我终于摆脱了黑暗女士的役使，也永远失去了从她那里获得更大力量的机会……"))
 	cult.on_removal()
 	target.set_patron(new patron_type)
 	target.say("赞美[target.patron.name]！", forced = "deconversion")
@@ -703,7 +712,7 @@
 		marked_location = T
 		visible_message(span_warning("[src]一撞即碎！"))
 		playsound(src, 'sound/magic/lightning.ogg', 50, TRUE)
-		var/mob/thrower = throwingdatum?.thrower
+		var/mob/thrower = throwingdatum?.get_thrower()
 		if(thrower && HAS_TRAIT(thrower, TRAIT_HERESIARCH) && upgraded_rune_type)
 			rune_type = upgraded_rune_type
 		new rune_type(T)
@@ -1676,11 +1685,23 @@
 	H.drop_all_held_items()
 	armor = /obj/item/clothing/suit/roguetown/armor/plate/full/matthios
 	pants = /obj/item/clothing/under/roguetown/platelegs/matthios
+	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/matthios
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/matthios
 	gloves = /obj/item/clothing/gloves/roguetown/plate/matthios
+	wrists = /obj/item/clothing/wrists/roguetown/bracers/matthios
 	head = /obj/item/clothing/head/roguetown/helmet/heavy/matthios
-	neck = /obj/item/clothing/neck/roguetown/chaincoif/chainmantle
-	backr = /obj/item/rogueweapon/flail/peasantwarflail/matthios
+	neck = /obj/item/clothing/neck/roguetown/chaincoif/chainmantle/matthios
+	var/weapons = list("Gilded Warflail", "Emancipator (Longsword)", "Drakkyrmaw (Katar)", "Kingslayer (Kriegmesser)")
+	var/weapon_choice = input_translation_choice(H, "选择你的武器。", "马西奥斯的兵刃", weapons, list("Gilded Warflail" = "鎏金战枷", "Emancipator (Longsword)" = "解放者（长剑）", "Drakkyrmaw (Katar)" = "金龙之口（拳刃）", "Kingslayer (Kriegmesser)" = "弑王者（战刀）"))
+	switch(weapon_choice)
+		if("Gilded Warflail")
+			backr = /obj/item/rogueweapon/flail/peasantwarflail/matthios
+		if("Emancipator (Longsword)")
+			backr = /obj/item/rogueweapon/sword/long/matthios
+		if("Drakkyrmaw (Katar)")
+			l_hand = /obj/item/rogueweapon/katar/drakkyrmaw
+		if("Kingslayer (Kriegmesser)")
+			backr = /obj/item/rogueweapon/sword/long/oathbreaker_matthios
 	if(istype(H.wear_armor, /obj/item/clothing/suit/roguetown/armor/regenerating/skin))//prevents getting free gilded armor for your hedge knight buddy if you have natural armor
 		armor = null
 	if(istype(H.wear_shirt, /obj/item/clothing/suit/roguetown/armor/regenerating/skin))

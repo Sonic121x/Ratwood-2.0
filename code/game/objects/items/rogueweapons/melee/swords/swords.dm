@@ -79,6 +79,45 @@
 	max_integrity = 125
 	sheathe_icon = "bronzesword"
 
+/obj/item/rogueweapon/sword/psy
+	name = "普赛顿骑士剑"
+	desc = "一柄装有纯银剑刃的骑士剑。普赛多尼亚各地的吸血鬼、夜兽和亡者都畏惧它：\
+	受咒的血肉会燃起圣火，邪物的嚣张也会化作临死的恐惧。"
+	icon_state = "silversword"
+	sheathe_icon = "silversword"
+	force = 22
+	force_wielded = 25
+	minstr = 9
+	wdefense = 5
+	is_silver = TRUE
+	smeltresult = /obj/item/ingot/silverblessed
+	smelt_bar_num = 2
+	max_blade_int = 230
+	max_integrity = 200
+	smelt_bar_num = 1
+
+/obj/item/rogueweapon/sword/psy/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 50,\
+		added_int = 50,\
+		added_def = 2,\
+	)
+
+/obj/item/rogueweapon/sword/psy/preblessed/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_PSYDONIAN,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 50,\
+		added_int = 50,\
+		added_def = 2,\
+	)
+
 /obj/item/rogueweapon/sword/falx
 	name = "法尔克斯弯刀"
 	desc = "一种由农用镰刀演化而来的奇特弯剑。它的刃口向内弯曲，因此很适合切割与劈砍。"
@@ -592,14 +631,59 @@
 	unenchantable = TRUE
 	force = 30
 	force_wielded = 35
-	max_blade_int = 400
-	max_integrity = 500
+	max_blade_int = 350
+	max_integrity = 400
 	equip_delay_self = 0
 	unequip_delay_self = 0
 
 /obj/item/rogueweapon/sword/long/zizo/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "剑")
+
+/obj/item/rogueweapon/sword/long/matthios
+	name = "解放者"
+	desc = "一把做工精妙绝伦的长剑。剑柄扭成马西奥斯之鹰的模样，刃边嵌着一枚钱币。自由民啊，握住你们的命运，将我们从这场疯狂中解放出来。"
+	icon = 'icons/roguetown/weapons/swords64.dmi'
+	icon_state = "matthioslongsword"
+	unenchantable = TRUE
+	force = 30
+	force_wielded = 35
+	wdefense  = 8 // for banner larp
+	wdefense_wbonus = 0
+	max_blade_int = 400
+	max_integrity = 500
+	sellprice = 250
+	equip_delay_self = 0
+	unequip_delay_self = 0
+
+/obj/item/rogueweapon/sword/long/matthios/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "SWORD")
+
+/obj/item/rogueweapon/sword/long/oathbreaker_matthios
+	name = "「弑王者」"
+	desc = "刀刃看似纯金铸成，劈砍格挡却丝毫不输钢刃。</br>「起来，挺身奋战！夺回自由，索回应得的一切！」</br>「起来，放声歌唱！攻进城堡，杀死国王！」"
+	icon = 'icons/roguetown/weapons/swords64.dmi'
+	icon_state = "oathbreakersword"
+	item_state = "oathbreakersword"
+	unenchantable = TRUE
+	force = 30
+	force_wielded = 35
+	wdefense  = 8 // for banner larp
+	wdefense_wbonus = 0
+	max_blade_int = 400
+	max_integrity = 500
+	sellprice = 250
+	equip_delay_self = 0
+	unequip_delay_self = 0
+	smeltresult = null
+	possible_item_intents = list(/datum/intent/sword/cut/krieg, /datum/intent/sword/chop/falx, /datum/intent/sword/strike, /datum/intent/rend/krieg)
+	gripped_intents = list(/datum/intent/sword/cut/krieg, /datum/intent/sword/thrust/long/deep, /datum/intent/sword/strike, /datum/intent/rend/krieg)
+	alt_grips = list(/datum/alt_grip/mordhau/sword/lesser, /datum/alt_grip/halfsword/lesser)
+
+/obj/item/rogueweapon/sword/long/oathbreaker_matthios/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "SWORD")
 
 /obj/item/rogueweapon/sword/arming/zizo
 	name = "阿凡泰因单手剑"
@@ -857,7 +941,7 @@
 	：斩穿成群的敌人，  并在及膝的尸骸中跋涉前行，以求赦免。"
 	icon_state = "psyexe"
 	force = 22
-	force_wielded = 25
+	force_wielded = 30
 	minstr_req = TRUE
 	smeltresult = /obj/item/ingot/silverblessed
 	is_silver = TRUE
@@ -910,7 +994,7 @@
 	desc = "一柄做工精良的长剑，覆有礼仪用途的华饰银层，专为斩杀人类与怪物而造。 </br>“普赛顿会引领那些心怀祂的人抵达最终凯旋之所。邪恶不再触及他们，他们也不再悲伤。”"
 	icon_state = "psysword"
 	sheathe_icon = "psysword"
-	force = 20
+	force = 25
 	force_wielded = 25
 	minstr = 9
 	wdefense = 6
@@ -997,8 +1081,8 @@
 	icon = 'icons/roguetown/weapons/64.dmi'
 	icon_state = "silverbroadsword"
 	sheathe_icon = "psysword"
-	force = 20
-	force_wielded = 25
+	force = 25
+	force_wielded = 30
 	minstr = 11
 	wdefense = 6
 	possible_item_intents = list(/datum/intent/sword/cut/rend, /datum/intent/sword/chop/heavy, /datum/intent/sword/thrust/heavy, /datum/intent/sword/strike)
@@ -1188,8 +1272,8 @@
 	desc = "尽管剑刃已断，这把昔日的长剑仍在更短、更快、却丝毫不减致命的新形态中找到了新的使命。正如祂一般，无论如何都坚持不屈。"
 	icon_state = "psyswordshort"
 	sheathe_icon = "psyswordshort"
-	force = 20
-	force_wielded = 20
+	force = 22
+	force_wielded = 22
 	minstr = 7
 	wdefense = 3
 	is_silver = TRUE
@@ -1698,8 +1782,8 @@
 	sheathe_icon = "silverrapier"
 	max_integrity = 225
 	max_blade_int = 225
-	force = 20
-	force_wielded = 20
+	force = 23
+	force_wielded = 23
 	minstr = 8
 	wdefense = 8
 	smeltresult = /obj/item/ingot/silverblessed
@@ -2244,8 +2328,8 @@
 	unenchantable = TRUE
 	force = 30
 	force_wielded = 35
-	max_blade_int = 300
-	max_integrity = 400
+	max_blade_int = 250
+	max_integrity = 300
 	equip_delay_self = 0
 	unequip_delay_self = 0
 

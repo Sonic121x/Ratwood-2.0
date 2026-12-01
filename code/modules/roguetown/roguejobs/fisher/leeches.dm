@@ -182,6 +182,9 @@
 		var/obj/item/bodypart/affecting = H.get_bodypart(check_zone(user.zone_selected))
 		if(!affecting)
 			return
+		if(!affecting.is_organic_limb())
+			to_chat(user, span_warning("[affecting]里没有血，[src]没法附着吸食。"))
+			return
 		if(!pierce_armor && !get_location_accessible(H, check_zone(user.zone_selected)))
 			to_chat(user, span_warning("有东西挡着。"))
 			return

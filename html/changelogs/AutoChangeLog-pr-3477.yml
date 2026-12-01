@@ -1,0 +1,4 @@
+author: "ronfino"
+delete-after: True
+changes:
+  - rscadd: "生物被击中时会播放受击退缩动画。"

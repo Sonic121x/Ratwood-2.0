@@ -11,20 +11,20 @@
 
 SUBSYSTEM_DEF(z121_guide_catalog)
 	name = "指南目录"
-	flags = SS_NO_FIRE
+	ss_flags = SS_NO_FIRE
 
 	var/datum/z121_guide_catalog/catalog
 	var/reload_in_progress = FALSE
 	var/initial_load_requested = FALSE
 
-/datum/controller/subsystem/z121_guide_catalog/Initialize(timeofday)
+/datum/controller/subsystem/z121_guide_catalog/Initialize()
 	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(on_player_login))
 	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGOUT, PROC_REF(on_player_logout))
 	for(var/mob/dead/new_player/player in GLOB.player_list)
 		if(player.client)
 			request_initial_catalog()
 			break
-	return ..()
+	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/z121_guide_catalog/proc/request_initial_catalog()
 	if(catalog || initial_load_requested)

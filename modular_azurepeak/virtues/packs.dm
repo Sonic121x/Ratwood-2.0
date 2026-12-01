@@ -12,21 +12,6 @@
 		if(V)
 			V.apply_generic_effects(recipient)
 
-// Bronze Golem Pack: Both Bronze Arms
-// For those who have replaced both arms with mechanical prosthetics
-/datum/virtue/pack/bronzegolem
-	name = "青铜魔像（-3 凯旋）"
-	desc = "出于财富、厄运，或也许只是实验，我的双臂都被青铜义肢所取代。我半人半机，是一具行走着的工艺明证。"
-	triumph_cost = 3
-	granted_virtues = list(
-		/datum/virtue/utility/bronzearm_r,
-		/datum/virtue/utility/bronzearm_l
-	)
-	custom_text = "授予双重青铜臂美德：\n\
-	- 青铜臂（右）：右臂替换为青铜义肢\n\
-	- 青铜臂（左）：左臂替换为青铜义肢\n\
-	- 因钻研机关结构而获得+1工程技能"
-
 // Enchanting Performer Pack: Socialite + Performer + Second Voice
 // For entertainers, bards, and charismatic performers
 /datum/virtue/pack/enchanter

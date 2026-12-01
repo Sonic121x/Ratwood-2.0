@@ -1,5 +1,6 @@
 /proc/zizo_display(value)
 	var/static/list/names = list(
+		"OFFERING" = "献礼招募", "CURSE OF RUST" = "锈蚀之咒", "HIJACK" = "劫持传讯", "CURSE OF MADNESS" = "癫狂之咒",
 		"LESSER" = "次级", "GREATER" = "高等", "PORTAL" = "通道", "STRAND" = "丝缕", "PITCH" = "漆黑", "TOIL" = "劳役", "BITE" = "噬咬", "ROT" = "腐朽", "NOISE" = "噪音", "BLOOD" = "鲜血",
 		"OPEN GATE" = "开启界门", "DREAM JAUNT" = "梦游", "PASSAGE" = "通道", "CURSE OF RECALL" = "召回之咒",
 		"MEND" = "修复术", "SUMMON YSIS" = "召唤愈合仪", "CURSE OF FULMENOR" = "富尔门诺之咒",

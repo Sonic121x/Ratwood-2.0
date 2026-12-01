@@ -2,6 +2,36 @@
 	. = ..()
 	. += inspect_limb(user)
 
+/obj/item/bodypart/get_mechanics_examine(mob/user)
+	. = ..()
+	if(is_organic_limb())
+		return
+	var/material = get_limb_material_display(limb_material)
+	. += span_info("义肢不知疼痛，不会流血，唯一可能出现的创伤是机构卡死。睡眠与治疗奇迹无法修复义肢。")
+	. += span_info("[material]义肢累积 <b>[max_damage]</b> 点损伤就会失灵。")
+	if(brute_reduction || burn_reduction)
+		. += span_info("[material]义肢每次受击可减免 <b>[brute_reduction]</b> 点物理伤害与 <b>[burn_reduction]</b> 点烧伤。")
+	. += span_info("损伤超过 <b>[CRIT_DISMEMBER_DAMAGE_THRESHOLD * 100]%</b> 的无甲义肢受到重击时可能卡死。用锤子敲修、施放修复术，或拆下再装回，都能解除卡死。")
+	if(anvilrepair)
+		var/datum/skill/repair_skill = anvilrepair
+		. += span_info("[material]义肢装在身上时也能用锤子敲修。懂得<b>[initial(repair_skill.name)]</b>的人修得更快。修复术同样有效。")
+	. += span_info("没有护甲保护的义肢，只需一拧就能卸下。")
+	if(!fingers)
+		. += span_info("[material]义臂可以拾物、出拳，但握不住武器。")
+	if(organ_slowdown)
+		. += span_info("[material]义腿会拖慢行走速度。")
+	if(!owner)
+		. += span_info("可徒手安装在断肢处。")
+
+/mob/living/carbon/human/get_mechanics_examine(mob/user)
+	. = ..()
+	// Self examine only, covered or not, and lines several of them share just the once.
+	if(user != src)
+		return
+	for(var/obj/item/bodypart/part as anything in bodyparts)
+		if(!part.is_organic_limb())
+			. |= part.get_mechanics_examine(user)
+
 /obj/item/bodypart/head/examine(mob/user)
 	. = ..()
 	if(owner)

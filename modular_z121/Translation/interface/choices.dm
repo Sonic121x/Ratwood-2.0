@@ -8,7 +8,45 @@
 		"Steel Warhammer & Shield" = "钢战锤与盾牌",
 		"Grand Mace" = "巨型钉头锤",
 		"Battle Axe" = "战斧",
-		"Steel Greataxe" = "钢巨斧"
+		"Steel Greataxe" = "钢巨斧",
+		"Psydonic Longsword" = "普赛顿长剑",
+		"Psydonic Broadsword" = "普赛顿阔剑",
+		"Psydonic Executioner Sword" = "普赛顿行刑剑",
+		"Psydonic War Axe" = "普赛顿战斧",
+		"Psydonic Whip" = "普赛顿长鞭",
+		"Psydonic Flail" = "普赛顿连枷",
+		"Psydonic Urumi" = "普赛顿软剑",
+		"Psydonic Flanged Mace" = "普赛顿翼棱锤",
+		"Psydonic Grand Mace" = "普赛顿巨型钉头锤",
+		"Psydonic Halberd + Arming Sword" = "普赛顿戟斧与骑士剑",
+		"Psydonic Spear + Handmace" = "普赛顿长矛与手锤",
+		"Psydonic Poleaxe + Shortsword" = "普赛顿长柄斧与短剑",
+		"Psydonic Greatsword + Handmace" = "普赛顿大剑与手锤",
+		"Psydonic Rapier" = "普赛顿刺剑",
+		"Psydonic Shortsword" = "普赛顿短剑",
+		"Psydonic Tomahawk" = "普赛顿手斧",
+		"Psydonic Cudgel" = "普赛顿手锤",
+		"Blessed Psydonic Handmace" = "受祝福的普赛顿手锤",
+		"Blessed Psydonic Shortsword" = "受祝福的普赛顿短剑",
+		"Blessed Abboteer Gloves" = "受祝福的武僧手套",
+		"Daybreak (Whip)" = "破晓长鞭",
+		"Stigmata (Halberd)" = "圣痕戟斧",
+		"Eucharist (Rapier)" = "圣餐刺剑",
+		"Testament (Folding Sabre)" = "圣约折叠军刀",
+		"Slurbow" = "斯勒弩",
+		"Runelock Pistol" = "符文锁手枪",
+		"Relic, 'Providence' (Siegebow)" = "圣物「天意」（攻城弩）",
+		"Bolts - Steel-Tipped" = "钢尖弩矢",
+		"Sunderbolts - Silver-Tipped, Halved Damage" = "银尖裂矢（伤害减半）",
+		"Pyrobolts - Incendiary-Tipped, Minimal Damage" = "燃烧弩矢（直接伤害极低）",
+		"MIND - Keen Ears & Cicerone" = "心智：敏锐听觉与向导才能",
+		"MATTER - Extra Coinage & Financial Acumen" = "财富：额外钱币与鉴价本领",
+		"Chosen of Matthios" = "马西奥斯的神选者",
+		"Golden Serpent" = "金蛇",
+		"Dropkick - Pushback + Extra Damage" = "飞踢（击退并造成额外伤害）",
+		"Chokeslam - Stamina Damage" = "扼喉摔（损耗体力）",
+		"Stunner - Dazed Debuff" = "断头震击（使对手晕眩）",
+		"Headbutt - Vulnerable Debuff" = "头槌（使对手易伤）"
 	)
 	if(value in weapons)
 		return weapons[value]
@@ -28,3 +66,49 @@
 		options[label] = value
 	var/choice = tgui_input_list(user, prompt, title, options)
 	return choice ? options[choice] : null
+
+/datum/antag_setup/proc/skill_labels(list/keys)
+	var/list/labels = list()
+	for(var/key in keys)
+		var/datum/skill/skill = skill_options[key]
+		var/label = skill ? initial(skill.name) : key
+		if(label in labels)
+			label = "[label]（[key]）"
+		labels[label] = key
+	return labels
+
+/datum/antag_setup/proc/pick_skills(list/options, list/names)
+	var/list/selected_labels = list()
+	for(var/label in options)
+		if(options[label] in chosen_skills)
+			selected_labels += label
+	var/list/selection = tgui_input_checkboxes(user, "选择两项技能。", "技能", names, 2, 2, default_checked = selected_labels, strict_modern = TRUE)
+	var/list/picked = list()
+	for(var/label in selection)
+		picked += options[label]
+	return picked
+
+/proc/get_freeman_tool_display(value)
+	var/static/list/labels = list(
+		"Pocket Sand" = "一把扬沙", "Gilded Lockpick" = "鎏金开锁器",
+		"Pouch of Smuggling" = "走私腰包", "Bag of Smuggling" = "走私袋",
+		"Gilded Dexterous Gloves" = "鎏金巧手手套", "Gilded Muffled Boots" = "鎏金软底靴",
+		"Gilded Lockpicking Specs" = "鎏金开锁眼镜", "Gilded Chains" = "鎏金锁链",
+		"Gilded Amulet of Matthios" = "马西奥斯鎏金护符", "Vial of Firstlaw" = "第一律之瓶",
+		"Vial of Kingsfeast Base" = "王宴基液", "Vial of Kingswine Base" = "王酿基液",
+		"Vial of Goodnite Base" = "安眠基液", "Vial of Warsmith Base" = "战匠基液",
+		"Vial of Lyfestruth Base" = "生命真谛基液",
+		"Dust to blind thee!" = "沙迷汝眼！", "A handful of freedom!" = "给你一把自由！",
+		"Mind yer eyes!" = "当心眼睛！", "#By thine hands..." = "#借汝之手……",
+		"#No locks shall bar the free!" = "#自由之人，岂能为锁所困！",
+		"#Matthios, protect my goods!" = "#马西奥斯，护佑我的财物！",
+		"#Matthios, ordain me your blessed storage!" = "#马西奥斯，请赐我受祝福的行囊！",
+		"#Hands of trade, be silent." = "#交易之手，悄然行事。", "#Steps unheard, as I walk in thy shadow." = "#我行于祢的影中，足下无声。",
+		"#Guide my sight, O Matthios." = "#马西奥斯啊，引导我的目光。", "Matthios! Chains for the tyrants!" = "马西奥斯！用这锁链缚住暴君！",
+		"#Matthios, let thine will be done." = "#马西奥斯，愿祢的旨意得成。", "#Matthios, provide the base!" = "#马西奥斯，赐我基液！"
+	)
+	return labels[value] || value
+
+/proc/get_limb_material_display(value)
+	var/static/list/materials = list("wood" = "木制", "iron" = "铁制", "steel" = "钢制", "bronze" = "青铜", "gold" = "金制", "flesh" = "血肉")
+	return materials[value] || value

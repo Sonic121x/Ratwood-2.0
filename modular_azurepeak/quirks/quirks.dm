@@ -1,6 +1,7 @@
 // Quirks are mostly for flavor or provide very little (or focused on roleplay) benefits.
 // At best they should be very minor conveniences as a reward for leaning into vices.
 // The baseline point_cost is one.
+// The bronze limbs are the exception to the above, and are priced to match.
 
 /datum/quirk/acquiredtastes
 	name = "另类癖好"
@@ -13,6 +14,46 @@
 	desc = "我身负诅咒，嗓音与相貌都古怪得很。"
 	point_cost = 0
 	added_traits = list(TRAIT_COMICSANS)
+
+/datum/quirk/bronzearm_r
+	name = "青铜右义臂"
+	desc = "靠着人脉或财力，我给自己装上了一条由青铜和齿轮构成的右臂。"
+	custom_text = "用青铜义肢替换右臂。它不会痛、不会流血，也不会自行愈合。机构可能卡死，没有护甲保护时还可能被人拧下来。任何人都能用锤子修理，不懂工程的人修得较慢。与木制右臂缺陷不兼容。"
+	warning_text = "构装体、人偶、软泥怪及复生骷髅无法安装，也不会被扣除点数。"
+	point_cost = 3
+	fitted_prosthetics = list(/obj/item/bodypart/r_arm/prosthetic/bronzeright/fitted)
+	incompatible_vices = list(/datum/charflaw/limbloss/arm_r)
+	incompatible_virtues = list(/datum/virtue/utility/bronzegolem)
+
+/datum/quirk/bronzearm_l
+	name = "青铜左义臂"
+	desc = "靠着人脉或财力，我给自己装上了一条由青铜和齿轮构成的左臂。"
+	custom_text = "用青铜义肢替换左臂。它不会痛、不会流血，也不会自行愈合。机构可能卡死，没有护甲保护时还可能被人拧下来。任何人都能用锤子修理，不懂工程的人修得较慢。与木制左臂缺陷不兼容。"
+	warning_text = "构装体、人偶、软泥怪及复生骷髅无法安装，也不会被扣除点数。"
+	point_cost = 3
+	fitted_prosthetics = list(/obj/item/bodypart/l_arm/prosthetic/bronzeleft/fitted)
+	incompatible_vices = list(/datum/charflaw/limbloss/arm_l)
+	incompatible_virtues = list(/datum/virtue/utility/bronzegolem)
+
+/datum/quirk/bronzeleg_r
+	name = "青铜右义腿"
+	desc = "靠着人脉或财力，我给自己装上了一条由青铜和齿轮构成的右腿。"
+	custom_text = "用青铜义肢替换右腿。它不会痛、不会流血，也不会自行愈合。机构可能卡死，没有护甲保护时还可能被人拧下来。任何人都能用锤子修理，不懂工程的人修得较慢。与木制右腿缺陷不兼容。"
+	warning_text = "构装体、人偶、软泥怪、复生骷髅、鹰身人及以尾代腿者无法安装，也不会被扣除点数。"
+	point_cost = 2
+	fitted_prosthetics = list(/obj/item/bodypart/r_leg/prosthetic/bronzeright/fitted)
+	incompatible_vices = list(/datum/charflaw/limbloss/leg_r)
+	incompatible_virtues = list(/datum/virtue/utility/bronzegolem)
+
+/datum/quirk/bronzeleg_l
+	name = "青铜左义腿"
+	desc = "靠着人脉或财力，我给自己装上了一条由青铜和齿轮构成的左腿。"
+	custom_text = "用青铜义肢替换左腿。它不会痛、不会流血，也不会自行愈合。机构可能卡死，没有护甲保护时还可能被人拧下来。任何人都能用锤子修理，不懂工程的人修得较慢。与木制左腿缺陷不兼容。"
+	warning_text = "构装体、人偶、软泥怪、复生骷髅、鹰身人及以尾代腿者无法安装，也不会被扣除点数。"
+	point_cost = 2
+	fitted_prosthetics = list(/obj/item/bodypart/l_leg/prosthetic/bronzeleft/fitted)
+	incompatible_vices = list(/datum/charflaw/limbloss/leg_l)
+	incompatible_virtues = list(/datum/virtue/utility/bronzegolem)
 
 /datum/quirk/deadnose
 	name = "腐臭不觉"

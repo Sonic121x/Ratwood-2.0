@@ -3,6 +3,13 @@
 	if(!istext(value) || !length(value))
 		return value
 	var/static/list/labels = list(
+		"chaplain's tower" = "司祭塔", "forbidden archive" = "禁书档案室", "idol of noc" = "诺克神像",
+		"inner shrine" = "内殿", "keeper dungeon" = "看守人地牢", "knight's armory" = "骑士军械库",
+		"pestra's gift" = "佩斯特拉的馈赠", "pestra's toll" = "佩斯特拉的代价", "shrine of noc" = "诺克神龛",
+		"shutters" = "百叶窗", "stash" = "藏物处", "very fancy toilet" = "华贵的便座",
+		"consultation hole" = "告解孔", "reinforced roof" = "加固屋顶", "suspicious stone wall" = "可疑的石墙", "window bars" = "窗栅",
+		"a man's throne is his throne" = "谁说这就不能是他的宝座？",
+		"a wooden partition with a non-suspicious hole. for exchanging confessions and counsel" = "一面开了孔的木隔板。孔当然没什么可疑的，只供告解与劝导。",
 		"abandoned fort" = "废弃要塞", "abandoned hut" = "废弃小屋", "abandoned old church" = "废弃旧教堂",
 		"absolver's chambers" = "赦罪师寝室", "absolver's wing" = "赦罪师侧厅", "academy" = "学院", "academy store" = "学院商店",
 		"acolytes room" = "侍僧居室", "agonies & indignities" = "苦痛与屈辱", "alchemy laboratory" = "炼金实验室", "alcohol storage" = "酒库",

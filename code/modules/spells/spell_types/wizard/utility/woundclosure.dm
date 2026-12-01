@@ -38,6 +38,10 @@
 		if(!affecting)
 			revert_cast()
 			return FALSE
+		if(!affecting.is_organic_limb())
+			to_chat(user, span_warning("这条肢体上没有可以愈合的血肉！"))
+			revert_cast()
+			return FALSE
 		if(length(affecting.embedded_objects))
 			var/no_embeds = TRUE
 			for(var/object in affecting.embedded_objects)

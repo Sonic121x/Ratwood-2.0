@@ -1,124 +1,159 @@
-//The Arbiter. It leans entirely into the martial miracle setup.
-//They get the full set, as a pseudo-flagellant.
-//Think of it like the radical, obsessive faith guy. Old puritan.
-//Middling skills. Half-half stats. A niche. Outside of their miracles.
+//The Arbiter. The Unassuming Chaplain. The Charming Reverend. The Secretly Jacked Minister.
+//A full set of miracles, but not a fully-blown Absolver. You'll be able to hold your own if one is missing.
+//Meant to appear as an honest bureaucrat, and not a zealous witch-hunter or a platebeast psychopath.
+//Deceiving Meekness and Intellectual. Combat-Capable, although you truly shine when you "inspire" your orthodoxists. With money. Because you're obscenely rich.
 /datum/advclass/puritan/arbiter
 	name = "裁决官"
-	tutorial = "不同于裁断官或监察官，裁决官所承担的是截然不同的职责。 \
-	他们出自一群战斗祭司，至今仍在被腐朽侵蚀的土地上作战，对那份腐朽之触有着异乎寻常的感应。 \
-	他们手持所谓「活神」的「神迹」——即圣佩斯特拉与圣诺克修会那套奥术灵辉的操控之术——追猎一切不洁者、异端与腐化之物。"
+	tutorial = "你是位谦逊而受人敬重的战斗祭司。圣维克马尔修会训练你忍受最严酷的环境，让祂的圣言传到远方。\
+	有的同袍结伴传教，有的独自云游。修会经费充裕，你们也善于交际，但多数裁决官习惯独行。\
+	你选择进入奥塔万使馆担任文官。你要从内部找出腐败的根源，让这场动荡为奥塔万教廷所用。"
 	outfit = /datum/outfit/job/roguetown/puritan/arbiter
 	subclass_languages = list(/datum/language/otavan)
-	cmode_music = 'sound/music/psydonite.ogg'
-	pure_heart = TRUE
+	cmode_music = 'sound/music/combat_arbiter.ogg'
 	category_tags = list(CTAG_PURITAN)
+	pure_heart = TRUE
 	traits_applied = list(
 		TRAIT_STEELHEARTED,
-		TRAIT_MEDIUMARMOR,
+		TRAIT_CRITICAL_RESISTANCE, //Light armor exclusive, they need this.
 		TRAIT_SILVER_BLESSED,
 		TRAIT_ZOMBIE_IMMUNE,
 		TRAIT_INQUISITION,
 		TRAIT_PURITAN,
 		TRAIT_OUTLANDER,
-		TRAIT_NOBLE
-		)//-1 stats over Ordinator/Inspector, if counting STR/SPD as 2 each. +1 over in a respective area when selecting their sect.
+		TRAIT_RITUALIST, //Mostly fluff, but made to deconvert people.
+		TRAIT_DECEIVING_MEEKNESS, //guarded virtue to prevent others from seeing through your friendly facade
+		TRAIT_INTELLECTUAL, //To assess your foes
+		TRAIT_IGNOREDAMAGESLOWDOWN,
+		TRAIT_NOBLE,
+		)//Their faith is their shield. They don't need "armor" or "dodging".
 	subclass_stats = list(
 		STATKEY_CON = 3,
 		STATKEY_WIL = 3,
 		STATKEY_STR = 1,
-		STATKEY_SPD = 1,
+		STATKEY_INT = 3,
 		STATKEY_PER = 1
 	)
 	subclass_skills = list(
 		/datum/skill/magic/holy = SKILL_LEVEL_MASTER,
-		/datum/skill/misc/tracking = SKILL_LEVEL_MASTER,
-		/datum/skill/misc/climbing = SKILL_LEVEL_EXPERT,
-		/datum/skill/misc/athletics = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/tracking = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/climbing = SKILL_LEVEL_MASTER,
+		/datum/skill/misc/athletics = SKILL_LEVEL_MASTER, //Sleeper build
+		/datum/skill/misc/swimming = SKILL_LEVEL_MASTER, //The peak of athleticism
 		/datum/skill/combat/knives = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_MASTER, //The Prelate gets master wrestling, why can't you?
+		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT, //I KICK ASS FOR THE LORD
 		/datum/skill/misc/reading = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/misc/medicine = SKILL_LEVEL_EXPERT,
+		/datum/skill/craft/sewing = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/craft/cooking = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/craft/crafting = SKILL_LEVEL_JOURNEYMAN,
 	)
 	subclass_stashed_items = list(
-		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy,
+		"沉甸甸的《普赛顿圣典》" = /obj/item/rogueweapon/mace/cudgel/psyble,
 		"猎犬" = /obj/item/inqhound,
-		"嗅探器" = /obj/item/inqscanner
+		"嗅探器" = /obj/item/inqscanner,
 	)
 
+/datum/advclass/puritan/arbiter/post_equip(mob/living/carbon/human/H)
+	. = ..()
+	var/prev_real_name = H.real_name
+	var/prev_name = H.name
+	var/title = "牧师"
+	switch(H.pronouns)
+		if(SHE_HER)
+			title = "女士"
+		if(SHE_HER_M)
+			title = "女士"
+		if(HE_HIM)
+			title = "阁下"
+		if(HE_HIM_F)
+			title = "阁下"
+	H.real_name = "[title] [prev_real_name]"
+	H.name = "[title] [prev_name]"
+
+//Inconspicuous outfit - this is intentional.
 /datum/outfit/job/roguetown/puritan/arbiter/pre_equip(mob/living/carbon/human/H)
 	..()
 	has_loadout = TRUE
 	H.verbs |= /mob/living/carbon/human/proc/faith_test
 	H.verbs |= /mob/living/carbon/human/proc/torture_victim
-	cloak = /obj/item/clothing/cloak/cape/inquisitor
-	shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/arbiter
-	belt = /obj/item/storage/belt/rogue/leather/arbiter
+	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail
+	armor = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/arbiter
+	belt = /obj/item/storage/belt/rogue/leather/double
 	neck = /obj/item/clothing/neck/roguetown/psicross/silver
 	shoes = /obj/item/clothing/shoes/roguetown/boots/otavan/inqboots
-	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants/arbiter
-	backr =  /obj/item/storage/backpack/rogue/satchel/otavan
-	backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
-	beltl = /obj/item/quiver/bolts
-	mask = /obj/item/clothing/mask/rogue/sack/psy/arbiter
-	wrists = /obj/item/clothing/wrists/roguetown/bracers/jackchain
+	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants/otavan
+	backr = /obj/item/storage/backpack/rogue/satchel/otavan
+	beltl = /obj/item/flashlight/flare/torch/lantern
+	mask = /obj/item/clothing/mask/rogue/facemask/steel/maille/fluted
+	head = /obj/item/clothing/head/roguetown/helmet/blacksteel/psythorns
+	wrists = /obj/item/clothing/wrists/roguetown/bracers/arbiter
+	gloves = /obj/item/clothing/gloves/roguetown/otavan/psygloves
 	id = /obj/item/clothing/ring/signet/silver/inqscomm
 	backpack_contents = list(
 		/obj/item/storage/keyring/puritan = 1,
 		/obj/item/rogueweapon/huntingknife/idagger/silver/psydagger,
-		/obj/item/storage/belt/rogue/pouch/coins/rich = 1,
+		/obj/item/storage/belt/rogue/pouch/coins/veryrich = 1,
 		/obj/item/paper/inqslip/arrival/inq = 1,
-		/obj/item/rogueweapon/scabbard/sheath = 1
+		/obj/item/rogueweapon/scabbard/sheath = 1,
+		/obj/item/scomstone = 1,
 		)
 
 	var/datum/devotion/C = new /datum/devotion(H, H.patron)
-	C.grant_miracles(H, cleric_tier = CLERIC_T2, passive_gain = CLERIC_REGEN_MAJOR, devotion_limit = CLERIC_REQ_3) //Capped to T1 miracles.
+	C.grant_miracles(H, cleric_tier = CLERIC_T4, passive_gain = CLERIC_REGEN_MINOR, start_maxed = TRUE)	//Minor regen, starts maxed out.
 	if(H.mind)//The entire spread of greater miracles, barring the lux bolt. For obvious reasons.
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_retribution)//Rebuke, but blood cost and worse.
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_inspire)//CtA, but blood cost and... kind of worse.
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_inviolability)//A shield against the undead.
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_sacrosanctity)//To get your blood back, m'lord.
+		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/psydon/enduring_blast)
 
 /datum/outfit/job/roguetown/puritan/arbiter/choose_loadout(mob/living/carbon/human/H)
-	. = ..()//Just as with the stats, this has a mixture of weapon choice between Ordinators and Inspectors. A less-used weapon list.
-	var/weapons = list("普赛顿阔剑", "破晓长鞭", "圣痕戟斧", "圣誓连枷")
-	var/weapon_choice = input(H,"寻得你的真理。", "以祂之名执兵。") as anything in weapons
+	. = ..()//All of their weapon choices are easily-concealable.
+	var/weapons = list("Blessed Psydonic Handmace", "Daybreak (Whip)", "Blessed Psydonic Shortsword", "Blessed Abboteer Gloves")
+	var/weapon_choice = input_translation_choice(H, "选择承载你信念的武器。", "以祂之名挥舞兵刃", weapons)
 	switch(weapon_choice)
-		if("普赛顿阔剑")
-			H.put_in_hands(new /obj/item/rogueweapon/sword/long/kriegmesser/psy/preblessed(H), TRUE)
-			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_R, TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
-		if("破晓长鞭")
+		if("Blessed Psydonic Handmace")
+			H.put_in_hands(new /obj/item/rogueweapon/mace/cudgel/psy/preblessed(H), TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
+			H.change_stat(STATKEY_STR, 1)
+			H.change_stat(STATKEY_PER, 1)
+		if("Daybreak (Whip)")
 			H.put_in_hands(new /obj/item/rogueweapon/whip/antique/psywhip(H), TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 4, TRUE)
-		if("圣痕戟斧")
-			H.put_in_hands(new /obj/item/rogueweapon/halberd/psyhalberd/relic(H), TRUE)
-			H.put_in_hands(new /obj/item/rogueweapon/scabbard/gwstrap(H), TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
-		if("圣誓连枷")
-			H.put_in_hands(new /obj/item/rogueweapon/flail/sflail/psyflail/relic(H), TRUE)
-			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 4, TRUE)
-	//Now, for their 'sect'. They can either choose a heavy gambeson and +1SPD, or inquisitor coat and +1STR.
-	var/sect = list("古派 - 吉尔青铜、棉甲与速度", "新派 - 白银、外袍与力量")
-	var/sect_choice = input(H,"择定你的教派。", "我们是谁？") as anything in sect
+			H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
+			H.change_stat(STATKEY_STR, 1)
+			H.change_stat(STATKEY_PER, 1)
+		if("Blessed Psydonic Shortsword")
+			H.put_in_hands(new /obj/item/rogueweapon/sword/short/psy/preblessed(H), TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
+			H.change_stat(STATKEY_STR, -1)
+			H.change_stat(STATKEY_SPD, 2)
+		if("Blessed Abboteer Gloves")
+			H.put_in_hands(new /obj/item/clothing/gloves/roguetown/bandages/abboteer(H), TRUE)
+			H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_MASTER, TRUE)
+			H.change_stat(STATKEY_STR, 1)
+			H.change_stat(STATKEY_PER, 1)
+			ADD_TRAIT(H, TRAIT_CIVILIZEDBARBARIAN, TRAIT_GENERIC)
+	//The whole "Sect" shit was stupid and didn't work. Go pick between money or extra virtues.
+	var/sect = list("MIND - Keen Ears & Cicerone", "MATTER - Extra Coinage & Financial Acumen")
+	var/sect_choice = input_translation_choice(H, "你打算凭什么行事？", "心智或财富", sect)
 	switch(sect_choice)
-		if("古派 - 吉尔青铜、棉甲与速度")
-			H.equip_to_slot_or_del(new /obj/item/clothing/head/roguetown/helmet/arbiter, SLOT_HEAD, TRUE)
-			H.equip_to_slot_or_del(new /obj/item/clothing/gloves/roguetown/otavan/psygloves/arbiter, SLOT_GLOVES, TRUE)
-			H.equip_to_slot_or_del(new /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/inq/arbiter, SLOT_ARMOR, TRUE)
-			H.change_stat(STATKEY_SPD, 1)//We'll probably drop this.
-		if("新派 - 白银、外袍与力量")
-			H.equip_to_slot_or_del(new /obj/item/clothing/head/roguetown/helmet/arbiter/vice, SLOT_HEAD, TRUE)
-			H.equip_to_slot_or_del(new /obj/item/clothing/gloves/roguetown/otavan/psygloves/arbiter/vice, SLOT_GLOVES, TRUE)
-			H.equip_to_slot_or_del(new /obj/item/clothing/suit/roguetown/armor/plate/scale/inqcoat/arbiter, SLOT_ARMOR, TRUE)
-			H.change_stat(STATKEY_STR, 1)//As above. But for now we'll see if it's ok.
+		if("MIND - Keen Ears & Cicerone")
+			ADD_TRAIT(H, TRAIT_KEENEARS, TRAIT_GENERIC)
+			ADD_TRAIT(H, TRAIT_CICERONE, TRAIT_GENERIC)
+		if("MATTER - Extra Coinage & Financial Acumen")
+			H.equip_to_slot_or_del(new /obj/item/storage/belt/rogue/pouch/coins/veryrich, SLOT_BELT_R, TRUE)
+			ADD_TRAIT(H, TRAIT_SEEPRICES, TRAIT_GENERIC)
+			H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/appraise/secular)
 
 /*
-Below are the Arbiter's funny things.
-Reused from OldRW. But cool. Soulful, even.
-Here because they're unused elsewhere.
+Arbiter's old items.
+The general community consensus were that they were ugly, unsprited, and generally just outdated compared to the rest of the Inquisition's items.
+Commenting it out for now, just in case any inhand sprites get drawn.
 */
+
+/*
 /obj/item/storage/belt/rogue/leather/arbiter
 	name = "织带腰具"
 	desc = "一条皮带，搭配若干 奥塔万 风格的织带与小袋。<br>\
@@ -241,3 +276,4 @@ Here because they're unused elsewhere.
 	sleeved = 'icons/roguetown/clothing/special/overseer/onmob/overseer.dmi'
 	color = null
 	dropshrink = null
+*/

@@ -835,10 +835,11 @@
 			pic.color = get_detail_color()
 		add_overlay(pic)
 
-
 /obj/item/clothing/head/roguetown/helmet/heavy/ordinatorhelm
-	name = "审判官头盔"
-	desc = "这是一名格伦泽尔霍夫特铁匠提出的设计，他是圣阿比索尔的狂热信徒，建议以圣殿武士大盔为基础改造，而事实证明它确实值得采用：一具带细狭视缝的钢铁头匣，视野比外表看上去清晰得多。污秽之徒终将溺死在你替他们带去的鲜血里。"
+	name = "裁断官祝圣蛙嘴盔"
+	desc = "一位虔信圣阿比索尔的格伦泽尔霍夫特铁匠，以圣殿武士大盔为蓝本提出了这项设计，\
+	实战证明它确实可靠。银盔上只留细狭的视缝，戴上后看得却出奇清楚。\
+	污秽之徒终将溺毙在你为他们带来的鲜血里。"
 	icon_state = "ordinatorhelm"
 	item_state = "ordinatorhelm"
 	worn_x_dimension = 64
@@ -847,7 +848,9 @@
 	bloody_icon = 'icons/effects/blood64.dmi'
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	adjustable = CAN_CADJUST
+	smeltresult = /obj/item/ingot/silverblessed
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
+	is_silver = TRUE
 	var/plumed = FALSE
 
 /obj/item/clothing/head/roguetown/helmet/heavy/ordinatorhelm/ComponentInitialize()
@@ -895,6 +898,7 @@
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	smeltresult = /obj/item/ingot/silver
 	armor_class = null	//Needs no armor class, unique absolver gear.
+	is_silver = TRUE
 
 /obj/item/clothing/head/roguetown/helmet/heavy/psybucket
 	name = "普赛顿式桶盔"

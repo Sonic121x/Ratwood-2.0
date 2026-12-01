@@ -6,6 +6,28 @@ GLOBAL_LIST_EMPTY(zizo_reality_rends)
 GLOBAL_LIST_EMPTY(zizo_fuges)
 GLOBAL_LIST_EMPTY(zizo_summoned)
 GLOBAL_LIST_EMPTY(zizo_marks)
+GLOBAL_DATUM_INIT(garrison_jam, /obj/structure/roguemachine/scomm, null)
+GLOBAL_LIST_INIT(zizo_propaganda, list(
+	"赞美齐佐！",
+	"愿十神尽灭……",
+	"阿斯特拉塔必将败亡！",
+	"十神也阻止不了我！",
+	"齐佐指引前路！",
+	"黑暗女士向我揭示了真相！",
+	"愿为齐佐献出性命……",
+	"诅咒你们的兽神！",
+	"诺克的法术在齐佐面前不值一提！",
+	"阿比索尔不过是一粒盐！",
+	"佩斯特拉是最污秽的女神！",
+	"拉沃克斯的正义残缺而愚钝！",
+	"把烈日暴君从天上扯下来！",
+	"赛利克斯就是那条该被割去的舌头！",
+	"把玛勒姆扔进地狱的烈火！",
+	"唯有黑暗精灵掌握真理！",
+	"我要将内克拉的亡者亵渎千遍！",
+	"我要屠尽十神，就像内克拉屠戮普赛顿那样！",
+	"让伊欧拉那些跳动的心脏永远沉寂！",
+))
 
 GLOBAL_LIST_INIT(zizo_researchable, list(
 	/datum/ritual/servantry/convert, /datum/ritual/servantry/sacrifice,
@@ -23,16 +45,16 @@ GLOBAL_LIST_INIT(zizo_researchable, list(
 	/datum/ritual/transmutation/silencerleech, /datum/ritual/servantry/darksunmark,
 	/datum/ritual/strand/dream_jaunt, /datum/ritual/strand/strandsend,
 	/datum/ritual/strand/strandrecall, /datum/ritual/toil/progress,
-	/datum/ritual/toil/summonysis, /datum/ritual/toil/fulmenor,
+	/datum/ritual/toil/summonysis, /datum/ritual/toil/rust,
 	/datum/ritual/bite/necromancy, /datum/ritual/bite/resurrection,
 	/datum/ritual/bite/thanatophobia,
 	/datum/ritual/rot/transfuse, /datum/ritual/rot/blight,
 	/datum/ritual/rot/plague, /datum/ritual/noise/thermalvis,
-	/datum/ritual/noise/forgettongue, /datum/ritual/servantry/witchery,
+	/datum/ritual/noise/jam, /datum/ritual/noise/madness, /datum/ritual/servantry/witchery,
 	/datum/ritual/pitch/fireresist, /datum/ritual/pitch/shadowform,
 	/datum/ritual/pitch/lightcurse, /datum/ritual/blood/transfuse,
 	/datum/ritual/blood/bloodsnare, /datum/ritual/blood/bloodbond,
-	/datum/ritual/transmutation/raiseshrine, /datum/ritual/servantry/guidance,
+	/datum/ritual/transmutation/raiseshrine, /datum/ritual/servantry/guidance, /datum/ritual/servantry/offering,
 	))
 
 GLOBAL_LIST_INIT(zizo_goals, list(
@@ -108,11 +130,11 @@ GLOBAL_DATUM_INIT(zizo_research, /datum/zizo_research, new)
 	ADD_TRAIT(target, TRAIT_LUX_RIPPED, TRAIT_GENERIC)
 	new /obj/effect/temp_visual/cult/sac(get_turf(target))
 	new /obj/effect/temp_visual/cult/sparks(get_turf(target))
-	target.Unconscious(4 MINUTES)
-	addtimer(CALLBACK(target, TYPE_PROC_REF(/mob/living, apply_status_effect), /datum/status_effect/buff/healing, 70, TRUE), 4 MINUTES)
+	target.Unconscious(3 MINUTES)
+	addtimer(CALLBACK(target, TYPE_PROC_REF(/mob/living, apply_status_effect), /datum/status_effect/buff/healing, 70, TRUE), 30 SECONDS)
 	target.Jitter(4)
 	target.emote("scream")
-	target.visible_message(span_danger("[target]的记忆被抹去了！四分钟后醒来时，[target]会忘记这里发生的一切，也记不清是谁下的手。"))
+	target.visible_message(span_danger("[target]的记忆被抹去了！三分钟后苏醒时，[target]会彻底忘记刚才发生的事，也忘记是谁下的手。"))
 	var/obj/item/bodypart/chest/torso = target.get_bodypart(BODY_ZONE_CHEST)
 	if(torso)
 		torso.receive_damage(85)
@@ -502,6 +524,10 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	if(!pull || QDELETED(pull.target_rend))
 		return
 	var/obj/structure/reality_rend/rend = pull.target_rend
+	var/mob/living/carbon/C = mob_viewer
+	if(!istype(C) || C.restrained())
+		to_chat(mob_viewer, span_warning("我要先腾出双手才能传送！"))
+		return
 	var/atom/dest = rend
 	if(GLOB.zizo_fuges.len)
 		var/choice = input_zizo_display(mob_viewer, "要传送到哪里？", list("Reality Rend", "Fuge"), "归途")
@@ -516,7 +542,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	if(!do_after(mob_viewer, 10 SECONDS, target = mob_viewer))
 		qdel(poo)
 		return
-	if(QDELETED(dest) || QDELETED(rend) || QDELETED(mob_viewer) || !isliving(mob_viewer))
+	if(QDELETED(dest) || QDELETED(rend) || QDELETED(mob_viewer) || !isliving(mob_viewer) || C.restrained())
 		return
 	if(zizo_dist(mob_viewer, rend) > ZIZO_GATE_PULL_RANGE)
 		to_chat(mob_viewer, span_warning("太远了！"))
@@ -536,9 +562,10 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 /datum/ritual/servantry/aspect
 	name = "Open Gate"
 	icon_type = /obj/item/necro_relics/necro_crystal
-	desc = "启动仪式可得知施行地点。每开启一座界门，就会释放一种神相，供教徒研究新的仪式。开启三座界门后方可飞升。"
+	desc = "启动仪式可得知开门地点。每开启一座界门，就会解锁一种神相，让教团研究新的仪式。打开三座界门才能飞升。开第一座门时，必须有第二名教徒站在符印上；主持者将成为密教首领！"
 	is_cultist_ritual = TRUE
 	var/gate_count
+	var/datum/mind/leader
 
 /obj/effect/temp_visual/opengate
 	icon = 'icons/effects/clan.dmi'
@@ -661,6 +688,15 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		if(zizo_target_error(user, target, GLOB.gate_targets))
 			print_gate_sacrifice_info(user)
 			return
+	if(gate_count == 0)
+		var/mob/living/carbon/human/assistant
+		for(var/mob/living/carbon/human/H in range(1, center))
+			if(H != user && is_zizo(H))
+				assistant = H
+				break
+		if(!assistant)
+			to_chat(user, span_warning("符印上还要站一名教徒！"))
+			return
 	refill_bestow_areas()
 	var/area/here = get_area(center)
 	var/valid_area = FALSE
@@ -704,7 +740,8 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	if(gate_count < 3)
 		to_chat(user, span_boldnotice("界门已开！再开启 [3 - gate_count] 座即可举行飞升仪式！"))
 	if(gate_count == 3)
-		GLOB.zizo_researchable |= /datum/ritual/fleshcrafting/ascend
+		leader.zizo_researched |= /datum/ritual/fleshcrafting/ascend
+		to_chat(leader, span_boldnotice("如今我可以飞升了。"))
 		for(var/obj/item/clothing/cloak/cultrobe/robe as anything in GLOB.cult_robes)
 			robe.empower()
 
@@ -718,6 +755,12 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		if(user.mind)
 			user.mind.zizo_researched |= /datum/ritual/transmutation/summonfuge
 			to_chat(user, span_boldnotice("我如今可以炼成异界织机了。"))
+			var/datum/antagonist/zizocultist/Z = user.mind.has_antag_datum(/datum/antagonist/zizocultist)
+			Z.islesser = FALSE
+			ADD_TRAIT(user, TRAIT_CRITICAL_RESISTANCE, "zizocultist")
+			user.verbs |= /mob/living/carbon/human/proc/release_minion
+			leader = user.mind
+			to_chat(user, span_boldnotice("飞升之人将是我！"))
 
 	if(target && !is_zizo(target))
 		absorb_lux(target, get_turf(target), FALSE)
@@ -906,8 +949,8 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	resistance_flags = INDESTRUCTIBLE
 	associated_skill = /datum/skill/combat/arcyne
 	max_blade_int = 9999
-	force = 25
-	force_wielded = 35
+	force = 32
+	force_wielded = 37
 	smeltresult = null
 	sheathe_icon = "hagsword"
 	special = /datum/special_intent/madman_delusion
@@ -1100,7 +1143,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	bigboy = TRUE
 	gripsprite = TRUE
 	walking_stick = TRUE
-	gripped_intents = list(/datum/intent/maul, /datum/intent/maul/crush, /datum/intent/mace/sweep, /datum/intent/effect/hobble, /datum/intent/pick)
+	gripped_intents = list(/datum/intent/maul, /datum/intent/maul/spiked, /datum/intent/mace/sweep, /datum/intent/effect/hobble, /datum/intent/pick)
 	var/list/obj/structure/toilturret/turrets = list()
 	var/max_turrets = 3
 
@@ -1309,7 +1352,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	noaa = TRUE
 	no_attack = TRUE
 	warnie = "aimwarn"
-	chargetime = 3 SECONDS
+	chargetime = 2 SECONDS
 	chargedrain = 2
 	charging_slowdown = 3
 	no_early_release = TRUE
@@ -1322,7 +1365,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	tranged = TRUE
 	noaa = TRUE
 	no_attack = TRUE
-	chargetime = 1 SECONDS
+	chargetime = 0.5 SECONDS
 	chargedrain = 1
 	charging_slowdown = 2
 	no_early_release = TRUE
@@ -1342,7 +1385,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	movement_type = UNSTOPPABLE
 	guard_deflectable = TRUE
 	expose_caster_on_deflect = TRUE
-	damage = 100
+	damage = 120
 	damage_type = BRUTE
 	woundclass = BCLASS_STAB
 	nodamage = FALSE
@@ -1426,7 +1469,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	resistance_flags = INDESTRUCTIBLE
 	smeltresult = null
 	special = /datum/special_intent/dream_shroom
-	var/fling_damage = 40
+	var/fling_damage = 150
 	var/datum/weakref/flung
 
 /obj/item/rogueweapon/zizowand/Initialize(mapload)
@@ -1448,7 +1491,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	. = ..()
 	if(!isliving(user) || get_dist(user, target) > 7)
 		return
-	user.changeNext_move(CLICK_CD_MELEE)
+	user.changeNext_move(CLICK_CD_FAST)
 	if(istype(user.used_intent, /datum/intent/dream_beam))
 		if(user.client?.chargedprog < 100)
 			return
@@ -1489,8 +1532,8 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	damfactor = 1
 
 /obj/item/rogueweapon/spear/bite
-	force = 20
-	force_wielded = 30
+	force = 32
+	force_wielded = 37
 	possible_item_intents = list(SPEAR_BASH)
 	gripped_intents = list(/datum/intent/spear/cut/scythe, SPEAR_BASH, MACE_STRIKE)
 	name = "雪镰"
@@ -1556,6 +1599,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 // STRAND
 
 /obj/effect/proc_holder/spell/invoked/dream_jaunt
+	invocation_type = "none"
 	name = "梦游"
 	desc = "带着你抓住的人一同进入梦境。"
 	overlay_icon = 'icons/mob/actions/zizomiracles.dmi'
@@ -1656,6 +1700,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	desc = "将你和目标传送到一处独立空间，停留 3 分钟。双方抓住的人也会同行。需要一条吸过目标血液的水蛭。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
+	research_cost = 3
 
 /datum/ritual/strand/strandrecall/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
@@ -1681,6 +1726,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 // TOIL
 
 /obj/effect/proc_holder/spell/invoked/projectile/toil_mend
+	invocation_type = "none"
 	name = "修复术"
 	desc = "射出一道电光，治疗目标并修复其装备。"
 	clothes_req = FALSE
@@ -1719,7 +1765,8 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 			playsound(get_turf(target), 'sound/magic/magic_nulled.ogg', 100)
 			qdel(src)
 			return BULLET_ACT_BLOCK
-		L.apply_status_effect(/datum/status_effect/buff/healing, 10, TRUE)
+		var/datum/status_effect/buff/healing/heal = L.apply_status_effect(/datum/status_effect/buff/healing, 10, TRUE)
+		heal?.healing_on_tick = 10
 		if(ishuman(L))
 			var/mob/living/carbon/human/H = L
 			for(var/obj/item/I in H.get_equipped_items())
@@ -1817,8 +1864,9 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	var/datum/status_effect/buff/healing/heal = H.apply_status_effect(/datum/status_effect/buff/healing, 10, TRUE)
 	if(heal)
 		heal.duration = world.time + 5 SECONDS
+		heal.healing_on_tick = 20
 	for(var/obj/item/I in H.get_equipped_items())
-		I.obj_integrity = min(I.obj_integrity + (I.max_integrity * 0.2), I.max_integrity)
+		I.obj_integrity = min(I.obj_integrity + (I.max_integrity * 0.5), I.max_integrity)
 	to_chat(H, span_notice("愈合仪治好了我。"))
 	playsound(src, 'sound/magic/lightning.ogg', 60, TRUE)
 	ysis_effect(H, 8)
@@ -1828,15 +1876,15 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_icon)), cooldown_time)
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(ysis_effect), src, 0), cooldown_time)
 
-/datum/ritual/toil/fulmenor
-	name = "Curse of Fulmenor"
+/datum/ritual/toil/rust
+	name = "Curse of Rust"
 	icon_type = /obj/item/natural/worms/leech
-	desc = "让目标变成力大无穷、能够再生的怪物，随机袭击他人，持续 1 分钟。需要一条吸过目标血液的水蛭。"
+	desc = "削弱目标的武器技能，并大幅削减其装备耐久，持续 10 分钟。需要一条吸过目标血液的水蛭。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
-	research_cost = 5
+	research_cost = 3
 
-/datum/ritual/toil/fulmenor/invoke(mob/living/user, turf/center)
+/datum/ritual/toil/rust/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
 	if(!remnant)
 		return
@@ -1845,41 +1893,14 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		to_chat(user, span_warning("目标受到了保护，无法再施加诅咒。"))
 		return
 	qdel(remnant)
-	victim.apply_status_effect(/datum/status_effect/fulmenor)
+	victim.apply_status_effect(/datum/status_effect/rust)
 	victim.emote("scream")
-	to_chat(victim, span_userdanger("偏偏在这可怕的夜里遭了诅咒。"))
-	to_chat(user, span_notice("就让这怪物大闹一场吧。"))
+	to_chat(user, span_notice("愿其兵刃折断，甲胄尽碎！"))
 
-/datum/status_effect/fulmenor
-	id = "fulmenor"
-	duration = 1 MINUTES
-	tick_interval = 5 SECONDS
+/datum/status_effect/rust
+	id = "rust"
+	duration = 10 MINUTES
 	alert_type = null
-
-/datum/status_effect/fulmenor/on_apply()
-	. = ..()
-	var/mob/living/carbon/human/H = owner
-	H.change_stat(STATKEY_STR, 6)
-	H.change_stat(STATKEY_CON, 6)
-	ADD_TRAIT(H, TRAIT_MONSTROUS, TRAIT_GENERIC)
-	ADD_TRAIT(H, TRAIT_SILVER_WEAK, "fulmenor")
-	H.enter_frenzymod()
-	to_chat(H, span_notice("我想伤人！"))
-	return TRUE
-
-/datum/status_effect/fulmenor/tick()
-	var/mob/living/carbon/human/H = owner
-	H.heal_overall_damage(10, 10)
-
-/datum/status_effect/fulmenor/on_remove()
-	. = ..()
-	var/mob/living/carbon/human/H = owner
-	H.exit_frenzymod()
-	H.change_stat(STATKEY_STR, -6)
-	H.change_stat(STATKEY_CON, -6)
-	REMOVE_TRAIT(H, TRAIT_MONSTROUS, TRAIT_GENERIC)
-	REMOVE_TRAIT(H, TRAIT_SILVER_WEAK, "fulmenor")
-	to_chat(H, span_notice("那股怪物般的饥渴消退了。"))
 
 // BITE
 
@@ -1936,7 +1957,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	desc = "使目标极度畏惧骷髅和尸体，持续 10 分钟。需要一条吸过目标血液的水蛭。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
-	research_cost = 5
+	research_cost = 3
 
 /datum/ritual/bite/thanatophobia/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
@@ -2054,7 +2075,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 /datum/status_effect/debuff/rotground
 	id = "rotground"
 	duration = -1
-	tick_interval = 3 SECONDS
+	tick_interval = 2 SECONDS
 	alert_type = null
 	var/elapsed = 0
 	var/obj/effect/abstract/particle_holder/aura
@@ -2084,7 +2105,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		if(prob(10))
 			to_chat(H, span_notice("腐朽的芬芳令我重焕生机！"))
 		return
-	elapsed += 3
+	elapsed += 2
 	H.adjustOxyLoss(3)
 	H.adjustStaminaLoss(5)
 	if(prob(10))
@@ -2099,7 +2120,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	icon_state = "creation1"
 	anchored = TRUE
 	density = TRUE
-	max_integrity = 300
+	max_integrity = 400
 	var/radius = 3
 	var/list/turf_data = list()
 
@@ -2134,7 +2155,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 /obj/structure/blight_pillar/lesser
 	name = "次级腐朽之柱"
 	icon_state = "creation3"
-	max_integrity = 150
+	max_integrity = 200
 	radius = 1
 
 // weaker version of blight as spell, meant 2 emulate Rust heretic off TG. IDK if players will spam the terrain.
@@ -2179,6 +2200,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	desc = "使目标染上黑腐病。需要一条吸过目标血液的水蛭。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
+	research_cost = 3
 
 /datum/ritual/rot/plague/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
@@ -2337,6 +2359,13 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	return ..()
 
 /mob/living/simple_animal/pet/cat/rogue/black/witch/death(gibbed)
+	if(!QDELETED(body))
+		new /obj/effect/temp_visual/cult/sac(get_turf(src))
+		var/obj/effect/temp_visual/cult/sparks/S = new(get_turf(src))
+		S.Beam(body, "blood", 'icons/roguetown/cult/cultsprites.dmi', time = 1 SECONDS)
+		for(var/obj/item/bodypart/BP in body.bodyparts)
+			body.apply_damage(10, BURN, BP.body_zone)
+		body.emote("scream")
 	qdel(src)
 
 /obj/effect/proc_holder/spell/self/witch_possess
@@ -2348,6 +2377,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	recharge_time = 10 SECONDS
 	chargedloop = null
 	ignore_cockblock = TRUE
+	gesture_required = TRUE
 	var/mob/living/simple_animal/pet/cat/rogue/black/witch/cat
 
 /obj/effect/proc_holder/spell/self/witch_possess/charge_check(mob/user, feedback = TRUE)
@@ -2381,26 +2411,68 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/witch_possess)
 	return
 
-/datum/ritual/noise/forgettongue
-	name = "Curse of Babel"
-	icon_type = /obj/item/natural/worms/leech
-	desc = "诅咒目标，使其遗忘通用语，也不再识字。需要一条吸过目标血液的水蛭。"
-	center_requirement = /obj/item/natural/worms/leech
+/datum/ritual/noise/jam
+	name = "Hijack"
+	icon_type = /obj/structure/roguemachine/scomm
+	desc = "让 SCOM 传讯鼠暂时皈依异端，中断驻军通讯 15 分钟。必须在 SCOM 传讯器旁施行，消耗一枚暗水晶。"
+	research_cost = 5
+	center_requirement = /obj/item/necro_relics/necro_crystal
 	keep_center = TRUE
 
-/datum/ritual/noise/forgettongue/invoke(mob/living/user, turf/center)
+/datum/ritual/noise/jam/invoke(mob/living/user, turf/center)
+	if(GLOB.garrison_jam)
+		to_chat(user, span_warning("传讯鼠仍在我们的法术控制之下！"))
+		return
+	var/obj/structure/roguemachine/scomm/S = locate() in range(1, center)
+	if(!S)
+		to_chat(user, span_warning("符印中心旁必须有一台 SCOM 传讯器！"))
+		return
+	qdel(locate(/obj/item/necro_relics/necro_crystal) in center)
+	GLOB.garrison_jam = S
+	S.max_integrity = 300
+	S.obj_integrity = 300
+	S.color = "#ff0000"
+	S.set_light(7, 2, 3, l_color = "#ff0000")
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(explosion), S, -1, 0, 2, 0), 15 MINUTES)
+	addtimer(CALLBACK(S, TYPE_PROC_REF(/obj, take_damage), 9999, BRUTE, "", FALSE), 15 MINUTES)
+	to_chat(user, span_notice("传讯鼠已受我们驱使！"))
+
+/datum/ritual/noise/madness
+	name = "Curse of Madness"
+	icon_type = /obj/item/natural/worms/leech
+	desc = "令目标陷入癫狂，攻击离自己最近的人。需要一条吸过目标血液的水蛭。"
+	center_requirement = /obj/item/natural/worms/leech
+	keep_center = TRUE
+	research_cost = 3
+
+/datum/ritual/noise/madness/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
 	if(!remnant)
 		return
-	if(!curse_target(remnant.fed_from))
-		to_chat(user, span_warning("目标受到了保护，无法再施加诅咒。"))
+	var/mob/living/carbon/human/victim = remnant.fed_from
+	if(!curse_target(victim))
+		to_chat(user, span_warning("目标受到庇护，无法再对其施咒。"))
 		return
-	remnant.fed_from.remove_language(/datum/language/common, source = LANGUAGE_SOURCE_ALL)
-	remnant.fed_from.adjust_skillrank(/datum/skill/misc/reading, -6, TRUE)
-	to_chat(remnant.fed_from, span_danger("偏偏在这可怕的夜里遭了诅咒。"))
-	remnant.fed_from.emote("scream")
 	qdel(remnant)
-	to_chat(user, span_notice("言语的意义被吞噬了，只留下噪音。"))
+	victim.apply_status_effect(/datum/status_effect/madness)
+	victim.emote("scream")
+	to_chat(user, span_notice("愿其杀人，也被人所杀！"))
+
+/datum/status_effect/madness
+	id = "madness"
+	duration = 1 MINUTES
+	alert_type = null
+
+/datum/status_effect/madness/on_apply()
+	. = ..()
+	var/mob/living/carbon/human/H = owner
+	H.enter_frenzymod()
+	return TRUE
+
+/datum/status_effect/madness/on_remove()
+	. = ..()
+	var/mob/living/carbon/human/H = owner
+	H.exit_frenzymod()
 
 // PITCH
 
@@ -2462,6 +2534,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	icon_state = "buff"
 
 /obj/effect/proc_holder/spell/invoked/shadow_snuff
+	invocation_type = "none"
 	name = "熄灯"
 	desc = "熄灭一处火焰或光源。"
 	range = 7
@@ -2522,7 +2595,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	name = "暗焰擒拿"
 	desc = "以强力抓握控制目标，再用暗焰将其吞没！"
 	recharge_time = 60 SECONDS
-	invocation_type = "emote"
+	invocation_type = "none"
 	overlay_icon = 'icons/mob/actions/vampspells.dmi'
 	action_icon = 'icons/mob/actions/vampspells.dmi'
 	overlay_state = "potence"
@@ -2637,6 +2710,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	ADD_TRAIT(target, TRAIT_TOXIMMUNE, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_SILVER_WEAK, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_MONSTROUS, TRAIT_GENERIC)
+	target.add_overlay(mutable_appearance('icons/roguetown/cult/halo.dmi', "halo1", ABOVE_ALL_MOB_LAYER))
 	ADD_TRAIT(target, TRAIT_NOFIRE, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_FIRE_RESIST, TRAIT_GENERIC)
 	ADD_TRAIT(target, TRAIT_RESISTHEAT, TRAIT_GENERIC)
@@ -2651,6 +2725,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	desc = "使目标在光下遭受灼烧。需要一条吸过目标血液的水蛭。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
+	research_cost = 3
 
 /datum/ritual/pitch/lightcurse/invoke(mob/living/user, turf/center)
 	var/obj/item/natural/worms/leech/remnant = find_remnant(user, center)
@@ -2789,6 +2864,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	desc = "诅咒两名目标，使他们分开便会逐渐死去。需要两条水蛭，分别吸过两人的血。"
 	center_requirement = /obj/item/natural/worms/leech
 	keep_center = TRUE
+	research_cost = 3
 
 /datum/ritual/blood/bloodbond/invoke(mob/living/user, turf/center)
 	var/list/found = list()

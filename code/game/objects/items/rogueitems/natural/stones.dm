@@ -144,6 +144,21 @@ GLOBAL_LIST_INIT(stone_personality_descs, list(
 	sharpening_factor = 12
 	spark_chance = 35
 
+/obj/item/natural/stone/enduring
+	name = "坚忍之石"
+	desc = "仅凭意志凝成的一块石头。其貌不扬，却因施术者的信仰而格外沉重。"
+	force = 10
+	throwforce = 25
+	magic_power = 5
+	sharpening_factor = 10
+	spark_chance = 80
+	is_silver = TRUE //hilarious
+
+/obj/item/natural/stone/enduring/stone_lore()
+	. = ..()
+	name = "坚忍之石"
+	magic_power = 15
+
 /obj/item/natural/stone/Initialize(mapload)
 	. = ..()
 	stone_lore()

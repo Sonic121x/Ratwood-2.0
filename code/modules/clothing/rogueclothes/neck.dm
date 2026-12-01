@@ -333,6 +333,19 @@
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "护甲")
 
+/obj/item/clothing/neck/roguetown/chaincoif/chainmantle/matthios
+	name = "鎏金链披肩"
+	desc = "世人说，世界属于你——可诸神为何仍将我们引向歧途？"
+	icon_state = "matthioschainmantle"
+	item_state = "matthioschainmantle"
+	max_integrity = ARMOR_INT_SIDE_ANTAG
+	armor = ARMOR_PLATE_BSTEEL
+	chunkcolor = "#fff385"
+	material_category = ARMOR_MAT_PLATE
+
+/obj/item/clothing/neck/roguetown/chaincoif/chainmantle/matthios/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "ARMOR")
 /obj/item/clothing/neck/roguetown/gorget/steel/graggar
 	name = "凶暴护喉"
 	desc = "弯曲的甲片护住脖颈。它们曾是锁链，如今却让你挣脱束缚。"

@@ -1,0 +1,11 @@
+author: "SirSwagmeyer"
+delete-after: True
+changes:
+  - rscadd: "宗审庭新增多种出身配装。"
+  - rscadd: "宗审订货新增兑换项目和装备。"
+  - balance: "重做裁决官的配装与职业选择。"
+  - rscadd: "新增坚忍轰击，普赛顿信徒如今也有了与神圣飞矢相应的奇迹。"
+  - rscadd: "新增支持自定义武器鞘与挂具的组件。"
+  - rscadd: "宗审庭武库新增普赛顿手斧、翼棱锤、手锤、巨锤、骑士剑与攻城弩。"
+  - bugfix: "修正手斧的投掷伤害。"
+  - bugfix: "修订多处普赛顿物品说明。"

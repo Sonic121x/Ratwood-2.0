@@ -325,6 +325,20 @@ GLOBAL_LIST_EMPTY(cmode_tracks_by_name)
 	shortname = "律令官"
 	musicpath = list('sound/music/combat_inqordinator.ogg')
 
+/datum/combat_music/inquis_inspector
+	name = "审判官 - 监察官"
+	desc = ""
+	shortname = "监察官"
+	credits = "Studio EIM - Canto VII Boss 4 Battle Theme"
+	musicpath = list('sound/music/combat_inspector.ogg')
+
+/datum/combat_music/inquis_arbiter
+	name = "审判官 - 裁决官"
+	desc = ""
+	credits = "Studio EIM - Canto VII Battle Theme F2"
+	shortname = "裁决官"
+	musicpath = list('sound/music/combat_arbiter.ogg')
+
 /datum/combat_music/jester
 	name = "小丑"
 	desc = ""

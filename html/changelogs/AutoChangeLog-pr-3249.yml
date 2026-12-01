@@ -1,0 +1,4 @@
+author: "CentralSmith"
+delete-after: True
+changes:
+  - bugfix: "放下兜帽或脱去披风时，别在兜帽上的饰物会掉落在地。"

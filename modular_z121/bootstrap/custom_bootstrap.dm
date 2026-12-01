@@ -1,7 +1,7 @@
 SUBSYSTEM_DEF(custom_bootstrap)
 	name = "Custom Bootstrap"
-	flags = SS_NO_FIRE
-	init_order = INIT_ORDER_DEFAULT
+	ss_flags = SS_NO_FIRE
+	dependencies = list(/datum/controller/subsystem/mapping, /datum/controller/subsystem/job, /datum/controller/subsystem/role_class_handler)
 
 /proc/get_custom_admin_verbs()
 	return list(
@@ -14,8 +14,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 		/client/proc/cleanup_world,	// 世界清理指令：必须在此登记，自定义 client 动词才会被挂到管理员的 -GameMaster- 标签下
 	)
 
-/datum/controller/subsystem/custom_bootstrap/Initialize(timeofday)
-	. = ..()
+/datum/controller/subsystem/custom_bootstrap/Initialize()
 	cache_teleport_stone_spawns()
 	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(world_cleanup_on_player_login))
 	for(var/mob/living/body in GLOB.player_list)
@@ -126,11 +125,10 @@ SUBSYSTEM_DEF(custom_bootstrap)
 
 	// 修复"暗影裔无法选择任何职业"的 Bug：把暗影裔注入所有已允许【野民/anthromorph】的
 	//   职业(/datum/job)与进阶职业(/datum/advclass)的 allowed_races 列表。
-	// 为什么放在这里：custom_bootstrap 的 init_order(0) 晚于 SSjob(65) 与 SSrole_class_handler(66)，
+	// 启动子系统依赖 SSjob 和 SSrole_class_handler，
 	//   此刻两套职业实例均已就绪，可安全遍历改写；登记逻辑定义在 modular_z121/jobs/shadekin_job_access.dm。
 	// Fix the "Shadekin can't pick any profession" bug: inject Shadekin into the allowed_races of every
-	// job/advclass that already allows Wild-Kin (anthromorph). Safe here because custom_bootstrap (init
-	// order 0) runs after SSjob (65) and SSrole_class_handler (66), so all instances exist.
+	// job/advclass that already allows Wild-Kin (anthromorph). Both job subsystems initialize first.
 	grant_shadekin_job_access()
 
 	// 注：暗影裔的"装备准入"修复已改为在 /datum/species/shadekin/can_equip() 内就地放行
@@ -149,3 +147,4 @@ SUBSYSTEM_DEF(custom_bootstrap)
 			continue
 		admin_client.remove_admin_verbs()
 		admin_client.add_admin_verbs()
+	return SS_INIT_SUCCESS

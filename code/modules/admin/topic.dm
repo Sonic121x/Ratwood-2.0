@@ -313,31 +313,35 @@
 		var/mob/living/M = locate(href_list["heal_add_wound"])
 		var/obj/item/bodypart/BP = locate(href_list["bodypart"])
 		if(M && BP && ishuman(M))
-			var/list/wound_types = list(
-				"骨折" = /datum/wound/fracture,
-				"割伤" = /datum/wound/slash,
-				"刺伤" = /datum/wound/puncture,
-				"烧伤" = /datum/wound/burn,
-				"挫伤" = /datum/wound/bruise,
-				"动脉损伤" = /datum/wound/artery,
-				"咬伤" = /datum/wound/bite,
-				"脱臼" = /datum/wound/dislocation
-			)
-			var/wound_choice = input(usr, "选择伤口类型：", "添加伤口") as null|anything in wound_types
+			var/list/wound_types
+			if(!BP.is_organic_limb()) // prosthetics refuse every other wound
+				wound_types = list("Jam" = /datum/wound/jammed)
+			else
+				wound_types = list(
+					"Fracture" = /datum/wound/fracture,
+					"Slash" = /datum/wound/slash,
+					"Puncture" = /datum/wound/puncture,
+					"Burn" = /datum/wound/burn,
+					"Bruise" = /datum/wound/bruise,
+					"Artery" = /datum/wound/artery,
+					"Bite" = /datum/wound/bite,
+					"Dislocation" = /datum/wound/dislocation
+				)
+			var/wound_choice = input_translation_choice(usr, "选择伤口类型：", "添加伤口", wound_types, list("Jam" = "机构卡死", "Fracture" = "骨折", "Slash" = "割伤", "Puncture" = "刺伤", "Burn" = "烧伤", "Bruise" = "挫伤", "Artery" = "动脉损伤", "Bite" = "咬伤", "Dislocation" = "脱臼"))
 			if(wound_choice)
 				var/wound_path = wound_types[wound_choice]
 				// Apply body-part-specific wound variants
-				if(wound_choice == "骨折")
+				if(wound_choice == "Fracture")
 					if(BP.body_zone == BODY_ZONE_HEAD)
 						wound_path = /datum/wound/fracture/head
 					else if(BP.body_zone == BODY_ZONE_CHEST)
 						wound_path = /datum/wound/fracture/chest
-				else if(wound_choice == "动脉损伤")
+				else if(wound_choice == "Artery")
 					if(BP.body_zone == BODY_ZONE_HEAD)
 						wound_path = /datum/wound/artery/neck
 					else if(BP.body_zone == BODY_ZONE_CHEST)
 						wound_path = /datum/wound/artery/chest
-				else if(wound_choice == "脱臼")
+				else if(wound_choice == "Dislocation")
 					if(BP.body_zone == BODY_ZONE_HEAD)
 						wound_path = /datum/wound/dislocation/neck
 
@@ -358,11 +362,14 @@
 						show_heal_panel(M)
 						return
 
-				BP.add_wound(wound_path)
 				var/datum/wound/applied_wound = wound_path
 				var/wound_display_name = initial(applied_wound:name)
-				message_admins("[key_name_admin(usr)] 在 [key_name_admin(M)] 的 [BP.name] 上添加了 [wound_display_name]。")
-				log_admin("[key_name(usr)] added [wound_display_name] wound to [BP.name] on [key_name(M)].")
+				if(!BP.add_wound(wound_path))
+					to_chat(usr, span_warning("无法给[BP.name]添加「[wound_display_name]」。"))
+					show_heal_panel(M)
+					return
+				message_admins("[key_name_admin(usr)]在[key_name_admin(M)]的[BP.name]上添加了「[wound_display_name]」。")
+				log_admin("[key_name(usr)]在[key_name(M)]的[BP.name]上添加了「[wound_display_name]」。")
 			show_heal_panel(M)
 		return
 
@@ -749,7 +756,7 @@
 	else if(href_list["messageedits"])
 		if(!check_rights(R_BAN))
 			return
-		var/datum/DBQuery/query_get_message_edits = SSdbcore.NewQuery(
+		var/datum/db_query/query_get_message_edits = SSdbcore.NewQuery(
 			"SELECT edits FROM [format_table_name("messages")] WHERE id = :message_id",
 			list("message_id" = href_list["messageedits"])
 		)

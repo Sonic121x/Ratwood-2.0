@@ -29,8 +29,9 @@
 		var/obj/item/rogueweapon/huntingknife/K = W
 		if(K.sheathe_icon)
 			for(var/obj/item/rogueweapon/scabbard/sheath/sheath in contents)
-				if(!sheath.hol_comp.sheathed) // if no weapon in there
-					if(sheath.hol_comp.eat_sword(user, K, TRUE))
+				var/datum/component/holster/hol_comp = sheath.hol_comp
+				if(hol_comp && !hol_comp.sheathed) // if no weapon in there
+					if(hol_comp.eat_sword(user, K))
 						user.visible_message(
 							span_notice("[user]把[W]滑入了[src]的鞘中。"),
 							span_notice("我把[W]滑入了[src]的鞘中。")
@@ -270,6 +271,13 @@
 	desc = "来自奥塔万、经久耐用的皮包，出自普赛顿信仰的心脏地带。这就是奥塔万的上乘工艺。"
 	icon_state = "osatchel"
 	item_state = "osatchel"
+
+/obj/item/storage/backpack/rogue/satchel/otavan/short
+	name = "奥塔万短挎包"
+	desc = "来自奥塔万的短挎包，款式俐落，结实得出人意料。可以扣在腰带或裤腰上，让双肩免受负担。"
+	icon_state = "osatchelshort"
+	item_state = "osatchelshort"
+	slot_flags = ITEM_SLOT_BACK|ITEM_SLOT_HIP
 
 /obj/item/storage/backpack/rogue/satchel/mule/PopulateContents()
 	for(var/i in 1 to 3)
