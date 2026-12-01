@@ -89,6 +89,10 @@
 	. = ..()
 	var/obj/item/organ/wings/wing_organ = organ
 	wing_organ.wings_color = wings_color
+	//鼠木修改 翅膀颜色恢复
+	if(wings_color)
+		wing_organ.accessory_colors = wings_color
+	//鼠木修改 翅膀颜色恢复结束
 	wing_organ.wing_natural_gradient = wing_natural_gradient
 	wing_organ.wing_natural_color = wing_natural_color
 	wing_organ.wing_dye_gradient = wing_dye_gradient
