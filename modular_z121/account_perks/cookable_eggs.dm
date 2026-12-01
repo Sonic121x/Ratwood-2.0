@@ -19,7 +19,6 @@
 /obj/item/reagent_containers/food/snacks/egg/z121_cookable
 	icon = 'icons/obj/surgery.dmi'
 	icon_state = "ovieggs"
-	desc = "一枚可以放进煎锅的蛋。"
 
 /obj/item/reagent_containers/food/snacks/egg/z121_cookable/roe
 	fried_type = /obj/item/reagent_containers/food/snacks/rogue/friedegg/z121_roe
