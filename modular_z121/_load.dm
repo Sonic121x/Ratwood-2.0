@@ -422,3 +422,4 @@
 #include "spells/arcane/explosion.dm"
 // 爆裂魔法
 #include "items/clothing/head/hats.dm"
+#include "weapons/holy_grenade.dm"
