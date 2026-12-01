@@ -433,9 +433,6 @@
 	var/breast_size = DEFAULT_BREASTS_SIZE
 	/// LACTATION_* mode. Keeps this name because savefiles store it by name.
 	var/lactating = LACTATION_DISABLED
-	/// Deprecated: the milk hole is no longer a body-feature option. Kept only so old
-	/// savefiles (which restore datums by variable name) still load without errors.
-	var/has_milk_hole = FALSE
 
 /datum/customizer/organ/breasts/human
 	customizer_choices = list(/datum/customizer_choice/organ/breasts/human)
