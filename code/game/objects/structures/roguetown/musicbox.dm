@@ -58,7 +58,20 @@ GLOBAL_LIST_INIT(oldschool_songs, list(
 		"爵士诺克" = 'sound/music/jukeboxes/otherworld/jazznocn.ogg',
 		"维瓦拉露娜-达姆拉" = 'sound/music/jukeboxes/otherworld/vivalaluna-damla.ogg',
 		"徒劳之影" = 'sound/music/jukeboxes/otherworld/fb-sofutile.ogg',
-		"疑先生" = 'sound/music/jukeboxes/otherworld/mr_doubt.ogg'
+		"疑先生" = 'sound/music/jukeboxes/otherworld/mr_doubt.ogg',
+		"褴褛飞旋" = 'modular_z121/sound/music/jukeboxes/whirlinginrags.ogg',
+		"letsGroove" = 'modular_z121/sound/music/jukeboxes/letsGroove.ogg',
+		"forgetMeNots" = 'modular_z121/sound/music/jukeboxes/forgetMeNots.ogg',
+		"colorYourNight" = 'modular_z121/sound/music/jukeboxes/colorYourNight.ogg',
+		"cobblestoneVillage" = 'modular_z121/sound/music/jukeboxes/cobblestoneVillage.ogg',
+		"lcOpentheme" = 'modular_z121/sound/music/jukeboxes/lcOpentheme.ogg',
+		"everydayisnight" = 'modular_z121/sound/music/jukeboxes/everydayisnight.ogg',
+		"myPromise" = 'modular_z121/sound/music/jukeboxes/myPromise.ogg',
+		"传说巨神发动" = 'modular_z121/sound/music/jukeboxes/fadong.ogg',
+		"小小冒险者" = 'modular_z121/sound/music/jukeboxes/xiaoxiao.ogg',
+		"lRmain" = 'modular_z121/sound/music/jukeboxes/lRmain.ogg',
+		"马宿" = 'modular_z121/sound/music/jukeboxes/houseset.ogg',
+		"theHoleintheWall" = 'modular_z121/sound/music/jukeboxes/theHoleintheWall.ogg'
 	)
 	var/list/static/songlist_generic = list(\
 		"曲目一" = 'sound/music/jukeboxes/gen/tavern1.ogg',
