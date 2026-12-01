@@ -31,8 +31,6 @@
 #include "crafting/internal_distiller.dm"
 #include "bootstrap/custom_bootstrap.dm"
 #include "bootstrap/preferences_vice_conflicts.dm"
-#include "changelog/entries.dm"
-#include "changelog/changelog.dm"
 #include "ooc/examine_text.dm"
 //鼠木修改 LOOC气泡
 #include "ooc/looc_typing_indicator.dm"
