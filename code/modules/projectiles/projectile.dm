@@ -227,6 +227,9 @@
 /obj/projectile/proc/prehit(atom/target)
 	return TRUE
 
+/obj/projectile/proc/on_bodypart_wounded(mob/living/carbon/victim) // 自定义修改：让魔箭识别肢体外伤达到上限后继续加深的伤口。
+	return
+
 /obj/projectile/proc/on_hit(atom/target, blocked = FALSE)
 	if(fired_from)
 		SEND_SIGNAL(fired_from, COMSIG_PROJECTILE_ON_HIT, firer, target, Angle)
@@ -361,7 +364,7 @@
 	if(!prehit(target))
 		return process_hit(T, select_target(T), qdel_self, hit_something)		//Hit whatever else we can since that didn't work.
 	SEND_SIGNAL(target, COMSIG_PROJECTILE_PREHIT, args)
-	var/result = target.bullet_act(src, def_zone)
+	var/result = resolve_impact(target) // 自定义修改：让魔箭在格挡与伤害结算结束后决定是否穿透。
 	if(result == BULLET_ACT_FORCE_PIERCE)
 		if(!CHECK_BITFIELD(movement_type, UNSTOPPABLE))
 			temporary_unstoppable_movement = TRUE
@@ -461,6 +464,10 @@
 	for(var/i in 1 to required_moves)
 		pixel_move(1, FALSE)
 
+/obj/projectile/proc/resolve_impact(atom/target, pointblank = FALSE) // 自定义修改：共用飞行与同格命中入口，普通弹丸同格命中后照常结束。
+	var/result = target.bullet_act(src, def_zone)
+	return pointblank ? BULLET_ACT_HIT : result
+
 /obj/projectile/proc/fire(angle, atom/direct_target)
 	if(QDELETED(src))
 		return
@@ -478,9 +485,11 @@
 		log_combat(firer, original, "开火射向了", src, "来自 [get_area_name(src, TRUE)]")
 	if(direct_target)
 		if(prehit(direct_target))
-			direct_target.bullet_act(src, def_zone)
-			qdel(src)
-			return
+			if(resolve_impact(direct_target, TRUE) != BULLET_ACT_FORCE_PIERCE) // 自定义修改：同格穿魂箭继续沿射手朝向飞行。
+				qdel(src)
+				return
+			permutated |= direct_target
+			angle = dir2angle(firer.dir)
 	if(isnum(angle))
 		setAngle(angle)
 	if(spread)

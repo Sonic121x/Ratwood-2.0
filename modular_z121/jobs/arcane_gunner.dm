@@ -3,6 +3,7 @@
 	tutorial = "你是格伦泽尔霍夫特帝国最伟大的魔法革新，也是天穹魔法学院最昂贵的一次错误。手持精心雕琢的奥术魔导枪，腰间挂着价值不菲的魔法宝石，却只能发射出连见习法师都嫌弃的奥术射线。你不需要吟唱，也不需要汇聚魔力，只需要花上数年学习如何正确使用这根烧火棍。当然，真正的法师只需要念几句咒语就能做到你半天才能完成的事情。不过没关系，至少你不必担心施法时咬到自己的舌头。"
 	outfit = /datum/outfit/job/roguetown/mercenary/z121_arcane_gunner
 	traits_applied = list(TRAIT_STEELHEARTED, TRAIT_Z121_ARCANE_GUN_EXPERT)
+	subclass_mage_aspects = list("mastery" = FALSE, "major" = 0, "minor" = 0, "utilities" = 4)
 	subclass_stats = list(
 		STATKEY_PER = 3,
 		STATKEY_INT = 2,
@@ -24,6 +25,7 @@
 	. = ..()
 	job_subclasses = job_subclasses.Copy()
 	job_subclasses |= /datum/advclass/mercenary/grenzelhoft/z121_arcane_gunner
+	job_subclasses |= /datum/advclass/z121_arcane_archer
 
 /datum/outfit/job/roguetown/mercenary/z121_arcane_gunner
 	head = /obj/item/clothing/head/roguetown/grenzelhofthat

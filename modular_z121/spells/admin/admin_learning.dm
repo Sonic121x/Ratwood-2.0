@@ -13,7 +13,7 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 		return 4
 	if(config?["major"] > 0)
 		return 3
-	if(config?["minor"] > 0 || config?["z121_arcane_archer"])
+	if(config?["minor"] > 0)
 		return 2
 	return config?["utilities"] > 0 ? 1 : 0
 

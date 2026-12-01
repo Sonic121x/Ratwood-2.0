@@ -56,6 +56,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	// 枪匠权限供所有枪械配方共用，并在角色特质面板显示说明。
 	register_z121_gunsmith_trait()
 	register_z121_arcane_gun_expert()
+	register_z121_magic_bow_host()
 	register_z121_cuisine_trait()
 
 	// 登记自定义恶习"涨奶"到可选恶习列表（GLOB.character_flaws）。

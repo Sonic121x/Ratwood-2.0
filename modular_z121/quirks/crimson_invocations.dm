@@ -328,8 +328,6 @@
 		/datum/action/cooldown/spell/z121/invoked/shrink = "高墙见过吾常人的影，如今且认针尖的客人。身形，收小！",
 		/datum/action/cooldown/spell/z121/invoked/group_shrink = "朝露一滴也能映出千人。诸位，缩身入那枚小小的天地！",
 		/datum/action/cooldown/spell/z121/self/group_mindlink = "诸心如分散的岛，吾以一道心念架桥。今后相唤，何须开口！",
-		/datum/action/cooldown/spell/z121/self/z121_arcane_archery/heartpiercing = "弦上仅余一矢，吾亦只许你认一处归宿。穿过胸膛，直赴心门！",
-		/datum/action/cooldown/spell/z121/self/z121_arcane_archery/binding = "漂泊的兵刃，在吾弓上留下真名。无论何往，循弦鸣而归！",
 		/datum/action/cooldown/spell/z121/invoked/clearwater_spring = "地底藏着未沾尘世的第一场雨。借吾一口泉眼，涌上来！",
 		/datum/action/cooldown/spell/z121/invoked/cleaning = "尘垢坐了太久的王座。泡沫，举起你无数透亮的小盾，把它赶下去！",
 		/datum/action/cooldown/spell/z121/invoked/dash = "尚未落地的足音啊，先吾一步，去惊醒长路尽头的风！待追兵数清吾留下的脚印，再准他们瞧见吾的背影！",

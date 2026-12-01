@@ -74,7 +74,7 @@
 	if(core["fatigue"])
 		return "消耗 [core["fatigue"]] 点体力"
 	if(core["frost_duration"])
-		return "霜缚 [core["frost_duration"] / (1 SECONDS)] 秒，与魔弓共用，保留较晚到期时间"
+		return "霜缚 [core["frost_duration"] / (1 SECONDS)] 秒，重复命中时保留较晚到期时间"
 	return "无"
 
 /datum/z121_alpha_shot/proc/mindless_damage()

@@ -1,76 +1,66 @@
-// 自定义佣兵子职业：魔弓手。
-// 通过佣兵标签注册，保留法师分栏，不改动主线职业定义。
+#define TRAIT_Z121_MAGIC_BOW_HOST "魔弓宿主"
+
+/proc/register_z121_magic_bow_host()
+	GLOB.all_traits["TRAIT_Z121_MAGIC_BOW_HOST"] = TRAIT_Z121_MAGIC_BOW_HOST
+	GLOB.roguetraits[TRAIT_Z121_MAGIC_BOW_HOST] = span_info("嗜血魔弓会回应你的手。你能凝聚魔箭，并调整弓上的猎物特性。")
 
 /datum/advclass/z121_arcane_archer
 	name = "魔弓手"
-	tutorial = "家族盼你埋首于书页，你却总惦记着窗外的靶场。许多年里，指尖的墨迹与弓弦留下的薄茧相伴而生。如今，当你再次搭上弓弦，那些曾经拗口的咒文终于有了自己的去处。"
+	tutorial = "商队雇你追猎袭扰山道的魔物。你能从泥里的蹄印认出猎物，循着折断的树枝追上它。雇主收下猎物的头颅，你的嗜血魔弓则记住它的本领。"
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = RACES_ALL_KINDS
 	outfit = /datum/outfit/job/roguetown/adventurer/z121_arcane_archer
 	category_tags = list(CTAG_MERCENARY)
-	class_select_category = CLASS_CAT_MAGE
+	class_select_category = CLASS_CAT_RANGER
 	subclass_social_rank = SOCIAL_RANK_PEASANT
 	cmode_music = 'sound/music/cmode/adventurer/combat_outlander3.ogg'
 	traits_applied = list(
-		TRAIT_MAGEARMOR,
+		TRAIT_Z121_MAGIC_BOW_HOST,
 		TRAIT_DODGEEXPERT,
-		TRAIT_ARCYNE,
+		TRAIT_EXPERT_HUNTER,
 	)
 	subclass_stats = list(
 		STATKEY_PER = 3,
-		STATKEY_INT = 2,
+		STATKEY_WIL = 2,
 		STATKEY_SPD = 1,
 	)
 	subclass_skills = list(
-		/datum/skill/combat/knives = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/combat/bows = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/craft/cooking = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/craft/tanning = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/craft/crafting = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/magic/arcane = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/climbing = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/bows = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/misc/hunting = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/misc/tracking = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/athletics = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/misc/swimming = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/misc/reading = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/misc/tracking = SKILL_LEVEL_NOVICE,
-		/datum/skill/labor/butchering = SKILL_LEVEL_NOVICE,
+		/datum/skill/misc/climbing = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/knives = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/sneaking = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/labor/butchering = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/craft/tanning = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/craft/cooking = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/reading = SKILL_LEVEL_APPRENTICE,
 	)
-	// 保留学徒奥术的学习点，穿心箭与归弦秘术由职业直接授予。
-	subclass_mage_aspects = list("mastery" = FALSE, "major" = 0, "minor" = 0, "utilities" = 10, "z121_arcane_archer" = TRUE)
-	extra_context = "略通家传奥术，也熟悉林间的步伐。黑角弓的低吟随心意而变，时而如余烬，时而似薄霜；偶尔，弓臂深处也会传来与你脉搏相应的轻颤。纵使相隔遥远，那道弦音仍认得归途。"
+	extra_context = "你以 3 级弓术、狩猎和追踪起步。挎包里的野猪踪迹图能帮你找到荆棘獠猪。用魔箭直接射杀同类猎物可累计解锁特性，每把弓最多同时装配两种。"
 
-/datum/outfit/job/roguetown/adventurer/z121_arcane_archer/pre_equip(mob/living/carbon/human/H)
-	..()
-	to_chat(H, span_warning("离家时，你带走了那张黑角弓，也带走了几句没有写在书上的咒文。如今书房与靶场都已远去，唯有指尖的薄茧还记得弓弦该停在何处。"))
-	for(var/spell_type in list(/datum/action/cooldown/spell/z121/self/z121_arcane_archery/heartpiercing, /datum/action/cooldown/spell/z121/self/z121_arcane_archery/binding))
-		if(H.mind && !H.mind.has_spell(spell_type, TRUE))
-			H.mind.AddSpell(new spell_type, H)
+/datum/advclass/z121_arcane_archer/post_equip(mob/living/carbon/human/H)
+	. = ..()
+	to_chat(H, span_notice("从左背取下嗜血魔弓，空着另一只手即可拉弦凝箭。你也可以使用「切换握法」双手持弓，再次使用即可松开副手。每射出一箭消耗 15 点精力。"))
+	to_chat(H, span_notice("这把新弓的猎杀记录为零，两个特性槽都是空的。用魔箭直接射杀猎物，同类击杀合计达到门槛便会解锁特性。持弓使用「魔弓调整」可查看进度、装配特性。第一次出猎，可按挎包里的野猪踪迹图寻找荆棘獠猪。"))
 
-	// 按需求固定发放轻装弓术与学徒奥术混合配置。
+/datum/outfit/job/roguetown/adventurer/z121_arcane_archer
 	head = /obj/item/clothing/head/roguetown/roguehood/random
 	cloak = /obj/item/clothing/cloak/raincloak/blue
 	backl = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic
 	backr = /obj/item/storage/backpack/rogue/satchel
 	neck = /obj/item/storage/belt/rogue/pouch/coins/poor
-	armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/coat
-	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
+	armor = /obj/item/clothing/suit/roguetown/armor/leather/hide
+	shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt
 	wrists = /obj/item/clothing/wrists/roguetown/bracers/leather
 	belt = /obj/item/storage/belt/rogue/leather
-	beltl = /obj/item/rogueweapon/huntingknife/idagger
-	beltr = null
+	beltl = /obj/item/rogueweapon/huntingknife
 	pants = /obj/item/clothing/under/roguetown/trou/leather
 	shoes = /obj/item/clothing/shoes/roguetown/boots
-
-	// 挎包内只放题述指定的小件，避免超出用户给定的开局内容。
 	backpack_contents = list(
 		/obj/item/rogueweapon/scabbard/sheath = 1,
-		/obj/item/chalk = 1,
 		/obj/item/flashlight/flare/torch = 1,
+		/obj/item/roguekey/mercenary = 1,
+		/obj/item/hunting_map/boars = 1,
 	)
-
-/datum/outfit/job/roguetown/adventurer/z121_arcane_archer/post_equip(mob/living/carbon/human/H)
-	..()
-	// 等实体装备发放完毕后绑定开局弓，不创建替代品或覆盖尚存的绑定。
-	var/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/bow = H.backl
-	if(istype(bow) && H.mind)
-		bow.bind_to_archer(H.mind)
