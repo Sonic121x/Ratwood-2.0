@@ -2,9 +2,11 @@
 
 // 以工会工匠为基础调整枪匠的特质、技能和装备，出生配置独立以免授予工匠法术。
 /datum/advclass/guildsman/artificer/z121_gunsmith
+	parent_type = /datum/advclass/guildsman/engineer
 	name = "工会枪匠"
 	maximum_possible_slots = 1
 	outfit = /datum/outfit/job/roguetown/guildsman/z121_gunsmith
+	subclass_mage_aspects = null
 	tutorial = "你曾跟随经验丰富的枪匠学习锻造枪管、修整机匣与校准机括。后来，漂泊的生活将你带到了这里。此地的枪械技艺早已凋零，尚存的火器多靠修补勉强维持，能够制造它们的人更是寥寥无几。为了谋生，也为了不让这门手艺失传，你加入工会，重新拿起工具，让炉火与敲击声再次唤醒那些几乎被遗忘的技艺。"
 
 /datum/advclass/guildsman/artificer/z121_gunsmith/New()
