@@ -333,7 +333,7 @@ SUBSYSTEM_DEF(god_blessings)
 	name = "God Blessings"
 	// 仅游戏运行期轮询；SS_BACKGROUND 低优先后台；SS_NO_INIT 无需初始化阶段。
 	runlevels = RUNLEVEL_GAME
-	flags = SS_BACKGROUND | SS_NO_INIT
+	ss_flags = SS_BACKGROUND | SS_NO_INIT
 	wait = GOD_BLESSING_POLL_INTERVAL
 	// 赐福事件总开关，供 GameMaster 管理指令实时启用/停用。默认开启。
 	// 关闭时 fire() 直接空转：不再侦测换神、也不再发放任何赐福。

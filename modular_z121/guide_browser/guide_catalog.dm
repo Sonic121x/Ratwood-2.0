@@ -11,7 +11,7 @@
 
 SUBSYSTEM_DEF(z121_guide_catalog)
 	name = "指南目录"
-	flags = SS_NO_FIRE
+	ss_flags = SS_NO_FIRE
 
 	var/datum/z121_guide_catalog/catalog
 	var/reload_in_progress = FALSE
