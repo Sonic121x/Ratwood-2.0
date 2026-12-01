@@ -2,29 +2,29 @@
 /proc/z121_alpha_crystal(obj/item/gem)
 	var/static/list/crystals = list(
 		/obj/item/roguegem/amethyst = list(
-			"color" = "#ca99ff", "beam" = "原型光束", "damage" = 25, "delay" = 2 SECONDS, "cost" = 5,
-			"lens" = "节流", "cost_delta" = -1, "delay_delta" = 0.3 SECONDS),
+			"sprite" = "amethyst", "color" = "#ca99ff", "beam" = "原型光束", "damage" = 25, "delay" = 2 SECONDS, "cost" = 5,
+			"lens" = "节流", "muzzle_light" = "#D6A1D6", "cost_delta" = -1, "delay_delta" = 0.3 SECONDS),
 		/obj/item/roguegem/green = list(
-			"color" = "#70edad", "beam" = "疲乏光束", "damage" = 15, "delay" = 2.2 SECONDS, "cost" = 6, "fatigue" = 12,
-			"lens" = "轻载", "delay_delta" = -0.4 SECONDS, "damage_delta" = -4),
+			"sprite" = "emerald", "color" = "#70edad", "beam" = "疲乏光束", "damage" = 15, "delay" = 2.2 SECONDS, "cost" = 6, "fatigue" = 12,
+			"lens" = "轻载", "muzzle_light" = "#10E02D", "delay_delta" = -0.4 SECONDS, "damage_delta" = -4),
 		/obj/item/roguegem/blue = list(
-			"color" = "#e2f9ff", "beam" = "远射光束", "damage" = 20, "delay" = 2.2 SECONDS, "cost" = 5, "extra_reach" = 4,
-			"lens" = "准直", "reach_delta" = 3, "delay_delta" = 0.3 SECONDS),
+			"sprite" = "quartz", "color" = "#e2f9ff", "beam" = "远射光束", "damage" = 20, "delay" = 2.2 SECONDS, "cost" = 5, "extra_reach" = 4,
+			"lens" = "准直", "muzzle_light" = "#4D9FAF", "reach_delta" = 3, "delay_delta" = 0.3 SECONDS),
 		/obj/item/roguegem/yellow = list(
-			"color" = "#ffd460", "beam" = "脉冲光束", "damage" = 14, "delay" = 1.1 SECONDS, "cost" = 4,
-			"lens" = "加速", "flight_factor" = 0.75, "reach_delta" = -2),
+			"sprite" = "topaz", "color" = "#ffd460", "beam" = "脉冲光束", "damage" = 14, "delay" = 1.1 SECONDS, "cost" = 4,
+			"lens" = "加速", "muzzle_light" = "#E0B910", "flight_factor" = 0.75, "reach_delta" = -2),
 		/obj/item/roguegem/violet = list(
-			"color" = "#71b3ff", "beam" = "霜缚光束", "damage" = 16, "delay" = 2.8 SECONDS, "cost" = 7, "frost_duration" = 3 SECONDS,
-			"lens" = "束流压缩", "pen_delta" = 1, "damage_delta" = -3),
+			"sprite" = "sapphire", "color" = "#71b3ff", "beam" = "霜缚光束", "damage" = 16, "delay" = 2.8 SECONDS, "cost" = 7, "frost_duration" = 3 SECONDS,
+			"lens" = "束流压缩", "muzzle_light" = "#1029E0", "pen_delta" = 1, "damage_delta" = -3),
 		/obj/item/roguegem/ruby = list(
-			"color" = "#ff755e", "beam" = "灼燃光束", "damage" = 25, "delay" = 3 SECONDS, "cost" = 7, "scorch_stacks" = 1,
-			"lens" = "增幅", "damage_delta" = 5, "cost_delta" = 2),
+			"sprite" = "ruby", "color" = "#ff755e", "beam" = "灼燃光束", "damage" = 25, "delay" = 3 SECONDS, "cost" = 7, "scorch_stacks" = 1,
+			"lens" = "增幅", "muzzle_light" = "#FCA18D", "damage_delta" = 5, "cost_delta" = 2),
 		/obj/item/roguegem/diamond = list(
-			"color" = "#acfff4", "beam" = "透甲光束", "damage" = 22, "delay" = 2.8 SECONDS, "cost" = 8, "penetration" = PEN_HEAVY,
-			"lens" = "聚焦", "damage_delta" = 4, "reach_delta" = -2),
+			"sprite" = "diamond", "color" = "#acfff4", "beam" = "透甲光束", "damage" = 22, "delay" = 2.8 SECONDS, "cost" = 8, "penetration" = PEN_HEAVY,
+			"lens" = "聚焦", "muzzle_light" = "#C7C7A7", "damage_delta" = 4, "reach_delta" = -2),
 		/obj/item/riddleofsteel = list(
-			"color" = "#ed93ab", "beam" = "重压光束", "damage" = 38, "delay" = 3.6 SECONDS, "cost" = 10,
-			"lens" = "追踪", "flight_factor" = 2, "turn_limit" = 35),
+			"sprite" = "riddle", "color" = "#ed93ab", "beam" = "重压光束", "damage" = 38, "delay" = 3.6 SECONDS, "cost" = 10,
+			"lens" = "追踪", "muzzle_light" = "#D6E085", "flight_factor" = 2, "turn_limit" = 35, "muzzle_frames" = 5),
 	)
 	return gem && !QDELETED(gem) ? crystals[gem.type] : null
 

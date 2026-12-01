@@ -1,8 +1,17 @@
-#define TRAIT_Z121_ALPHA_EXPERIMENTER "阿尔法实验者"
+#define TRAIT_Z121_ARCANE_GUN_EXPERT "魔导枪专家"
 
-/proc/register_z121_alpha_experimenter()
-	GLOB.all_traits["TRAIT_Z121_ALPHA_EXPERIMENTER"] = TRAIT_Z121_ALPHA_EXPERIMENTER
-	GLOB.roguetraits[TRAIT_Z121_ALPHA_EXPERIMENTER] = span_info("天穹魔法学院的刻印承认了我的资格。我可以启用、充能和调试试验型阿尔法。")
+/proc/register_z121_arcane_gun_expert()
+	GLOB.all_traits["TRAIT_Z121_ARCANE_GUN_EXPERT"] = TRAIT_Z121_ARCANE_GUN_EXPERT
+	GLOB.roguetraits[TRAIT_Z121_ARCANE_GUN_EXPERT] = span_info("你经历过如何使用魔导枪的训练，因为过于复杂的操作流程，没有经历过训练的人根本无法使用那把枪。你的奥术武装可以通过训练提升至 6 级（传奇）。")
+	var/datum/skill/arcyne = GetSkillRef(/datum/skill/combat/arcyne)
+	arcyne.trait_uncap = arcyne.trait_uncap.Copy()
+	arcyne.trait_uncap[TRAIT_Z121_ARCANE_GUN_EXPERT] = SKILL_LEVEL_LEGENDARY
+
+// 管理员保存的旧授予和移除效果以特性名称为键。
+/datum/modular_curse/trigger_effect()
+	if((effect == "add trait" || effect == "remove trait") && effect_args?["trait"] == "阿尔法实验者")
+		effect_args["trait"] = TRAIT_Z121_ARCANE_GUN_EXPERT
+	return ..()
 
 /proc/z121_alpha_aim_time(rank)
 	return (2 SECONDS) - rank * (0.2 SECONDS)
@@ -20,11 +29,14 @@
 	return z121_alpha_aim_time(mastermob?.get_skill_level(/datum/skill/combat/arcyne))
 
 /obj/item/gun/z121_alpha
-	name = "天穹魔导枪-试验型阿尔法"
-	desc = "天穹魔法学院的实验品。两条鎏金导轨悬托着晶膛，末端分作两齿。托架上刻着学院的星盘和一个小小的 α。"
+	name = "天穹魔导枪"
+	desc = "这是一把由天界天穹魔法学院研发的奥术魔导枪。它拥有燧发枪般的修长枪身与精美的黄铜装饰，枪身中央和顶端各镶有一颗用于凝聚能量的华丽晶石。尽管外形更像一件精致的火药武器，但其实是无需吟唱即可施法的法杖。只可惜造价高昂，威力也远不及传统奥术，因而被戏称为\"书呆子的烧火棍\"。"
 	icon = 'modular_z121/weapons/alpha_rifle.dmi'
 	icon_state = "alpha"
 	item_state = "alpha"
+	light_system = MOVABLE_LIGHT
+	light_outer_range = 1
+	light_on = FALSE
 	w_class = WEIGHT_CLASS_BULKY
 	wlength = WLENGTH_LONG
 	slot_flags = ITEM_SLOT_BACK
@@ -40,6 +52,8 @@
 	fire_sound = 'sound/magic/heraldzap.ogg'
 	var/obj/item/chamber_gem
 	var/obj/item/muzzle_gem
+	var/sprite_key
+	var/muzzle_frames = 1
 	var/energy = 100
 	var/next_shot = 0
 	var/firing = FALSE
@@ -53,7 +67,7 @@
 	update_icon()
 
 /obj/item/gun/z121_alpha/proc/authorized(mob/user, feedback = FALSE)
-	if(isliving(user) && HAS_TRAIT(user, TRAIT_Z121_ALPHA_EXPERIMENTER))
+	if(isliving(user) && HAS_TRAIT(user, TRAIT_Z121_ARCANE_GUN_EXPERT))
 		return TRUE
 	if(feedback && user)
 		to_chat(user, span_warning("枪身上的学院刻印没有回应。"))
@@ -63,11 +77,11 @@
 	if(hand_holder == new_holder)
 		return
 	if(hand_holder)
-		UnregisterSignal(hand_holder, list(SIGNAL_ADDTRAIT(TRAIT_Z121_ALPHA_EXPERIMENTER), SIGNAL_REMOVETRAIT(TRAIT_Z121_ALPHA_EXPERIMENTER), COMSIG_ATOM_EXITED))
+		UnregisterSignal(hand_holder, list(SIGNAL_ADDTRAIT(TRAIT_Z121_ARCANE_GUN_EXPERT), SIGNAL_REMOVETRAIT(TRAIT_Z121_ARCANE_GUN_EXPERT), COMSIG_ATOM_EXITED))
 		revoke_access(hand_holder)
 	hand_holder = new_holder
 	if(hand_holder)
-		RegisterSignal(hand_holder, list(SIGNAL_ADDTRAIT(TRAIT_Z121_ALPHA_EXPERIMENTER), SIGNAL_REMOVETRAIT(TRAIT_Z121_ALPHA_EXPERIMENTER)), PROC_REF(sync_access))
+		RegisterSignal(hand_holder, list(SIGNAL_ADDTRAIT(TRAIT_Z121_ARCANE_GUN_EXPERT), SIGNAL_REMOVETRAIT(TRAIT_Z121_ARCANE_GUN_EXPERT)), PROC_REF(sync_access))
 		RegisterSignal(hand_holder, COMSIG_ATOM_EXITED, PROC_REF(holder_exited))
 		sync_access(hand_holder)
 
@@ -166,7 +180,7 @@
 	if(!shot.core)
 		return "枪膛中没有能凝聚光束的宝石。"
 	if(energy < shot.cost)
-		return "储能不足。用一颗阿米索兹接触枪身即可充满。"
+		return "储能不足。用一颗阿米索兹接触枪身可充满，也可在「枪械调试」中消耗精力应急充能。"
 	if(firing || world.time < next_shot)
 		return "晶膛还在平复。"
 
@@ -238,35 +252,76 @@
 	for(var/label in readings)
 		details += "[label] [readings[label]]"
 	. += span_info(details.Join(" · "))
-	. += span_info("只有阿尔法实验者能启用这把枪。双手握稳后可瞄准或提前开火，手持时可施放「枪械调试」更换宝石。用一颗普通阿米索兹接触枪身可充满能量。")
+	. += span_info("只有魔导枪专家能启用这把枪。双手握稳后可瞄准或提前开火，手持时可施放「枪械调试」更换宝石。用一颗普通阿米索兹接触枪身可充满能量。")
 	if(user == hand_holder && authorized(user))
 		. += span_info(skill_readout(hand_holder))
+		. += span_info("在「枪械调试」中点选「应急充能」，每 [emergency_charge_limit * energy_per_percent] 点精力可补充 [emergency_charge_limit]% 储能。")
 
-/obj/item/gun/z121_alpha/update_overlays()
+/obj/item/gun/z121_alpha/update_icon_state()
 	. = ..()
-	for(var/slot in list("chamber", "muzzle"))
-		var/list/profile = z121_alpha_crystal(slot == "chamber" ? chamber_gem : muzzle_gem)
-		if(profile)
-			var/mutable_appearance/crystal = mutable_appearance(icon, slot)
-			crystal.color = profile["color"]
-			. += crystal
+	var/list/chamber = z121_alpha_crystal(chamber_gem)
+	var/list/muzzle = z121_alpha_crystal(muzzle_gem)
+	var/chamber_sprite = chamber?["sprite"]
+	var/muzzle_sprite = muzzle?["sprite"]
+	var/key = "[chamber_sprite]/[muzzle_sprite]"
+	if(key == sprite_key)
+		return
+	sprite_key = key
+	if(muzzle)
+		set_light_color(muzzle["muzzle_light"])
+	set_light_on(!isnull(muzzle))
+	muzzle_frames = muzzle?["muzzle_frames"] || 1
+	cached_appearances = null
+	// 三种原枪姿态都自带阿米索兹。出厂配置直接取用原图。
+	var/default_chamber = chamber_sprite == "amethyst"
+	if(default_chamber && !muzzle_sprite)
+		icon = initial(icon)
+		return
+
+	// 按装石组合共用图标。每种姿态都使用画师为该角度绘制的枪身和镶嵌件。
+	var/static/list/configured_icons = list()
+	if(!configured_icons[key])
+		var/icon/configured = new()
+		for(var/pose in list("alpha", "carried", "slung"))
+			var/icon/body = icon(initial(icon), default_chamber ? pose : "[pose]_empty")
+			if(chamber_sprite && !default_chamber)
+				body.Blend(icon(initial(icon), "[pose]_chamber_[chamber_sprite]"), ICON_OVERLAY)
+			for(var/frame in 1 to muzzle_frames)
+				var/icon/assembled = icon(body)
+				if(muzzle_sprite)
+					assembled.Blend(icon(initial(icon), "[pose]_muzzle_[muzzle_sprite]", SOUTH, frame), ICON_OVERLAY)
+				configured.Insert(assembled, pose, frame = frame, delay = 1)
+				if(muzzle_frames > 1)
+					configured.Insert(assembled, "[pose]_[frame]")
+		configured_icons[key] = fcopy_rsc(configured)
+	icon = configured_icons[key]
+
+/obj/item/gun/z121_alpha/get_extra_onmob_index()
+	return sprite_key
 
 /obj/item/gun/z121_alpha/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
-	switch(tag)
-		if("wielded")
-			used_index = "braced"
-		if("onback")
-			used_index = "slung"
-	return ..(tag, prop, behind, mirrored, used_index)
+	var/pose = "alpha"
+	if(tag == "gen")
+		pose = "carried"
+	else if(tag == "onback")
+		pose = "slung"
+	if(muzzle_frames == 1)
+		return ..(tag, prop, behind, mirrored, pose)
+	// 手持生成器在静态方向模板上绘图，逐帧生成才能保留枪口动画。
+	var/icon/animated = new()
+	for(var/frame in 1 to muzzle_frames)
+		var/icon/posed_frame = ..(tag, prop, behind, mirrored, "[pose]_[frame]")
+		animated.Insert(posed_frame, "", frame = frame, delay = 1)
+	return animated
 
 /obj/item/gun/z121_alpha/getonmobprop(tag)
 	switch(tag)
 		if("gen")
-			return list("shrink" = 0.6, "sx" = -6, "sy" = -3, "nx" = 6, "ny" = -3, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "nturn" = -40, "sturn" = 40, "wturn" = -30, "eturn" = 30, "wflip" = 8, "nflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
+			return list("shrink" = 0.6, "sx" = -6, "sy" = -3, "nx" = 6, "ny" = -3, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "wflip" = 8, "nflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
 		if("wielded")
 			return list("shrink" = 0.7, "sx" = 3, "sy" = -2, "nx" = -3, "ny" = 0, "wx" = -7, "wy" = 0, "ex" = 7, "ey" = 0, "nturn" = -50, "sturn" = 50, "wflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 1)
 		if("onback")
-			return list("shrink" = 0.6, "sx" = -2, "sy" = 1, "nx" = 2, "ny" = 1, "wx" = 2, "wy" = 0, "ex" = -2, "ey" = 0, "nturn" = -48, "sturn" = -48, "wturn" = -65, "eturn" = -65, "sflip" = 8, "eflip" = 8, "northabove" = 1, "southabove" = 0, "eastabove" = 0, "westabove" = 0)
+			return list("shrink" = 0.6, "sx" = -2, "sy" = 1, "nx" = 2, "ny" = 1, "wx" = 2, "wy" = 0, "ex" = -2, "ey" = 0, "wturn" = -15, "eturn" = 15, "sflip" = 8, "eflip" = 8, "northabove" = 1, "southabove" = 0, "eastabove" = 0, "westabove" = 0)
 	return ..()
 
 /obj/projectile/z121_alpha

@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/z121/self/alpha_calibration
 	name = "枪械调试"
-	desc = "展开这把天穹魔导枪的校准图，检查或更换晶膛与枪口的宝石。"
+	desc = "展开天穹魔导枪的校准图，更换宝石，或将自己的精力注入枪身应急充能。"
 	button_icon = 'modular_z121/weapons/alpha_beam.dmi'
 	button_icon_state = "calibrate"
 	primary_resource_type = SPELL_COST_NONE
@@ -21,6 +21,8 @@
 	return ..()
 
 /obj/item/gun/z121_alpha
+	var/const/emergency_charge_limit = 5
+	var/const/energy_per_percent = 20
 	var/datum/browser/noclose/calibration_panel
 	var/selected_socket = "chamber"
 	var/panel_revision = 0
@@ -29,6 +31,25 @@
 
 /obj/item/gun/z121_alpha/proc/can_calibrate(mob/living/user, feedback = FALSE)
 	return authorized(user, feedback) && !QDELETED(src) && loc == user && user.is_holding(src) && calibration?.owner == user && !user.incapacitated()
+
+/obj/item/gun/z121_alpha/proc/emergency_charge_amount(mob/living/user)
+	return max(0, min(emergency_charge_limit, 100 - energy, FLOOR(user.energy / energy_per_percent, 1)))
+
+/obj/item/gun/z121_alpha/proc/emergency_recharge(mob/living/user, displayed_amount)
+	if(!can_calibrate(user, TRUE))
+		return
+	var/amount = emergency_charge_amount(user)
+	if(!amount || amount != displayed_amount)
+		to_chat(user, span_notice("精力或储能已变化，请查看更新后的充能数值。"))
+		return
+	var/cost = amount * energy_per_percent
+	// 这是两份储能之间的定量转移，不能套用体力消耗的减免。
+	user.energy -= cost
+	energy += amount
+	if(!user.energy && user.m_intent == MOVE_INTENT_RUN)
+		user.toggle_rogmove_intent(MOVE_INTENT_WALK)
+	user.update_energy_hud()
+	to_chat(user, span_notice("我将 [cost] 点精力注入枪身，储能升至 [energy]%。"))
 
 /obj/item/gun/z121_alpha/proc/other_hand(mob/living/user)
 	return user.get_active_held_item() == src ? user.get_inactive_hand_index() : user.active_hand_index
@@ -92,7 +113,14 @@
 
 	panel_revision++
 	var/base_href = "?src=[REF(src)];rev=[panel_revision]"
-	var/list/body = list("<div class='energy'>试验型阿尔法 <b>储能 [energy]%</b></div>")
+	var/list/body = list("<div class='energy'>[html_encode(name)] <b>储能 [energy]%</b></div>")
+	var/charge_amount = emergency_charge_amount(user)
+	if(charge_amount)
+		body += "<p>我的精力 [FLOOR(user.energy, 1)] 点　<a class='commit' href='[base_href];recharge=[charge_amount]'>应急充能（消耗 [charge_amount * energy_per_percent] 点精力，补充 [charge_amount]%）</a></p>"
+	else if(energy >= 100)
+		body += "<p>应急充能：枪械储能已满。</p>"
+	else
+		body += "<p>应急充能至少需要 [energy_per_percent] 点精力。</p>"
 	body += "<p>[skill_readout(user)]</p>"
 	body += "<div class='diagram'><img width='320' height='160' src='data:image/png;base64,[diagram()]' alt='魔导枪侧视图'>"
 	for(var/slot in list("chamber", "muzzle"))
@@ -125,7 +153,7 @@
 			.uiWrapper {padding:10px 18px}.uiTitle,b {color:#f2dba1}
 			.energy {border-bottom:1px solid #566971;padding:8px 0}.energy b {float:right}
 			.diagram {position:relative;width:320px;height:145px;margin:auto}.diagram img {position:absolute;top:-10px;left:0}
-			.socket {position:absolute;top:107px}.chamber {left:132px}.muzzle {left:265px}
+			.socket {position:absolute;top:107px}.chamber {left:132px}.muzzle {left:279px}
 			.socket,.commit {padding:4px 10px;border:1px solid #687a83}.selected,.commit {background:#374d5d;color:#ffe5a0}
 			table {width:100%;border-collapse:collapse}th,td {text-align:left;padding:4px 8px;border-bottom:1px solid #39484e}
 			th {color:#dfc98f}a {color:#a6d9f0}
@@ -151,6 +179,8 @@
 			selected_socket = href_list["slot"]
 		else if(href_list["edit"] in list("fit", "remove"))
 			change_crystal(user, href_list)
+		else if(href_list["recharge"])
+			emergency_recharge(user, text2num(href_list["recharge"]))
 	refresh_calibration()
 
 /obj/item/gun/z121_alpha/proc/change_crystal(mob/living/user, list/request)

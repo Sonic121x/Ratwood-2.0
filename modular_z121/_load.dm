@@ -261,6 +261,7 @@
 #include "weapons/alpha_crystals.dm"
 #include "weapons/alpha_rifle.dm"
 #include "weapons/alpha_calibration.dm"
+#include "jobs/arcane_gunner.dm"
 #include "crafting/gunsmith_recipes.dm"
 #include "crafting/repeating_flintlock_recipes.dm"
 #include "crafting/artificer_permissions.dm"
