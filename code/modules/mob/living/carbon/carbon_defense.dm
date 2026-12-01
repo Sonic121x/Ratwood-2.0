@@ -74,9 +74,7 @@
 	if(BP)
 		testing("projwound")
 		var/newdam = max(0, P.damage - blocked)
-		var/datum/wound/wound = BP.bodypart_attacked_by(P.woundclass, newdam, zone_precise = def_zone, crit_message = TRUE, weapon = P) // 自定义修改：取回本次命中实际造成或加深的创伤。
-		if(istype(wound)) // 自定义修改：仅在产生创伤时通知箭矢，护甲拦截和单纯抵抗提示不触发。
-			P.on_bodypart_wounded(src)
+		BP.bodypart_attacked_by(P.woundclass, newdam, zone_precise = def_zone, crit_message = TRUE, weapon = P)
 		return TRUE
 
 /mob/living/carbon/check_projectile_embed(obj/projectile/P, def_zone, blocked)

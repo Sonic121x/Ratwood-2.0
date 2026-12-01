@@ -57,6 +57,8 @@
 	var/mob/living/impact_target
 	var/hit_confirmed = FALSE
 	var/damage_started = FALSE
+	var/obj/item/bodypart/impact_limb
+	var/list/wounds_before_hit
 
 /obj/projectile/bullet/z121_magic_arrow/proc/prepare_hunt(obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/bow, mob/living/archer)
 	source_bow = WEAKREF(bow)
@@ -147,10 +149,22 @@
 		if(victim.stat != DEAD && can_train_combat_skill(archer, /datum/skill/combat/bows, SKILL_LEVEL_EXPERT))
 			archer.mind.add_sleep_experience(/datum/skill/combat/bows, archer.STAINT * 4)
 
-/obj/projectile/bullet/z121_magic_arrow/proc/on_prey_damage(mob/living/victim, amount, kind)
+/obj/projectile/bullet/z121_magic_arrow/proc/on_prey_damage(mob/living/victim, amount, kind, zone)
 	SIGNAL_HANDLER
-	if(hit_confirmed && amount > 0 && kind == damage_type)
-		damage_started = TRUE
+	if(!hit_confirmed || amount <= 0 || kind != damage_type || damage_started)
+		return
+	damage_started = TRUE
+	if(iscarbon(victim))
+		// 此时已确定实际命中部位，尚未结算本箭的部位伤害和创伤。
+		impact_limb = victim.get_bodypart(check_zone(zone))
+		for(var/datum/wound/wound as anything in impact_limb?.wounds)
+			LAZYSET(wounds_before_hit, wound, wound.whp)
+
+/obj/projectile/bullet/z121_magic_arrow/proc/worsened_impact_wound()
+	for(var/datum/wound/wound as anything in impact_limb?.wounds)
+		if(!(wound in wounds_before_hit) || wound.whp > wounds_before_hit[wound])
+			return TRUE
+	return FALSE
 
 /obj/projectile/bullet/z121_magic_arrow/proc/on_prey_death(mob/living/victim)
 	SIGNAL_HANDLER
@@ -168,7 +182,8 @@
 	damage_started = FALSE
 	eligible_prey = FALSE
 	impact_killed = FALSE
-	impact_wounded = FALSE
+	impact_limb = null
+	wounds_before_hit = null
 
 /obj/projectile/bullet/z121_magic_arrow/Destroy()
 	end_impact()

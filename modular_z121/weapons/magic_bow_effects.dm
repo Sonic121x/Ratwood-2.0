@@ -32,11 +32,6 @@
 	var/pierced = FALSE
 	var/eligible_prey = FALSE
 	var/impact_killed = FALSE
-	var/impact_wounded = FALSE
-
-/obj/projectile/bullet/z121_magic_arrow/on_bodypart_wounded(mob/living/carbon/victim)
-	if(victim == impact_target && damage_started)
-		impact_wounded = TRUE
 
 /obj/projectile/bullet/z121_magic_arrow/proc/has_aspect(aspect_type)
 	return !!shot_aspects?[aspect_type]
@@ -144,7 +139,7 @@
 	// 有些敌人的死亡监听会立即删除活体。仅在本箭伤害调用内补记一次。
 	if(!impact_killed && damage_started && victim.stat == DEAD)
 		on_prey_death(victim)
-	var/actually_hit = impact_killed || impact_wounded || (damage_started && !QDELETED(victim) && (victim.health < previous_health || victim.getBruteLoss() > previous_brute))
+	var/actually_hit = impact_killed || (damage_started && !QDELETED(victim) && (victim.health < previous_health || victim.getBruteLoss() > previous_brute || worsened_impact_wound()))
 	var/hit_zone = def_zone
 	end_impact()
 	damage = saved_damage

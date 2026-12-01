@@ -4,7 +4,6 @@
 	// 弓身沿用守望者的黑角长弓，拉弦帧把箭尾和弦扣画在同一张 64 像素图上。
 	icon = 'modular_z121/weapons/magic_bow.dmi'
 	icon_state = "z121_magic_bow"
-	nocked_icon_state = "z121_magic_bow_drawn"
 	heavy_bow = FALSE
 	damfactor = 1
 	accfactor = 1
@@ -35,6 +34,15 @@
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/examine(mob/user)
 	. = ..()
 	. += span_info("空出另一只手，点击活动手中的弓或使用「切换握法」即可双手持弓。魔弓宿主可以拉弦凝箭，每射出一支魔箭消耗 [shot_cost] 点精力。手持时使用「魔弓调整」查看猎杀记录、装配特性。")
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/update_icon()
+	. = ..()
+	if(chambered)
+		cut_overlays()
+		icon_state = "z121_magic_bow_drawn"
+		var/mob/holder = loc
+		if(ismob(holder))
+			holder.update_inv_hands()
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/getonmobprop(tag)
 	if(tag == "wielded")
@@ -144,9 +152,6 @@
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/process_chamber(empty_chamber = TRUE, from_firing = TRUE, chamber_next_round = TRUE)
 	clear_magic_arrow()
-
-/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/partial_draw_damage_multiplier(charge_percent)
-	return clamp(charge_percent / 100, 0, 1)
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/process_fire(atom/target, mob/living/user, message = TRUE, params = null, zone_override = "", bonus_spread = 0)
 	if(!authorized(user) || !user.client || user.get_active_held_item() != src || !istype(chambered, /obj/item/ammo_casing/caseless/rogue/arrow/magic))

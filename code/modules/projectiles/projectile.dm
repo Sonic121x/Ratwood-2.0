@@ -227,9 +227,6 @@
 /obj/projectile/proc/prehit(atom/target)
 	return TRUE
 
-/obj/projectile/proc/on_bodypart_wounded(mob/living/carbon/victim) // 自定义修改：让魔箭识别肢体外伤达到上限后继续加深的伤口。
-	return
-
 /obj/projectile/proc/on_hit(atom/target, blocked = FALSE)
 	if(fired_from)
 		SEND_SIGNAL(fired_from, COMSIG_PROJECTILE_ON_HIT, firer, target, Angle)

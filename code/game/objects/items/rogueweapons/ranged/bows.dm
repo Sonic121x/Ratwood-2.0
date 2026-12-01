@@ -97,7 +97,6 @@
 	load_sound = 'sound/foley/nockarrow.ogg'
 	obj_flags = UNIQUE_RENAME
 	var/heavy_bow = FALSE //used for adding a STR check to the charge time of a bow
-	var/nocked_icon_state // 自定义修改：允许弓使用对齐弓弦和箭尾的整帧搭箭外观。
 	metalizer_result = /obj/item/restraints/legcuffs/beartrap/armed
 	possible_item_intents = list(
 		/datum/intent/shoot/bow/short,
@@ -218,21 +217,16 @@
 	if(user.get_inactive_held_item() || user.get_num_arms(FALSE) < 2)
 		to_chat(user, span_warning("我需要一只空着的手才能用[src]射击！"))
 		return FALSE
-	if(user.client)
-		if(user.client.chargedprog >= 100)
-			spread = 0
-		else
-			spread = 150 - (150 * (user.client.chargedprog / 100))
-	else
-		spread = 0
+	var/draw_fraction = user.client ? clamp(user.client.chargedprog / 100, 0, 1) : 1 // 自定义修改：统一按实际拉弦进度结算，无客户端的射手沿用满弓瞄准。
+	spread = 150 * (1 - draw_fraction) // 自定义修改：让散布与伤害使用同一次松弦的进度。
 	for(var/obj/item/ammo_casing/CB in get_ammo_list(FALSE, TRUE))
 		var/obj/projectile/BB = CB.BB
 		BB.accuracy += accfactor * (user.STAPER - 9) * 4 // 9+ PER gives +4 per level. Exponential.
 		BB.bonus_accuracy += (user.STAPER - 8) * 3 // 8+ PER gives +3 per level. Does not decrease over range.
 		BB.bonus_accuracy += (user.get_skill_level(/datum/skill/combat/bows) * 5) // +5 per Bow level.
 
-		if(user.client.chargedprog < 100)
-			BB.damage *= partial_draw_damage_multiplier(user.client.chargedprog) // 自定义修改：允许魔弓按实际拉弦进度计算提前松弦的伤害。
+		if(draw_fraction < 1) // 自定义修改：只对未拉满的箭施加提前松弦惩罚。
+			BB.damage *= draw_fraction // 自定义修改：所有弓的箭伤随拉弦进度增加，满弓保留完整伤害。
 			BB.embedchance /= 2
 			BB.accuracy -= 15
 		var/perception_modifier = user.STAPER
@@ -244,19 +238,15 @@
 		BB.damage *= damfactor * per_scaling
 	return ..()
 
-/obj/item/gun/ballistic/revolver/grenadelauncher/bow/proc/partial_draw_damage_multiplier(charge_percent) // 自定义修改：普通弓沿用原有的未满弓伤害曲线。
-	return 1 - charge_percent / 100
-
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/update_icon()
 	..()
 
+	var/matrix/mat = matrix()
+	mat.Translate(20,20)
+
 	cut_overlays()
-	if(chambered && nocked_icon_state) // 自定义修改：手持与物品栏共用预先对齐的拉弓贴图。
-		icon_state = nocked_icon_state
-	else if(chambered) // 自定义修改：其余弓仍按原偏移叠加弹药。
-		var/matrix/mat = matrix()
-		mat.Translate(20,20)
-		var/mutable_appearance/ammo = mutable_appearance(chambered.icon, chambered.icon_state) // 自定义修改：让弦上的箭显示当前箭矢自身的贴图。
+	if(chambered)
+		var/mutable_appearance/ammo = mutable_appearance('icons/roguetown/weapons/ammo.dmi', chambered.icon_state)
 		ammo.transform = mat
 		add_overlay(ammo)
 
