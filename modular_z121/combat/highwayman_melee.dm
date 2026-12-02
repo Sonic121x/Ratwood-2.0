@@ -30,6 +30,9 @@
 	if(!z121_highwayman_cut_ready(user))
 		return target.checkdefense(user.used_intent, user)
 	// 邪恶切割只跳过格挡；原有闪避条件与反击仍然有效。
+	// 这里直接调用闪避，跳过了 checkdefense 对空间斩引导的检查。
+	if(istype(target.channeling_spell, /datum/action/cooldown/spell/projectile/z121_spatial_slash))
+		return FALSE
 	if(!target.cmode || target.stat || !(target.mobility_flags & MOBILITY_MOVE) || target.d_intent != INTENT_DODGE)
 		return FALSE
 	if(target.client?.charging && target.used_intent?.tranged && !target.used_intent?.tshield)

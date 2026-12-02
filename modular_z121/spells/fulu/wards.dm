@@ -137,7 +137,12 @@
 	if(owner?.z121_fulu_ward && d > 0 && maximum > damage && !(owner.status_flags & GODMODE))
 		d = min(d, maximum - damage)
 		d -= owner.z121_fulu_ward.absorb(d)
-	return ..()
+	var/old_damage = damage
+	. = ..()
+	// 单独的内伤不会刷新宿主的生命值。
+	if(owner && damage > old_damage)
+		var/datum/status_effect/buff/z121_fulu_wood/effect = owner.has_status_effect(/datum/status_effect/buff/z121_fulu_wood)
+		effect?.begin_healing()
 
 /datum/action/cooldown/spell/z121_fulu/bone
 	name = "续骨符"
@@ -160,3 +165,83 @@
 	patient.update_damage_overlays()
 	patient.visible_message(span_notice("[patient]的[limb.name]上泛起一圈暖光。"))
 	return TRUE
+
+/datum/action/cooldown/spell/z121_fulu/wood
+	name = "木生符"
+	desc = "贴于身上，六十秒内首次受伤时立刻回春，此后每五秒再回春一次，共四次。每次治疗 5 点蛮力伤和 5 点烧伤。"
+	button_icon_state = "wood"
+	edict = "东方青木，荣脉回春。敕！"
+
+/datum/action/cooldown/spell/z121_fulu/wood/release(mob/living/carbon/human/user, atom/target)
+	var/mob/living/carbon/human/patient = target
+	if(!can_attach(user, patient))
+		return FALSE
+	var/datum/status_effect/buff/z121_fulu_wood/effect = patient.has_status_effect(/datum/status_effect/buff/z121_fulu_wood)
+	if(effect?.healing)
+		to_chat(user, span_warning("木气正在疗伤，此时无需重贴。"))
+		return FALSE
+	patient.apply_status_effect(/datum/status_effect/buff/z121_fulu_wood)
+	return TRUE
+
+/atom/movable/screen/alert/status_effect/buff/z121_fulu_wood
+	name = "木生符"
+	desc = "木气护身，受伤时将分四次回春。"
+	icon = 'modular_z121/spells/fulu/fulu.dmi'
+	icon_state = "wood"
+
+/datum/status_effect/buff/z121_fulu_wood
+	id = "z121_fulu_wood"
+	duration = 60 SECONDS
+	alert_type = /atom/movable/screen/alert/status_effect/buff/z121_fulu_wood
+	var/list/previous_losses
+	var/healing = FALSE
+	var/pulses_left = 4
+
+/datum/status_effect/buff/z121_fulu_wood/on_apply()
+	. = ..()
+	if(!.)
+		return
+	previous_losses = list(BRUTE = 0, BURN = 0, TOX = 0, OXY = 0, CLONE = 0)
+	for(var/kind in previous_losses)
+		previous_losses[kind] = owner.get_damage_amount(kind)
+	RegisterSignal(owner, COMSIG_LIVING_HEALTH_UPDATE, PROC_REF(on_health_update))
+	RegisterSignal(owner, COMSIG_LIVING_DEATH, PROC_REF(on_death))
+
+/datum/status_effect/buff/z121_fulu_wood/proc/on_health_update()
+	SIGNAL_HANDLER
+	for(var/kind in previous_losses)
+		var/loss = owner.get_damage_amount(kind)
+		if(loss > previous_losses[kind])
+			begin_healing()
+			return
+		previous_losses[kind] = loss
+
+/datum/status_effect/buff/z121_fulu_wood/proc/begin_healing()
+	if(healing || owner.stat == DEAD || world.time >= duration)
+		return
+	healing = TRUE
+	duration = -1
+	UnregisterSignal(owner, COMSIG_LIVING_HEALTH_UPDATE)
+	linked_alert?.update_countdown(0)
+	to_chat(owner, span_notice("木生符上的枝纹舒展开来，一股暖意流向伤处。"))
+	// 待本次伤害结算完毕再回春，以免在更新生命状态时递归治疗。
+	addtimer(CALLBACK(src, PROC_REF(heal_once)), 0)
+
+/datum/status_effect/buff/z121_fulu_wood/proc/heal_once()
+	if(QDELETED(owner) || owner.stat == DEAD)
+		qdel(src)
+		return
+	owner.heal_overall_damage(5, 5)
+	if(--pulses_left <= 0)
+		qdel(src)
+	else
+		addtimer(CALLBACK(src, PROC_REF(heal_once)), 5 SECONDS)
+
+/datum/status_effect/buff/z121_fulu_wood/proc/on_death()
+	SIGNAL_HANDLER
+	qdel(src)
+
+/datum/status_effect/buff/z121_fulu_wood/on_remove()
+	UnregisterSignal(owner, list(COMSIG_LIVING_HEALTH_UPDATE, COMSIG_LIVING_DEATH))
+	previous_losses = null
+	return ..()

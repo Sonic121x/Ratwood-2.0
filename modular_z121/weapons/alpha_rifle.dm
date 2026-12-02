@@ -42,14 +42,14 @@
 	slot_flags = ITEM_SLOT_BACK
 	experimental_onback = TRUE
 	bigboy = TRUE
-	pixel_x = -16
-	pixel_y = -16
+	pixel_x = -24
+	pixel_y = -24
 	inhand_x_dimension = 64
 	inhand_y_dimension = 64
 	dropshrink = 0.65
 	possible_item_intents = list(INTENT_GENERIC)
 	gripped_intents = list(/datum/intent/shoot/z121_alpha, INTENT_GENERIC)
-	fire_sound = 'sound/magic/heraldzap.ogg'
+	fire_sound = 'modular_z121/sound/magic/arcane_gun_shot.mp3'
 	var/obj/item/chamber_gem
 	var/obj/item/muzzle_gem
 	var/sprite_key
@@ -113,6 +113,15 @@
 /obj/item/gun/z121_alpha/dropped(mob/user, silent = FALSE)
 	set_hand_holder(null)
 	return ..()
+
+/obj/item/gun/z121_alpha/update_transform()
+	. = ..()
+	var/mob/holder = loc
+	if(istype(holder) && holder.is_holding(src))
+		// 手部 HUD 按 64 像素大物品定位，补偿枪图上下各 8 像素的透明边距。
+		var/matrix/hud_offset = matrix()
+		hud_offset.Translate(0, -8)
+		transform = hud_offset
 
 /obj/item/gun/z121_alpha/can_wield_two_handed(mob/living/carbon/user)
 	return authorized(user, TRUE) && ..()
@@ -272,9 +281,8 @@
 	set_light_on(!isnull(muzzle))
 	muzzle_frames = muzzle?["muzzle_frames"] || 1
 	cached_appearances = null
-	// 三种原枪姿态都自带阿米索兹。出厂配置直接取用原图。
-	var/default_chamber = chamber_sprite == "amethyst"
-	if(default_chamber && !muzzle_sprite)
+	// 出厂状态与换装图都由同一套空枪身和宝石图层组成。
+	if(chamber_sprite == "amethyst" && !muzzle_sprite)
 		icon = initial(icon)
 		return
 
@@ -282,17 +290,15 @@
 	var/static/list/configured_icons = list()
 	if(!configured_icons[key])
 		var/icon/configured = new()
-		for(var/pose in list("alpha", "carried", "slung"))
-			var/icon/body = icon(initial(icon), default_chamber ? pose : "[pose]_empty")
-			if(chamber_sprite && !default_chamber)
+		for(var/pose in list("alpha", "slung"))
+			var/icon/body = icon(initial(icon), "[pose]_empty")
+			if(chamber_sprite)
 				body.Blend(icon(initial(icon), "[pose]_chamber_[chamber_sprite]"), ICON_OVERLAY)
 			for(var/frame in 1 to muzzle_frames)
 				var/icon/assembled = icon(body)
 				if(muzzle_sprite)
 					assembled.Blend(icon(initial(icon), "[pose]_muzzle_[muzzle_sprite]", SOUTH, frame), ICON_OVERLAY)
 				configured.Insert(assembled, pose, frame = frame, delay = 1)
-				if(muzzle_frames > 1)
-					configured.Insert(assembled, "[pose]_[frame]")
 		configured_icons[key] = fcopy_rsc(configured)
 	icon = configured_icons[key]
 
@@ -300,24 +306,45 @@
 	return sprite_key
 
 /obj/item/gun/z121_alpha/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
-	var/pose = "alpha"
-	if(tag == "gen")
-		pose = "carried"
-	else if(tag == "onback")
-		pose = "slung"
-	if(muzzle_frames == 1)
-		return ..(tag, prop, behind, mirrored, pose)
-	// 手持生成器在静态方向模板上绘图，逐帧生成才能保留枪口动画。
-	var/icon/animated = new()
+	var/pose = (tag == "gen" || tag == "onback") ? "slung" : "alpha"
+	var/icon/result = new()
+	// 先在完整枪身画布上变换，再放入角色的 64 像素图层，避免方向遮罩截去枪口。
 	for(var/frame in 1 to muzzle_frames)
-		var/icon/posed_frame = ..(tag, prop, behind, mirrored, "[pose]_[frame]")
-		animated.Insert(posed_frame, "", frame = frame, delay = 1)
-	return animated
+		var/icon/body = icon(icon, pose, SOUTH, frame)
+		if(color)
+			body.Blend(color, ICON_MULTIPLY)
+		for(var/image/overlay as anything in overlays)
+			var/icon/layer_icon = icon(overlay.icon, overlay.icon_state)
+			if(overlay.color)
+				layer_icon.Blend(overlay.color, ICON_MULTIPLY)
+			body.Blend(layer_icon, ICON_OVERLAY)
+		for(var/direction in GLOB.cardinals)
+			var/side = direction
+			if(mirrored && (direction == EAST || direction == WEST))
+				side = turn(direction, 180)
+			var/facing = dir2text(side)
+			var/prefix = copytext(facing, 1, 2)
+			var/icon/tile = icon('icons/roguetown/helpers/inhand_64.dmi', "blank", SOUTH)
+			if(behind != prop["[facing]above"])
+				var/icon/held = icon(body)
+				if(prop["[prefix]flip"])
+					held.Flip(prop["[prefix]flip"])
+				if(prop["[prefix]turn"])
+					held.Turn(prop["[prefix]turn"])
+				var/size = round(body.Width() * prop["shrink"])
+				held.Scale(size, size)
+				if(mirrored)
+					held.Flip(EAST)
+				var/offset_x = prop["[prefix]x"] * (mirrored ? -1 : 1)
+				var/center = 1 + round((tile.Width() - size) / 2)
+				tile.Blend(held, ICON_OVERLAY, center + offset_x, center + prop["[prefix]y"])
+			result.Insert(tile, "", direction, frame, delay = 1)
+	return result
 
 /obj/item/gun/z121_alpha/getonmobprop(tag)
 	switch(tag)
 		if("gen")
-			return list("shrink" = 0.6, "sx" = -6, "sy" = -3, "nx" = 6, "ny" = -3, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "wflip" = 8, "nflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
+			return list("shrink" = 0.6, "sx" = -6, "sy" = -3, "nx" = 6, "ny" = -3, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "wflip" = WEST, "nflip" = WEST, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
 		if("wielded")
 			return list("shrink" = 0.7, "sx" = 3, "sy" = -2, "nx" = -3, "ny" = 0, "wx" = -7, "wy" = 0, "ex" = 7, "ey" = 0, "nturn" = -50, "sturn" = 50, "wflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 1)
 		if("onback")

@@ -1,7 +1,7 @@
 /datum/magic_aspect/z121_fulu
 	name = "符箓"
 	latin_name = "主法相·符箓"
-	desc = "风郡的信义符师以血画符，临阵敕令成法。八道普通符法可择五道，精通加授五雷符。每种符箓最多留存三张，唯画符者可用。"
+	desc = "风郡的信义符师将卷轴裁成符纸，以血画符，临阵敕令成法。十道普通符法可择五道，精通加授五雷符。每种符箓最多留存三张，唯画符者可用。"
 	aspect_type = ASPECT_MAJOR
 	attuned_name = "符箓"
 	school_color = "#DFAD4D"
@@ -17,6 +17,8 @@
 		/datum/action/cooldown/spell/z121_fulu/fire,
 		/datum/action/cooldown/spell/z121_fulu/bone,
 		/datum/action/cooldown/spell/z121_fulu/earth,
+		/datum/action/cooldown/spell/z121_fulu/water,
+		/datum/action/cooldown/spell/z121_fulu/wood,
 	)
 	variants = list("mastery" = list(VARIANT_ADDITIVE = /datum/action/cooldown/spell/z121_fulu/five_thunders))
 
@@ -85,35 +87,30 @@
 		total += pile.quantity
 	return total
 
-/datum/action/cooldown/spell/z121_fulu/proc/usable_parchment(obj/item/paper/paper, mob/living/user)
-	var/static/list/sheets = list(/obj/item/paper, /obj/item/paper/natural, /obj/item/paper/construction)
-	if(QDELETED(paper) || !(paper.type in sheets))
-		return FALSE
-	if(paper.info || paper.writer_draft || paper.stamps || length(paper.stamped) || paper.folded || paper.seal_label || paper.mailer || paper.rigged || paper.trapped)
-		return FALSE
-	return user.is_holding(paper) || (isturf(paper.loc) && user.Adjacent(paper))
+/datum/action/cooldown/spell/z121_fulu/proc/usable_paper(obj/item/z121_fulu_paper/paper, mob/living/user)
+	return istype(paper) && !QDELETED(paper) && paper.quantity > 0 && (user.is_holding(paper) || (isturf(paper.loc) && user.Adjacent(paper)))
 
 /datum/action/cooldown/spell/z121_fulu/PreActivate(atom/target)
 	// 中键指自己也可选手中纸张，方便使用会拦截点击的手部 HUD。
 	if(target == owner && isliving(owner))
 		var/mob/living/scribe = owner
-		for(var/obj/item/paper/sheet in scribe.get_held_items())
-			if(usable_parchment(sheet, scribe))
+		for(var/obj/item/z121_fulu_paper/sheet in scribe.get_held_items())
+			if(usable_paper(sheet, scribe))
 				target = sheet
 				break
 	return ..(target)
 
 /datum/action/cooldown/spell/z121_fulu/is_valid_target(atom/cast_on)
-	if(!istype(cast_on, /obj/item/paper) || !usable_parchment(cast_on, owner))
-		to_chat(owner, span_warning("须选手中或身旁的一张空白羊皮纸。"))
+	if(!usable_paper(cast_on, owner))
+		to_chat(owner, span_warning("须选手中或身旁的空白符纸。一张空白卷轴可裁成两张符纸。"))
 		return FALSE
 	return ..()
 
 /datum/action/cooldown/spell/z121_fulu/cast(atom/cast_on)
 	. = ..()
 	var/mob/living/carbon/human/scribe = owner
-	var/obj/item/paper/paper = cast_on
-	if(!istype(scribe) || !istype(paper) || !usable_parchment(paper, scribe))
+	var/obj/item/z121_fulu_paper/paper = cast_on
+	if(!istype(scribe) || !usable_paper(paper, scribe))
 		return FALSE
 	if(total_sheets() >= 3)
 		to_chat(scribe, span_warning("我留在世上的[name]已有三张。"))
@@ -122,7 +119,7 @@
 		to_chat(scribe, span_warning("我的血不够画成这道符。"))
 		return FALSE
 	var/atom/paper_location = paper.loc
-	scribe.visible_message(span_notice("[scribe]以指为笔，在羊皮纸上描起了符头。"))
+	scribe.visible_message(span_notice("[scribe]以指为笔，在符纸上描起了符头。"))
 	var/coefficient = scribe.do_after_coefficent()
 	var/delay = (6 SECONDS) / max(0.01, coefficient)
 	var/datum/component/z121_casting_circle/circle
@@ -131,7 +128,7 @@
 		circle?.start_inscription(src, delay * coefficient)
 	var/finished = do_after(scribe, delay, target = paper)
 	if(finished)
-		finished = !QDELETED(src) && owner == scribe && (src in scribe.mind?.spell_list) && can_cast_spell() && usable_parchment(paper, scribe) && paper.loc == paper_location
+		finished = !QDELETED(src) && owner == scribe && (src in scribe.mind?.spell_list) && can_cast_spell() && usable_paper(paper, scribe) && paper.loc == paper_location
 	if(finished)
 		finished = total_sheets() < 3 && scribe.get_blood_volume() >= blood_cost
 	if(!QDELETED(circle))
@@ -139,7 +136,8 @@
 	if(!finished)
 		return FALSE
 	var/turf/place = get_turf(paper)
-	qdel(paper)
+	if(!paper.use_sheets(1))
+		return FALSE
 	scribe.adjust_blood_volume(-blood_cost)
 	var/obj/item/z121_fulu/pile
 	for(var/obj/item/z121_fulu/held in scribe.get_held_items())
@@ -156,7 +154,7 @@
 
 /datum/action/cooldown/spell/z121_fulu/get_spell_statistics(mob/living/user)
 	var/list/stats = ..()
-	stats += span_info("中键点空白羊皮纸画符，点自己可用手中纸张。画符需 6 秒及 [blood_cost] 单位血液。已存 [total_sheets()]/3 张。")
+	stats += span_info("中键点符纸画符，点自己可用手中符纸。画符需 6 秒、1 张符纸及 [blood_cost] 单位血液。已存 [total_sheets()]/3 张。")
 	return stats
 
 /datum/action/cooldown/spell/z121_fulu/proc/release(mob/living/carbon/human/user, atom/target)

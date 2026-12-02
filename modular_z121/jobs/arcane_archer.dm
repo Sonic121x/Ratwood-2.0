@@ -42,7 +42,8 @@
 
 /datum/advclass/z121_arcane_archer/post_equip(mob/living/carbon/human/H)
 	. = ..()
-	to_chat(H, span_notice("从左背取下嗜血魔弓，空着另一只手即可拉弦凝箭。你也可以使用「切换握法」双手持弓，再次使用即可松开副手。每射出一箭消耗 15 点精力。"))
+	var/shot_cost = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic::shot_cost
+	to_chat(H, span_notice("从左背取下嗜血魔弓，空着另一只手即可拉弦凝箭。你也可以使用「切换握法」双手持弓，再次使用即可松开副手。每射出一箭消耗 [shot_cost] 点精力。"))
 	to_chat(H, span_notice("这把新弓的猎杀记录为零，两个特性槽都是空的。用魔箭直接射杀猎物，同类击杀合计达到门槛便会解锁特性。持弓使用「魔弓调整」可查看进度、装配特性。第一次出猎，可按挎包里的野猪踪迹图寻找荆棘獠猪。"))
 
 /datum/outfit/job/roguetown/adventurer/z121_arcane_archer

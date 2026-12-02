@@ -1,6 +1,5 @@
 #define Z121_SPATIAL_ATTUNEMENT "空间"
 #define Z121_SPATIAL_ICON 'modular_z121/spells/arcane/spatial_magic.dmi'
-#define Z121_SPATIAL_FRACTURE_DAMAGE 60
 
 /datum/magic_aspect/z121_spatial
 	name = "空间术"
@@ -22,7 +21,7 @@
 
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture
 	name = "空间碎裂"
-	desc = "周身 5×5 范围内出现裂纹，脚下留空。裂纹随你移动，2 秒后同时碎裂。波及的敌友各受到 60 点斩击伤害和 20 点真实伤害。对墙壁、门窗等建筑的物理伤害为三倍，基础值为 180 点。"
+	desc = "周身 5×5 范围内出现裂纹，脚下留空。裂纹随你移动，2 秒后同时碎裂。所有被击中的生物各受到 60 点斩击伤害和 20 点真实伤害，存活者的移动速度降低 25%，持续 5 秒。友方也会受到影响。"
 	button_icon = Z121_SPATIAL_ICON
 	button_icon_state = "spatial_fracture"
 	attunement_school = Z121_SPATIAL_ATTUNEMENT
@@ -36,9 +35,8 @@
 	committed_strike = FALSE
 	windup_time = 2 SECONDS
 	sweep_step = 0
-	damage = Z121_SPATIAL_FRACTURE_DAMAGE
-	structure_damage = 3 * Z121_SPATIAL_FRACTURE_DAMAGE
-	damage_structures = FALSE // 建筑在本次生物命中结算后统一受伤，避免击碎掩体时伤到其后的目标。
+	damage = 60
+	damage_structures = FALSE
 	expose_caster_on_deflect = FALSE
 	telegraph_type = /obj/effect/temp_visual/telegraph/z121_spatial_fracture
 	spell_impact_intensity = SPELL_IMPACT_MEDIUM
@@ -72,32 +70,6 @@
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/get_sweep_bands()
 	return list(get_pattern_offsets())
 
-/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/get_pattern_turfs(mob/living/caster, facing, list/offs)
-	var/turf/origin = get_pattern_origin(caster)
-	var/list/tiles = list()
-	if(!origin)
-		return tiles
-	for(var/list/offset in (offs || get_pattern_offsets()))
-		var/list/rotated = rotate_offset(offset[1], offset[2], facing)
-		var/turf/tile = locate(origin.x + rotated[1], origin.y + rotated[2], origin.z)
-		if(tile && (!tile.density || iswallturf(tile)) && !path_blocked(origin, tile))
-			tiles += tile
-	return tiles
-
-/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/draw_offsets(mob/living/caster, facing, list/indicator, list/offs)
-	telegraph_apply(indicator, get_pattern_turfs(caster, facing, offs), telegraph_type)
-
-/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/execute_hits(mob/living/caster, facing, list/indicator, atom/movable/visual)
-	var/list/impact_tiles
-	if(!QDELETED(caster) && caster.stat == CONSCIOUS)
-		impact_tiles = get_pattern_turfs(caster, facing)
-	..()
-	for(var/turf/tile as anything in impact_tiles)
-		damage_obstacles(tile)
-		if(iswallturf(tile))
-			new /obj/effect/temp_visual/telegraph/z121_spatial_fracture/burst(tile)
-			tile.take_damage(structure_damage, BRUTE, "blunt")
-
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/on_pattern_turf(turf/tile, mob/living/caster, facing)
 	new /obj/effect/temp_visual/telegraph/z121_spatial_fracture/burst(tile)
 
@@ -106,10 +78,24 @@
 
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/on_hit_target(mob/living/caster, mob/living/victim, facing)
 	z121_highwayman_true_damage(caster, victim, 20, BRUTE, caster.zone_selected)
+	if(!QDELETED(victim) && victim.stat != DEAD)
+		victim.apply_status_effect(/datum/status_effect/z121_arrow_frost/spatial_drag)
+
+/datum/status_effect/z121_arrow_frost/spatial_drag
+	id = "z121_spatial_drag"
+	duration = 5 SECONDS
+	slow_factor = 4 / 3
+	alert_type = /atom/movable/screen/alert/status_effect/z121_spatial_drag
+
+/atom/movable/screen/alert/status_effect/z121_spatial_drag
+	name = "空间迟滞"
+	desc = "脚下的空间被拉长了，我的移动速度降低 25%。"
+	icon = Z121_SPATIAL_ICON
+	icon_state = "spatial_fracture"
 
 /datum/action/cooldown/spell/projectile/z121_spatial_slash
 	name = "空间斩"
-	desc = "沿瞄准方向斩开空间。裂刃在发射后的前 1 秒完全透明，随后在 0.3 秒内显形。直射命中造成 60 点斩击伤害和 10 点真实伤害；按替代模式键（默认 Shift+G）切换弧射，造成 40 点斩击伤害和 10 点真实伤害。"
+	desc = "引导 1 秒后，沿瞄准方向斩开空间。蓄力或蓄满待发时，受击、踢击和精准诱招均无法打断空间斩，期间你也无法闪避或招架。裂刃发射后隐形 1 秒，再用 0.3 秒显形。直射造成 60 点斩击伤害和 10 点真实伤害。按替代模式键（默认 Shift+G）可切换为弧射，造成 40 点斩击伤害和 10 点真实伤害。"
 	button_icon = Z121_SPATIAL_ICON
 	button_icon_state = "spatial_slash"
 	attunement_school = Z121_SPATIAL_ATTUNEMENT
@@ -122,12 +108,22 @@
 	primary_resource_cost = SPELLCOST_MAJOR_PROJECTILE
 	cooldown_time = 8 SECONDS
 	charge_required = TRUE
-	charge_time = 1.5 SECONDS
-	charge_swingdelay_type = SWINGDELAY_CANCEL
+	charge_time = CHARGETIME_MINOR
+	blocks_defense_while_channeling = TRUE
 	charge_sound = 'sound/magic/charging.ogg'
 	cast_range = SPELL_RANGE_PROJECTILE
 	projectile_type = /obj/projectile/magic/z121_spatial_slash
 	projectile_type_arc = /obj/projectile/magic/z121_spatial_slash/arc
+
+/datum/action/cooldown/spell/projectile/z121_spatial_slash/apply_charge_intent()
+	..()
+	// 起手时通用流程已注册踢击中断，换手、死亡等监听继续由该流程管理。
+	UnregisterSignal(owner, COMSIG_MOB_KICKED_SUCCESSFUL)
+
+/mob/living/carbon/human/interrupt_spell_channel()
+	if(istype(channeling_spell, /datum/action/cooldown/spell/projectile/z121_spatial_slash))
+		return FALSE
+	return ..()
 
 /obj/projectile/magic/z121_spatial_slash
 	name = "空间斩"
@@ -255,5 +251,4 @@
 			return . | SPELL_CANCEL_CAST
 
 #undef Z121_SPATIAL_ICON
-#undef Z121_SPATIAL_FRACTURE_DAMAGE
 #undef Z121_SPATIAL_ATTUNEMENT

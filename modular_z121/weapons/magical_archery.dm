@@ -12,7 +12,7 @@
 	slot_flags = ITEM_SLOT_BACK | ITEM_SLOT_HIP
 	possible_item_intents = list(/datum/intent/shoot/bow/z121_magic, /datum/intent/arc/bow/z121_magic, INTENT_GENERIC)
 	mag_type = /obj/item/ammo_box/magazine/internal/shot/bow/z121_magic
-	var/const/shot_cost = 15
+	var/const/shot_cost = 25
 	var/draw_fatigue_timer
 	var/datum/weakref/draw_intent_ref
 	var/mob/living/hand_holder

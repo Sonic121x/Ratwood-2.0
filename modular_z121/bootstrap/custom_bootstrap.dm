@@ -1,7 +1,7 @@
 SUBSYSTEM_DEF(custom_bootstrap)
 	name = "Custom Bootstrap"
 	ss_flags = SS_NO_FIRE
-	dependencies = list(/datum/controller/subsystem/mapping, /datum/controller/subsystem/job, /datum/controller/subsystem/role_class_handler)
+	dependencies = list(/datum/controller/subsystem/mapping, /datum/controller/subsystem/job, /datum/controller/subsystem/role_class_handler, /datum/controller/subsystem/skills)
 
 /proc/get_custom_admin_verbs()
 	return list(

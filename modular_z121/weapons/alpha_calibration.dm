@@ -80,9 +80,9 @@
 /obj/item/gun/z121_alpha/proc/diagram()
 	var/key = "[chamber_gem?.type]|[muzzle_gem?.type]"
 	if(key != diagram_key)
-		var/icon/rifle = getFlatIcon(src, no_anim = TRUE)
-		rifle.Crop(1, 17, 64, 48)
-		rifle.Scale(320, 160)
+		var/icon/rifle = icon(icon, "alpha", SOUTH, 1)
+		rifle.Crop(9, 25, 80, 56)
+		rifle.Scale(360, 160)
 		diagram_image = icon2base64(rifle)
 		diagram_key = key
 	return diagram_image
@@ -122,7 +122,7 @@
 	else
 		body += "<p>应急充能至少需要 [energy_per_percent] 点精力。</p>"
 	body += "<p>[skill_readout(user)]</p>"
-	body += "<div class='diagram'><img width='320' height='160' src='data:image/png;base64,[diagram()]' alt='魔导枪侧视图'>"
+	body += "<div class='diagram'><img width='360' height='160' src='data:image/png;base64,[diagram()]' alt='魔导枪侧视图'>"
 	for(var/slot in list("chamber", "muzzle"))
 		var/slot_title = slot == "chamber" ? "枪膛" : "枪口"
 		body += "<a class='socket [slot] [slot == selected_socket ? "selected" : ""]' href='[base_href];slot=[slot]'>[slot_title]</a>"
@@ -151,9 +151,9 @@
 		<style>
 			body {background:#18232b;color:#e6e6dc;font:14px 'Microsoft YaHei',sans-serif}
 			.uiWrapper {padding:10px 18px}.uiTitle,b {color:#f2dba1}
-			.energy {border-bottom:1px solid #566971;padding:8px 0}.energy b {float:right}
-			.diagram {position:relative;width:320px;height:145px;margin:auto}.diagram img {position:absolute;top:-10px;left:0}
-			.socket {position:absolute;top:107px}.chamber {left:132px}.muzzle {left:279px}
+			.energy {border-bottom:1px solid #566971;padding:8px 0}.energy b {float:right;margin-right:32px}
+			.diagram {position:relative;width:360px;height:145px;margin:auto}.diagram img {position:absolute;top:-10px;left:0}
+			.socket {position:absolute;top:107px}.chamber {left:132px}.muzzle {left:309px}
 			.socket,.commit {padding:4px 10px;border:1px solid #687a83}.selected,.commit {background:#374d5d;color:#ffe5a0}
 			table {width:100%;border-collapse:collapse}th,td {text-align:left;padding:4px 8px;border-bottom:1px solid #39484e}
 			th {color:#dfc98f}a {color:#a6d9f0}

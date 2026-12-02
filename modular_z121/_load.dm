@@ -22,6 +22,7 @@
 #include "food/cuisine_stockpile.dm"
 #include "food/cuisine_expansion.dm"
 #include "food/cuisine_sichuan.dm"
+#include "food/cuisine_classics.dm"
 #include "food/cuisine_cooking.dm"
 #include "food/cuisine_catalog.dm"
 // 腔内蒸馏装置：配方、人工器官、工匠台制作及专用胸部手术。
@@ -91,6 +92,7 @@
 #include "spells/arcane/small_bet.dm"
 #include "spells/arcane/spatial_aspect.dm"
 #include "spells/fulu/inscription.dm"
+#include "spells/fulu/paper.dm"
 #include "spells/fulu/wards.dm"
 #include "spells/fulu/strikes.dm"
 #include "spells/fulu/flying_weapon.dm"
@@ -106,7 +108,6 @@
 #include "spells/arcane/yixinghuanying.dm"
 #include "crafting/eldritch_ritual_chalk_recipe.dm"
 #include "crafting/moonlight_greatsword_recipes.dm"
-#include "crafting/terror_clock_recipe.dm"
 #include "crafting/blood_tonic_recipe.dm"
 // 自定义炼金配方：催乳剂（骨头x2+玻璃瓶x1+水50+牛奶10 → 装满50单位催乳剂的玻璃瓶，需炼金2级）
 #include "crafting/lactation_enhancer_recipe.dm"
@@ -220,9 +221,6 @@
 // 把精炼配方接入原版炼金指南"炼金秘要"——新增"精炼药剂"分类并渲染各配方详情(覆盖其 New/分类/详情 过程)。
 // Surfaces the refining formulas inside the vanilla alchemy guide under a "精炼药剂" (Refined Potions) category.
 #include "alchemy/refining_guide.dm"
-#include "structures/terror_clock.dm"
-#include "structures/terror_clock_punishment.dm"
-#include "structures/glaggar_challenge.dm"
 #include "items/magic_bedroll.dm"
 #include "items/endless_pots.dm"
 #include "items/goldface_supply_packs.dm"

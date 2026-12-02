@@ -2,6 +2,10 @@
 /obj/item/reagent_containers/food/snacks/grown/carrot
 	list_reagents = list(/datum/reagent/consumable/nutriment = 1)
 
+// 田里与仓库的整茄共用此类型，菜板需要能取到其中的食材成分。
+/obj/item/reagent_containers/food/snacks/grown/eggplant
+	list_reagents = list(/datum/reagent/consumable/nutriment = 1)
+
 // 原料理模块把盐覆盖成面粉；每份仍保留一单位，只修正实际成分。
 /obj/item/reagent_containers/powder/salt
 	list_reagents = list(/datum/reagent/consumable/sodiumchloride = 1)

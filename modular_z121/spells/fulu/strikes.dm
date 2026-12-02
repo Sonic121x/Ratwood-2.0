@@ -126,6 +126,24 @@
 	victim.Immobilize(3 SECONDS)
 	new /obj/effect/temp_visual/geas/long(get_turf(victim))
 
+/datum/action/cooldown/spell/z121_fulu/water
+	parent_type = /datum/action/cooldown/spell/z121_fulu/pattern
+	name = "水气符"
+	desc = "前方一列七格凝出霜纹。两秒后寒气涌过，对阵中生物造成 60 点寒冷伤害并施加一层寒霜。"
+	button_icon_state = "water"
+	edict = "北方玄水，凝气成霜。急急如律令！"
+	right = 0
+	far_edge = 7
+	displayed_damage = 60
+	warning_type = /obj/effect/temp_visual/telegraph/ice
+	tile_strike_visual = /obj/effect/temp_visual/snap_freeze
+	impact_sound = 'sound/spellbooks/crystal.ogg'
+
+/datum/action/cooldown/spell/z121_fulu/water/hit(mob/living/carbon/human/caster, mob/living/victim)
+	var/result = arcyne_strike(caster, victim, null, displayed_damage, BODY_ZONE_CHEST, BCLASS_BURN, spell_name = name, allow_shield_check = TRUE, damage_type = BURN, skip_animation = TRUE)
+	if(result != ARCYNE_STRIKE_WARDED && !QDELETED(victim))
+		apply_frost_stack(victim, 1)
+
 /obj/effect/temp_visual/z121_fulu_glyph
 	icon = 'modular_z121/spells/fulu/fulu_effects.dmi'
 	randomdir = FALSE
