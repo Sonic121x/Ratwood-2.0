@@ -71,11 +71,11 @@
 	if(door_opened)
 		playsound(src, 'sound/combat/hits/onwood/woodimpact (1).ogg', 100)
 		if(HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
-			user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩上了[src]！"), \
-				span_notice("我用尾巴把[src]猛地甩上了。"))
+			user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩上了[building_label_display("name", name)]！"), \
+				span_notice("我用尾巴把[building_label_display("name", name)]猛地甩上了。"))
 		else
-			user.visible_message(span_warning("[user]一脚踹上了[src]！"), \
-				span_notice("我一脚把[src]踹上了！"))
+			user.visible_message(span_warning("[user]一脚踹上了[building_label_display("name", name)]！"), \
+				span_notice("我一脚把[building_label_display("name", name)]踹上了！"))
 		add_forensic_action(user, "kicked shut")
 		force_closed()
 	else
@@ -87,32 +87,32 @@
 				if((prob(L.STASTR * 0.5) || kickthresh == 0) && (L.STASTR >= initial(kickthresh)))
 					playsound(src, 'sound/combat/hits/onwood/woodimpact (1).ogg', 100)
 					if(HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
-						user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩开了[src]！"), \
-							span_notice("我用尾巴猛地把[src]甩开了。"))
+						user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩开了[building_label_display("name", name)]！"), \
+							span_notice("我用尾巴猛地把[building_label_display("name", name)]甩开了。"))
 					else
-						user.visible_message(span_warning("[user]一脚踹开了[src]!"), \
-							span_notice("我一脚踹开了[src]!"))
+						user.visible_message(span_warning("[user]一脚踹开了[building_label_display("name", name)]！"), \
+							span_notice("我一脚踹开了[building_label_display("name", name)]！"))
 					add_forensic_action(user, "kicked open, breaking the lock")
 					locked = 0
 					force_open()
 				else
 					playsound(src, 'sound/combat/hits/onwood/woodimpact (1).ogg', 100)
 					if(HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
-						user.visible_message(span_warning("[user]用尾巴狠狠撞上了[src]！"), \
-							span_notice("我用尾巴狠狠撞上了[src]。"))
+						user.visible_message(span_warning("[user]用尾巴狠狠撞上了[building_label_display("name", name)]！"), \
+							span_notice("我用尾巴狠狠撞上了[building_label_display("name", name)]。"))
 					else
-						user.visible_message(span_warning("[user]猛踹了[src]一脚！"), \
-							span_notice("我猛踹了[src]一脚！"))
+						user.visible_message(span_warning("[user]猛踹了[building_label_display("name", name)]一脚！"), \
+							span_notice("我猛踹了[building_label_display("name", name)]一脚！"))
 					add_forensic_action(user, "kicked while locked")
 			//try to kick open, destroy lock
 		else
 			playsound(src, 'sound/combat/hits/onwood/woodimpact (1).ogg', 100)
 			if(HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
-				user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩开了[src]！"), \
-					span_notice("我用尾巴猛地把[src]甩开了。"))
+				user.visible_message(span_warning("[user]用[user.p_their()]尾巴猛地甩开了[building_label_display("name", name)]！"), \
+					span_notice("我用尾巴猛地把[building_label_display("name", name)]甩开了。"))
 			else
-				user.visible_message(span_warning("[user]一脚踹开了[src]！"), \
-					span_notice("我一脚踹开了[src]！"))
+				user.visible_message(span_warning("[user]一脚踹开了[building_label_display("name", name)]！"), \
+					span_notice("我一脚踹开了[building_label_display("name", name)]！"))
 			add_forensic_action(user, "kicked open")
 			force_open()
 
@@ -242,14 +242,14 @@
 			// Throwing your weight through a door is not a subtle act, so it should break invisibility
 			user.break_invisibility()
 			if(locked)
-				user.visible_message(span_warning("[user]猛撞上了[src]！"))
+				user.visible_message(span_warning("[user]猛撞上了[building_label_display("name", name)]！"))
 				add_forensic_action(user, "bashed into while locked")
 				take_damage_from(user, 200, "brute", "blunt", 1)
 			else
 				playsound(src, 'sound/combat/hits/onwood/woodimpact (1).ogg', 100)
 				add_forensic_action(user, "smashed through")
 				force_open()
-				user.visible_message(span_warning("[user]猛地撞穿了[src]！"))
+				user.visible_message(span_warning("[user]猛地撞穿了[building_label_display("name", name)]！"))
 			return
 		if(locked)
 			if(istype(user.get_active_held_item(), /obj/item/roguekey) || istype(user.get_active_held_item(), /obj/item/storage/keyring))
@@ -284,8 +284,8 @@
 		if(world.time >= last_bump+20)
 			last_bump = world.time
 			playsound(src, 'sound/foley/doors/knocking.ogg', 100)
-			user.visible_message(span_warning("[user]敲了敲[src]。"), \
-				span_notice("我敲了敲[src]。"))
+			user.visible_message(span_warning("[user]敲了敲[building_label_display("name", name)]。"), \
+				span_notice("我敲了敲[building_label_display("name", name)]。"))
 		return
 	return TryToSwitchState(user)
 
@@ -722,7 +722,7 @@
 					to_chat(user, "<span class='deadsay'>锁芯松开了。</span>")
 					if(ishuman(user))
 						var/mob/living/carbon/human/H = user
-						message_admins("[H.real_name]([key_name(user)]) 成功撬动了 [src.name] 的锁并将其[locked ? "解锁" : "上锁"]。[ADMIN_JMP(src)]")
+						message_admins("[H.real_name]([key_name(user)]) 成功撬动了 [building_label_display("name", name)] 的锁并将其[locked ? "解锁" : "上锁"]。[ADMIN_JMP(src)]")
 						log_admin("[H.real_name]([key_name(user)]) 成功撬动了 [src.name] 的锁。")
 						record_featured_stat(FEATURED_STATS_CRIMINALS, user)
 						record_round_statistic(STATS_LOCKS_PICKED)
@@ -755,7 +755,7 @@
 		return
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		message_admins("[H.real_name]([key_name(user)]) 成功使用万能钥匙将 [src.name] [locked ? "解锁" : "上锁"]。[ADMIN_JMP(src)]")
+		message_admins("[H.real_name]([key_name(user)]) 成功使用万能钥匙将 [building_label_display("name", name)] [locked ? "解锁" : "上锁"]。[ADMIN_JMP(src)]")
 		log_admin("[H.real_name]([key_name(user)]) 成功对 [src.name] 使用了万能钥匙。")
 	do_sparks(3, FALSE, src)
 	playsound(user, 'sound/items/skeleton_key.ogg', 100)
@@ -770,13 +770,13 @@
 	// Routine, so a keyholder coming and going cannot push lockpicks and breaks out. Picks log their own evidence entry
 	add_forensic_action(user, locked ? "unlocked" : "locked", routine = TRUE)
 	if(locked)
-		user?.visible_message(span_warning("[user]打开了[src]的锁。"), \
-			span_notice("我打开了[src]的锁。"))
+		user?.visible_message(span_warning("[user]打开了[building_label_display("name", name)]的锁。"), \
+			span_notice("我打开了[building_label_display("name", name)]的锁。"))
 		playsound(src, unlocksound, 100)
 		locked = 0
 	else
-		user?.visible_message(span_warning("[user]锁上了[src]。"), \
-			span_notice("我锁上了[src]。"))
+		user?.visible_message(span_warning("[user]锁上了[building_label_display("name", name)]。"), \
+			span_notice("我锁上了[building_label_display("name", name)]。"))
 		playsound(src, locksound, 100)
 		locked = 1
 
@@ -1217,9 +1217,9 @@
 
 /obj/structure/mineral_door/bars/onkick(mob/user)
 	if(HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
-		user.visible_message(span_warning("[user]用尾巴猛撞了[src]！"))
+		user.visible_message(span_warning("[user]用尾巴猛撞了[building_label_display("name", name)]！"))
 	else
-		user.visible_message(span_warning("[user]踢了[src]一脚！"))
+		user.visible_message(span_warning("[user]踢了[building_label_display("name", name)]一脚！"))
 	return
 
 

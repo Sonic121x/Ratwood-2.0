@@ -94,9 +94,9 @@
 					part.add_wound(/datum/wound/slash/disembowel)
 				part.add_wound(/datum/wound/fracture)
 				part.dismember()
-				M.visible_message(span_warningbig("[M]被[src]猛地碾过！"), span_userdanger("愿[uppertext(M.patron.name)]庇佑，我的[uppertext(part.name)]被碾碎了！"))
+				M.visible_message(span_warningbig("[M]被[building_label_display("name", name)]猛地碾过！"), span_userdanger("愿[uppertext(M.patron.name)]庇佑，我的[uppertext(part.name)]被碾碎了！"))
 			else
-				M.visible_message(span_warningbig("[M]被[src]猛地碾过！"), span_userdanger("愿[uppertext(M.patron.name)]庇佑，我被闸门碾中了！"))
+				M.visible_message(span_warningbig("[M]被[building_label_display("name", name)]猛地碾过！"), span_userdanger("愿[uppertext(M.patron.name)]庇佑，我被闸门碾中了！"))
 			M.emote("agony")
 			step(M, pick(NORTH, SOUTH))
 			M.Knockdown(50)

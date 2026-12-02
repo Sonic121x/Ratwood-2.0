@@ -140,8 +140,8 @@ GLOBAL_LIST_EMPTY(biggates)
 					def_zone = BODY_ZONE_HEAD
 			var/obj/item/bodypart/BP = L.get_bodypart(def_zone)
 			if(BP)
-				L.visible_message(span_boldwarning("[src]猛地夹上了[L]的[BP.name]！"), \
-						span_userdanger("[src]猛地夹上了我的[BP.name]！"))
+				L.visible_message(span_boldwarning("[building_label_display("name", name)]猛地夹上了[L]的[BP.name]！"), \
+						span_userdanger("[building_label_display("name", name)]猛地夹上了我的[BP.name]！"))
 				L.emote("agony")
 				BP.add_wound(/datum/wound/fracture)
 				BP.update_disabled()
@@ -206,7 +206,7 @@ GLOBAL_LIST_EMPTY(biggates)
 		var/mob/living/L = user
 		L.changeNext_move(CLICK_CD_INTENTCAP)
 		var/used_time = 105 - (L.STASTR * 10)
-		user.visible_message(span_warning("[user]开始转动[src]。"))
+		user.visible_message(span_warning("[user]开始转动[building_label_display("name", name)]。"))
 		playsound(src, 'sound/foley/winch.ogg', 100, extrarange = 3)
 		if(do_after(user, used_time, target = user))
 			attached_gate.toggle()

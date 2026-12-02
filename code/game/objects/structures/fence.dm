@@ -129,10 +129,10 @@
 /obj/structure/fence/door/proc/toggle(mob/user)
 	switch(open)
 		if(FALSE)
-			visible_message(span_notice("[user]打开了[src]。"))
+			visible_message(span_notice("[user]打开了[building_label_display("name", name)]。"))
 			open = TRUE
 		if(TRUE)
-			visible_message(span_notice("[user]关上了[src]。"))
+			visible_message(span_notice("[user]关上了[building_label_display("name", name)]。"))
 			open = FALSE
 
 	update_door_status()
