@@ -338,7 +338,7 @@
 	if(!spawn_turf)
 		return
 
-	new /obj/effect/weather/tornado/abyssors_rage(spawn_turf) //鼠木堡修改-停用阿比索尔之怒 /obj/effect/weather/tornado/abyssors_rage
+	new /obj/effect/weather/tornado(spawn_turf) //鼠木堡修改-停用阿比索尔之怒 /obj/effect/weather/tornado/abyssors_rage
 
 /datum/particle_weather/hurricane/tick()
 	lightning_check()
