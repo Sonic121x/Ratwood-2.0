@@ -508,7 +508,7 @@
 		return
 	var/obj/item/organ/eggs/egg = new(dropspot)
 	egg.color = "#[user.voice_color]"
-	egg.name = "[user.dna.species.name]卵"
+	egg.name = "[get_species_display_name(user.dna.species.name)]卵"
 
 /datum/sex_controller/proc/cum_into(oral = FALSE, mob/living/carbon/human/splashed_user = null, datum/sex_action/knot_action = null, knot_swap_roles = FALSE, mob/living/carbon/human/knot_btm = null, orifice = SEX_PART_NULL, skip_knot_try = FALSE, consume_charge = TRUE, source_part = SEX_PART_NULL)
 	// splashed_user is the bottom receiving; for top-initiated actions it matches target, for riding/blowjob it is the rider/sucker while target may be null
@@ -577,7 +577,7 @@
 			eggs = new /obj/item/organ/eggs()
 			eggs.Insert(effective_target)
 		eggs.color = "#[user.voice_color]"
-		eggs.name = "[user.dna.species.name]卵"
+		eggs.name = "[get_species_display_name(user.dna.species.name)]卵"
 		effective_target.apply_status_effect(/datum/status_effect/debuff/parasitized)
 		to_chat(effective_target, span_love("我感觉腹胀难受，肚子里好像有什么东西……"))
 	after_ejaculation(consume_charge)

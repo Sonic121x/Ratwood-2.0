@@ -1,9 +1,7 @@
 // modular_z121 自定义奥术法术：呼风唤雨 / 掌控天时（Weather Control）
 // ---------------------------------------------------------------------------
 // 设计目标：一个 T3 法术。施法者吟唱咒文 -> do_after 引导 6 秒 ->
-//           弹出天气菜单（放晴，以及雨/雪/雹/沙/雾/风/热浪/雷暴等一大批天象）->
-//           立即把全服天气切换为所选。菜单由下方“天气总表”数据驱动，
-//           想扩充可选天气只需往那张表里加一行即可，无需改动任何分发逻辑。
+//           从晴天、雨天、雾天、雪天中选择一项，立即切换全服天气。
 //
 // 为什么这样设计：天气在本游戏里是“全服级”的环境效果（由 SSParticleWeather 子系统
 //           统一驱动），并不绑定到某个具体生物身上，因此本法术采用
@@ -12,7 +10,7 @@
 //
 // 约束（强制）：本法术的所有代码都只存在于 modular_z121 内，对天气的改变完全通过
 //           “调用”主线子系统 SSParticleWeather 已经公开的接口完成：
-//             · 下雨 / 下雪 = SSParticleWeather.run_weather(<天气类型>, force = TRUE)
+//             · 下雨 / 起雾 / 降雪 = SSParticleWeather.run_weather(<天气类型>, force = TRUE)
 //             · 放晴       = 调用当前 runningWeather 的 end()（主线既有的收尾接口）
 //           不修改 modular_z121 之外的任何文件。该接口与管理员动词
 //           /client/proc/run_particle_weather 使用的是同一套机制，已验证可用。
@@ -20,7 +18,8 @@
 // 依赖（均为主线已存在、仅被“调用”而不被修改的符号）：
 //   · 子系统单例 SSParticleWeather（code/controllers/subsystem/particle_weather.dm）
 //   · 天气类型   /datum/particle_weather/rain_gentle（“Rain” 小雨）
-//   · 天气类型   /datum/particle_weather/snow_gentle（“Snowfall” 小雪）
+//   · 天气类型   /datum/particle_weather/fog（雾）
+//   · 天气类型   /datum/particle_weather/snow_gentle（降雪）
 //   · run_weather(weather_type, force) / runningWeather / queued_weather / end()
 //
 // 注册方式（均在 modular_z121 内，本次需要改动的另两处文件）：
@@ -35,22 +34,20 @@
 #define WEATHER_COOLDOWN      (24 MINUTES)  // 成功施放后的基础冷却，可受现有冷却修正影响
 #define WEATHER_FATIGUE_DRAIN 40            // 每次施放消耗的疲劳 / 耐力（primary_resource_cost）
 
-// “晴天 / 放晴”这一项的菜单显示文本 + 其在天气总表里对应的“哨兵值”。
 // 放晴与其它天气不同：它没有对应的 /datum/particle_weather 类型，本质是“结束当前天气”，
 // 因此在天气总表里用一个特殊的字符串哨兵 WEATHER_SENTINEL_CLEAR 标记，dispatch 时特判。
-#define WEATHER_OPT_SUNNY       "晴天 · 放晴"
 #define WEATHER_SENTINEL_CLEAR  "__clear__"
 
 // ===========================================================================
 // 法术本体
 // ---------------------------------------------------------------------------
 // 选用 /datum/action/cooldown/spell/z121/self 作为基类：施法者点击图标后只对“自己”发起引导，
-// 真正“选晴 / 选雨 / 选雪”是在引导成功后由弹窗决定的，无需施法前先点地块。
+// 引导成功后由弹窗选择天气，无需施法前先点地块。
 // 这一流程提供“先吟唱蓄力、再决定天气”的体验。
 // ===========================================================================
 /datum/action/cooldown/spell/z121/self/weather_control
 	name = "掌控天时"
-	desc = "一道沟通天穹的强力法术。施法者凝聚魔力向苍穹立下意志，便能随心驱使天时——放晴、落雨、飞雪、降雹、扬沙、起雾、掀风、燃起热浪或唤来雷暴，无所不能。"
+	desc = "一道沟通天穹的强力法术。引导完成后，你可以驱云放晴，也可以唤来细雨、浓雾或飘雪。"
 	spell_tier = 3                         // T3 法术（按任务要求）
 	point_cost = WEATHER_MANA_COST               // “法力 / 法术点”消耗 = 5
 	primary_resource_cost = WEATHER_FATIGUE_DRAIN   // 每次施放抽取的疲劳 / 耐力
@@ -110,7 +107,7 @@
 	invocation_type = original_invocation_type
 
 // ---------------------------------------------------------------------------
-// cast：引导成功后真正执行的逻辑。弹出 3 选 1 菜单并分发到对应天气效果。
+// cast：引导成功后弹出菜单，应用选中的天气效果。
 // 返回值约定：
 // ---------------------------------------------------------------------------
 /datum/action/cooldown/spell/z121/self/weather_control/z121_apply(atom/cast_on)
@@ -128,31 +125,11 @@
 		z121_cancel()
 		return FALSE
 
-	// ---- 天气总表（数据驱动菜单）----------------------------------------
-	// 关联列表：菜单显示文本(键) -> 要施放的主线天气类型路径(值)。
-	// 用 static 只构建一次，避免每次施放都重建这张较长的表。
-	// 之所以采用“表驱动 + 统一分发”而非一连串 switch 分支：新增 / 删减可选天气时，
-	// 只需增删这里的一行，dispatch 逻辑完全不用改，扩展性最好也最不易出错。
-	// 第一项是“放晴”，其值用哨兵 WEATHER_SENTINEL_CLEAR 表示（放晴没有天气类型）。
-	// 其余每一项的值都是主线 /datum/particle_weather 的具体子类型（仅调用、不修改）。
 	var/static/list/weather_menu = list(
-		WEATHER_OPT_SUNNY    = WEATHER_SENTINEL_CLEAR,              // 放晴 = 结束当前天气
-		"小雨"        = /datum/particle_weather/rain_gentle, // 温和小雨
-		"暴雨"   = /datum/particle_weather/rain_storm,  // 电闪雷鸣的暴雨
-		"飓风"   = /datum/particle_weather/hurricane,   // 狂暴飓风
-		"降雪"    = /datum/particle_weather/snow_gentle, // 静谧小雪
-		"暴雪"   = /datum/particle_weather/snow_storm,  // 凛冽暴雪
-		"冰雹"        = /datum/particle_weather/hail,        // 砸落的冰雹
-		"干燥阵风" = /datum/particle_weather/sand_gentle, // 干燥的阵风
-		"沙暴"   = /datum/particle_weather/sand_storm,  // 遮天蔽日的沙暴
-		"浓雾"         = /datum/particle_weather/fog,         // 弥漫的浓雾
-		"落叶劲风" = /datum/particle_weather/leaves_gentle, // 卷起落叶的劲风
-		"樱吹雪"    = /datum/particle_weather/sakura_gentle, // 和煦的樱花风
-		"热浪"   = /datum/particle_weather/heat_wave,   // 灼人的热浪
-		"干雷暴" = /datum/particle_weather/dry_thunderstorm, // 无雨的干雷暴
-		"灰烬风暴" = /datum/particle_weather/ashstorm,   // 焚灼的灰烬风暴
-		"萤火之夜" = /datum/particle_weather/fireflies, // 萤火漫舞（无害氛围）
-		"诡异血雨" = /datum/particle_weather/blood_rain_gentle, // 不祥的血雨
+		"晴天" = WEATHER_SENTINEL_CLEAR,
+		"雨天" = /datum/particle_weather/rain_gentle,
+		"雾天" = /datum/particle_weather/fog,
+		"雪天" = /datum/particle_weather/snow_gentle,
 	)
 
 	// 弹出 tgui 列表菜单让施法者选择想要的天气。传入关联列表时，
@@ -275,5 +252,4 @@
 #undef WEATHER_CHANNEL_TIME
 #undef WEATHER_COOLDOWN
 #undef WEATHER_FATIGUE_DRAIN
-#undef WEATHER_OPT_SUNNY
 #undef WEATHER_SENTINEL_CLEAR

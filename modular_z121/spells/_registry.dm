@@ -24,6 +24,6 @@ GLOBAL_LIST_INIT(custom_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll,
 	/datum/action/cooldown/spell/z121/invoked/thousand_arrows,
 	/datum/action/cooldown/spell/z121/self/void_clone,
-	/datum/action/cooldown/spell/z121/self/weather_control, // 自定义 T3：掌控天时（晴/雨/雪）
+	/datum/action/cooldown/spell/z121/self/weather_control, // 自定义 T3：掌控天时（晴/雨/雾/雪）
 //	/datum/action/cooldown/spell/z121/invoked/xylix_laughter,
 ))

@@ -128,7 +128,7 @@
 
 			// Necra vow check
 			if(same_owner && limb.original_owner && limb.original_owner != human_target)
-				to_chat(user, span_warning("由于 内克拉 誓约的限制，肢体 [limb] 不属于目标！"))
+				to_chat(user, span_warning("[limb.get_limb_display_name()]不属于目标，内克拉的誓约阻止了移植！"))
 				continue
 
 			// Check if target already has this limb
@@ -138,15 +138,15 @@
 			// Try to attach the limb
 			if(limb.attach_limb(human_target))
 				human_target.visible_message(
-					span_info("\The [limb]自行接回到了[human_target]身上！"),
-					span_notice("\The [limb]自行接回到了我身上！")
+					span_info("[limb.get_limb_display_name()]自行接回到了[human_target]身上！"),
+					span_notice("[limb.get_limb_display_name()]自行接回到了我身上！")
 				)
 				attached_count++
-				to_chat(user, span_green("成功接上了 [limb]。"))
+				to_chat(user, span_green("成功接上了[limb.get_limb_display_name()]。"))
 				// Remove from missing limbs so we don't try to attach another to the same slot
 				missing_limbs -= limb.body_zone
 			else
-				to_chat(user, span_warning("未能接上 [limb]。"))
+				to_chat(user, span_warning("未能接上[limb.get_limb_display_name()]。"))
 
 	// Now handle organs
 	var/list/missing_organs = list(
@@ -193,15 +193,15 @@
 			// Try to insert the organ
 			if(organ.Insert(human_target))
 				human_target.visible_message(
-					span_info("\The [organ]自行接回到了[human_target]身上！"),
-					span_notice("\The [organ]自行接回到了我身上！")
+					span_info("[organ.name]自行接回到了[human_target]身上！"),
+					span_notice("[organ.name]自行接回到了我身上！")
 				)
 				attached_count++
-				to_chat(user, span_green("成功接上了 [organ]。"))
+				to_chat(user, span_green("成功接上了[organ.name]。"))
 				// Remove from missing organs
 				missing_organs -= organ.slot
 			else
-				to_chat(user, span_warning("未能接上 [organ]。"))
+				to_chat(user, span_warning("未能接上[organ.name]。"))
 
 	if(attached_count > 0)
 		if(!(human_target.mob_biotypes & MOB_UNDEAD))

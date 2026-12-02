@@ -1742,7 +1742,7 @@ var/global/list/NOC_SECRET_MIRACLES = list(
 			var/br = _dg_safe_num(B, list("brute_dam", "brute_damage", "brute"))
 			var/bu = _dg_safe_num(B, list("burn_dam", "burn_damage", "burn"))
 			if(br > 0 || bu > 0)
-				to_chat(user, "• [B.name]：钝击 [br]，灼烧 [bu]")
+				to_chat(user, "• [B.get_limb_display_name()]：钝击 [br]，灼烧 [bu]")
 	else
 		to_chat(user, span_notice("无可用的身体部位伤害数据。"))
 

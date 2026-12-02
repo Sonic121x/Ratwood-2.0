@@ -432,12 +432,12 @@
 	if(length(contents) && I.get_sharpness() && !user.cmode)
 		add_fingerprint(user)
 		playsound(loc, 'sound/combat/hits/bladed/genstab (1).ogg', 60, vary = FALSE)
-		user.visible_message(span_warning("[user]开始剖开[src]。"),\
-			span_notice("你开始剖开[src]……"))
+		user.visible_message(span_warning("[user]开始剖开[get_limb_display_name()]。"),\
+			span_notice("你开始剖开[get_limb_display_name()]……"))
 		if(do_after(user, 5 SECONDS, target = src))
 			drop_organs(user)
-			user.visible_message(span_danger("[user]剖开了[src]！"),\
-				span_notice("你剖开了[src]。"))
+			user.visible_message(span_danger("[user]剖开了[get_limb_display_name()]！"),\
+				span_notice("你剖开了[get_limb_display_name()]。"))
 		return
 	return ..()
 
@@ -733,7 +733,7 @@
 			forget_detached_bodypart(limb)
 			continue
 		if(limb.owner || carbon_owner.get_bodypart(limb.body_zone))
-			log_combat(controller, owner, "结束了无害肢解追踪", limb, "部位已接回或替换", log_seen = FALSE)
+			log_combat(controller, owner, "结束了无害肢解追踪", addition = "[limb.get_limb_display_name()]已接回或替换", log_seen = FALSE)
 			forget_detached_bodypart(limb)
 
 /datum/status_effect/buff/harmless_dismemberment/proc/refresh_monitored_bodyparts()
@@ -794,7 +794,7 @@
 	carbon_owner.update_inv_gloves()
 	carbon_owner.update_inv_shoes()
 	carbon_owner.update_inv_head()
-	log_combat(controller, carbon_owner, "使用无害肢解分离了身体部位", bodypart, log_seen = FALSE, zone = bodypart.body_zone)
+	log_combat(controller, carbon_owner, "使用无害肢解分离了身体部位", addition = bodypart.get_limb_display_name(), log_seen = FALSE, zone = parse_zone(bodypart.body_zone))
 	if(QDELETED(bodypart))
 		return TRUE
 	detached_bodyparts |= bodypart
@@ -820,8 +820,8 @@
 		)
 	else
 		carbon_owner.visible_message(
-			span_notice("[carbon_owner] 的[bodypart.name]在柔和得令人发寒的魔力中平整地与身体分离开来，像只是被轻轻拆下。"),
-			span_notice("我的[bodypart.name]在法术的托扶下平整地离开了身体，却没有带来半点痛楚，只有一种古怪的空落感。")
+			span_notice("[carbon_owner]的[bodypart.get_limb_display_name()]在柔和得令人发寒的魔力中平整地与身体分离开来，像只是被轻轻拆下。"),
+			span_notice("我的[bodypart.get_limb_display_name()]在法术的托扶下平整地离开了身体，却没有带来半点痛楚，只有一种古怪的空落感。")
 		)
 
 	return TRUE
@@ -844,7 +844,7 @@
 			enable_reattach_glow(limb)
 			reattach_glow_announced += limb
 			limb.visible_message(
-				span_info("[limb] 静静落在地上，断口边缘渐渐亮起一圈象征归位的柔和蓝光。"),
+				span_info("[limb.get_limb_display_name()]静静落在地上，断口边缘渐渐亮起一圈象征归位的柔和蓝光。"),
 				null
 			)
 		if(world.time - started_waiting < 5 SECONDS)
@@ -854,11 +854,11 @@
 		forget_detached_bodypart(limb)
 		// 接回后立即恢复肢解保护，避免等到下一次轮询前再次被砍断。
 		refresh_monitored_bodyparts()
-		log_combat(controller, human_owner, "使用无害肢解接回了身体部位", limb, log_seen = FALSE, zone = limb.body_zone)
+		log_combat(controller, human_owner, "使用无害肢解接回了身体部位", addition = limb.get_limb_display_name(), log_seen = FALSE, zone = parse_zone(limb.body_zone))
 
 		human_owner.visible_message(
-			span_notice("[limb] 被无形的牵引轻轻拽回了 [human_owner] 的断口，像一块终于寻回原位的骨肉。"),
-			span_notice("[limb] 在我的断口附近落地停留片刻后，终于在那股古怪而温柔的牵引下愈合接回。")
+			span_notice("[limb.get_limb_display_name()]被无形的牵引轻轻拽回了[human_owner]的断口，像一块终于寻回原位的骨肉。"),
+			span_notice("[limb.get_limb_display_name()]在我的断口附近落地停留片刻后，终于在那股古怪而温柔的牵引下愈合接回。")
 		)
 
 	for(var/obj/item/bodypart/limb as anything in reattach_candidate_since)
@@ -1071,7 +1071,7 @@
 	if(!istype(chosen) || chosen.owner != target)
 		to_chat(user, span_warning("[target] 的[choice]已经不在原位了。"))
 		return
-	var/chosen_name = chosen.name
+	var/chosen_name = chosen.get_limb_display_name()
 	if(!effect.separate_bodypart(chosen))
 		to_chat(user, span_warning("[target] 的[chosen_name]没能顺利分离。"))
 		return

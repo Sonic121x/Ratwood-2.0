@@ -1207,13 +1207,13 @@ Necra's Censer (by ARefrigerator)
 
 			if(current_mode == "hemostat")
 				user.visible_message(
-					span_info("[user]在[H]的[part.name]上打入了止血钉。"),
-					span_info("我在[H]的[part.name]上打入了止血钉。")
+					span_info("[user]在[H]的[part.get_limb_display_name()]上打入了止血钉。"),
+					span_info("我在[H]的[part.get_limb_display_name()]上打入了止血钉。")
 				)
 			else
 				user.visible_message(
-					span_info("[user]在[H]的[part.name]上打入了牵开钉。"),
-					span_info("我在[H]的[part.name]上打入了牵开钉。")
+					span_info("[user]在[H]的[part.get_limb_display_name()]上打入了牵开钉。"),
+					span_info("我在[H]的[part.get_limb_display_name()]上打入了牵开钉。")
 				)
 			playsound(H, 'sound/foley/equip/swordsmall2.ogg', 50, FALSE)
 		else
