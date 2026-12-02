@@ -8,7 +8,7 @@
 	associated_skill = /datum/skill/magic/arcane
 	primary_resource_cost = 1
 	charge_time = 0
-	cooldown_time = 30 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN
 	invocations = list("化虚为实")
 	invocation_type = INVOCATION_WHISPER
