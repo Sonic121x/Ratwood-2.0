@@ -1,4 +1,0 @@
-author: "ThatReformedEngineer"
-delete-after: True
-changes:
-  - bugfix: "会限制视野的面具现在也能为畏光者遮阳。"

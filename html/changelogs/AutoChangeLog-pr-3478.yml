@@ -1,4 +1,0 @@
-author: "SirSwagmeyer"
-delete-after: True
-changes:
-  - bugfix: "宗审商店恢复供应复生药剂，并修正审判官的双名额问题。"

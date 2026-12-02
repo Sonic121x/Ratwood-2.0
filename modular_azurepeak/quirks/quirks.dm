@@ -514,6 +514,17 @@
 	point_cost = 0
 	added_traits = list(TRAIT_SCARRED)
 
+/datum/quirk/sealbearer
+	name = "Seal Bearer"
+	desc = "I keep a custom seal of my own, for marking my letters and documents."
+	custom_text = "Adds a blank custom seal, a tallowpot and a lump of soft tallow to your stash. Incompatible with the Intellectual virtue, which already stashes them."
+	added_stashed_items = list(
+		"Blank Custom Seal" = /obj/item/seal/custom,
+		"Tallowpot" = /obj/item/inqarticles/tallowpot,
+		"Soft Tallow" = /obj/item/reagent_containers/food/snacks/tallow/soft,
+	)
+	incompatible_virtues = list(/datum/virtue/utility/linguist)
+
 /datum/quirk/secondvoice
 	name = "第二副嗓音"
 	desc = "无论是出自表演、行骗，还是出于某种想以诡异方式改变自己的需求，你获得了第二副完美的嗓音。你可以随时在两者之间切换。"

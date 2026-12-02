@@ -1,5 +1,0 @@
-author: "ronfino"
-delete-after: True
-changes:
-  - rscadd: "可以在地块之间拖动物品，包括摆着桌子的地块。"
-  - qol: "物品拖动时会平滑移动。"

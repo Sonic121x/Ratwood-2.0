@@ -87,7 +87,10 @@
 		"羽毛" = /obj/item/natural/feather,
 		"卷轴#1" = /obj/item/paper/scroll,
 		"卷轴#2" = /obj/item/paper/scroll,
-		"制书工具包" = /obj/item/book_crafting_kit
+		"制书工具包" = /obj/item/book_crafting_kit,
+		"空白自定义印章" = /obj/item/seal/custom,
+		"脂罐" = /obj/item/inqarticles/tallowpot,
+		"软脂" = /obj/item/reagent_containers/food/snacks/tallow/soft
 	)
 
 /datum/virtue/utility/linguist
