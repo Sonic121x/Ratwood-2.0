@@ -271,15 +271,18 @@
 		COOLDOWN_START(src, thunder, rand(5, 40) * 1 SECONDS)
 
 /datum/particle_weather/hurricane/proc/tornado_check()
-	var/max_tornadoes = 5 //鼠木堡修改-停用阿比索尔之怒 原数据2
+	var/max_tornadoes = 5 // 自定义修改：飓风期间最多同时存在五个普通龙卷风
 	var/min_distance_between = 30
 	var/min_spawn_distance = 8
 	var/max_spawn_distance = 20
 	var/max_attempts = 5
 	// Count active rain tornadoes
-	var/list/active_tornadoes = GLOB.active_abyssors_rage.len
+	var/list/active_tornadoes = list()
+	for(var/obj/effect/weather/tornado/tornado as anything in GLOB.active_tornadoes)
+		if(tornado.type == /obj/effect/weather/tornado)
+			active_tornadoes += tornado // 自定义修改：只收集普通龙卷风，供数量和生成间距检查共用
 
-	if(active_tornadoes >= max_tornadoes)
+	if(active_tornadoes.len >= max_tornadoes) // 自定义修改：达到普通龙卷风上限时跳过本次生成
 		return
 
 	// Small spawn chance each tick (prevents instant double spawn)
