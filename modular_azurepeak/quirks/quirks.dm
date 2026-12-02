@@ -515,13 +515,13 @@
 	added_traits = list(TRAIT_SCARRED)
 
 /datum/quirk/sealbearer
-	name = "Seal Bearer"
-	desc = "I keep a custom seal of my own, for marking my letters and documents."
-	custom_text = "Adds a blank custom seal, a tallowpot and a lump of soft tallow to your stash. Incompatible with the Intellectual virtue, which already stashes them."
+	name = "印章持有者"
+	desc = "我保留了一个属于我自己的定制印章，用来在我的信件和文件上盖章。"
+	custom_text = "在你的储藏中增加一个空白定制印章、一个脂罐和一块软脂。不兼容智慧美德，因为它已经储藏了这些东西。"
 	added_stashed_items = list(
-		"Blank Custom Seal" = /obj/item/seal/custom,
-		"Tallowpot" = /obj/item/inqarticles/tallowpot,
-		"Soft Tallow" = /obj/item/reagent_containers/food/snacks/tallow/soft,
+		"空白定制印章" = /obj/item/seal/custom,
+		"脂罐" = /obj/item/inqarticles/tallowpot,
+		"软脂" = /obj/item/reagent_containers/food/snacks/tallow/soft,
 	)
 	incompatible_virtues = list(/datum/virtue/utility/linguist)
 
