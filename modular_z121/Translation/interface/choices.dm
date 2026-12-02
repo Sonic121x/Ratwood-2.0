@@ -112,3 +112,8 @@
 /proc/get_limb_material_display(value)
 	var/static/list/materials = list("wood" = "木制", "iron" = "铁制", "steel" = "钢制", "bronze" = "青铜", "gold" = "金制", "flesh" = "血肉")
 	return materials[value] || value
+
+/obj/item/bodypart/proc/get_limb_display_name()
+	if(name == body_zone && name == initial(name))
+		return parse_zone(body_zone)
+	return name

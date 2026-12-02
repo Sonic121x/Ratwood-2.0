@@ -291,7 +291,7 @@
 			if(prob(embedded.embedding.embedded_fall_chance))
 				bodypart.receive_damage(embedded.w_class*embedded.embedding.embedded_fall_pain_multiplier)
 				bodypart.remove_embedded_object(embedded)
-				to_chat(src,span_danger("[embedded]从我的[bodypart.name]中脱落了！"))
+				to_chat(src,span_danger("[embedded]从我的[bodypart.get_limb_display_name()]中脱落了！"))
 
 /*
 Alcohol Poisoning Chart

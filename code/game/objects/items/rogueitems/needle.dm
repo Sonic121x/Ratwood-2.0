@@ -243,7 +243,7 @@
 		var/bleedreduction = max((doctor_skill / 2), 1)	//Half of medicine skill, or 1, whichever is higher.
 		target_wound.set_bleed_rate(max( (target_wound.bleed_rate - bleedreduction), 0))
 		if(target_wound.bleed_rate == 0 && !informed)
-			patient.visible_message(span_smallgreen("最后一滴血从[patient]的[affecting?.name || "身体"]上的[target_wound.name]渗出，随后伤口闭合。"), span_smallgreen("从[target_wound]涌出的温热搏动渐渐平息，不再流血了。"))
+			patient.visible_message(span_smallgreen("最后一滴血从[patient]的[affecting?.get_limb_display_name() || "身体"]上的[target_wound.name]渗出，随后伤口闭合。"), span_smallgreen("从[target_wound]涌出的温热搏动渐渐平息，不再流血了。"))
 			informed = TRUE
 		if(istype(target_wound, /datum/wound/dynamic))
 			var/datum/wound/dynamic/dynwound = target_wound
@@ -260,10 +260,10 @@
 		use(1)
 		target_wound.sew_wound()
 		if(patient == doctor)
-			doctor.visible_message(span_notice("[doctor]缝合了[doctor.p_them()]自己身上的[target_wound.name]。"), span_notice("我缝合了自己[affecting]上的[target_wound.name]。"))
+			doctor.visible_message(span_notice("[doctor]缝合了自己身上的[target_wound.name]。"), span_notice("我缝合了自己[affecting?.get_limb_display_name() || "身"]上的[target_wound.name]。"))
 		else
 			if(affecting)
-				doctor.visible_message(span_notice("[doctor]缝合了[patient]的[affecting.name]上的[target_wound.name]。"), span_notice("我缝合了[patient]的[affecting.name]上的[target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]缝合了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"), span_notice("我缝合了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"))
 			else
 				doctor.visible_message(span_notice("[doctor]缝合了[patient]身上的[target_wound.name]。"), span_notice("我缝合了[patient]身上的[target_wound.name]。"))
 		log_combat(doctor, patient, "sew", "needle")

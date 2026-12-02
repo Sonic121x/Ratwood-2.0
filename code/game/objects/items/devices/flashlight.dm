@@ -370,7 +370,7 @@
 			if(is_simple_animal)
 				patient.visible_message(span_smallgreen("最后一滴液浆从[patient]的[(target_wound?.name)]中淌出，伤口随即闭合。"), span_smallgreen("从[target_wound]传来的阵阵灼热感逐渐舒缓并停止。它不再流出液浆。"))
 			else
-				patient.visible_message(span_smallgreen("最后一滴液浆从[patient]的[affecting.name]上的[(target_wound?.name)]中淌出，伤口随即闭合。"), span_smallgreen("从[target_wound]传来的阵阵灼热感逐渐舒缓并停止。它不再流出液浆。"))
+				patient.visible_message(span_smallgreen("最后一滴液浆从[patient]的[affecting.get_limb_display_name()]上的[(target_wound?.name)]中淌出，伤口随即闭合。"), span_smallgreen("从[target_wound]传来的阵阵灼热感逐渐舒缓并停止。它不再流出液浆。"))
 			informed = TRUE
 		if(istype(target_wound, /datum/wound/dynamic))
 			var/datum/wound/dynamic/dynwound = target_wound
@@ -386,16 +386,16 @@
 		target_wound.sew_wound()
 		if(patient == doctor)
 			if(is_simple_animal)
-				doctor.visible_message(span_notice("[doctor]烧灼了自己身上的\a [target_wound.name]。"), span_notice("我烧灼了自己身上的\a [target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]烧灼了自己身上的[target_wound.name]。"), span_notice("我烧灼了自己身上的[target_wound.name]。"))
 			else
-				doctor.visible_message(span_notice("[doctor]烧灼了自己身上的\a [target_wound.name]。"), span_notice("我烧灼了自己[affecting]上的\a [target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]烧灼了自己身上的[target_wound.name]。"), span_notice("我烧灼了自己[affecting.get_limb_display_name()]上的[target_wound.name]。"))
 		else
 			if(is_simple_animal)
-				doctor.visible_message(span_notice("[doctor]烧灼了[patient]身上的\a [target_wound.name]。"), span_notice("我烧灼了[patient]身上的\a [target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]烧灼了[patient]身上的[target_wound.name]。"), span_notice("我烧灼了[patient]身上的[target_wound.name]。"))
 			else if(affecting)
-				doctor.visible_message(span_notice("[doctor]烧灼了[patient]的[affecting]上的\a [target_wound.name]。"), span_notice("我烧灼了[patient]的[affecting]上的\a [target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]烧灼了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"), span_notice("我烧灼了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"))
 			else
-				doctor.visible_message(span_notice("[doctor]烧灼了[patient]身上的\a [target_wound.name]。"), span_notice("我烧灼了[patient]身上的\a [target_wound.name]。"))
+				doctor.visible_message(span_notice("[doctor]烧灼了[patient]身上的[target_wound.name]。"), span_notice("我烧灼了[patient]身上的[target_wound.name]。"))
 		if(is_simple_animal)
 			var/mob/living/simple_animal/animal_patient = patient
 			animal_patient.adjustHealth(-((animal_patient.maxHealth / 20) * (medskill + 1)), TRUE)

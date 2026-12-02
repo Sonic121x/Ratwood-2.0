@@ -50,13 +50,13 @@
 		objects++
 		target.simple_remove_embedded_object(embedded)
 
-	var/s = (objects > 1 ? "件异物" : "件异物")
+	var/removal_site = bodypart ? "[target]的[bodypart.get_limb_display_name()]中" : "[target]体内"
 	if(objects > 0)
-		display_results(user, target, span_notice("我成功从[target]的[bodypart]中取出了[objects][s]。"),
-			span_notice("[user]成功从[target]的[bodypart]中取出了[objects][s]！"),
-			span_notice("[user]成功从[target]的[bodypart]中取出了[objects][s]！"))
+		display_results(user, target, span_notice("我成功从[removal_site]取出了[objects]件异物。"),
+			span_notice("[user]成功从[removal_site]取出了[objects]件异物！"),
+			span_notice("[user]成功从[removal_site]取出了[objects]件异物！"))
 	else if(bodypart)
-		to_chat(user, span_warning("我没有在[target]的[bodypart]里找到嵌入的异物！"))
+		to_chat(user, span_warning("我没有在[removal_site]找到嵌入的异物！"))
 	else
 		to_chat(user, span_warning("我没有在[target]体内找到嵌入的异物！"))
 	return TRUE

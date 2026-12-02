@@ -119,8 +119,8 @@
 		brain = null
 		update_icon_dropped()
 		if(!QDELETED(brainmob)) //this shouldn't happen without badminnery.
-			message_admins("Brainmob: ([ADMIN_LOOKUPFLW(brainmob)]) was left stranded in [src] at [ADMIN_VERBOSEJMP(src)] without a brain!")
-			log_game("Brainmob: ([key_name(brainmob)]) was left stranded in [src] at [AREACOORD(src)] without a brain!")
+			message_admins("大脑已被移除，但[ADMIN_LOOKUPFLW(brainmob)]的意识仍留在[get_limb_display_name()]内！位置：[ADMIN_VERBOSEJMP(src)]")
+			log_game("大脑已被移除，但[key_name(brainmob)]的意识仍留在[get_limb_display_name()]内！位置：[AREACOORD(src)]")
 	if(A == brainmob)
 		brainmob = null
 	if(A == eyes)
@@ -139,13 +139,13 @@
 	for(var/obj/item/I in src)
 		if(I == brain)
 			if(user)
-				user.visible_message(span_warning("[user]锯开[src]，取出了大脑！"), span_notice("我锯开[src]，取出了大脑。"))
+				user.visible_message(span_warning("[user]锯开[get_limb_display_name()]，取出了大脑！"), span_notice("我锯开[get_limb_display_name()]，取出了大脑。"))
 			if(brainmob)
 				brainmob.forceMove(brain)
 				brain.brainmob = brainmob
 				brainmob = null
 			if(violent_removal && prob(rand(80, 100))) //ghetto surgery can damage the brain.
-				to_chat(user, span_warning("[brain]在过程中受损了！"))
+				to_chat(user, span_warning("[brain.name]在过程中受损了！"))
 				brain.setOrganDamage(brain.maxHealth)
 			brain.forceMove(T)
 			brain = null
@@ -255,5 +255,5 @@
 				eyes_overlay.color = "#" + eyes.eye_color
 
 /obj/item/bodypart/head/MiddleClick(mob/living/user, params)
-	to_chat(user, span_notice("我想从[src]上剔下仅剩的一点肉，但转念打消了这个念头。也许在某个地方，会有人愿意出价买下它……"))
+	to_chat(user, span_notice("我想从[get_limb_display_name()]上剔下仅剩的一点肉，但转念打消了这个念头。也许在某个地方，会有人愿意出价买下它……"))
 	return

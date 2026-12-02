@@ -1,4 +1,4 @@
-// 本局记录跟随 mind；身体快照不能回滚色欲计时或贞洁失效标记。
+// 色欲计时和贞洁失效标记随 mind 保留。
 /datum/mind
 	var/datum/z121_ethos/z121_ethos
 
@@ -101,7 +101,7 @@
 
 /datum/z121_ethos/proc/on_trait_removed(datum/source, trait)
 	SIGNAL_HANDLER
-	if(cleaning || body?.z121_return_changing_traits)
+	if(cleaning)
 		return
 	for(var/id in virtues.Copy())
 		if((trait == z121_ethos_trait(id) || (id == "chastity" && trait == z121_ethos_chastity_lost_trait())) && !HAS_TRAIT(body, trait))

@@ -136,9 +136,9 @@ GLOBAL_LIST_INIT(primordial_wounds, init_primordial_wounds())
 		final_message = replacetext(final_message, "%P_THEIR", "[affected.p_their()]")
 	else
 		final_message = replacetext(final_message, "%VICTIM", "伤者")
-		final_message = replacetext(final_message, "%P_THEIR", "their")
+		final_message = replacetext(final_message, "%P_THEIR", "伤者的")
 	if(affected_bodypart)
-		final_message = replacetext(final_message, "%BODYPART", "[affected_bodypart.name]")
+		final_message = replacetext(final_message, "%BODYPART", affected_bodypart.get_limb_display_name())
 	else
 		final_message = replacetext(final_message, "%BODYPART", parse_zone(BODY_ZONE_CHEST))
 	if(critical)

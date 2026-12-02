@@ -54,8 +54,7 @@
 
 // ----------------------------------------------------------------------------
 // 美德定义：天才
-// 为什么归入 /datum/virtue/utility 分支：与 life_potential（生命潜能）、never_ending
-//   （永无止境）等"效用型"被动美德保持一致；作为 /datum/virtue 子类型，会被
+// 归入 /datum/virtue/utility 分支，与生命潜能等效用型被动美德保持一致。作为 /datum/virtue 子类型，会被
 //   subtypesof() 自动收录进 GLOB.virtues（见 code/__HELPERS/global_lists.dm），无需手动注册。
 // ----------------------------------------------------------------------------
 /datum/virtue/utility/genius

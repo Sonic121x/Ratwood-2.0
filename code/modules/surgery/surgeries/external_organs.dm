@@ -24,10 +24,10 @@
 	if(!length(organs))
 		to_chat(user, span_warning("[target]的[parse_zone(target_zone)]上没有可以切除的部位！"))
 		return FALSE
-	for(var/obj/item/organ/found_organ as anything in organs)
+	for(var/obj/item/organ/found_organ as anything in organs.Copy()) // 自定义修改：遍历器官快照，避免读取新加入的菜单标签
 		found_organ.on_find(user)
 		organs -= found_organ
-		organs[found_organ.name] = found_organ
+		add_surgery_organ_option(organs, found_organ.name, found_organ)
 
 	var/selected = input(user, "切除哪个部位？", "佩斯特拉") as null|anything in sortList(organs)
 	if(QDELETED(user) || QDELETED(target) || !user.Adjacent(target) || (user.get_active_held_item() != tool))
@@ -37,8 +37,8 @@
 		return FALSE
 
 	user.select_organ_slot(final_organ.slot)
-	display_results(user, target, span_notice("我开始从[target]的[parse_zone(target_zone)]上切除[final_organ]……"),
-		span_notice("[user]开始从[target]的[parse_zone(target_zone)]上切除[final_organ]。"),
+	display_results(user, target, span_notice("我开始从[target]的[parse_zone(target_zone)]上切除[final_organ.name]……"),
+		span_notice("[user]开始从[target]的[parse_zone(target_zone)]上切除[final_organ.name]。"),
 		span_notice("[user]开始从[target]的[parse_zone(target_zone)]上切除某个部位。"))
 
 	return TRUE
@@ -57,10 +57,10 @@
 			span_notice("[user]似乎无法从[target]的[parse_zone(target_zone)]上切除任何部位！"))
 		return FALSE
 
-	display_results(user, target, span_notice("我成功从[target]的[parse_zone(target_zone)]上切除了[selected_organ]。"),
-		span_notice("[user]成功从[target]的[parse_zone(target_zone)]上切除了[selected_organ]！"),
+	display_results(user, target, span_notice("我成功从[target]的[parse_zone(target_zone)]上切除了[selected_organ.name]。"),
+		span_notice("[user]成功从[target]的[parse_zone(target_zone)]上切除了[selected_organ.name]！"),
 		span_notice("[user]成功从[target]的[parse_zone(target_zone)]上切除了某个部位！"))
-	log_combat(user, target, "surgically removed [selected_organ.name] from")
+	log_combat(user, target, "为", addition = "实施了器官切除手术（[selected_organ.name]）")
 
 	selected_organ.Remove(target)
 	selected_organ.forceMove(target.drop_location())

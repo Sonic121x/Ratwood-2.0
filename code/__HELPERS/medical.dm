@@ -93,7 +93,7 @@
 			return "寄生虫卵"
 		if(ORGAN_SLOT_REGENERATIVE_CORE)
 			return "再生核心"
-	return slot
+	return get_surgery_organ_slot_display(slot)
 
 /proc/parse_zone_fancy(zone, combat, combattarget, closeby, turnedaround, ontheground, grabbing, squinting, uncovered, dicked, pussied, strength, self = FALSE)
 	switch(zone)

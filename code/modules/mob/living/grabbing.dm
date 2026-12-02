@@ -604,9 +604,9 @@
 		C.emote("paincrit", forced = TRUE)
 		playsound(C, 'sound/foley/flesh_rem.ogg', 100, TRUE, -2)
 		if(usr == src)
-			user.visible_message(span_notice("[user]从自己的[L.name]中拔出了[I]！"), span_notice("我从自己的[L.name]中拔出了[I]。"))
+			user.visible_message(span_notice("[user]从自己的[L.get_limb_display_name()]中拔出了[I]！"), span_notice("我从自己的[L.get_limb_display_name()]中拔出了[I]。"))
 		else
-			user.visible_message(span_notice("[user]从[C]的[L.name]中拔出了[I]！"), span_notice("我从[C]的[L.name]中拔出了[I]。"))
+			user.visible_message(span_notice("[user]从[C]的[L.get_limb_display_name()]中拔出了[I]！"), span_notice("我从[C]的[L.get_limb_display_name()]中拔出了[I]。"))
 	else if(HAS_TRAIT(M, TRAIT_SIMPLE_WOUNDS))
 		var/obj/item/I = locate(sublimb_grabbed) in M.simple_embedded_objects
 		if(QDELETED(I) || !M.simple_remove_embedded_object(I))

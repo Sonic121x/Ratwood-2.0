@@ -328,9 +328,9 @@
 	H.update_damage_overlays()
 
 	if(M == user)
-		user.visible_message(span_notice("[user]用绷带包扎好了自己的[affecting]。"), span_notice("我用绷带包扎好了自己的[affecting.name]。"))
+		user.visible_message(span_notice("[user]用绷带包扎好了自己的[affecting.get_limb_display_name()]。"), span_notice("我用绷带包扎好了自己的[affecting.get_limb_display_name()]。"))
 	else
-		user.visible_message(span_notice("[user]用绷带包扎好了[M]的[affecting]。"), span_notice("我用绷带包扎好了[M]的[affecting.name]。"))
+		user.visible_message(span_notice("[user]用绷带包扎好了[M]的[affecting.get_limb_display_name()]。"), span_notice("我用绷带包扎好了[M]的[affecting.get_limb_display_name()]。"))
 
 /obj/item/natural/thorn
 	name = "荆棘"

@@ -341,7 +341,7 @@
 	if (bodypart_owner?.skeletonized)
 		owner?.visible_message(span_smallred("细密的裂纹沿着<b>[owner]</b>破裂的颅骨蔓延……"))
 	else
-		owner?.visible_message(span_smallred("<b>[owner]</b>的[bodypart_owner.name]周围的肌肉渐渐停止了濒死的抽搐……"))
+		owner?.visible_message(span_smallred("<b>[owner]</b>的[bodypart_owner.get_limb_display_name()]周围的肌肉渐渐停止了濒死的抽搐……"))
 
 /datum/wound/grievous/remove_from_bodypart(force = FALSE)
 	bodypart_owner?.grievously_wounded = FALSE
@@ -739,7 +739,7 @@
 			last_stage_tick = world.time
 
 			if(stage >= 1)
-				to_chat(C, span_notice("我的[BP]慢慢恢复了知觉……"))
+				to_chat(C, span_notice("我的[BP.get_limb_display_name()]慢慢恢复了知觉……"))
 				disabling = FALSE
 				update_stage_name()
 			else
@@ -753,9 +753,9 @@
 
 		switch(stage)
 			if(2)
-				to_chat(C, span_userdanger("我的[BP]完全麻木了……"))
+				to_chat(C, span_userdanger("我的[BP.get_limb_display_name()]完全麻木了……"))
 			if(3)
-				to_chat(C, span_userdanger("我的[BP]仿佛坏死了一般，又硬又脆！"))
+				to_chat(C, span_userdanger("我的[BP.get_limb_display_name()]仿佛坏死了一般，又硬又脆！"))
 				disabling = TRUE
 
 	// Damage scaling per stage

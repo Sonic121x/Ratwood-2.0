@@ -9,6 +9,7 @@
 #include "character/stats.dm"
 #include "character/species.dm"
 #include "character/species_customization.dm"
+#include "character/surgery_organs.dm"
 #include "character/job_titles.dm"
 #include "character/loadout.dm"
 #include "character/roles.dm"

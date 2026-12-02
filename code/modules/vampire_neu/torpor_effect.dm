@@ -395,7 +395,7 @@
 	for(var/obj/item/bodypart/bodypart as anything in vampire.bodyparts)
 		for(var/obj/item/embedded as anything in bodypart.embedded_objects)
 			if(bodypart.remove_embedded_object(embedded))
-				vampire.visible_message(span_warning("[vampire]的血肉蠕动着，将[embedded]从[bodypart.name]中挤了出来！"))
+				vampire.visible_message(span_warning("[vampire]的血肉蠕动着，将[embedded]从[bodypart.get_limb_display_name()]中挤了出来！"))
 
 /datum/status_effect/vampire_torpor/proc/restore_organs(allow_brain = FALSE)
 	var/mob/living/carbon/human/vampire = owner

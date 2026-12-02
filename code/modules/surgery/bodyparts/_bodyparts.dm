@@ -208,8 +208,8 @@
 			to_chat(user, span_notice("我的力量减弱了，无法恢复伤势！"))
 			return
 		if(do_after(user, 50, target = src))
-			user.visible_message(span_warning("[user]吞食了[src]！"),\
-							span_notice("我吞食了[src]！"))
+			user.visible_message(span_warning("[user]吞食了[get_limb_display_name()]！"),\
+							span_notice("我吞食了[get_limb_display_name()]！"))
 			playsound(get_turf(user), pick(dismemsound), 100, FALSE, -1)
 			new /obj/effect/gibspawner/generic(get_turf(src), user)
 			user.fully_heal()
@@ -227,7 +227,7 @@
 			var/used_time = 210
 			if(user.mind)
 				used_time -= (user.get_skill_level(/datum/skill/labor/butchering) * 30)
-			visible_message("[user]开始切割[src]上的肉。")
+			visible_message("[user]开始切割[get_limb_display_name()]上的肉。")
 			playsound(src, 'sound/foley/gross.ogg', 100, FALSE)
 			var/steaks = 1
 			switch(user.get_skill_level(/datum/skill/labor/butchering))
@@ -257,11 +257,11 @@
 		if(HAS_TRAIT(C, TRAIT_LIMBATTACHMENT))
 			if(!H.get_bodypart(body_zone))
 				if(H == user)
-					H.visible_message(span_warning("[H]将[src]塞进自己缺失肢体的接口！"),\
-					span_notice("我将[src]用力塞进自己缺失肢体的接口，它牢牢固定住了！"))
+					H.visible_message(span_warning("[H]将[get_limb_display_name()]塞进自己缺失肢体的接口！"),\
+					span_notice("我将[get_limb_display_name()]用力塞进自己缺失肢体的接口，它牢牢固定住了！"))
 				else
-					H.visible_message(span_warning("[user]将[src]塞进[H]缺失肢体的接口！"),\
-					span_notice("[user]将[src]用力塞进我缺失肢体的接口，它牢牢固定住了！"))
+					H.visible_message(span_warning("[user]将[get_limb_display_name()]塞进[H]缺失肢体的接口！"),\
+					span_notice("[user]将[get_limb_display_name()]用力塞进我缺失肢体的接口，它牢牢固定住了！"))
 				user.temporarilyRemoveItemFromInventory(src, TRUE)
 				attach_limb(C)
 				return
@@ -271,12 +271,12 @@
 	if(length(contents) && I.get_sharpness() && !user.cmode)
 		add_fingerprint(user)
 		playsound(loc, 'sound/combat/hits/bladed/genstab (1).ogg', 60, vary = FALSE)
-		user.visible_message(span_warning("[user]开始剖开[src]。"),\
-			span_notice("我开始剖开[src]……"))
+		user.visible_message(span_warning("[user]开始剖开[get_limb_display_name()]。"),\
+			span_notice("我开始剖开[get_limb_display_name()]……"))
 		if(do_after(user, 5 SECONDS, target = src))
 			drop_organs(user)
-			user.visible_message(span_danger("[user]剖开了[src]！"),\
-				span_notice("我剖开了[src]。"))
+			user.visible_message(span_danger("[user]剖开了[get_limb_display_name()]！"),\
+				span_notice("我剖开了[get_limb_display_name()]。"))
 		return
 	return ..()
 
@@ -872,12 +872,12 @@
 		return
 	if(disabled == BODYPART_DISABLED_DAMAGE || disabled == BODYPART_DISABLED_WOUND)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_boldwarning("我的[name]动不了了！"))
+			to_chat(owner, span_boldwarning("我的[get_limb_display_name()]动不了了！"))
 		if(held_index)
 			owner.dropItemToGround(owner.get_item_for_held_index(held_index))
 	else if(disabled == BODYPART_DISABLED_PARALYSIS)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]失去了知觉。"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]失去了知觉。"))
 			if(held_index)
 				owner.dropItemToGround(owner.get_item_for_held_index(held_index))
 	if(owner.hud_used)
@@ -917,12 +917,12 @@
 		return
 	if(disabled == BODYPART_DISABLED_DAMAGE || disabled == BODYPART_DISABLED_WOUND)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]动不了了！"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]动不了了！"))
 		if(held_index)
 			owner.dropItemToGround(owner.get_item_for_held_index(held_index))
 	else if(disabled == BODYPART_DISABLED_PARALYSIS)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]失去了知觉。"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]失去了知觉。"))
 			if(held_index)
 				owner.dropItemToGround(owner.get_item_for_held_index(held_index))
 	if(owner.hud_used)
@@ -959,10 +959,10 @@
 		return
 	if(disabled == BODYPART_DISABLED_DAMAGE || disabled == BODYPART_DISABLED_WOUND)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]动不了了！"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]动不了了！"))
 	else if(disabled == BODYPART_DISABLED_PARALYSIS)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]失去了知觉。"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]失去了知觉。"))
 
 /obj/item/bodypart/l_leg/digitigrade
 	name = "左趾行腿"
@@ -998,10 +998,10 @@
 		return
 	if(disabled == BODYPART_DISABLED_DAMAGE || disabled == BODYPART_DISABLED_WOUND)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]动不了了！"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]动不了了！"))
 	else if(disabled == BODYPART_DISABLED_PARALYSIS)
 		if(owner.stat < DEAD)
-			to_chat(owner, span_danger("我的[name]失去了知觉。"))
+			to_chat(owner, span_danger("我的[get_limb_display_name()]失去了知觉。"))
 
 /obj/item/bodypart/r_leg/digitigrade
 	name = "右趾行腿"

@@ -91,7 +91,7 @@
 				return FALSE
 			C.visible_message(span_danger("<B>[C]被[pick("残忍地","狂暴地","血淋淋地","惨烈地")]斩首了！</B>"))
 	else
-		C.visible_message(span_danger("<B>[src.name]被[pick("扯掉", "劈断", "切断", "分离", "撕开")]了！</B>"))
+		C.visible_message(span_danger("<B>[get_limb_display_name()]被[pick("扯掉", "劈断", "切断", "分离", "撕开")]了！</B>"))
 
 	var/obj/item/bodypart/affecting = C.get_bodypart(BODY_ZONE_CHEST)
 	if(affecting && dismember_wound && !isooze(C)) //OV EDIT - Oozes don't get wounds left behind when bits fall off
@@ -102,9 +102,9 @@
 	//past the two stage decapitation returns, so a first stage neck sever is not logged as a limb loss;
 	//the casterless branch is player-only or NPC mobs eating a body would spam it
 	if(user)
-		log_combat(user, C, "切断了肢体", null, "([src.name])", severe = TRUE)
+		log_combat(user, C, "切断了肢体", null, "([get_limb_display_name()])", severe = TRUE)
 	else if(C.client || C.mind)
-		C.log_message("因肢解失去了 [src.name]", LOG_ATTACK, color = LOG_COLOR_SEVERE)
+		C.log_message("因肢解失去了[get_limb_display_name()]", LOG_ATTACK, color = LOG_COLOR_SEVERE)
 
 	// A prosthetic coming off is neither gory nor painful.
 	if(is_organic_limb())
@@ -225,7 +225,7 @@
 			// we're greviously wounded OR we don't give a shit about two-stage death (guillotines, npcs, etc)
 			C.visible_message(span_danger("<B>[C]被[pick("残忍地","狂暴地","血淋淋地","惨烈地")]斩首了！</B>"))
 	else
-		C.visible_message(span_danger("<B>[src.name]被[pick("扯掉", "劈断", "切断", "分离", "撕开")]了！</B>"))
+		C.visible_message(span_danger("<B>[get_limb_display_name()]被[pick("扯掉", "劈断", "切断", "分离", "撕开")]了！</B>"))
 
 	var/obj/item/bodypart/affecting = C.get_bodypart(BODY_ZONE_CHEST)
 	if(affecting && dismember_wound)

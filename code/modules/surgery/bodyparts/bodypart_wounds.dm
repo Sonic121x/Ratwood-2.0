@@ -207,13 +207,13 @@
 	if(owner?.has_status_effect(/datum/status_effect/debuff/exposed))
 		playsound(owner, 'sound/combat/exposed_pop.ogg', 100, TRUE)
 		owner.remove_status_effect(/datum/status_effect/debuff/exposed)
-		visible_message(span_danger("[src]露出破绽，遭到了猛烈一击！"))
+		visible_message(span_danger("[get_limb_display_name()]露出破绽，遭到了猛烈一击！"))
 		if(!do_crit)	//We aren't already screaming from a crit.
 			owner.emote("painmoan", forced = TRUE)
 	else if(owner?.has_status_effect(/datum/status_effect/debuff/vulnerable))
 		playsound(owner, 'sound/combat/vulnerable_pop.ogg', 100, TRUE)
 		owner.remove_status_effect(/datum/status_effect/debuff/vulnerable)
-		visible_message(span_danger("[src]在防备薄弱时遭到了攻击！"))
+		visible_message(span_danger("[get_limb_display_name()]在防备薄弱时遭到了攻击！"))
 		if(!do_crit)	//We aren't already screaming from a crit.
 			owner.emote("pain", forced = TRUE)
 
@@ -622,25 +622,25 @@
 				if (!owner.has_status_effect(/datum/status_effect/buff/drunk) && !owner.has_status_effect(/datum/status_effect/buff/ozium))
 					owner.emote("embed")
 			else
-				to_chat(owner, span_warning("[embedder]扎进了我的[name]，我却什么也没感觉到。"))
+				to_chat(owner, span_warning("[embedder.name]扎进了我的[get_limb_display_name()]，我却什么也没感觉到。"))
 		if(crit_message)
-			owner.next_attack_msg += " <span class='userdanger'>[embedder]贯穿了[owner]的[src]！</span>"
+			owner.next_attack_msg += " <span class='userdanger'>[embedder.name]贯穿了[owner]的[get_limb_display_name()]！</span>"
 		update_disabled()
 		if(embedder.is_silver && HAS_TRAIT(owner, TRAIT_SILVER_WEAK) && !owner.has_status_effect(STATUS_EFFECT_ANTIMAGIC))
 			var/datum/component/silverbless/psyblessed = embedder.GetComponent(/datum/component/silverbless)
 			owner.adjust_fire_stacks(1, psyblessed?.is_blessed ? /datum/status_effect/fire_handler/fire_stacks/sunder/blessed : /datum/status_effect/fire_handler/fire_stacks/sunder)
 			if(is_organic_limb())
-				to_chat(owner, span_danger("嵌在我体内的[embedder]晃动着，疼得厉害！"))
+				to_chat(owner, span_danger("嵌在我体内的[embedder.name]晃动着，疼得厉害！"))
 			else
-				to_chat(owner, span_danger("嵌在我[name]里的[embedder]晃了晃，银灼伤了接口处的皮肉！"))
+				to_chat(owner, span_danger("嵌在我[get_limb_display_name()]里的[embedder.name]晃了晃，银灼伤了接口处的皮肉！"))
 		owner.mark_zone_selector_hud_dirty()
 	return TRUE
 
 /// Returns the message shown when something embedded in this bodypart acts up
 /obj/item/bodypart/proc/get_embed_ache_message(obj/item/embedded)
 	if(is_organic_limb())
-		return "嵌在我[name]里的[embedded]让我疼痛难忍！"
-	return "[embedded]在我的[name]上刮擦。我感觉不到，却听得一清二楚。"
+		return "嵌在我[get_limb_display_name()]里的[embedded.name]让我疼痛难忍！"
+	return "[embedded.name]在我的[get_limb_display_name()]上刮擦。我感觉不到，却听得一清二楚。"
 
 /// Removes an embedded object from this bodypart
 /obj/item/bodypart/proc/remove_embedded_object(obj/item/embedder)
@@ -707,7 +707,7 @@
 	if(!bandage)
 		return FALSE
 	if(owner.stat != DEAD)
-		owner.visible_message(span_warning("鲜血浸透了[owner]的[name]上的绷带。"), span_warning("鲜血浸透了我的[name]上的绷带。"), vision_distance = 3)
+		owner.visible_message(span_warning("鲜血浸透了[owner]的[get_limb_display_name()]上的绷带。"), span_warning("鲜血浸透了我的[get_limb_display_name()]上的绷带。"), vision_distance = 3)
 	owner.mark_zone_selector_hud_dirty()
 	return bandage.add_mob_blood(owner)
 
@@ -814,7 +814,7 @@
 		return
 	if(!istype(src, /obj/item/bodypart/head/))
 		if(crit_message)
-			var/message = "<span class='crit'><b>暴击！</b> [src]融化成了一滩黏液！</span>"
+			var/message = "<span class='crit'><b>暴击！</b> [get_limb_display_name()]融化成了一滩黏液！</span>"
 			if(message)
 				owner.next_attack_msg += " [message]"
 		src.dismember()

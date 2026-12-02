@@ -25,7 +25,7 @@
 		to_chat(user, span_warning("那可不是义体，笨蛋！"))
 		return FALSE
 	if(aug.body_zone != target_zone)
-		to_chat(user, span_warning("[tool]的类型不适合替换[parse_zone(target_zone)]。"))
+		to_chat(user, span_warning("[aug.get_limb_display_name()]的类型不适合替换[parse_zone(target_zone)]。"))
 		return FALSE
 	var/obj/item/bodypart/existing = target.get_bodypart(check_zone(target_zone))
 	if(!existing)
@@ -33,7 +33,7 @@
 							span_notice("我寻找着[target]的[parse_zone(user.zone_selected)]……"))
 		return FALSE
 	display_results(user, target, span_notice("我开始为[target]的[parse_zone(user.zone_selected)]进行义体改造……"),
-		span_notice("[user]开始用[aug]替换[target]的[parse_zone(user.zone_selected)]。"),
+		span_notice("[user]开始用[aug.get_limb_display_name()]替换[target]的[parse_zone(user.zone_selected)]。"),
 		span_notice("[user]开始为[target]的[parse_zone(user.zone_selected)]进行义体改造。"))
 	return TRUE
 
@@ -45,9 +45,9 @@
 			if(bodypart.replace_limb(target, special = TRUE) && bodypart.attach_wound)
 				bodypart.add_wound(bodypart.attach_wound)
 		display_results(user, target, span_notice("我成功为[target]的[parse_zone(target_zone)]完成了义体改造。"),
-			span_notice("[user]成功用[bodypart]替换了[target]的[parse_zone(target_zone)]！"),
+			span_notice("[user]成功用[bodypart.get_limb_display_name()]替换了[target]的[parse_zone(target_zone)]！"),
 			span_notice("[user]成功为[target]的[parse_zone(target_zone)]完成了义体改造！"))
-		log_combat(user, target, "augmented", addition="by giving him new [parse_zone(target_zone)] INTENT: [uppertext(user.a_intent?.name)]")
+		log_combat(user, target, "进行了义体改造", addition="（替换部位：[parse_zone(target_zone)]，意图：[user.a_intent?.name]）")
 	else
 		to_chat(user, span_warning("[target]那里没有血肉构成的[parse_zone(target_zone)]！"))
 	return TRUE

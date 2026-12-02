@@ -79,32 +79,32 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 
 /datum/surgery_step/manipulate_organs/preop(mob/user, mob/living/target, target_zone, obj/item/tool, datum/intent/intent)
 	if(istype(tool, /obj/item/reagent_containers/food/snacks/organ))
-		to_chat(user, span_warning("[tool]被人咬过了！损坏太严重，无法使用！"))
+		to_chat(user, span_warning("[tool.name]被人咬过了！损坏太严重，无法使用！"))
 		return FALSE
 
 	var/obj/item/organ/organ_tool = tool
 	if(istype(organ_tool))
 		if(target_zone != organ_tool.zone)
-			to_chat(user, span_warning("[organ_tool]不该装在[target]的[parse_zone(target_zone)]里！"))
+			to_chat(user, span_warning("[organ_tool.name]不该装在[target]的[parse_zone(target_zone)]里！"))
 			return FALSE
 		else if(target.getorganslot(organ_tool.slot))
 			to_chat(user, span_warning("[target]已经有[parse_organ_slot(organ_tool.slot)]了！"))
 			return FALSE
 
 		user.select_organ_slot(organ_tool.slot)
-		display_results(user, target, span_notice("我开始将[tool]植入[target]的[parse_zone(target_zone)]……"),
-			span_notice("[user]开始将[tool]植入[target]的[parse_zone(target_zone)]。"),
+		display_results(user, target, span_notice("我开始将[organ_tool.name]植入[target]的[parse_zone(target_zone)]……"),
+			span_notice("[user]开始将[organ_tool.name]植入[target]的[parse_zone(target_zone)]。"),
 			span_notice("[user]开始将某样东西植入[target]的[parse_zone(target_zone)]。"))
 	else
 		var/list/organs = target.getorganszone(target_zone, subzones = FALSE)
 		if(!length(organs))
 			to_chat(user, span_warning("[target]的[parse_zone(target_zone)]里没有可摘除的器官！"))
 			return FALSE
-		for(var/obj/item/organ/found_organ as anything in organs)
+		for(var/obj/item/organ/found_organ as anything in organs.Copy()) // 自定义修改：遍历器官快照，避免读取新加入的菜单标签
 			found_organ.on_find(user)
 			organs -= found_organ
 			if(!(found_organ.organ_flags & ORGAN_SURGERY_HIDDEN))
-				organs[found_organ.name] = found_organ
+				add_surgery_organ_option(organs, found_organ.name, found_organ)
 
 		var/selected = input(user, "摘除哪个器官？", "佩斯特拉") as null|anything in sortList(organs)
 		if(QDELETED(user) || QDELETED(target) || !user.Adjacent(target) || (user.get_active_held_item() != tool))
@@ -114,8 +114,8 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 			return FALSE
 
 		user.select_organ_slot(final_organ.slot)
-		display_results(user, target, span_notice("我开始从[target]的[parse_zone(target_zone)]中摘除[final_organ]……"),
-			span_notice("[user]开始从[target]的[parse_zone(target_zone)]中摘除[final_organ]。"),
+		display_results(user, target, span_notice("我开始从[target]的[parse_zone(target_zone)]中摘除[final_organ.name]……"),
+			span_notice("[user]开始从[target]的[parse_zone(target_zone)]中摘除[final_organ.name]。"),
 			span_notice("[user]开始从[target]的[parse_zone(target_zone)]中取出某样东西。"))
 
 	return TRUE
@@ -124,8 +124,8 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 	var/obj/item/organ/organ_tool = tool
 	if(istype(organ_tool) && user.temporarilyRemoveItemFromInventory(organ_tool))
 		organ_tool.Insert(target)
-		display_results(user, target, span_notice("我将[tool]植入了[target]的[parse_zone(target_zone)]。"),
-			span_notice("[user]将[tool]植入了[target]的[parse_zone(target_zone)]！"),
+		display_results(user, target, span_notice("我将[organ_tool.name]植入了[target]的[parse_zone(target_zone)]。"),
+			span_notice("[user]将[organ_tool.name]植入了[target]的[parse_zone(target_zone)]！"),
 			span_notice("[user]将某样东西植入了[target]的[parse_zone(target_zone)]！"))
 		return TRUE
 	var/obj/item/organ/selected_organ = target.getorganslot(user.organ_slot_selected)
@@ -134,10 +134,10 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 			span_notice("[user]似乎无法从[target]的[parse_zone(target_zone)]中取出任何东西！"),
 			span_notice("[user]似乎无法从[target]的[parse_zone(target_zone)]中取出任何东西！"))
 		return FALSE
-	display_results(user, target, span_notice("我成功从[target]的[parse_zone(target_zone)]中摘除了[selected_organ]。"),
-		span_notice("[user]成功从[target]的[parse_zone(target_zone)]中摘除了[selected_organ]！"),
+	display_results(user, target, span_notice("我成功从[target]的[parse_zone(target_zone)]中摘除了[selected_organ.name]。"),
+		span_notice("[user]成功从[target]的[parse_zone(target_zone)]中摘除了[selected_organ.name]！"),
 		span_notice("[user]成功从[target]的[parse_zone(target_zone)]中取出了某样东西！"))
-	log_combat(user, target, "surgically removed [selected_organ.name] from")
+	log_combat(user, target, "为", addition = "实施了器官摘除手术（[selected_organ.name]）")
 
 	if(selected_organ == ORGAN_SLOT_BRAIN && isdullahan(target))
 		target.death()
@@ -178,19 +178,19 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 		to_chat(user, span_warning("[target]体内没有可供塑造的器官！"))
 		return FALSE
 	var/mob/living/carbon/carbonize = target
-	var/list/organs = GLOB.moldable_organs[target_zone]
-	for(var/organslot as anything in organs)
+	var/list/organ_options = list() // 自定义修改：为当前患者生成可塑造器官选项，保留共享的槽位列表
+	for(var/organslot as anything in GLOB.moldable_organs[target_zone])
 		if(carbonize.getorganslot(organslot))
-			organs -= organslot
 			continue
+
 		if(!carbonize.dna.organ_dna[organslot])
-			organs -= organslot
 			continue
-	if(!length(organs))
+		add_surgery_organ_option(organ_options, parse_organ_slot(organslot), organslot)
+	if(!length(organ_options))
 		to_chat(user, span_warning("[target]的[parse_zone(target_zone)]里没有可供塑造的器官！"))
 		return FALSE
-	var/selected = input(user, "塑造哪个器官？", "佩斯特拉") as null|anything in sortList(organs)
-	if(QDELETED(user) || QDELETED(target) || !user.Adjacent(target) || (user.get_active_held_item() != tool))
+	var/selected = organ_options[input(user, "塑造哪个器官？", "佩斯特拉") as null|anything in sortList(organ_options)]
+	if(isnull(selected) || QDELETED(user) || QDELETED(target) || !user.Adjacent(target) || (user.get_active_held_item() != tool))
 		return FALSE
 	if(target.getorganslot(selected))
 		to_chat(user, span_warning("[target]已经有那个器官了！"))
@@ -208,7 +208,7 @@ GLOBAL_LIST_INIT(moldable_organs, list(BODY_ZONE_PRECISE_GROIN=list(ORGAN_SLOT_P
 	display_results(user, target, span_notice("我成功在[target]的[parse_zone(target_zone)]中塑造了[parse_organ_slot(user.organ_slot_selected)]。"),
 		span_notice("[user]成功在[target]的[parse_zone(target_zone)]中塑造了[parse_organ_slot(user.organ_slot_selected)]！"),
 		span_notice("[user]成功在[target]的[parse_zone(target_zone)]中塑造了某样东西！"))
-	log_combat(user, target, "surgically made [parse_organ_slot(user.organ_slot_selected)] from")
+	log_combat(user, target, "为", addition = "实施了器官塑造手术（[parse_organ_slot(user.organ_slot_selected)]）")
 	var/mob/living/carbon/carbonized = target
 	var/datum/organ_dna/organ_template = carbonized.dna.organ_dna[user.organ_slot_selected]
 	var/obj/item/organ/organ_to_add = organ_template.create_organ(target)

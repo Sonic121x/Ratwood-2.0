@@ -283,10 +283,6 @@
 //鼠木编辑 - 治疗面板模块加载
 #include "admin/heal_panel.dm"
 //鼠木编辑 - 治疗面板模块加载结束
-// 自定义美德：死亡回归，按清晨保存身体、特性与积分，每日一次。
-#include "virtues/never_ending.dm"
-#include "virtues/death_return_snapshot.dm"
-#include "virtues/death_return_dialogues.dm"
 // 自定义特质：超级受虐狂，保留受虐狂效果，将流血与剧痛转为正面心情。
 #include "quirks/super_masochist.dm"
 #include "quirks/crimson_invocations.dm"
@@ -392,10 +388,6 @@
 #include "virtues/serpent_belly_spell_adapters.dm"
 // 蛇腹者美德及专属吞入、吐出能力。
 #include "virtues/serpent_belly.dm"
-#include "virtues/death_return_compat.dm"
-#include "virtues/death_return_equipment.dm"
-#include "virtues/death_return_effects.dm"
-#include "virtues/death_return_traumas.dm"
 // 管理员通过 VV 调整角色冷却倍率与物品属性加成。
 #include "admin/custom_spell_cooldown.dm"
 #include "items/custom_stat_bonuses.dm"
@@ -409,7 +401,6 @@
 #include "ethos/hooks.dm"
 #include "ethos/preferences.dm"
 #include "ethos/experience.dm"
-#include "ethos/compatibility.dm"
 #include "Translation/Translation_load.dm"
 #include "guide_browser/guide_catalog.dm"
 #include "guide_browser/guide_browser.dm"

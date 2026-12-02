@@ -47,8 +47,8 @@
 			to_chat(user, span_warning("此人已向内克拉立誓，筋肉排斥外来的血肉，必须使用其自身的血肉。"))
 			return FALSE
 
-	display_results(user, target, span_notice("我开始用[bodypart]替换[target]的[parse_zone(target_zone)]……"),
-		span_notice("[user]开始用[bodypart]替换[target]的[parse_zone(target_zone)]。"),
+	display_results(user, target, span_notice("我开始用[bodypart.get_limb_display_name()]替换[target]的[parse_zone(target_zone)]……"),
+		span_notice("[user]开始用[bodypart.get_limb_display_name()]替换[target]的[parse_zone(target_zone)]。"),
 		span_notice("[user]开始替换[target]的[parse_zone(target_zone)]。"))
 	return TRUE
 
@@ -58,7 +58,7 @@
 	if(bodypart.attach_limb(target) && bodypart.attach_wound)
 		bodypart.add_wound(bodypart.attach_wound)
 	display_results(user, target, span_notice("我成功为[target]移植了[parse_zone(target_zone)]。"),
-		span_notice("[user]成功将[bodypart]移植到[target]的[parse_zone(target_zone)]处！"),
+		span_notice("[user]成功将[bodypart.get_limb_display_name()]移植到[target]的[parse_zone(target_zone)]处！"),
 		span_notice("[user]成功为[target]移植了[parse_zone(target_zone)]！"))
 	return TRUE
 
@@ -96,7 +96,7 @@
 /datum/surgery_step/add_prosthetic/preop(mob/user, mob/living/target, target_zone, obj/item/tool, datum/intent/intent)
 	var/obj/item/bodypart/bodypart = tool
 	if(target_zone != bodypart.body_zone) //so we can't replace a leg with an arm, or a human arm with a monkey arm.
-		to_chat(user, span_warning("[tool]的类型不适合替换[parse_zone(target_zone)]。"))
+		to_chat(user, span_warning("[bodypart.get_limb_display_name()]的类型不适合替换[parse_zone(target_zone)]。"))
 		return FALSE
 
 	if(bodypart.original_owner != target)
@@ -113,8 +113,8 @@
 			return FALSE
 
 
-	display_results(user, target, span_notice("我开始用[tool]替换[target]的[parse_zone(target_zone)]……"),
-		span_notice("[user]开始用[tool]替换[target]的[parse_zone(target_zone)]。"),
+	display_results(user, target, span_notice("我开始用[bodypart.get_limb_display_name()]替换[target]的[parse_zone(target_zone)]……"),
+		span_notice("[user]开始用[bodypart.get_limb_display_name()]替换[target]的[parse_zone(target_zone)]。"),
 		span_notice("[user]开始替换[target]的[parse_zone(target_zone)]。"))
 	return TRUE
 
@@ -123,7 +123,7 @@
 	if(bodypart.attach_limb(target) && bodypart.attach_wound)
 		bodypart.add_wound(bodypart.attach_wound)
 	display_results(user, target, span_notice("我成功为[target]移植了[parse_zone(target_zone)]。"),
-		span_notice("[user]成功将[tool]移植到[target]的[parse_zone(target_zone)]处！"),
+		span_notice("[user]成功将[bodypart.get_limb_display_name()]移植到[target]的[parse_zone(target_zone)]处！"),
 		span_notice("[user]成功为[target]移植了[parse_zone(target_zone)]！"))
 	return TRUE
 
