@@ -271,7 +271,7 @@
 		COOLDOWN_START(src, thunder, rand(5, 40) * 1 SECONDS)
 
 /datum/particle_weather/hurricane/proc/tornado_check()
-	var/max_tornadoes = 2
+	var/max_tornadoes = 5 //鼠木堡修改-停用阿比索尔之怒 原数据2
 	var/min_distance_between = 30
 	var/min_spawn_distance = 8
 	var/max_spawn_distance = 20
@@ -324,7 +324,7 @@
 			continue
 
 		var/too_close = FALSE
-		for(var/obj/effect/weather/tornado/abyssors_rage/Other in active_tornadoes)
+		for(var/obj/effect/weather/tornado/Other in active_tornadoes) //鼠木堡修改-停用阿比索尔之怒 /obj/effect/weather/tornado/abyssors_rage
 			if(get_dist(T, Other) < min_distance_between)
 				too_close = TRUE
 				break
@@ -338,7 +338,7 @@
 	if(!spawn_turf)
 		return
 
-	new /obj/effect/weather/tornado/abyssors_rage(spawn_turf)
+	new /obj/effect/weather/tornado/abyssors_rage(spawn_turf) //鼠木堡修改-停用阿比索尔之怒 /obj/effect/weather/tornado/abyssors_rage
 
 /datum/particle_weather/hurricane/tick()
 	lightning_check()
