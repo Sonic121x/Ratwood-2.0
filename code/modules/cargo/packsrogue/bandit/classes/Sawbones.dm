@@ -13,10 +13,20 @@
 	cost = 5
 	contains = list(/obj/item/clothing/head/roguetown/physician)
 
+/datum/supply_pack/rogue/Sawbones/trustworthymask
+	name = "可信面具"
+	cost = 20
+	contains = list(/obj/item/clothing/mask/rogue/physician/plaguebearer)
+
 /datum/supply_pack/rogue/Sawbones/leather/Lhelmet
 	name = "皮革头盔"
-	cost = 5
+	cost = 10
 	contains = list(/obj/item/clothing/head/roguetown/helmet/leather)
+	
+/datum/supply_pack/rogue/Sawbones/metal/khelmet
+	name = "锅盔"
+	cost = 20
+	contains = list(/obj/item/clothing/head/roguetown/helmet/kettle)
 
 //////////
 // NECK //
@@ -48,8 +58,8 @@
 
 /datum/supply_pack/rogue/Sawbones/trustworthyrobes
 	name = "瘟疫医师外衣"
-	cost = 5
-	contains = list(/obj/item/clothing/suit/roguetown/shirt/robe/physician)
+	cost = 20
+	contains = list(/obj/item/clothing/suit/roguetown/shirt/robe/physician/plaguebearer)
 
 /datum/supply_pack/rogue/Sawbones/gambeson
 	name = "绗缝护甲衣"
@@ -75,6 +85,26 @@
 	name = "硬化皮甲"
 	cost = 20
 	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/heavy)
+	
+/datum/supply_pack/rogue/Sawbones/hauberk
+	name = "锁子甲"
+	cost = 20
+	contains = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk)
+	
+/datum/supply_pack/rogue/Sawbones/scuirass
+	name = "钢胸甲"
+	cost = 30
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/half)
+	
+/datum/supply_pack/rogue/Sawbones/scuirass
+	name = "沟槽胸甲"
+	cost = 40
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/half/fluted)
+	
+/datum/supply_pack/rogue/Sawbones/scuirass
+	name = "鳞甲"
+	cost = 40
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/scale)
 
 ///////////////////
 // WRISTS/GLOVES //
@@ -104,6 +134,11 @@
 	name = "露指皮手套"
 	cost = 10
 	contains = list(/obj/item/clothing/gloves/roguetown/fingerless_leather)
+	
+/datum/supply_pack/rogue/Sawbones/bracers
+	name = "钢制臂甲"
+	cost = 20
+	contains = list(/obj/item/clothing/wrists/roguetown/bracers)
 
 ///////////////
 // LEGS/FEET //
@@ -118,6 +153,16 @@
 	name = "硬化皮裤"
 	cost = 20
 	contains = list(/obj/item/clothing/under/roguetown/heavy_leather_pants)
+	
+/datum/supply_pack/rogue/Sawbones/leather/hboots
+	name = "硬化皮靴"
+	cost = 10
+	contains = list(/obj/item/clothing/shoes/roguetown/boots/leather/reinforced)
+	
+/datum/supply_pack/rogue/Sawbones/chainchausses
+	name = "钢制锁甲腿铠"
+	cost = 20
+	contains = list(/obj/item/clothing/under/roguetown/chainlegs)
 
 /////////////
 // WEAPONS //

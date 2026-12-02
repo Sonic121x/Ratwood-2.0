@@ -378,7 +378,7 @@
 // Cure rot
 /obj/effect/proc_holder/spell/invoked/cure_rot
 	name = "祛腐"
-	desc = "借助普赛圣十字呼唤佩斯特拉的意志，驱逐他人身上的腐坏，或令其血肉重生。"
+	desc = "借助普赛圣十字呼唤佩斯特拉的意志，驱逐他人身上的腐坏，或令其血肉重生。此外还能清除体内一切外来物质，使受术者得到净化。"
 	overlay_icon = 'icons/mob/actions/pestramiracles.dmi'
 	action_icon = 'icons/mob/actions/pestramiracles.dmi'
 	overlay_state = "rot"
@@ -396,21 +396,29 @@
 	antimagic_allowed = TRUE
 	recharge_time = 3 MINUTES
 	miracle = TRUE
-	devotion_cost = 200
+	devotion_cost = 100
 	/// Amount of PQ gained for curing zombos
 	var/unzombification_pq = PQ_GAIN_UNZOMBIFY
 	var/is_lethal = FALSE
+	var/priest = FALSE
 
 /obj/effect/proc_holder/spell/invoked/cure_rot/priest
 	desc = "借阿斯特拉塔之意焚尽腐坏。"
 	is_lethal = FALSE
 	recharge_time = 2 MINUTES
 	devotion_cost = 30
+	priest = TRUE
 
 /obj/effect/proc_holder/spell/invoked/cure_rot/cast(list/targets, mob/living/user)
 	var/stinky = FALSE
 	if(isliving(targets[1]))
 		var/mob/living/target = targets[1]
+
+		if(!priest)
+			if(istype(target, /mob/living/carbon))
+				var/mob/living/carbon/c = target
+				c.reagents.remove_all(10000) // hopefully no 10001u happens
+			target.toxloss = 0
 
 		var/obj/item/black_rose/rose = user.get_active_held_item()
 		// Check if the user is holding a black rose and the target follows Pestra.
@@ -428,10 +436,11 @@
 				revert_cast()
 				return FALSE
 
-		if(GLOB.tod == "night")
-			to_chat(user, span_warning("让此地见光。"))
-		for(var/obj/structure/fluff/psycross/S in oview(5, user))
-			S.AOE_flash(user, range = 8)
+		if(priest) // Pestra is not associated with flashbangs.
+			if(GLOB.tod == "night")
+				to_chat(user, span_warning("让此地见光。"))
+			for(var/obj/structure/fluff/psycross/S in oview(5, user))
+				S.AOE_flash(user, range = 8)
 
 		var/datum/antagonist/zombie/was_zombie = get_deadite_antag_for_body(target)
 		var/fully_turned = was_zombie?.has_turned //Don't stink up someone who hasn't yet turned
@@ -447,6 +456,8 @@
 			target.remove_status_effect(/datum/status_effect/debuff/rotted_zombie)	//Removes the rotted-zombie debuff if they have it.
 			if(stinky)
 				target.apply_status_effect(/datum/status_effect/debuff/rotted)	//Perma debuff, needs cure
+			if(priest)
+				target.apply_damage(75, BRUTE, spread_damage = TRUE) // Astrata is not a gentle goddess.
 			return TRUE
 		else //Attempt failed, no rot
 			target.visible_message(span_warning("腐坏未能离开 [target] 的身体！"), span_warning("我没有感觉到任何变化……"))
