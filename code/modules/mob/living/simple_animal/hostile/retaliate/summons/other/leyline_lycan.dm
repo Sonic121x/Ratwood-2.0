@@ -38,11 +38,11 @@
 	STASPD = 15
 
 	simple_detect_bonus = 20
-	retreat_distance = 0
+	retreat_distance = null // 自定义修改：地脉狼人即使与目标同格也不后撤
 	minimum_distance = 0
 	deaggroprob = 0
 	defprob = 35
-	retreat_health = 0.4
+	retreat_health = null // 自定义修改：关闭地脉狼人的低血量撤退
 	food = 0
 	dodgetime = 3 SECONDS
 	aggressive = 1
