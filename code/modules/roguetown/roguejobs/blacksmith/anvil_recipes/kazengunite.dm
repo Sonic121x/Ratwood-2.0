@@ -30,7 +30,7 @@
 	display_category = ITEM_CAT_ARMOR_NECK
 
 /datum/anvil_recipe/kazengunite/samsibsa
-	name = "三十四鳞板甲（+1 寒心海胸甲，+2 布料）"
+	name = "三十四鳞板甲，另需1件韩心海胸甲、2块布料"
 	additional_items = list(/obj/item/clothing/suit/roguetown/armor/brigandine/haraate, /obj/item/natural/cloth, /obj/item/natural/cloth)
 	created_item = /obj/item/clothing/suit/roguetown/armor/brigandine/samsibsa
 	display_category = ITEM_CAT_ARMOR_CHESTPIECES

@@ -181,7 +181,7 @@
 			"板片外衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine/coatplates,
 			"半身板甲"		= /obj/item/clothing/suit/roguetown/armor/plate,
 			"草原札甲鳞铠"		= /obj/item/clothing/suit/roguetown/armor/plate/scale/steppe,
-			"哈拉特板甲衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine/haraate,
+			"韩心海胸甲"		= /obj/item/clothing/suit/roguetown/armor/brigandine/haraate,
 			"具装骑兵甲"	= /obj/item/clothing/suit/roguetown/armor/plate/cataphract,
 		)
 		var/armorchoice = input(H, "选择你的护甲。", "披挂甲胄") as anything in armors
