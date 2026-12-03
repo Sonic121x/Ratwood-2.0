@@ -36,6 +36,9 @@
 	// 中文：先把耐久上限还原到出厂值(以防被某些磨损机制调低)；再据"是否损坏"走对应修复路径。
 	if(O.max_integrity)										// Has a durability system?
 		O.max_integrity = initial(O.max_integrity)			// Restore MAX durability.
+		if(istype(O, /obj/item/rogueweapon/sword/qingyun))
+			var/obj/item/rogueweapon/sword/qingyun/sword = O
+			O.max_integrity += 50 * (sword.contract?.stage || 0)
 		was_broken = O.obj_broken							// Remember (broken items carry the damaged overlay).
 		if(was_broken)										// ★损坏态★——走原版正规修复接口。
 			// 中文：obj_fix() 会清除 obj_broken、把耐久顶满，并发出 COMSIG_ITEM_OBJFIX，

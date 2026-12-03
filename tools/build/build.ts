@@ -208,6 +208,7 @@ export const TguiTarget = new Juke.Target({
     "tgui/**/package.json",
     "tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)",
     "modular_z121/guide_browser/**/*.tsx", //鼠木编辑修改 - 指南
+    "modular_z121/qingyun/**/*.+(tsx|scss)", // 自定义修改：青云剑界面和样式变动时重新构建 TGUI
   ],
   outputs: [
     "tgui/public/tgui.bundle.css",

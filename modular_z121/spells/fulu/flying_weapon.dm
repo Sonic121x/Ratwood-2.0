@@ -1,4 +1,3 @@
-#define COMSIG_Z121_FULU_RANGED_HIT "z121_fulu_ranged_hit"
 #define FULU_WEAPON_RANGE 6
 #define FULU_WEAPON_RISE_TIME (0.5 SECONDS)
 
@@ -167,9 +166,12 @@
 			animate(pixel_x = hover_x, pixel_y = hover_y, time = 0.2 SECONDS)
 
 /obj/effect/z121_flying_weapon/proc/is_enemy(mob/living/candidate)
+	return z121_flying_weapon_enemy(master, candidate, formula.opponents)
+
+/proc/z121_flying_weapon_enemy(mob/living/master, mob/living/candidate, list/opponents)
 	if(QDELETED(candidate) || candidate == master || candidate.stat == DEAD || (candidate.status_flags & GODMODE))
 		return FALSE
-	if(formula.opponents[WEAKREF(candidate)] > world.time)
+	if(opponents[WEAKREF(candidate)] > world.time)
 		return TRUE
 	if(ishuman(candidate))
 		var/mob/living/carbon/human/foe = candidate
@@ -236,4 +238,3 @@
 
 #undef FULU_WEAPON_RISE_TIME
 #undef FULU_WEAPON_RANGE
-#undef COMSIG_Z121_FULU_RANGED_HIT
