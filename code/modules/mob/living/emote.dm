@@ -1616,6 +1616,7 @@
 		/mob/living/carbon/human/verb/emote_dwhine,
 		/mob/living/carbon/human/verb/emote_flutter,
 		/mob/living/carbon/human/verb/emote_neigh,
+		/mob/living/carbon/human/verb/emote_mah, // 鼠木堡-添加 鹿
 	)
 	var/static/list/wild_tongue_noise_verbs = list(
 		/mob/living/carbon/human/verb/emote_meow,
@@ -1647,6 +1648,7 @@
 		/mob/living/carbon/human/verb/emote_dgrowl,
 		/mob/living/carbon/human/verb/emote_dwhine,
 		/mob/living/carbon/human/verb/emote_neigh,
+		/mob/living/carbon/human/verb/emote_mah, // 鼠木堡-添加 鹿
 	)
 	var/static/list/harpy_tongue_noise_verbs = list(
 		/mob/living/carbon/human/verb/emote_caw,
@@ -1667,6 +1669,7 @@
 		/mob/living/carbon/human/verb/emote_dgrowl,
 		/mob/living/carbon/human/verb/emote_dwhine,
 		/mob/living/carbon/human/verb/emote_neigh,
+		/mob/living/carbon/human/verb/emote_mah, // 鼠木堡-添加 鹿
 	)
 	var/static/list/lizard_tongue_noise_verbs = list(
 		/mob/living/carbon/human/verb/emote_hiss,
