@@ -424,3 +424,4 @@
 // 乳穴 × 玩具/尾口互动：手持或腰带假阳具插入乳穴、尾巴插入乳穴、尾口吸吮乳穴。
 #include "sex/breast_hole_toys.dm"
 #include "sex/breast_hole_tailmaw.dm"
+#include "emote/emote.dm"

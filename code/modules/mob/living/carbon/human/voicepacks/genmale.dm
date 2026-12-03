@@ -195,4 +195,6 @@
 				used = list('sound/vo/mobs/hyena/cackle.ogg')
 			if("eflick")
 				used = list('sound/misc/blackbag4.ogg') // same sound
+			if("mah")
+				used = list('modular_z121/sound/mobs/leaplush.ogg','modular_z121/sound/mobs/Ydeer.ogg') // 鼠木堡-添加 鹿
 	return used
