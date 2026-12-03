@@ -501,17 +501,27 @@
 	if(!user || !target)
 		return
 	if(ishuman(user) && ishuman(target))
-		var/mob/living/carbon/human/H = user
+		var/mob/living/carbon/human/human_user = user
+
+		if(human_user.zone_selected == BODY_ZONE_PRECISE_MOUTH)
+			var/obj/item/clothing/mask/cigarette/user_cig = human_user.get_item_by_slot(SLOT_MOUTH)
+			var/obj/item/clothing/mask/cigarette/target_cig = target.get_item_by_slot(SLOT_MOUTH)
+			if(istype(user_cig) && istype(target_cig))
+				if(user_cig.lit && !target_cig.lit)
+					target_cig.light(span_notice("[human_user]在亲吻时用自己的[user_cig.name]顺势点燃了[target]的[target_cig.name]。"))
+				else if(!user_cig.lit && target_cig.lit)
+					user_cig.light(span_notice("[human_user]在亲吻时借着[target]的[target_cig.name]顺势点燃了自己的[user_cig.name]。"))
+
 		var/do_change
 		if(target.loc == user.loc)
 			do_change = TRUE
 		if(!do_change)
-			if(H.pulling == target)
+			if(human_user.pulling == target)
 				do_change = TRUE
 		if(do_change)
-			if(H.zone_selected == BODY_ZONE_PRECISE_MOUTH)
+			if(human_user.zone_selected == BODY_ZONE_PRECISE_MOUTH)
 				message_param = "深深地吻了%t。"
-			else if(H.zone_selected == BODY_ZONE_PRECISE_EARS)
+			else if(human_user.zone_selected == BODY_ZONE_PRECISE_EARS)
 				message_param = "亲吻了%t的耳朵。"
 				if(!HAS_TRAIT(target, TRAIT_GUARD_RAISED) && !HAS_TRAIT(target, TRAIT_NOMOOD))
 					var/mob/living/carbon/human/E = target
@@ -519,20 +529,20 @@
 						if(!E.cmode)
 							to_chat(target, span_love("痒痒的……"))
 							E.emote("eflick", intentional = TRUE)
-			else if(H.zone_selected == BODY_ZONE_PRECISE_R_EYE || H.zone_selected == BODY_ZONE_PRECISE_L_EYE)
+			else if(human_user.zone_selected == BODY_ZONE_PRECISE_R_EYE || human_user.zone_selected == BODY_ZONE_PRECISE_L_EYE)
 				message_param = "亲吻了%t的眉间。"
-			else if(H.zone_selected == BODY_ZONE_PRECISE_SKULL)
+			else if(human_user.zone_selected == BODY_ZONE_PRECISE_SKULL)
 				message_param = "亲吻了%t的额头。"
-			else if(H.zone_selected == BODY_ZONE_HEAD)
+			else if(human_user.zone_selected == BODY_ZONE_HEAD)
 				message_param = "亲吻了%t的脸颊。"
-			else if(H.zone_selected == BODY_ZONE_PRECISE_GROIN)
+			else if(human_user.zone_selected == BODY_ZONE_PRECISE_GROIN)
 				message_param = "亲吻了%t的两腿之间。"
 				var/mob/living/carbon/human/L = target
 				if(isliving(L))
 					if(!L.cmode)
 						to_chat(target, span_love("这有些刺激……"))
 			else
-				message_param = "亲吻了%t的[parse_zone(H.zone_selected)]。"
+				message_param = "亲吻了%t的[parse_zone(human_user.zone_selected)]."
 	playsound(target.loc, pick('sound/vo/kiss (1).ogg','sound/vo/kiss (2).ogg'), 100, FALSE, -1)
 	if(user.mind)
 		record_round_statistic(STATS_KISSES_MADE)

@@ -419,8 +419,10 @@
 		to_chat(user, span_warning("我得把它铺在地面上才行！"))
 		return
 	for(var/obj/A in T)
-		if(istype(A, /obj/structure))
-			to_chat(user, span_warning("这里得先腾出些空位，我才能铺开[src]！"))
+		if(QDELETED(A))
+			continue
+		if(istype(A, /obj/structure/bed))
+			to_chat(user, span_warning("这里已经有铺盖了！"))
 			return
 		if(A.density && !(A.flags_1 & ON_BORDER_1))
 			to_chat(user, span_warning("这里已经有东西挡着了！</span>"))

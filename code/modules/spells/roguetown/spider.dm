@@ -30,7 +30,7 @@
 
 /obj/effect/proc_holder/spell/self/spin_web
 	name = "织蛛网"
-	desc = "先织出薄网，再自动加固。在加固时移动或取消就会留下薄网。停止编织时开始冷却。"
+	desc = "先织出薄网，再自动加固。在加固时移动或取消就会留下薄网。冷却从编织结束时开始；若只织到薄网便停止，冷却时间减半。"
 	overlay_state = "webthin"
 	recharge_time = 30 SECONDS
 	antimagic_allowed = TRUE
@@ -39,6 +39,8 @@
 	action_icon = 'icons/mob/actions/arachnid_weaving.dmi'
 	var/spin_time = 4 SECONDS
 	var/stamina_cost = 30
+	/// Refund half the next cooldown when only the new thin-web pass completed.
+	var/halve_next_cooldown = FALSE
 
 /obj/effect/proc_holder/spell/self/spin_web/proc/can_place(turf/T)
 	if(!isfloorturf(T) || T.density || (locate(/obj/structure/bed/rogue/silk) in T))
@@ -53,6 +55,7 @@
 	return web_count <= 1
 
 /obj/effect/proc_holder/spell/self/spin_web/cast(mob/living/user)
+	halve_next_cooldown = FALSE
 	var/turf/web_turf = get_turf(user)
 	if(user.loc != web_turf || !can_place(web_turf))
 		to_chat(user, span_warning("我需要一块空地，或一张可以加固的薄网。"))
@@ -98,15 +101,22 @@
 	if(!completed)
 		revert_cast(user)
 		return FALSE
+	halve_next_cooldown = passes == 2 && completed == 1
 	charge_counter = 0
 	// A completed first pass is a successful cast even when reinforcement is interrupted.
 	// perform() starts the normal recharge after this proc returns.
 	return TRUE
 
+/obj/effect/proc_holder/spell/self/spin_web/start_recharge()
+	. = ..()
+	if(halve_next_cooldown)
+		charge_counter = recharge_time / 2
+		halve_next_cooldown = FALSE
+
 /obj/effect/proc_holder/spell/self/spin_silk_bed
 	name = "织蛛丝床"
 	action_icon = 'icons/mob/actions/arachnid_weaving.dmi'
-	desc = "在空地上织一张蛛丝床，睡起来和铺盖卷一样舒服。在原处再织一次就能添上丝帐，让它和普通床一样舒适。"
+	desc = "在地面或稳固的树枝上织出铺盖卷般柔软的丝质铺盖。再在此处织一次，就能添上头顶的丝帐，获得普通床铺的舒适。"
 	antimagic_allowed = TRUE
 	ignore_cockblock = TRUE
 	sound = 'sound/misc/nutriment.ogg'
@@ -116,9 +126,10 @@
 	var/stamina_cost = 60
 
 /obj/effect/proc_holder/spell/self/spin_silk_bed/proc/can_place(turf/T)
-	if(!isfloorturf(T) || T.density)
+	if(!T?.can_support_silk_bed())
 		return FALSE
 	var/beds = 0
+	var/webs = 0
 	for(var/obj/O in T)
 		if(QDELETED(O))
 			continue
@@ -129,14 +140,16 @@
 			beds++
 			if(beds > 1)
 				return FALSE
-		else if(istype(O, /obj/structure) || O.density)
-			return FALSE
-	return TRUE
+		else if(istype(O, /obj/structure/spider/stickyweb))
+			if(!istype(O, /obj/structure/spider/stickyweb/thin))
+				return FALSE
+			webs++
+	return webs <= 1
 
 /obj/effect/proc_holder/spell/self/spin_silk_bed/cast(mob/living/user)
 	var/turf/T = get_turf(user)
 	if(user.loc != T || !can_place(T))
-		to_chat(user, span_warning("我需要一块空地，或一张还没织完的蛛丝床。"))
+		to_chat(user, span_warning("我需要一块地面，或一根没有密集蛛网、也没织完丝床的稳固树枝。"))
 		revert_cast(user)
 		return FALSE
 	if(!HAS_TRAIT(user, TRAIT_INFINITE_STAMINA) && user.stamina + stamina_cost > user.max_stamina)

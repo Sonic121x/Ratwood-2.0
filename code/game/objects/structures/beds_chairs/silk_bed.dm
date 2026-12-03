@@ -1,6 +1,21 @@
+/// Silk bedding needs solid ground or a real tree platform; leaves alone cannot anchor it.
+/turf/proc/can_support_silk_bed()
+	if(!isopenturf(src) || density)
+		return FALSE
+	if(isfloorturf(src))
+		return TRUE
+	if(!istype(src, /turf/open/transparent/openspace))
+		return FALSE
+	for(var/obj/structure/flora/support in src)
+		if(QDELETED(support) || !(support.obj_flags & BLOCK_Z_OUT_DOWN))
+			continue
+		if(istype(support, /obj/structure/flora/newbranch) || istype(support, /obj/structure/flora/newbranchalt) || istype(support, /obj/structure/flora/newtree) || istype(support, /obj/structure/flora/newtreealt))
+			return TRUE
+	return FALSE
+
 /obj/structure/bed/rogue/silk
 	name = "蛛丝床"
-	desc = "地上铺着一层柔软的蛛丝。再织一次，就能添上丝帐，让床铺更舒适。"
+	desc = "铺在地面或缠绕支撑枝干上的柔软丝质铺盖。再在此处织一次，就能添上遮蔽的丝帐，让它更舒适。"
 	icon = 'icons/roguetown/misc/silk_bed.dmi'
 	icon_state = "basic"
 	sleepy = 2
@@ -20,6 +35,28 @@
 	if(prob(50))
 		static_debris = list(/obj/item/natural/silk = 1)
 	refresh_silk_appearance()
+	if(istype(loc, /turf/open/transparent/openspace))
+		var/static/list/loc_connections = list(COMSIG_TURF_EXITED = PROC_REF(on_support_exited))
+		AddElement(/datum/element/connect_loc, loc_connections)
+
+/// Recheck after Exited() has updated the turf's platform count and the departing support is gone.
+/obj/structure/bed/rogue/silk/proc/on_support_exited(datum/source, atom/movable/gone)
+	SIGNAL_HANDLER
+	if(gone == src || !isstructure(gone))
+		return
+	addtimer(CALLBACK(src, PROC_REF(check_tree_support)), 1, TIMER_UNIQUE)
+
+/// Tear down unsupported suspended bedding and let its released sleepers fall normally.
+/obj/structure/bed/rogue/silk/proc/check_tree_support()
+	var/turf/T = get_turf(src)
+	if(!T || T.can_support_silk_bed())
+		return
+	var/list/sleepers = buckled_mobs?.Copy()
+	visible_message(span_warning("支撑一垮，蛛丝床便撕裂松脱了！"))
+	deconstruct(FALSE)
+	for(var/mob/living/sleeper as anything in sleepers)
+		if(sleeper.loc == T)
+			T.zFall(sleeper)
 
 /obj/structure/bed/rogue/silk/ComponentInitialize()
 	// Keep bed rotation without the parent bed's under-bed hiding spot.
@@ -47,7 +84,7 @@
 	if(upgraded)
 		. += span_notice("丝帐罩着柔软的床铺，睡起来和普通床一样舒服。")
 	else
-		. += span_notice("这层铺丝睡起来和铺盖卷一样舒服。再织一次蛛丝床就能添上丝帐，睡得更好些。")
+		. += span_notice("这层铺丝睡起来和铺盖卷一样舒服。再在此处织一张蛛丝床，就能添上遮蔽的丝帐，让它更舒适。")
 
 /obj/structure/bed/rogue/silk/handle_layer()
 	layer = BELOW_OBJ_LAYER
