@@ -416,6 +416,7 @@
 #include "spells/arcane/explosion.dm"
 // 爆裂魔法
 #include "items/clothing/head/hats.dm"
+#include "items/clothing/daoist.dm"
 #include "weapons/holy_grenade.dm"
 // 乳穴（Milk hole）ERP 动作：角色拥有乳房器官且双方开启 extreme_erp 时，ERP 面板新增
 // 插入/双屌/骑乘/手指/自慰/吸吮/强制插入等动作。动作由 typesof(/datum/sex_action) 自动注册。

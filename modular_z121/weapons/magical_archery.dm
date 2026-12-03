@@ -12,7 +12,7 @@
 	slot_flags = ITEM_SLOT_BACK | ITEM_SLOT_HIP
 	possible_item_intents = list(/datum/intent/shoot/bow/z121_magic, /datum/intent/arc/bow/z121_magic, INTENT_GENERIC)
 	mag_type = /obj/item/ammo_box/magazine/internal/shot/bow/z121_magic
-	var/const/shot_cost = 25
+	var/const/shot_cost = 30
 	var/draw_fatigue_timer
 	var/datum/weakref/draw_intent_ref
 	var/mob/living/hand_holder
@@ -324,6 +324,7 @@
 // 使用不可回收的投射物，命中、格挡与射程终点均不会生成实体箭。
 /obj/projectile/bullet/z121_magic_arrow
 	name = "魔箭"
+	npc_simple_damage_mult = 1.5
 	icon = 'modular_z121/weapons/magic_arrow.dmi'
 	icon_state = "magic_arrow_flight"
 	embedchance = 0
@@ -340,4 +341,3 @@
 	damage = initial(iron.damage)
 	armor_penetration = initial(iron.armor_penetration)
 	accuracy = initial(iron.accuracy)
-	npc_simple_damage_mult = initial(iron.npc_simple_damage_mult)
