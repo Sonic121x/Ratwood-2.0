@@ -1,14 +1,16 @@
 #define CHOICE_RESTART "重启回合"
 #define CHOICE_CONTINUE "继续游戏"
+#define CHOICE_EITHER "都可以" // 自定义修改：表示玩家接受任一投票结果
 
 /datum/vote/restart_vote
 	name = "Restart"
 	default_choices = list(
 		CHOICE_RESTART,
 		CHOICE_CONTINUE,
+		CHOICE_EITHER, // 自定义修改：在重启投票中提供中立选项
 	)
 	default_message = "投票决定是否重启当前回合。 \
-		仅在没有处于活动状态的管理员在线时生效。"
+		选择“都可以”表示接受其他玩家的决定。如果无人选择重启或继续，本回合继续。仅在没有处于活动状态的管理员在线时生效。" // 自定义修改：说明中立票的作用
 
 /// This proc checks to see if any admins are online for the purposes of this vote to see if it can pass. Returns TRUE if there are valid admins online (Has +SERVER and is not AFK), FALSE otherwise.
 /datum/vote/restart_vote/proc/admins_present()
@@ -41,13 +43,23 @@
 
 /datum/vote/restart_vote/get_vote_result(list/non_voters)
 	if(!CONFIG_GET(flag/default_no_vote))
-		// Default no votes will add non-voters to "Continue Playing"
-		choices[CHOICE_CONTINUE] += length(non_voters)
+		choices[CHOICE_EITHER] += length(non_voters) // 自定义修改：将符合条件的未投票玩家计入“都可以”
 
 	return ..()
 
+/datum/vote/restart_vote/get_simple_winner() // 自定义修改：单独统计中立票，由明确选择重启或继续的玩家决定结果
+	var/restart_votes = choices[CHOICE_RESTART]
+	var/continue_votes = choices[CHOICE_CONTINUE]
+	if(restart_votes > continue_votes)
+		return list(CHOICE_RESTART)
+	if(continue_votes > restart_votes)
+		return list(CHOICE_CONTINUE)
+	if(restart_votes)
+		return list(CHOICE_RESTART, CHOICE_CONTINUE)
+	return choices[CHOICE_EITHER] ? list(CHOICE_EITHER) : list()
+
 /datum/vote/restart_vote/finalize_vote(winning_option)
-	if(winning_option == CHOICE_CONTINUE)
+	if(isnull(winning_option) || winning_option == CHOICE_EITHER || winning_option == CHOICE_CONTINUE) // 自定义修改：全员中立或无人投票时继续当前回合
 		return
 
 	if(winning_option == CHOICE_RESTART)
@@ -70,3 +82,4 @@
 
 #undef CHOICE_RESTART
 #undef CHOICE_CONTINUE
+#undef CHOICE_EITHER // 自定义修改：将中立选项宏限定在本文件内
