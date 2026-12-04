@@ -1,16 +1,15 @@
 // ============================================================================
 // modular_z121/account_perks/warm_power_field.dm
 // 自定义特性 + 光环 + 心情事件：温暖力场（Warm Power Field）
-// 受惠账号：Sonic121
+// 受惠账号：Sonic121x
 // ----------------------------------------------------------------------------
 // 设计目标（为什么要做这个文件）：
-//   需求：当玩家账号名被识别为 Sonic121 时，他创建的角色一进入游戏，就自动获得一个
-//   自定义特性【温暖力场】；该特性会向其周围一定范围内的【玩家】持续散发一种强烈的
-//   正向情绪增益——心声为「<Sonic121 的角色名> 就在我身边」。
+//   Sonic121x 的新角色自动获得【温暖力场】，默认关闭。手动开启后，周围玩家
+//   会获得正向情绪增益，心声为「<持有者的角色名> 就在我身边」。
 //
 //   需求拆解 → 各自落到引擎里的既有机制：
 //     · "自定义特性【温暖力场】" → 一个唯一特性键 TRAIT_WARM_POWER_FIELD，用 ADD_TRAIT 授予；
-//        并登记进 GLOB.roguetraits（玩家特性自检面板）、挂检视信号（他人检视可见），双重可见。
+//        并登记进 GLOB.roguetraits（玩家特性自检面板）。
 //     · "向周围一定范围的玩家持续散发增益" → 一个挂在持有者身上的【光环驱动组件】，
 //        通过 SSprocessing 周期性扫描视野内的玩家，给他们施加一个【正向心情事件】。
 //     · "强烈的正向情绪增益" → 本游戏用"压力(stress)"表达心情：压力为负 = 心情变好。
@@ -35,13 +34,12 @@
 //   执行了所描述的功能"，而非自造一套并行系统。
 //
 // 依赖（均为引擎 / 本模块已有内容，本文件只调用 / 继承，不修改其源文件）：
-//   - /datum/component                       组件基类（承载光环循环与检视信号）
+//   - /datum/component                       组件基类（承载光环循环）
 //   - SSprocessing / START_PROCESSING / STOP_PROCESSING / process(delta_time)  周期处理子系统
 //   - view(range, center)                    取"以持有者为中心、有视线可见"的范围（光环须可感知，故用视线范围）
 //   - /datum/stressevent                     压力事件基类（code/datums/stress/_stressevent.dm）
 //   - /mob/living/carbon/add_stress(type)    施加压力事件（仅 /mob/living/carbon 有真正实现）
 //   - /mob/living/carbon/get_stress_event(type)  取回某玩家身上的该事件实例（用于写入动态 desc）
-//   - COMSIG_PARENT_EXAMINE                   检视信号（atom/examine 末尾发出，用于追加检视文本）
 //   - GLOB.roguetraits                        玩家"特性自检面板"读取的全局特性说明表
 //   - ADD_TRAIT / HAS_TRAIT                   特性增删与查询
 //   - real_name                               人物的"真实角色名"（即需求里要展示的"角色名"）
@@ -103,18 +101,15 @@
 // ============================================================================
 // 光环驱动组件：温暖力场（挂在持有者身上）
 // 为什么用组件：组件与宿主一一绑定，提供生命周期与周期回调，
-//   宿主消失自动清理，最适合承载"按持有者独立运行的光环循环 + 检视可见信号"。
+//   宿主消失时自动清理光环。
 // ============================================================================
 /datum/component/warm_power_field
 	// 唯一组件：同一宿主只允许一个实例，重复 AddComponent 会被丢弃，杜绝双重光环 / 双倍施加。
 	dupe_mode = COMPONENT_DUPE_UNIQUE
-	// 光环开关：TRUE=正在散发暖意，FALSE=已由持有者主动关闭。
-	//   为什么把开关放在组件上（而非特性/全局）：开关是"这名持有者的运行时状态"，理应与承载光环
-	//   循环的组件实例绑定；process() 每周期读取它决定是否施加增益，切换动词（verb）写它即可即时生效。
-	//   默认 TRUE：需求是"进入游戏即散发暖意"，故默认开启，玩家可随时用 IC 动词关闭 / 重开。
-	var/active = TRUE
+	// 每个角色的力场默认关闭，由持有者通过 IC 指令切换。
+	var/active = FALSE
 
-// Initialize：组件创建时调用。负责类型校验、启动周期处理、挂检视信号（他人检视可见）。
+// Initialize：组件创建时校验宿主类型并启动周期处理。
 /datum/component/warm_power_field/Initialize()
 	. = ..()
 	// 光环面向"人类持有者"。挂到非人类身上没有意义（也取不到 real_name），返回 INCOMPATIBLE 让引擎丢弃。
@@ -123,20 +118,10 @@
 	// 启动周期处理：之后每个处理周期都会调用 process()，由它扫描范围内玩家并施加增益。
 	//   用 SSprocessing：通用低频处理子系统，适合这种"周期性轻量光环巡检"。
 	START_PROCESSING(SSprocessing, src)
-	// 注册检视信号：引擎在 atom/examine() 末尾发出 COMSIG_PARENT_EXAMINE，携带 (user, examine_list)。
-	//   借此让"他人/本人检视持有者"时能看到"周身环绕温暖力场"的提示，满足"特性可见"的要求。
-	RegisterSignal(parent, COMSIG_PARENT_EXAMINE, PROC_REF(on_examine))
 
 // Destroy：组件被销毁（宿主死亡删除 / 被移除）时调用。停止周期处理，避免悬空回调。
-//   信号与特性的清理：信号由 UnregisterFromParent / 组件销毁机制处理；特性标签来源是
-//   WARM_POWER_FIELD_TRAIT_SOURCE，其生命周期跟随角色本身，这里不强行删除以免与别处冲突。
 /datum/component/warm_power_field/Destroy(force, silent)
 	STOP_PROCESSING(SSprocessing, src)
-	return ..()
-
-// UnregisterFromParent：组件与宿主解绑时调用，撤销检视信号，避免向已解绑的宿主继续追加检视文本。
-/datum/component/warm_power_field/UnregisterFromParent()
-	UnregisterSignal(parent, COMSIG_PARENT_EXAMINE)
 	return ..()
 
 // process：每个处理周期执行一次。扫描持有者视野内的"玩家"，逐一施加/刷新温暖力场增益。
@@ -201,18 +186,6 @@
 	if(!was_present)
 		to_chat(target, span_nicegreen("你感到一股温暖的力场将你轻轻包裹——[host_name] 就在身边。"))
 
-// on_examine：检视信号回调。当有人（含本人）检视持有者时，在检视文本末尾追加"温暖力场"提示。
-//   标 SIGNAL_HANDLER：信号回调为同步调用，绝不能 sleep；本过程只做布尔判断与字符串追加，符合约束。
-/datum/component/warm_power_field/proc/on_examine(datum/source, mob/user, list/examine_list)
-	SIGNAL_HANDLER
-	// 防御：宿主异常或已不再持有该特性，则不追加任何文本（避免特性被移除后检视仍显示残留）。
-	if(!ishuman(parent))
-		return
-	if(!HAS_TRAIT(parent, TRAIT_WARM_POWER_FIELD))
-		return
-	// 追加可读的检视提示，让检视者明确得知此人周身环绕着令人安心的温暖力场。
-	examine_list += span_nicegreen("一圈温暖而令人安心的力场环绕着此人。【温暖力场】")
-
 // set_active：切换光环开关。open=TRUE 开启、FALSE 关闭。集中处理"翻转状态 + 关闭时立即清场 + 反馈"。
 //   单独成 proc（而非在动词里直接写字段）：动词只管"发起切换"，真正的状态变更与副作用集中在组件内，
 //   将来要加音效 / 视觉特效也只改这里；也便于其它系统（若有）以编程方式开关光环。
@@ -231,7 +204,7 @@
 	// 给持有者反馈当前开关状态。user 可空（编程调用时），故做空安全判断。
 	if(user)
 		if(open)
-			to_chat(user, span_nicegreen("【温暖力场】已开启——你重新开始向身边的旅人散发暖意。"))
+			to_chat(user, span_nicegreen("【温暖力场】已开启——你开始向身边的旅人散发暖意。"))
 		else
 			to_chat(user, span_warning("【温暖力场】已关闭——你收敛了周身的暖意。"))
 
@@ -273,13 +246,11 @@
 		return
 	// 授予身份特性。来源用专属标签 WARM_POWER_FIELD_TRAIT_SOURCE，便于将来需要时统一识别 / 清理。
 	ADD_TRAIT(src, TRAIT_WARM_POWER_FIELD, WARM_POWER_FIELD_TRAIT_SOURCE)
-	// 挂载光环驱动组件：它承载周期扫描、检视信号与开关状态。组件 UNIQUE 去重，重复授予不会叠加。
+	// 挂载光环驱动组件，记录开关状态并在开启时向周围玩家施加增益。
 	AddComponent(/datum/component/warm_power_field)
 	// 授予"切换温暖力场"动词（IC 分类）。动词面向本人，内部还会再次校验特性。
 	verbs += /mob/living/carbon/human/proc/toggle_warm_power_field
-	// 给出醒目反馈，让玩家立刻知道"温暖力场已生效、如何开关"，否则纯被动光环对玩家不直观。
-	to_chat(src, span_nicegreen("【温暖力场】已觉醒——你周身将持续散发令人安心的暖意，温暖你身边的每一位旅人。\
-		（可在指令栏 IC 分类下选择「切换温暖力场」随时开启 / 关闭。）"))
+	to_chat(src, span_nicegreen("你获得了【温暖力场】。力场默认关闭，可在 IC 指令栏选择「切换温暖力场」开启。"))
 
 
 // ----------------------------------------------------------------------------
@@ -299,5 +270,5 @@
 	if(!islist(GLOB.roguetraits))
 		return
 	// 写入「特性键 -> 玩家自检描述」。第一人称、span_info 样式，与表中其它条目风格一致。幂等：重复调用只覆盖同键。
-	GLOB.roguetraits[TRAIT_WARM_POWER_FIELD] = span_info("我拥有【温暖力场】：周身持续散发令人安心的暖意，\
+	GLOB.roguetraits[TRAIT_WARM_POWER_FIELD] = span_info("我拥有【温暖力场】：开启后，我会散发令人安心的暖意，\
 		让我身边一定范围内的人都能获得巨大的情绪慰藉。")
