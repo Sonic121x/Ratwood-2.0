@@ -163,7 +163,7 @@
 	testing("assemble_the_CLASSES completed")
 	if(!rolled_classes.len)
 		linked_client.mob.returntolobby()
-		message_admins("CLASS_SELECT_HANDLER HAD PERSON WITH 0 CLASS SELECT OPTIONS. THIS IS REALLY BAD! RETURNED THEM TO LOBBY")
+		message_admins("职业选择异常：一名玩家没有任何可选职业，已将其送回大厅。")
 		qdel(src)
 		return FALSE
 
@@ -243,7 +243,7 @@
 
 				for(var/i in 1 to plus_factor)
 					plus_str += "+" */
-			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[istype(datums, /datum/advclass/steward) ? "宫廷总管" : datums.name]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
+			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[datums.class_selection_name()]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
 	else if(!showing_combat_classes)
 		var/datum/job/selected_job = SSjob.GetJob(menu_job) // 自定义修改：按候选职业所属的菜单布局决定是否分组
 		if(selected_job.class_categories == TRUE)
@@ -255,23 +255,23 @@
 
 			for(var/rolled_categories in class_cat_list)
 				data += "<details class='class_dropdown'>"
-				data += "<summary class='class_category'>[rolled_categories]</summary>\n"
+				data += "<summary class='class_category'>[get_class_category_display(rolled_categories)]</summary>\n"
 				for(var/datum/advclass/datums in rolled_classes)
 					if(datums.class_select_category == rolled_categories)
 						var/plus_str = ""
 						data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'>"
-						data += "<img class='ninetysskull' src='gragstar.gif' width=32 height=32>[istype(datums, /datum/advclass/steward) ? "宫廷总管" : datums.name]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32>"
+						data += "<img class='ninetysskull' src='gragstar.gif' width=32 height=32>[datums.class_selection_name()]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32>"
 						data += "</a></div>\n"
 				data += "</details>"
 
 		else
 			for(var/datum/advclass/datums in rolled_classes)
 				var/plus_str = ""
-				data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[istype(datums, /datum/advclass/steward) ? "宫廷总管" : datums.name]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
+				data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[datums.class_selection_name()]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
 
 	if(special_session_queue && special_session_queue.len)
 		for(var/datum/advclass/datums in special_session_queue)
-			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];special_selected=1;selected_special=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[istype(datums, /datum/advclass/steward) ? "宫廷总管" : (istype(datums, /datum/advclass/pick_everything) ? "自由选择职业" : datums.name)]<img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
+			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];special_selected=1;selected_special=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[datums.class_selection_name()]<img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
 
 	if(showing_combat_classes)
 		for(var/datum/advclass/datums in rolled_classes)
@@ -283,7 +283,7 @@
 
 				for(var/i in 1 to plus_factor)
 					plus_str += "+" */
-			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[istype(datums, /datum/advclass/steward) ? "宫廷总管" : datums.name]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
+			data += "<div class='class_bar_div'><a class='vagrant' href='?src=\ref[src];class_selected=1;selected_class=\ref[datums];'><img class='ninetysskull' src='gragstar.gif' width=32 height=32>[datums.class_selection_name()]<span id='green_plussa'>[plus_str]</span><img class='ninetysskull' src='gragstar.gif' width=32 height=32></a></div>\n"
 	data += "</div>"
 
 	//Buttondiv Segment
@@ -327,7 +327,7 @@
 		</head>
 		<body>
 			<div id="top_bloc">
-				<span class="title_shit">职业名称：</span> <span class="post_title_shit">[cur_picked_class]</span><br>
+				<span class="title_shit">职业名称：</span> <span class="post_title_shit">[cur_picked_class.class_selection_name()]</span><br>
 				<span class="title_shit">描述：</span> <span class="post_title_shit">[cur_picked_class.tutorial]</span>"}
 	if(cur_picked_class.classes)
 		data += {"<br><br><span class="subclassorz">分支职业：</span>"}

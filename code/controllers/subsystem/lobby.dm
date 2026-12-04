@@ -63,7 +63,7 @@ SUBSYSTEM_DEF(lobbymenu)
 		var/list/jobs_under_department = job_list_by_department[department]
 		if(jobs_under_department.len)
 			sortTim(jobs_under_department, cmp = GLOBAL_PROC_REF(cmp_text_asc))
-			actor_list += "<h3><center><font color='[JCOLOR_BY_DEPARTMENT[department]]'>----- [list("Noblemen" = "贵族", "Courtiers" = "廷臣", "Garrison" = "驻军", "Church" = "教会", "Inquisition" = "宗教审判所", "Yeomen" = "自耕民", "Guildsmen" = "行会成员", "Peasants" = "农民", "Sidefolk" = "边缘居民", "Wanderers" = "漫游者", "Tribe" = "部族")[department] || department] -----</font></center></h3>"
+			actor_list += "<h3><center><font color='[JCOLOR_BY_DEPARTMENT[department]]'>----- [get_job_department_display(department)] -----</font></center></h3>"
 			actor_list += jobs_under_department
 
 	actor_list = actor_list.Join()

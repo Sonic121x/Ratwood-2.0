@@ -1,27 +1,29 @@
 #define GOLDEN_FINGER_CKEY "kukuling"
 #define GOLDEN_FINGER_SOURCE "z121_golden_finger"
 
-// 管理身份可在同一具身体上解除或恢复。只查这一个连接，不遍历在线玩家。
+// 指令属于账号连接，面板属于打开它的身体。
 SUBSYSTEM_DEF(z121_golden_finger)
 	name = "金手指"
-	ss_flags = SS_NO_INIT
-	wait = 1 SECONDS
-	runlevels = RUNLEVEL_LOBBY | RUNLEVEL_SETUP | RUNLEVEL_GAME | RUNLEVEL_POSTGAME
+	ss_flags = SS_NO_FIRE
 
-/datum/controller/subsystem/z121_golden_finger/fire(resumed = FALSE)
+/datum/controller/subsystem/z121_golden_finger/Initialize()
+	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(on_player_login))
 	var/client/player = GLOB.directory[GOLDEN_FINGER_CKEY]
-	if(!player)
-		return
-	if(player.can_use_golden_finger())
-		player.verbs |= /client/proc/z121_golden_finger
-	else
-		player.verbs -= /client/proc/z121_golden_finger
-		QDEL_NULL(player.golden_finger_panel)
+	player?.grant_golden_finger()
+	return SS_INIT_SUCCESS
+
+/datum/controller/subsystem/z121_golden_finger/proc/on_player_login(datum/source, mob/user)
+	SIGNAL_HANDLER
+	user.client?.grant_golden_finger()
 
 /client/var/datum/z121_golden_finger/golden_finger_panel
 
 /client/proc/can_use_golden_finger()
-	return ckey == GOLDEN_FINGER_CKEY && check_rights_for(src, R_ADMIN)
+	return ckey == GOLDEN_FINGER_CKEY
+
+/client/proc/grant_golden_finger()
+	if(can_use_golden_finger())
+		verbs |= /client/proc/z121_golden_finger
 
 /client/proc/z121_golden_finger()
 	set name = "金手指"
@@ -39,14 +41,12 @@ SUBSYSTEM_DEF(z121_golden_finger)
 /datum/z121_golden_finger
 	var/mob/living/carbon/human/owner
 	var/client/player
-	var/datum/admins/permission_holder
 	var/list/trait_catalog = list()
 
 /datum/z121_golden_finger/New(mob/living/carbon/human/user)
 	. = ..()
 	owner = user
 	player = user.client
-	permission_holder = player.holder
 	RegisterSignal(user, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING), PROC_REF(end_session))
 	for(var/define_name in GLOB.all_traits)
 		trait_catalog[GLOB.all_traits[define_name]] = define_name
@@ -66,11 +66,10 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		player.golden_finger_panel = null
 	owner = null
 	player = null
-	permission_holder = null
 	return ..()
 
 /datum/z121_golden_finger/proc/can_edit(mob/user)
-	return !QDELETED(owner) && user == owner && player && user.client == player && player.mob == owner && player.golden_finger_panel == src && player.holder == permission_holder && player.can_use_golden_finger()
+	return !QDELETED(owner) && user == owner && player && user.client == player && player.mob == owner && player.golden_finger_panel == src && player.can_use_golden_finger()
 
 /datum/z121_golden_finger/ui_state(mob/user)
 	return can_edit(user) ? GLOB.always_state : GLOB.never_state
@@ -191,17 +190,54 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		var/datum/skill/skill = GetSkillRef(path)
 		var/datum/skill/category = skill.abstract_type
 		skills += list(list("id" = "[path]", "name" = skill.name, "category" = initial(category.name), "base" = holder.known_skills[skill] || 0, "effective" = holder.get_skill_level(path)))
-	return list("stats" = stats, "owned" = owned, "skills" = skills)
+	var/list/spell_factors = list(
+		"charge" = owner.z121_spell_charge_multiplier,
+		"damage" = owner.z121_spell_damage_multiplier,
+		"cost" = owner.z121_spell_cost_multiplier,
+		"cooldown" = owner.z121_spell_cooldown_multiplier,
+		"silent" = owner.z121_spell_silent_cast,
+	)
+	return list("stats" = stats, "owned" = owned, "skills" = skills, "spellFactors" = spell_factors, "hasGrandcaster" = owner.mind?.z121_grand_utility_budget > 0)
+
+/datum/z121_golden_finger/proc/set_spell_factor(id, value)
+	if(!isnum(value) || !(value >= 0 && value < 1.#INF))
+		return FALSE
+	switch(id)
+		if("charge")
+			owner.z121_spell_charge_multiplier = value
+		if("damage")
+			owner.z121_spell_damage_multiplier = value
+		if("cost")
+			owner.z121_spell_cost_multiplier = value
+		if("cooldown")
+			owner.z121_spell_cooldown_multiplier = value
+			return TRUE // 法术在下一轮冷却开始时读取倍率。
+		if("silent")
+			if(!(value in list(FALSE, TRUE)))
+				return FALSE
+			owner.z121_spell_silent_cast = value
+		else
+			return FALSE
+	owner.z121_update_casting_factors()
+	return TRUE
 
 /datum/z121_golden_finger/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(. || !ui || ui.user != usr || !can_edit(usr))
 		return
+	if(action == "grant_grandcaster")
+		if(!grandcaster_apply(owner))
+			to_chat(owner, span_warning("当前角色没有可用的意识数据，无法授予大施法者资质。"))
+			return FALSE
+		to_chat(owner, span_notice("大施法者资质已生效。可用重塑额度为 [owner.mind.get_aspect_reset_remaining()] 点，可用实用法术点为 999 点。"))
+		return TRUE
 	var/id = params["id"]
 	if(!istext(id))
 		return FALSE
 	var/value = params["value"]
 	switch(action)
+		if("set_spell_factor")
+			return set_spell_factor(id, value)
 		if("claim_item")
 			return claim_item(id)
 		if("set_stat", "step_stat")

@@ -1,3 +1,64 @@
+/datum/advclass/proc/class_selection_name()
+	return name
+
+/datum/advclass/steward/class_selection_name()
+	return "宫廷总管"
+
+/datum/advclass/pick_everything/class_selection_name()
+	return "自由选择职业"
+
+/proc/get_class_category_display(category)
+	switch(category)
+		if(CLASS_CAT_CLERIC)
+			return "神职者"
+		if(CLASS_CAT_MAGE)
+			return "法师"
+		if(CLASS_CAT_NOBLE)
+			return "贵族"
+		if(CLASS_CAT_RANGER)
+			return "游侠"
+		if(CLASS_CAT_ROGUE)
+			return "游荡者"
+		if(CLASS_CAT_WARRIOR)
+			return "战士"
+		if(CLASS_CAT_NOMAD)
+			return "游牧民"
+		if(CLASS_CAT_TRADER)
+			return "商贩"
+		if(CLASS_CAT_ACCURSED)
+			return "受诅者"
+		if(CLASS_CAT_ETRUSCA)
+			return "伊特鲁斯卡"
+		if(CLASS_CAT_FERENTIA)
+			return "费伦提亚"
+		if(CLASS_CAT_GRENZELHOFT)
+			return "格伦泽尔霍夫特"
+		if(CLASS_CAT_NALEDI)
+			return "纳莱迪"
+		if(CLASS_CAT_ZYBANTU)
+			return "兹班图"
+		if(CLASS_CAT_AAVNR)
+			return "阿瓦尔"
+		if(CLASS_CAT_HAMMERHOLD)
+			return "铁锤堡"
+		if(CLASS_CAT_GRONN)
+			return "格隆恩"
+		if(CLASS_CAT_OTAVA)
+			return "奥塔瓦"
+		if(CLASS_CAT_KAZENGUN)
+			return "风郡"
+		if(CLASS_CAT_RACIAL)
+			return "种族专属"
+		if(CLASS_CAT_HFT_COURT)
+			return "上层宫廷"
+		if(CLASS_CAT_HFT_GUARD)
+			return "府卫"
+		if(CLASS_CAT_HFT_WORKER)
+			return "劳工"
+		if(SOCIAL_RANK_MINOR_NOBLE)
+			return "小贵族"
+	return category
+
 /datum/job/roguetown/magician
 	display_title = "宫廷法师"
 
@@ -92,6 +153,22 @@
 		if("Guild Handler")
 			return "行会经办人"
 	return job_title
+
+/proc/get_job_department_display(department)
+	var/static/list/department_names = list(
+		"Noblemen" = "贵族",
+		"Courtiers" = "廷臣",
+		"Garrison" = "驻军",
+		"Church" = "教会",
+		"Inquisition" = "宗教审判所",
+		"Yeomen" = "自耕民",
+		"Guildsmen" = "行会成员",
+		"Peasants" = "农民",
+		"Sidefolk" = "边缘居民",
+		"Wanderers" = "漫游者",
+		"Tribe" = "部族",
+	)
+	return department_names[department] || department
 
 /proc/format_eligible_jobs(list/job_titles)
 	var/list/display_titles = list()

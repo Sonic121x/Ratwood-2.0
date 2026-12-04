@@ -29,7 +29,7 @@
 
 // ===== 可调参数集中定义（文件末尾统一 #undef，避免污染全局命名空间）=====
 // 用 #define 把所有“数值旋钮”集中在顶部，便于平衡性调整时一眼找到、统一修改。
-#define WEATHER_MANA_COST     5             // 法力 / 法术点消耗（cost）——T3 适中
+#define WEATHER_MANA_COST     3             // 法力 / 法术点消耗（cost）——T3 适中
 #define WEATHER_CHANNEL_TIME  (6 SECONDS)   // do_after 引导时长（蓄力 6 秒）
 #define WEATHER_COOLDOWN      (24 MINUTES)  // 成功施放后的基础冷却，可受现有冷却修正影响
 #define WEATHER_FATIGUE_DRAIN 40            // 每次施放消耗的疲劳 / 耐力（primary_resource_cost）

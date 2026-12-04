@@ -23,7 +23,19 @@ type Skill = {
   base: number;
   effective: number;
 };
+// 自定义修改：列出当前身体可独立调整的四项法术倍率。
+const spellMultipliers = [
+  ['charge', '蓄力时间倍率'],
+  ['damage', '伤害倍率'],
+  ['cost', '精力消耗倍率'],
+  ['cooldown', '冷却时间倍率'],
+] as const;
+type SpellFactors = Record<(typeof spellMultipliers)[number][0], number> & {
+  silent: number;
+};
 type Data = {
+  spellFactors: SpellFactors;
+  hasGrandcaster: number; // 自定义修改：区分首次授予和刷新大施法者资质。
   items: { id: string; name: string; category: string }[]; // 自定义修改：展示服务端允许领取的物品。
   stats: { id: string; name: string; value: number }[];
   catalog: Trait[];
@@ -65,7 +77,7 @@ export function GoldenFinger() {
         <Stack fill vertical>
           <Stack.Item>
             <Tabs>
-              {['属性', '特性', '技能', '获取物品'].map((label) => (
+              {['属性', '特性', '技能', '法术', '获取物品'].map((label) => (
                 <Tabs.Tab
                   key={label}
                   selected={tab === label}
@@ -127,6 +139,7 @@ export function GoldenFinger() {
           )}
           <Stack.Item grow>
             <Section fill scrollable>
+              {tab === '法术' && <SpellFactorEditor />}
               {tab === '获取物品' && (
                 <ItemCatalog
                   items={data.items}
@@ -237,6 +250,60 @@ export function GoldenFinger() {
         </Stack>
       </Window.Content>
     </Window>
+  );
+}
+
+// 自定义修改：直接编辑角色的基础施法因数，保留小数与零倍率。
+function SpellFactorEditor() {
+  const { act, data } = useBackend<Data>();
+  const factors = data.spellFactors;
+  return (
+    <>
+      <Box color="label" mb={1}>
+        基础倍率默认为 1，可输入 0 或小数。已开始的冷却沿用原倍率。
+      </Box>
+      <LabeledList>
+        {spellMultipliers.map(([id, label]) => (
+          <LabeledList.Item key={id} label={label}>
+            <NumberInput
+              value={factors[id]}
+              minValue={0}
+              maxValue={Infinity}
+              step={0.1}
+              width="7em"
+              unit="×"
+              onChange={(value) => {
+                if (Number.isFinite(value)) {
+                  act('set_spell_factor', { id, value });
+                }
+              }}
+            />
+          </LabeledList.Item>
+        ))}
+        <LabeledList.Item label="无声施法">
+          <Button.Checkbox
+            checked={!!factors.silent}
+            onClick={() =>
+              act('set_spell_factor', {
+                id: 'silent',
+                value: factors.silent ? 0 : 1,
+              })
+            }
+          >
+            启用
+          </Button.Checkbox>
+        </LabeledList.Item>
+      </LabeledList>
+      <Box mt={2}>
+        <Button
+          icon="magic"
+          tooltip="保留已学法术，补足基础戏法、法相容量和可用点数。"
+          onClick={() => act('grant_grandcaster')}
+        >
+          {data.hasGrandcaster ? '刷新大施法者资质' : '授予大施法者资质'}
+        </Button>
+      </Box>
+    </>
   );
 }
 

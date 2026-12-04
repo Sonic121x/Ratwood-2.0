@@ -297,12 +297,12 @@
 			if (obsfuscated_job) // WANDERER
 				GLOB.actors_list["Wanderers"] += list("[H.mobid]" = "[H.real_name] 饰演[get_species_display_name(Hu.dna.species.name)]冒险者<BR>")
 			else
-				GLOB.actors_list[department] += list("[H.mobid]" = "[H.real_name] 饰演[get_species_display_name(Hu.dna.species.name)] [H.mind.assigned_role]<BR>")
+				GLOB.actors_list[department] += list("[H.mobid]" = "[H.real_name] 饰演[get_species_display_name(Hu.dna.species.name)] [get_job_title_display(H.mind.assigned_role)]<BR>")
 		else
 			if (obsfuscated_job)
 				GLOB.actors_list["Wanderers"] += list("[H.mobid]" = "[H.real_name] 饰演冒险者<BR>")
 			else
-				GLOB.actors_list[department] += list("[H.mobid]" = "[H.real_name] as [H.mind.assigned_role]<BR>")
+				GLOB.actors_list[department] += list("[H.mobid]" = "[H.real_name] 饰演[get_job_title_display(H.mind.assigned_role)]<BR>")
 
 	if(islist(advclass_cat_rolls))
 		hugboxify_for_class_selection(H)

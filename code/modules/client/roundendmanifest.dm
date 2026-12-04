@@ -13,7 +13,7 @@
 	for(var/department in GLOB.actors_list)
 		var/list/actors_under_department = GLOB.actors_list[department] // Used purely for a len check.
 		if(actors_under_department.len)
-			dat += "<h2><font color='[JCOLOR_BY_DEPARTMENT[department]]'>[department]</font></h2><hr>"
+			dat += "<h2><font color='[JCOLOR_BY_DEPARTMENT[department]]'>[get_job_department_display(department)]</font></h2><hr>"
 			for(var/X in GLOB.actors_list[department]) // Woe be the key value pair WITH another kv inside!!! Mwahahaha
 				dat += "[GLOB.actors_list[department][X]]"
 
