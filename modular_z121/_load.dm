@@ -435,3 +435,6 @@
 #include "emote/emote.dm"
 #include "spells/timestop.dm"
 //时间暂停魔法
+#include "stands/stand.dm"
+#include "stands/the_world.dm"
+#include "stands/awakening.dm"
