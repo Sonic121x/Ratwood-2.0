@@ -4,12 +4,16 @@
 
 /mob/living/simple_animal/z121_stand/the_world
 	name = "世界"
-	desc = "金甲覆身的近距离力量型替身，双拳足以撼动静止的时流。"
+	desc = "近距离力量型替身。金甲坚如钢制板甲，显现时能以双拳架开迎面的攻击。"
 	icon = 'modular_z121/stands/the_world.dmi'
 	icon_state = "world"
 	icon_living = "world"
 	icon_dead = "world"
+	health = 777
+	maxHealth = 777
 	base_intents = list(/datum/intent/simple/headbutt/z121_stand_punch)
+	mob_can_parry = TRUE
+	d_intent = INTENT_PARRY
 	melee_damage_lower = 30
 	melee_damage_upper = 35
 	d_type = "blunt"
@@ -20,6 +24,8 @@
 
 /mob/living/simple_animal/z121_stand/the_world/Initialize(mapload)
 	. = ..()
+	bbarding = new /obj/item/clothing/barding/z121_stand_armor(src)
+	adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_EXPERT, TRUE)
 	var/datum/action/z121_muda_barrage/barrage_action = new(src)
 	barrage_action.Grant(src)
 
@@ -54,6 +60,29 @@
 
 /mob/living/simple_animal/z121_stand/the_world/proc/can_fight()
 	return is_manifested() && client && !incapacitated()
+
+/mob/living/simple_animal/z121_stand/the_world/checkdefense(datum/intent/attack_intent, mob/living/attacker)
+	return can_fight() && d_intent == INTENT_PARRY && ..()
+
+/mob/living/simple_animal/z121_stand/the_world/attempt_parry(datum/intent/attack_intent, mob/living/attacker)
+	if(!attack_intent.parriable_intent || pulledby || pulling || HAS_TRAIT(src, TRAIT_NODEF))
+		return FALSE
+	// 简单生物的 HUD 没有视野遮罩，显式检查攻击者与双拳的朝向。
+	if((attacker.loc != loc && !attacker.InCone(src, dir)) || !can_see_cone(attacker))
+		return FALSE
+	if(has_status_effect(/datum/status_effect/debuff/exposed) || has_status_effect(/datum/status_effect/debuff/vulnerable) || has_status_effect(/datum/status_effect/debuff/riposted))
+		return FALSE
+	if(world.time < last_parry + parrydelay)
+		return FALSE
+	last_parry = world.time
+	changeNext_def(setparrytime)
+	// 沿用小树精的空手招架公式，不依赖武器槽或人形角色的锁刃动作。
+	var/attack_skill = attack_intent.masteritem?.associated_skill || /datum/skill/combat/unarmed
+	var/chance = 12 * get_skill_level(/datum/skill/combat/unarmed) - 7 * attacker.get_skill_level(attack_skill)
+	if(!prob(clamp(chance, 5, 75)) || !do_unarmed_parry(0, attacker))
+		return FALSE
+	visible_message(span_warning("[src]用金色臂甲架开了[attacker]的攻击！"))
+	return TRUE
 
 /mob/living/simple_animal/z121_stand/the_world/proc/in_punch_range(mob/living/target)
 	return istype(target) && !QDELETED(target) && target != src && target.stat != DEAD && isturf(target.loc) && Adjacent(target)
@@ -155,3 +184,48 @@
 	next_timestop = world.time + 1 MINUTES
 	battle_cry("THE WORLD!")
 	new /obj/effect/timestop_field(loc, src, stand_host, 9 SECONDS)
+
+/mob/living/simple_animal/z121_stand/the_world/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
+	// 简单生物受武器攻击时传入创伤类别；钢甲按当前招式的护甲伤害类别结算。
+	if(isitem(used_weapon))
+		var/obj/item/weapon = used_weapon
+		var/mob/living/wielder = weapon.loc
+		if(istype(wielder) && wielder.used_intent && attack_flag == wielder.used_intent.blade_class)
+			attack_flag = wielder.used_intent.item_d_type
+			armor_penetration = wielder.used_intent.penfactor
+			if(isnull(intdamfactor))
+				intdamfactor = wielder.used_intent.intent_intdamage_factor
+	if(isnull(intdamfactor))
+		intdamfactor = 1
+	return ..(def_zone, attack_flag, absorb_text, soften_text, armor_penetration, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff)
+
+/mob/living/simple_animal/z121_stand/the_world/revive(full_heal = FALSE, admin_revive = FALSE, bypass_foreign_brain_check = FALSE)
+	. = ..()
+	if(. && full_heal)
+		if(QDELETED(bbarding))
+			bbarding = new /obj/item/clothing/barding/z121_stand_armor(src)
+		else if(bbarding.obj_broken)
+			bbarding.obj_fix()
+		else
+			bbarding.obj_integrity = bbarding.max_integrity
+
+/obj/item/clothing/barding/z121_stand_armor
+	name = "替身金甲"
+	desc = "「世界」与生俱来的金色护甲。"
+	icon = null
+	icon_state = null
+	invisibility = INVISIBILITY_ABSTRACT
+	natural_armor = TRUE
+	valid_animal_types = list()
+	armor = ARMOR_PLATE
+	max_integrity = ARMOR_INT_CHEST_PLATE_STEEL
+	slowdown_factor = 1
+	sewrepair = FALSE
+	salvage_result = null
+	salvage_amount = 0
+	fiber_salvage = FALSE
+	break_sound = 'sound/items/hit_plateobj1.ogg'
+
+/obj/item/clothing/barding/z121_stand_armor/obj_destruction(damage_flag)
+	// 破甲后护甲留在替身体内，随替身复原。
+	return FALSE
