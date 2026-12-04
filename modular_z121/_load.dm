@@ -433,3 +433,5 @@
 #include "sex/breast_hole_toys.dm"
 #include "sex/breast_hole_tailmaw.dm"
 #include "emote/emote.dm"
+#include "spells/timestop.dm"
+//时间暂停魔法
