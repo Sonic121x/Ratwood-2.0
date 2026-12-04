@@ -12,7 +12,7 @@
 
 /obj/item/kitchen/z121_cuisine_board
 	name = "信义菜板"
-	desc = "一块厚实的木菜板，板边留着几道浅浅的刀痕。放在桌上，用主料点菜板选菜，再用工具和配料点菜板。空手点击可取回食材。"
+	desc = "一块厚实的木菜板，板边留着几道浅浅的刀痕。放在桌上，用主料点菜板选菜，再用工具和配料点菜板。留在菜板上的食材会保持当前的新鲜度。空手点击可取回食材。"
 	icon = 'modular_z121/icon/food.dmi'
 	icon_state = "xinyi_cutting_board"
 	grid_width = 64
@@ -22,6 +22,11 @@
 	var/obj/item/reagent_containers/food/snacks/food
 	var/datum/z121_cuisine_preparation_recipe/recipe
 	var/busy = FALSE
+
+/obj/item/reagent_containers/food/snacks/process()
+	if(istype(loc, /obj/item/kitchen/z121_cuisine_board))
+		return
+	return ..()
 
 /obj/item/kitchen/z121_cuisine_board/update_overlays()
 	. = ..()
