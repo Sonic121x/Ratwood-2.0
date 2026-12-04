@@ -65,6 +65,8 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 	return TRUE
 
 /datum/escrow_order/proc/try_accept_item(obj/item/I)
+	if(I.GetComponent(/datum/component/conjured_item)) // 自定义修改：拒绝将召唤物计入委托交付数量
+		return "conjured"
 	if(I.max_integrity > 0 && I.obj_integrity < I.max_integrity * ESCROW_DURABILITY_FLOOR)
 		return "damaged"
 	var/list/needed = required_result_counts()
@@ -512,6 +514,9 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 		if(O.status != "claimed" || O.smith_name != key)
 			continue
 		var/result = O.try_accept_item(I)
+		if(result == "conjured") // 自定义修改：告知交付者召唤物被拒收
+			to_chat(user, span_warning("[src]拒收[I]。召唤物无法用于交付委托。"))
+			return
 		if(result == "damaged")
 			to_chat(user, span_warning("[src]拒收[I] - 成品损坏过重，无法交付。请先修好。"))
 			return
