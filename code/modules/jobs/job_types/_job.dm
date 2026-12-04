@@ -533,7 +533,7 @@
 				if(length(adv_ref.subclass_stashed_items))
 					dat += "<br><font color ='#7a4d0a'>藏匿物品：</font><font color ='#d4b164'>"
 					for(var/stashed_item in adv_ref.subclass_stashed_items)
-						dat += "<br> - <i>[stashed_item]</i>"
+						dat += "<br> - <i>[get_stashed_item_display(stashed_item, adv_ref.subclass_stashed_items[stashed_item])]</i>"
 					dat += "</font>"
 				dat += "</td>"	//Trait Table end
 				if(length(adv_ref.subclass_skills))

@@ -1669,42 +1669,54 @@
 	desc = "值得传唱的死亡！"
 	icon_state = "buff"
 
-/datum/status_effect/buff/journey_ending
+/datum/status_effect/buff/journey_ending //stage 1, self inflictable - 3 weighted
 	id = "journey_ending"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/journey_ending
-	effectedstats = list(STATKEY_SPD = 2, STATKEY_WIL = 2)
-	examine_text = "<font color= 'blue'>SUBJECTPRONOUN咳出了一口血，动作似乎更快了..</font>"
+	effectedstats = list(STATKEY_CON = 3)
 	duration = -1
 
-/datum/status_effect/buff/journey_end
+/datum/status_effect/buff/journey_end //stage 2, strongest in relative terms - 7 weighted + fortitude
 	id = "journey_end"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/journey_end
-	effectedstats = list(STATKEY_STR = 2, STATKEY_SPD = 3, STATKEY_WIL = 2, STATKEY_CON = 2)
-	examine_text = "<font color= 'blue'>SUBJECTPRONOUN充满了超乎寻常的战斗决心！肌肉似乎也变得更加坚实。</font>"
+	effectedstats = list(STATKEY_STR = 1, STATKEY_SPD = 1, STATKEY_CON = 3)
 	duration = -1
 
-/datum/status_effect/buff/journey_end_final //takes ages for them to die to bloodloss, but they *do* die to it
+/datum/status_effect/buff/journey_end_final //stage 3, win now or die soon - 11 weighted + fortitude + guidance
 	id = "journey_end_final"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/journey_end_final
-	effectedstats = list(STATKEY_STR = 3, STATKEY_SPD = 4, STATKEY_WIL = 4, STATKEY_CON = 4)
-	examine_text = "<font color= 'blue'>SUBJECTPRONOUN似乎爆发出了最后的力量！你觉得自己恐怕压制不住对方了..</font>"
+	effectedstats = list(STATKEY_STR = 2, STATKEY_SPD = 2, STATKEY_CON = 3)
 	duration = -1
 
 /datum/status_effect/buff/journey_end_final/on_apply()
 	. = ..()
-	to_chat(owner, span_warning("你感到一股宁静的潮流涌遍全身...你真的自由了吗？"))
+	ADD_TRAIT(owner, TRAIT_FORTITUDE, TRAIT_GENERIC)
+	ADD_TRAIT(owner, TRAIT_GUIDANCE, TRAIT_GENERIC) //your final moment, budget master skill without feint bonus
+	ADD_TRAIT(owner, TRAIT_HARDDISMEMBER, INNATE_TRAIT)
+	owner.balloon_alert_to_viewers("狂澜！", "狂澜！")
+	to_chat(owner, span_warning("一阵宁静的潮水漫过全身……你真的自由了吗？"))
+	examine_text = "<font color='#5454FF'>SUBJECTPRONOUN正拼尽最后一丝气力，身体已逼近极限！</font>"
 
 /datum/status_effect/buff/journey_end_final/on_remove()
 	. = ..()
-	to_chat(owner, span_warning("失败的潮水太过汹涌..看来你的自由还得再等一天.."))
+	REMOVE_TRAIT(owner, TRAIT_FORTITUDE, TRAIT_GENERIC)
+	REMOVE_TRAIT(owner, TRAIT_GUIDANCE, TRAIT_GENERIC)
+	REMOVE_TRAIT(owner, TRAIT_HARDDISMEMBER, INNATE_TRAIT)
+	to_chat(owner, span_warning("昔日的败绩如潮水般将你淹没……看来，自由还得再等一天。"))
 
 /datum/status_effect/buff/journey_end/on_apply()
 	. = ..()
-	to_chat(owner, span_warning("你感到汹涌的激流在血管中奔腾.."))
+	ADD_TRAIT(owner, TRAIT_FORTITUDE, TRAIT_GENERIC) //strike hard, strike fast
+	owner.balloon_alert_to_viewers("潮起！", "潮起！")
+	to_chat(owner, span_warning("你感到激流在血脉中奔涌。"))
+	examine_text = "<font color='#5454FF'>SUBJECTPRONOUN稳住了心神，守着胸中将熄的余火！</font>"
 
 /datum/status_effect/buff/journey_ending/on_apply()
 	. = ..()
 	to_chat(owner, span_warning("你感到愧疚之湖正将你整个吞没。"))
+
+/datum/status_effect/buff/journey_end/on_remove()
+	. = ..()
+	REMOVE_TRAIT(owner, TRAIT_FORTITUDE, TRAIT_GENERIC)
 
 /datum/status_effect/buff/stagehands_silence
 	id = "Stagehand"

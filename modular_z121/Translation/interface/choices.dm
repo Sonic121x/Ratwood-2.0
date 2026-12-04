@@ -1,5 +1,15 @@
 /proc/get_update_choice_display(value)
 	var/static/list/weapons = list(
+		"The Land. (Thick Blood, Enchanted Inks)" = "大地（浓血、附魔刺青）",
+		"The Forest. (Thick Blood, Ceremonial Robes)" = "森林（浓血、仪礼长袍）",
+		"The River. (Dodge Expert, Ceremonial Robes)" = "河流（闪避专家、仪礼长袍）",
+		"Ssangsudo +1 STR +2 PER" = "双手刀（力量 +1，感知 +2）",
+		"Kanabo +2 STR" = "铁包棒（力量 +2）",
+		"Naginata +1 STR +2 PER" = "薙刀（力量 +1，感知 +2）",
+		"Hwando +1 SPD" = "环刀（速度 +1）",
+		"Kodachi +1 SPD" = "钢小太刀（速度 +1）",
+		"Longbow +2 PER" = "长弓（感知 +2）",
+		"Nodachi +1 STR +2 PER" = "野太刀（力量 +1，感知 +2）",
 		"Dual Shamshirs" = "双持沙姆希尔弯刀",
 		"Shalal sabre & Shield" = "沙拉尔弯刀与盾牌",
 		"Spear" = "长矛",
@@ -57,15 +67,26 @@
 	var/static/list/labels = list("None" = "无", "Elvish Saber" = "精灵军刀", "Elvish Dagger" = "精灵匕首", "Holy See" = "格伦泽尔霍夫特教廷", "Orthodoxy" = "奥塔瓦正教会", "Misdeed" = "轻罪")
 	return labels[value] || value
 
-/proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names)
+/proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names, required = FALSE)
 	var/list/options = list()
 	for(var/value in values)
 		var/label = display_names ? (display_names[value] || value) : get_update_choice_display(value)
 		if(label in options)
 			label = "[label] ([value])"
 		options[label] = value
-	var/choice = tgui_input_list(user, prompt, title, options)
+	var/choice
+	if(required)
+		choice = input(user, prompt, title) as anything in options
+	else
+		choice = tgui_input_list(user, prompt, title, options)
 	return choice ? options[choice] : null
+
+/proc/translation_button_alert(mob/user, prompt, title, list/values_by_label)
+	var/list/buttons = list()
+	for(var/label in values_by_label)
+		buttons += label
+	var/choice = tgui_alert(user, prompt, title, buttons)
+	return choice ? values_by_label[choice] : null
 
 /datum/antag_setup/proc/skill_labels(list/keys)
 	var/list/labels = list()

@@ -214,6 +214,9 @@ GLOBAL_LIST(teleport_runes)
 			to_chat(user, span_danger("你还需要 [req_invokers - length(invokers)] 名相邻的施术者，才能以这种方式使用这枚符文。"))	//Needs more invokers, fails invoke
 			rune_in_use = FALSE
 			fail_invoke()
+	selected_atoms = null
+	atoms_in_range = null
+	ritual_result = null
 	. = ..()
 
 

@@ -306,13 +306,23 @@ GLOBAL_LIST_INIT(da_bubbles, list(
 	w_class = WEIGHT_CLASS_TINY
 
 /obj/item/alchserum/matthios_goodnite/attack(mob/living/target, mob/user)
+	if(target.is_mouth_covered())
+		to_chat(user, span_warning("我得先摘下[target == user ? "自己" : target]脸上的遮挡物！"))
+		return TRUE
 	if(HAS_TRAIT(target, TRAIT_NOSLEEP))
 		to_chat(user, span_warning("药效对[target]毫无作用。"))
 		return TRUE
-	if(!do_after(user, 6 SECONDS, target))
+	if(!do_after(user, 12 SECONDS, target = target))
+		return TRUE
+	if(QDELETED(target))
+		return TRUE
+	if(translation_button_alert(target, "[user]递来一剂药，让你能在睡梦中恢复。你愿意喝下吗？", "安眠药剂", list("接受" = "Accept", "拒绝" = "Refuse")) != "Accept")
+		to_chat(user, span_warning("[target]拒绝喝下药剂。"))
+		return TRUE
+	if(QDELETED(target))
 		return TRUE
 	to_chat(target, span_notice("全身松弛下来，一阵沉沉的睡意将你淹没。"))
-	target.SetSleeping(600)
+	target.SetSleeping(120)
 	target.SetUnconscious(0)
 	target.apply_status_effect(/datum/status_effect/buff/matthios_restful_sleep)
 	qdel(src)

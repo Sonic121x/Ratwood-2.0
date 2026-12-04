@@ -10,6 +10,12 @@
 /datum/job/roguetown/chaplain
 	display_title = "宫廷司祭"
 
+/datum/job/roguetown/druid
+	display_title = "德鲁伊"
+
+/datum/job/roguetown/keeper
+	display_title = "守护人"
+
 /datum/job/roguetown/councillor
 	display_title = "参议"
 

@@ -23,14 +23,20 @@
 	var/choice = input(user, prompt, "选择装备") as anything in options
 	return options[choice]
 
+/proc/get_stashed_item_display(key, item_path)
+	if(key == "Spectacles" && item_path == /obj/item/clothing/mask/rogue/spectacles)
+		return "眼镜"
+	if(key == "Sewing Kit" && item_path == /obj/item/repair_kit)
+		return "缝纫工具包"
+	return key
+
 /proc/select_stashed_item(mob/user, list/items)
-	if(items["Spectacles"] != /obj/item/clothing/mask/rogue/spectacles || user.client?.prefs?.resolve_loadout_to_name(items["Spectacles"]) == "Spectacles")
-		return input(user, "我要取出什么？", "储藏") as null|anything in items
 	var/list/options = list()
 	for(var/key in items)
-		var/label = key
-		if(key == "Spectacles")
-			label = "眼镜"
+		var/label = get_stashed_item_display(key, items[key])
+		if(label != key && user.client?.prefs?.resolve_loadout_to_name(items[key]) == key)
+			label = key
+		if(label != key)
 			while((label in items) || (label in options))
 				label = "[label]（[key]）"
 		options[label] = key

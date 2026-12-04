@@ -14,6 +14,13 @@
 			REMOVE_TRAIT(recipient, TRAIT_BEAUTIFUL, TRAIT_VIRTUE)
 		REMOVE_TRAIT(recipient, TRAIT_UNSEEMLY, TRAIT_VIRTUE)
 
+/datum/virtue/utility/amphibian
+	name = "水陆两栖"
+	desc = "我天生就能在水里呼吸，和在岸上一样自在。"
+	added_traits = list(TRAIT_WATERBREATHING, TRAIT_WATERLOVING)
+	added_skills = list(list(/datum/skill/misc/swimming, 2, 4))
+	incompatible_traits = list(TRAIT_WATERBREATHING, TRAIT_WATERLOVING)
+
 /datum/virtue/utility/deadened
 	name = "麻木"
 	desc = "过去那场可怖的变故深深染透了我的人生，而如今，我已感受不到任何东西。"
@@ -80,7 +87,7 @@
 /datum/virtue/utility/linguist
 	name = "学识渊博"
 	desc = "我一生都浸润在书卷与各地见闻之中，不论是旅行还是命运的安排，都让我结识了许多博学之士与异乡人。我因此学会了多种语言，也养成了随身记述的习惯。我能准确判断他人的本事。"
-	custom_text = "将“评估”收益提升至最大，并额外获知目标属性加成。开局可额外选择学习3种语言。+1智力。"
+	custom_text = "评估时能看出对方的确切本领和属性。开局可额外选择学习3种语言。"
 	added_traits = list(TRAIT_INTELLECTUAL)
 	added_skills = list(list(/datum/skill/misc/reading, 3, 6))
 	added_stashed_items = list(
@@ -135,7 +142,6 @@
 	languages = chosen
 
 /datum/virtue/utility/linguist/apply_to_human(mob/living/carbon/human/recipient)
-	recipient.change_stat(STATKEY_INT, 1)
 	for(var/language in languages)
 		recipient.grant_language(language)
 
