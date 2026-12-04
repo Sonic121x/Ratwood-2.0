@@ -109,8 +109,8 @@
 
 /datum/config_entry/flag/allow_vote_map	// allow votes to change map
 
-/datum/config_entry/number/vote_delay	// minimum time between voting sessions (deciseconds, 10 minute default)
-	config_entry_value = 6000
+/datum/config_entry/number/vote_delay	// minimum time between voting sessions (deciseconds)
+	config_entry_value = 36000 // 自定义修改：未配置投票冷却时也默认使用 1 小时
 	integer = FALSE
 	min_val = 0
 
