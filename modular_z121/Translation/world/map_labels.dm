@@ -1,5 +1,6 @@
 /proc/get_update_map_display(value)
 	var/static/list/labels = list(
+		"Why is it smiling like that? Wait ... wait- NO!" = "它为什么那样笑？等等……等等——不！",
 		"ducal greatsword" = "公爵大剑", "royal elvish dagger" = "王室精灵匕首", "Kenneth" = "肯尼斯",
 		"Inn Backdoor" = "旅店后门", "Seneschal's Quarters" = "总管住所", "Seneschal's Chambers" = "总管寝室", "Slave Auctions" = "奴隶拍卖场", "sergeant's bedroom" = "军士卧室", "sergeant's office" = "军士办公室", "reinforced roofing" = "加固屋顶", "reinforced window" = "加固窗户",
 		"Nook Bunks" = "林官居铺位", "Nook" = "林官居", "Room II" = "二号房", "Room 1" = "一号房", "Academy Entrance" = "学院入口", "alchemycal spill" = "炼金液体洒漏", "Backdoor" = "后门", "Bakery Key" = "面包房钥匙", "bakery" = "面包房", "exit" = "出口", "Food Shop Peddler Key" = "食铺货郎钥匙",
