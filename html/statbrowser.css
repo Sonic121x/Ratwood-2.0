@@ -8,10 +8,15 @@
 	src: url("blackmoor.ttf");
 }
 
+@font-face {
+	font-family: "山海万花哥特 W";
+	src: local("山海万花哥特 W"), url("ShanHaiWanHuaGeTeW-2.ttf") format("truetype");
+} /* 自定义修改：为指令分类加载旧版标签使用的字体。 */
+
 :root,
 :root.dark {
 	--font: "Pterra", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-	--tab-font: "Blackmoor LET", "Palatino Linotype", Palatino, Georgia, serif;
+	--tab-font: "山海万花哥特 W", "Blackmoor LET", "Palatino Linotype", Palatino, Georgia, serif; /* 自定义修改：深浅主题的分类标签共用山海万花哥特 W。 */
 	--bg-base: #080808;
 	--bg-panel: #111111;
 	--text: #b3aba4;
@@ -56,7 +61,6 @@
 
 :root.light {
 	--font: "Pterra", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-	--tab-font: "Blackmoor LET", "Palatino Linotype", Palatino, Georgia, serif;
 	--bg-base: #2a2118;
 	--bg-panel: #332a1e;
 	--text: #d4c090;
@@ -178,7 +182,7 @@ img {
 	-ms-user-select: none; /* Remove after Byond 516 */
 	text-align: center;
 	font-family: var(--tab-font);
-	font-size: var(--tab-font-size, 1.667rem);
+	font-size: var(--tab-font-size, 16px); /* 自定义修改：设置加载前，分类标签也使用旧版的 12 磅字号。 */
 	letter-spacing: 0.03em;
 	min-width: 3.2em;
 	margin: 0 0.125rem;

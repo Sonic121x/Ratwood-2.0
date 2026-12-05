@@ -21,7 +21,7 @@ import { createDefaultHighlightSetting } from './model';
 const defaultHighlightSetting = createDefaultHighlightSetting();
 
 const initialState = {
-  version: 2,
+  version: 3, // 自定义修改：为分类标签默认字号的迁移标记版本。
   fontSize: 19,
   fontFamily: FONTS[0],
   lineHeight: 1.2,
@@ -41,12 +41,25 @@ const initialState = {
   initialized: false,
   statLinked: false,
   statFontSize: 16,
-  statTabFontSize: 27,
+  statTabFontSize: 16, // 自定义修改：旧版分类标签的 12 磅对应 16 像素。
   statVerbFontSize: 16,
   statTabsStyle: 'default',
   settingsSeen: false,
   statTabSeen: false,
 } as const;
+
+function migrateTabFontSize(settings: {
+  version?: number;
+  statTabFontSize?: number;
+}) {
+  if (settings.version !== 2) {
+    return;
+  }
+  if (settings.statTabFontSize === 27) {
+    settings.statTabFontSize = initialState.statTabFontSize;
+  }
+  settings.version = 3;
+} // 自定义修改：旧设置中的 27 像素默认值只迁移一次，其他标签字号按原值保留。
 
 export function settingsReducer(
   state = initialState,
@@ -66,11 +79,12 @@ export function settingsReducer(
         if (payload) {
           payload.settingsSeen ??= true;
           payload.statTabSeen ??= true;
-        }
-        if (payload && (payload.version || 0) < 2) {
-          payload.statLinked = false;
-          payload.statFontSize = 16;
-          payload.version = 2;
+          if ((payload.version || 0) < 2) {
+            payload.statLinked = false;
+            payload.statFontSize = 16;
+            payload.version = 2;
+          }
+          migrateTabFontSize(payload); // 自定义修改：加载本地面板设置时迁移标签字号。
         }
         // Validate version and/or migrate state
         if (!payload?.version) {
@@ -124,11 +138,12 @@ export function settingsReducer(
       if (!newSettings) {
         return state;
       }
-      const nextState = {
+      const importedSettings = { ...newSettings };
+      migrateTabFontSize(importedSettings); // 自定义修改：只迁移导入文件中的标签字号，保留其他个人偏好。
+      return {
         ...state,
-        ...newSettings,
+        ...importedSettings,
       };
-      return nextState;
     }
 
     case toggleSettings.type: {

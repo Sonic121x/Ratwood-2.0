@@ -459,11 +459,13 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			alert(mob, "你在本回合已使用另一个账号登录，请立即退出当前账号，否则可能遭到封禁！")
 
 	// Initialize stat panel
+	var/datum/asset/simple/roguefonts/stat_fonts = get_asset_datum(/datum/asset/simple/roguefonts) // 自定义修改：先注册状态面板字体，以便获取分类字体的资源地址。
+	var/tab_font_file = "ShanHaiWanHuaGeTeW-2.ttf"
 	stat_panel.initialize(
-		assets = list(get_asset_datum(/datum/asset/simple/roguefonts), get_asset_datum(/datum/asset/simple/namespaced/fontawesome)),
+		assets = list(stat_fonts, get_asset_datum(/datum/asset/simple/namespaced/fontawesome)),
 		inline_html = file("html/statbrowser.html"),
 		inline_js = "[file2text('modular_z121/statbrowser_display.js')]\n[file2text('html/statbrowser.js')]",
-		inline_css = file("html/statbrowser.css"),
+		inline_css = replacetextEx(file2text("html/statbrowser.css"), tab_font_file, SSassets.transport.get_asset_url(tab_font_file)), // 自定义修改：使用实际字体地址，兼容本地资源和 CDN。
 	)
 	addtimer(CALLBACK(src, PROC_REF(check_panel_loaded)), 30 SECONDS)
 
