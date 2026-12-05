@@ -87,6 +87,8 @@
 
 // 有些近战攻击通过物种直接结算，并以此处的返回值判断能否造成创伤。
 /datum/species/apply_damage(damage, damagetype = BRUTE, def_zone = null, blocked, mob/living/carbon/human/H, forced = FALSE, spread_damage = FALSE)
+	if(damage > 0 && damagetype != TOX && H?.z121_has_spatial_barrier())
+		return 0
 	if(H?.z121_fulu_ward && damage > blocked && !(H.status_flags & GODMODE) && (damagetype == BRUTE || damagetype == BURN))
 		var/mult = 1
 		if(!forced)
@@ -102,6 +104,8 @@
 
 // 电击、坠落等也可直接损伤肢体，绕开物种的 apply_damage。
 /obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)
+	if(owner?.z121_has_spatial_barrier())
+		return FALSE
 	if(owner?.z121_fulu_ward && !(owner.status_flags & GODMODE) && (!required_status || status == required_status))
 		var/mult = CONFIG_GET(number/damage_multiplier) * (1 - blocked / 100)
 		if(mult > 0)
@@ -119,21 +123,29 @@
 	return amount - absorb(amount * mult) / mult
 
 /mob/living/adjustToxLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(amount > 0 && z121_has_spatial_barrier())
+		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
 	return ..()
 
 /mob/living/adjustOxyLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(amount > 0 && z121_has_spatial_barrier())
+		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
 	return ..()
 
 /mob/living/adjustCloneLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(amount > 0 && z121_has_spatial_barrier())
+		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
 	return ..()
 
 /obj/item/organ/applyOrganDamage(d, maximum = maxHealth)
+	if(d > 0 && owner?.z121_has_spatial_barrier())
+		return
 	if(owner?.z121_fulu_ward && d > 0 && maximum > damage && !(owner.status_flags & GODMODE))
 		d = min(d, maximum - damage)
 		d -= owner.z121_fulu_ward.absorb(d)

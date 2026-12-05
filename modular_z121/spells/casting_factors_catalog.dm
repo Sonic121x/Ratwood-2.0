@@ -191,6 +191,7 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/z121/self/z121_portal = TRUE,
 	/datum/action/cooldown/spell/z121/self/explosion = TRUE,
 	/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll = TRUE,
+	/datum/action/cooldown/spell/z121_spatial_barrier = TRUE,
 	/datum/action/cooldown/spell/z121_spatial_blur = TRUE,
 	/obj/effect/proc_holder/spell/invoked/frostbite = TRUE,
 	/obj/effect/proc_holder/spell/invoked/knock = TRUE,

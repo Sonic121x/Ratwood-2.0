@@ -474,7 +474,7 @@
 
 // 真伤直接进入部位损伤，绕过物理护甲但保留无敌保护及正常死亡处理。
 /proc/z121_highwayman_true_damage(mob/living/user, mob/living/victim, amount, damage_type, zone, sharp = FALSE)
-	if(QDELETED(victim) || amount <= 0 || (victim.status_flags & GODMODE))
+	if(QDELETED(victim) || amount <= 0 || (victim.status_flags & GODMODE) || victim.z121_has_spatial_barrier())
 		return
 	if(iscarbon(victim) && (damage_type == BRUTE || damage_type == BURN))
 		var/mob/living/carbon/C = victim

@@ -365,6 +365,10 @@
 			"吾指尖与汝眉间，原来只隔着一道折痕。天地这张纸，今日便从此处裁开。一线，斩！",
 			"谁说刀锋只识直路？借新月一弯，挑开层层天幕。弧光尽处，才是吾落刃之地！",
 		),
+		/datum/action/cooldown/spell/z121_spatial_barrier = list(
+			"诸刃且止，容吾藏身于一折虚空。",
+			"就以此地为界。目光尽管穿过，刀箭到此为止！",
+		),
 		/datum/action/cooldown/spell/z121_spatial_blur = "嘘，影子，迟半步再跟上。让来剑去赴它眼中的约，把真正的身形藏在那一寸偏差里。",
 		/datum/action/cooldown/spell/z121/self/conjure_flying_broom = "扫尽尘埃的老友，今夜的长街在天上。来吾手边，随吾起飞！",
 		/datum/action/cooldown/spell/z121/invoked/shadow_step = "夜色为门，足底为钥。让下一片阴影，替吾接住这一步。",

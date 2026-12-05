@@ -104,6 +104,8 @@
 		return "无具有手臂的实际持枪者"
 	if(holder.status_flags & GODMODE)
 		return "管理员无敌保护，手臂保留"
+	if(holder.z121_has_spatial_barrier())
+		return "空间屏障挡住了炸膛的冲击，手臂保留"
 	var/list/severed = list()
 	for(var/zone in list(BODY_ZONE_L_ARM, BODY_ZONE_R_ARM))
 		var/obj/item/bodypart/arm = holder.get_bodypart(zone)

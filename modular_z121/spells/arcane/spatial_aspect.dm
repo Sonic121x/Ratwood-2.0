@@ -4,43 +4,86 @@
 /datum/magic_aspect/z121_spatial
 	name = "空间术"
 	latin_name = "主法相·空间"
-	desc = "折叠距离，使人影错位，以空间裂隙斩伤敌人，也能开辟随身储物的空间。精通此道的法师还可在两地之间开启传送门。"
+	desc = "从八道空间法术中任选六道。你可以折叠距离、撕开裂隙，也能立起屏障或开辟随身储物的空间。精通后额外学会传送门。"
 	aspect_type = ASPECT_MAJOR
 	attuned_name = Z121_SPATIAL_ATTUNEMENT
 	school_color = GLOW_COLOR_ARCANE
 	binding_chants = list("我丈量此身与彼处。", "愿远近相叠，使歧路交汇。", "空间，与我缔结！")
 	unbinding_chants = list("我松开相叠的边界。", "让歧路各归其位。", "空间，离我而去！")
-	fixed_spells = list(
+	pointbuy_budget = 6
+	pointbuy_spells = list(
 		/datum/action/cooldown/spell/z121/invoked/yixinghuanying,
 		/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture,
 		/datum/action/cooldown/spell/projectile/z121_spatial_slash,
 		/datum/action/cooldown/spell/z121_spatial_blur,
+		/datum/action/cooldown/spell/z121_spatial_barrier,
 		/datum/action/cooldown/spell/blink/z121_spatial,
 		/datum/action/cooldown/spell/z121/self/spatial_storage,
 		/datum/action/cooldown/spell/z121/self/storage_spell,
 	)
 	variants = list("mastery" = list(VARIANT_ADDITIVE = /datum/action/cooldown/spell/z121/self/z121_portal))
 
-/datum/magic_aspect/z121_spatial/revoke_spells(datum/mind/target, list/skip_spells)
-	var/datum/action/cooldown/spell/z121/self/storage_spell/storage = target.get_spell(/datum/action/cooldown/spell/z121/self/storage_spell)
-	if(storage && storage.source_aspect != type)
-		// 绑定时会沿用已学的储物术，解绑时也应保留该实例和其中的物品。
-		skip_spells = (skip_spells || list()) | storage.type
-	return ..(target, skip_spells)
+/datum/magic_aspect/z121_spatial/grant_spells(datum/mind/target)
+	// 在绑定生效时记下并授予这六项。之后其他法相的咏唱即使中断，也不会丢失本次选择。
+	var/list/choices = target.z121_confirming_picker?.pointbuy_selections?["[type]"]
+	fixed_spells = list()
+	for(var/path in pointbuy_spells)
+		if("[path]" in choices)
+			fixed_spells += path
+	return ..()
+
+/datum/aspect_picker/get_pointbuy_spent(aspect_path_str, datum/magic_aspect/aspect)
+	if(aspect?.type == /datum/magic_aspect/z121_spatial && !(aspect.type in staged_unbind_aspects))
+		var/datum/magic_aspect/live = get_live_aspect(aspect_path_str)
+		if(length(live?.fixed_spells))
+			// 独立学过的法术可以占一个名额，来源和原实例仍属于原持有者。
+			return length(live.fixed_spells)
+	return ..()
+
+/datum/aspect_picker/is_spell_selected_elsewhere(spell_path, exclude_aspect_path)
+	. = ..()
+	if(. == "duplicate" && exclude_aspect_path == "[/datum/magic_aspect/z121_spatial]" && (/datum/magic_aspect/z121_spatial in staged_majors))
+		if(owner.mind.has_spell(text2path(spell_path), specific = TRUE))
+			return FALSE
+
+/datum/aspect_picker/proc/z121_show_spatial_choices(list/data)
+	var/aspect_key = "[/datum/magic_aspect/z121_spatial]"
+	if(/datum/magic_aspect/z121_spatial in staged_majors)
+		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[/datum/magic_aspect/z121_spatial]
+		var/list/selections = pointbuy_selections[aspect_key]
+		for(var/path in aspect.pointbuy_spells)
+			if(owner.mind.has_spell(path, specific = TRUE) && !("[path]" in selections))
+				data["all_selected_spells"] -= "[path]"
+		return
+	var/datum/magic_aspect/live = get_live_aspect(aspect_key)
+	if(!length(live?.fixed_spells))
+		return
+	// 高亮法相实际选中的六项；只读展示不能写入待确认的选学清单。
+	var/list/selected = list()
+	for(var/path in live.fixed_spells)
+		selected += "[path]"
+	var/list/display_selections = pointbuy_selections.Copy()
+	display_selections[aspect_key] = selected
+	data["pointbuy_selections"] = display_selections
 
 /datum/mind/RemoveSpell(datum/spell)
 	if(spell != /datum/action/cooldown/spell/z121/self/storage_spell || !("[spell]" in z121_confirming_picker?.staged_unbind_utilities))
 		return ..()
+	var/datum/magic_aspect/live = z121_confirming_picker.get_live_aspect("[/datum/magic_aspect/z121_spatial]")
+	var/binding_storage = (/datum/magic_aspect/z121_spatial in z121_confirming_picker.staged_majors) && ("[spell]" in z121_confirming_picker.pointbuy_selections["[/datum/magic_aspect/z121_spatial]"])
 	var/datum/action/cooldown/spell/z121/self/storage_spell/storage = get_spell(spell)
-	if(!storage?.utility_learned || !has_aspect(/datum/magic_aspect/z121_spatial))
+	if(!storage?.utility_learned || (!(spell in live?.fixed_spells) && !binding_storage))
 		return ..()
-	// 只退还实用法术点。空间法相继续授予同一个实例，已存的物品仍可取出。
+	// 已绑定或即将绑定的六项中含有储物术，退还实用点时保留同一实例及其中的物品。
+	if(binding_storage && !live)
+		z121_confirming_picker.z121_transferred_storage = storage
 	storage.utility_learned = FALSE
 	mark_spell_source_aspect(storage, /datum/magic_aspect/z121_spatial)
 	return TRUE
 
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture
 	name = "空间碎裂"
+	point_cost = 1
 	desc = "周身 5×5 范围内出现裂纹，脚下留空。裂纹随你移动，2 秒后同时碎裂。所有被击中的生物各受到 60 点斩击伤害和 20 点真实伤害，存活者的移动速度降低 25%，持续 5 秒。友方也会受到影响。"
 	button_icon = Z121_SPATIAL_ICON
 	button_icon_state = "spatial_fracture"
@@ -115,6 +158,7 @@
 
 /datum/action/cooldown/spell/projectile/z121_spatial_slash
 	name = "空间斩"
+	point_cost = 1
 	desc = "引导 1 秒后，沿瞄准方向斩开空间。蓄力或蓄满待发时，受击、踢击和精准诱招均无法打断空间斩，期间你也无法闪避或招架。裂刃发射后隐形 1 秒，再用 0.3 秒显形。直射造成 60 点斩击伤害和 10 点真实伤害。按替代模式键（默认 Shift+G）可切换为弧射，造成 40 点斩击伤害和 10 点真实伤害。"
 	button_icon = Z121_SPATIAL_ICON
 	button_icon_state = "spatial_slash"
@@ -193,6 +237,7 @@
 
 /datum/action/cooldown/spell/z121_spatial_blur
 	name = "空间模糊"
+	point_cost = 1
 	desc = "使自己或另一名活着的人形目标的身影错位。普通闪避判定提高 15 个百分点，持续 3 分钟。再次施放可刷新持续时间。"
 	button_icon = Z121_SPATIAL_ICON
 	button_icon_state = "spatial_blur"
@@ -237,6 +282,7 @@
 // 法相改版前的闪现参数，位移与特效沿用现有普通闪现。
 /datum/action/cooldown/spell/blink/z121_spatial
 	name = "闪现术"
+	point_cost = 1
 	attunement_school = Z121_SPATIAL_ATTUNEMENT
 	spell_color = GLOW_COLOR_ARCANE
 	cast_range = 5
@@ -272,6 +318,7 @@
 
 /datum/action/cooldown/spell/z121/self/spatial_storage
 	name = "存储空间"
+	point_cost = 1
 	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "storage"
@@ -352,5 +399,105 @@
 		return FALSE
 	return ..()
 
+#define Z121_BARRIER_SELF 1
+#define Z121_BARRIER_WALL 2
+
+/datum/action/cooldown/spell/z121_spatial_barrier
+	name = "空间屏障"
+	point_cost = 1
+	desc = "选中后按替代模式键（默认 Shift+G）切换，中键施放。护体瞬发，使自己在 2 秒内免受伤害与即死效果，仍会被控制。立墙需引导 1 秒，在 7 格内横向展开最多五格透明屏障，持续 5 秒，能够阻挡通行和普通投射物。两种模式共用冷却：护体消耗 20 耐力、冷却 60 秒；立墙消耗 15 耐力、冷却 120 秒。"
+	button_icon = Z121_SPATIAL_ICON
+	button_icon_state = "spatial_barrier_self"
+	attunement_school = Z121_SPATIAL_ATTUNEMENT
+	spell_color = GLOW_COLOR_ARCANE
+	spell_tier = 2
+	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
+	invocations = list("护我周身！")
+	invocation_type = INVOCATION_SHOUT
+	charge_required = FALSE
+	charge_swingdelay_type = SWINGDELAY_CANCEL
+	hold_drain = 0
+	aim_assist = FALSE
+	cast_range = SPELL_RANGE_GROUND
+	cooldown_time = 1 MINUTES
+	primary_resource_cost = SPELLCOST_STAT_BUFF
+	var/current_mode = Z121_BARRIER_SELF
+	var/resolving_cast = FALSE
+	// 与原生多模式法术共用施法因数的重算流程。
+	var/static/list/modes = list(
+		list("label" = "护体", "icon" = "spatial_barrier_self", "charge" = 0, "cost" = SPELLCOST_STAT_BUFF, "cooldown" = 1 MINUTES, "invocation" = "护我周身！"),
+		list("label" = "立墙", "icon" = "spatial_barrier_wall", "charge" = CHARGETIME_MINOR, "cost" = SPELLCOST_MINOR_AOE, "cooldown" = 2 MINUTES, "invocation" = "此界止步！"),
+	)
+
+/datum/action/cooldown/spell/z121_spatial_barrier/toggle_alt_mode(mob/user)
+	if(user != owner || user.click_intercept != src)
+		return FALSE
+	if(currently_charging || charged || resolving_cast)
+		user.balloon_alert(user, "施法中无法切换模式。")
+		return TRUE
+	current_mode = current_mode == Z121_BARRIER_SELF ? Z121_BARRIER_WALL : Z121_BARRIER_SELF
+	var/list/mode = modes[current_mode]
+	button_icon_state = mode["icon"]
+	invocations = list(mode["invocation"])
+	charge_time = mode["charge"]
+	charge_required = current_mode == Z121_BARRIER_WALL
+	cooldown_time = mode["cooldown"]
+	primary_resource_cost = mode["cost"]
+	if(mob_charge_effect)
+		mob_charge_effect.icon_state = button_icon_state
+	if(charge_required && !charge_sound_instance && charge_sound)
+		charge_sound_instance = sound(charge_sound)
+	// 瞬发监听中键点击，蓄力监听按下和松开；切换不触碰已有冷却。
+	on_retrigger_reselect()
+	build_all_button_icons()
+	user.balloon_alert(user, "[mode["label"]]模式")
+	return TRUE
+
+/datum/action/cooldown/spell/z121_spatial_barrier/apply_button_icon(atom/movable/screen/movable/action_button/button, force)
+	. = ..()
+	if(!button.maptext_holder)
+		button.maptext_holder = new /atom/movable/screen/maptext_holder/cooldown/z121_spatial_barrier(button)
+		button.vis_contents += button.maptext_holder
+	var/atom/movable/screen/arc_maptext_holder/label = locate() in button.vis_contents
+	if(!label)
+		label = new(button)
+		label.maptext_x = 0
+		label.maptext_width = 32
+		button.vis_contents += label
+	var/list/mode = modes[current_mode]
+	label.maptext = "<div align='center' class='maptext' style='font-family: Microsoft YaHei, sans-serif; font-size: 9px;'>[mode["label"]]</div>"
+
+/atom/movable/screen/maptext_holder/cooldown/z121_spatial_barrier/update_maptext(cd_time_deciseconds, color_cd, color_neutral)
+	return ..(cd_time_deciseconds, "#ffe5a1", color_neutral)
+
+/datum/action/cooldown/spell/z121_spatial_barrier/PreActivate(atom/target)
+	if(resolving_cast || !owner || !IsAvailable())
+		return FALSE
+	resolving_cast = TRUE
+	. = ..(current_mode == Z121_BARRIER_SELF ? owner : get_turf(target))
+	resolving_cast = FALSE
+
+/datum/action/cooldown/spell/z121_spatial_barrier/resolve_out_of_view_click(client/source, click_params)
+	// 松开中键时没有指向地图上的地格，就结束本次立墙，不把落点回退到脚下。
+	if(current_mode == Z121_BARRIER_WALL)
+		charged = FALSE
+		return null
+	return ..()
+
+/datum/action/cooldown/spell/z121_spatial_barrier/cast(atom/cast_on)
+	var/mob/living/caster = owner
+	if(current_mode == Z121_BARRIER_WALL)
+		if(!raise_wall(get_turf(cast_on), caster))
+			to_chat(caster, span_warning("这里没有能立起空间屏障的空地。"))
+			return FALSE
+	else
+		caster.apply_status_effect(/datum/status_effect/buff/z121_spatial_barrier)
+		if(!caster.has_status_effect(/datum/status_effect/buff/z121_spatial_barrier))
+			return FALSE
+	..()
+	return TRUE
+
+#undef Z121_BARRIER_SELF
+#undef Z121_BARRIER_WALL
 #undef Z121_SPATIAL_ICON
 #undef Z121_SPATIAL_ATTUNEMENT

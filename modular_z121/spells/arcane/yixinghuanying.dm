@@ -1,7 +1,7 @@
 /datum/action/cooldown/spell/z121/invoked/yixinghuanying
 	name = "移形换影"
 	desc = "与所选活物瞬间互换位置。"
-	point_cost = 3
+	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 10
 	hold_drain = 1

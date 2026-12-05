@@ -99,6 +99,8 @@
 #include "spells/arcane/sensory_sharing.dm"
 #include "spells/arcane/small_bet.dm"
 #include "spells/arcane/spatial_aspect.dm"
+#include "spells/arcane/spatial_barrier_wall.dm"
+#include "spells/arcane/spatial_barrier_protection.dm"
 #include "spells/fulu/inscription.dm"
 #include "spells/fulu/paper.dm"
 #include "spells/fulu/wards.dm"

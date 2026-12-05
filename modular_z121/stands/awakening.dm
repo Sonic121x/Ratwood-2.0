@@ -79,8 +79,8 @@
 		return
 	if(istype(chosen, /mob/living/carbon/spirit) && !chosen.key)
 		qdel(chosen)
-	to_chat(host, span_boldnotice("你的替身「[stand_name]」觉醒了！你们可以通过「心灵交流」联系彼此。"))
-	to_chat(stand, span_boldnotice("你成为了 [html_encode(host.real_name)] 的替身「[stand_name]」。你现在位于本体内，可以显现，也可以通过「心灵交流」联系本体。"))
+	to_chat(host, span_boldnotice("你的替身「[stand_name]」觉醒了！点击技能栏的「显现／回归替身」即可召出或收回替身。你们可以通过「心灵交流」联系彼此。"))
+	to_chat(stand, span_boldnotice("你成为了 [html_encode(host.real_name)] 的替身「[stand_name]」。你现在位于本体内，点击技能栏的「显现／回归替身」即可显现，也可以通过「心灵交流」联系本体。"))
 	log_admin("[key_name(administrator)] 为 [key_name(host)] 觉醒了替身「[stand_name]」，由 [key_name(stand)] 扮演。")
 	message_admins(span_adminnotice("[key_name_admin(administrator)] 为 [key_name_admin(host)] 觉醒了替身「[stand_name]」，由 [key_name_admin(stand)] 扮演。"))
 

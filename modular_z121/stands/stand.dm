@@ -21,7 +21,7 @@
 	unsuitable_atmos_damage = 0
 	var/mob/living/carbon/human/stand_host
 	var/recalled = TRUE
-	var/next_manifest_toggle = 0
+	var/list/manifest_actions = list()
 	var/recovery_timer
 
 /mob/living/simple_animal/z121_stand/proc/bind_to_host(mob/living/carbon/human/host)
@@ -31,13 +31,19 @@
 	host.z121_stand = src
 	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_host_moved))
 	RegisterSignal(host, list(COMSIG_LIVING_DEATH, COMSIG_PARENT_QDELETING), PROC_REF(on_host_lost))
-	host.verbs |= list(/mob/proc/z121_toggle_stand, /mob/proc/z121_stand_communicate)
-	verbs |= list(/mob/proc/z121_toggle_stand, /mob/proc/z121_stand_communicate)
+	for(var/mob/participant as anything in list(host, src))
+		var/datum/action/cooldown/z121_manifest_stand/ability = new(src)
+		ability.button_icon = icon
+		ability.button_icon_state = icon_living
+		manifest_actions += ability
+		ability.Grant(participant)
+		participant.verbs |= /mob/proc/z121_stand_communicate
 	recall()
 	return TRUE
 
 /mob/living/simple_animal/z121_stand/Destroy()
 	on_stand_recalled()
+	QDEL_LIST(manifest_actions)
 	if(recovery_timer)
 		deltimer(recovery_timer)
 		recovery_timer = null
@@ -45,9 +51,9 @@
 		UnregisterSignal(stand_host, list(COMSIG_MOVABLE_MOVED, COMSIG_LIVING_DEATH, COMSIG_PARENT_QDELETING))
 		if(stand_host.z121_stand == src)
 			stand_host.z121_stand = null
-			stand_host.verbs -= list(/mob/proc/z121_toggle_stand, /mob/proc/z121_stand_communicate)
+			stand_host.verbs -= /mob/proc/z121_stand_communicate
 		stand_host = null
-	verbs -= list(/mob/proc/z121_toggle_stand, /mob/proc/z121_stand_communicate)
+	verbs -= /mob/proc/z121_stand_communicate
 	if(key)
 		ghostize(can_reenter_corpse = FALSE)
 	return ..()
@@ -60,32 +66,35 @@
 /mob/living/simple_animal/z121_stand/proc/is_manifested()
 	return !recalled && stat != DEAD && !QDELETED(stand_host) && stand_host.stat != DEAD && isturf(loc)
 
-/mob/proc/z121_toggle_stand()
-	set name = "显现／回归替身"
-	set category = "替身"
-	var/mob/living/simple_animal/z121_stand/stand = src
-	if(ishuman(src))
-		var/mob/living/carbon/human/host = src
-		stand = host.z121_stand
-	if(!istype(stand) || QDELETED(stand) || QDELETED(stand.stand_host))
-		return
+/datum/action/cooldown/z121_manifest_stand
+	name = "显现／回归替身"
+	desc = "让替身在本体身旁显现，或回到本体内。双方共用1秒冷却。"
+	cooldown_time = 1 SECONDS
+	check_flags = AB_CHECK_CONSCIOUS
+
+/datum/action/cooldown/z121_manifest_stand/Activate(atom/cast_on)
+	var/mob/living/simple_animal/z121_stand/stand = target
+	if(!istype(stand) || QDELETED(stand) || QDELETED(stand.stand_host) || stand.stand_host.z121_stand != stand)
+		return FALSE
+	if(owner != stand && owner != stand.stand_host)
+		return FALSE
 	if(stand.stat == DEAD)
-		to_chat(src, span_warning("替身正在本体内恢复。"))
-		return
-	if(world.time < stand.next_manifest_toggle)
-		return
-	var/cannot_act = src == stand ? stand.incapacitated(ignore_recall = TRUE) : incapacitated()
+		to_chat(owner, span_warning("替身正在本体内恢复。"))
+		return FALSE
+	var/cannot_act = owner == stand ? stand.incapacitated(ignore_recall = TRUE) : owner.incapacitated()
 	if(cannot_act)
-		to_chat(src, span_warning("你现在无力令替身显现或回归。"))
-		return
+		to_chat(owner, span_warning("你现在无力令替身显现或回归。"))
+		return FALSE
 	if(stand.recalled && !isturf(stand.stand_host.loc))
-		to_chat(src, span_warning("本体必须先离开容器，替身才能显现。"))
-		return
-	stand.next_manifest_toggle = world.time + 1 SECONDS
+		to_chat(owner, span_warning("本体必须先离开容器，替身才能显现。"))
+		return FALSE
+	for(var/datum/action/cooldown/z121_manifest_stand/ability as anything in stand.manifest_actions)
+		ability.StartCooldown()
 	if(stand.recalled)
 		stand.manifest()
 	else
 		stand.recall()
+	return TRUE
 
 /mob/living/simple_animal/z121_stand/proc/manifest()
 	if(!recalled || QDELETED(stand_host) || !isturf(stand_host.loc) || stat == DEAD || stand_host.stat == DEAD)

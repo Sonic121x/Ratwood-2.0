@@ -195,7 +195,7 @@
 	var/new_stages = stages - settled_stages
 	// 先记账，断肢或伤害导致死亡、移动时不能重入结算。
 	settled_stages = max(settled_stages, stages)
-	if(new_stages <= 0 || QDELETED(prey))
+	if(new_stages <= 0 || QDELETED(prey) || prey.z121_has_spatial_barrier())
 		return
 	if(!iscarbon(prey))
 		prey.adjustFireLoss(prey.maxHealth * 0.2 * new_stages, forced = TRUE)
@@ -852,7 +852,7 @@
 			host.adjustToxLoss(2)
 			if(QDELETED(src) || cleaning_up)
 				return
-	if(controller?.digestion_enabled && digestion.progress() >= 1)
+	if(controller?.digestion_enabled && digestion.progress() >= 1 && !captive.z121_has_spatial_barrier())
 		consume_body()
 		return
 	if(controller?.digestion_enabled && world.time >= next_burn)
@@ -991,7 +991,7 @@
 		destination = last_turf
 	if(!QDELETED(captive))
 		advance_progress()
-		if(digestion && digestion.progress() >= 1 && captive.loc == src)
+		if(digestion && digestion.progress() >= 1 && captive.loc == src && !captive.z121_has_spatial_barrier())
 			dispose_body()
 		else
 			var/mass = remaining_mass()

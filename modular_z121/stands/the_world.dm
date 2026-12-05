@@ -1,10 +1,14 @@
+#define Z121_MUDA_PUNCH_DAMAGE 24
+#define Z121_MUDA_BARRAGE_DESC "向近身目标连打九拳，每拳24点基础钝伤。冷却30秒。"
+
 /datum/intent/simple/headbutt/z121_stand_punch
 	name = "拳击"
+	desc = "以本体觉醒或替身复活时的意志决定出拳速度。以10点意志为基准，每相差1点，普通拳和木大连打的攻速相应增减3%。"
 	attack_verb = list("挥拳击中")
 
 /mob/living/simple_animal/z121_stand/the_world
 	name = "世界"
-	desc = "近距离力量型替身。金甲坚如钢制板甲，显现时能以双拳架开迎面的攻击。"
+	desc = "近距离力量型替身。金甲坚如钢制板甲，显现时能以双拳架开迎面的攻击，即使时间停止也能行动。回归本体后，每秒恢复10点生命和5点金甲耐久。"
 	icon = 'modular_z121/stands/the_world.dmi'
 	icon_state = "world"
 	icon_living = "world"
@@ -17,21 +21,43 @@
 	melee_damage_lower = 30
 	melee_damage_upper = 35
 	d_type = "blunt"
+	var/punch_speed_multiplier = 1
 	var/next_barrage = 0
-	var/next_timestop = 0
+	var/recalled_regeneration_timer
 	var/mob/living/barrage_target
 	var/throwing_barrage_punch = FALSE
 
 /mob/living/simple_animal/z121_stand/the_world/Initialize(mapload)
 	. = ..()
+	RegisterSignal(src, COMSIG_MOB_MOVESPEED_UPDATED, PROC_REF(apply_stand_movespeed))
+	update_movespeed(FALSE)
 	bbarding = new /obj/item/clothing/barding/z121_stand_armor(src)
 	adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_EXPERT, TRUE)
 	var/datum/action/z121_muda_barrage/barrage_action = new(src)
 	barrage_action.Grant(src)
 
+/mob/living/simple_animal/z121_stand/the_world/bind_to_host(mob/living/carbon/human/host)
+	. = ..()
+	if(.)
+		update_punch_speed()
+
+/mob/living/simple_animal/z121_stand/the_world/proc/update_punch_speed()
+	if(!QDELETED(stand_host))
+		var/willpower = stand_host.get_stat(STAT_WILLPOWER)
+		punch_speed_multiplier = max(0.01, 1 + (willpower - 10) * 0.03)
+
+/mob/living/simple_animal/z121_stand/the_world/get_rmb_clickcd(base_clickcd)
+	. = ..()
+	if(istype(used_intent, /datum/intent/simple/headbutt/z121_stand_punch))
+		. /= punch_speed_multiplier
+
+/mob/living/simple_animal/z121_stand/the_world/proc/apply_stand_movespeed(mob/source)
+	SIGNAL_HANDLER
+	source.cached_multiplicative_slowdown /= 1.5
+
 /datum/action/z121_muda_barrage
 	name = "木大连打"
-	desc = "选择近身目标，连续打出九拳。冷却30秒。"
+	desc = Z121_MUDA_BARRAGE_DESC
 	button_icon = 'modular_z121/stands/muda_barrage.dmi'
 	button_icon_state = "muda_barrage"
 	check_flags = AB_CHECK_CONSCIOUS | AB_CHECK_IMMOBILE
@@ -110,7 +136,7 @@
 /mob/living/simple_animal/z121_stand/the_world/verb/muda_barrage(mob/living/target as mob in view(1))
 	set name = "木大连打"
 	set category = "替身"
-	set desc = "向近身目标连打九拳，每拳9点基础钝伤。冷却30秒。"
+	set desc = Z121_MUDA_BARRAGE_DESC
 	if(!can_fight() || swinging || barrage_target || HAS_TRAIT(src, TRAIT_PACIFISM) || !in_punch_range(target))
 		return
 	if(world.time < next_barrage)
@@ -124,6 +150,7 @@
 	if(target != stand_host)
 		RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_barrage_target_moved))
 	var/started_at = world.time
+	var/punch_interval = (0.2 SECONDS) / punch_speed_multiplier
 	battle_cry("木大木大木大木大木大！")
 	for(var/punch in 1 to 9)
 		if(!can_fight() || barrage_target != target || !in_punch_range(target) || HAS_TRAIT(src, TRAIT_PACIFISM))
@@ -133,15 +160,18 @@
 		// 沿用普通出拳的格挡、护甲和受击部位结算。
 		used_intent = a_intent
 		throwing_barrage_punch = TRUE
-		melee_damage_lower = 9
-		melee_damage_upper = 9
+		melee_damage_lower = Z121_MUDA_PUNCH_DAMAGE
+		melee_damage_upper = Z121_MUDA_PUNCH_DAMAGE
 		target.attack_animal(src)
 		melee_damage_lower = initial(melee_damage_lower)
 		melee_damage_upper = initial(melee_damage_upper)
 		throwing_barrage_punch = FALSE
 		if(punch < 9 && barrage_target)
-			sleep(max(0, started_at + punch * (0.2 SECONDS) - world.time))
+			sleep(max(0, started_at + punch * punch_interval - world.time))
 	end_barrage()
+
+#undef Z121_MUDA_PUNCH_DAMAGE
+#undef Z121_MUDA_BARRAGE_DESC
 
 /mob/living/simple_animal/z121_stand/the_world/proc/end_barrage()
 	if(barrage_target && barrage_target != stand_host)
@@ -172,18 +202,31 @@
 	end_barrage()
 	return ..()
 
-/mob/living/simple_animal/z121_stand/the_world/verb/stop_time()
-	set name = "时间停止"
-	set category = "替身"
-	set desc = "立刻暂停周围11×11格的时间9秒。你与本体可在其中行动。冷却1分钟。"
-	if(!can_fight())
+/mob/living/simple_animal/z121_stand/the_world/recall()
+	. = ..()
+	update_recalled_regeneration()
+
+/mob/living/simple_animal/z121_stand/the_world/manifest()
+	. = ..()
+	update_recalled_regeneration()
+
+/mob/living/simple_animal/z121_stand/the_world/proc/update_recalled_regeneration()
+	if(recalled && stat != DEAD && !QDELETED(stand_host) && stand_host.stat != DEAD && loc == stand_host)
+		if(!recalled_regeneration_timer)
+			recalled_regeneration_timer = addtimer(CALLBACK(src, PROC_REF(regenerate_while_recalled)), 1 SECONDS, TIMER_LOOP | TIMER_STOPPABLE | TIMER_DELETE_ME)
+	else if(recalled_regeneration_timer)
+		deltimer(recalled_regeneration_timer)
+		recalled_regeneration_timer = null
+
+/mob/living/simple_animal/z121_stand/the_world/proc/regenerate_while_recalled()
+	if(!recalled || stat == DEAD || QDELETED(stand_host) || stand_host.stat == DEAD || loc != stand_host)
 		return
-	if(world.time < next_timestop)
-		to_chat(src, span_warning("时间停止尚未恢复。"))
-		return
-	next_timestop = world.time + 1 MINUTES
-	battle_cry("THE WORLD!")
-	new /obj/effect/timestop_field(loc, src, stand_host, 9 SECONDS)
+	if(health < maxHealth)
+		adjustHealth(-10)
+	if(!QDELETED(bbarding) && bbarding.obj_integrity < bbarding.max_integrity)
+		bbarding.obj_integrity = min(bbarding.obj_integrity + 5, bbarding.max_integrity)
+		if(bbarding.obj_broken && bbarding.obj_integrity > bbarding.integrity_failure * bbarding.max_integrity)
+			bbarding.obj_fix(full_repair = FALSE)
 
 /mob/living/simple_animal/z121_stand/the_world/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
 	// 简单生物受武器攻击时传入创伤类别；钢甲按当前招式的护甲伤害类别结算。
@@ -201,13 +244,17 @@
 
 /mob/living/simple_animal/z121_stand/the_world/revive(full_heal = FALSE, admin_revive = FALSE, bypass_foreign_brain_check = FALSE)
 	. = ..()
-	if(. && full_heal)
+	if(!.)
+		return
+	update_punch_speed()
+	if(full_heal)
 		if(QDELETED(bbarding))
 			bbarding = new /obj/item/clothing/barding/z121_stand_armor(src)
 		else if(bbarding.obj_broken)
 			bbarding.obj_fix()
 		else
 			bbarding.obj_integrity = bbarding.max_integrity
+	update_recalled_regeneration()
 
 /obj/item/clothing/barding/z121_stand_armor
 	name = "替身金甲"

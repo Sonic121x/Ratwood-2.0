@@ -1,4 +1,4 @@
-// 奥术卷轴与替身「世界」共用的局部时间暂停力场。
+// 时间暂停法术产生的局部力场。
 
 // ===== 可调参数（文件末尾统一 #undef，避免污染全局命名空间）=====
 #define TIMESTOP_FIELD_HALF_SIZE 5                 // 力场“半径”：半径 5 => 以中心算 11x11 方形
@@ -98,6 +98,8 @@
 
 /obj/effect/timestop_field/proc/affect_target(atom/target)
 	if(QDELETED(target) || target == caster || target == exempt_partner || istype(target, /obj/effect/timestop_field))
+		return
+	if(istype(target, /mob/living/simple_animal/z121_stand/the_world))
 		return
 	var/datum/component/z121_timestop/stasis = affected_atoms[target]
 	if(!QDELETED(stasis))
