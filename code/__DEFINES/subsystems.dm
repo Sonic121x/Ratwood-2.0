@@ -177,10 +177,13 @@
 #define FIRE_PRIORITY_TGUI			110
 #define FIRE_PRIORITY_TICKER		200
 #define FIRE_PRIORITY_ATMOS_ADJACENCY	300
+#define FIRE_PRIORITY_STATPANEL		390 // 自定义修改：恢复状态面板的调度优先级。
 #define FIRE_PRIORITY_CHAT			400
 #define FIRE_PRIORITY_RUNECHAT		410
 #define FIRE_PRIORITY_MOUSE_ENTERED	450
 #define FIRE_PRIORITY_OVERLAYS		500
+#define FIRE_PRIORITY_SPEECH_CONTROLLER	900 // 自定义修改：恢复语音控制器的调度优先级。
+#define FIRE_PRIORITY_DELAYED_VERBS	950 // 自定义修改：恢复延迟指令的调度优先级。
 #define FIRE_PRIORITY_INPUT			1000 // This must always always be the max highest priority. Player input must never be lost.
 
 // SS runlevels
