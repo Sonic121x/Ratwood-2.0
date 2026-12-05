@@ -17,8 +17,27 @@
 		/datum/action/cooldown/spell/z121_spatial_blur,
 		/datum/action/cooldown/spell/blink/z121_spatial,
 		/datum/action/cooldown/spell/z121/self/spatial_storage,
+		/datum/action/cooldown/spell/z121/self/storage_spell,
 	)
 	variants = list("mastery" = list(VARIANT_ADDITIVE = /datum/action/cooldown/spell/z121/self/z121_portal))
+
+/datum/magic_aspect/z121_spatial/revoke_spells(datum/mind/target, list/skip_spells)
+	var/datum/action/cooldown/spell/z121/self/storage_spell/storage = target.get_spell(/datum/action/cooldown/spell/z121/self/storage_spell)
+	if(storage && storage.source_aspect != type)
+		// 绑定时会沿用已学的储物术，解绑时也应保留该实例和其中的物品。
+		skip_spells = (skip_spells || list()) | storage.type
+	return ..(target, skip_spells)
+
+/datum/mind/RemoveSpell(datum/spell)
+	if(spell != /datum/action/cooldown/spell/z121/self/storage_spell || !("[spell]" in z121_confirming_picker?.staged_unbind_utilities))
+		return ..()
+	var/datum/action/cooldown/spell/z121/self/storage_spell/storage = get_spell(spell)
+	if(!storage?.utility_learned || !has_aspect(/datum/magic_aspect/z121_spatial))
+		return ..()
+	// 只退还实用法术点。空间法相继续授予同一个实例，已存的物品仍可取出。
+	storage.utility_learned = FALSE
+	mark_spell_source_aspect(storage, /datum/magic_aspect/z121_spatial)
+	return TRUE
 
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture
 	name = "空间碎裂"
