@@ -319,7 +319,7 @@
 /datum/action/cooldown/spell/z121/self/spatial_storage
 	name = "存储空间"
 	point_cost = 1
-	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
+	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。空间拒绝收纳任何生物的头颅，包括装在容器里的头颅。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "storage"
 	attunement_school = Z121_SPATIAL_ATTUNEMENT
@@ -380,6 +380,23 @@
 	last_opened_at = null
 	return ..()
 
+/obj/effect/z121_spatial_pocket/proc/accepts_item(obj/item/storing, mob/user, silent)
+	var/static/list/head_types = typecacheof(list(
+		/obj/item/bodypart/head,
+		/obj/item/natural/head,
+		/obj/item/skull,
+		/obj/item/organ/head_feature/xeno_head,
+	))
+	if(!istype(storing))
+		return FALSE
+	// 同时检查物品本身和包装中的物品；活物身上的肢体不属于收纳物品。
+	for(var/atom/part as anything in storing.GetAllContentsIgnoring(GLOB.typecache_mob))
+		if(is_type_in_typecache(part, head_types))
+			if(user && !silent)
+				to_chat(user, span_warning("存储空间拒绝收纳生物的头颅。"))
+			return FALSE
+	return TRUE
+
 /datum/component/storage/concrete/roguetown/z121_spatial
 	screen_max_rows = 5
 	screen_max_columns = 5
@@ -389,6 +406,19 @@
 	var/atom/pocket = parent
 	if(!user || user != pocket.loc || user.stat == DEAD)
 		return FALSE
+	return ..()
+
+/datum/component/storage/concrete/roguetown/z121_spatial/can_be_inserted(obj/item/storing, stop_messages, mob/user, worn_check = FALSE, params, storage_click = FALSE)
+	var/obj/effect/z121_spatial_pocket/pocket = parent
+	return pocket.accepts_item(storing, user, stop_messages) && ..()
+
+// 先存空袋、再往袋里放东西时，接收物品的是内层容器。实际移交前也检查它所在的空间。
+/datum/component/storage/concrete/handle_item_insertion(obj/item/storing, prevent_warning, mob/user, datum/component/storage/remote, params, storage_click)
+	var/atom/destination = real_location()
+	if(isitem(destination) && ismovable(destination.loc))
+		var/obj/effect/z121_spatial_pocket/pocket = recursive_loc_check(destination, /obj/effect/z121_spatial_pocket)
+		if(pocket && !pocket.accepts_item(storing, user, prevent_warning || silent))
+			return FALSE
 	return ..()
 
 /datum/component/storage/concrete/roguetown/z121_spatial/handle_item_insertion(obj/item/storing, prevent_warning, mob/user, datum/component/storage/remote, params, storage_click)
