@@ -4,7 +4,7 @@
 /datum/magic_aspect/z121_spatial
 	name = "空间术"
 	latin_name = "主法相·空间"
-	desc = "折叠距离，使人影错位，以空间裂隙斩伤敌人。精通此道的法师还可在两地之间开启传送门。"
+	desc = "折叠距离，使人影错位，以空间裂隙斩伤敌人，也能开辟随身储物的空间。精通此道的法师还可在两地之间开启传送门。"
 	aspect_type = ASPECT_MAJOR
 	attuned_name = Z121_SPATIAL_ATTUNEMENT
 	school_color = GLOW_COLOR_ARCANE
@@ -16,6 +16,7 @@
 		/datum/action/cooldown/spell/projectile/z121_spatial_slash,
 		/datum/action/cooldown/spell/z121_spatial_blur,
 		/datum/action/cooldown/spell/blink/z121_spatial,
+		/datum/action/cooldown/spell/z121/self/spatial_storage,
 	)
 	variants = list("mastery" = list(VARIANT_ADDITIVE = /datum/action/cooldown/spell/z121/self/z121_portal))
 
@@ -249,6 +250,88 @@
 		if(crossed_area.noteleport)
 			to_chat(owner, span_warning("这片区域阻断了闪现术的去路。"))
 			return . | SPELL_CANCEL_CAST
+
+/datum/action/cooldown/spell/z121/self/spatial_storage
+	name = "存储空间"
+	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
+	button_icon = 'modular_z121/icon/custompell.dmi'
+	button_icon_state = "storage"
+	attunement_school = Z121_SPATIAL_ATTUNEMENT
+	spell_color = GLOW_COLOR_ARCANE
+	invocations = list("为我开辟一方储物之境！")
+	invocation_type = INVOCATION_SHOUT
+	associated_skill = /datum/skill/magic/arcane
+	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN
+	gesture_required = TRUE
+	charge_required = TRUE
+	charge_time = 0.5 SECONDS
+	charge_slowdown = 0
+	hold_drain = 0
+	cooldown_time = 1 SECONDS
+	primary_resource_cost = 3
+	sound = 'sound/foley/equip/rummaging-01.ogg'
+	var/obj/effect/z121_spatial_pocket/pocket
+
+/datum/action/cooldown/spell/z121/self/spatial_storage/z121_apply(atom/cast_on)
+	var/mob/living/caster = owner
+	var/turf/caster_turf = get_turf(caster)
+	if(cast_on != caster || !caster?.client || caster.stat != CONSCIOUS || !caster_turf)
+		return FALSE
+	if(QDELETED(pocket))
+		pocket = new(caster)
+	pocket.last_opened_at = caster_turf
+	return pocket.storage.show_to(caster)
+
+/datum/action/cooldown/spell/z121/self/spatial_storage/Remove(mob/living/remove_from)
+	QDEL_NULL(pocket)
+	return ..()
+
+// 让网格内的物品能从施法者身上取出，同时避免把空间本身当作可掉落的背包。
+/obj/effect/z121_spatial_pocket
+	name = "存储空间"
+	invisibility = INVISIBILITY_ABSTRACT
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	var/datum/component/storage/concrete/roguetown/z121_spatial/storage
+	var/turf/last_opened_at
+
+/obj/effect/z121_spatial_pocket/Initialize(mapload)
+	. = ..()
+	storage = AddComponent(/datum/component/storage/concrete/roguetown/z121_spatial)
+	if(isliving(loc))
+		RegisterSignal(loc, COMSIG_LIVING_DEATH, PROC_REF(spill_contents))
+
+/obj/effect/z121_spatial_pocket/proc/spill_contents()
+	SIGNAL_HANDLER
+	storage.close_all()
+	var/mob/living/caster = loc
+	if(istype(caster) && caster.active_storage == storage)
+		caster.active_storage = null // 离线角色没有客户端，原生关闭流程会跳过。
+	storage.do_quick_empty(get_turf(src) || last_opened_at)
+
+/obj/effect/z121_spatial_pocket/Destroy()
+	spill_contents()
+	storage = null
+	last_opened_at = null
+	return ..()
+
+/datum/component/storage/concrete/roguetown/z121_spatial
+	screen_max_rows = 5
+	screen_max_columns = 5
+	max_w_class = WEIGHT_CLASS_NORMAL
+
+/datum/component/storage/concrete/roguetown/z121_spatial/show_to(mob/user)
+	var/atom/pocket = parent
+	if(!user || user != pocket.loc || user.stat == DEAD)
+		return FALSE
+	return ..()
+
+/datum/component/storage/concrete/roguetown/z121_spatial/handle_item_insertion(obj/item/storing, prevent_warning, mob/user, datum/component/storage/remote, params, storage_click)
+	// 部分物品存入前有读条，完成时施法者可能已经死亡、关闭界面或失去法术。
+	if(QDELETED(src) || !user || user.active_storage != src || user.stat == DEAD)
+		return FALSE
+	if(!can_be_inserted(storing, prevent_warning, user, params = params, storage_click = storage_click))
+		return FALSE
+	return ..()
 
 #undef Z121_SPATIAL_ICON
 #undef Z121_SPATIAL_ATTUNEMENT

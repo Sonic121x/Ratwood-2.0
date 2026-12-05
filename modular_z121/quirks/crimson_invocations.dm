@@ -351,6 +351,7 @@
 		/datum/action/cooldown/spell/z121/self/sensory_sharing = "吾将眼底的一扇窗推向你。同看此刻，令两地共一片风景！",
 		/datum/action/cooldown/spell/z121/invoked/small_bet = "命运，别把骰子藏在袖中。吾押下这一手，你敢揭盅么！",
 		/datum/action/cooldown/spell/z121/self/storage_spell = "虚空也有不肯示人的衣袋。为吾松开袋口，收妥此物！",
+		/datum/action/cooldown/spell/z121/self/spatial_storage = "虚空，为吾展开衣袋。待吾归来，再将所藏之物交还吾手！",
 		/datum/action/cooldown/spell/z121/self/projection_spell = "记忆中那柄剑，从脊到锋一线不差。借魔力为骨，以此世为砧，投影成形！",
 		/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll = "野地今夜纵有千张冷面孔，吾也有一席好梦。行囊之床，展开！",
 		/datum/action/cooldown/spell/z121/invoked/thousand_arrows = "悬于天穹的诸兵，认清吾手所指。万锋同放，叫风也来不及让路！",
