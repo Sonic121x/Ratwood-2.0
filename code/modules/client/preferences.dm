@@ -3258,7 +3258,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	if(length(V.added_traits))
 		dat += "<font color = '#a3ffe0'><font size = 3>此美德赋予以下特征：<br>"
 		for(var/TR in V.added_traits)
-			dat += "[z121_trait_display_name(TR)] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
+			dat += "[TR] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
 		dat += "</font>"
 	if(length(V.added_stashed_items))
 		dat += "<font color = '#eeffa3'><font size = 3>此美德向您的储藏箱添加以下物品：<br>"

@@ -526,7 +526,7 @@
 						show_job_traits = FALSE
 						dat += "<font color ='#7a4d0a'><b>职业</b>特性：</font> "
 					for(var/trait in traitlist)
-						dat += "<details><summary><i><font color ='#ccbb82'>[z121_trait_display_name(trait)]</font></i></summary>"
+						dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
 						dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 					dat += "</font>"
 					dat += "<br>"
@@ -577,7 +577,7 @@
 		if(length(job_traits) && (show_job_traits || sclass_count > 1))
 			dat += "<b>职业</b></font> 特性："
 			for(var/trait in job_traits)
-				dat += "<details><summary><i><font color ='#ccbb82'>[z121_trait_display_name(trait)]</font></i></summary>"
+				dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
 				dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 			dat += "</font>"
 		dat += "<br><i>以上信息并不涵盖全部内容。许多职业还有其他独特机制与技能来定义其玩法。</i>"

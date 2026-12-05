@@ -52,7 +52,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		trait_catalog[GLOB.all_traits[define_name]] = define_name
 	for(var/trait in GLOB.roguetraits)
 		if(!(trait in trait_catalog))
-			trait_catalog[trait] = z121_trait_display_name(trait)
+			trait_catalog[trait] = trait
 
 /datum/z121_golden_finger/proc/end_session()
 	SIGNAL_HANDLER

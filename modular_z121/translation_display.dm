@@ -1,20 +1,3 @@
-/proc/z121_trait_display_name(trait)
-	switch(trait)
-		if(TRAIT_BARBARICFIGHTER)
-			return "蛮战士"
-		if(TRAIT_ARCYNE_SAGE)
-			return "奥术贤者"
-	return trait
-
-/proc/z121_trait_display_options(list/traits)
-	var/list/options = list()
-	for(var/trait in traits)
-		var/label = z121_trait_display_name(trait)
-		if(label != trait && ((label in traits) || (label in options)))
-			label = "[label]（[trait]）"
-		options[label] = trait
-	return options
-
 /proc/z121_tod_display_name(period)
 	var/static/list/names = list("night" = "夜晚", "dawn" = "黎明", "day" = "白昼", "dusk" = "黄昏")
 	return names[period] || period
