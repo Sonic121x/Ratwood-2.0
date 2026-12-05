@@ -105,12 +105,12 @@
 	contains = list(/obj/item/rogueweapon/sword/long/etruscan)
 
 /datum/supply_pack/rogue/merc_weapons/handclaw_iron
-	name = "铁猎犬爪"
+	name = "铁锤堡铁爪"
 	cost = 150
 	contains = list(/obj/item/rogueweapon/handclaw)
 
 /datum/supply_pack/rogue/merc_weapons/handclaw_steel
-	name = "钢螳螂爪"
+	name = "铁锤堡钢爪"
 	cost = 200
 	contains = list(/obj/item/rogueweapon/handclaw/steel)
 

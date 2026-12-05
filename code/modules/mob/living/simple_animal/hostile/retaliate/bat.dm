@@ -48,12 +48,12 @@
 
 /mob/living/simple_animal/hostile/retaliate/bat/Initialize(mapload)
 	. = ..()
-	verbs += list(/mob/living/simple_animal/hostile/retaliate/bat/proc/fly_up,
-	/mob/living/simple_animal/hostile/retaliate/bat/proc/fly_down)
+	add_verb(src, list(/mob/living/simple_animal/hostile/retaliate/bat/proc/fly_up,
+	/mob/living/simple_animal/hostile/retaliate/bat/proc/fly_down))
 
 
 /mob/living/simple_animal/hostile/retaliate/bat/crow/proc/change_stance()
-	set category = "有翼形态"
+	set category = "RoleUnique.Winged Form"
 	set name = "切换姿态"
 	sitting = !sitting
 	update_icon()
@@ -68,7 +68,7 @@
 
 
 /mob/living/simple_animal/hostile/retaliate/bat/crow/proc/emote_caw()
-	set category = "有翼形态"
+	set category = "RoleUnique.Winged Form"
 	set name = "鸣叫"
 	emote("caw", intentional = TRUE, anthro_noise = TRUE)
 
@@ -77,7 +77,7 @@
 		return pick('sound/vo/mobs/bird/CROW_01.ogg', 'sound/vo/mobs/bird/CROW_02.ogg', 'sound/vo/mobs/bird/CROW_03.ogg')
 
 /mob/living/simple_animal/hostile/retaliate/bat/proc/fly_up()
-	set category = "有翼形态"
+	set category = "RoleUnique.Winged Form"
 	set name = "起飞"
 
 	if(src.pulledby != null)
@@ -92,7 +92,7 @@
 			to_chat(src, span_notice("我被抓着没法飞走！"))
 
 /mob/living/simple_animal/hostile/retaliate/bat/proc/fly_down()
-	set category = "有翼形态"
+	set category = "RoleUnique.Winged Form"
 	set name = "降落"
 
 	if(src.pulledby != null)
@@ -125,8 +125,8 @@
 
 /mob/living/simple_animal/hostile/retaliate/bat/crow/Initialize(mapload)
 	. = ..()
-	verbs += list(/mob/living/simple_animal/hostile/retaliate/bat/crow/proc/emote_caw,
-	/mob/living/simple_animal/hostile/retaliate/bat/crow/proc/change_stance)
+	add_verb(src, list(/mob/living/simple_animal/hostile/retaliate/bat/crow/proc/emote_caw,
+	/mob/living/simple_animal/hostile/retaliate/bat/crow/proc/change_stance))
 
 /obj/effect/decal/remains/crow
 	name = "扎德残骸"

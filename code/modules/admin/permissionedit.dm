@@ -1,5 +1,5 @@
 /client/proc/edit_admin_permissions()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "权限面板"
 	set desc = "编辑管理员权限"
 	if(!check_rights(R_PERMISSIONS))

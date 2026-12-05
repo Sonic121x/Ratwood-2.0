@@ -7,7 +7,7 @@
 	subclass_languages = list(/datum/language/otavan)
 	class_select_category = CLASS_CAT_OTAVA
 	category_tags = list(CTAG_MERCENARY)
-	traits_applied = list(TRAIT_HEAVYARMOR, TRAIT_NOBLE)
+	traits_applied = list(TRAIT_NOBLE, TRAIT_EQUESTRIAN)
 	cmode_music = 'sound/music/combat_routier.ogg'
 	subclass_stats = list(
 		STATKEY_CON = 4,
@@ -31,36 +31,19 @@
 		/datum/skill/combat/knives = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/reading = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/athletics = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/misc/riding = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/riding = SKILL_LEVEL_JOURNEYMAN,
 	)
+	subclass_stashed_items = list("Caparison (Saiga)" = /obj/item/caparison, "Caparison (Fogbeast)" = /obj/item/caparison/fogbeast)
+	extra_context = "除重弩手外，各流派均受过板甲训练。储藏处备有鞍饰毯，请按坐骑选取赛加款或雾兽款。"
 
 /datum/outfit/job/roguetown/mercenary/routier/pre_equip(mob/living/carbon/human/H)
 	..()
 
 	// CLASS ARCHETYPES
 	H.adjust_blindness(-3)
-	var/classes = list("剑士","持钉锤者","链枷手", "徒步枪骑兵")
-	if(H.mind)
-		var/classchoice = input(H, "选择你的战斗流派。", "可选流派") as anything in classes
-		H.set_blindness(0)
-		to_chat(H, span_warning("你是一名 奥塔瓦 骑士，对自己选定的兵器早已驾轻就熟。"))
-		switch(classchoice)
-			if("剑士")
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
-				beltl = /obj/item/rogueweapon/scabbard/sword/noble
-				l_hand = /obj/item/rogueweapon/sword/short/falchion
-			if("持钉锤者")
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
-				beltl = /obj/item/rogueweapon/mace/steel/morningstar
-			if("链枷手")
-				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 4, TRUE)
-				beltl = /obj/item/rogueweapon/flail/sflail
-			if("徒步枪骑兵")
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
-				r_hand = /obj/item/rogueweapon/spear/lance
+	backl = /obj/item/rogueweapon/shield/tower/metal
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
 	belt = /obj/item/storage/belt/rogue/leather
-	beltr = /obj/item/storage/belt/rogue/pouch/coins/poor
 	neck = /obj/item/clothing/neck/roguetown/fencerguard
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/otavan
 	head = /obj/item/clothing/head/roguetown/helmet/otavan
@@ -69,11 +52,56 @@
 	shoes = /obj/item/clothing/shoes/roguetown/boots/otavan
 	gloves = /obj/item/clothing/gloves/roguetown/otavan
 	backr = /obj/item/storage/backpack/rogue/satchel/black
-	backl = /obj/item/rogueweapon/shield/tower/metal
 	backpack_contents = list(
 		/obj/item/roguekey/mercenary = 1,
 		/obj/item/flashlight/flare/torch = 1,
 		/obj/item/rogueweapon/huntingknife = 1,
-		/obj/item/rogueweapon/scabbard/sheath/noble = 1
-		)
+		/obj/item/rogueweapon/scabbard/sheath/noble = 1,
+		/obj/item/storage/belt/rogue/pouch/coins/poor = 1
+	)
+	var/classes = list("Swordsman","Macebearer","Flailman", "Lancer", "Arbalester", "Fencer")
+	if(H.mind)
+		var/classchoice = input_translation_choice(H, "选择你的战斗流派。", "可选流派", classes, list("Swordsman" = "剑士", "Macebearer" = "持钉锤者", "Flailman" = "链枷手", "Lancer" = "徒步枪骑兵", "Arbalester" = "重弩手", "Fencer" = "击剑士"), TRUE)
+		H.set_blindness(0)
+		to_chat(H, span_warning("你是一名 奥塔瓦 骑士，对自己选定的兵器早已驾轻就熟。"))
+		switch(classchoice)
+			if("Fencer")
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
+				backl = /obj/item/rogueweapon/scabbard/gwstrap
+				l_hand = /obj/item/rogueweapon/estoc
+			if("Swordsman")
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
+				beltl = /obj/item/rogueweapon/scabbard/sword/noble
+				l_hand = /obj/item/rogueweapon/sword/short/falchion
+			if("Macebearer")
+				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
+				beltl = /obj/item/rogueweapon/mace/steel/morningstar
+			if("Flailman")
+				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 4, TRUE)
+				beltl = /obj/item/rogueweapon/flail/sflail
+			if("Lancer")
+				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 3, TRUE)
+				l_hand = /obj/item/rogueweapon/sword/short
+				beltl = /obj/item/rogueweapon/scabbard/sword/noble
+				r_hand = /obj/item/rogueweapon/spear/lance
+			if("Arbalester")
+				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, 4, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
+				H.change_stat(STATKEY_STR, -1)
+				H.change_stat(STATKEY_PER, 2)
+				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
+				beltr = /obj/item/quiver/bolts
+				beltl = /obj/item/rogueweapon/scabbard/sword/noble
+				l_hand = /obj/item/rogueweapon/sword/short/falchion
+				var/armor_options = list("Light Brigandine", "Studded Leather Vest")
+				var/armor_choice = input_translation_choice(H, "选择你的护甲。", "整装备战", armor_options, list("Light Brigandine" = "轻型布面甲", "Studded Leather Vest" = "铆钉皮背心"), TRUE)
+				switch(armor_choice)
+					if("Light Brigandine")
+						armor = /obj/item/clothing/suit/roguetown/armor/brigandine/light
+					if("Studded Leather Vest")
+						armor = /obj/item/clothing/suit/roguetown/armor/leather/studded
+		if(classchoice != "Arbalester" && !(TRAIT_HEAVYARMOR in H.dna.species.banned_traits))
+			ADD_TRAIT(H, TRAIT_HEAVYARMOR, ADVENTURER_TRAIT)
+		H.AddSpell(new /obj/effect/proc_holder/spell/self/choose_riding_virtue_mount)
 	H.merctype = 10

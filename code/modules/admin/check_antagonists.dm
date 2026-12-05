@@ -263,11 +263,11 @@
 					continue
 
 				if(subclass.maximum_possible_slots == -1)
-					subclass_slot_lines += "[subclass.name]：无限制"
+					subclass_slot_lines += "[subclass.class_selection_name()]：无限制"
 					continue
 
 				var/subclass_open_slots = max(subclass.maximum_possible_slots - subclass.total_slots_occupied, 0)
-				subclass_slot_lines += "[subclass.name]: [subclass_open_slots]/[subclass.maximum_possible_slots]"
+				subclass_slot_lines += "[subclass.class_selection_name()]：[subclass_open_slots]/[subclass.maximum_possible_slots]"
 
 		if(!length(subclass_slot_lines))
 			subclass_slot_lines += "（无）"

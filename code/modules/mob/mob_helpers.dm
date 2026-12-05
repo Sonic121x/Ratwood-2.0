@@ -1130,7 +1130,7 @@
 			if(AC?.examine_name)
 				used_title = AC.examine_name
 			else
-				used_title = advjob
+				used_title = get_advclass_name_display(advjob)
 	else if(job)
 		var/datum/job/J = SSjob.GetJob(job)
 		if(!J)
@@ -1143,7 +1143,7 @@
 			if(AC?.examine_name)
 				used_title = AC.examine_name
 			else
-				used_title = advjob
+				used_title = get_advclass_name_display(advjob)
 	return used_title
 
 ///Is the passed in mob a ghost with admin powers, doesn't check for AI interact like isAdminGhost() used to

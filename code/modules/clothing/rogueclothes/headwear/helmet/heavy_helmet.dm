@@ -1581,3 +1581,16 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/jar/dropped(mob/living/user)
 	. = ..()
 	REMOVE_TRAIT(user, TRAIT_THROWINGARM, REF(src))
+
+/obj/item/clothing/head/roguetown/helmet/heavy/aventail/gronn
+	name = "蛮族蛙嘴盔"
+	desc = "这顶铁制蛙嘴盔取自一名死去多年的骑士，后来有人粗略装上了一对驼鹿角。\
+	扭曲的象牙色角枝卡住了面甲机关，面甲已经掀不开了。"
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
+	bloody_icon = 'icons/effects/blood64.dmi'
+	worn_x_dimension = 64
+	worn_y_dimension = 64
+	block2add = FOV_BEHIND
+	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
+	icon_state = "gronnstag"
+	adjustable = CANT_CADJUST

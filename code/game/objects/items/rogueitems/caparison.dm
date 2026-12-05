@@ -137,3 +137,9 @@
 	desc = "一块用于装饰鞍具的布毯，采用公爵的纹章配色。这一款适合雾兽。"
 	caparison_state = "azure_caparison"
 	female_caparison_state = "azure_caparison"
+
+/obj/item/caparison/fogbeast/heartfelt
+	name = "赤心鞍饰毯"
+	desc = "一块装点兽鞍的织毯，织着赤心的纹色。这一款适合雾兽。"
+	caparison_state = "heartfelt_caparison"
+	female_caparison_state = "heartfelt_caparison"

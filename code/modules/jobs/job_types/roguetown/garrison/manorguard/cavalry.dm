@@ -66,7 +66,7 @@
 			/obj/item/rogueweapon/scabbard/sheath = 1,
 			/obj/item/reagent_containers/glass/bottle/rogue/healthpot = 1,
 			)
-		H.verbs |= /mob/proc/haltyell
+		add_verb(H, /mob/proc/haltyell)
 
 		var/armor_options = list("轻型板甲衣套装", "鳞甲套装")
 		var/armor_choice = input(H, "选择你的护甲。", "穿上护甲") as anything in armor_options

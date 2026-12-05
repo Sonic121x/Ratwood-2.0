@@ -1,25 +1,25 @@
 //Jarl. Heavy armour guy with a greataxe and a sidearm mace.
 /datum/migrant_role/hammerhold/jarl
 	name = "铁锤堡领主"
-	greet_text = "你是来自铁锤堡的尚武领主，也是这支战帮的首领。带领他们追寻荣耀与财富，或至少设法活下去。"
+	greet_text = "你是铁锤堡的尚武领主，也是这支战帮的首领。你们的桨帆船在费伦提亚的恶浪中失事，一行人流落此地。重整队伍，带领他们赢得荣耀与财富，或至少设法活下去。"
 	outfit = /datum/outfit/job/roguetown/hammerhold/jarl
 	allowed_sexes = list(MALE, FEMALE)
-	allowed_races = list(/datum/species/human/northern, /datum/species/halforc, /datum/species/goblinp, /datum/species/tieberian, /datum/species/lizardfolk, /datum/species/lupian, /datum/species/anthromorph, /datum/species/demihuman, /datum/species/dwarf/mountain, /datum/species/dracon, /datum/species/tabaxi, /datum/species/akula) //Same racelocks as Gronn Chieftain, subject to change
+	allowed_races = RACES_HAMMERHOLD
 	show_wanderer_examine = FALSE
 
 /datum/outfit/job/roguetown/hammerhold/jarl/pre_equip(mob/living/carbon/human/H)
 	..()
 	if(H.mind)
 		H.set_patron(/datum/patron/divine/abyssor)
-	head = /obj/item/clothing/head/roguetown/helmet/heavy/bucket/gronn
-	neck = /obj/item/clothing/neck/roguetown/gorget
+	head = /obj/item/clothing/head/roguetown/helmet/sallet/iron/banded
+	neck = /obj/item/clothing/neck/roguetown/gorget/steel
 	cloak = /obj/item/clothing/cloak/darkcloak/bear
-	armor = /obj/item/clothing/suit/roguetown/armor/plate/iron/gronn
+	armor = /obj/item/clothing/suit/roguetown/armor/plate/iron/banded
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
-	pants = /obj/item/clothing/under/roguetown/platelegs/iron/gronn
-	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron/gronn
+	pants = /obj/item/clothing/under/roguetown/platelegs/iron
+	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
 	gloves = /obj/item/clothing/gloves/roguetown/angle/atgervi
-	belt = /obj/item/storage/belt/rogue/leather/steel
+	belt = /obj/item/storage/belt/rogue/leather/hammerhold_sash
 	backl = /obj/item/storage/backpack/rogue/satchel
 	backr = /obj/item/rogueweapon/scabbard/gwstrap
 	beltl = /obj/item/rogueweapon/mace/steel
@@ -65,7 +65,7 @@
 //Tideweaver. T3 miraclist and some minor magics.
 /datum/migrant_role/hammerhold/tideweaver
 	name = "铁锤堡织潮者"
-	greet_text = "你是深渊之主的牧师，以祈祷与奥术虔诚侍奉祂。除了神迹，你还掌握一些基础法术与医术，并能引导那些被圣座排斥的人皈依。"
+	greet_text = "你是深渊之主的牧师。富有的领主常请你随船，祈求航程平安。除了神迹，你还通晓基础法术与医术，也能引导被圣座排斥的人皈依。"
 	outfit = /datum/outfit/job/roguetown/hammerhold/tideweaver
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = list(/datum/species/human/northern, /datum/species/halforc, /datum/species/goblinp, /datum/species/tieberian, /datum/species/lizardfolk, /datum/species/lupian, /datum/species/anthromorph, /datum/species/demihuman, /datum/species/dwarf/mountain, /datum/species/dracon, /datum/species/tabaxi, /datum/species/akula)
@@ -75,19 +75,19 @@
 	..()
 	if(H.mind)
 		H.set_patron(/datum/patron/divine/abyssor)
-	head = /obj/item/clothing/head/roguetown/roguehood/shalal/heavyhood/blue
+	head = /obj/item/clothing/head/roguetown/roguehood/abyssor
 	neck = /obj/item/clothing/neck/roguetown/leather
-	armor = /obj/item/clothing/suit/roguetown/shirt/robe/monk/blue
-	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/councillor
+	armor = /obj/item/clothing/suit/roguetown/shirt/robe/abyssor
+	shirt = /obj/item/clothing/suit/roguetown/shirt/robe/monk/blue
 	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants
 	shoes = /obj/item/clothing/shoes/roguetown/boots/leather/reinforced
 	gloves = /obj/item/clothing/gloves/roguetown/angle
 	wrists = /obj/item/clothing/wrists/roguetown/bracers/leather/heavy
-	belt = /obj/item/storage/belt/rogue/leather
+	belt = /obj/item/storage/belt/rogue/leather/hammerhold_sash
 	backl = /obj/item/storage/backpack/rogue/satchel
 	backr = /obj/item/rogueweapon/scabbard/gwstrap
 	beltl = /obj/item/rogueweapon/scabbard/sheath
-	beltr = /obj/item/storage/belt/rogue/surgery_bag/full/improv
+	beltr = /obj/item/storage/belt/rogue/surgery_bag/full
 	id = /obj/item/clothing/neck/roguetown/psicross/abyssor
 	r_hand = /obj/item/rogueweapon/spear/trident
 	l_hand = /obj/item/rogueweapon/huntingknife/bronze
@@ -113,8 +113,8 @@
 	H.adjust_skillrank(/datum/skill/magic/holy, 3, TRUE)
 	H.adjust_skillrank(/datum/skill/magic/arcane, 1, TRUE)
 	H.change_stat(STATKEY_CON, 2)
-	H.change_stat(STATKEY_WIL, 2)
-	H.change_stat(STATKEY_INT, 2)
+	H.change_stat(STATKEY_WIL, 3)
+	H.change_stat(STATKEY_INT, 3)
 	H.change_stat(STATKEY_SPD, 1)
 
 	H.cmode_music = 'sound/music/combat_shaman2.ogg'
@@ -128,7 +128,7 @@
 
 	H.mind.AddSpell(new /datum/action/cooldown/spell/touch/prestidigitation)
 	var/datum/devotion/C = new /datum/devotion(H, H.patron)
-	C.grant_miracles(H, cleric_tier = CLERIC_T3, passive_gain = CLERIC_REGEN_MAJOR, devotion_limit = CLERIC_REQ_3)	//T3. We are NOT giving you Abyssal Infusion.
+	C.grant_miracles(H, cleric_tier = CLERIC_T4, passive_gain = CLERIC_REGEN_MAJOR, devotion_limit = CLERIC_REQ_4)	//T3. We are NOT giving you Abyssal Infusion.
 
 	if(!H.has_language(/datum/language/hammerholdian))
 		H.grant_language(/datum/language/hammerholdian)
@@ -148,14 +148,14 @@
 	if(H.mind)
 		if(!istype(H.patron, /datum/patron/inhumen/graggar)) //Uniquely, can be Graggarite unlike the rest of the party. Forced to be Abyssorite if not Graggarite. You get TRAIT_ORGAN_EATER either way.
 			H.set_patron(/datum/patron/divine/abyssor)
-	head = /obj/item/clothing/head/roguetown/helmet/bascinet/atgervi/gronn
+	head = /obj/item/clothing/head/roguetown/helmet/bascinet/atgervi/hammerhold
 	neck = /obj/item/clothing/neck/roguetown/leather
-	armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/gronn
+	armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/hammerhold
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
-	pants = /obj/item/clothing/under/roguetown/trou/leather/gronn
+	pants = /obj/item/clothing/under/roguetown/trou/leather/hammerhold
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
-	gloves = /obj/item/clothing/gloves/roguetown/angle/gronn
-	belt = /obj/item/storage/belt/rogue/leather
+	gloves = /obj/item/clothing/gloves/roguetown/angle/hammerhold
+	belt = /obj/item/storage/belt/rogue/leather/hammerhold_sash
 	backl = /obj/item/storage/backpack/rogue/satchel
 	beltl = /obj/item/rogueweapon/stoneaxe/woodcut/steel/atgervi
 	beltr = /obj/item/rogueweapon/stoneaxe/woodcut/steel/atgervi
@@ -203,21 +203,21 @@
 	greet_text = "你是领主忠诚而技艺精湛的贴身护卫，擅长劫掠、绑架以及持斧盾作战。"
 	outfit = /datum/outfit/job/roguetown/hammerhold/huscarl
 	allowed_sexes = list(MALE, FEMALE)
-	allowed_races = list(/datum/species/human/northern, /datum/species/halforc, /datum/species/goblinp, /datum/species/tieberian, /datum/species/lizardfolk, /datum/species/lupian, /datum/species/anthromorph, /datum/species/demihuman, /datum/species/dwarf/mountain, /datum/species/dracon, /datum/species/tabaxi, /datum/species/akula)
+	allowed_races = RACES_HAMMERHOLD
 	show_wanderer_examine = FALSE
 
 /datum/outfit/job/roguetown/hammerhold/huscarl/pre_equip(mob/living/carbon/human/H)
 	..()
 	if(H.mind)
 		H.set_patron(/datum/patron/divine/abyssor)
-	head = /obj/item/clothing/head/roguetown/helmet/bascinet/atgervi/gronn/ownel
+	head = /obj/item/clothing/head/roguetown/helmet/bascinet/atgervi/hammerhold/ownel
 	neck = /obj/item/clothing/neck/roguetown/gorget
-	armor = /obj/item/clothing/suit/roguetown/armor/brigandine/gronn
+	armor = /obj/item/clothing/suit/roguetown/armor/brigandine/hammerhold
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
-	pants = /obj/item/clothing/under/roguetown/splintlegs/iron/gronn
+	pants = /obj/item/clothing/under/roguetown/splintlegs/iron
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
-	gloves = /obj/item/clothing/gloves/roguetown/chain/gronn
-	belt = /obj/item/storage/belt/rogue/leather
+	gloves = /obj/item/clothing/gloves/roguetown/chain/hammerhold
+	belt = /obj/item/storage/belt/rogue/leather/hammerhold_sash
 	backl = /obj/item/storage/backpack/rogue/satchel
 	backr = /obj/item/rogueweapon/shield/atgervi
 	beltl = /obj/item/rogueweapon/stoneaxe/woodcut/steel/atgervi

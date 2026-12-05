@@ -105,8 +105,8 @@
 					if("头槌 - 易伤减益")
 						H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/headbutt)
 			if("武艺专家") // designed to compete with unarmed by giving you alternatives to approaching fights- only expert
-				var/list/martial_options = list("巨剑", "铁块", "战斧", "巨型钉锤", "巨型重槌，需 15 力量", "阔剑")
-				var/weapon_choice = input(H, "选择你的战争武器！", "让他们的肠子流出来。") as anything in martial_options
+				var/list/martial_options = list("巨剑", "铁块", "战斧", "巨型钉锤", "巨型重槌，需 15 力量", "SAWTOOTHED SLABSWORD")
+				var/weapon_choice = input_translation_choice(H, "选择你的战争武器！", "让他们的肠子流出来。", martial_options, list("SAWTOOTHED SLABSWORD" = "锯齿板剑"), TRUE)
 				switch(weapon_choice)
 					if("巨剑")
 						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
@@ -126,10 +126,10 @@
 						H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
 						r_hand = /obj/item/rogueweapon/mace/maul/grand
 						backl = /obj/item/rogueweapon/scabbard/gwstrap
-					if("阔剑") //Swapped out the falx for this, it's a primary weapon afterall
+					if("SAWTOOTHED SLABSWORD") //Swapped out the falx for this, it's a primary weapon afterall
 						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 						beltr = /obj/item/rogueweapon/scabbard/sword
-						r_hand = /obj/item/rogueweapon/sword/long/broadsword/steel
+						r_hand = /obj/item/rogueweapon/sword/long/exe/sawtooth
 				var/list/sidearm_options = list("一把武装剑", "一把斧", "钉锤")
 				var/sidearm_choice = input(H, "选择你的副手武器！", "让他们的肠子流出来。") as anything in sidearm_options
 				switch(sidearm_choice)

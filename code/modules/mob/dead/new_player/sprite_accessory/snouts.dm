@@ -264,6 +264,11 @@
 	color_keys = 2
 	color_key_names = list("吻部", "内侧")
 
+/datum/sprite_accessory/snout/skull
+	name = "沃尔夫颅骨"
+	icon_state = "skull"
+	color_key_names = list("颅骨")
+
 /datum/sprite_accessory/snout/hanubus
 	name = "阿努比斯"
 	icon_state = "hanubus"

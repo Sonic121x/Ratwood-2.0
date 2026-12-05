@@ -1,20 +1,29 @@
-import { useState } from 'react';
+import {
+  IMPL_HUB_STORAGE,
+  IMPL_IFRAME_INDEXED_DB,
+  type StorageImplementation,
+  storage,
+} from 'common/storage';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'tgui/backend';
 import {
+  Box,
   Button,
   Collapsible,
   Divider,
+  Icon,
   Input,
   LabeledList,
   Section,
   Slider,
   Stack,
+  Tooltip,
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
 
 import { clearChat, saveChatToDisk } from '../chat/actions';
 import { exportSettings, updateSettings } from './actions';
-import { FONTS } from './constants';
+import { FONTS, FONTS_DISABLED } from './constants';
 import { selectSettings } from './selectors';
 import { importChatSettings } from './settingsImExport';
 
@@ -55,7 +64,7 @@ export function SettingsGeneral(props) {
           <Stack.Item>
             {!freeFont ? (
               <Collapsible
-                title={fontFamily}
+                title={fontFamily === FONTS_DISABLED ? '默认' : fontFamily}
                 width={'100%'}
                 buttons={
                   <Button
@@ -83,7 +92,7 @@ export function SettingsGeneral(props) {
                       )
                     }
                   >
-                    {FONT === 'Default' ? '默认' : FONT}
+                    {FONT === FONTS_DISABLED ? '默认' : FONT}
                   </Button>
                 ))}
               </Collapsible>
@@ -150,6 +159,9 @@ export function SettingsGeneral(props) {
             }
           />
         </LabeledList.Item>
+        <LabeledList.Item label="存储位置">
+          <StorageIndicator />
+        </LabeledList.Item>
       </LabeledList>
       <Divider />
       <Stack fill>
@@ -193,4 +205,49 @@ export function SettingsGeneral(props) {
       </Stack>
     </Section>
   );
+}
+
+function StorageIndicator() {
+  const [impl, setImpl] = useState<StorageImplementation | null>(null);
+
+  useEffect(() => {
+    storage.getImpl().then(setImpl);
+  }, []);
+
+  switch (impl) {
+    case IMPL_IFRAME_INDEXED_DB:
+      return (
+        <Tooltip content={`设置已保存至存储 CDN（${Byond.storageCdn}）。`}>
+          <Box inline color="good">
+            <Icon mr={0.5} name="cloud" />
+            存储 CDN
+          </Box>
+        </Tooltip>
+      );
+    case IMPL_HUB_STORAGE:
+      if (!Byond.storageCdn) {
+        return (
+          <Tooltip content="设置已保存至 BYOND 内置存储。">
+            <Box inline>
+              <Icon mr={0.5} name="hard-drive" />
+              BYOND 内置存储
+            </Box>
+          </Tooltip>
+        );
+      }
+      return (
+        <Tooltip content="存储 CDN 加载失败，设置已保存至 BYOND 内置存储。">
+          <Box inline color="average">
+            <Icon mr={0.5} name="hard-drive" />
+            BYOND 内置存储（备用）
+          </Box>
+        </Tooltip>
+      );
+    default:
+      return (
+        <Box inline color="label">
+          正在检查……
+        </Box>
+      );
+  }
 }

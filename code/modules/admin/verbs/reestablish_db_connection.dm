@@ -1,5 +1,5 @@
 /client/proc/reestablish_db_connection()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "重新连接数据库"
 	if (!CONFIG_GET(flag/sql_enabled))
 		to_chat(usr, span_adminnotice("未启用数据库！"))

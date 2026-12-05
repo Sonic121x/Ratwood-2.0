@@ -1,7 +1,7 @@
 
 /client/verb/who()
 	set name = "在线玩家"
-	set category = "选项"
+	set category = "OOC"
 
 	var/msg = ""
 
@@ -97,7 +97,7 @@
 	to_chat(src, msg)
 
 /client/verb/adminwho()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "在线管理员"
 	set desc = "列出当前在线的所有管理员。"
 

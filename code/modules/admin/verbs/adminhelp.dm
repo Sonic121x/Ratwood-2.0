@@ -93,7 +93,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 /datum/admin_help_tickets/proc/stat_entry()
 	SHOULD_CALL_PARENT(TRUE)
 	var/label = "打开求助管理（[active_tickets.len] 条待处理）"
-	stat(null, astatclick.update(label))
+	return list(list("", "[astatclick.update(label)]", null, REF(astatclick)))
 
 //Reassociate still open ticket if one exists
 /datum/admin_help_tickets/proc/ClientLogin(client/C)
@@ -620,7 +620,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 
 //Removes the ahelp verb and returns it after 2 minutes
 /datum/admin_help/proc/TimeoutVerb()
-	initiator.verbs -= /client/verb/adminhelp
+	remove_verb(initiator, /client/verb/adminhelp)
 	initiator.adminhelptimerid = addtimer(CALLBACK(initiator, TYPE_PROC_REF(/client, giveadminhelpverb)), 1200, TIMER_STOPPABLE) //2 minute cooldown of admin helps
 
 //private
@@ -1056,7 +1056,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 //
 
 /client/proc/giveadminhelpverb()
-	src.verbs |= /client/verb/adminhelp
+	add_verb(src, /client/verb/adminhelp)
 	deltimer(adminhelptimerid)
 	adminhelptimerid = 0
 
@@ -1072,7 +1072,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	adminhelp(msg)
 
 /client/verb/adminhelp(msg as message)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "管理员求助"
 
 	if(GLOB.say_disabled)	//This is here to try to identify lag problems
@@ -1113,7 +1113,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	new /datum/admin_help(msg, src, FALSE)
 
 /client/verb/reopenticket()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "查看求助"
 	set desc = "重新打开管理员求助聊天窗口"
 	
@@ -1291,7 +1291,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 //
 
 /client/proc/open_ticket_panel()
-	set category = "管理"
+	set category = "Admin.Admin"
 	set name = "打开求助面板"
 	
 	if(!check_rights(R_AHELP))

@@ -112,7 +112,7 @@ GLOBAL_LIST_INIT(disconnected_admin_alert_role_times, list(
 	if(!advjob || advjob == role_name)
 		return role_title || "未知职业"
 	var/datum/advclass/subclass = SSrole_class_handler.get_advclass_by_name(advjob)
-	var/subclass_title = subclass?.examine_name || advjob
+	var/subclass_title = subclass?.examine_name || get_advclass_name_display(advjob)
 	return role_title ? "[role_title] / [subclass_title]" : subclass_title
 
 #undef DEFAULT_DISCONNECTED_ADMIN_ALERT_TIME

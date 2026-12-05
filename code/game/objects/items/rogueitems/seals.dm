@@ -193,3 +193,43 @@
 	name = "守望队长印封"
 	seal_label = "腐木谷守望队长"
 	seal_color = "#1e4a7e"
+
+// Migrant Party's Seals
+
+// Heartfelt Lord's Seal
+/obj/item/seal/heartfelt_lord
+	name = "赤心男爵印章"
+	seal_label = "赤心男爵"
+	seal_color = "#230303"
+
+// Heartfelt Hand's Seal
+/obj/item/seal/heartfelt_hand
+	name = "赤心男爵之手印章"
+	seal_label = "赤心男爵之手"
+	seal_color = "#721F1F"
+
+// Grenzelhoft Envoy's Seal
+/obj/item/seal/grenzelhoft_envoy
+	name = "格伦泽尔霍夫特使节印章"
+	seal_label = "格伦泽尔霍夫特帝国使节"
+	seal_color = "#FFC000"
+
+// Zybantine Envoy's Seal
+/obj/item/seal/zybantine_envoy
+	name = "兹班图使节印章"
+	seal_label = "兹班图帝国使节"
+	seal_color = "#7851A9"
+
+// Otavan Envoy's Seal
+/obj/item/seal/otavan_envoy
+	name = "奥塔瓦使节印章"
+	seal_label = "奥塔瓦亲王国使节"
+	seal_color = "#BCC6CC"
+
+// Czwarteki Lord's Seal
+/obj/item/seal/czwarteki_lord
+	name = "兹瓦尔特基领主印章"
+	seal_label = "兹瓦尔特基联邦领主"
+	seal_color = "#515f00"
+
+

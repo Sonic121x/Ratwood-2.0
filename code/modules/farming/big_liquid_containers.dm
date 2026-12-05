@@ -121,12 +121,12 @@
 	reagents.add_reagent(/datum/reagent/consumable/ethanol/avarrice,900)
 
 
-/obj/structure/fermentation_keg/gronmead
-	desc = "一只带有盾少女酒坊标记的木桶。里面是深红色的拉格纳酿蜜酒，以格隆高地特产的红莓精制而成。"
+/obj/structure/fermentation_keg/hammerholdmead
+	desc = "一只带有盾少女酒坊标记的木桶。里面是深红色的拉格纳酿蜜酒，以铁锤堡高地特产的红莓精制而成。"
 
-/obj/structure/fermentation_keg/gronmead/Initialize(mapload)
+/obj/structure/fermentation_keg/hammerholdmead/Initialize(mapload)
 	. = ..()
-	reagents.add_reagent(/datum/reagent/consumable/ethanol/gronnmead,900)
+	reagents.add_reagent(/datum/reagent/consumable/ethanol/hammerholdmead,900)
 
 /obj/structure/fermentation_keg/coffee
 	desc = "一只带有咖啡杯标记的木桶。里面是浓烈苦涩的咖啡，能让身心恢复活力。"

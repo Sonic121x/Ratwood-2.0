@@ -49,7 +49,7 @@
 	..()
 	to_chat(H, span_warning("你曾是受人尊崇与敬畏的骑士，如今却成了背弃君主的叛徒。你过着亡命之徒的日子，被世人唾弃，也被整个社会轻蔑地看待。"))
 	H.dna.species.soundpack_m = new /datum/voicepack/male/warrior()
-	H.verbs |= list(/mob/living/carbon/human/mind/proc/setorderswretch)
+	add_verb(H, list(/mob/living/carbon/human/mind/proc/setorderswretch))
 	if(H.mind)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/retreat)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/bolster)
@@ -291,8 +291,8 @@
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
 				beltr = /obj/item/quiver/heavybluntbolts
 
-	H.verbs += /mob/proc/haltyell //Ex-Garrisoner
-	H.verbs += /mob/living/carbon/human/mind/proc/setorders //Kill if problematic
+	add_verb(H, /mob/proc/haltyell) //Ex-Garrisoner
+	add_verb(H, /mob/living/carbon/human/mind/proc/setorders) //Kill if problematic
 	if(H.mind)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/retreat)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/bolster)
@@ -560,7 +560,7 @@
 
 /mob/living/carbon/human/mind/proc/setorderswretch()
 	set name = "预设军令"
-	set category = "统御之声"
+	set category = "RoleUnique.Voice of Command"
 	mind.retreattext = input("输入一段话。", "战术后撤！！") as text|null
 	if(!mind.retreattext)
 		to_chat(src, "我必须先为这道命令预备一句话……")

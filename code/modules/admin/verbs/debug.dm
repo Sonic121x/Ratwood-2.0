@@ -26,7 +26,7 @@ Because if you select a player mob as owner it tries to do the proc for
 But you can call procs that are of type /mob/living/carbon/human/proc/ for that player.
 */
 /client/proc/cmd_admin_animalize(mob/M in GLOB.mob_list)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "变为简单动物"
 
 	if(!SSticker.HasRoundStarted())
@@ -69,7 +69,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Delete All") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_assume_direct_control(mob/M in GLOB.mob_list)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "直接控制..."
 	set desc = ""
 
@@ -88,7 +88,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Assume Direct Control") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_areatest(on_station)
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "检查区域"
 
 	var/list/dat = list()
@@ -201,17 +201,17 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 
 
 /client/proc/cmd_admin_areatest_station()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "检查区域（站点Z层级）"
 	cmd_admin_areatest(TRUE)
 
 /client/proc/cmd_admin_areatest_all()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "检查区域（全部）"
 	cmd_admin_areatest(FALSE)
 
 /client/proc/cmd_admin_dress(mob/M in GLOB.mob_list)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "选择职业配置"
 	if(!(ishuman(M) || isobserver(M)))
 		alert("生物无效")
@@ -259,7 +259,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	var/selected_advclass_name = "无"
 	if(selected_advclass_path)
 		var/datum/advclass/AC = selected_advclass_path
-		selected_advclass_name = initial(AC.name)
+		selected_advclass_name = get_advclass_name_display(initial(AC.name))
 	
 	body += "已选职业：<b>[selected_job_title]</b><br>"
 	body += "已选子职业：<b>[selected_advclass_name]</b><br>"
@@ -395,7 +395,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 						var/list/advclass_choices = list()
 						for(var/category in migrant_datum.advclass_cat_rolls)
 							for(var/datum/advclass/advclass_instance in SSrole_class_handler.sorted_class_categories[category])
-								advclass_choices[advclass_instance.name] = advclass_instance.type
+								advclass_choices[advclass_option_label(advclass_instance.class_selection_name(), advclass_choices, advclass_instance.type)] = advclass_instance.type
 						
 						if(length(advclass_choices) == 0)
 							to_chat(usr, span_warning("未找到此移民角色的进阶职业。"))
@@ -417,13 +417,13 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 						if(length(job_datum.job_subclasses) == 1)
 							GLOB.loadout_selected_advclasses[REF(H)] = job_datum.job_subclasses[1]
 							var/datum/advclass/AC = job_datum.job_subclasses[1]
-							to_chat(usr, span_notice("已自动选择进阶职业：[initial(AC.name)]"))
+							to_chat(usr, span_notice("已自动选择进阶职业：[get_advclass_name_display(initial(AC.name))]"))
 						else
 							// Multiple advclasses - open selection automatically
 							var/list/advclass_choices = list()
 							for(var/advclass_path in job_datum.job_subclasses)
 								var/datum/advclass/AC = advclass_path
-								advclass_choices[initial(AC.name)] = advclass_path
+								advclass_choices[advclass_option_label(get_advclass_name_display(initial(AC.name)), advclass_choices, advclass_path)] = advclass_path
 							
 							var/selected = input("选择进阶职业：", "进阶职业选择") as null|anything in sortList(advclass_choices)
 							if(selected)
@@ -451,7 +451,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 						var/list/advclass_choices = list()
 						for(var/category in migrant_datum.advclass_cat_rolls)
 							for(var/datum/advclass/advclass_instance in SSrole_class_handler.sorted_class_categories[category])
-								advclass_choices[advclass_instance.name] = advclass_instance.type
+								advclass_choices[advclass_option_label(advclass_instance.class_selection_name(), advclass_choices, advclass_instance.type)] = advclass_instance.type
 						
 						if(length(advclass_choices) == 0)
 							to_chat(usr, span_warning("未找到此移民角色的进阶职业。"))
@@ -473,13 +473,13 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 						if(length(job_datum.job_subclasses) == 1)
 							GLOB.loadout_selected_advclasses[REF(H)] = job_datum.job_subclasses[1]
 							var/datum/advclass/AC = job_datum.job_subclasses[1]
-							to_chat(usr, span_notice("已自动选择进阶职业：[initial(AC.name)]"))
+							to_chat(usr, span_notice("已自动选择进阶职业：[get_advclass_name_display(initial(AC.name))]"))
 						else
 							// Multiple advclasses - open selection automatically
 							var/list/advclass_choices = list()
 							for(var/advclass_path in job_datum.job_subclasses)
 								var/datum/advclass/AC = advclass_path
-								advclass_choices[initial(AC.name)] = advclass_path
+								advclass_choices[advclass_option_label(get_advclass_name_display(initial(AC.name)), advclass_choices, advclass_path)] = advclass_path
 							
 							var/selected = input("选择进阶职业：", "进阶职业选择") as null|anything in sortList(advclass_choices)
 							if(selected)
@@ -509,7 +509,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				var/list/advclass_choices = list()
 				for(var/category in migrant_datum.advclass_cat_rolls)
 					for(var/datum/advclass/advclass_instance in SSrole_class_handler.sorted_class_categories[category])
-						advclass_choices[advclass_instance.name] = advclass_instance.type
+						advclass_choices[advclass_option_label(advclass_instance.class_selection_name(), advclass_choices, advclass_instance.type)] = advclass_instance.type
 				
 				qdel(migrant_datum)
 				
@@ -538,7 +538,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				var/list/advclass_choices = list()
 				for(var/advclass_path in selected_job.job_subclasses)
 					var/datum/advclass/AC = advclass_path
-					advclass_choices[initial(AC.name)] = advclass_path
+					advclass_choices[advclass_option_label(get_advclass_name_display(initial(AC.name)), advclass_choices, advclass_path)] = advclass_path
 				
 				var/selected = input("选择进阶职业：", "进阶职业选择") as null|anything in sortList(advclass_choices)
 				if(selected)
@@ -1144,9 +1144,9 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		if(advclass_path)
 			var/datum/advclass/advclass_datum = new advclass_path()
 			H.advjob = advclass_datum.name
-			to_chat(H, span_notice("查看称号已设为：[advclass_datum.examine_name || advclass_datum.name]"))
-			message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.name]。")
-			log_admin("[key_name(usr)] 将 [key_name(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.name]。")
+			to_chat(H, span_notice("查看称号已设为：[advclass_datum.examine_name || advclass_datum.class_selection_name()]"))
+			message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.class_selection_name()]。")
+			log_admin("[key_name(usr)] 将 [key_name(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.class_selection_name()]。")
 		else
 			// For jobs with advjob_examine = TRUE, set H.advjob to the appropriate title
 			if(job_datum.advjob_examine)
@@ -1528,7 +1528,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	log_admin("[key_name(src)] 提前触发了随机事件。")
 
 /client/proc/start_line_profiling()
-	set category = "性能分析"
+	set category = "Debug.Profile"
 	set name = "开始逐行性能分析"
 	set desc = ""
 
@@ -1539,7 +1539,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	log_admin("[key_name(src)] 开始了逐行性能分析。")
 
 /client/proc/stop_line_profiling()
-	set category = "性能分析"
+	set category = "Debug.Profile"
 	set name = "停止逐行性能分析"
 	set desc = ""
 
@@ -1550,7 +1550,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	log_admin("[key_name(src)] 停止了逐行性能分析。")
 
 /client/proc/show_line_profiling()
-	set category = "性能分析"
+	set category = "Debug.Profile"
 	set name = "显示逐行性能分析"
 	set desc = ""
 
@@ -1573,3 +1573,11 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		return
 	if(alert(usr, "确定要从磁盘默认路径重新加载配置，并清除本回合的所有配置改动吗？", "确定重置？", "否", "是") == "是")
 		config.admin_reload()
+
+/client/proc/debug_statpanel()
+	set name = "调试状态面板"
+	set desc = "开关本地状态面板调试模式"
+	set category = "Debug"
+	if(!check_rights(R_DEBUG))
+		return
+	stat_panel.send_message("create_debug")

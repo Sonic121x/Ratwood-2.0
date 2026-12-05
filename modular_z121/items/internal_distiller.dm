@@ -31,7 +31,7 @@
 	var/mob/living/carbon/previous_owner = owner
 	if(previous_owner)
 		UnregisterSignal(previous_owner, list(COMSIG_LIVING_DEATH, COMSIG_MOB_LOGIN))
-		previous_owner.verbs -= list(/mob/living/carbon/human/proc/z121_choose_distiller_recipe, /mob/living/carbon/human/proc/z121_swallow_distiller_material)
+		remove_verb(previous_owner, list(/mob/living/carbon/human/proc/z121_choose_distiller_recipe, /mob/living/carbon/human/proc/z121_swallow_distiller_material))
 		if(pending_recipe)
 			to_chat(previous_owner, span_warning("蒸馏装置已被摘除，尚未完成的原料随之报废。"))
 	cancel_batch()
@@ -45,7 +45,7 @@
 /obj/item/organ/z121_internal_distiller/proc/grant_verbs()
 	SIGNAL_HANDLER
 	if(owner)
-		owner.verbs |= list(/mob/living/carbon/human/proc/z121_choose_distiller_recipe, /mob/living/carbon/human/proc/z121_swallow_distiller_material)
+		add_verb(owner, list(/mob/living/carbon/human/proc/z121_choose_distiller_recipe, /mob/living/carbon/human/proc/z121_swallow_distiller_material))
 
 /obj/item/organ/z121_internal_distiller/proc/on_host_death()
 	SIGNAL_HANDLER

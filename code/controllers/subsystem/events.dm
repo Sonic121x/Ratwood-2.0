@@ -85,7 +85,7 @@ SUBSYSTEM_DEF(events)
 // REEEEEEEEE
 /client/proc/forceEvent()
 	set name = "触发事件"
-	set category = "-GameMaster-"
+	set category = "Game Master.Events"
 	if(!holder ||!check_rights(R_FUN))
 		return
 	holder.forceEvent(usr)
@@ -95,7 +95,7 @@ SUBSYSTEM_DEF(events)
 
 /client/proc/forceGamemode()
 	set name = "打开说书人面板"
-	set category = "-GameMaster-"
+	set category = "Game Master.Events"
 	if(!holder ||!check_rights(R_FUN))
 		return
 	holder.forceGamemode(usr)

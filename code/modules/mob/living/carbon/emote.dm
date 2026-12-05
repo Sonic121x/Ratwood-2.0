@@ -37,7 +37,7 @@
 
 /mob/living/carbon/human/verb/emote_clap()
 	set name = "鼓掌"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("clap", intentional = TRUE)
 
@@ -51,7 +51,7 @@
 
 /mob/living/carbon/human/verb/emote_slowclap()
 	set name = "缓慢鼓掌"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("slowclap", intentional = TRUE)
 
@@ -65,7 +65,7 @@
 
 /mob/living/carbon/human/verb/emote_clap1()
 	set name = "拍手一次"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("clap1", intentional = TRUE)
 
@@ -78,7 +78,7 @@
 
 /mob/living/carbon/human/verb/emote_moan()
 	set name = "呻吟"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("moan")
 

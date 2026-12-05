@@ -1,7 +1,7 @@
 /client/proc/jumptoarea(area/A in GLOB.sortedAreas)
 	set name = "跳转至区域"
 	set desc = ""
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	if(!src.holder)
 //		//to_chat(src, "Only administrators may use this command.")
 		return
@@ -26,7 +26,7 @@
 
 /client/proc/jumptoturf(turf/T in world)
 	set name = "跳转至地块"
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	if(!src.holder)
 //		//to_chat(src, "Only administrators may use this command.")
 		return
@@ -38,7 +38,7 @@
 	return
 
 /client/proc/jumptomob(mob/M in GLOB.mob_list)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "跳转至生物"
 
 	if(!src.holder)
@@ -57,7 +57,7 @@
 			to_chat(A, "该生物不在游戏世界中。")
 
 /client/proc/jumptocoord(tx as num, ty as num, tz as num)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "跳转至坐标"
 
 	if (!holder)
@@ -72,7 +72,7 @@
 	message_admins("[key_name_admin(usr)] 跳转至坐标 [tx], [ty], [tz]")
 
 /client/proc/jumptokey()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "跳转至玩家"
 
 	if(!src.holder)
@@ -95,7 +95,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Jump To Key") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/Getmob(mob/M in GLOB.mob_list - GLOB.dummy_mob_list)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "传送生物至此"
 	set desc = ""
 	if(!src.holder)
@@ -111,7 +111,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Get Mob") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/Getkey()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "传送玩家至此"
 	set desc = ""
 
@@ -139,7 +139,7 @@
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Get Key") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/sendmob(mob/M in sortmobs())
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "传送生物至区域"
 	if(!src.holder)
 		//to_chat(src, "Only administrators may use this command.")

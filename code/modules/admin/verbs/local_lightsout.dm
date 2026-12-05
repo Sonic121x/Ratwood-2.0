@@ -1,5 +1,5 @@
 /client/proc/local_lightsout()
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "熄灭附近灯光"
 
 	if(!check_rights(R_ADMIN))

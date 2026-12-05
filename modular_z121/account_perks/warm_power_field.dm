@@ -249,7 +249,7 @@
 	// 挂载光环驱动组件，记录开关状态并在开启时向周围玩家施加增益。
 	AddComponent(/datum/component/warm_power_field)
 	// 授予"切换温暖力场"动词（IC 分类）。动词面向本人，内部还会再次校验特性。
-	verbs += /mob/living/carbon/human/proc/toggle_warm_power_field
+	add_verb(src, /mob/living/carbon/human/proc/toggle_warm_power_field)
 	to_chat(src, span_nicegreen("你获得了【温暖力场】。力场默认关闭，可在 IC 指令栏选择「切换温暖力场」开启。"))
 
 

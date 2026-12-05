@@ -14,7 +14,7 @@
 
 /datum/verbs/menu/Settings/verb/setup_character()
 	set name = "角色偏好"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.current_tab = 1
@@ -23,7 +23,7 @@
 
 /client/verb/setup_character()
 	set name = "角色偏好"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 	if(prefs)
 		usr.client.prefs.current_tab = 1
@@ -31,7 +31,7 @@
 
 /client/verb/toggle_options_menu()
 	set name = "选项开关"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 
 	if(!prefs)
@@ -44,7 +44,7 @@
 
 /client/verb/keybindings_menu()
 	set name = "按键绑定"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 
 	if(!prefs)
@@ -320,7 +320,6 @@
 
 /client/verb/toggle_fullscreen()
 	set name = "切换全屏"
-	set category = "选项"
 	set desc = ""
 	set hidden = 1
 	if(prefs)
@@ -329,7 +328,6 @@
 		toggle_fullscreeny(prefs.toggles & TOGGLE_FULLSCREEN)
 
 /client/verb/toggle_screenshake()
-	set category = "选项"
 	set name = "切换画面震动"
 	set hidden = 1
 	if(prefs)
@@ -341,7 +339,6 @@
 			to_chat(src, "已禁用屏幕震动。")
 
 /client/verb/toggle_redflash()
-	set category = "选项"
 	set name = "切换护眼模式"
 	set hidden = 1
 	if(prefs)
@@ -354,7 +351,6 @@
 	mob.update_redflash_pref(prefs.no_redflash)
 
 /client/verb/masked_examine()
-	set category = "选项"
 	set name = "切换蒙面检视"
 	set hidden = 1
 	if(prefs)
@@ -366,7 +362,6 @@
 			to_chat(src, "蒙面时不再能查看你的角色信息。")
 
 /client/verb/toggle_topexamine()
-	set category = "选项"
 	set name = "切换检视信息置顶"
 	set hidden = 1
 	if(prefs)
@@ -375,7 +370,6 @@
 		to_chat(src, "主要检视文本现在显示于检视区块的[prefs.top_examine ? "顶部" : "底部"]。")
 
 /client/verb/toggle_mouseover_role()
-	set category = "选项"
 	set name = "切换悬停显示职业"
 	set hidden = 1
 	if(prefs)
@@ -387,7 +381,6 @@
 			to_chat(src, "鼠标悬停时，玩家姓名下方不再显示职业。")
 
 /client/verb/toggle_gallery_plain()
-	set category = "选项"
 	set name = "切换简洁画廊"
 	set hidden = 1
 	if(prefs)
@@ -399,7 +392,6 @@
 			to_chat(src, "下次打开画廊时将恢复你选用的外观和特效。")
 
 /client/verb/toggle_gallery_backdrop()
-	set category = "选项"
 	set name = "切换画廊布景"
 	set hidden = 1
 	if(prefs)
@@ -411,7 +403,6 @@
 			to_chat(src, "已关闭画廊布景。")
 
 /client/verb/toggle_gallery_card_deal()
-	set category = "选项"
 	set name = "切换发牌动画"
 	set hidden = 1
 	if(prefs)
@@ -423,7 +414,6 @@
 			to_chat(src, "作品卡片将淡入画面。")
 
 /client/verb/toggle_gallery_image_sounds()
-	set category = "选项"
 	set name = "切换卡片音效"
 	set hidden = 1
 	if(prefs)
@@ -435,7 +425,6 @@
 			to_chat(src, "已关闭卡片音效。")
 
 /client/verb/toggle_gallery_image_tilt()
-	set category = "选项"
 	set name = "切换卡片倾斜"
 	set hidden = 1
 	if(prefs)
@@ -447,7 +436,6 @@
 			to_chat(src, "已关闭卡片倾斜效果。")
 
 /client/verb/toggle_gallery_candle_flicker()
-	set category = "选项"
 	set name = "切换画廊烛光摇曳"
 	set hidden = 1
 	if(prefs)
@@ -459,7 +447,6 @@
 			to_chat(src, "已关闭画廊烛光摇曳效果。")
 
 /client/verb/toggle_gallery_easter_eggs()
-	set category = "选项"
 	set name = "切换画廊彩蛋"
 	set hidden = 1
 	if(prefs)
@@ -471,7 +458,6 @@
 			to_chat(src, "已关闭画廊彩蛋。")
 
 /client/verb/nsfw_examine_always()
-	set category = "选项"
 	set name = "切换成人检视信息"
 	set hidden = 1
 	if(prefs)
@@ -483,7 +469,6 @@
 			to_chat(src, "你的角色成人信息仅在裸体时可见。")
 
 /client/verb/mute_anthro_noises()
-	set category = "选项"
 	set name = "切换动物发声音效"
 	set hidden = 1
 	if(prefs)
@@ -495,7 +480,6 @@
 			to_chat(src, "你现在能听到动物叫声。")
 
 /client/verb/autoconsume()
-	set category = "选项"
 	set name = "切换自动进食"
 	set hidden = 1
 	if(prefs)
@@ -507,7 +491,6 @@
 			to_chat(src, "你不再会连续尝试进食、饮用或喂食。")
 
 /client/verb/toggle_autoblooddrink()
-	set category = "选项"
 	set name = "切换自动吸血"
 	set hidden = 1
 	if(prefs)
@@ -519,7 +502,6 @@
 			to_chat(src, "你不再自动反复吸血。")
 
 /client/verb/toggle_autowoodcut()
-	set category = "选项"
 	set name = "切换自动伐木"
 	set hidden = 1
 	if(prefs)
@@ -531,7 +513,6 @@
 			to_chat(src, "你不再会自动继续伐木。")
 
 /client/verb/toggle_autopicking()
-	set category = "选项"
 	set name = "切换自动采矿"
 	set hidden = 1
 	if(prefs)
@@ -543,7 +524,6 @@
 			to_chat(src, "你不再会自动继续挖掘岩壁。")
 
 /client/verb/toggle_hide_unavailable_emotes()
-	set category = "选项"
 	set name = "切换隐藏不可用发声"
 	set hidden = 1
 	if(prefs)
@@ -558,7 +538,6 @@
 			to_chat(src, "现在显示不可用的叫声动作。")
 
 /client/verb/toggle_ERP() // Alters if other people can use the ERP panel ON you.
-	set category = "选项"
 	set name = "切换成人互动面板"
 	set hidden = 1
 	if(prefs)
@@ -570,7 +549,6 @@
 			to_chat(src, "其他人现在无法对你进行成人触碰。")
 
 /client/verb/toggle_ERP_visuals()
-	set category = "选项"
 	set name = "切换成人互动视觉效果"
 	set hidden = 1
 	if(prefs)
@@ -585,7 +563,6 @@
 				H.sexcon.update_pink_screen()
 
 /client/verb/toggle_Chastity() // Alters whether the user can see or interact with any content related to chastity devices, including the devices themselves, actions that target them, and messages related to them. This is intended for users who want to avoid accidentally encountering this content, but still want to be able to use the game without missing out on unrelated features.
-	set category = "选项"
 	set name = "切换贞操相关内容"
 	set hidden = 1
 	if(prefs)
@@ -599,7 +576,6 @@
 			to_chat(src, "已禁用贞操锁内容。")
 
 /client/verb/toggle_Chastity_Hardmode()
-	set category = "选项"
 	set name = "切换永久束缚"
 	set hidden = 1
 	
@@ -668,7 +644,6 @@
 		message_admins("[key_name_admin(src)] 通过念诵羞辱祷词解除了永久贞操束缚。")
 
 /client/verb/toggle_extreme_ERP()// toggles gore, ryona, and other extreme content in the ERP panel. This is separate from the regular ERP toggle for users who want to avoid just the extreme content but are okay with milder stuff.
-	set category = "选项"
 	set name = "切换极端成人互动"
 	set hidden = 1
 	if(prefs)
@@ -682,7 +657,6 @@
 			to_chat(src, "成人角色扮演面板中的极端内容已禁用。")
 
 /client/verb/toggle_facial_brands()
-	set category = "选项"
 	set name = "切换面部烙印"
 	set hidden = 1
 	if(prefs)
@@ -694,7 +668,6 @@
 			to_chat(src, "其他人不再可以在你的头部烙印。")
 
 /client/verb/toggle_sensitive_brands()
-	set category = "选项"
 	set name = "切换敏感部位烙印"
 	set hidden = 1
 	if(prefs)
@@ -706,7 +679,6 @@
 			to_chat(src, "其他人不再可以在你的生殖器和乳房上烙印。")
 
 /client/verb/toggle_pubes()
-	set category = "选项"
 	set name = "切换阴毛描述"
 	set hidden = 1
 	if(prefs)
@@ -718,7 +690,6 @@
 			to_chat(src, "检视裸露的玩家时，不再显示阴毛描述。")
 
 /client/verb/toggle_pits()
-	set category = "选项"
 	set name = "切换腋毛描述"
 	set hidden = 1
 	if(prefs)
@@ -730,7 +701,6 @@
 			to_chat(src, "检视玩家时，不再显示腋毛描述。")
 
 /client/verb/toggle_descriptor_color()
-	set category = "选项"
 	set name = "切换彩色描述"
 	set hidden = 1
 	if(prefs)
@@ -742,7 +712,6 @@
 			to_chat(src, "不再显示生殖器与体毛描述的颜色。")
 
 /client/verb/toggle_oviposition()
-	set category = "选项"
 	set name = "切换产卵相关内容"
 	set hidden = 1
 	if(prefs)
@@ -754,7 +723,6 @@
 			to_chat(src, "已关闭产卵相关内容。")
 
 /client/verb/toggle_edging() // Toggles edging content in the ERP panel, for psydonites who clearly can't ENDURE.
-	set category = "选项"
 	set name = "切换高潮边缘控制"
 	set hidden = 1
 	if(prefs)
@@ -766,7 +734,6 @@
 			to_chat(src, "你不再会坚忍承受高潮。")
 
 /client/verb/toggle_free_use_default()
-	set category = "选项"
 	set name = "切换默认自由使用"
 	set hidden = 1
 	if(prefs)
@@ -778,7 +745,6 @@
 			to_chat(src, "你不再会在开局时默认启用自由使用。")
 
 /client/verb/toggle_voting_popup()
-	set category = "选项"
 	set name = "切换投票弹窗"
 	set hidden = 1
 	if(!prefs)
@@ -793,7 +759,6 @@
 
 	
 /client/verb/toggle_cursed_collars() // Toggles cursed collars. Will drop existing collars if toggled off while wearing one
-	set category = "选项"
 	set name = "切换诅咒项圈"
 	set hidden = 1
 	if(!prefs)
@@ -813,7 +778,6 @@
 	collar.dropped(human_user)
 
 /client/verb/toggle_milkable() // toggles being milked by players clicking the chest with a container to milk player breasts
-	set category = "选项"
 	set name = "切换允许他人挤乳"
 	set hidden = 1
 	if(!prefs)
@@ -826,7 +790,6 @@
 	to_chat(src, "其他玩家现在无法为你挤乳。")
 
 /client/verb/toggle_manticore_tail_messages_pref()
-	set category = "选项"
 	set name = "显示或隐藏尾口内容"
 	set hidden = 1
 	if(!prefs)
@@ -836,7 +799,6 @@
 	to_chat(src, "你[prefs.manticore_tail_messages ? "现在会" : "将不再"]看到尾口相关内容。")
 
 /client/verb/toggle_compliance_notifs() // The messages need to be on-by-default while this is in its early stages.
-	set category = "选项"
 	set name = "切换顺从状态通知"
 	set hidden = 1
 	if(prefs)
@@ -848,7 +810,6 @@
 			to_chat(src, "切换顺从模式时，你不再会收到聊天通知。")
 
 /client/verb/toggle_skillcap_notifs()
-	set category = "选项"
 	set name = "切换技能上限通知"
 	set hidden = 1
 	if(prefs)
@@ -860,7 +821,6 @@
 			to_chat(src, "角色达到某项技能的经验上限时，你不再会收到聊天通知。")
 
 /client/verb/toggle_examine_blocks()
-	set category = "选项"
 	set name = "切换容器物品检视详情"
 	set hidden = 1
 	if(prefs)
@@ -872,7 +832,6 @@
 			to_chat(src, "检视物品时现在显示边框。")
 
 /client/verb/toggle_wildshape_name()
-	set category = "选项"
 	set name = "切换兽形显示姓名"
 	set hidden = 1
 	if(prefs)
@@ -884,7 +843,6 @@
 			to_chat(src, "德鲁伊进行荒野变形时，将隐藏角色姓名，仅显示动物形态。")
 
 /client/verb/toggle_autopunctuation()
-	set category = "选项"
 	set name = "切换自动标点"
 	set hidden = 1
 	if(prefs)
@@ -896,7 +854,6 @@
 			to_chat(src, "你的发言现在会自动添加标点。")
 
 /client/verb/toggle_language_fonts()
-	set category = "选项"
 	set name = "切换语言字体"
 	set hidden = 1
 	if(prefs)
@@ -908,7 +865,6 @@
 			to_chat(src, "现在使用各语言的特殊字体。")
 
 /client/verb/toggle_language_icon()
-	set category = "选项"
 	set name = "切换语言图标"
 	set hidden = 1
 	if(prefs)
@@ -921,7 +877,6 @@
 
 /client/verb/toggle_lobby_music()
 	set name = "切换大厅音乐"
-	set category = "选项"
 	set desc = ""
 	set hidden = 1
 	if(prefs)
@@ -937,7 +892,6 @@
 
 /client/verb/toggle_roleplay_ads()
 	set name = "切换角色扮演招募"
-	set category = "OOC"
 	set desc = ""
 	set hidden = 1
 	if(prefs)
@@ -950,14 +904,14 @@
 
 /client/verb/stop_sounds_rogue()
 	set name = "停止音效"
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set desc = ""
 	if(mob)
 		SEND_SOUND(mob, sound(null))
+	tgui_panel?.stop_music()
 
 /client/verb/cmode_strip()
 	set name = "战斗模式脱衣菜单"
-	set category = "选项"
 	set desc = ""
 	set hidden = 1
 	if(prefs)
@@ -967,7 +921,6 @@
 
 /client/verb/vocal_barks()
 	set name = "听见语音短音"
-	set category = "选项"
 	set desc = ""
 	set hidden = 1
 	if(prefs)
@@ -976,7 +929,6 @@
 	to_chat(src, "你将[prefs.hear_barks ? "听到" : "不再听到"]发言音效。")
 
 /client/verb/toggle_xptext() // Whether the user can see the balloon XP pop ups.
-	set category = "选项"
 	set name = "切换经验文字"
 	set hidden = 1
 	if(prefs)
@@ -985,7 +937,7 @@
 	to_chat(src, "你将[prefs.floating_text_toggles & XP_TEXT ? "看到" : "不再看到"]经验浮动提示。")
 
 /client/verb/toggle_hitzonetext() // Whether the user can see a text popup for where they got hit.
-	set category = "选项"
+	set category = "Preferences.Options"
 	set name = "切换受击部位提示"
 	if(prefs)
 		prefs.floating_text_toggles ^= HITZONE_TEXT
@@ -993,7 +945,6 @@
 	to_chat(src, "你将[prefs.floating_text_toggles & HITZONE_TEXT ? "看到" : "不再看到"]受击部位的浮动提示。")
 
 /client/verb/toggle_floatingtext() // Whether the user can see the balloon pop ups at all.
-	set category = "选项"
 	set name = "切换浮动文字"
 	set hidden = 1
 	if(prefs)
@@ -1003,7 +954,6 @@
 
 /client/verb/toggle_deadchat() // Whether the user can see DSAY or not.
 	set name = "显示或隐藏亡者聊天"
-	set category = "选项"
 	set desc ="切换是否显示亡者聊天"
 	set hidden = 1
 
@@ -1021,7 +971,7 @@
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_ears)()
 	set name = "Show/Hide GhostEars"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_GHOSTEARS
@@ -1033,7 +983,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_ears)(
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_sight)()
 	set name = "Show/Hide GhostSight"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_GHOSTSIGHT
@@ -1045,7 +995,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_sight)
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_whispers)()
 	set name = "Show/Hide GhostWhispers"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_GHOSTWHISPER
@@ -1057,7 +1007,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_whispe
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_radio)()
 	set name = "Show/Hide GhostRadio"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_GHOSTRADIO
@@ -1069,7 +1019,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_radio)
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_pda)()
 	set name = "Show/Hide GhostPDA"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_GHOSTPDA
@@ -1085,7 +1035,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox, toggle_ghost_pda)()
 //please be aware that the following two verbs have inverted stat output, so that "Toggle Deathrattle|1" still means you activated it
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox/Events, toggle_deathrattle)()
 	set name = "Toggle Deathrattle"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= DISABLE_DEATHRATTLE
@@ -1097,7 +1047,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox/Events, toggle_death
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox/Events, toggle_arrivalrattle)()
 	set name = "Toggle Arrivalrattle"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= DISABLE_ARRIVALRATTLE
@@ -1109,7 +1059,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost/chatterbox/Events, toggle_arriv
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost, togglemidroundantag)()
 	set name = "Toggle Midround Antagonist"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= MIDROUND_ANTAG
@@ -1121,7 +1071,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Ghost, togglemidroundantag)()
 /*
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggletitlemusic)()
 	set name = "LobbyMusic"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= SOUND_LOBBY
@@ -1140,7 +1090,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggletitlemusic)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, togglemidis)()
 	set name = "Hear/Silence Midis"
-	set category = "偏好设置"
+	set category = "Preferences.Audio"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= SOUND_MIDI
@@ -1160,7 +1110,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, togglemidis)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, Toggle_Soundscape)()
 	set name = "Hear/Silence Ambience"
-	set category = "偏好设置"
+	set category = "Preferences.Audio"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= SOUND_AMBIENCE
@@ -1177,7 +1127,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, Toggle_Soundscape)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggle_ship_ambience)()
 	set name = "Hear/Silence Ship Ambience"
-	set category = "偏好设置"
+	set category = "Preferences.Audio"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= SOUND_SHIP_AMBIENCE
@@ -1194,7 +1144,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggle_ship_ambience)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggle_announcement_sound)()
 	set name = "Hear/Silence Announcements"
-	set category = "偏好设置"
+	set category = "Preferences.Audio"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.toggles ^= SOUND_ANNOUNCEMENTS
@@ -1207,7 +1157,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggle_announcement_sound)()
 
 /datum/verbs/menu/Settings/Sound/verb/stop_client_sounds()
 	set name = "Stop Sounds"
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set desc = ""
 	SEND_SOUND(usr, sound(null))
 	var/client/C = usr.client
@@ -1218,7 +1168,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings/Sound, toggle_announcement_sound)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings, listen_ooc)()
 	set name = "Show/Hide OOC"
-	set category = "偏好设置"
+	set category = "Preferences.Audio"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_OOC
@@ -1230,7 +1180,7 @@ TOGGLE_CHECKBOX(/datum/verbs/menu/Settings, listen_ooc)()
 
 TOGGLE_CHECKBOX(/datum/verbs/menu/Settings, listen_bank_card)()
 	set name = "Show/Hide Income Updates"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	usr.client.prefs.chat_toggles ^= CHAT_BANKCARD
@@ -1289,7 +1239,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/verb/pick_ghost_customization()
 	set name = "自定义幽灵外观"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1307,7 +1257,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/verb/pick_ghost_others()
 	set name = "其他幽灵的外观"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1328,7 +1278,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/verb/toggle_intent_style()
 	set name = "切换意图选择方式"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1340,7 +1290,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/verb/toggle_ghost_hud_pref()
 	set name = "切换幽灵状态栏"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1355,7 +1305,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 /client/verb/toggle_inquisition() // warning: unexpected inquisition
 	set name = "切换自动检视"
 	set desc = ""
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set hidden = 1
 	if(!holder)
 		return
@@ -1370,7 +1320,6 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 //Admin Preferences
 /client/proc/toggleadminhelpsound()
 	set name = "切换管理求助提示音"
-	set category = "偏好设置 - 管理"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1382,7 +1331,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/toggledeathalarmsound()
 	set name = "切换死亡警报音"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	if(!holder)
 		return
@@ -1393,7 +1342,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/toggleannouncelogin()
 	set name = "切换登录通知"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	if(!holder)
 		return
@@ -1404,7 +1353,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/toggle_hear_radio()
 	set name = "显示或隐藏无线电聊天"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -1416,7 +1365,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/toggleprayers()
 	set name = "显示或隐藏祈祷"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	if(!holder)
 		return
@@ -1427,7 +1376,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/toggle_prayer_sound()
 	set name = "切换祈祷提示音"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	if(!holder)
 		return
@@ -1438,7 +1387,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 
 /client/proc/colorasay()
 	set name = "设置管理员聊天颜色"
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set desc = ""
 	if(!holder)
 		return
@@ -1455,7 +1404,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 /client/proc/resetasaycolor()
 	set name = "重置管理员聊天颜色"
 	set desc = ""
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	if(!holder)
 		return
 	if(!CONFIG_GET(flag/allow_admin_asaycolor))
@@ -1465,7 +1414,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 	prefs.save_preferences()
 
 /client/proc/hearallasghost()
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set name = "管理员全域听觉"
 	if(!holder)
 		return
@@ -1481,7 +1430,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 		to_chat(src, span_info("我现在只能像凡人一样听见附近的声音。"))
 
 /client/proc/hearglobalLOOC()
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set name = "显示或隐藏全域本地场外聊天"
 	if(!holder)
 		return
@@ -1495,7 +1444,7 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 		to_chat(src, span_info("我现在只能听见附近的本地场外聊天。"))
 
 /client/proc/togglespawnmessages()
-	set category = "偏好设置 - 管理"
+	set category = "Admin.Preferences"
 	set name = "显示或隐藏生成日志"
 	if(!holder)
 		return
@@ -1505,8 +1454,32 @@ GLOBAL_LIST_INIT(ghost_orbits, list(GHOST_ORBIT_CIRCLE,GHOST_ORBIT_TRIANGLE,GHOS
 	prefs.save_preferences()
 	to_chat(src, "你[prefs.admin_chat_toggles & CHAT_ADMINSPAWN ? "会" : "不再"]看到生成日志。")
 
+/client/proc/toggle_split_admin_tabs()
+	set category = "Admin.Preferences"
+	set name = "切换管理员分页"
+	if(!holder)
+		return
+	if(!prefs)
+		return
+	prefs.admin_chat_toggles ^= ADMIN_SPLIT_TABS
+	prefs.save_preferences()
+	statbrowser_split_tabs = !!(prefs.admin_chat_toggles & ADMIN_SPLIT_TABS)
+	stat_panel.send_message("update_split_admin_tabs", statbrowser_split_tabs)
+	to_chat(src, "管理员指令现在[statbrowser_split_tabs ? "按类别分开显示" : "集中显示在管理员标签页中"]。")
+
+/client/proc/toggle_fast_mc_refresh()
+	set category = "Admin.Preferences"
+	set name = "切换主控制器快速刷新"
+	if(!holder)
+		return
+	if(!prefs)
+		return
+	prefs.admin_chat_toggles ^= ADMIN_FAST_MC_REFRESH
+	prefs.save_preferences()
+	to_chat(src, "主控制器标签页现在每 [prefs.admin_chat_toggles & ADMIN_FAST_MC_REFRESH ? "0.4" : "2"] 秒刷新一次。")
+
 /client/verb/full_examine()
-	set category = "选项"
+	set category = "Preferences.Options"
 	set name = "切换完整检视"
 	if(prefs)
 		prefs.full_examine = !prefs.full_examine

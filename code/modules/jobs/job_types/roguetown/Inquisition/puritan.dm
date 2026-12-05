@@ -50,7 +50,7 @@
 
 /mob/living/carbon/human/proc/faith_test()
 	set name = "验明信仰"
-	set category = "审讯"
+	set category = "RoleUnique.Interrogation"
 	var/obj/item/grabbing/I = get_active_held_item()
 	var/mob/living/carbon/human/H
 	var/obj/item/S = get_inactive_held_item()
@@ -116,7 +116,7 @@
 
 /mob/living/carbon/human/proc/torture_victim()
 	set name = "逼问效忠"
-	set category = "审讯"
+	set category = "RoleUnique.Interrogation"
 	var/obj/item/grabbing/I = get_active_held_item()
 	var/mob/living/carbon/human/H
 	var/obj/item/S = get_inactive_held_item()

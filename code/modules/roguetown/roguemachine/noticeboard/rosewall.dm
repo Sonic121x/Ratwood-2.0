@@ -127,7 +127,7 @@ passerby may peruse the board, examine a worker's headshot, or send them an offe
 			"name" = worker.real_name,
 			"status" = advert_data["status"] || ROSEWALL_STATUS_AVAILABLE,
 			"message" = advert_data["message"] || "",
-			"advjob" = worker.advjob || "",
+			"advjob" = get_advclass_name_display(worker.advjob) || "",
 		))
 	data["adverts"] = adverts
 	return data

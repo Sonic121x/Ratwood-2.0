@@ -1,7 +1,7 @@
 /client/verb/toggle_tips()
 	set name = "切换查看提示"
 	set desc = ""
-	set category = "偏好设置"
+	set category = "Preferences.Examine"
 	set hidden = 1
 	if(!holder)
 		return
@@ -12,7 +12,7 @@
 /client/verb/change_tip_delay()
 	set name = "设置查看提示延迟"
 	set desc = ""
-	set category = "偏好设置"
+	set category = "Preferences.Examine"
 	set hidden = 1
 	if(!holder)
 		return

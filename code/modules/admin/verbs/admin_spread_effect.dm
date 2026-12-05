@@ -1,6 +1,6 @@
 /client/proc/admin_spread_effect()
 	set name = "扩散效果"
-	set category = "-GameMaster-"
+	set category = "Game Master.Events"
 
 	if(!check_rights(R_ADMIN))
 		return

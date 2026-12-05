@@ -98,7 +98,7 @@
 
 		// Role and Advclass display
 		body += "<br>职业：[M.job ? (SSjob.GetJob(M.job)?.display_title || M.job) : "无"]"
-		body += "<br>进阶职业：[M.advjob ? M.advjob : "无"]"
+		body += "<br>进阶职业：[get_advclass_name_display(M.advjob) || "无"]"
 
 		var/idstatus = "<br>年龄核验状态："
 		if(!M.ckey)
@@ -279,7 +279,7 @@
 
 /datum/admins/proc/admin_heal(mob/living/M in GLOB.mob_list)
 	set name = "显示健康面板"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 
 	if(!check_rights(R_ADMIN))
 		return
@@ -780,7 +780,7 @@
 
 /datum/admins/proc/admin_show_inventory(mob/living/M in GLOB.mob_list)
 	set name = "显示物品栏面板"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 
 	if(!check_rights(R_ADMIN))
 		return
@@ -791,7 +791,7 @@
 	holder?.show_inventory_panel(M)
 
 /datum/admins/proc/show_player_panel(mob/M in GLOB.mob_list)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "显示玩家面板"
 	set desc="编辑玩家（重生、封禁、治疗等）"
 
@@ -806,7 +806,7 @@
 /datum/admins/proc/admin_revive(mob/living/M in GLOB.mob_list)
 	set name = "生物 - 复活"
 	set desc = "使生物复苏"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 
 	if(!check_rights())
 		return
@@ -832,7 +832,7 @@
 /datum/admins/proc/admin_sleep(mob/living/M in GLOB.mob_list)
 	set name = "切换睡眠"
 	set desc = "切换生物的睡眠状态"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 
 	if(!check_rights())
 		return
@@ -849,7 +849,7 @@
 /datum/admins/proc/start_vote()
 	set name = "发起投票"
 	set desc = "发起一项投票"
-	set category = "-服务器-"
+	set category = "Server"
 
 	if(!check_rights(R_POLL))
 		to_chat(usr, span_warning("你没有发起投票的权限。"))
@@ -872,7 +872,6 @@
 /datum/admins/proc/adjustpq(mob/living/M in GLOB.mob_list)
 	set name = "调整任意目标的玩家质量分（PQ）"
 	set desc = "调整玩家质量分（PQ）"
-	set category = "-GameMaster-"
 	set hidden = 1
 
 	if(!check_rights())
@@ -933,7 +932,7 @@
 
 
 /datum/admins/proc/restart()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "重启游戏世界"
 	set desc="立即重启游戏世界"
 	if (!usr.client.holder)
@@ -968,7 +967,7 @@
 					world.TgsEndProcess()
 
 /datum/admins/proc/end_round()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "结束回合"
 	set desc = ""
 
@@ -983,7 +982,7 @@
 
 
 /datum/admins/proc/announce()
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "发布公告"
 	set desc="向全服发布你的公告"
 	if(!check_rights(0))
@@ -998,7 +997,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Announce") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/set_admin_notice()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "设置管理员公告"
 	set desc ="设置所有进入服务器的玩家都会看到的公告，仅在本回合生效"
 	if(!check_rights(0))
@@ -1021,7 +1020,7 @@
 	return
 
 /datum/admins/proc/toggleooc()
-	set category = "-服务器-"
+	set category = "Server"
 	set desc="切换场外聊天可用性"
 	set name="切换场外聊天"
 	toggle_ooc()
@@ -1030,7 +1029,7 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle OOC", "[GLOB.ooc_allowed ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/toggleoocdead()
-	set category = "-服务器-"
+	set category = "Server"
 	set desc="切换亡者场外聊天可用性"
 	set name="切换亡者场外聊天"
 	toggle_dooc()
@@ -1040,7 +1039,7 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Dead OOC", "[GLOB.dooc_allowed ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/startnow()
-	set category = "-服务器-"
+	set category = "Server"
 	set desc="立即开始回合"
 	set name="立即开始"
 	if(SSticker.current_state == GAME_STATE_PREGAME || SSticker.current_state == GAME_STATE_STARTUP)
@@ -1060,7 +1059,7 @@
 	return 0
 
 /datum/admins/proc/toggleenter()
-	set category = "-服务器-"
+	set category = "Server"
 	set desc="切换玩家能否进入游戏"
 	set name="切换玩家入场"
 	GLOB.enter_allowed = !( GLOB.enter_allowed )
@@ -1074,7 +1073,6 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Entering", "[GLOB.enter_allowed ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/toggleAI()
-	set category = "-服务器-"
 	set desc="切换玩家能否选择人工智能职业"
 	set name="切换人工智能职业"
 	set hidden = 1
@@ -1089,7 +1087,6 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle AI", "[!alai ? "Disabled" : "Enabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/toggleaban()
-	set category = "-服务器-"
 	set desc="切换玩家能否重生"
 	set name="切换重生许可"
 	set hidden = 1
@@ -1105,7 +1102,7 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Respawn", "[!new_nores ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/delay()
-	set category = "-服务器-"
+	set category = "Server"
 	set desc="推迟游戏开始时间"
 	set name="推迟回合开始"
 
@@ -1125,7 +1122,7 @@
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Delay Game Start") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/unprison(mob/M in GLOB.mob_list)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "解除监禁"
 	if (is_centcom_level(M.z))
 		SSjob.SendToLateJoin(M)
@@ -1138,7 +1135,7 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////ADMIN HELPER PROCS
 
 /datum/admins/proc/spawn_atom(object as text)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set desc = ""
 	set name = "生成"
 
@@ -1211,7 +1208,7 @@
 
 
 /datum/admins/proc/show_traitor_panel(mob/M in GLOB.mob_list)
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set desc = ""
 	set name = "显示叛徒面板"
 
@@ -1240,7 +1237,6 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Tinted Welding Helmets", "[GLOB.tinted_weldhelh ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /datum/admins/proc/toggleguests()
-	set category = "-服务器-"
 	set desc="切换游客能否进入游戏"
 	set name="切换游客入场"
 	set hidden = 1
@@ -1370,7 +1366,7 @@
 
 
 /client/proc/returntolobby()
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "返回大厅"
 
 	var/mob/living/carbon/human/H = mob
@@ -1460,7 +1456,7 @@
 
 /datum/admins/proc/sleep_view()
 	set name = "视野内生物入睡"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set hidden = FALSE
 
 	if(!check_rights(R_ADMIN))
@@ -1475,7 +1471,7 @@
 
 /datum/admins/proc/wake_view()
 	set name = "唤醒视野内生物"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set hidden = FALSE
 
 	if(!check_rights(R_ADMIN))
@@ -1494,7 +1490,7 @@
 GLOBAL_VAR_INIT(extend_round_timestamp, 0)
 /datum/admins/proc/extend_round()
 	set name = "延长回合"
-	set category = "-服务器-"
+	set category = "Server"
 	set hidden = FALSE
 
 	if(!check_rights(R_ADMIN))

@@ -50,9 +50,9 @@
 	if(!feat || !ishuman(holder))
 		return
 	if(HAS_TRAIT(holder, trait))
-		holder.verbs |= feat.toggle_verb
+		add_verb(holder, feat.toggle_verb)
 		return
-	holder.verbs -= feat.toggle_verb
+	remove_verb(holder, feat.toggle_verb)
 	if(feat in holder.z121_active_metamagic)
 		holder.z121_active_metamagic -= feat
 		holder.z121_update_casting_factors()

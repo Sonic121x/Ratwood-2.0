@@ -426,7 +426,7 @@ GLOBAL_LIST_EMPTY(secret_walls_with_access)
 /mob/living/carbon/human/proc/check_secret_passphrases(mob/notify)
 	if((/mob/living/carbon/human/proc/recall_passphrases in verbs) || !length(known_secret_walls()))
 		return
-	verbs |= /mob/living/carbon/human/proc/recall_passphrases
+	add_verb(src, /mob/living/carbon/human/proc/recall_passphrases)
 	to_chat(notify || src, span_notice("我知晓隐秘通道。我可以<i>回想口令</i>。"))
 
 /mob/living/carbon/human/proc/recall_passphrases()

@@ -53,7 +53,7 @@ GLOBAL_VAR_INIT(whitelistLoaded, 0)
 /datum/admins/proc/BC_WhitelistKeyVerb()
 
 	set name = "BC - 将账号加入白名单"
-	set category = "-服务器-"
+	set category = "Server"
 
 	var/key = input("要加入白名单的 ckey", "加入白名单") as null|text
 
@@ -93,7 +93,7 @@ GLOBAL_VAR_INIT(whitelistLoaded, 0)
 ///client/proc/BC_RemoveKeyVerb()
 /datum/admins/proc/BC_RemoveKeyVerb()
 	set name = "BC - 将账号移出白名单"
-	set category = "-服务器-"
+	set category = "Server"
 
 	var/keyToRemove = input("要移除的 ckey", "移出白名单") as null|anything in GLOB.whitelistedCkeys
 
@@ -128,7 +128,7 @@ GLOBAL_VAR_INIT(whitelistLoaded, 0)
 /datum/admins/proc/BC_ToggleState()
 
 	set name = "BC - 切换准入模式"
-	set category = "-服务器-"
+	set category = "Server"
 	set desc= "启用或禁用服务器准入限制"
 
 	var/borderControlMode = CONFIG_GET(number/border_control)

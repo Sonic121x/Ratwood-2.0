@@ -44,8 +44,8 @@
 		if(H.mind && !H.mind.has_antag_datum(/datum/antagonist/gnoll))
 			var/datum/antagonist/new_antag = new /datum/antagonist/gnoll()
 			H.mind.add_antag_datum(new_antag)
-			H.verbs |= /mob/living/carbon/human/proc/gnoll_inspect_skin
-			H.verbs |= /mob/living/carbon/human/proc/gnoll_view_tracked_char
+			add_verb(H, /mob/living/carbon/human/proc/gnoll_inspect_skin)
+			add_verb(H, /mob/living/carbon/human/proc/gnoll_view_tracked_char)
 
 
 /mob/living/carbon/human/proc/apply_gnoll_preferences(initial_setup = TRUE, keep_name = FALSE)
@@ -242,7 +242,7 @@
 
 /mob/living/carbon/human/proc/gnoll_inspect_skin()
 	set name = "检查毛皮"
-	set category = "豺狼人"
+	set category = "RoleUnique.Gnoll"
 	set desc = "查看我的豺狼人皮甲"
 	if(!istype(skin_armor, /obj/item/clothing/suit/roguetown/armor/regenerating/skin/gnoll_armor))
 		to_chat(src, span_warning("我身上没有可供检查的豺狼人皮甲！"))
@@ -252,7 +252,7 @@
 
 /mob/living/carbon/human/proc/gnoll_view_tracked_char()
 	set name = "回忆猎物"
-	set category = "豺狼人"
+	set category = "RoleUnique.Gnoll"
 	set desc = "查看追踪目标的角色描述面板。"
 	var/datum/antagonist/gnoll/gnoll_antag = mind?.has_antag_datum(/datum/antagonist/gnoll)
 	if(!gnoll_antag)

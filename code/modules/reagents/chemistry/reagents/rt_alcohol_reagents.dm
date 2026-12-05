@@ -414,7 +414,7 @@
 	color = "#543633"
 	quality = DRINK_GOOD
 
-/datum/reagent/consumable/ethanol/gronnmead
+/datum/reagent/consumable/ethanol/hammerholdmead
 	name = "拉格纳酿"
 	boozepwr = 35
 	taste_description = "蜂蜜与红莓香调" //I love red mead ok...

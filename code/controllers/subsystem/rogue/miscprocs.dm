@@ -205,7 +205,7 @@
 		update_devotion(max_devotion, CLERIC_REQ_4, silent = TRUE)
 	else
 		update_devotion(50, 50, silent = TRUE)
-	H.verbs += list(/mob/living/carbon/human/proc/devotionreport, /mob/living/carbon/human/proc/clericpray)
+	add_verb(H, list(/mob/living/carbon/human/proc/devotionreport, /mob/living/carbon/human/proc/clericpray))
 
 	if(_is_learnmiracle_eligible(H))
 		var/miracle_menu_path = text2path("/obj/effect/proc_holder/spell/self/learnmiracle")
@@ -218,7 +218,7 @@
 // Debug verb
 /mob/living/carbon/human/proc/devotionchange()
 	set name = "（调试）调整虔诚"
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 
 	if(!devotion)
 		return FALSE
@@ -231,7 +231,7 @@
 
 /mob/living/carbon/human/proc/devotionreport()
 	set name = "查看虔诚"
-	set category = "神职者"
+	set category = "RoleUnique.Cleric"
 
 	if(!devotion)
 		return FALSE
@@ -241,7 +241,7 @@
 
 /mob/living/carbon/human/proc/clericpray()
 	set name = "祈祷"
-	set category = "神职者"
+	set category = "RoleUnique.Cleric"
 
 	if(!devotion)
 		return FALSE
@@ -300,7 +300,7 @@
 	var/newcolor = input(src, "选择角色第二种声音的颜色：", "美德","#a0a0a0") as color|null
 	if(newcolor)
 		second_voice = sanitize_hexcolor(newcolor)
-		src.verbs -= /mob/living/carbon/human/proc/changevoice
+		remove_verb(src, /mob/living/carbon/human/proc/changevoice)
 		return TRUE
 	else
 		return FALSE
@@ -332,7 +332,7 @@
 
 /mob/living/carbon/human/proc/togglecombatawareness()
 	set name = "切换战斗感知"
-	set category = "IC"
+	set category = "RoleUnique.Virtue"
 
 	if(HAS_TRAIT(src, TRAIT_COMBAT_AWARE))
 		REMOVE_TRAIT(src, TRAIT_COMBAT_AWARE, TRAIT_VIRTUE)
@@ -342,7 +342,7 @@
 
 /mob/living/carbon/human/proc/toggle_descriptors()
 	set name = "切换身份隐匿"
-	set category = "Virtue"
+	set category = "RoleUnique.Virtue"
 
 	if(HAS_TRAIT_FROM(src, TRAIT_ANONYMOUS, GUARDED_TRAIT))
 		REMOVE_TRAIT(src, TRAIT_ANONYMOUS, GUARDED_TRAIT)
@@ -355,7 +355,7 @@
 
 /mob/living/carbon/human/proc/toggle_guarded()
 	set name = "切换戒备"
-	set category = "Virtue"
+	set category = "RoleUnique.Virtue"
 
 	if(HAS_TRAIT_FROM(src, TRAIT_GUARD_RAISED, GUARDED_TRAIT))
 		REMOVE_TRAIT(src, TRAIT_GUARD_RAISED, GUARDED_TRAIT)
@@ -367,15 +367,15 @@
 /mob/living/carbon/human/proc/on_guarded_gained(datum/source)
 	SIGNAL_HANDLER
 	ADD_TRAIT(src, TRAIT_GUARD_RAISED, GUARDED_TRAIT)
-	verbs |= list(/mob/living/carbon/human/proc/toggle_guarded, /mob/living/carbon/human/proc/toggle_descriptors, /mob/living/carbon/human/proc/emote_ffsalute)
+	add_verb(src, list(/mob/living/carbon/human/proc/toggle_guarded, /mob/living/carbon/human/proc/toggle_descriptors, /mob/living/carbon/human/proc/emote_ffsalute))
 
 /mob/living/carbon/human/proc/on_guarded_lost(datum/source)
 	SIGNAL_HANDLER
 	REMOVE_TRAIT(src, TRAIT_GUARD_RAISED, GUARDED_TRAIT)
 	REMOVE_TRAIT(src, TRAIT_ANONYMOUS, GUARDED_TRAIT)
-	verbs -= list(/mob/living/carbon/human/proc/toggle_guarded, /mob/living/carbon/human/proc/toggle_descriptors)
+	remove_verb(src, list(/mob/living/carbon/human/proc/toggle_guarded, /mob/living/carbon/human/proc/toggle_descriptors))
 	if(!HAS_TRAIT(src, TRAIT_XYLIX))
-		verbs -= /mob/living/carbon/human/proc/emote_ffsalute
+		remove_verb(src, /mob/living/carbon/human/proc/emote_ffsalute)
 
 /proc/guarded_roll(chance, mob/living/subject)
 	if(!HAS_TRAIT(subject, TRAIT_GUARD_RAISED))

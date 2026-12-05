@@ -15,7 +15,7 @@
 
 //shows a list of clients we could send PMs to, then forwards our choice to cmd_admin_pm
 /client/proc/cmd_admin_pm_panel()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "管理员私信"
 	if(!holder)
 		to_chat(src, span_danger("错误：管理私信面板仅限管理员使用。"))

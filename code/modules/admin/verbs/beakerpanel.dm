@@ -36,7 +36,7 @@
 	return container
 
 /datum/admins/proc/beaker_panel()
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "生成试剂容器"
 	if(!check_rights())
 		return

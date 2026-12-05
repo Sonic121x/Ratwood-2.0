@@ -44,7 +44,7 @@
 	var/datum/objective/torture/new_objective = new(owner = chosen_one.mind)
 	chosen_one.mind.add_personal_objective(new_objective)
 
-	chosen_one.verbs |= /mob/living/carbon/human/proc/revelations
+	add_verb(chosen_one, /mob/living/carbon/human/proc/revelations)
 
 	to_chat(chosen_one, span_userdanger("你是神的选民！"))
 	to_chat(chosen_one, span_biginfo("齐佐渴求苦难！用痛苦逼取情报，赢得齐佐的青睐！"))

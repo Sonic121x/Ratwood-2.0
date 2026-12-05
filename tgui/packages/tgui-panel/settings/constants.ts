@@ -18,16 +18,17 @@ export const SETTINGS_TABS = [
     id: 'chatPage',
     name: '聊天标签页',
   },
-  // {
-  //   id: 'statPanel',
-  //   name: 'Stat Panel',
-  // },
+  {
+    id: 'statPanel',
+    name: '状态面板',
+  },
 ];
 
 export const FONTS_DISABLED = 'Default';
 
 export const FONTS = [
   FONTS_DISABLED,
+  'Mookmania',
   'Verdana',
   'Arial',
   'Arial Black',

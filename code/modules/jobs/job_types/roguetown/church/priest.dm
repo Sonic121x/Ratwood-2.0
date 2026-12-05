@@ -132,12 +132,12 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 	if(H.age == AGE_OLD)
 		H.adjust_skillrank_up_to(/datum/skill/magic/holy, 6, TRUE)
 
-	H.verbs |= /mob/living/carbon/human/proc/coronate_lord
-	H.verbs |= /mob/living/carbon/human/proc/churchannouncement
-	H.verbs |= /mob/living/carbon/human/proc/churchexcommunicate //your button against clergy
-	H.verbs |= /mob/living/carbon/human/proc/churchpriestcurse //snowflake priests button. Will not sacrifice them
-	H.verbs |= /mob/living/carbon/human/proc/churcheapostasy //punish the lamb reward the wolf
-	H.verbs |= /mob/living/carbon/human/proc/completesermon
+	add_verb(H, /mob/living/carbon/human/proc/coronate_lord)
+	add_verb(H, /mob/living/carbon/human/proc/churchannouncement)
+	add_verb(H, /mob/living/carbon/human/proc/churchexcommunicate) //your button against clergy
+	add_verb(H, /mob/living/carbon/human/proc/churchpriestcurse) //snowflake priests button. Will not sacrifice them
+	add_verb(H, /mob/living/carbon/human/proc/churcheapostasy) //punish the lamb reward the wolf
+	add_verb(H, /mob/living/carbon/human/proc/completesermon)
 	H.mind?.AddSpell(new /obj/effect/proc_holder/spell/invoked/convert_heretic_priest)
 
 /datum/job/roguetown/priest/proc/_pick_loyalist_miracles(mob/living/carbon/human/H)
@@ -206,7 +206,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 	if(!H || !H.mind || !H.patron)
 		return
 	REMOVE_TRAIT(H, TRAIT_CLERGYRADICAL, "job")
-	H.verbs -= /mob/living/carbon/human/proc/change_patron
+	remove_verb(H, /mob/living/carbon/human/proc/change_patron)
 	H.reset_clergy_devotion(CLERIC_T4, CLERIC_REGEN_MAJOR, TRUE, CLERIC_REQ_4)
 	_pick_loyalist_miracles(H)
 	to_chat(H, span_notice("我仍将走在旧有的虔敬之道上。"))
@@ -223,7 +223,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 	H.change_stat(STATKEY_SPD, 1)
 	H.church_favor += 2400
 	H.miracle_points += 8
-	H.verbs |= /mob/living/carbon/human/proc/change_patron
+	add_verb(H, /mob/living/carbon/human/proc/change_patron)
 	H.reset_clergy_devotion(CLERIC_T4, CLERIC_REGEN_MAJOR, TRUE, CLERIC_REQ_4)
 	if(!H.mind.has_spell(/obj/effect/proc_holder/spell/invoked/convert_heretic_priest))
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/convert_heretic_priest, H)
@@ -252,7 +252,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 
 /mob/living/carbon/human/proc/coronate_lord()
 	set name = "加冕"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 	to_chat (src, span_warning("为新统治者加冕，并将其灵魂与山谷王座绑定，是一项极其沉重的仪式。任何刚被加冕的高贵领主都将无法再被复活。你最好事先说清这一点。"))
 	if(!mind)
 		return
@@ -297,7 +297,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 
 /mob/living/carbon/human/proc/churchannouncement()
 	set name = "布告"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if(stat)
 		return
@@ -343,7 +343,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 
 /mob/living/carbon/human/proc/completesermon()
 	set name = "布道"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if (!mind)
 		return
@@ -408,7 +408,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 
 /mob/living/carbon/human/proc/churcheapostasy(mob/living/carbon/human/H in GLOB.player_list)
 	set name = "判为叛教"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if (stat)
 		return
@@ -477,7 +477,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 
 /mob/living/carbon/human/proc/churchexcommunicate(mob/living/carbon/human/H in GLOB.player_list)
 	set name = "逐出教门"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if (stat)
 		return
@@ -547,7 +547,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 code\modules\admin\verbs\divinewrath.dm has a variant with all the gods so keep that updated if this gets any changes.*/
 /mob/living/carbon/human/proc/churchpriestcurse(mob/living/carbon/human/H in GLOB.player_list)
 	set name = "神罚诅咒"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if (stat)
 		return
@@ -619,7 +619,7 @@ code\modules\admin\verbs\divinewrath.dm has a variant with all the gods so keep 
 
 /mob/living/carbon/human/proc/change_patron()
 	set name = "改易信奉"
-	set category = "祭司"
+	set category = "RoleUnique.Priest"
 
 	if(!mind)
 		return

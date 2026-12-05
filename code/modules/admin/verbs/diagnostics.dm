@@ -58,7 +58,7 @@
 
 /client/proc/reload_admins()
 	set name = "重新加载管理员"
-	set category = "-服务器-"
+	set category = "Server"
 
 	if(!src.holder)
 		return
@@ -73,7 +73,7 @@
 
 /client/proc/reload_whitelist()
 	set name = "重新加载白名单"
-	set category = "-服务器-"
+	set category = "Server"
 
 	if(!src.holder)
 		return

@@ -1,7 +1,7 @@
 GLOBAL_DATUM_INIT(disconnected_players_panel, /datum/disconnected_players_panel, new)
 
 /client/proc/disconnected_players_panel()
-	set category = "-Admin-"
+	set category = "Admin.Admin"
 	set name = "离线玩家"
 	set desc = "列出深度沉睡的玩家，并让其远行。"
 

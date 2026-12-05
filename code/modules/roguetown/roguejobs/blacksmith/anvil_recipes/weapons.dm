@@ -431,6 +431,14 @@
 	created_item = /obj/item/rogueweapon/sword/short/iron
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
+/datum/anvil_recipe/weapons/iron/swordbanded
+	name = "箍铁剑（另需1套废金属修理工具）"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/repair_kit/metal/bad)
+	created_item = /obj/item/rogueweapon/sword/short/iron/banded
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
 /datum/anvil_recipe/weapons/iron/messer
 	name = "猎剑"
 	req_blade = /obj/item/blade/iron_sword
@@ -874,6 +882,14 @@
 	created_item = /obj/item/rogueweapon/stoneaxe/woodcut/pick
 	display_category = ITEM_CAT_WEAPONS_AXES
 
+/datum/anvil_recipe/weapons/steel/greataxe/poleaxe
+	name = "钢制长柄斧（另需1锭钢、1根小原木、1块布）"
+	category = "Steel"
+	req_bar = /obj/item/ingot/steel
+	additional_items = list(/obj/item/ingot/steel, /obj/item/grown/log/tree/small, /obj/item/natural/cloth)
+	created_item = /obj/item/rogueweapon/greataxe/poleaxe
+	display_category = ITEM_CAT_WEAPONS_AXES
+
 /datum/anvil_recipe/weapons/steel/greataxe
 	name = "钢巨斧，另需1块钢锭、1根小原木"
 	req_blade = /obj/item/blade/steel_axe
@@ -984,6 +1000,14 @@
 	created_item = /obj/item/rogueweapon/mace/maul/grand
 	craftdiff = 5
 	display_category = ITEM_CAT_WEAPONS_MACES
+
+/datum/anvil_recipe/weapons/steel/sawtooth
+	name = "锯齿板剑（另需1把阿瓦尔弯刀、1把德式大战刀、2把钢飞刀、2锭钢）"
+	req_blade = /obj/item/blade/steel_sword
+	additional_items = list(/obj/item/rogueweapon/sword/sabre/steppesman, /obj/item/rogueweapon/sword/long/kriegmesser, /obj/item/rogueweapon/huntingknife/throwingknife/steel, /obj/item/rogueweapon/huntingknife/throwingknife/steel, /obj/item/ingot/steel, /obj/item/ingot/steel)
+	created_item = /obj/item/rogueweapon/sword/long/exe/sawtooth
+	craftdiff = 5
+	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /// UPGRADED WEAPONS
 
@@ -1133,7 +1157,7 @@
 /datum/anvil_recipe/weapons/silver/poleaxe
 	name = "白银长柄斧，另需2块银锭、2根小原木"
 	additional_items = list(/obj/item/ingot/silver, /obj/item/ingot/silver, /obj/item/grown/log/tree/small, /obj/item/grown/log/tree/small)
-	created_item = /obj/item/rogueweapon/greataxe/silver
+	created_item = /obj/item/rogueweapon/greataxe/poleaxe/silver
 	display_category = ITEM_CAT_WEAPONS_AXES
 
 /datum/anvil_recipe/weapons/silver/mace
@@ -1727,7 +1751,7 @@
 /datum/anvil_recipe/weapons/psy/poleaxe
 	name = "普赛顿长柄斧，另需2块祝圣银锭、1根小原木"
 	additional_items = list(/obj/item/ingot/silverblessed, /obj/item/ingot/silverblessed, /obj/item/grown/log/tree/small)
-	created_item = /obj/item/rogueweapon/greataxe/psy
+	created_item = /obj/item/rogueweapon/greataxe/poleaxe/psy
 	display_category = ITEM_CAT_WEAPONS_AXES
 
 /datum/anvil_recipe/weapons/psy/mace

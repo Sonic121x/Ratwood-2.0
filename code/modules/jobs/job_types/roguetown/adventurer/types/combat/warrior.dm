@@ -391,17 +391,19 @@
 			"铁制阿米特盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/iron,
 			"带吻部铁制阿米特盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/iron/snouted,
 			"蛙嘴盔"	= /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth,
+			"Banded Iron Helmet"	= /obj/item/clothing/head/roguetown/helmet/sallet/iron/banded,
 			"无"
 			)
-		var/helmchoice = input(H, "选择你的头盔。", "整盔披甲") as anything in helmets
-		if(helmchoice != "不戴头盔")
+		var/helmchoice = input_translation_choice(H, "选择你的头盔。", "整盔披甲", helmets, list("Banded Iron Helmet" = "箍铁盔"), TRUE)
+		if(helmchoice != "无")
 			head = helmets[helmchoice]
 
 		var/armors = list(
 			"铁胸甲加铁制锁子甲",
-			"铁制半身板甲加轻型绗缝护甲衣"
+			"铁制半身板甲加轻型绗缝护甲衣",
+			"Banded Iron + Light Gambeson"
 			)
-		var/armorchoice = input(H, "选择你的护甲。", "整装备战") as anything in armors
+		var/armorchoice = input_translation_choice(H, "选择你的护甲。", "整装备战", armors, list("Banded Iron + Light Gambeson" = "箍铁甲与轻型绗缝护甲衣"), TRUE)
 		switch(armorchoice)
 			if("铁胸甲加铁制锁子甲")
 				armor = /obj/item/clothing/suit/roguetown/armor/plate/half/iron
@@ -409,6 +411,11 @@
 			if("铁制半身板甲加轻型绗缝护甲衣")
 				armor = /obj/item/clothing/suit/roguetown/armor/plate/iron
 				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/light
+			if("Banded Iron + Light Gambeson")
+				armor = /obj/item/clothing/suit/roguetown/armor/plate/iron/banded
+				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/light
+				gloves = /obj/item/clothing/gloves/roguetown/plate/iron/banded
+				neck = /obj/item/clothing/neck/roguetown/gorget
 
 		var/legs = list(
 			"铁制锁甲腿铠"	= /obj/item/clothing/under/roguetown/chainlegs/iron,
@@ -430,8 +437,8 @@
 	H.dna.species.soundpack_m = new /datum/voicepack/male/warrior()
 	H.set_blindness(0)
 	if(H.mind)
-		var/weapons = list("行刑剑","战锤与铁盾","铁连枷与铁盾","民兵长连枷","卢塞恩锤","巨斧","鸢盾 — 防御就是一切")
-		var/weapon_choice = input(H, "选择你的武器。", "披甲执兵") as anything in weapons
+		var/weapons = list("行刑剑","战锤与铁盾","铁连枷与铁盾","民兵长连枷","卢塞恩锤","巨斧","鸢盾 — 防御就是一切","Banded Sword + Shield")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "披甲执兵", weapons, list("Banded Sword + Shield" = "箍铁剑与盾"), TRUE)
 		switch(weapon_choice)
 			if("行刑剑")
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_JOURNEYMAN, TRUE)
@@ -461,6 +468,11 @@
 			if("鸢盾 — 防御就是一切")
 				H.adjust_skillrank_up_to(/datum/skill/combat/shields, SKILL_LEVEL_EXPERT, TRUE)
 				l_hand = /obj/item/rogueweapon/shield/atgervi
+			if("Banded Sword + Shield")
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_JOURNEYMAN, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/shields, SKILL_LEVEL_JOURNEYMAN, TRUE)
+				beltr = /obj/item/rogueweapon/sword/short/iron/banded
+				backr = /obj/item/rogueweapon/shield/iron
 
 /datum/advclass/sfighter/mhunter
 	name = "驱魔人"
@@ -493,8 +505,8 @@
 	..()
 	H.dna.species.soundpack_m = new /datum/voicepack/male/knight()
 	to_chat(H, span_warning("你是专门猎杀可怖怪物的行家：夜兽、吸血鬼、活尸，以及更多污秽之物。凡人的血肉或许有所极限，但只要手持银兵、身披钢甲，你依旧能把天平稍稍拨向自己这一边。"))
-	H.verbs |= /mob/living/carbon/human/proc/faith_test //Allows the Exorcist to interrogate others for their faith. Trait's agnostically worded, to allow more flexiable usage by Pantheoneers and Ascendants in this role.
-	H.verbs |= /mob/living/carbon/human/proc/torture_victim //Not as scary as it sounds. Mostly. Okay, just a little bit.
+	add_verb(H, /mob/living/carbon/human/proc/faith_test) //Allows the Exorcist to interrogate others for their faith. Trait's agnostically worded, to allow more flexiable usage by Pantheoneers and Ascendants in this role.
+	add_verb(H, /mob/living/carbon/human/proc/torture_victim) //Not as scary as it sounds. Mostly. Okay, just a little bit.
 	if(H.mind)
 		var/silver = list("银匕首","白银短刀","白银短剑","白银单手剑","白银小太刀","白银环刀","白银刺剑","白银长剑","白银阔剑","银制行刑剑","白银双手刀","白银钉头锤","白银战锤","白银晨星连枷","白银巨型连枷，最低13力量","银鞭","银软剑","白银战斧","白银长柄斧","银矛","银头长杖")
 		var/silver_choice = input(H, "选择你的武器。", "整备兵刃。") as anything in silver //Trim down to five or six choices, later? See what's the most popular, first. Gives people a chance to experiment with all of the new silver weapons.
@@ -566,7 +578,7 @@
 				r_hand = /obj/item/rogueweapon/stoneaxe/woodcut/silver
 			if("白银长柄斧")
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_JOURNEYMAN, TRUE)
-				r_hand = /obj/item/rogueweapon/greataxe/silver
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe/silver
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 			if("银矛")
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_JOURNEYMAN, TRUE)

@@ -854,3 +854,34 @@
 	desc = "厚重而久经使用的护甲，饰以素雅的灰色纹样。正义应当一视同仁。你呢？"
 	ducal_color = FALSE
 	detail_color = "#36454F"
+
+/obj/item/clothing/suit/roguetown/armor/plate/iron/banded
+	name = "箍铁胸甲"
+	desc = "铁胸板、肩甲和腿裙套在毛皮背心外，以厚革衬垫。寒冷的北方物资短缺，\
+	铠甲有时只能用现成材料拼成，这种护甲在那里尤其常见。\
+	腹部刻意留空，方便俯身转体。"
+	max_integrity = ARMOR_INT_CHEST_PLATE_IRON + 25
+	icon_state = "ibandedarmor"
+	item_state = "ibandedarmor"
+	armor_class = ARMOR_CLASS_HEAVY
+	body_parts_covered = CHEST | ARMS | LEGS | GROIN
+	smelt_bar_num = 1
+	drop_sound = 'sound/foley/dropsound/scrap_drop.ogg'
+	pickup_sound = 'sound/foley/equip/scrap_equip.ogg'
+	equip_sound = 'sound/foley/equip/scrap_equip.ogg'
+	min_cold_protection_temperature = 100
+
+/obj/item/clothing/suit/roguetown/armor/plate/iron/stolen
+	name = "异域半身板甲"
+	desc = "一副华美的铁胸甲，轻到连没受过训练的士兵也能穿。细密的凹棱\
+	与环环相扣的甲片，一看便知是铁锤堡手艺。穿戴者哪来的钱\
+	买得起这样的杰作……对吧？"
+	item_state = "ighalfplate"
+	icon_state = "ighalfplate"
+	max_integrity = ARMOR_INT_CHEST_PLATE_IRON
+	armor_class = ARMOR_CLASS_MEDIUM
+	body_parts_covered = COVERAGE_ALL_BUT_ARMFEET
+	smelt_bar_num = 1
+	drop_sound = 'sound/foley/dropsound/scrap_drop.ogg'
+	pickup_sound = 'sound/foley/equip/scrap_equip.ogg'
+	equip_sound = 'sound/foley/equip/scrap_equip.ogg'

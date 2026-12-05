@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useDispatch, useSelector } from 'tgui/backend';
 import {
   Box,
@@ -71,6 +72,22 @@ export function TextHighlightSettings(props) {
   );
 }
 
+const oneCharacterRegex = /^(\[.*\]|\\.|.)$/;
+
+function extractRegex(highlight: string): string | null {
+  if (
+    highlight.charAt(0) !== '/' ||
+    highlight.charAt(highlight.length - 1) !== '/'
+  ) {
+    return null;
+  }
+  const expr = highlight.substring(1, highlight.length - 1);
+  if (oneCharacterRegex.test(expr)) {
+    return null;
+  }
+  return expr;
+}
+
 function TextHighlightSetting(props) {
   const { id, ...rest } = props;
   const highlightSettingById = useSelector(selectHighlightSettingById);
@@ -82,6 +99,21 @@ function TextHighlightSetting(props) {
     matchWord,
     matchCase,
   } = highlightSettingById[id];
+
+  const highlightRegex = useMemo(
+    () => extractRegex(highlightText),
+    [highlightText],
+  );
+
+  const isRegexValid = useMemo(() => {
+    if (!highlightRegex) return true;
+    try {
+      new RegExp(highlightRegex, 'g');
+      return true;
+    } catch {
+      return false;
+    }
+  }, [highlightRegex]);
 
   return (
     <Stack.Item {...rest}>
@@ -121,7 +153,8 @@ function TextHighlightSetting(props) {
           <Button.Checkbox
             checked={matchWord}
             tooltipPosition="bottom-start"
-            tooltip="启用后，仅完整词语匹配时触发（前后不能有其他字母）。不兼容标点符号；使用正则表达式时，此选项不生效。"
+            tooltip="仅在匹配完整词语时高亮。使用正则表达式时，此选项不生效。"
+            disabled={!!highlightRegex}
             onClick={() =>
               dispatch(
                 updateHighlightSetting({
@@ -173,6 +206,7 @@ function TextHighlightSetting(props) {
         height="3em"
         value={highlightText}
         placeholder="在此输入需高亮的词语，以英文逗号分隔，例如：词语1, 词语2, 词语3"
+        style={{ border: isRegexValid ? '' : '1px solid red' }}
         onBlur={(value) =>
           dispatch(
             updateHighlightSetting({

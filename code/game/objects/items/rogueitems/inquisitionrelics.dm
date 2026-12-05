@@ -714,7 +714,7 @@ Inquisitorial armory down here
 
 /obj/item/inqarticles/tallowpot
 	name = "封蜡锅"
-	desc = "一只用来盛放蜡料或熔化红脂蜡的小金属锅。便于给印戒蘸蜡并压出印痕。火把、提灯或蜡烛的热度就足以融化红脂蜡，用于给文书盖印。"
+	desc = "一只盛放蜡料或红脂蜡的小金属锅，便于给印戒蘸蜡。火把、提灯或蜡烛的热度就足以融化红脂蜡，用它给文书盖印。锅上还有一个能挂到钥匙圈上的小环。"
 	icon = 'icons/roguetown/items/misc.dmi'
 	icon_state = "tallowpot"
 	item_state = "tallowpot"

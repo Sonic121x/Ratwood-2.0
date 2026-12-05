@@ -63,7 +63,7 @@ GLOBAL_VAR_INIT(donatorLoaded, 0)
 // Procs goes here
 /datum/admins/proc/admin_add_donator_verb()
 	set name = "BC - 添加赞助者 ckey"
-	set category = "-服务器-"
+	set category = "Server"
 
 	var/key = input("要添加的 ckey", "添加赞助者 ckey") as null|text
 
@@ -76,7 +76,7 @@ GLOBAL_VAR_INIT(donatorLoaded, 0)
 
 /datum/admins/proc/admin_remove_donator_verb()
 	set name = "BC - 移除赞助者 ckey"
-	set category = "-服务器-"
+	set category = "Server"
 
 	var/key = input("要移除的 ckey", "移除赞助者 ckey") as null|anything in GLOB.donatorCkeys
 

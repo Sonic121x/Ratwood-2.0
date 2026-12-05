@@ -2,7 +2,7 @@
 
 /mob/living/carbon/human/proc/ventriloquate()
 	set name = "腹语术"
-	set category = "戏法"
+	set category = "RoleUnique.Japes"
 	
 	var/obj/item/grabbing/I = get_active_held_item()
 	if(!I)
@@ -18,7 +18,7 @@
 
 /mob/living/carbon/human/proc/ear_trick()
 	set name = "耳后取物"
-	set category = "戏法"
+	set category = "RoleUnique.Japes"
 
 	var/obj/item/grabbing/I = get_active_held_item()
 	var/mob/living/carbon/human/H

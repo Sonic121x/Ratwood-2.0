@@ -1,5 +1,5 @@
 /client/proc/debug_variables(datum/D in world)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "查看变量"
 	//set src in world
 	var/static/cookieoffset = rand(1, 9999) //to force cookies to reset after the round.

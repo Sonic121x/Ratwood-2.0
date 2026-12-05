@@ -183,7 +183,7 @@ GLOBAL_LIST_INIT(selectable_languages, list(
 	if(!isnull(highest_pref) && !istype(highest_pref, /datum/job/roguetown/jester))
 		var/subclass_name = "无"
 		if(preview_subclass)
-			subclass_name = preview_subclass.name
+			subclass_name = preview_subclass.class_selection_name()
 		html += "子职业预览：[pref_link(subclass_name, "subclassoutfit")] | "
 	else
 		preview_subclass = null

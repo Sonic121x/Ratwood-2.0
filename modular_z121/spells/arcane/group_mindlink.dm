@@ -112,7 +112,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	var/datum/group_mindlink_session/session = group_mindlink_session(member)
 	var/first_link = !length(session.links)
 	session.links |= src
-	member.verbs |= /mob/living/proc/group_mindlink_reopen
+	add_verb(member, /mob/living/proc/group_mindlink_reopen)
 	main_room.add_member(member)
 	if(first_link)
 		session.current_room = main_room
@@ -284,7 +284,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 		if(GLOB.active_group_mindlinks[holder] == src)
 			GLOB.active_group_mindlinks -= holder
 		if(!QDELETED(holder))
-			holder.verbs -= /mob/living/proc/group_mindlink_reopen
+			remove_verb(holder, /mob/living/proc/group_mindlink_reopen)
 	links.Cut()
 	selection.Cut()
 	holder = null
@@ -739,7 +739,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	if(session)
 		session.ui_interact(src)
 	else
-		verbs -= /mob/living/proc/group_mindlink_reopen
+		remove_verb(src, /mob/living/proc/group_mindlink_reopen)
 		to_chat(src, span_notice("当前没有可用的群体心灵链接。"))
 
 #undef GML_MESSAGE_LIMIT

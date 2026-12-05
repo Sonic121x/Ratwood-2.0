@@ -51,8 +51,8 @@
 		/obj/item/inqhound = 1,
 		/obj/item/inqscanner = 1,
 		)
-	H.verbs |= /mob/proc/haltyell
-	H.verbs |= list(/mob/living/carbon/human/proc/request_outlaw, /mob/living/carbon/human/proc/request_law, /mob/living/carbon/human/proc/request_law_removal, /mob/living/carbon/human/proc/request_purge)
+	add_verb(H, /mob/proc/haltyell)
+	add_verb(H, list(/mob/living/carbon/human/proc/request_outlaw, /mob/living/carbon/human/proc/request_law, /mob/living/carbon/human/proc/request_law_removal, /mob/living/carbon/human/proc/request_purge))
 
 /datum/advclass/marshal/classic
 	name = "执法官"	//One focused on crossbows and maces. And knives. Just in case.
@@ -130,7 +130,7 @@
 
 /mob/living/carbon/human/proc/request_law()
 	set name = "请求立法"
-	set category = "号令"
+	set category = "RoleUnique.Voice of Command"
 	if(stat)
 		return
 	var/inputty = input("拟定一条新法。", "执法官") as text|null
@@ -146,7 +146,7 @@
 
 /mob/living/carbon/human/proc/request_law_removal()
 	set name = "请求废法"
-	set category = "号令"
+	set category = "RoleUnique.Voice of Command"
 	if(stat)
 		return
 	var/inputty = input("移除一条现行法令。", "执法官") as text|null
@@ -163,7 +163,7 @@
 
 /mob/living/carbon/human/proc/request_purge()
 	set name = "请求清法"
-	set category = "号令"
+	set category = "RoleUnique.Voice of Command"
 	if(stat)
 		return
 	if(hasomen(OMEN_NOLORD))
@@ -177,7 +177,7 @@
 
 /mob/living/carbon/human/proc/request_outlaw()
 	set name = "请求宣告亡命"
-	set category = "号令"
+	set category = "RoleUnique.Voice of Command"
 	if(stat)
 		return
 	var/inputty = input("宣告某人为亡命徒。", "执法官") as text|null
@@ -236,12 +236,12 @@
 
 /mob/proc/haltyell()
 	set name = "止步！"
-	set category = "呼喝"
+	set category = "Emotes.Noises"
 	emote("haltyell")
 
 /mob/proc/haltyell_exhausting()
 	set name = "止步！"
-	set category = "呼喝"
+	set category = "Emotes.Noises"
 
 	emote("haltyell")
 	stamina_add(rand(5,15))

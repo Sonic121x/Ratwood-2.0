@@ -46,20 +46,20 @@
 	owner.current.change_stat(STATKEY_LCK, 3)
 	owner.current.change_stat(STATKEY_WIL, 3)
 	owner.current.set_patron(/datum/patron/inhumen/graggar)
-	to_chat(owner.current, "<span class='danger'>直到现在我都伪装得很好，但现在该让 格拉加尔 的猎物灭亡了。我必须去取回我藏起来的匕首。</span>")
+	to_chat(owner.current, "<span class='danger'>我一直伪装得很好。现在该让格拉加尔的猎物丧命了。用刀和器官举行亵渎仪式，取得我的匕首。</span>")
 	new /datum/antag_setup(owner.current)
 	return ..()
 
 /mob/living/carbon/human/proc/who_targets() // Verb for the assassin to remember their targets.
 	set name = "回想目标"
-	set category = "格拉加尔"
+	set category = "RoleUnique.Graggar"
 	if(!mind)
 		return
 	mind.recall_targets(src)
 
 /mob/living/carbon/human/proc/draw_graggar_sigil()
 	set name = "绘制鲜血符印"
-	set category = "格拉加尔"
+	set category = "RoleUnique.Graggar"
 	if(incapacitated() || stat >= UNCONSCIOUS)
 		return
 	if(!get_bleed_rate())
@@ -114,8 +114,8 @@
 	if(!user)
 		return
 	var/mob/living/carbon/human/H = user
-	H.verbs |= /mob/living/carbon/human/proc/who_targets
-	H.verbs |= /mob/living/carbon/human/proc/draw_graggar_sigil
+	add_verb(H, /mob/living/carbon/human/proc/who_targets)
+	add_verb(H, /mob/living/carbon/human/proc/draw_graggar_sigil)
 
 /datum/antagonist/assassin/roundend_report()
 	var/traitorwin = FALSE

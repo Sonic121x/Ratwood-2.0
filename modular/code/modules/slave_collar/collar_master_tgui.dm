@@ -36,7 +36,7 @@
  */
 /mob/proc/collar_master_control_ui()
 	set name = "项圈控制（图形界面）"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM)

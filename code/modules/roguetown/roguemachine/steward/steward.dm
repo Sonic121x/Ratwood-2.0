@@ -1033,11 +1033,11 @@
 	if(compact && j)
 		return SSjob.GetJob(j)?.display_title || j
 	else if(!compact && advj && j)
-		return "[SSjob.GetJob(j)?.display_title || j] ([SSjob.GetJob(advj)?.display_title || advj])"
+		return "[SSjob.GetJob(j)?.display_title || j] ([SSjob.GetJob(advj)?.display_title || get_advclass_name_display(advj)])"
 	else if(j)
 		return SSjob.GetJob(j)?.display_title || j
 	else if(advj)
-		return SSjob.GetJob(advj)?.display_title || advj
+		return SSjob.GetJob(advj)?.display_title || get_advclass_name_display(advj)
 
 #undef TAB_MAIN
 #undef TAB_BANK

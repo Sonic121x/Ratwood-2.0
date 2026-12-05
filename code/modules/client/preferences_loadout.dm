@@ -232,7 +232,7 @@ GLOBAL_LIST_EMPTY(cached_loadout_icons)
 		if(islist(preset_configs))
 			Q.load_config(preset_configs["[Q.type]"])
 	for(var/i in 1 to LOADOUT_SLOTS)
-		var/loadout_type = string_to_typepath(preset[loadout_var(i)])
+		var/loadout_type = z121_saved_loadout_type(preset[loadout_var(i)]) // 自定义修改：将旧预设中更名的配装类型解析为当前类型。
 		vars[loadout_var(i)] = null
 		if(ispath(loadout_type, /datum/loadout_item))
 			vars[loadout_var(i)] = new loadout_type()
@@ -266,7 +266,7 @@ GLOBAL_LIST_EMPTY(cached_loadout_icons)
 			vice_count++
 	var/loadout_count = 0
 	for(var/i in 1 to LOADOUT_SLOTS)
-		if(ispath(string_to_typepath(preset[loadout_var(i)]), /datum/loadout_item))
+		if(z121_saved_loadout_type(preset[loadout_var(i)])) // 自定义修改：预设摘要将仍可恢复的旧配装计入总数。
 			loadout_count++
 	if(quirk_count)
 		summary += "[quirk_count] 项怪癖"

@@ -39,6 +39,8 @@
 /datum/customizer_choice/organ/penis/generate_pref_choices(list/dat, datum/preferences/prefs, datum/customizer_entry/entry, customizer_type)
 	..()
 	var/datum/customizer_entry/organ/penis/penis_entry = entry
+	if(uses_taur_genital_sprites(prefs.taur_type))
+		dat += "<br>外观：<a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=sprite_type'>[prefs.features["standard_penis"] ? "标准" : "半人兽"]</a>"
 	dat += "<br>阴茎尺寸: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=penis_size''>[find_key_by_value(GLOB.named_penis_sizes, penis_entry.penis_size)]</a>"
 	if(penis_entry.can_be_massive())
 		dat += "<br>巨根: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=massive''>[penis_entry.massive ? "是" : "否"]</a> (每回合[MASSIVE_PENIS_TRIUMPH_COST]凯旋点)"
@@ -50,6 +52,8 @@
 	..()
 	var/datum/customizer_entry/organ/penis/penis_entry = entry
 	switch(href_list["customizer_task"])
+		if("sprite_type")
+			prefs.toggle_genital_sprites(ORGAN_SLOT_PENIS, entry)
 		if("penis_size")
 			var/named_size = input(user, "选择你的阴茎尺寸:", "角色偏好", find_key_by_value(GLOB.named_penis_sizes, penis_entry.penis_size)) as anything in GLOB.named_penis_sizes
 			if(isnull(named_size) || !prefs.can_edit_customizer_entry(CUSTOMIZER(customizer_type), entry))
@@ -316,6 +320,8 @@
 /datum/customizer_choice/organ/testicles/generate_pref_choices(list/dat, datum/preferences/prefs, datum/customizer_entry/entry, customizer_type)
 	..()
 	var/datum/customizer_entry/organ/testicles/testicles_entry = entry
+	if(uses_taur_genital_sprites(prefs.taur_type))
+		dat += "<br>外观：<a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=sprite_type'>[prefs.features["standard_testicles"] ? "标准" : "半人兽"]</a>"
 	if(can_customize_size)
 		dat += "<br>睾丸大小：<a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=ball_size''>[find_key_by_value(GLOB.named_ball_sizes, testicles_entry.ball_size)]</a>"
 	dat += "<br>生育能力: <a href='?_src_=prefs;task=change_customizer;customizer=[customizer_type];customizer_task=virile''>[testicles_entry.virility ? "可育" : "不育"]</a>"
@@ -324,6 +330,8 @@
 	..()
 	var/datum/customizer_entry/organ/testicles/testicles_entry = entry
 	switch(href_list["customizer_task"])
+		if("sprite_type")
+			prefs.toggle_genital_sprites(ORGAN_SLOT_TESTICLES, entry)
 		if("ball_size")
 			var/named_size = input(user, "选择你的睾丸尺寸:", "角色偏好", find_key_by_value(GLOB.named_ball_sizes, testicles_entry.ball_size)) as anything in GLOB.named_ball_sizes
 			if(isnull(named_size) || !prefs.can_edit_customizer_entry(CUSTOMIZER(customizer_type), entry))

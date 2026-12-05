@@ -10,7 +10,7 @@
 
 /mob/living/carbon/human/verb/emote_cry()
 	set name = "哭泣"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("cry", intentional = TRUE)
 
@@ -57,7 +57,7 @@
 
 /mob/living/carbon/human/verb/emote_eyebrow()
 	set name = "挑眉"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("eyebrow", intentional = TRUE)
 
@@ -69,7 +69,7 @@
 
 /mob/living/carbon/human/verb/emote_psst()
 	set name = "嘘声招呼"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("psst", intentional = TRUE)
 
@@ -82,7 +82,7 @@
 
 /mob/living/carbon/human/verb/emote_grumble()
 	set name = "嘟囔"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("grumble", intentional = TRUE)
 
@@ -127,7 +127,7 @@
 
 /mob/living/carbon/human/verb/emote_wag()
 	set name = "摇尾巴"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("wag")
 
@@ -209,7 +209,7 @@
 // FEEL EMOTE VERB
 /mob/living/carbon/human/verb/emote_feel()
 	set name = "感受（欲望／恐惧）"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	var/list/options = list("渴望", "恐惧")
 	var/choice = input(src, "你想表达什么感受？", "感受") as null|anything in options

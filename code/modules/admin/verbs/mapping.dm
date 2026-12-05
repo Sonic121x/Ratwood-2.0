@@ -61,7 +61,7 @@ GLOBAL_PROTECT(admin_verbs_debug_mapping)
 GLOBAL_LIST_EMPTY(dirty_vars)
 
 /client/proc/see_dirty_varedits()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "未保存的变量编辑"
 
 	var/list/dat = list()
@@ -75,7 +75,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 #endif
 
 /client/proc/intercom_view()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "显示对讲机范围"
 
 	var/static/intercom_range_display_status = FALSE
@@ -87,7 +87,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Intercom Range") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_show_at_list()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "显示开局活跃地块列表"
 	set desc = ""
 
@@ -104,7 +104,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Roundstart Active Turfs") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_show_at_markers()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "显示开局活跃地块标记"
 	set desc = ""
 
@@ -128,19 +128,19 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	set name = "调试指令 - 启用"
 	if(!check_rights(R_DEBUG))
 		return
-	verbs -= /client/proc/enable_debug_verbs
-	verbs.Add(/client/proc/disable_debug_verbs, GLOB.admin_verbs_debug_mapping)
+	remove_verb(src, /client/proc/enable_debug_verbs)
+	add_verb(src, list(/client/proc/disable_debug_verbs, GLOB.admin_verbs_debug_mapping))
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Enable Debug Verbs") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/disable_debug_verbs()
 	set category = "调试"
 	set name = "调试指令 - 禁用"
-	verbs.Remove(/client/proc/disable_debug_verbs, GLOB.admin_verbs_debug_mapping)
-	verbs += /client/proc/enable_debug_verbs
+	remove_verb(src, list(/client/proc/disable_debug_verbs, GLOB.admin_verbs_debug_mapping))
+	add_verb(src, /client/proc/enable_debug_verbs)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Disable Debug Verbs") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/count_objects_on_z_level()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "统计层级内对象"
 	var/level = input("哪个Z层级？","层级？") as text|null
 	if(!level)
@@ -179,7 +179,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Count Objects Zlevel") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/count_objects_all()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "统计全部对象"
 
 	var/type_text = input("哪个类型路径？","") as text|null
@@ -202,7 +202,7 @@ GLOBAL_LIST_EMPTY(dirty_vars)
 //This proc is intended to detect lag problems relating to communication procs
 GLOBAL_VAR_INIT(say_disabled, FALSE)
 /client/proc/disable_communication()
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	set name = "禁用所有交流指令"
 
 	GLOB.say_disabled = !GLOB.say_disabled
@@ -214,7 +214,7 @@ GLOBAL_VAR_INIT(say_disabled, FALSE)
 //This generates the icon states for job starting location landmarks.
 /client/proc/create_mapping_job_icons()
 	set name = "生成职业出生点图标"
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 	var/icon/final = icon()
 	var/mob/living/carbon/human/dummy/D = new(locate(1,1,1)) //spawn on 1,1,1 so we don't have runtimes when items are deleted
 	D.setDir(SOUTH)
@@ -234,7 +234,7 @@ GLOBAL_VAR_INIT(say_disabled, FALSE)
 
 /client/proc/debug_z_levels()
 	set name = "调试Z层级"
-	set category = "地图制作"
+	set category = "Debug.Mapping"
 
 	var/list/z_list = SSmapping.z_list
 	var/list/messages = list()

@@ -3,7 +3,7 @@
 	name = "武僧"
 	tutorial = "你是一名云游侍僧，既通神迹，也习武艺。你舍弃了圣骑士所穿的锁子长罩甲，转而以不见血的打击折服对手。你肩上的行囊也沉甸甸的，里面装满了此行朝圣所需的补给。"
 	allowed_sexes = list(MALE, FEMALE)
-	allowed_races = RACES_ALL_KINDS
+	allowed_races = ALL_BUT_BLOODLESS
 	vampcompat = FALSE
 	outfit = /datum/outfit/job/roguetown/adventurer/cleric
 	category_tags = list(CTAG_ADVENTURER, CTAG_COURTAGENT)
@@ -196,6 +196,7 @@
 	别的教士或许会把闲暇花在研读经书上，而你却将自己的一切都献给了对抗普赛多尼亚诸般邪恶之事。\
 	一手长剑，一手紧握普赛圣十字，便是你的道路。"
 	outfit = /datum/outfit/job/roguetown/adventurer/paladin
+	allowed_races = RACES_ALL_KINDS
 	traits_applied = list(TRAIT_MEDIUMARMOR)
 	subclass_stats = list(
 		STATKEY_STR = 2,
@@ -440,6 +441,7 @@
 	name = "颂唱者"
 	tutorial = "你曾是吟游诗人, 但如今你已寻得新的召命。神圣向你睁开了双眼，于是你开始穿行于一座又一座城镇之间，歌唱赞诗，传颂你的主神何其伟大。"
 	outfit = /datum/outfit/job/roguetown/adventurer/cantor
+	allowed_races = RACES_ALL_KINDS
 	traits_applied = list(TRAIT_DODGEEXPERT, TRAIT_EMPATH)
 	subclass_stats = list(
 		STATKEY_STR = 1,
@@ -592,6 +594,7 @@
 	name = "传教士"
 	tutorial = "你是虔诚侍奉神明之人，与自己的主神有着极深的联系。你多年钻研经文、侍奉神祇，如今则踏入异乡，将自己的信仰传播四方。传道者偏重家业与营生，而牧者则以身作则，守护那些可能归入自己羊群的人。"
 	outfit = /datum/outfit/job/roguetown/adventurer/missionary
+	allowed_races = RACES_ALL_KINDS
 	traits_applied = list(TRAIT_EMPATH)
 	subclass_stats = list(
 		STATKEY_INT = 2,
@@ -747,7 +750,7 @@
 	name = "圣痕者"
 	tutorial = "普赛顿 在悲泣。你是全父最虔诚的教士之一，甘愿将他人的苦难背负到自己身上。你已弃绝暴力。你将受苦。你将忍耐。"
 	outfit = /datum/outfit/job/roguetown/adventurer/stigmata
-	allowed_races = RACES_NO_CONSTRUCT
+	allowed_races = ALL_BUT_BLOODLESS //Ooze exploit
 
 	traits_applied = list(
 		TRAIT_PACIFISM,

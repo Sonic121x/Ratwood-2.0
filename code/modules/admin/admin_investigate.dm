@@ -6,7 +6,7 @@
 
 /client/proc/investigate_show()
 	set name = "调查记录"
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	if(!holder)
 		return
 

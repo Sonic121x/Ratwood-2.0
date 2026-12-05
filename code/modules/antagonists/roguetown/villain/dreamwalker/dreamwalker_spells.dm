@@ -77,7 +77,7 @@
 	mark_component.set_marked_target(marked_target)
 
 	if(marked_target != user)
-		to_chat(user, span_warning("[user] 在空中划出一道发光符号，将 [marked_target.real_name] 标记下来。"), 
+		user.visible_message(span_warning("[user]在空中划出一道发光的符号，标记了[marked_target.real_name]。"),
 							span_notice("你已将 [marked_target.real_name] 标记为追猎目标。"))
 
 	return TRUE

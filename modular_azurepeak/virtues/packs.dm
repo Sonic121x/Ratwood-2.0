@@ -55,19 +55,6 @@
 	- 林野之人：获得烹饪、运动、耕作、捕鱼、伐木技能与一把可靠锄头（HOMESTEAD_EXPERT 特质）\n\
 	- 野性胃口：可安全食用生食、有毒或腐坏食物（NASTY_EATER 特质）"
 
-// Trusted Housekeeper Pack: Resident + Cunning Provisioner
-/datum/virtue/pack/housekeeper
-	name = "可靠管家（-9 凯旋）"
-	desc = "我已在这座城市的各个宅邸中服务多年，负责烹饪、清扫与管理储备。我熟悉每一条街道，在此也有自己的住处，而我的厨艺更是无人能及。城市信任我，我也知道如何把日子过下去。"
-	triumph_cost = 9
-	granted_virtues = list(
-		/datum/virtue/utility/resident,
-		/datum/virtue/utility/granary
-	)
-	custom_text = "授予两项城市仆役的美德：\n\
-	- 居民：城市居民身份、金库账户与城内居所\n\
-	- 精明补给者：烹饪与捕鱼技能，并藏有食物袋（HOMESTEAD_EXPERT）"
-
 // Broken Soul Pack: Tolerant + Deadened
 /datum/virtue/pack/brokensoul
 	name = "破碎灵魂（-2 凯旋）"

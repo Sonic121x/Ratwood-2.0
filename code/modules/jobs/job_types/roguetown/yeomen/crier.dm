@@ -91,7 +91,7 @@
 
 /mob/living/carbon/human/proc/crier_announcement()
 	set name = "公告播报"
-	set category = "镇报官"
+	set category = "RoleUnique.Crier"
 	if(stat)
 		return
 	var/announcementinput = input("向群峰高声宣告", "发布公告") as text|null

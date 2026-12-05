@@ -123,7 +123,7 @@
 			owner.Jitter(5)
 			owner.say("啊啊啊！！", forced = "phobia")
 			if(reason)
-				owner.pointed(reason)
+				owner.linepoint(reason)
 		if(3)
 			to_chat(owner, span_warning("我因恐惧而紧紧闭上了双眼！"))
 			owner.Jitter(5)

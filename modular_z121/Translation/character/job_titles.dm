@@ -1,5 +1,23 @@
 /datum/advclass/proc/class_selection_name()
-	return name
+	return get_advclass_name_display(name)
+
+/proc/get_advclass_name_display(raw_name)
+	if(!istext(raw_name))
+		return raw_name
+	var/static/list/names = list(
+		"Atgervi Varangian" = "阿特格维瓦兰吉安战士",
+		"Atgervi Shaman" = "阿特格维萨满",
+		"Gronnic Nöküd" = "格隆恩那兀惕",
+		"Kheshig Bahadur" = "怯薛勇士",
+		"Hammerholdian Privateer" = "铁锤堡私掠者",
+		"Fjall Járnklæddur" = "菲亚尔铁甲卫",
+	)
+	return names[raw_name] || raw_name
+
+/proc/advclass_option_label(label, list/options, datum/advclass/class_value)
+	if(label in options && options[label] != class_value)
+		return "[label]（[ispath(class_value) ? class_value : class_value.type]）"
+	return label
 
 /datum/advclass/steward/class_selection_name()
 	return "宫廷总管"

@@ -902,7 +902,7 @@
 			var/mob/living/carbon/human/H = user
 			if(H.dna?.species?.type == /datum/species/gnoll)
 				if(user.advjob)
-					. += span_notice("<i>他们是族群的[advjob]。</i>")
+					. += span_notice("<i>他们是族群的[get_advclass_name_display(advjob)]。</i>")
 
 	var/trait_exam = common_trait_examine()
 	if(!isnull(trait_exam))

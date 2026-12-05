@@ -1,6 +1,6 @@
 /client/proc/list_severed_heads()
 	set name = "列出断头"
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set desc = "显示所有与身体分离的玩家头颅、其中的意识及其位置。"
 	if(!check_rights(R_ADMIN))
 		return

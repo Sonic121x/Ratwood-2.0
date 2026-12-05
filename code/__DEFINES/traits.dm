@@ -58,6 +58,7 @@
 #define TRAIT_SKILLBLESSED "技艺受祝"
 #define TRAIT_LONGSWORDSMAN "长剑大师"
 #define TRAIT_SABRIST "军刀名家"
+#define TRAIT_BARBARICFIGHTER "Barbaric Fighter"
 #define TRAIT_HONORBOUND "Honorbound Tattoos"
 #define TRAIT_INFINITE_STAMINA "不知疲倦" //for ai
 #define TRAIT_NUDIST "裸体主义者" //you can't wear most clothes
@@ -370,6 +371,7 @@
 #define TRAIT_GOODWRITER "妙笔文豪"
 #define TRAIT_NODEF "鲁莽"
 #define TRAIT_LEYLINE_HASTE "地脉澄明"
+#define TRAIT_ARCYNE_SAGE "Arcyne Sage"
 #define TRAIT_SWIFTCAST "Spell Acceleration"
 #define TRAIT_COMBAT_AWARE	"战场警觉"
 #define TRAIT_SILVER_WEAK "惧银"
@@ -510,7 +512,9 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_FENCERDEXTERITY = span_info("我的一生都在钻研无甲击剑之道，因此身着极轻护甲时能拥有无与伦比的速度。在其他情况下我则非常挑剔。"),
 	TRAIT_MAGEDEXTERITY = span_info("金属与硬皮革带来的僵硬束缚感，妨碍了我施法手势的流畅——能避开的话，我绝不穿它们。呸！既已拥有奥术的无尽智慧，谁还需要护甲？"),
 	TRAIT_SKILLBLESSED = span_greentext("我与一位旧友重逢。一切都好。"),
-	TRAIT_LONGSWORDSMAN = span_info("「任何与我为敌者，我必将其碾碎。我身负王族血脉，我伸张正义、弘扬善道、殄灭邪恶。凡习得我剑路者，我必赐予其兵刃格斗之术的赫赫声名。」——当我手持传统长剑时，我的武艺如同大师，也懂得如何以之施展大师剑招。"),	TRAIT_SABRIST = span_info("我已穷尽对南方弧刃的一切所知。当我使用瑟伦德尼日内军刀时，我的武艺如同大师。瞄准手部与手臂挥砍时，我的攻击天生更为精准。"),
+	TRAIT_LONGSWORDSMAN = span_info("「任何与我为敌者，我必将其碾碎。我身负王族血脉，我伸张正义、弘扬善道、殄灭邪恶。凡习得我剑路者，我必赐予其兵刃格斗之术的赫赫声名。」——当我手持传统长剑时，我的武艺如同大师，也懂得如何以之施展大师剑招。"),
+	TRAIT_SABRIST = span_info("我已穷尽对南方弧刃的一切所知。当我使用瑟伦德尼日内军刀时，我的武艺如同大师。瞄准手部与手臂挥砍时，我的攻击天生更为精准。"),
+	TRAIT_BARBARICFIGHTER = span_info("「我绝非懦夫！来领死吧，贵族杂种们！鲜血使我清醒，还得有更多人倒下，我才肯罢休！」——手持我最称手的裂羚斧时，我能如真正的蛮战士般狂攻不休。情急之下，任何长柄斧也能凑合。"),
 	TRAIT_MEDIUMARMOR = span_info("我能在中甲中自如行动。"),
 	TRAIT_HEAVYARMOR = span_info("我能在重甲中自如行动。"),
 	TRAIT_DODGEEXPERT = span_info("穿着轻甲或不着甲时，我更擅长闪避来袭攻击。至于锁甲、板甲之类的重甲，对我来说仍然太过累赘，难以迅速腾挪。"),
@@ -690,6 +694,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_GOODWRITER = span_notice("我擅长写作。凡由我编写的技能书，都能让读者更快掌握其中知识。"),
 	TRAIT_ROYAL_SUBSIDY = span_notice("我受王权补贴认可。我可免费优先取用库存，任何归还其中的货物皆视为对谷地的贡献。在适用的情况下，我的税收亦获豁免。"),
 	TRAIT_NODEF = span_warning("我在战斗中完全暴露自己，毫不设防。"),
+	TRAIT_ARCYNE_SAGE = span_info("数十年的钻研使我的心智远超寻常法师。凭借这份才智，我施法也比他们更快。"),
 	TRAIT_LEYLINE_HASTE = span_warning("我能完全看清并运用那些维系世界的丝线！法术施放时间与冷却时间现在加快 25%。"),
 	TRAIT_PONYGIRL_RIDEABLE = span_notice("无论我是否情愿，我都已被训练成去背负他人的重担。"),
 	TRAIT_VENOMOUS = span_necrosis("我带有毒性。若我啃咬曾被自己咬伤的人，就会将毒液注入其体内。"),

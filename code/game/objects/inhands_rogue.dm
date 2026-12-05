@@ -735,7 +735,7 @@ GLOBAL_LIST_EMPTY(icon_state_cache)
 	LI.update_inv_back()
 
 /client/verb/give_me_money()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "给我钱"
 	if(mob)
 		var/turf/T = get_turf(mob)
@@ -743,7 +743,7 @@ GLOBAL_LIST_EMPTY(icon_state_cache)
 			new /obj/item/roguecoin/gold/pile(T)
 /*
 /client/verb/wwolf()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "狼人"
 	if(mob.mind)
 		if(mob.mind.has_antag_datum(/datum/antagonist/werewolf, TRUE))
@@ -754,7 +754,7 @@ GLOBAL_LIST_EMPTY(icon_state_cache)
 */
 
 /client/verb/zoomtest()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "缩放测试"
 	if(mob)
 		if(iscarbon(mob))
@@ -768,7 +768,7 @@ GLOBAL_LIST_EMPTY(icon_state_cache)
 				animate(transform = -newmatrix, time = 5, easing = QUAD_EASING)
 
 /client/verb/zoomteststop()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "结束缩放测试"
 	if(mob)
 		if(iscarbon(mob))
@@ -780,7 +780,7 @@ GLOBAL_LIST_EMPTY(icon_state_cache)
 
 #ifdef TESTING
 /client/verb/door_test_button()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "门测试按钮"
 	if(mob)
 		var/mob/M = mob

@@ -11,7 +11,7 @@
 /mob/living/carbon/human/verb/emote_mah()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "鹿咩"
-		set category = "发声"
+		set category = "Emotes.Noises"
 		emote("mah", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()

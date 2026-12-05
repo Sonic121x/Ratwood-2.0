@@ -313,7 +313,7 @@
 		var/status = merc_data["status"] || "Available"
 		var/list/entry = list(
 			"name" = merc.real_name,
-			"advjob" = merc.advjob || "佣兵",
+			"advjob" = get_advclass_name_display(merc.advjob) || "佣兵",
 			"message" = merc_data["message"] || "",
 		)
 		switch(status)

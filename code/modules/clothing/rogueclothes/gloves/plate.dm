@@ -28,6 +28,15 @@
 	smeltresult = /obj/item/ingot/iron
 	max_integrity = ARMOR_INT_SIDE_IRON
 
+/obj/item/clothing/gloves/roguetown/plate/iron/banded
+	name = "箍铁手甲"
+	desc = "皮手套外裹着毛皮，再将铁片两头匆匆扎紧。严寒的北方补给匮乏，常得因陋就简地拼凑护甲，这副手甲正是如此。"
+	drop_sound = 'sound/foley/dropsound/scrap_drop.ogg'
+	pickup_sound = 'sound/foley/equip/scrap_equip.ogg'
+	equip_sound = 'sound/foley/equip/scrap_equip.ogg'
+	icon_state = "bandedgloves"
+	item_state = "bandedgloves"
+
 /obj/item/clothing/gloves/roguetown/plate/ancient
 	name = "远古板甲护手"
 	desc = "抛光的吉尔布兰兹机件精密相连，包覆张开的双手。'怜悯'与'纯真'不过是愚昧者高举的辞藻; 无须愧疚地洒下他们的血吧，好让世界得以照她的形象重铸。"

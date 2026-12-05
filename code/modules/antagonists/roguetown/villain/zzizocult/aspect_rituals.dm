@@ -758,7 +758,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 			var/datum/antagonist/zizocultist/Z = user.mind.has_antag_datum(/datum/antagonist/zizocultist)
 			Z.islesser = FALSE
 			ADD_TRAIT(user, TRAIT_CRITICAL_RESISTANCE, "zizocultist")
-			user.verbs |= /mob/living/carbon/human/proc/release_minion
+			add_verb(user, /mob/living/carbon/human/proc/release_minion)
 			leader = user.mind
 			to_chat(user, span_boldnotice("飞升之人将是我！"))
 
@@ -809,6 +809,12 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		recall.weapon = weapon
 		recall.name = "召回[weapon.name]"
 		H.mind?.AddSpell(recall)
+		if(istype(weapon, /obj/item/rogueweapon/huntingknife/idagger/steel/pitch))
+			H.mind?.AddSpell(new /datum/action/cooldown/spell/projectile/seize)
+		if(istype(weapon, /obj/item/rogueweapon/sword/sabre/rot))
+			H.mind?.AddSpell(new /datum/action/cooldown/spell/projectile/rot_leech/burst)
+			H.mind?.AddSpell(new /datum/action/cooldown/spell/projectile/rot_leech/silencer)
+			H.mind?.AddSpell(new /datum/action/cooldown/spell/projectile/rot_leech/sapping)
 		return
 	if(owner_ref.resolve() == H)
 		return
@@ -1023,45 +1029,51 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	associated_skill = /datum/skill/combat/arcyne
 	max_blade_int = 9999
 	smeltresult = null
-	special = /datum/special_intent/ignite_dagger
 
 /obj/item/rogueweapon/huntingknife/idagger/steel/pitch/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/soulbound_weapon, /datum/skill/combat/arcyne)
 
-/datum/special_intent/ignite_dagger
-	name = "点燃匕首"
-	desc = "引动匕首中的漆黑之力，使刀刃变得灼热无比。"
-	cooldown = 60 SECONDS
-	stamcost = 25
+/datum/action/cooldown/spell/projectile/seize
+	name = "隔空擒拿"
+	desc = "射出一道暗影，将命中的目标瞬间拉至身前并牢牢抓住。"
+	button_icon = 'icons/mob/actions/zizomiracles.dmi'
+	button_icon_state = "ZIZO"
+	sound = 'sound/magic/cosmic_energy.ogg'
+	projectile_type = /obj/projectile/magic/seize
+	cast_range = SPELL_RANGE_PROJECTILE
+	charge_required = TRUE
+	charge_time = CHARGETIME_MAJOR
+	cooldown_time = 60 SECONDS
+	primary_resource_type = SPELL_COST_NONE
+	invocation_type = INVOCATION_NONE
+	associated_stat = null
+	ignore_armor_penalty = TRUE
 
-/datum/special_intent/ignite_dagger/on_create()
+/obj/projectile/magic/seize
+	name = "暗影之握"
+	icon = 'icons/effects/zizo_star_ball.dmi'
+	icon_state = "star_ball"
+	color = "#2b0a3d"
+	damage = 0
+	nodamage = TRUE
+	speed = MAGE_PROJ_FAST
+	range = 10
+
+/obj/projectile/magic/seize/on_hit(target)
 	. = ..()
-	howner.visible_message(span_warning("[howner]手中的[iparent]亮起刺目的光！"))
-	var/obj/item/rogueweapon/huntingknife/idagger/steel/W = iparent
-	active_timer = addtimer(CALLBACK(src, PROC_REF(effect_expire)), 30 SECONDS, TIMER_STOPPABLE)
-	W.damtype = BURN
-	W.force -= 15
-	W.update_force_dynamic()
-	if("[W.icon_state]_active" in icon_states(W.icon))
-		W.icon_state = "[W.icon_state]_active"
-	W.inactive_intents = W.possible_item_intents
-	W.possible_item_intents = W.active_intents
-	howner.update_a_intents()
-	howner.regenerate_icons()
-	playsound(W.loc, 'sound/items/firelight.ogg', 100)
-
-/datum/special_intent/ignite_dagger/proc/effect_expire()
-	howner.visible_message(span_warning("[iparent]的刀刃冷却了！"))
-	var/obj/item/rogueweapon/huntingknife/idagger/steel/W = iparent
-	W.damtype = BRUTE
-	W.force += 15
-	W.update_force_dynamic()
-	W.icon_state = initial(W.icon_state)
-	W.possible_item_intents = W.inactive_intents
-	howner.update_a_intents()
-	howner.regenerate_icons()
-	playsound(W.loc, 'sound/items/firesnuff.ogg', 100)
+	if(!isliving(target) || !iscarbon(firer) || target == firer)
+		return
+	var/mob/living/L = target
+	var/mob/living/carbon/user = firer
+	if(L.anti_magic_check() || L.anchored)
+		return
+	var/turf/T = get_step(user, get_dir(user, L))
+	if(T && !T.density)
+		L.forceMove(T)
+	L.grabbedby(user, TRUE)
+	if(user.pulling == L)
+		L.grippedby(user, TRUE)
 
 /obj/item/rogueweapon/sword/sabre/rot
 	name = "殒命之刃"
@@ -1073,48 +1085,94 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	resistance_flags = INDESTRUCTIBLE
 	associated_skill = /datum/skill/combat/arcyne
 	max_blade_int = 9999
-	var/active_intents =	list(/datum/intent/sword/cut/sabre/cult, /datum/intent/sword/thrust/sabre/cult)
-	var/inactive_intents = list()
 	parrysound = list('sound/combat/parry/bladed/bladedthin (1).ogg', 'sound/combat/parry/bladed/bladedthin (2).ogg', 'sound/combat/parry/bladed/bladedthin (3).ogg')
 	sellprice = 50
 	smeltresult = null
-	special = /datum/special_intent/coat_blade
 
 /obj/item/rogueweapon/sword/sabre/rot/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/soulbound_weapon, /datum/skill/combat/arcyne)
 
-/datum/special_intent/coat_blade
-	name = "刀刃淬毒"
-	desc = "引出军刀中的腐朽之力，使它重染昔日的剧毒。"
-	cooldown = 120 SECONDS
-	stamcost = 25
+/datum/action/cooldown/spell/projectile/rot_leech
+	abstract_type = /datum/action/cooldown/spell/projectile/rot_leech
+	button_icon = 'icons/mob/actions/zizomiracles.dmi'
+	button_icon_state = "ZIZO"
+	sound = 'sound/magic/cosmic_energy.ogg'
+	cast_range = SPELL_RANGE_PROJECTILE
+	charge_required = TRUE
+	charge_time = CHARGETIME_MAJOR
+	cooldown_time = 45 SECONDS
+	primary_resource_type = SPELL_COST_NONE
+	invocation_type = INVOCATION_NONE
+	associated_stat = null
+	ignore_armor_penalty = TRUE
 
-/datum/special_intent/coat_blade/on_create()
+/datum/action/cooldown/spell/projectile/rot_leech/burst
+	name = "群蛭齐发"
+	projectile_type = /obj/projectile/magic/rot_leech
+	desc = "射出三条邪恶的水蛭，吸取敌人的血液。"
+	projectiles_per_fire = 3
+	cooldown_time = 30 SECONDS
+
+/datum/action/cooldown/spell/projectile/rot_leech/silencer
+	name = "噤声水蛭"
+	projectile_type = /obj/projectile/magic/rot_leech/silencer
+	desc = "射出一条噤声水蛭，让敌人发不出声音。"
+
+/datum/action/cooldown/spell/projectile/rot_leech/sapping
+	name = "耗力水蛭"
+	projectile_type = /obj/projectile/magic/rot_leech/sapping
+	desc = "射出一条耗力水蛭，持续消耗敌人的耐力。"
+
+/obj/projectile/magic/rot_leech
+	name = "水蛭"
+	icon = 'icons/roguetown/items/surgery.dmi'
+	icon_state = "leech"
+	damage = 0
+	nodamage = TRUE
+	speed = MAGE_PROJ_FAST
+	range = 10
+	var/leech_type = /obj/item/natural/worms/leech
+
+/obj/projectile/magic/rot_leech/on_hit(target)
 	. = ..()
-	howner.visible_message(span_warning("[howner]手中的[iparent]刃上凝出一层毒壳！"))
-	var/obj/item/rogueweapon/sword/sabre/rot/W = iparent
-	active_timer = addtimer(CALLBACK(src, PROC_REF(effect_expire)), 30 SECONDS, TIMER_STOPPABLE)
-	W.damtype = TOX
-	W.force -= 22
-	W.update_force_dynamic()
-	W.inactive_intents = W.possible_item_intents
-	W.possible_item_intents = W.active_intents
-	howner.update_a_intents()
-	W.icon_state = "poisonsabre_active"
-	howner.regenerate_icons()
-	playsound(W.loc, 'sound/misc/lava_death.ogg', 100)
+	if(!ishuman(target))
+		return
+	var/mob/living/carbon/human/H = target
+	if(H.anti_magic_check())
+		return
+	var/obj/item/bodypart/part = H.get_bodypart(check_zone(def_zone))
+	if(!part)
+		return
+	var/obj/item/natural/worms/leech/L = new leech_type(H)
+	if(!part.add_embedded_object(L, silent = TRUE))
+		qdel(L)
 
-/datum/special_intent/coat_blade/proc/effect_expire()
-	howner.visible_message(span_warning("[iparent]上的毒壳剥落，掉在地上！"))
-	var/obj/item/rogueweapon/sword/sabre/rot/W = iparent
-	W.damtype = BRUTE
-	W.force += 22
-	W.possible_item_intents = W.inactive_intents
-	howner.update_a_intents()
-	W.update_force_dynamic()
-	W.icon_state = "poisonsabre"
-	playsound(W.loc, 'sound/magic/bladescrape.ogg', 100)
+/obj/projectile/magic/rot_leech/silencer
+	leech_type = /obj/item/natural/worms/leech/silencer
+
+/obj/projectile/magic/rot_leech/sapping
+	leech_type = /obj/item/natural/worms/leech/sapping
+
+/obj/item/natural/worms/leech/sapping
+	name = "耗力水蛭"
+	icon_state = "leech"
+	consistent = TRUE
+	drainage = 0
+	blood_sucking = 0
+	pierce_armor = TRUE
+	instant_apply = TRUE
+	embedding = list(
+		"embed_chance" = 100,
+		"embedded_unsafe_removal_time" = 5 SECONDS,
+		"embedded_pain_chance" = 0,
+		"embedded_fall_chance" = 0,
+		"embedded_bloodloss"= 0,
+	)
+
+/obj/item/natural/worms/leech/sapping/on_embed_life(mob/living/user, obj/item/bodypart/bodypart)
+	if(user)
+		user.adjustStaminaLoss(2)
 
 /obj/item/rogueweapon/mace/maul/toil
 	name = "遗忘之械"
@@ -1654,8 +1712,12 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		if(length(near_rend))
 			origin = pick(near_rend)
 	new_owner.SetSleeping(0)
-	summon_dreamfiend(new_owner, null, /mob/living/simple_animal/hostile/rogue/dreamfiend/nightmare)
-	return ..(new_owner, origin)
+	. = ..(new_owner, origin)
+	if(.)
+		addtimer(CALLBACK(src, PROC_REF(spawn_fiend)), 15 SECONDS)
+
+/datum/status_effect/dream_teleport/strand/nightmare/proc/spawn_fiend()
+	summon_dreamfiend(owner, null, /mob/living/simple_animal/hostile/rogue/dreamfiend/nightmare)
 
 /datum/status_effect/dream_teleport/strand/nightmare/on_remove()
 	. = ..()

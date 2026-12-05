@@ -24,6 +24,25 @@
 	return options[choice]
 
 /proc/get_stashed_item_display(key, item_path)
+	switch(key)
+		if("Tallow")
+			if(item_path == /obj/item/reagent_containers/food/snacks/tallow/soft)
+				return "软板油"
+		if("Caparison (Saiga)")
+			if(item_path == /obj/item/caparison)
+				return "鞍饰毯（赛加）"
+		if("Caparison (Fogbeast)")
+			if(item_path == /obj/item/caparison/fogbeast)
+				return "鞍饰毯（雾兽）"
+		if("Heartfelt Caparison (Saiga)")
+			if(item_path == /obj/item/caparison/heartfelt)
+				return "赤心鞍饰毯（赛加）"
+		if("Heartfelt Caparison (Fogbeast)")
+			if(item_path == /obj/item/caparison/fogbeast/heartfelt)
+				return "赤心鞍饰毯（雾兽）"
+		if("Psydonite Caparison (Saiga)")
+			if(item_path == /obj/item/caparison/psy)
+				return "普赛顿鞍饰毯（赛加）"
 	if(key == "Spectacles" && item_path == /obj/item/clothing/mask/rogue/spectacles)
 		return "眼镜"
 	if(key == "Sewing Kit" && item_path == /obj/item/repair_kit)

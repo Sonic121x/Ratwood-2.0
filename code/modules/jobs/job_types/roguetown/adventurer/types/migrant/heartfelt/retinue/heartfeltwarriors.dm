@@ -82,7 +82,7 @@
 		/obj/item/reagent_containers/glass/bottle/alchemical/healthpotnew = 1,
 		/obj/item/flashlight/flare/torch/lantern = 1,
 	)
-	H.verbs |= /mob/proc/haltyell
+	add_verb(H, /mob/proc/haltyell)
 
 	var/helmet = list("伊特鲁斯卡盆盔","沃尔夫面甲头盔","带面罩萨勒盔","带吻部面罩萨雷特盔","开缝锅盔","简易头盔","锅盔","萨雷特盔","翼饰帽",)
 	var/helmet_choice = input("选择你的头盔。", "披挂头盔") as anything in helmet
@@ -189,7 +189,7 @@
 		/obj/item/reagent_containers/glass/bottle/alchemical/healthpotnew = 1,
 		/obj/item/flashlight/flare/torch/lantern = 1,
 	)
-	H.verbs |= /mob/proc/haltyell
+	add_verb(H, /mob/proc/haltyell)
 
 	var/helmet = list("伊特鲁斯卡盆盔","沃尔夫面甲头盔","带面罩萨勒盔","带吻部面罩萨雷特盔","开缝锅盔","简易头盔","锅盔","萨雷特盔","翼饰帽",)
 	var/helmet_choice = input("选择你的头盔。", "披挂头盔") as anything in helmet

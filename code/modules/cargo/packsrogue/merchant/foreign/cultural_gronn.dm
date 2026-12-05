@@ -4,135 +4,69 @@
 	crate_type = /obj/structure/closet/crate/chest/merchant
 	not_in_public = TRUE
 
-/datum/supply_pack/rogue/gronn/battleaxe
-	name = "胡须战斧"
-	cost = 130
-	contains = list(/obj/item/rogueweapon/stoneaxe/woodcut/steel/atgervi)
-	ship_qty_min = 1
-	ship_qty_max = 3
-
 /datum/supply_pack/rogue/gronn/gronnarmor
-	name = "掠袭者披肩"
+	name = "格隆恩硬皮甲"
 	cost = 60
-	contains = list (/obj/item/clothing/suit/roguetown/armor/leather/heavy/gronn)
+	contains = list (/obj/item/clothing/suit/roguetown/armor/leather/Huus_quyaq)
 
 /datum/supply_pack/rogue/gronn/gronnpants
-	name = "游牧长裤"
+	name = "游牧硬皮裤"
 	cost = 50
 	contains = list (/obj/item/clothing/under/roguetown/heavy_leather_pants/nomadpants)
 
-/datum/supply_pack/rogue/gronn/gronnpantsalt
-	name = "格隆恩毛皮裤"
-	cost = 40
-	contains = list (/obj/item/clothing/under/roguetown/trou/leather/gronn)
-
-/datum/supply_pack/rogue/gronn/gronnglovesleather
-	name = "格隆恩毛衬皮手套"
-	cost = 40
-	contains = list (/obj/item/clothing/gloves/roguetown/angle/gronn)
-
-/datum/supply_pack/rogue/gronn/owl_helmet
-	name = "鸮形盔"
+/datum/supply_pack/rogue/gronn/farhat
+	name = "正宗熊皮帽"
 	cost = 150
-	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/atgervi)
+	contains = list(/obj/item/clothing/head/roguetown/hatfur)
 	ship_qty_min = 1
 	ship_qty_max = 2
 
-/datum/supply_pack/rogue/gronn/moose_hood
-	name = "驼鹿兜帽"
+/datum/supply_pack/rogue/gronn/nomadhelmet
+	name = "那兀惕头盔"
 	cost = 90
-	contains = list(/obj/item/clothing/head/roguetown/helmet/leather/shaman_hood)
+	contains = list(/obj/item/clothing/head/roguetown/helmet/nomadhelmet)
 	ship_qty_min = 1
 	ship_qty_max = 2
 
-/datum/supply_pack/rogue/gronn/varangian_hauberk
-	name = "那兀惕锁甲袍"
+/datum/supply_pack/rogue/gronn/nomadscalemail
+	name = "那兀惕鳞甲"
 	cost = 180
-	contains = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/atgervi)
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/scale/steppe)
 	ship_qty_min = 1
 	ship_qty_max = 2
 
-/datum/supply_pack/rogue/gronn/shamanic_coat
-	name = "萨满外袍"
-	cost = 110
-	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/heavy/atgervi)
+/datum/supply_pack/rogue/gronn/kurche
+	name = "那兀惕库尔切"
+	cost = 180
+	contains = list(/obj/item/clothing/suit/roguetown/armor/kurche)
 	ship_qty_min = 1
 	ship_qty_max = 2
 
 /datum/supply_pack/rogue/gronn/kite_shield
-	name = "格隆恩鸢盾"
+	name = "那兀惕圆盾"
 	cost = 90
-	contains = list(/obj/item/rogueweapon/shield/atgervi)
+	contains = list(/obj/item/rogueweapon/shield/iron/nomad)
 	ship_qty_min = 1
 	ship_qty_max = 3
 
-/datum/supply_pack/rogue/gronn/fur_gloves
-	name = "毛衬皮手套"
-	cost = 40
-	contains = list(/obj/item/clothing/gloves/roguetown/angle/atgervi)
-	ship_qty_min = 2
-	ship_qty_max = 4
-
-/datum/supply_pack/rogue/gronn/bone_gloves
-	name = "毛衬骨手套"
-	cost = 50
-	contains = list(/obj/item/clothing/gloves/roguetown/angle/gronnfur)
-	ship_qty_min = 2
-	ship_qty_max = 4
-
-/datum/supply_pack/rogue/gronn/beast_claws
-	name = "兽爪拳甲"
-	cost = 140
-	contains = list(/obj/item/clothing/gloves/roguetown/plate/atgervi)
-	ship_qty_min = 1
-	ship_qty_max = 2
-
-/datum/supply_pack/rogue/gronn/fur_pants
-	name = "格隆恩毛皮裤"
-	cost = 50
-	contains = list(/obj/item/clothing/under/roguetown/trou/leather/atgervi)
-	ship_qty_min = 2
-	ship_qty_max = 4
-
-/datum/supply_pack/rogue/gronn/leather_boots
-	name = "巴阿图尔皮靴"
-	cost = 45
-	contains = list(/obj/item/clothing/shoes/roguetown/boots/leather/atgervi)
-	ship_qty_min = 2
-	ship_qty_max = 4
-
-/datum/supply_pack/rogue/gronn/atgervi_kit
+/datum/supply_pack/rogue/gronn/warrior_kit
 	name = "巴阿图尔那兀惕装具"
 	no_name_quantity = TRUE
 	cost = 540
 	contains = list(
-		/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/atgervi,
-		/obj/item/clothing/suit/roguetown/armor/brigandine/gronn,
-		/obj/item/clothing/head/roguetown/helmet/bascinet/atgervi,
-		/obj/item/clothing/gloves/roguetown/angle/atgervi,
-		/obj/item/clothing/under/roguetown/trou/leather/atgervi,
-		/obj/item/clothing/shoes/roguetown/boots/leather/atgervi,
-		/obj/item/rogueweapon/shield/atgervi,
-	)
-	ship_qty_min = 1
-	ship_qty_max = 1
-
-/datum/supply_pack/rogue/gronn/iskarn_kit
-	name = "扎伊兰萨满套装"
-	no_name_quantity = TRUE
-	cost = 380
-	contains = list(
-		/obj/item/clothing/suit/roguetown/armor/leather/heavy/atgervi,
-		/obj/item/clothing/head/roguetown/helmet/leather/shaman_hood,
-		/obj/item/clothing/gloves/roguetown/angle/gronnfur,
-		/obj/item/clothing/under/roguetown/trou/leather/atgervi,
-		/obj/item/clothing/shoes/roguetown/boots/leather/atgervi,
+		/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/chargah,
+		/obj/item/clothing/suit/roguetown/armor/kurche,
+		/obj/item/clothing/head/roguetown/helmet/nomadhelmet,
+		/obj/item/clothing/gloves/roguetown/angle,
+		/obj/item/clothing/under/roguetown/heavy_leather_pants/nomadpants,
+		/obj/item/clothing/shoes/roguetown/boots/armor/iron,
+		/obj/item/rogueweapon/stoneaxe/woodcut/pick,
 	)
 	ship_qty_min = 1
 	ship_qty_max = 1
 
 /datum/supply_pack/rogue/gronn/spider_honey
-	name = "蛛蜜"
+	name = "梦者之蜜"
 	cost = 60
 	contains = list(
 		/obj/item/reagent_containers/food/snacks/rogue/honey/spider,
@@ -143,7 +77,7 @@
 	ship_qty_max = 6
 
 /datum/supply_pack/rogue/gronn/cured_megafauna
-	name = "风干肉条"
+	name = "腌制暮角兽肉"
 	cost = 50
 	contains = list(
 		/obj/item/reagent_containers/food/snacks/rogue/meat/coppiette,
@@ -153,37 +87,33 @@
 	ship_qty_min = 2
 	ship_qty_max = 5
 
-/datum/supply_pack/rogue/gronn/gronnic_norsii_plate
+/datum/supply_pack/rogue/gronn/gronnic_heavy_plate
 	name = "格隆恩怯薛铁板甲"
 	cost = 360
-	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/iron/gronn)
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/full/iron)
 	ship_qty_min = 1
 	ship_qty_max = 1
 
-/datum/supply_pack/rogue/gronn/gronnic_norsii_helm
-	name = "格隆恩怯薛角盔"
+/datum/supply_pack/rogue/gronn/gronnic_heavy_helm
+	name = "格隆恩怯薛桶盔"
 	cost = 90
-	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/bucket/gronn)
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron)
 	ship_qty_min = 1
 	ship_qty_max = 2
 
-/datum/supply_pack/rogue/gronn/gronnic_brigandine
-	name = "拜林锁子甲"
-	cost = 200
-	contains = list(/obj/item/clothing/suit/roguetown/armor/brigandine/gronn)
-	ship_qty_min = 1
-	ship_qty_max = 2
-
-/datum/supply_pack/rogue/gronn/norsii_kit
+/datum/supply_pack/rogue/gronn/heavy_kit
 	name = "怯薛重型装具"
 	no_name_quantity = TRUE
 	cost = 620
 	contains = list(
-		/obj/item/clothing/suit/roguetown/armor/plate/iron/gronn,
-		/obj/item/clothing/head/roguetown/helmet/heavy/bucket/gronn,
-		/obj/item/clothing/gloves/roguetown/plate/iron/gronn,
-		/obj/item/clothing/under/roguetown/platelegs/iron/gronn,
-		/obj/item/clothing/shoes/roguetown/boots/armor/iron/gronn,
+		/obj/item/clothing/suit/roguetown/armor/gambeson,
+		/obj/item/clothing/suit/roguetown/armor/plate/full/iron,
+		/obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron,
+		/obj/item/clothing/neck/roguetown/chaincoif/iron,
+		/obj/item/clothing/gloves/roguetown/plate/iron,
+		/obj/item/clothing/wrists/roguetown/splintarms/iron,
+		/obj/item/clothing/under/roguetown/platelegs/iron,
+		/obj/item/clothing/shoes/roguetown/boots/armor/iron,
 	)
 	ship_qty_min = 1
 	ship_qty_max = 1

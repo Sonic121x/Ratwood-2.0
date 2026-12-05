@@ -249,7 +249,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /client/proc/set_ooc(newColor as color)
 	set name = "设置玩家场外聊天颜色"
 	set desc = ""
-	set category = "-GameMaster-"
 	set hidden = 1
 	if(!holder)
 		return
@@ -260,7 +259,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /client/proc/reset_ooc()
 	set name = "重置玩家场外聊天颜色"
 	set desc = ""
-	set category = "-GameMaster-"
 	set hidden = 1
 	if(!holder)
 		return
@@ -269,7 +267,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 		return
 /client/verb/colorooc()
 	set name = "设置自己的场外聊天颜色"
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set hidden = 1
 	if(!holder)
 		return
@@ -289,7 +287,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /client/verb/resetcolorooc()
 	set name = "重置自己的场外聊天颜色"
 	set desc = ""
-	set category = "偏好设置"
+	set category = "Preferences.Options"
 	set hidden = 1
 	if(!holder)
 		return
@@ -320,7 +318,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 //Checks admin notice
 /client/verb/admin_notice()
 	set name = "管理员公告"
-	set category = "-管理-"
 	set desc ="查看已发布的管理员公告"
 	set hidden = 1
 	if(!holder)
@@ -334,7 +331,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 #ifdef TESTSERVER
 /client/verb/smiteselfverily()
 	set name = "自尽"
-	set category = "调试测试"
+	set category = "Debug.Test"
 /*
 	set hidden = 1
 	if(!check_rights(0))
@@ -349,7 +346,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /*
 /client/verb/jcoindate()
 	set name = "{CHECKJOINDATE}"
-	set category = "Options"
+	set category = "Preferences.Options"
 	testing("[CheckJoinDate(ckey)]")
 */
 
@@ -396,7 +393,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/verb/html_chat()
 	set name = "{旧版聊天}"
-	set category = "选项"
 	set hidden = FALSE
 
 	to_chat(src, "正在切换回旧版聊天界面。")
@@ -404,7 +400,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/verb/motd()
 	set name = "MOTD"
-	set category = "OOC"
 	set desc ="查看每日公告"
 	set hidden = 0
 	if(!holder)
@@ -419,7 +414,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/proc/self_notes()
 	set name = "查看管理员备注"
-	set category = "OOC"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -458,7 +452,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/verb/select_ignore()
 	set name = "屏蔽玩家"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc ="屏蔽一名玩家在 OOC 频道中的消息"
 	set hidden = 1
 	if(!holder)
@@ -496,7 +490,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/verb/fit_viewport()
 	set name = "适配视口"
-	set category = "选项"
 	set desc = ""
 	set hidden = 1
 	if(!holder)
@@ -544,7 +537,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 /client/verb/combat_music() // if you touch this, touch the option in game preferences too
 	set name = "战斗模式音乐"
-	set category = "选项"
+	set category = "Preferences.Options"
 	set desc = ""
 	if(!isliving(mob))
 		to_chat(src, span_warning("你尚未进入活着的角色，请在游戏偏好中设置此项。"))
@@ -617,7 +610,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /client/verb/runm()
 	set name = "奔跑模式"
 	set desc = "切换持续奔跑，或在转向时停止奔跑"
-	set category = "选项"
+	set category = "Preferences.Options"
 	prefs.runmode = !prefs.runmode
 	if(prefs.runmode)
 		to_chat(usr, "奔跑模式已切换（转向时停止）。")
@@ -628,7 +621,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 /client/verb/policy()
 	set name = "查看规则"
 	set desc = ""
-	set category = "OOC"
 	set hidden = 1
 	if(!holder)
 		return

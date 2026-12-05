@@ -1,5 +1,5 @@
 /client/proc/panicbunker()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "切换紧急准入限制"
 	if (!CONFIG_GET(flag/sql_enabled))
 		to_chat(usr, span_adminnotice("未启用数据库！"))
@@ -15,7 +15,7 @@
 	SSblackbox.record_feedback("nested tally", "admin_toggle", 1, list("Toggle Panic Bunker", "[new_pb ? "Enabled" : "Disabled"]")) //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/whitelistbunker()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "切换白名单准入限制"
 	if (!CONFIG_GET(flag/sql_enabled))
 		to_chat(usr, span_adminnotice("未启用数据库！"))

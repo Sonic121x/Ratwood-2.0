@@ -157,7 +157,7 @@
 	slot_flags = ITEM_SLOT_HIP
 	name = "铁猎犬爪"
 	desc = "一对大幅弯曲的利爪，仿照荒野猛兽的爪形打造，专为撕开裸露血肉 \
-			而生。  它也彰显着格隆恩人对强悍野兽长久不衰的崇拜与敬畏。"
+			而生。它也见证着铁锤堡人世代敬奉强兽的传统。"
 	icon_state = "ironclaws"
 	icon = 'icons/roguetown/weapons/unarmed32.dmi'
 	wdefense = 5
@@ -183,7 +183,7 @@
 
 /obj/item/rogueweapon/handclaw/steel
 	name = "钢螳螂爪"
-	desc = "一对钢制利爪，在格隆恩算是罕见之物，毕竟他们并不自行锻钢。  \
+	desc = "一对钢制利爪。铁锤堡人不自行锻钢，这样的爪刃在当地相当少见。\
 			 更长的刃部带来了更优秀的防御能力，但额外重量也拖慢了它们。"
 	icon_state = "steelclaws"
 	icon = 'icons/roguetown/weapons/unarmed32.dmi'
@@ -196,16 +196,16 @@
 	smeltresult = /obj/item/ingot/steel
 	sharpness_mod = 2
 
-/obj/item/rogueweapon/handclaw/gronn
-	name = "格隆恩兽爪"
-	desc = "一对由北境空原的伊斯卡恩萨满以骨材加固锻成的独特铁爪。  它们的特殊设计有助于 \
+/obj/item/rogueweapon/handclaw/hammerhold
+	name = "劫掠者兽爪"
+	desc = "一对由北境空原的扎伊兰萨满以骨材加固锻成的独特铁爪。它们的特殊设计有助于 \
 			滑入甲片缝隙之间，而轻巧重量也支持迅猛凶狠的连斩。  '见到那四爪之形，便算见 \
 			到了北境真正的危险。不是人，也不是土地，而是野兽。在它们眼里，我们皆是猎物。'"
-	icon_state = "gronnclaws"
+	icon_state = "hammerholdclaws"
 	icon = 'icons/roguetown/weapons/unarmed32.dmi'
 	wdefense = 3
 	force = 25
-	possible_item_intents = list(/datum/intent/claw/cut/gronn, /datum/intent/claw/lunge/gronn, /datum/intent/claw/rend)
+	possible_item_intents = list(/datum/intent/claw/cut/hammerhold, /datum/intent/claw/lunge/hammerhold, /datum/intent/claw/rend)
 	wbalance = WBALANCE_SWIFT
 	max_blade_int = 200
 	max_integrity = 200
@@ -229,7 +229,7 @@
 	icon = 'icons/roguetown/weapons/unarmed32.dmi'
 	wdefense = 8
 	force = 35
-	possible_item_intents = list(/datum/intent/claw/cut/gronn, /datum/intent/claw/lunge/gronn, /datum/intent/claw/rend)
+	possible_item_intents = list(/datum/intent/claw/cut/hammerhold, /datum/intent/claw/lunge/hammerhold, /datum/intent/claw/rend)
 	wbalance = WBALANCE_HEAVY
 	max_blade_int = 350
 	smeltresult = /obj/item/ingot/blacksteel
@@ -255,7 +255,7 @@
 	clickcd = CLICK_CD_HEAVY
 	penfactor = PEN_MEDIUM
 
-/datum/intent/claw/lunge/gronn
+/datum/intent/claw/lunge/hammerhold
 	damfactor = 1.1
 	swingdelay = 5
 	clickcd = 10
@@ -283,7 +283,7 @@
 	damfactor = 1.3
 	clickcd = CLICK_CD_HEAVY
 
-/datum/intent/claw/cut/gronn
+/datum/intent/claw/cut/hammerhold
 	penfactor = PEN_LIGHT
 	swingdelay = 0
 	damfactor = 1.1

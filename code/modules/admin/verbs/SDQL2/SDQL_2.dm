@@ -428,11 +428,13 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 		delete_click = new(null, "初始化中", src)
 	if(!action_click)
 		action_click = new(null, "初始化中", src)
-	stat("[id]		", delete_click.update("删除查询 | 状态：[text_state()] | 全部/符合条件/已完成 \
+	var/list/L = list()
+	L[++L.len] = list("[id] ", "[delete_click.update("删除查询 | 状态：[text_state()] | 全部/符合条件/已完成 \
 	[islist(obj_count_all)? length(obj_count_all) : (isnull(obj_count_all)? "0" : obj_count_all)]/\
 	[islist(obj_count_eligible)? length(obj_count_eligible) : (isnull(obj_count_eligible)? "0" : obj_count_eligible)]/\
-	[islist(obj_count_finished)? length(obj_count_finished) : (isnull(obj_count_finished)? "0" : obj_count_finished)] - [get_query_text()]"))
-	stat("			", action_click.update("[SDQL2_IS_RUNNING? "停止" : "运行"]"))
+	[islist(obj_count_finished)? length(obj_count_finished) : (isnull(obj_count_finished)? "0" : obj_count_finished)] - [get_query_text()]")]", REF(delete_click))
+	L[++L.len] = list(" ", "[action_click.update("[SDQL2_IS_RUNNING? "停止" : "运行"]")]", REF(action_click))
+	return L
 
 /datum/SDQL2_query/proc/delete_click()
 	admin_del(usr)
@@ -1228,10 +1230,18 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 	return istype(thing, /datum) || istype(thing, /client)
 
 /obj/effect/statclick/SDQL2_delete/Click()
+	if(!usr.client?.holder)
+		message_admins("无管理权限的 [key_name_admin(usr)] 点击了状态面板条目（[src]）！")
+		usr.log_message("non-holder clicked on a statclick! ([src])", LOG_ADMIN)
+		return
 	var/datum/SDQL2_query/Q = target
 	Q.delete_click()
 
 /obj/effect/statclick/SDQL2_action/Click()
+	if(!usr.client?.holder)
+		message_admins("无管理权限的 [key_name_admin(usr)] 点击了状态面板条目（[src]）！")
+		usr.log_message("non-holder clicked on a statclick! ([src])", LOG_ADMIN)
+		return
 	var/datum/SDQL2_query/Q = target
 	Q.action_click()
 
@@ -1239,4 +1249,8 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 	name = "VIEW VARIABLES"
 
 /obj/effect/statclick/SDQL2_VV_all/Click()
+	if(!usr.client?.holder)
+		message_admins("无管理权限的 [key_name_admin(usr)] 点击了状态面板条目（[src]）！")
+		usr.log_message("non-holder clicked on a statclick! ([src])", LOG_ADMIN)
+		return
 	usr.client.debug_variables(GLOB.sdql2_queries)

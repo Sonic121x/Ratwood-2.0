@@ -19,7 +19,7 @@ GLOBAL_PROTECT(agevetted_list)
 	return FALSE
 
 /client/proc/agevet_player()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "准入管理 - 添加年龄认证"
 
 	if(!check_rights())

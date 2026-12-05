@@ -622,7 +622,7 @@ SUBSYSTEM_DEF(migrants)
 	return migrants
 
 /client/proc/admin_force_next_migrant_wave()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "强制生成移民批次"
 	if(!holder)
 		return

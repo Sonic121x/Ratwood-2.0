@@ -1,7 +1,6 @@
 GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 
 /client/proc/outfit_manager()
-	set category = "调试"
 	set name = "装备套装管理"
 	set hidden = 1 //Not currently functional on RT codebase
 

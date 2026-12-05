@@ -1,5 +1,4 @@
 /mob/verb/pray(msg as text)
-	set category = "IC"
 	set name = "祈祷"
 	set hidden = 1
 	if(!usr.client.holder)

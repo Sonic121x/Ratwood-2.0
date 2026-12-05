@@ -55,13 +55,13 @@
 /mob/living/carbon/human/proc/update_fortress_warcry_verb(datum/source, trait)
 	SIGNAL_HANDLER
 	if(HAS_TRAIT(src, TRAIT_GERMANY_WARCRY))
-		verbs |= /mob/living/carbon/human/proc/fortress_warcry
+		add_verb(src, /mob/living/carbon/human/proc/fortress_warcry)
 	else
-		verbs -= /mob/living/carbon/human/proc/fortress_warcry
+		remove_verb(src, /mob/living/carbon/human/proc/fortress_warcry)
 
 /mob/living/carbon/human/proc/fortress_warcry()
 	set name = "德意志战吼"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("fortresswarcry", intentional = TRUE)
 

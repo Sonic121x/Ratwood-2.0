@@ -51,8 +51,8 @@
 
 /datum/outfit/job/roguetown/confessor/pre_equip(mob/living/carbon/human/H, visualsOnly)
 	..()
-	H.verbs |= /mob/living/carbon/human/proc/faith_test
-	H.verbs |= /mob/living/carbon/human/proc/torture_victim
+	add_verb(H, /mob/living/carbon/human/proc/faith_test)
+	add_verb(H, /mob/living/carbon/human/proc/torture_victim)
 	if(H.mind)
 		var/stats = list("我脚步迅捷（+1 速度 +1 意志）", "我比他人更强壮（+1 力量 +1 感知）") // Both add up to +9
 		var/stat_choice = input(H, "普赛顿将你塑造成了什么？", "这便是普赛顿将我塑成的模样。") as anything in stats

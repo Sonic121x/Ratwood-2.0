@@ -46,7 +46,7 @@ SUBSYSTEM_DEF(whitelist)
 	return (ckey && (ckey in SSwhitelist.whitelist))
 
 /client/proc/bunker_bypass()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "添加白名单"
 
 	if(!check_rights())

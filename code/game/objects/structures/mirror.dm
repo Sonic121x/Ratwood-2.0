@@ -40,7 +40,7 @@
 			to_chat(H, span_smallgreen("我看起来真不错！"))
 		if(HAS_TRAIT(user, TRAIT_UNSETTLING))
 			H.add_stress(/datum/stressevent/uncanny)
-			to_chat(H, span_warning("[H]端详着[src]中[H.p_their()]自己的倒影。"), span_warning("我看起来像个怪物……"))
+			H.visible_message(span_warning("[H]端详着自己在[src]中的倒影。"), span_warning("我看起来像个怪物……"))
 			// Apply Xylix buff when examining someone with the beautiful trait
 		if(HAS_TRAIT(H, TRAIT_XYLIX) && !H.has_status_effect(/datum/status_effect/buff/xylix_joy))
 			H.apply_status_effect(/datum/status_effect/buff/xylix_joy)

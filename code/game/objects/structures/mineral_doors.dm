@@ -220,7 +220,7 @@
 	if(human.mind && human.mind.cosmetic_class_title)
 		owner_title = human.mind.cosmetic_class_title
 	else if(human.advjob)
-		owner_title = human.advjob
+		owner_title = get_advclass_name_display(human.advjob)
 	name = "[user.real_name][owner_title ? "[owner_title]" : ""]的房子"
 	return TRUE
 

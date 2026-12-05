@@ -42,7 +42,7 @@
 	for(var/datum/advclass/CHECKS in SSrole_class_handler.sorted_class_categories[CTAG_ALLCLASS])
 		if(CTAG_DISABLED in CHECKS.category_tags)
 			continue
-		possible_classes += CHECKS
-
-	var/datum/advclass/C = input(H.client, "我的职业是什么？", "冒险") as null|anything in possible_classes
-	C.equipme(H)
+		possible_classes[advclass_option_label(CHECKS.class_selection_name(), possible_classes, CHECKS)] = CHECKS
+	var/selected = input(H.client, "我的职业是什么？", "冒险") as null|anything in possible_classes
+	var/datum/advclass/C = selected ? possible_classes[selected] : null
+	C?.equipme(H)

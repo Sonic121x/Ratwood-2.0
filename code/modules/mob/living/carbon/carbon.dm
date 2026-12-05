@@ -133,7 +133,7 @@
 	if(selhand != active_hand_index)
 		swap_hand(selhand)
 	else
-		mode() // Activate held item
+		execute_mode() // Activate held item
 
 /mob/living/carbon/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/rogueweapon/huntingknife/scissors) && user.used_intent.type == /datum/intent/snip && (user.zone_selected == BODY_ZONE_HEAD || user.zone_selected == BODY_ZONE_PRECISE_SKULL))
@@ -613,21 +613,16 @@
 			used = 1
 		return used
 
-/mob/living/Stat()
-	..()
-	if(statpanel("Stats"))
-		stat("[get_stat_display_name(STATKEY_STR)]: \Roman [STASTR]")
-		stat("[get_stat_display_name(STATKEY_PER)]: \Roman [STAPER]")
-		stat("[get_stat_display_name(STATKEY_INT)]: \Roman [STAINT]")
-		stat("[get_stat_display_name(STATKEY_CON)]: \Roman [STACON]")
-		stat("[get_stat_display_name(STATKEY_WIL)]: \Roman [STAWIL]")
-		stat("[get_stat_display_name(STATKEY_SPD)]: \Roman [STASPD]")
-		stat("[get_stat_display_name(STATKEY_LCK)]: \Roman [STALUC]")
-		stat("信仰: [patron]")
-
-/mob/living/carbon/Stat()
-	..()
-	add_abilities_to_panel()
+/mob/living/get_stats_tab_items()
+	. = ..()
+	. += "[get_stat_display_name(STATKEY_STR)]：\Roman [STASTR]"
+	. += "[get_stat_display_name(STATKEY_PER)]：\Roman [STAPER]"
+	. += "[get_stat_display_name(STATKEY_INT)]：\Roman [STAINT]"
+	. += "[get_stat_display_name(STATKEY_CON)]：\Roman [STACON]"
+	. += "[get_stat_display_name(STATKEY_WIL)]：\Roman [STAWIL]"
+	. += "[get_stat_display_name(STATKEY_SPD)]：\Roman [STASPD]"
+	. += "[get_stat_display_name(STATKEY_LCK)]：\Roman [STALUC]"
+	. += "信仰：[ispath(patron) ? initial(patron.name) : patron?.name]"
 
 /mob/living/carbon/attack_ui(slot)
 	if(!has_hand_for_held_index(active_hand_index))

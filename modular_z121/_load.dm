@@ -393,6 +393,7 @@
 // clothing type that already allows Wild-Kin, fixing the "can't wear many items" bug.
 #include "species/shadekin_equipment_access.dm"
 #include "datum/loadout.dm"//添加新的开局物品选项
+#include "datum/legacy_loadout_paths.dm"
 #include "vices/grayscale.dm"
 // 腹内法术适配须先于蛇腹者的施法拦截加载。
 #include "virtues/serpent_belly_spell_adapters.dm"
@@ -440,3 +441,4 @@
 #include "stands/stand.dm"
 #include "stands/the_world.dm"
 #include "stands/awakening.dm"
+#include "translation_display.dm"

@@ -7031,7 +7031,7 @@
 /turf/open/floor/rogue/church,
 /area/rogue/under/cave/scarymaze)
 "bDF" = (
-/obj/structure/fermentation_keg/gronmead,
+/obj/structure/fermentation_keg/hammerholdmead,
 /turf/open/floor/rogue/dirt,
 /area/rogue/under/town/basement/keep)
 "bDM" = (
@@ -19936,7 +19936,7 @@
 	},
 /obj/structure/rack/rogue/shelf,
 /obj/item/reagent_containers/glass/bottle/rogue/beer/nred,
-/obj/item/reagent_containers/glass/bottle/rogue/beer/gronnmead{
+/obj/item/reagent_containers/glass/bottle/rogue/beer/hammerholdmead{
 	pixel_y = 32
 	},
 /turf/open/floor/rogue/cobble,
@@ -36633,7 +36633,7 @@
 /turf/open/floor/rogue/tile/harem1,
 /area/rogue/indoors/town/manor)
 "ilh" = (
-/obj/structure/fermentation_keg/gronmead,
+/obj/structure/fermentation_keg/hammerholdmead,
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/under/cave)
 "ili" = (
@@ -37810,7 +37810,7 @@
 /turf/open/floor/rogue/wood,
 /area/rogue/indoors/town/physician)
 "iyW" = (
-/obj/item/clothing/shoes/roguetown/boots/leather/atgervi,
+/obj/item/clothing/shoes/roguetown/boots/leather/reinforced/atgervi,
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/under/cave)
 "iyY" = (

@@ -43,6 +43,12 @@ SUBSYSTEM_DEF(stickyban)
 		if (ckey != bannedkey)
 			world.SetConfig("ban", bannedkey, null)
 
+		//get_stickyban_from_ckey returned null, aka something broke. Notify admins about it
+		if (!ban)
+			message_admins("无法对 [bannedkey] 应用关联封禁，请检查数据库中的关联封禁记录是否损坏。")
+			log_admin_private ("无法对 [bannedkey] 应用关联封禁，请检查数据库中的关联封禁记录是否损坏。")
+			continue
+
 		if (!ban["ckey"])
 			ban["ckey"] = ckey
 

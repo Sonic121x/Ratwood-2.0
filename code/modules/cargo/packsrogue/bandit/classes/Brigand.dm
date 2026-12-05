@@ -346,7 +346,7 @@
 /datum/supply_pack/rogue/Brigand/silverpoleaxe
 	name = "白银长柄斧"
 	cost = 80
-	contains = list(/obj/item/rogueweapon/greataxe/silver)
+	contains = list(/obj/item/rogueweapon/greataxe/poleaxe/silver)
 
 /datum/supply_pack/rogue/Brigand/maul
 	name = "大槌"

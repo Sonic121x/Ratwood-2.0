@@ -21,7 +21,7 @@
 			ban["ckey"] = ckey
 
 			if (get_stickyban_from_ckey(ckey))
-				to_chat(usr, span_adminnotice("错误：无法添加关联封禁，该玩家已有生效的关联封禁。"))
+				to_chat(usr, span_adminnotice("错误：无法添加关联封禁，该玩家已有生效的关联封禁。"), confidential = TRUE)
 				return
 
 			if (data["reason"])
@@ -59,12 +59,12 @@
 
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
-			if (alert("确定移除 [ckey] 的关联封禁吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定移除 [ckey] 的关联封禁吗？","确认",list("是","否")) == "否")
 				return
 			if (!get_stickyban_from_ckey(ckey))
-				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"))
+				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"), confidential = TRUE)
 				return
 			world.SetConfig("ban",ckey, null)
 			SSstickyban.cache -= ckey
@@ -90,27 +90,27 @@
 			var/alt = ckey(data["alt"])
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
 			var/key = LAZYACCESS(ban["keys"], alt)
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 未关联至 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：[alt] 未关联至 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
-			if (alert("确定解除 [alt] 与 [ckey] 的关联封禁之间的关联吗？\n注意：BYOND 仍可能重新关联两者，请使用 \[豁免] 使该账号免受封禁。","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定解除 [alt] 与 [ckey] 的关联封禁之间的关联吗？\n注意：BYOND 仍可能重新关联两者，请使用 \[豁免] 使该账号免受封禁。","确认",list("是","否")) == "否")
 				return
 
 			//we have to do this again incase something changes
 			ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"))
+				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"), confidential = TRUE)
 				return
 
 			key = LAZYACCESS(ban["keys"], alt)
 
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 与 [ckey] 的关联封禁之间的关联已不存在。"))
+				to_chat(usr, span_adminnotice("错误：[alt] 与 [ckey] 的关联封禁之间的关联已不存在。"), confidential = TRUE)
 				return
 
 			LAZYREMOVE(ban["keys"], alt)
@@ -124,7 +124,7 @@
 					list("ckey" = ckey, "alt" = alt)
 				)
 				query_remove_stickyban_alt.warn_execute()
-				qdel(query_remove_stickyban_alt)
+				QDEL_NULL(query_remove_stickyban_alt)
 
 			log_admin_private("[key_name(usr)] has disassociated [alt] from [ckey]'s sticky ban")
 			message_admins(span_adminnotice("[key_name_admin(usr)] 解除了 [alt] 与 [ckey] 的关联封禁之间的关联"))
@@ -135,7 +135,7 @@
 			var/ckey = data["ckey"]
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 			var/oldreason = ban["message"]
 			var/reason = input(usr,"原因","封禁原因","[ban["message"]]") as text|null
@@ -144,7 +144,7 @@
 			//we have to do this again incase something changed while we waited for input
 			ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"))
+				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"), confidential = TRUE)
 				return
 			ban["message"] = "[reason]"
 
@@ -158,7 +158,7 @@
 					list("reason" = reason, "ckey" = ckey)
 				)
 				query_edit_stickyban.warn_execute()
-				qdel(query_edit_stickyban)
+				QDEL_NULL(query_edit_stickyban)
 
 			log_admin_private("[key_name(usr)] has edited [ckey]'s sticky ban reason from [oldreason] to [reason]")
 			message_admins(span_adminnotice("[key_name_admin(usr)] 将 [ckey] 的关联封禁原因由 [oldreason] 改为 [reason]"))
@@ -172,27 +172,27 @@
 			var/alt = ckey(data["alt"])
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
 			var/key = LAZYACCESS(ban["keys"], alt)
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 未关联至 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：[alt] 未关联至 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
-			if (alert("确定将 [alt] 从 [ckey] 的关联封禁中豁免吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定将 [alt] 从 [ckey] 的关联封禁中豁免吗？","确认",list("是","否")) == "否")
 				return
 
 			//we have to do this again incase something changes
 			ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"))
+				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"), confidential = TRUE)
 				return
 
 			key = LAZYACCESS(ban["keys"], alt)
 
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 与 [ckey] 的关联封禁之间的关联已不存在。"))
+				to_chat(usr, span_adminnotice("错误：[alt] 与 [ckey] 的关联封禁之间的关联已不存在。"), confidential = TRUE)
 				return
 			LAZYREMOVE(ban["keys"], alt)
 			key["exempt"] = TRUE
@@ -208,7 +208,7 @@
 					list("ckey" = ckey, "alt" = alt)
 				)
 				query_exempt_stickyban_alt.warn_execute()
-				qdel(query_exempt_stickyban_alt)
+				QDEL_NULL(query_exempt_stickyban_alt)
 
 			log_admin_private("[key_name(usr)] has exempted [alt] from [ckey]'s sticky ban")
 			message_admins(span_adminnotice("[key_name_admin(usr)] 将 [alt] 从 [ckey] 的关联封禁中豁免"))
@@ -222,26 +222,26 @@
 			var/alt = ckey(data["alt"])
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
 			var/key = LAZYACCESS(ban["whitelist"], alt)
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 未被豁免于 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：[alt] 未被豁免于 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
-			if (alert("确定取消 [alt] 对 [ckey] 的关联封禁的豁免吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定取消 [alt] 对 [ckey] 的关联封禁的豁免吗？","确认",list("是","否")) == "否")
 				return
 
 			//we have to do this again incase something changes
 			ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"))
+				to_chat(usr, span_adminnotice("错误：该封禁已不存在。"), confidential = TRUE)
 				return
 
 			key = LAZYACCESS(ban["whitelist"], alt)
 			if (!key)
-				to_chat(usr, span_adminnotice("错误：[alt] 对 [ckey] 的关联封禁的豁免已不存在。"))
+				to_chat(usr, span_adminnotice("错误：[alt] 对 [ckey] 的关联封禁的豁免已不存在。"), confidential = TRUE)
 				return
 
 			LAZYREMOVE(ban["whitelist"], alt)
@@ -258,7 +258,7 @@
 					list("ckey" = ckey, "alt" = alt)
 				)
 				query_unexempt_stickyban_alt.warn_execute()
-				qdel(query_unexempt_stickyban_alt)
+				QDEL_NULL(query_unexempt_stickyban_alt)
 
 			log_admin_private("[key_name(usr)] has unexempted [alt] from [ckey]'s sticky ban")
 			message_admins(span_adminnotice("[key_name_admin(usr)] 取消了 [alt] 对 [ckey] 的关联封禁的豁免"))
@@ -267,16 +267,16 @@
 			if (!data["ckey"])
 				return
 			if (!SSdbcore.Connect())
-				to_chat(usr, span_adminnotice("未连接数据库！"))
+				to_chat(usr, span_adminnotice("未连接数据库！"), confidential = TRUE)
 				return
 
 			var/ckey = data["ckey"]
 
-			if (alert("确定暂停 [ckey] 的关联封禁，直到下回合或该封禁被移除吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定暂停 [ckey] 的关联封禁，直到下回合或该封禁被移除吗？","确认",list("是","否")) == "否")
 				return
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 
 			ban["timeout"] = TRUE
@@ -294,11 +294,11 @@
 			if (!data["ckey"])
 				return
 			if (!SSdbcore.Connect())
-				to_chat(usr, span_adminnotice("未连接数据库！"))
+				to_chat(usr, span_adminnotice("未连接数据库！"), confidential = TRUE)
 				return
 			var/ckey = data["ckey"]
 
-			if (alert("确定恢复 [ckey] 的关联封禁吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定恢复 [ckey] 的关联封禁吗？","确认",list("是","否")) == "否")
 				return
 
 			var/ban = get_stickyban_from_ckey(ckey)
@@ -307,7 +307,7 @@
 				cachedban["timeout"] = FALSE
 			if (!ban)
 				if (!cachedban)
-					to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+					to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 					return
 				ban = cachedban
 
@@ -323,21 +323,21 @@
 			if (!data["ckey"])
 				return
 			var/ckey = data["ckey"]
-			if (alert("确定将 [ckey] 的关联封禁还原至回合开始时或上次编辑后的状态吗？","确认","是","否") == "否")
+			if (tgui_alert(usr,"确定将 [ckey] 的关联封禁还原至回合开始时或上次编辑后的状态吗？","确认",list("是","否")) == "否")
 				return
 			var/ban = get_stickyban_from_ckey(ckey)
 			if (!ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁！"), confidential = TRUE)
 				return
 			var/cached_ban = SSstickyban.cache[ckey]
 			if (!cached_ban)
-				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁缓存！"))
+				to_chat(usr, span_adminnotice("错误：未找到 [ckey] 的关联封禁缓存！"), confidential = TRUE)
 			world.SetConfig("ban",ckey,null)
 
 			log_admin_private("[key_name(usr)] has reverted [ckey]'s sticky ban to its state at round start.")
 			message_admins(span_adminnotice("[key_name_admin(usr)] 将 [ckey] 的关联封禁还原至回合开始时的状态。"))
 			//revert is mostly used when shit goes rouge, so we have to set it to null
-			//	and wait a byond tick before assigning it to ensure byond clears its shit.
+			// and wait a byond tick before assigning it to ensure byond clears its shit.
 			sleep(world.tick_lag)
 			world.SetConfig("ban",ckey,list2stickyban(cached_ban))
 
@@ -348,15 +348,15 @@
 		return
 	var/timeout
 	if (SSdbcore.Connect())
-		timeout = "<a href='?_src_=holder;[HrefToken()];stickyban=[(ban["timeout"] ? "untimeout" : "timeout")]&ckey=[ckey]'>\[[(ban["timeout"] ? "恢复" : "暂停" )]\]</a>"
+		timeout = "<a href='byond://?_src_=holder;[HrefToken()];stickyban=[(ban["timeout"] ? "untimeout" : "timeout")]&ckey=[ckey]'>\[[(ban["timeout"] ? "恢复" : "暂停" )]\]</a>"
 	else
-		timeout = "<a href='?_src_=holder;[HrefToken()];stickyban=revert&ckey=[ckey]'>\[还原\]</a>"
+		timeout = "<a href='byond://?_src_=holder;[HrefToken()];stickyban=revert&ckey=[ckey]'>\[还原\]</a>"
 	. = list({"
-		<a href='?_src_=holder;[HrefToken()];stickyban=remove&ckey=[ckey]'>\[-\]</a>
+		<a href='byond://?_src_=holder;[HrefToken()];stickyban=remove&ckey=[ckey]'>\[-\]</a>
 		[timeout]
 		<b>[ckey]</b>
 		<br />"
-		[ban["message"]] <b><a href='?_src_=holder;[HrefToken()];stickyban=edit&ckey=[ckey]'>\[编辑\]</a></b><br />
+		[ban["message"]] <b><a href='byond://?_src_=holder;[HrefToken()];stickyban=edit&ckey=[ckey]'>\[编辑\]</a></b><br />
 	"})
 	if (ban["admin"])
 		. += "[ban["admin"]]<br />"
@@ -366,12 +366,12 @@
 	for (var/key in ban["keys"])
 		if (ckey(key) == ckey)
 			continue
-		. += "<li><a href='?_src_=holder;[HrefToken()];stickyban=remove_alt&ckey=[ckey]&alt=[ckey(key)]'>\[-\]</a>[key]<a href='?_src_=holder;[HrefToken()];stickyban=exempt&ckey=[ckey]&alt=[ckey(key)]'>\[豁免\]</a></li>"
+		. += "<li><a href='byond://?_src_=holder;[HrefToken()];stickyban=remove_alt&ckey=[ckey]&alt=[ckey(key)]'>\[-\]</a>[key]<a href='byond://?_src_=holder;[HrefToken()];stickyban=exempt&ckey=[ckey]&alt=[ckey(key)]'>\[豁免\]</a></li>"
 
 	for (var/key in ban["whitelist"])
 		if (ckey(key) == ckey)
 			continue
-		. += "<li><a href='?_src_=holder;[HrefToken()];stickyban=remove_alt&ckey=[ckey]&alt=[ckey(key)]'>\[-\]</a>[key]<a href='?_src_=holder;[HrefToken()];stickyban=unexempt&ckey=[ckey]&alt=[ckey(key)]'>\[取消豁免\]</a></li>"
+		. += "<li><a href='byond://?_src_=holder;[HrefToken()];stickyban=remove_alt&ckey=[ckey]&alt=[ckey(key)]'>\[-\]</a>[key]<a href='byond://?_src_=holder;[HrefToken()];stickyban=unexempt&ckey=[ckey]&alt=[ckey(key)]'>\[取消豁免\]</a></li>"
 
 	. += "</ol>\n"
 
@@ -389,9 +389,8 @@
 	<head>
 		<title>Sticky Bans</title>
 	</head>
-	<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><style type=\"text/css\">
 	<body>
-		<h2>所有关联封禁：</h2> <a href='?_src_=holder;[HrefToken()];stickyban=add'>\[+\]</a><br>
+		<h2>所有关联封禁：</h2> <a href='byond://?_src_=holder;[HrefToken()];stickyban=add'>\[+\]</a><br>
 		[banhtml.Join("")]
 	</body>
 	"}
@@ -404,7 +403,7 @@
 		if (SSstickyban.dbcacheexpire)
 			return SSstickyban.dbcache.Copy()
 
-	return sortList(world.GetConfig("ban"))
+	return sort_list(world.GetConfig("ban"))
 
 
 /proc/get_stickyban_from_ckey(ckey)
@@ -482,11 +481,9 @@
 
 	. = list2params(.)
 
-
 /client/proc/stickybanpanel()
 	set name = "关联封禁面板"
-	set category = "-管理-"
-	set hidden = 1
+	set category = "Admin.Admin"
 	if (!holder)
 		return
 	holder.stickyban_show()

@@ -19,7 +19,7 @@
 
 /mob/living/carbon/human/verb/emote_pray()
 	set name = "祈祷"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("pray", intentional = TRUE)
 
@@ -70,7 +70,7 @@
 
 /mob/living/carbon/human/verb/emote_meditate()
 	set name = "冥想"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("meditate", intentional = TRUE)
 
@@ -108,7 +108,7 @@
 
 /mob/living/carbon/human/verb/emote_bow()
 	set name = "鞠躬"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("bow", intentional = TRUE, targetted = TRUE)
 
@@ -122,7 +122,7 @@
 
 /mob/living/carbon/human/verb/emote_burp()
 	set name = "打嗝"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("burp", intentional = TRUE)
 
@@ -136,7 +136,7 @@
 
 /mob/living/carbon/human/verb/emote_choke()
 	set name = "噎住"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("choke", intentional = TRUE)
 
@@ -149,7 +149,7 @@
 
 /mob/living/carbon/human/verb/emote_crossarms()
 	set name = "抱臂"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("crossarms", intentional = TRUE)
 
@@ -192,7 +192,7 @@
 
 /mob/living/carbon/human/verb/emote_cough()
 	set name = "咳嗽"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("cough", intentional = TRUE)
 
@@ -206,7 +206,7 @@
 
 /mob/living/carbon/human/verb/emote_clearthroat()
 	set name = "清嗓"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("clearthroat", intentional = TRUE)
 
@@ -219,7 +219,7 @@
 
 /mob/living/carbon/human/verb/emote_dance()
 	set name = "跳舞"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("dance", intentional = TRUE)
 
@@ -251,7 +251,7 @@
 
 /mob/living/carbon/human/verb/emote_drool()
 	set name = "流口水"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("drool", intentional = TRUE)
 
@@ -263,7 +263,7 @@
 
 /mob/living/carbon/human/verb/emote_faint()
 	set name = "昏倒"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("faint", intentional = TRUE)
 
@@ -306,7 +306,7 @@
 	emote_type = EMOTE_VISIBLE
 /mob/living/carbon/human/verb/emote_frown()
 	set name = "皱眉"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("frown", intentional = TRUE)
 
@@ -320,7 +320,7 @@
 
 /mob/living/carbon/human/verb/emote_gag()
 	set name = "干呕"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("gag", intentional = TRUE)
 
@@ -335,7 +335,7 @@
 
 /mob/living/carbon/human/verb/emote_gasp()
 	set name = "倒吸气"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("gasp", intentional = TRUE)
 
@@ -361,7 +361,7 @@
 
 /mob/living/carbon/human/verb/emote_pant()
 	set name = "喘气"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("pant", intentional = TRUE)
 
@@ -388,7 +388,7 @@
 
 /mob/living/carbon/human/verb/emote_giggle()
 	set name = "咯咯笑"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("giggle", intentional = TRUE)
 
@@ -414,7 +414,7 @@
 
 /mob/living/carbon/human/verb/emote_chuckle()
 	set name = "轻笑"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("chuckle", intentional = TRUE)
 
@@ -427,7 +427,7 @@
 
 /mob/living/carbon/human/verb/emote_glare()
 	set name = "怒视"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("glare", intentional = TRUE)
 
@@ -438,7 +438,7 @@
 	emote_type = EMOTE_VISIBLE
 /mob/living/carbon/human/verb/emote_grin()
 	set name = "咧嘴笑"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("grin", intentional = TRUE)
 
@@ -453,7 +453,7 @@
 
 /mob/living/carbon/human/verb/emote_groan()
 	set name = "低声呻吟"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("groan", intentional = TRUE)
 
@@ -464,7 +464,7 @@
 	emote_type = EMOTE_VISIBLE
 /mob/living/carbon/human/verb/emote_grimace()
 	set name = "龇牙咧嘴"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("grimace", intentional = TRUE)
 
@@ -491,7 +491,7 @@
 
 /mob/living/carbon/human/verb/emote_kiss()
 	set name = "亲吻"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("kiss", intentional = TRUE, targetted = TRUE)
 
@@ -560,7 +560,7 @@
 
 /mob/living/carbon/human/verb/emote_lick()
 	set name = "舔舐"
-	set category = "表情动作"
+	set category = "Emotes"
 	emote("lick", intentional = TRUE, targetted = TRUE)
 
 /datum/emote/living/lick/adjacentaction(mob/user, mob/target)
@@ -608,7 +608,7 @@
 
 /mob/living/carbon/human/verb/emote_spit()
 	set name = "吐口水"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("spit", intentional = TRUE, targetted = TRUE)
 
@@ -644,7 +644,7 @@
 
 /mob/living/carbon/human/verb/emote_hug()
 	set name = "拥抱"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("hug", intentional = TRUE, targetted = TRUE)
 
@@ -665,7 +665,7 @@
 
 /mob/living/carbon/human/verb/emote_hold()
 	set name = "屏息"
-	set category = "表情动作"
+	set category = "Emotes"
 	emote("hold", intentional = TRUE)
 
 /datum/emote/living/holdbreath/can_run_emote(mob/living/user, status_check = TRUE, intentional)
@@ -715,7 +715,7 @@
 
 /mob/living/carbon/human/verb/emote_pat()
 	set name = "轻拍"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("pat", intentional = TRUE, targetted = TRUE)
 
@@ -772,7 +772,7 @@
 
 /mob/living/carbon/human/verb/emote_slap()
 	set name = "扇耳光"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("slap", intentional = TRUE, targetted = TRUE)
 
@@ -804,7 +804,7 @@
 
 /mob/living/carbon/human/verb/emote_pinch()
 	set name = "捏"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("pinch", intentional = TRUE, targetted = TRUE)
 
@@ -843,7 +843,7 @@
 
 /mob/living/carbon/human/verb/emote_laugh()
 	set name = "大笑"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("laugh", intentional = TRUE)
 
@@ -861,7 +861,7 @@
 	emote_type = EMOTE_VISIBLE
 /mob/living/carbon/human/verb/emote_nod()
 	set name = "点头"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("nod", intentional = TRUE)
 
@@ -904,7 +904,7 @@
 
 /mob/living/carbon/human/verb/emote_scream()
 	set name = "尖叫"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("scream", intentional = TRUE)
 
@@ -1097,7 +1097,7 @@
 
 /mob/living/carbon/human/verb/emote_rage()
 	set name = "暴怒"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("rage", intentional = TRUE)
 
@@ -1115,7 +1115,7 @@
 
 /mob/living/carbon/human/verb/emote_attnwhistle()
 	set name = "招呼哨"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("attnwhistle", intentional = TRUE)
 
@@ -1141,7 +1141,7 @@
 
 /mob/living/carbon/human/verb/emote_shakehead()
 	set name = "摇头"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("shakehead", intentional = TRUE)
 
@@ -1154,7 +1154,7 @@
 
 /mob/living/carbon/human/verb/emote_shiver()
 	set name = "发抖"
-	set category = "发声"
+	set category = "Emotes"
 
 	emote("shiver", intentional = TRUE)
 
@@ -1178,7 +1178,7 @@
 
 /mob/living/carbon/human/verb/emote_spin()
 	set name = "转圈"
-	set category = "表情动作"
+	set category = "Emotes"
 	emote("spin", intentional = TRUE)
 
 /datum/emote/spin/can_run_emote(mob/living/carbon/user, status_check = TRUE, intentional)
@@ -1204,7 +1204,7 @@
 
 /mob/living/carbon/human/verb/emote_sigh()
 	set name = "叹气"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("sigh", intentional = TRUE)
 
@@ -1218,7 +1218,7 @@
 
 /mob/living/carbon/human/verb/emote_whistle()
 	set name = "吹口哨"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("whistle", intentional = TRUE)
 
@@ -1232,7 +1232,7 @@
 
 /mob/living/carbon/human/verb/emote_hmm()
 	set name = "沉吟"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("hmm", intentional = TRUE)
 
@@ -1246,7 +1246,7 @@
 
 /mob/living/carbon/human/verb/emote_huh()
 	set name = "疑惑出声"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("huh", intentional = TRUE)
 
@@ -1260,7 +1260,7 @@
 
 /mob/living/carbon/human/verb/emote_hum()
 	set name = "哼唱"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("hum", intentional = TRUE)
 
@@ -1271,7 +1271,7 @@
 	emote_type = EMOTE_VISIBLE
 /mob/living/carbon/human/verb/emote_smile()
 	set name = "微笑"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("smile", intentional = TRUE)
 
@@ -1301,7 +1301,7 @@
 
 /mob/living/carbon/human/verb/emote_shh()
 	set name = "示意安静"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("shh", intentional = TRUE)
 
@@ -1379,7 +1379,7 @@
 
 /mob/living/carbon/human/verb/emote_warcry()
 	set name = "战吼"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("warcry", intentional = TRUE)
 
@@ -1399,7 +1399,7 @@
 
 /mob/living/carbon/human/verb/emote_whimper()
 	set name = "呜咽"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("whimper", intentional = TRUE)
 
@@ -1418,7 +1418,7 @@
 
 /mob/living/carbon/human/verb/emote_yawn()
 	set name = "打哈欠"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("yawn", intentional = TRUE)
 
@@ -1557,7 +1557,7 @@
 
 /mob/living/carbon/human/verb/emote_shake()
 	set name = "摇头"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("shake", intentional = TRUE)
 
@@ -1569,7 +1569,7 @@
 
 /mob/living/carbon/human/verb/emote_squint()
 	set name = "眯眼"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("squint", intentional = TRUE)
 
@@ -1688,8 +1688,8 @@
 	var/list/allowed_verbs = list()
 
 	if(!client?.prefs?.hide_unavailable_emotes)
-		verbs -= all_tongue_noise_verbs
-		verbs += all_tongue_noise_verbs
+		remove_verb(src, all_tongue_noise_verbs)
+		add_verb(src, all_tongue_noise_verbs)
 		return
 
 	if(istype(tongue, /obj/item/organ/tongue/wild_tongue))
@@ -1703,9 +1703,9 @@
 	if(istype(wings, /obj/item/organ/wings/moth))
 		allowed_verbs += moth_wing_noise_verbs
 
-	verbs -= all_tongue_noise_verbs
+	remove_verb(src, all_tongue_noise_verbs)
 	if(length(allowed_verbs))
-		verbs += allowed_verbs
+		add_verb(src, allowed_verbs)
 
 /mob/living/carbon/human/proc/show_tongue_noise_warning()
 	to_chat(src, span_warning("我的舌头发不出这种声音。"))
@@ -1713,7 +1713,7 @@
 /mob/living/carbon/human/verb/emote_meow()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "猫叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("meow", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1732,7 +1732,7 @@
 /mob/living/carbon/human/verb/emote_caw()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "鸦鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("caw", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1751,7 +1751,7 @@
 /mob/living/carbon/human/verb/emote_peep()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "啾鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("peep", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1770,7 +1770,7 @@
 /mob/living/carbon/human/verb/emote_hoot()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "枭鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("hoot", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1789,7 +1789,7 @@
 /mob/living/carbon/human/verb/emote_squeak()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "吱叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("squeak", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1808,7 +1808,7 @@
 /mob/living/carbon/human/verb/emote_chirp()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "鸟啼"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("chirp", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1827,7 +1827,7 @@
 /mob/living/carbon/human/verb/emote_warble()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "婉转啼鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("warble", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1846,7 +1846,7 @@
 /mob/living/carbon/human/verb/emote_dove()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "鸽鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("dove", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1865,7 +1865,7 @@
 /mob/living/carbon/human/verb/emote_loudcaw()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "高声鸦鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("loudcaw", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1885,7 +1885,7 @@
 /mob/living/carbon/human/verb/emote_raptor()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "猛禽鸣叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("raptor", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1904,11 +1904,11 @@
 /mob/living/carbon/human/verb/emote_hiss()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "嘶声"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("hiss", intentional = TRUE, anthro_noise = TRUE)
 	else if (istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/lizard))
 		set name = "嘶声"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("hiss", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1927,11 +1927,11 @@
 /mob/living/carbon/human/verb/emote_phiss()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "嘶嘶声"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("phiss", intentional = TRUE, anthro_noise = TRUE)
 	else if (istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/lizard))
 		set name = "嘶嘶声"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("hiss", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1949,7 +1949,7 @@
 /mob/living/carbon/human/verb/emote_roar()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "咆哮"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("roar", intentional = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1968,7 +1968,7 @@
 /mob/living/carbon/human/verb/emote_howl()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "嚎叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("howl", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -1987,7 +1987,7 @@
 /mob/living/carbon/human/verb/emote_cackle()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "怪笑"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("cackle", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2006,7 +2006,7 @@
 /mob/living/carbon/human/verb/emote_whine()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "哀鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("whine", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2025,7 +2025,7 @@
 /mob/living/carbon/human/verb/emote_trill()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "颤鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("trill", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2040,7 +2040,7 @@
 
 /mob/living/carbon/human/verb/emote_snap()
 	set name = "打响指"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("snap", intentional = TRUE)
 
@@ -2053,7 +2053,7 @@
 
 /mob/living/carbon/human/verb/emote_blink()
 	set name = "眨眼"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("blink", intentional = TRUE)
 
@@ -2066,7 +2066,7 @@
 
 /mob/living/carbon/human/verb/emote_stomp()
 	set name = "跺脚"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("stomp", intentional = TRUE)
 
@@ -2079,7 +2079,7 @@
 
 /mob/living/carbon/human/verb/emote_snap2()
 	set name = "打两次响指"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("snap2", intentional = TRUE)
 
@@ -2092,7 +2092,7 @@
 
 /mob/living/carbon/human/verb/emote_snap3()
 	set name = "打三次响指"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("snap3", intentional = TRUE)
 
@@ -2109,7 +2109,7 @@
 /mob/living/carbon/human/verb/emote_purr()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "呼噜"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("purr", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2128,7 +2128,7 @@
 /mob/living/carbon/human/verb/emote_moo()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "牛叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("moo", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2147,7 +2147,7 @@
 /mob/living/carbon/human/verb/emote_bark()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "吠叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("bark", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2166,7 +2166,7 @@
 /mob/living/carbon/human/verb/emote_growl()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "低吼"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("growl", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2185,7 +2185,7 @@
 /mob/living/carbon/human/verb/emote_bleat()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "咩叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("bleat", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2204,11 +2204,11 @@
 /mob/living/carbon/human/verb/emote_chitter()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/moth))
 		set name = "吱吱叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("chitter", intentional = TRUE, anthro_noise = TRUE)
 	else if (istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue))
 		set name = "吱吱叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("chitter", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2227,7 +2227,7 @@
 /mob/living/carbon/human/verb/emote_msqueak()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/moth))
 		set name = "蛾族吱叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("msqueak", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2243,7 +2243,7 @@
 /mob/living/carbon/human/verb/emote_flutter()
 	if(istype(usr.getorganslot(ORGAN_SLOT_WINGS), /obj/item/organ/wings/moth))
 		set name = "扑翅"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("flutter", intentional = TRUE)
 	else
 		to_chat(usr, span_warning("我的背部做不出这种动作。"))
@@ -2263,7 +2263,7 @@
 
 /mob/living/carbon/human/verb/emote_fsalute()
 	set name = "信仰礼"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("fsalute", intentional =  TRUE)
 
@@ -2280,7 +2280,7 @@
 
 /mob/living/carbon/human/proc/emote_ffsalute()
 	set name = "伪装信仰礼"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("ffsalute", intentional =  TRUE)
 
@@ -2295,7 +2295,7 @@
 
 /mob/living/carbon/human/verb/yip()
 	set name = "短促吠叫"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("yip", intentional = TRUE)
 
@@ -2309,13 +2309,13 @@
 	show_runechat = FALSE
 /mob/living/carbon/human/verb/yap()
 	set name = "尖声吠叫"
-	set category = "发声"
+	set category = "Emotes.Noises"
 	emote("yap", intentional = TRUE)
 
 /* Vomit emote */
 /mob/living/carbon/human/verb/emote_vomit()
 	set name = "呕吐"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("vomit", intentional = TRUE)
 
@@ -2338,7 +2338,7 @@
 
 /mob/living/carbon/human/verb/gulp()
 	set name = "吞咽"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("gulp", intentional = TRUE)
 
@@ -2351,7 +2351,7 @@
 
 /mob/living/carbon/human/verb/crack()
 	set name = "掰响指节"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("crack", intentional = TRUE)
 
@@ -2364,7 +2364,7 @@
 
 /mob/living/carbon/human/verb/facepalm()
 	set name = "捂脸"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("facepalms", intentional = TRUE)
 
@@ -2377,7 +2377,7 @@
 
 /mob/living/carbon/human/verb/eye_roll()
 	set name = "翻白眼"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("eye_roll", intentional = TRUE)
 
@@ -2390,7 +2390,7 @@
 
 /mob/living/carbon/human/verb/salute()
 	set name = "敬礼"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("salute", intentional = TRUE)
 
@@ -2419,7 +2419,7 @@
 
 /mob/living/carbon/human/verb/emote_eflick()
 	set name = "抖耳朵"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("eflick", intentional = TRUE)
 
@@ -2477,7 +2477,7 @@
 
 /mob/living/carbon/human/verb/emote_hike()
 	set name = "提起衣摆"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("hike", intentional = TRUE)
 /datum/emote/living/carbon/human/bjiggle
@@ -2554,7 +2554,7 @@
 
 /mob/living/carbon/human/verb/emote_bjiggle()
 	set name = "抖动胸部"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	var/obj/item/organ/breasts/B = getorganslot(ORGAN_SLOT_BREASTS)
 	if(B?.is_jiggling)
@@ -2571,7 +2571,7 @@
 
 /mob/living/carbon/human/verb/sniff()
 	set name = "嗅闻"
-	set category = "发声"
+	set category = "Emotes.Noises"
 
 	emote("sniff", intentional = TRUE)
 
@@ -2690,7 +2690,7 @@
 
 /mob/living/carbon/human/verb/emote_strength_roll()
 	set name = "力量掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("strength", intentional = TRUE)
 
@@ -2717,7 +2717,7 @@
 
 /mob/living/carbon/human/verb/emote_perception_roll()
 	set name = "感知掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("perception", intentional = TRUE)
 
@@ -2745,7 +2745,7 @@
 
 /mob/living/carbon/human/verb/emote_intelligence_roll()
 	set name = "智力掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("intelligence", intentional = TRUE)
 
@@ -2772,7 +2772,7 @@
 
 /mob/living/carbon/human/verb/emote_constitution_roll()
 	set name = "体质掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("constitution", intentional = TRUE)
 
@@ -2799,7 +2799,7 @@
 
 /mob/living/carbon/human/verb/emote_willpower_roll()
 	set name = "意志掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("willpower", intentional = TRUE)
 
@@ -2826,7 +2826,7 @@
 
 /mob/living/carbon/human/verb/emote_speed_roll()
 	set name = "速度掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("speed", intentional = TRUE)
 
@@ -2853,7 +2853,7 @@
 
 /mob/living/carbon/human/verb/emote_fortune_roll()
 	set name = "幸运掷骰"
-	set category = "表情动作"
+	set category = "Emotes"
 
 	emote("fortune", intentional = TRUE)
 
@@ -2867,7 +2867,7 @@
 
 /mob/living/carbon/human/verb/emote_praysuicide()
 	set name = "求死祷告"
-	set category = "表情动作"
+	set category = "Emotes"
 	emote("praysuicide", intentional = TRUE)
 
 /datum/emote/living/praysuicide/run_emote(mob/user, params, type_override, intentional)
@@ -2903,7 +2903,7 @@
 /mob/living/carbon/human/verb/emote_arf()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "轻吠"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("arf", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2922,7 +2922,7 @@
 /mob/living/carbon/human/verb/emote_awuff()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "低声汪叫"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("awuff", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2941,7 +2941,7 @@
 /mob/living/carbon/human/verb/emote_dcomplain()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "犬类抱怨声"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("dcomplain", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2960,7 +2960,7 @@
 /mob/living/carbon/human/verb/emote_dgrowl()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "犬类低吼"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("dgrowl", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2979,7 +2979,7 @@
 /mob/living/carbon/human/verb/emote_dwhine()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "犬类哀鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("dwhine", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -2998,7 +2998,7 @@
 /mob/living/carbon/human/verb/emote_neigh()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "嘶鸣"
-		set category = "发声"
+		set category = "Emotes.Wildtongue"
 		emote("neigh", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()
@@ -3017,7 +3017,7 @@
 /mob/living/carbon/human/verb/emote_ycackle()
 	if(istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/wild_tongue) || istype(usr.getorganslot(ORGAN_SLOT_TONGUE), /obj/item/organ/tongue/harpy))
 		set name = "鬣狗怪笑"
-		set category = "发声"
+		set category = "Emotes.Noises"
 		emote("ycackle", intentional = TRUE, anthro_noise = TRUE)
 	else
 		show_tongue_noise_warning()

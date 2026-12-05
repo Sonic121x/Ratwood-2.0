@@ -204,7 +204,7 @@
 					to_chat(usr, "*----*")
 		for(var/X in GLOB.roguetraits)
 			if(HAS_TRAIT(owner, X))
-				to_chat(usr, "[X] - <span class='info'>[GLOB.roguetraits[X]]</span>")
+				to_chat(usr, "[z121_trait_display_name(X)] - <span class='info'>[GLOB.roguetraits[X]]</span>")
 				ht = TRUE
 		if(!ht)
 			to_chat(usr, "<span class='warning'>我没有特殊特质。</span>")

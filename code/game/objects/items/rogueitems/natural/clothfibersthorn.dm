@@ -120,7 +120,7 @@
 #ifdef TESTSERVER
 
 /client/verb/bloodnda()
-	set category = "调试指令"
+	set category = "Debug.Test"
 	set name = "血液 DNA"
 	set desc = ""
 

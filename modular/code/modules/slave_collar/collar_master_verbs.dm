@@ -1,6 +1,6 @@
 /mob/proc/collar_master_listen()
 	set name = "监听宠物"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -27,7 +27,7 @@
 
 /mob/proc/collar_master_shock()
 	set name = "电击宠物"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -59,7 +59,7 @@
 
 /mob/proc/collar_master_send_message()
 	set name = "发送讯息"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -93,7 +93,7 @@
 
 /mob/proc/collar_master_force_surrender()
 	set name = "强制投降"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -121,7 +121,7 @@
 
 /mob/proc/collar_master_force_strip()
 	set name = "强制脱衣"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -148,7 +148,7 @@
 
 /mob/proc/collar_master_clothing()
 	set name = "穿衣许可"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -173,7 +173,7 @@
 
 /mob/proc/collar_master_toggle_speech()
 	set name = "切换发声"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -197,7 +197,7 @@
 
 /mob/proc/collar_master_force_action()
 	set name = "强制行动"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -233,7 +233,7 @@
 
 /mob/proc/collar_master_force_love()
 	set name = "强制爱恋"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -268,7 +268,7 @@
 
 /mob/proc/collar_master_force_arousal()
 	set name = "切换情欲"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -292,7 +292,7 @@
 
 /mob/proc/collar_master_toggle_denial()
 	set name = "切换高潮禁止"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -316,7 +316,7 @@
 
 /mob/proc/collar_master_toggle_chastity_lock()
 	set name = "切换贞操锁定"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -338,7 +338,7 @@
 
 /mob/proc/collar_master_cycle_chastity_front()
 	set name = "轮换贞操前端开放"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -360,7 +360,7 @@
 
 /mob/proc/collar_master_toggle_chastity_anal()
 	set name = "切换贞操肛门开放"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -382,7 +382,7 @@
 
 /mob/proc/collar_master_toggle_chastity_spikes()
 	set name = "切换贞操尖刺"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -404,7 +404,7 @@
 
 /mob/proc/collar_master_toggle_hallucinate()
 	set name = "切换宠物幻觉"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -431,7 +431,7 @@
 
 /mob/proc/collar_master_illusion()
 	set name = "制造幻象"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -459,7 +459,7 @@
 
 /mob/proc/collar_master_select_pets()
 	set name = "选择宠物"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind?.GetComponent(/datum/component/collar_master)
 	if(!CM)
@@ -494,7 +494,7 @@
 
 /mob/proc/collar_master_release_pet()
 	set name = "释放宠物"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind.GetComponent(/datum/component/collar_master)
 	if(!CM || !length(CM.temp_selected_pets))
@@ -527,7 +527,7 @@
 
 /mob/proc/collar_master_help()
 	set name = "项圈帮助"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind.GetComponent(/datum/component/collar_master)
 	if(!CM)
@@ -564,7 +564,7 @@
 
 /mob/proc/collar_master_releaseall()
 	set name = "释放全部宠物"
-	set category = "项圈标签"
+	set category = "RoleUnique.Collar"
 
 	var/datum/component/collar_master/CM = mind.GetComponent(/datum/component/collar_master)
 	if(!CM)

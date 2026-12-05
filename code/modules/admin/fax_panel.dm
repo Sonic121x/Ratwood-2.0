@@ -474,7 +474,7 @@ GLOBAL_LIST_EMPTY(player_letter_history)
 
 // Admin verb
 /client/proc/open_fax_panel()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "信件面板"
 	if(!check_rights(R_ADMIN))
 		return

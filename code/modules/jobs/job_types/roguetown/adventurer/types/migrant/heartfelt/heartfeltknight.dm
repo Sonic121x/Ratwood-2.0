@@ -97,6 +97,9 @@
 	neck = /obj/item/clothing/neck/roguetown/bevor
 	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail
 	armor = /obj/item/clothing/suit/roguetown/armor/heartfelt/hand //Heartfelt armor w/o cloak. It's neat.
+	var/turf/TU = get_turf(H)
+	if(TU)
+		new /mob/living/simple_animal/hostile/retaliate/rogue/saiga/tame/saddled/heartfelt(TU)
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor
 	beltr = /obj/item/rogueweapon/scabbard/sword/noble
 	l_hand = /obj/item/rogueweapon/sword/long
@@ -117,8 +120,8 @@
 	// IT WORKS :TM: still gives them a helm and grandmace, just not the choice
 	
 	H.adjust_blindness(-3)
-	var/weapons = list("华饰长剑加鸢盾","钢制双手剑","大剑","巨型钉头锤","战斧","钢巨斧","穿甲刺剑","卢塞恩锤", "帕提赞长戟", "偃月刀")
-	var/weapon_choice = input(H, "选择你的武器。", "披甲执兵") as anything in weapons
+	var/weapons = list("华饰长剑加鸢盾","钢制双手剑","大剑","巨型钉头锤","战斧","钢巨斧","穿甲刺剑","Eaglebeak", "帕提赞长戟", "偃月刀")
+	var/weapon_choice = input_translation_choice(H, "选择你的武器。", "披甲执兵", weapons, list("Eaglebeak" = "钢制卢塞恩锤"), TRUE)
 	H.set_blindness(0)
 	switch(weapon_choice)
 		if("华饰长剑加鸢盾")
@@ -137,8 +140,8 @@
 			r_hand = /obj/item/rogueweapon/greataxe/steel
 		if("穿甲刺剑")
 			r_hand = /obj/item/rogueweapon/estoc
-		if("卢塞恩锤")
-			r_hand = /obj/item/rogueweapon/eaglebeak/lucerne
+		if("Eaglebeak")
+			r_hand = /obj/item/rogueweapon/eaglebeak
 		if("帕提赞长戟")
 			r_hand = /obj/item/rogueweapon/spear/partizan
 		if("偃月刀")

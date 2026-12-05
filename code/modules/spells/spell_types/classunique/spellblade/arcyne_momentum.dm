@@ -4,11 +4,11 @@
 
 /atom/movable/screen/alert/status_effect/buff/arcyne_momentum
 	name = "奥术动量（0）"
-	desc = "进攻为奥术力量注能。积累动量，释放力量。近战命中每2秒可获得1层，绑定弓的箭矢命中每秒可获得1层。某些多目标技能会提供额外动量。达到7层后力量将过载——尽快消耗！若未使用便开始衰减，全部动量会一次性泄出，使你短暂减速并陷入易伤。小心别失去控制。"
+	desc = "进攻会积累奥术动量。近战命中每2秒可获得1层，绑定弓的箭矢命中每秒可获得2层。部分多目标技能还会提供额外动量。达到7层时力量便会过载，此时若任由动量衰减，全部动量会一次泄尽，使你短暂减速并陷入易伤。按下切换法术模式键（Shift+G）可开始积存动量。技能将停止消耗3层动量来强化效果，你可以把这些动量留给绝技。"
 	icon_state = "buff"
 
 /datum/status_effect/buff/arcyne_momentum
-	id = "arcyne_momentum"
+	id = "arcyne_momentum" 
 	alert_type = /atom/movable/screen/alert/status_effect/buff/arcyne_momentum
 	duration = -1
 	tick_interval = 20
@@ -26,6 +26,7 @@
 	var/chant
 	var/last_melee_gain = 0
 	var/melee_gain_cooldown = 2 SECONDS
+	var/hold_momentum = FALSE
 
 /datum/status_effect/buff/arcyne_momentum/on_apply()
 	. = ..()
@@ -135,6 +136,20 @@
 	update_spell_buttons()
 	return consumed
 
+/datum/status_effect/buff/arcyne_momentum/proc/try_spend(amount)
+	if(hold_momentum || stacks < amount)
+		return FALSE
+	consume_stacks(amount)
+	return TRUE
+
+/datum/status_effect/buff/arcyne_momentum/proc/toggle_hold()
+	hold_momentum = !hold_momentum
+	if(hold_momentum)
+		owner.balloon_alert(owner, "积存动量")
+	else
+		owner.balloon_alert(owner, "消耗动量")
+	update_alert()
+
 /datum/status_effect/buff/arcyne_momentum/proc/consume_all_stacks()
 	var/consumed = stacks
 	stacks = 0
@@ -165,7 +180,8 @@
 /datum/status_effect/buff/arcyne_momentum/proc/update_alert()
 	if(!linked_alert)
 		return
-	linked_alert.name = "奥术动量（[stacks]/[max_stacks]）"
+	linked_alert.name = "奥术动量（[stacks]/[max_stacks]）[hold_momentum ? "－积存中" : ""]"
+	linked_alert.maptext = hold_momentum ? MAPTEXT("积存") : null
 
 /datum/status_effect/buff/arcyne_momentum/proc/update_spell_buttons()
 	if(!owner?.mind)

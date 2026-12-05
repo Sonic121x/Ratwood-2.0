@@ -651,26 +651,26 @@
 			if("阿特格维萨满") //Pick this and Unarmed. Now you are a true Atgervi Shaman.
 				to_chat(H, span_warning("你那帮更善于投机的同族为了一枚钱币便屈膝跪拜、背弃兽神，而你却从未偏离自己的道路。既然能用毫无节制的蛮力夺取想要之物，又何须卑躬屈膝？"))
 				head = /obj/item/clothing/head/roguetown/helmet/leather/shaman_hood
-				armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/atgervi
+				armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/coat/atgervi
 				shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt
 				pants = /obj/item/clothing/under/roguetown/trou/leather/atgervi
 				wrists = /obj/item/clothing/wrists/roguetown/bracers
-				shoes = /obj/item/clothing/shoes/roguetown/boots/leather/atgervi
+				shoes = /obj/item/clothing/shoes/roguetown/boots/leather/reinforced/atgervi
 				switch(H.patron?.type)
 					if(/datum/patron/inhumen/zizo)
-						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/pagan
 					if(/datum/patron/inhumen/graggar)
-						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/graggar/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/graggar/pagan
 					if(/datum/patron/inhumen/matthios)
-						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/matthios/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/matthios/pagan
 					if(/datum/patron/inhumen/baotha)
-						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/baotha/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/baotha/pagan
 					if(/datum/patron/divine/abyssor)
-						id = /obj/item/clothing/neck/roguetown/psicross/abyssor/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/abyssor/pagan
 					if(/datum/patron/divine/dendor)
-						id = /obj/item/clothing/neck/roguetown/psicross/dendor/gronn
+						id = /obj/item/clothing/neck/roguetown/psicross/dendor/pagan
 					else
-						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/gronn/special
+						id = /obj/item/clothing/neck/roguetown/psicross/inhumen/pagan/special
 			if("蒙羞门徒（天生护甲）") //Orthodoxist Disciple. You get Disciple's Natural Armor.
 				to_chat(H, span_warning("你曾侍奉凡人与他们的典籍。而从今往后，你只侍奉祂，唯独侍奉祂。"))
 				head = /obj/item/clothing/head/roguetown/roguehood/psydon
@@ -690,7 +690,7 @@
 				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, 4, TRUE)
 				switch(style_choice)
 					if("阿特格维萨满")
-						beltr = /obj/item/rogueweapon/handclaw/gronn
+						beltr = /obj/item/rogueweapon/handclaw/hammerhold
 					if("蒙羞门徒（天生护甲）")
 						beltr = /obj/item/clothing/gloves/roguetown/knuckles/psydon/old //Worse than steel or bronze knuckledusters, that's the price you pay for the drip and the natural armor.
 					else
@@ -704,7 +704,7 @@
 				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, 5, TRUE)
 				switch(style_choice)
 					if("阿特格维萨满")
-						gloves = /obj/item/clothing/gloves/roguetown/plate/atgervi/heretic
+						gloves = /obj/item/clothing/gloves/roguetown/plate/atgervi
 					if("蒙羞门徒（天生护甲）")
 						H.change_stat(STATKEY_WIL, 2)//puts it 1:1 with abboteer
 						H.change_stat(STATKEY_CON, 1)

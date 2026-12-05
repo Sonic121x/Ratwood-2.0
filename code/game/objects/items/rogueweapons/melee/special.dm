@@ -877,10 +877,10 @@
 		ADD_TRAIT(user, TRAIT_IGNOREDAMAGESLOWDOWN, TRAIT_GENERIC)//AND KEEP UP!!!
 		if(HAS_TRAIT(user, TRAIT_STANDARD_BEARER))
 			to_chat(user, span_suppradio("<small>它依然随时听候你的号令。你只需开口。</small>"))
-			user.verbs |= /mob/proc/standard_position
-			user.verbs |= /mob/proc/standard_recuperate
-			user.verbs |= /mob/proc/standard_steady
-			user.verbs |= /mob/proc/standard_rally
+			add_verb(user, /mob/proc/standard_position)
+			add_verb(user, /mob/proc/standard_recuperate)
+			add_verb(user, /mob/proc/standard_steady)
+			add_verb(user, /mob/proc/standard_rally)
 	else
 		to_chat(user, span_suicide("战旗上的符文脉动着，拒绝承认我是它的<b>主人</b>。"))
 
@@ -900,10 +900,10 @@
 		REMOVE_TRAIT(user, TRAIT_IGNOREDAMAGESLOWDOWN, TRAIT_GENERIC)
 		if(HAS_TRAIT(user, TRAIT_STANDARD_BEARER))
 			to_chat(user, span_monkeyhive("<small>我感到一阵不适。方才那是个错误吗？</small>"))
-			user.verbs -= /mob/proc/standard_position
-			user.verbs -= /mob/proc/standard_recuperate
-			user.verbs -= /mob/proc/standard_steady
-			user.verbs -= /mob/proc/standard_rally
+			remove_verb(user, /mob/proc/standard_position)
+			remove_verb(user, /mob/proc/standard_recuperate)
+			remove_verb(user, /mob/proc/standard_steady)
+			remove_verb(user, /mob/proc/standard_rally)
 	else
 		to_chat(user, span_suicide("我一松手，战旗上的符文便脉动起来，像是终于松了口气。"))
 

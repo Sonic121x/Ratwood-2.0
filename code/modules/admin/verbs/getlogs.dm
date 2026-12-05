@@ -2,14 +2,14 @@
 /client/proc/getserverlogs()
 	set name = "获取服务器日志"
 	set desc = ""
-	set category = "-服务器-"
+	set category = "Server"
 
 	browseserverlogs()
 
 /client/proc/getcurrentlogs()
 	set name = "获取当前回合日志"
 	set desc = ""
-	set category = "-服务器-"
+	set category = "Server"
 
 	browseserverlogs("[GLOB.log_directory]/")
 

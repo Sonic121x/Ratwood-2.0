@@ -10,21 +10,16 @@
 	experimental_inhand = FALSE
 	grid_width = 32
 	grid_height = 64
-	var/overarmor
-
-/obj/item/clothing/wrists/roguetown/get_mechanics_examine(mob/user)
-	. = ..()
-	. += span_info("中键点击可调整穿戴层次，将其戴在护甲和手套外面或下面。")
+	/// If TRUE, the bracer is worn but not drawn
+	var/hide_worn = FALSE
 
 /obj/item/clothing/wrists/roguetown/MiddleClick(mob/user, params)
 	. = ..()
-	overarmor = !overarmor
-	to_chat(user, span_info("我将[src]穿在[overarmor ? "护甲外" : "护甲下"]。"))
-	alternate_worn_layer = overarmor ? OVER_ARMOR_LAYER : initial(alternate_worn_layer)
+	if(!ishuman(user))
+		return
+	hide_worn = !hide_worn
+	to_chat(user, span_info("我[hide_worn ? "藏起" : "露出"]了[src]。"))
 	user.update_inv_wrists()
-	user.update_inv_gloves()
-	user.update_inv_armor()
-	user.update_inv_shirt()
 
 /obj/item/clothing/wrists/roguetown/bracers
 	name = "臂甲"
@@ -44,6 +39,7 @@
 
 /obj/item/clothing/wrists/roguetown/bracers/get_mechanics_examine(mob/user)
 	. = ..()
+	. += span_notice("中键点击可显示或隐藏臂甲。")
 	. += span_notice("允许徒手招架。招架时会损失耐久。")
 	. += span_notice("徒手攻击采用迅捷平衡：攻击者速度越快，其攻击越难被招架或闪避。")
 

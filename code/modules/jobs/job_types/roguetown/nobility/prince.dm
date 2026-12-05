@@ -33,7 +33,7 @@
 
 /datum/outfit/job/roguetown/heir/pre_equip(mob/living/carbon/human/H)
 	..()
-	H.verbs |= /mob/living/carbon/human/proc/declarechampion
+	add_verb(H, /mob/living/carbon/human/proc/declarechampion)
 
 /datum/advclass/heir/daring
 	name = "莽撞少君"
@@ -389,7 +389,7 @@
 
 /mob/living/carbon/human/proc/declarechampion()
 	set name = "册立冠军"
-	set category = "贵族"
+	set category = "RoleUnique.Noble"
 
 
 	if(stat)

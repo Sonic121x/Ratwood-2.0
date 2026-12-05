@@ -1,3 +1,6 @@
+#define POLEAXE_STOCK_INTENTS list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/mace/strike)
+#define POLEAXE_STOCK_GRIPPED_INTENTS list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long, /datum/intent/mace/strike/poleaxe, /datum/intent/spear/thrust/militia)
+
 //axe objs ฅ^•ﻌ•^ฅ
 
 /obj/item/rogueweapon/stoneaxe
@@ -82,7 +85,6 @@
 	name = "誓约"
 	desc = "一把沉重的钢锻战斧，遍布无数守望者留下的痕迹。尽管蚀刻风化、握柄磨损，它的刃口依旧被磨得如剃刀般锋利，你甚至能在精细抛光的金属上看见自己的倒影。"
 	icon_state = "oath"
-	icon = 'icons/roguetown/weapons/64.dmi'
 	max_blade_int = 500
 	dropshrink = 0.75
 	wlength = WLENGTH_LONG
@@ -313,7 +315,7 @@
 
 /obj/item/rogueweapon/stoneaxe/woodcut/steel/woodcutter
 	name = "伐木工斧"
-	icon = 'icons/roguetown/weapons/64.dmi'
+	icon = 'icons/roguetown/weapons/axes64.dmi'
 	icon_state = "woodcutter"
 	desc = "一把长柄木斧，握柄经过雕刻，选用优质木材打造。非常适合林业从业者。"
 	max_integrity = 300		//100 higher than normal; basically it's main difference.
@@ -542,7 +544,7 @@
 	name = "巨斧"
 	desc = "一把铁制巨斧，长柄单刃，专为彻底毁掉别人的一天而生……"
 	icon_state = "igreataxe"
-	icon = 'icons/roguetown/weapons/64.dmi'
+	icon = 'icons/roguetown/weapons/axes64.dmi'
 	pixel_y = -16
 	pixel_x = -16
 	inhand_x_dimension = 64
@@ -581,7 +583,6 @@
 	name = "钢巨斧"
 	desc = "一把钢制巨斧，长柄单刃，专为彻底毁掉别人的一天而生……"
 	icon_state = "sgreataxe"
-	icon = 'icons/roguetown/weapons/64.dmi'
 	minstr = 11
 	max_blade_int = 250
 	smeltresult = /obj/item/ingot/steel
@@ -607,7 +608,6 @@
 	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long, /datum/intent/axe/chop/heavy, /datum/intent/axe/sweep)
 	name = "青铜巨斧"
 	desc = "一柄巨大的长杖，木柄上嵌着青铜斧头。它能从远处以致命之力劈砍切削；无论是林木还是肢体，都不在话下。"
-	icon = 'icons/roguetown/weapons/axes64.dmi'
 	icon_state = "bronzegreataxe"
 	minstr = 11
 	wdefense = 7
@@ -643,15 +643,78 @@
 /datum/intent/mace/strike/poleaxe
 	damfactor = 1.2
 
-/obj/item/rogueweapon/greataxe/silver
+
+/obj/item/rogueweapon/greataxe/poleaxe
+	possible_item_intents = POLEAXE_STOCK_INTENTS
+	gripped_intents = POLEAXE_STOCK_GRIPPED_INTENTS
+	name = "钢制长柄斧"
+	desc = "这柄长斧有加固的斧柄和鸟喙状钢制斧首。久经沙场的骑士使起它来，\
+	足以令任何胆敢冒犯的人伏地求饶。</br>「滚开，你这下贱的乞丐！」"
+	icon_state = "steelpoleaxe"
+	special = /datum/special_intent/side_sweep
+	max_blade_int = 300
+	/// One-handed intents a TRAIT_BARBARICFIGHTER fights with.
+	var/list/barbaric_item_intents = list(/datum/intent/axe/cut, /datum/intent/sword/disarm, /datum/intent/axe/sweep, /datum/intent/mace/strike)
+	/// Two-handed intents a TRAIT_BARBARICFIGHTER fights with.
+	var/list/barbaric_gripped_intents = list(/datum/intent/axe/cut/saigasplitter, /datum/intent/axe/chop/saigasplitter, /datum/intent/axe/split, /datum/intent/effect/daze/saigasplitter)
+	/// Whether this poleaxe is valid for TRAIT_BARBARICFIGHTER
+	var/barbaric_trainable = FALSE
+	/// Flag for if the master intents are active, e.g., this is being held by someone with TRAIT_BARBARICFIGHTER.
+	var/barbaric_training_active = FALSE
+
+
+/obj/item/rogueweapon/greataxe/poleaxe/Initialize(mapload)
+	. = ..(mapload)
+	barbaric_trainable = uses_stock_poleaxe_kit()
+	// The master's skill and the master's intents go together. No master skill unless using master intents.
+	if(barbaric_trainable)
+		AddComponent(/datum/component/skill_blessed, TRAIT_BARBARICFIGHTER, /datum/skill/combat/polearms, SKILL_LEVEL_EXPERT)
+
+/// Whether this poleaxe is still a plain poleaxe. 
+/obj/item/rogueweapon/greataxe/poleaxe/proc/uses_stock_poleaxe_kit()
+	if(!length(barbaric_item_intents) || !length(barbaric_gripped_intents))
+		return FALSE
+	if(!compare_list(possible_item_intents, POLEAXE_STOCK_INTENTS))
+		return FALSE
+	if(!compare_list(gripped_intents, POLEAXE_STOCK_GRIPPED_INTENTS))
+		return FALSE
+	return TRUE
+
+/obj/item/rogueweapon/greataxe/poleaxe/equipped(mob/user, slot, initial = FALSE)
+	. = ..()
+	update_barbaric_training(user, slot == ITEM_SLOT_HANDS)
+
+/obj/item/rogueweapon/greataxe/poleaxe/dropped(mob/user, silent = FALSE)
+	. = ..()
+	if(QDELETED(src))
+		return
+	update_barbaric_training(user, FALSE)
+
+/// Swaps the master kit in while a TRAIT_BARBARICFIGHTER has the poleaxe in hand, and back out the moment
+/// it leaves their hands - the poleaxe is not special in any way, the fighter is.
+/obj/item/rogueweapon/greataxe/poleaxe/proc/update_barbaric_training(mob/user, held)
+	if(!barbaric_trainable)
+		return
+	var/should_train = (held && user && HAS_TRAIT(user, TRAIT_BARBARICFIGHTER)) ? TRUE : FALSE
+	if(should_train == barbaric_training_active)
+		return
+	if(altgripped || wielded)
+		ungrip(iscarbon(user) ? user : null, FALSE)
+	if(should_train)
+		possible_item_intents = barbaric_item_intents.Copy()
+		gripped_intents = barbaric_gripped_intents.Copy()
+	else
+		// barbaric_trainable is only ever set on a sword still carrying the stock kit so we give it the stock back.
+		possible_item_intents = POLEAXE_STOCK_INTENTS
+		gripped_intents = POLEAXE_STOCK_GRIPPED_INTENTS
+	barbaric_training_active = should_train
+
+/obj/item/rogueweapon/greataxe/poleaxe/silver
 	force = 15
 	force_wielded = 25
-	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/mace/strike)
-	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long, /datum/intent/mace/strike/poleaxe, /datum/intent/spear/thrust/militia)
 	name = "白银长柄斧"
 	desc = "一把长柄斧，装有加固柄杆与纯银鸟喙斧头。它或许无法阻止黑暗本身，却能拖慢它的脚步，久到让无助者安全撤离。 </br>“越过天际，我看见星辰与旋纹；而在其下，是那些被我斩倒的恐怖。穿过黑暗，我望见我的家园与它美丽的光；只要我仍在战斗，它便会继续闪耀。永远屹立，永远坚守，直到天际归于沉寂，我的灵魂才会踏上归途……”"
 	icon_state = "silverpolearm"
-	icon = 'icons/roguetown/weapons/64.dmi'
 	minstr = 12
 	max_blade_int = 350
 	max_integrity = 150 // compensates for the potential of using it to parry without actually using blunt parry integrity loss
@@ -659,7 +722,7 @@
 	is_silver = TRUE
 	smeltresult = /obj/item/ingot/silver
 
-/obj/item/rogueweapon/greataxe/silver/ComponentInitialize()
+/obj/item/rogueweapon/greataxe/poleaxe/silver/ComponentInitialize()
 	AddComponent(\
 		/datum/component/silverbless,\
 		pre_blessed = BLESSING_NONE,\
@@ -670,13 +733,10 @@
 		added_def = 2,\
 	)
 
-/obj/item/rogueweapon/greataxe/psy
-	possible_item_intents = list(/datum/intent/axe/cut, /datum/intent/axe/chop, /datum/intent/mace/strike)
-	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long, /datum/intent/mace/strike/poleaxe, /datum/intent/spear/thrust/militia)
+/obj/item/rogueweapon/greataxe/poleaxe/psy
 	name = "普赛顿长柄斧"
 	desc = "一把长柄斧，装有加固柄杆与合银鸟喙斧头。随着长剑的脆弱性愈发明显，普赛顿教团在灾难性的布拉斯滕吉尔大屠杀后，逐渐转向为圣武士装备更耐久的大型兵器。"
 	icon_state = "silverpolearm"
-	icon = 'icons/roguetown/weapons/64.dmi'
 	minstr = 12
 	max_blade_int = 350
 	max_integrity = 150 // compensates for the potential of using it to parry without actually using blunt parry integrity loss
@@ -685,7 +745,7 @@
 	smeltresult = /obj/item/ingot/silverblessed
 	special = /datum/special_intent/polearm_backstep
 
-/obj/item/rogueweapon/greataxe/psy/ComponentInitialize()
+/obj/item/rogueweapon/greataxe/poleaxe/psy/ComponentInitialize()
 	AddComponent(\
 		/datum/component/silverbless,\
 		pre_blessed = BLESSING_NONE,\
@@ -696,7 +756,7 @@
 		added_def = 2,\
 	)
 
-/obj/item/rogueweapon/greataxe/psy/preblessed/ComponentInitialize()
+/obj/item/rogueweapon/greataxe/poleaxe/psy/preblessed/ComponentInitialize()
 	AddComponent(\
 		/datum/component/silverbless,\
 		pre_blessed = BLESSING_PSYDONIAN,\
@@ -715,7 +775,6 @@
 	name = "双头钢巨斧"
 	desc = "一把带有凶恶双刃斧头的钢制巨斧。无论是把人还是把树砍成残桩，它都很在行……"
 	icon_state = "doublegreataxe"
-	icon = 'icons/roguetown/weapons/64.dmi'
 	max_blade_int = 230
 	minstr = 12
 
@@ -727,7 +786,6 @@
 	force = 20
 	force_wielded = 40
 	max_blade_int = 400
-	icon = 'icons/roguetown/weapons/64.dmi'
 	gripped_intents = list(/datum/intent/axe/cut/long, /datum/intent/axe/chop/long, /datum/intent/axe/chop/heavy, /datum/intent/axe/sweep)
 	special = /datum/special_intent/graggar_break_the_ranks
 
@@ -754,6 +812,99 @@
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "AXE", "RENDERED ASUNDER")
 
+/obj/item/rogueweapon/greataxe/poleaxe/saigasplitter
+	name = "「裂羚斧」"
+	desc = "一柄粗陋拼成的兵器。\
+	长柄像是从纳莱迪法杖上剥去了金饰，\
+	硬嵌上去的刃口宛如阿瓦尔弯刀，\
+	参差的尖刺又像矮人重槌上放血的利齿。\
+	这哪是铁匠的手艺，分明是疯子造出的怪物。"
+	icon_state = "saigasplitter"
+	max_blade_int = 300
+	minstr = 12
+	force = 25
+	force_wielded = 35
+	wdefense = 8
+	wbalance = WBALANCE_HEAVY
+	special = /datum/special_intent/greatsword_swing
+
+/obj/item/rogueweapon/greataxe/getonmobprop(tag)
+	. = ..()
+	if(tag)
+		switch(tag)
+			if("gen")
+				return list("shrink" = 0.7,"sx" = -7,"sy" = 2,"nx" = 7,"ny" = 3,"wx" = -2,"wy" = 1,"ex" = 1,"ey" = 1,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = -38,"sturn" = 37,"wturn" = 30,"eturn" = -30,"nflip" = 0,"sflip" = 8,"wflip" = 8,"eflip" = 0)
+			if("wielded")
+				return list("shrink" = 0.7,"sx" = 5,"sy" = -3,"nx" = -5,"ny" = -2,"wx" = -5,"wy" = -1,"ex" = 5,"ey" = -2,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = 7,"sturn" = -7,"wturn" = 16,"eturn" = -22,"nflip" = 8,"sflip" = 0,"wflip" = 8,"eflip" = 0)
+			if("onbelt")
+				return list("shrink" = 0.3,"sx" = -2,"sy" = -5,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 0,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
+			if("altgrip") // for poleaxe alt grip
+				return list("shrink" = 0.7,"sx" = 5,"sy" = -3,"nx" = -5,"ny" = -2,"wx" = -5,"wy" = -1,"ex" = 5,"ey" = -2,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = 187,"sturn" = -7,"wturn" = 196,"eturn" = -22,"nflip" = 0,"sflip" = 2,"wflip" = 0,"eflip" = 2)
+
+
+/datum/intent/axe/cut/saigasplitter
+	name = "凶猛过顶劈"
+	icon_state = "incut"
+	desc = "把这件亵渎玛勒姆的造物高举过头，再猛劈向对手。维持架势会消耗耐力。"
+	attack_verb = list("粗暴地抡向", "挥斧猛砸")
+	chargetime = 7
+	swingdelay = 9
+	min_intent_damage = 30
+	max_intent_damage = 40
+	penfactor = PEN_MEDIUM
+	chargedrain = 0.5
+	misscost = 10
+
+/datum/intent/axe/chop/saigasplitter
+	name = "砸凹甲胄"
+	icon_state = "inchop"
+	desc = "用武器的钝边划弧劈下，将挡路的甲片砸出凹痕。顺势挥击会让你短暂露出破绽。"
+	attack_verb = list("不顾一切地锤击", "狠狠砸向")
+	min_intent_damage = 25
+	max_intent_damage = 35
+	penfactor = PEN_NONE
+	misscost = 10
+	blade_class = BCLASS_BLUNT
+	icon_state = "instrike"
+	item_d_type = "blunt"
+	intent_intdamage_factor = BLUNT_DEFAULT_INT_DAMAGEFACTOR_HEAVY
+	hitsound = list('sound/foley/binds/bind_heavy12.ogg', 'sound/foley/binds/bind_heavy9.ogg', 'sound/foley/binds/bind_heavy1.ogg')
+	swingdelay_type = SWINGDELAY_PENALTY
+	clickcd = CLICK_CD_CHARGED
+
+/datum/intent/axe/split
+	name = "铁天鹅"
+	icon_state = "intear"
+	desc = "双手紧握，倾尽全力横扫，将每一枚尖刺都钉进目标。出手便无法收招，也会让你门户大开。"
+	damfactor = 2
+	penfactor = PEN_BSTEEL
+	animname = "strike"
+	item_d_type = "piercing"
+	blade_class = BCLASS_PICK
+	chargetime = 0
+	clickcd = 14 // Just like knife pick!
+	swingdelay = 12
+	attack_verb = list("奋力横抡", "胡乱劈向")
+	hitsound = list('sound/combat/hits/bladed/genchop (1).ogg', 'sound/combat/hits/bladed/genchop (2).ogg', 'sound/combat/hits/bladed/genchop (3).ogg')
+	dodgeable_intent = FALSE
+	parriable_intent = FALSE
+	swingdelay_type = SWINGDELAY_CANCEL
+	misscost = 20
+
+/datum/intent/effect/daze/saigasplitter
+	name = "喧嚣壁垒"
+	icon_state = "indaze"
+	desc = "翻转武器，用钝端直撞目标的喉咙或嘴部，使其晕头转向。"
+	damfactor = 0.8
+	penfactor = PEN_NONE
+	blade_class = BCLASS_BLUNT
+	hitsound = list('sound/foley/binds/bind_heavy4.ogg', 'sound/foley/binds/bind_heavy2.ogg', 'sound/foley/binds/bind_heavy5.ogg')
+	attack_verb = list("狂怒地砸向", "猛冲向")
+	intent_effect = /datum/status_effect/debuff/dazed/saigasplitter
+	target_parts = list(BODY_ZONE_PRECISE_MOUTH, BODY_ZONE_PRECISE_NECK)
+	swingdelay = 10
+	misscost = 5
+
 ////////////////////////////////////////
 // Unique loot axes; mostly from mobs //
 ////////////////////////////////////////
@@ -776,3 +927,6 @@
 	minstr = 13							//Heavy, but still good.
 	wdefense = 3						//Slightly better than norm, has 6 defense 2 handing it.
 	is_tool = FALSE
+
+#undef POLEAXE_STOCK_INTENTS
+#undef POLEAXE_STOCK_GRIPPED_INTENTS

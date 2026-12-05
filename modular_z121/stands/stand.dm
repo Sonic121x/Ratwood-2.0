@@ -37,7 +37,7 @@
 		ability.button_icon_state = icon_living
 		manifest_actions += ability
 		ability.Grant(participant)
-		participant.verbs |= /mob/proc/z121_stand_communicate
+		add_verb(participant, /mob/proc/z121_stand_communicate)
 	recall()
 	return TRUE
 
@@ -51,9 +51,9 @@
 		UnregisterSignal(stand_host, list(COMSIG_MOVABLE_MOVED, COMSIG_LIVING_DEATH, COMSIG_PARENT_QDELETING))
 		if(stand_host.z121_stand == src)
 			stand_host.z121_stand = null
-			stand_host.verbs -= /mob/proc/z121_stand_communicate
+			remove_verb(stand_host, /mob/proc/z121_stand_communicate)
 		stand_host = null
-	verbs -= /mob/proc/z121_stand_communicate
+	remove_verb(src, /mob/proc/z121_stand_communicate)
 	if(key)
 		ghostize(can_reenter_corpse = FALSE)
 	return ..()

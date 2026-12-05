@@ -89,9 +89,9 @@
 	playsound(user, 'sound/foley/equip/swordsmall1.ogg')
 	return TRUE
 
-/obj/item/clothing/shoes/roguetown/boots/MiddleClick(mob/user)
+/obj/item/clothing/shoes/roguetown/boots/MiddleClick(mob/user, params)
 	if(isnull(holdinglockpick))
-		return
+		return ..()
 	user.visible_message(span_warning("[user]正从[src]里抽出什么！"), span_warning("我开始从[src]里抽出一根撬锁器！"))
 	if(!do_after(user, 2 SECONDS))
 		return

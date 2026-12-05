@@ -36,7 +36,7 @@
 	var/mob/living/carbon/human/H = owner.current
 	H.equipOutfit(/datum/outfit/job/vamplord)
 	H.set_patron(/datum/patron/inhumen/zizo)
-	H.verbs |= /mob/living/carbon/human/proc/demand_submission
+	add_verb(H, /mob/living/carbon/human/proc/demand_submission)
 	H.adjust_maxbloodpool(3000)
 	H.adjust_bloodpool(3000)
 	for(var/S in MOBSTATS)
@@ -76,7 +76,7 @@
 // NEW VERBS
 /mob/living/carbon/human/proc/demand_submission()
 	set name = "要求臣服"
-	set category = "吸血鬼"
+	set category = "RoleUnique.Vampire"
 	if(SSmapping.retainer.king_submitted)
 		to_chat(src, span_warning("我已经是[SSmapping.current_map.map_name]的主人。"))
 		return
@@ -100,7 +100,7 @@
 
 /mob/living/carbon/human/proc/punish_spawn()
 	set name = "惩戒仆从"
-	set category = "吸血鬼"
+	set category = "RoleUnique.Vampire"
 
 	if(!clan_position)
 		to_chat(src, span_warning("你没有可惩戒的下属。"))

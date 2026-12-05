@@ -19,5 +19,5 @@
 
 /client/verb/ping()
 	set name = "网络延迟"
-	set category = "选项"
+	set category = "Preferences.Options"
 	winset(src, null, "command=.display_ping+[world.time+world.tick_lag*TICK_USAGE_REAL/100]")

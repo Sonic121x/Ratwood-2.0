@@ -32,42 +32,6 @@
 	added_traits = list(TRAIT_LIGHT_STEP)
 	added_skills = list(list(/datum/skill/misc/sneaking, 3, 6))
 
-/datum/virtue/utility/resident
-	name = "居民"
-	desc = "我是这片土地上的居民。我在城市金库里有账户，也在城里有一处住处。"
-	added_traits = list(TRAIT_RESIDENT)
-
-/datum/virtue/utility/resident/apply_to_human(mob/living/carbon/human/recipient)
-	if(!recipient?.mind)
-		return
-
-	var/assigned_role = recipient.mind.assigned_role
-	if(!(assigned_role in list("Adventurer", "Mercenary", "Court Agent")))
-		return
-
-	sync_towner_knowledge(recipient)
-	SSjob.sync_resident_wanderer_knowledge(recipient, TRUE)
-
-/datum/virtue/utility/resident/proc/sync_towner_knowledge(mob/living/carbon/human/recipient)
-	if(!recipient?.mind)
-		return
-
-	var/datum/job/roguetown/villager/towner_job = SSjob.GetJob("Towner")
-	if(!towner_job)
-		return
-
-	for(var/X in towner_job.peopleknowme)
-		for(var/datum/mind/MF in get_minds(X))
-			if(isnull(recipient.mind?.special_role) && (MF?.special_role in list(ROLE_VAMPIRE, ROLE_NBEAST, ROLE_BANDIT, ROLE_LICH, ROLE_WRETCH, ROLE_UNBOUND_DEATHKNIGHT)))
-				continue
-			recipient.mind.person_knows_me(MF)
-
-	for(var/X in towner_job.peopleiknow)
-		for(var/datum/mind/MF in get_minds(X))
-			if(isnull(recipient.mind?.special_role) && (MF?.special_role in list(ROLE_VAMPIRE, ROLE_NBEAST, ROLE_BANDIT, ROLE_LICH, ROLE_WRETCH, ROLE_UNBOUND_DEATHKNIGHT)))
-				continue
-			recipient.mind.i_know_person(MF)
-
 /datum/virtue/utility/failed_squire
 	name = "落选侍从"
 	desc = "我曾是受训中的侍从，却未能最终成为骑士。虽然荣光之梦早已破碎，但我仍保留着维护与修理装备的知识，包括如何擦亮武器和甲胄。"
@@ -179,7 +143,7 @@
 		if(recipient.charflaw.type == /datum/charflaw/colorblind)
 			to_chat(recipient, "你的双眼已永久失去辨色能力。")
 		else
-			recipient.verbs += /mob/living/carbon/human/proc/toggleblindness
+			add_verb(recipient, /mob/living/carbon/human/proc/toggleblindness)
 
 /datum/virtue/utility/performer
 	name = "表演者"

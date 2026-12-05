@@ -958,3 +958,25 @@
 	desc = "一顶素灰色调的重型头盔。正义不偏不倚，理论上你也是如此。"
 	ducal_color = FALSE
 	detail_color = "#36454F"
+
+/obj/item/clothing/head/roguetown/helmet/sallet/iron/banded
+	name = "箍铁头盔"
+	desc = "一顶面貌狰狞的半覆面铁角盔，常见于格隆恩与铁锤堡边境的佣兵。他们来自一块战乱不断、不归任何一方管辖的飞地。\
+	据传，那个在铁锤堡群山中杀死最后一头大龙裔的无名之辈，戴的正是这种头盔。"
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+	armor_class = ARMOR_CLASS_MEDIUM
+	flags_inv = HIDEEARS|HIDEFACE
+	flags_cover = HEADCOVERSEYES
+	body_parts_covered = HEAD|EARS|HAIR|NOSE|EYES
+	block2add = FOV_BEHIND
+	smelt_bar_num = 1
+	icon_state = "ibandedhelm"
+	item_state = "ibandedhelm"
+	drop_sound = 'sound/foley/dropsound/scrap_drop.ogg'
+	pickup_sound = 'sound/foley/equip/scrap_equip.ogg'
+	equip_sound = 'sound/foley/equip/scrap_equip.ogg'
+
+/obj/item/clothing/head/roguetown/helmet/sallet/iron/banded/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
+	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)

@@ -27,7 +27,12 @@
 	if(departing_mob.stat == DEAD && !departing_mob.client) //died and respawned or disconnected, no free slots for far-traveling someone that already opened a slot
 		to_chat(user, "<span class='warning'>此人早已死去并去了别处。他们已经离开了。</span>")
 		return
-	if(alert("你确定要[departing_mob == user ? "永久离开本轮（你" : "送走此人（对方"]将从当前轮次中移除，并腾出职业栏位）吗？", "离开", "确认", "取消") != "确认")
+	var/refund_notice = ""
+	if(departing_mob == user)
+		var/refund = departing_mob.mind?.get_spawn_triumph_refund(departing_mob)
+		if(refund)
+			refund_notice = "\n如果你在五分钟期限内完成离开，且没有取过任何藏匿物品，创建角色时花费的 [refund] 点凯旋将会退还。"
+	if(alert("确定要[departing_mob == user ? "永久离开本轮" : "将此人送离本轮"]并腾出职业名额吗？[refund_notice]", "离开", "确认", "取消") != "确认")
 		return
 	if(user.incapacitated() || QDELETED(departing_mob) || (departing_mob != user && departing_mob.client) || get_dist(src, dropping) > 2 || get_dist(src, user) > 2)
 		return //Things have changed since the alert happened.
@@ -74,6 +79,8 @@
 		departing_mob.visible_message("<span class='notice'>[user]把[departing_mob]的尸体送走了。现在这成了别人的麻烦。</span>")
 	else
 		departing_mob.visible_message("<span class='notice'>[departing_mob == user ? "出于自己的意愿，" : "在[user]的引导下，"][departing_mob]离开了[SSmapping.map_adjustment.realm_name]。</span>")
+	if(departing_mob == user && departing_mob.client)
+		departing_mob.mind?.refund_spawn_triumphs(departing_mob)
 	departing_mob.far_travel_cleanup(departing_mob.mind, departing_mob.ckey)
 	if(departing_mob.client)
 		// Move players to lobby/new_player so they can choose if they want to spectate. For potential latency reduction

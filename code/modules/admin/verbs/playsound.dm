@@ -1,5 +1,5 @@
 /client/proc/play_sound(S as sound)
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 全域"
 	if(!check_rights(R_SOUND))
 		return
@@ -40,7 +40,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Global Sound") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/verb/change_music_vol()
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set name = "调整音乐音量"
 	set hidden = 1
 
@@ -66,7 +66,7 @@
 		mob.update_music_volume(CHANNEL_ADMIN, prefs.at_overall(prefs.adminmusicvol))
 
 /client/verb/volume_power_menu()
-	set category = "选项"
+	set category = "Preferences.Options"
 	set name = "音量设置"
 
 	if(!prefs)
@@ -238,7 +238,6 @@
 
 
 /client/verb/show_rolls()
-	set category = "选项"
 	set name = "显示掷骰"
 	set hidden = 1
 
@@ -251,7 +250,7 @@
 			to_chat(src, "已关闭掷骰显示")
 
 /client/verb/change_master_vol()
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set name = "调整音效音量"
 	set hidden = 1
 
@@ -265,7 +264,7 @@
 		prefs.save_preferences()
 
 /client/verb/change_ambience_vol()
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set name = "调整环境声音量"
 	set hidden = 1
 
@@ -282,7 +281,7 @@
 		mob.update_channel_volume(CHANNEL_RAIN, prefs.at_overall(prefs.ambiencevol))
 
 /client/verb/change_lobby_music_vol()
-	set category = "选项"
+	set category = "Preferences.Audio"
 	set name = "调整大厅音乐音量"
 	set hidden = 1
 
@@ -300,20 +299,20 @@
 
 /*
 /client/verb/help_rpguide()
-	set category = "Options"
+	set category = "Preferences.Options"
 	set name = "zHelp-RPGuide"
 
 	src << link("https://cdn.discordapp.com/attachments/844865105040506891/938971395445112922/rpguide.jpg")
 
 /client/verb/help_uihelp()
-	set category = "Options"
+	set category = "Preferences.Options"
 	set name = "zHelp-UIGuide"
 
 	src << link("https://cdn.discordapp.com/attachments/844865105040506891/938275090414579762/unknown.png")
 */
 
 /client/proc/play_local_sound(S as sound)
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 附近"
 	if(!check_rights(R_SOUND))
 		return
@@ -324,7 +323,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Local Sound") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/play_local_sound_variable(S as sound)
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 自定义范围"
 	if(!check_rights(R_SOUND))
 		return
@@ -340,7 +339,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Local Sound") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/play_web_sound()
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 网络"
 	if(!check_rights(R_SOUND))
 		return
@@ -453,7 +452,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Internet Sound")
 
 /client/proc/play_music_global_url()
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "音乐 - 全域网址"
 	if(!check_rights(R_SOUND))
 		return
@@ -522,7 +521,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Global Music URL")
 
 /client/proc/play_music_local_url()
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "音乐 - 附近网址"
 	if(!check_rights(R_SOUND))
 		return
@@ -601,7 +600,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Local Music URL")
 
 /client/proc/play_music_direct_url(mob/M)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "音乐 - 指定玩家网址"
 	if(!check_rights(R_SOUND))
 		return
@@ -676,7 +675,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Direct Music URL")
 
 /client/proc/set_round_end_sound(S as sound)
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 回合结束"
 	if(!check_rights(R_SOUND))
 		return
@@ -688,7 +687,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Set Round End Sound") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/stop_sounds()
-	set category = "-GameMaster-"
+	set category = "Game Master.Narration"
 	set name = "声音 - 停止所有播放"
 	if(!src.holder)
 		return

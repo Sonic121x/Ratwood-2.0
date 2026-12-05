@@ -99,7 +99,7 @@
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/hold)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/focustarget)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/convertrole/guard) // We'll just use Watchmen as sorta conscripts yeag?
-	H.verbs |= list(/mob/living/carbon/human/proc/request_outlaw, /mob/proc/haltyell, /mob/living/carbon/human/mind/proc/setorders)
+	add_verb(H, list(/mob/living/carbon/human/proc/request_outlaw, /mob/proc/haltyell, /mob/living/carbon/human/mind/proc/setorders))
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/steel/special = 1,
 		/obj/item/rope/chain = 1,
@@ -473,7 +473,7 @@
 
 /mob/living/carbon/human/mind/proc/setorders()
 	set name = "预演口令"
-	set category = "号令之声"
+	set category = "RoleUnique.Voice of Command"
 	mind.movemovemovetext = input("输入一段口令。", "快！快！快！") as text|null
 	if(!mind.movemovemovetext)
 		to_chat(src, "我必须先为这道命令预演一段口令……")

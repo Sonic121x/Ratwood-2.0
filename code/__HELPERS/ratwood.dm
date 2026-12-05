@@ -104,7 +104,7 @@
 	if(mind?.cosmetic_class_title)
 		return mind.cosmetic_class_title
 	if(advjob)
-		return advjob
+		return get_advclass_name_display(advjob)
 	if(job)
 		return job
 	if(unknown_class_if_empty)

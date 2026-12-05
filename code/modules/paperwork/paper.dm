@@ -8,7 +8,7 @@
 #ifdef TESTSERVER
 
 /client/verb/textperp()
-	set category = "纸张"
+	set category = "IC.Paper"
 	set name = "增加每页文字量"
 	set desc = ""
 
@@ -25,7 +25,7 @@
 			P.read(mob)
 
 /client/verb/textperm()
-	set category = "纸张"
+	set category = "IC.Paper"
 	set name = "减少每页文字量"
 	set desc = ""
 

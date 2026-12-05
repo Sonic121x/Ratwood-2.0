@@ -256,7 +256,7 @@
 			"name" = display_name,
 			"status" = d["status"] || "Available",
 			"message" = d["message"] || "",
-			"advjob" = M.advjob || "",
+			"advjob" = get_advclass_name_display(M.advjob) || "",
 			"nom_de_guerre" = d["nom_de_guerre"] || "",
 		))
 	return out

@@ -47,8 +47,8 @@
 /mob/living/carbon/spirit/Initialize(mapload, cubespawned=FALSE, mob/spawner)
 	set_light(2, 2, l_color= "#547fa4")
 	coin_upkeep()
-	verbs += /mob/living/proc/mob_sleep
-	verbs += /mob/living/proc/lay_down
+	add_verb(src, /mob/living/proc/mob_sleep)
+	add_verb(src, /mob/living/proc/lay_down)
 	ADD_TRAIT(src, TRAIT_PACIFISM, TRAIT_GENERIC)
 	var/first_part = pick("悲伤的", "孤苦的", "后悔的", "可怜的", "懊悔的", "沮丧的", "凄凉的", "哀恸的", "忧郁的", "苦楚的")
 	var/second_part = pick("漫游者", "旅行者", "朝圣者", "流浪者", "漂泊者", "行路者", "灵魂", "幽灵", "怨灵", "幻影")
@@ -105,12 +105,10 @@
 			slow += (health_deficiency / 25)
 	add_movespeed_modifier(MOVESPEED_ID_SPIRIT_HEALTH_SPEEDMOD, TRUE, 100, override = TRUE, multiplicative_slowdown = slow)
 
-/mob/living/carbon/spirit/Stat()
-	..()
-	if(statpanel("Status"))
-		stat(null, "意图：[a_intent]")
-		stat(null, "移动模式：[m_intent]")
-	return
+/mob/living/carbon/spirit/get_status_tab_items()
+	. = ..()
+	. += "意图：[ispath(a_intent) ? initial(a_intent.name) : a_intent?.name]"
+	. += "移动模式：[m_intent == MOVE_INTENT_WALK ? "步行" : (m_intent == MOVE_INTENT_RUN ? "奔跑" : (m_intent == MOVE_INTENT_SNEAK ? "潜行" : m_intent))]"
 
 /mob/living/carbon/spirit/toggle_move_intent(mob/user) // Override so they can't run.
 	return
@@ -123,7 +121,6 @@
 
 /mob/living/carbon/spirit/returntolobby()
 	set name = "{返回大厅}"
-	set category = "选项"
 	set hidden = 1
 
 	if(key)

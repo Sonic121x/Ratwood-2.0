@@ -107,7 +107,7 @@
 		log_admin("[admin] adjusted [key]'s PQ by [amt] for reason: [reason]")
 
 /client/proc/check_pq()
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "玩家质量分（PQ） - 查看"
 	if(!holder)
 		return
@@ -167,7 +167,7 @@
 	popup.open()
 
 /client/proc/adjust_pq()
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "玩家质量分（PQ） - 调整"
 	if(!holder)
 		return
@@ -323,7 +323,7 @@
 	return bonus
 
 /client/proc/recalc_pq_bulk()
-	set category = "-特殊指令-"
+	set category = "Server"
 	set name = "玩家质量分（PQ） - 依据赞许重算（批量）"
 	set waitfor = FALSE
 	if(!holder || !check_rights(R_ADMIN, 0))
@@ -354,7 +354,7 @@
 	log_admin(bulk_msg)
 
 /client/proc/recalc_pq_single()
-	set category = "-特殊指令-"
+	set category = "Server"
 	set name = "玩家质量分（PQ） - 依据赞许重算（单人）"
 	if(!holder || !check_rights(R_ADMIN, 0))
 		return

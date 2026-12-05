@@ -20,7 +20,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Drop Everything") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_subtle_message(mob/M in GLOB.mob_list)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "心声私信"
 
 	if(!ismob(M))
@@ -46,7 +46,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Subtle Message") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_mod_antag_rep(client/C in GLOB.clients, operation)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "修改反派声望"
 
 	if(!check_rights(R_ADMIN))
@@ -92,7 +92,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Modify Antagonist Reputation") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_mod_triumphs(mob/M in GLOB.mob_list, operation)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "调整凯旋点..."
 
 	if(!check_rights(R_ADMIN))
@@ -117,7 +117,6 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Modify Triumphs") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_mod_pq(mob/M in GLOB.mob_list, operation)
-	set category = "-特殊指令-"
 	set name = "调整玩家质量分（PQ）"
 	set hidden = 1
 
@@ -144,7 +143,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Modify Player Quality") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_world_narrate()
-	set category = "-特殊指令-"
+	set category = "Game Master.Narration"
 	set name = "旁白 - 全域"
 
 	if(!check_rights(R_ADMIN))
@@ -160,7 +159,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Global Narrate") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_direct_narrate(mob/M)
-	set category = "-特殊指令-"
+	set category = "Game Master.Narration"
 	set name = "旁白 - 指定目标"
 
 	if(!check_rights(R_ADMIN))
@@ -185,7 +184,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Direct Narrate") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_local_narrate(atom/A)
-	set category = "-特殊指令-"
+	set category = "Game Master.Narration"
 	set name = "旁白 - 附近"
 
 	if(!check_rights(R_ADMIN))
@@ -206,7 +205,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Local Narrate") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_godmode(mob/M in GLOB.mob_list)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "无敌模式"
 	if(!check_rights(R_ADMIN))
 		return
@@ -391,7 +390,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	return new_character
 
 /client/proc/cmd_admin_rejuvenate(mob/living/M in GLOB.mob_list)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "完全治疗与复活"
 
 	if(!check_rights(R_ADMIN))
@@ -412,7 +411,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Rejuvinate") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/admin_spawn_cake(mob/living/M in GLOB.mob_list)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "赠送蛋糕切片"
 
 	if(!check_rights(R_ADMIN))
@@ -455,7 +454,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Give Cake Slice") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_create_centcom_report()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "创建指挥部报告"
 
 	if(!check_rights(R_ADMIN))
@@ -477,7 +476,6 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Create Command Report") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_change_command_name()
-	set category = "-特殊指令-"
 	set name = "更改指挥部名称"
 	set hidden = 1 // May have uses?
 
@@ -492,7 +490,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	log_admin("[key_name(src)] has changed the Central Command name to: [input]")
 
 /client/proc/cmd_admin_delete(atom/A as obj|mob|turf in world)
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	set name = "删除"
 
 	if(!check_rights(R_SPAWN|R_DEBUG))
@@ -501,7 +499,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	admin_delete(A)
 
 /client/proc/cmd_admin_list_open_jobs()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "管理职业名额"
 
 	if(!check_rights(R_DEBUG))
@@ -510,7 +508,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Manage Job Slots") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/cmd_admin_explosion(atom/O as obj|mob|turf in world)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "爆炸"
 
 	if(!check_rights(R_ADMIN))
@@ -546,7 +544,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		return
 
 /client/proc/cmd_admin_emp(atom/O as obj|mob|turf in world)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "电磁脉冲"
 
 	if(!check_rights(R_ADMIN))
@@ -571,7 +569,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		return
 
 /client/proc/cmd_admin_gib(mob/M in GLOB.mob_list)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "碎尸..."
 
 	if(!check_rights(R_ADMIN))
@@ -598,7 +596,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 /client/proc/cmd_admin_gib_self()
 	set name = "自身碎尸"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 
 	var/confirm = alert(src, "确定吗？", "确认", "是", "否")
 	if(confirm == "是")
@@ -608,7 +606,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		mob.gib(1, 1, 1)
 
 /client/proc/cmd_admin_check_contents(mob/living/M in GLOB.mob_list)
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "查看内容物"
 
 	var/list/L = M.get_contents()
@@ -617,7 +615,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Check Contents") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/toggle_view_range()
-	set category = "-特殊指令-"
+	set category = "Admin.Special"
 	set name = "更改视野范围"
 	set desc = ""
 
@@ -634,7 +632,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 
 /client/proc/toggle_random_events()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "切换随机事件"
 	set desc = ""
 	var/new_are = !CONFIG_GET(flag/allow_random_events)
@@ -649,7 +647,6 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 
 /client/proc/toggle_combo_hud()
-	set category = "-管理-"
 	set name = "切换综合状态栏"
 	set desc = ""
 	set hidden = 1 // If somebody loves this, I'm sorry, you can unhide it
@@ -682,7 +679,6 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 
 /client/proc/run_weather()
-	set category = "-GameMaster-"
 	set name = "触发天气"
 	set desc = ""
 	set hidden = 1 //Replaced by particle weather
@@ -706,7 +702,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Run Weather")
 
 /client/proc/show_tip()
-	set category = "-管理-"
+	set category = "Admin.Admin"
 	set name = "发送提示"
 	set desc = "向所有玩家发送你编写的提示。毕竟，\
 		你才是这里经验丰富的玩家。"
@@ -733,7 +729,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Tip")
 
 /client/proc/toggle_hub()
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "切换服务器大厅可见性"
 
 	world.update_hub_visibility(!GLOB.hub_visibility)
@@ -747,7 +743,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 
 /client/proc/smite(mob/living/target as mob)
 	set name = "神罚"
-	set category = "-GameMaster-"
+	set category = "Game Master.Misc"
 	if(!check_rights(R_ADMIN) || !check_rights(R_FUN))
 		return
 	var/static/list/punishment_list = list(
@@ -887,7 +883,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 	log_admin("[key_name(usr)] punished [key_name(whom)] with [punishment].")
 
 /client/proc/cmd_admin_check_player_exp()	//Allows admins to determine who the newer players are.
-	set category = "-服务器-"
+	set category = "Server"
 	set name = "玩家游玩时长"
 	if(!check_rights(R_ADMIN))
 		return

@@ -161,7 +161,7 @@
 	view_client = viewer.client
 	viewer.stop_attack()
 	viewer.group_mindlink_view = src
-	viewer.verbs |= /mob/living/proc/group_mindlink_return_view
+	add_verb(viewer, /mob/living/proc/group_mindlink_return_view)
 	// 暂停客户端主动移动，不修改定身状态，外力拖拽和强制位移仍正常发生。
 	previous_move_delay = view_client.move_delay
 	held_move_delay = max(previous_move_delay, context.link.expires_at + 1 SECONDS)
@@ -193,7 +193,7 @@
 		if(viewer.group_mindlink_view == src)
 			viewer.group_mindlink_view = null
 		if(!QDELETED(viewer))
-			viewer.verbs -= /mob/living/proc/group_mindlink_return_view
+			remove_verb(viewer, /mob/living/proc/group_mindlink_return_view)
 			// 只复位仍由本对象占用的镜头，避免抢回其他系统已经接管的视角。
 			if(viewer.client?.eye == target)
 				viewer.reset_perspective(null)
@@ -302,4 +302,4 @@
 	if(group_mindlink_view)
 		qdel(group_mindlink_view)
 	else
-		verbs -= /mob/living/proc/group_mindlink_return_view
+		remove_verb(src, /mob/living/proc/group_mindlink_return_view)

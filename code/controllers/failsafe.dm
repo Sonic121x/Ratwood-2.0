@@ -179,8 +179,6 @@ GLOBAL_REAL(Failsafe, /datum/controller/failsafe)
 /datum/controller/failsafe/proc/defcon_pretty()
 	return defcon
 
-/datum/controller/failsafe/stat_entry()
-	if(!statclick)
-		statclick = new/obj/effect/statclick/debug(null, "Initializing...", src)
-
-	stat("故障保护控制器：", statclick.update("警戒等级：[defcon_pretty()]（间隔：[Failsafe.processing_interval]，迭代：[Failsafe.master_iteration]）"))
+/datum/controller/failsafe/stat_entry(msg)
+	msg = "警戒等级：[defcon_pretty()]（间隔：[Failsafe.processing_interval]，迭代：[Failsafe.master_iteration]）"
+	return msg

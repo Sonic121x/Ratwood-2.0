@@ -19,7 +19,7 @@
 	var/datum/component/riding/human/riding = mount.GetComponent(/datum/component/riding)
 
 	TEST_ASSERT(/mob/living/carbon/human/proc/dismount_rider in mount.verbs, "可骑乘生物未授予下骑指令")
-	mount.resist()
+	mount.execute_resist()
 	TEST_ASSERT_EQUAL(rider.buckled, mount, "普通 Resist 使骑手下骑")
 	TEST_ASSERT(!rider.IsParalyzed(), "普通 Resist 使骑手瘫痪")
 	mount.next_move = 0

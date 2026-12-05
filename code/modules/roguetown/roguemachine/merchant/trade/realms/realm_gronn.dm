@@ -4,7 +4,7 @@
 	roll_weight = TRADE_REALM_WEIGHT_DISTANT
 	demanded_categories = list(NAVIGATOR_BUCKET_WEAPONS, NAVIGATOR_BUCKET_ARMOR_HEAVY, NAVIGATOR_BUCKET_POTTERY, NAVIGATOR_BUCKET_SEAFOOD, NAVIGATOR_BUCKET_ALCOHOL, NAVIGATOR_BUCKET_MISCELLANEOUS)
 	ship_name_words = list(
-		"峡湾", "伊斯卡恩", "沃尔夫", "比约恩", "渡鸦",
+		"峡湾", "那兀惕", "沃尔夫", "比约恩", "渡鸦",
 		"斯库尔德", "风暴", "极光", "冰川", "狼",
 		"巨龙", "霜冻", "白霜", "命运女神", "赛加",
 	)
@@ -14,7 +14,7 @@
 		"里斯滕", "玛蕾特", "埃勒", "萨拉", "英加",
 	)
 	captain_last_names = list(
-		"伊斯卡恩", "沃尔夫之子", "赛加角", "冰川之裔", "风暴使者",
+		"那兀惕", "沃尔夫之子", "赛加角", "冰川之裔", "风暴使者",
 		"鸦战", "负霜者", "龙裔", "诺尔斯克", "霜林",
 	)
 	ship_types = list(
@@ -25,7 +25,7 @@
 		list("name" = "芬里尔", "tonnage" = 700, "weight" = 5),
 	)
 	city_tags = list(
-		"菲亚尔", "伊斯卡恩镇", "沃尔夫港", "赛加堡",
+		"那兀惕镇", "沃尔夫港", "赛加堡",
 		"渡鸦岩",
 	)
 	city_tag_chance = 30
@@ -72,45 +72,28 @@
 	)
 	cultural_stock_pool = list(
 		/datum/supply_pack/rogue/food/honey,
-		/datum/supply_pack/rogue/merc_weapons/beardedaxe,
-		/datum/supply_pack/rogue/merc_weapons/handclaw_iron,
-		/datum/supply_pack/rogue/merc_weapons/handclaw_steel,
-		/datum/supply_pack/rogue/gronn/battleaxe,
 		/datum/supply_pack/rogue/gronn/gronnarmor,
 		/datum/supply_pack/rogue/gronn/gronnpants,
-		/datum/supply_pack/rogue/gronn/gronnpantsalt,
-		/datum/supply_pack/rogue/gronn/gronnglovesleather,
-		/datum/supply_pack/rogue/gronn/owl_helmet,
-		/datum/supply_pack/rogue/gronn/moose_hood,
-		/datum/supply_pack/rogue/gronn/varangian_hauberk,
-		/datum/supply_pack/rogue/gronn/shamanic_coat,
+		/datum/supply_pack/rogue/gronn/farhat,
+		/datum/supply_pack/rogue/gronn/nomadhelmet,
+		/datum/supply_pack/rogue/gronn/nomadscalemail,
+		/datum/supply_pack/rogue/gronn/kurche,
 		/datum/supply_pack/rogue/gronn/kite_shield,
-		/datum/supply_pack/rogue/gronn/fur_gloves,
-		/datum/supply_pack/rogue/gronn/bone_gloves,
-		/datum/supply_pack/rogue/gronn/beast_claws,
-		/datum/supply_pack/rogue/gronn/fur_pants,
-		/datum/supply_pack/rogue/gronn/leather_boots,
-		/datum/supply_pack/rogue/gronn/atgervi_kit,
-		/datum/supply_pack/rogue/gronn/iskarn_kit,
+		/datum/supply_pack/rogue/gronn/warrior_kit,
+		/datum/supply_pack/rogue/gronn/gronnic_heavy_plate,
+		/datum/supply_pack/rogue/gronn/gronnic_heavy_helm,
+		/datum/supply_pack/rogue/gronn/heavy_kit,
 		/datum/supply_pack/rogue/gronn/spider_honey,
 		/datum/supply_pack/rogue/gronn/cured_megafauna,
-		/datum/supply_pack/rogue/gronn/gronnic_norsii_plate,
-		/datum/supply_pack/rogue/gronn/gronnic_norsii_helm,
-		/datum/supply_pack/rogue/gronn/gronnic_brigandine,
-		/datum/supply_pack/rogue/gronn/norsii_kit,
 		/datum/supply_pack/rogue/gronn/ring_courage,
-		/datum/supply_pack/rogue/alcohol/gronnmead,
 	)
 	hail_lines = list(
 		"南方人。兽皮、铁、毛皮。盐、煤、钢。交易很简单，别把它弄复杂。",
-		"群山已经被大雪覆盖两个月了。我想在第三个月之前回家。",
 		"我的船员半个月没见过太阳了。让他们待在码头，别邀请他们去内陆。",
 		"兽皮我会公道地卖，狗可不卖。你们已有三个码头工人问过了。",
 		"赛加堡送来了最好的铁。恭敬地收下吧。",
 		"上次航行，我的货舱载着你们六个同胞回家。他们在沃尔夫斯港自由下船，还请我的船员喝了酒。这次运的是兽皮。别让你们的祭司上我的甲板，我们就能谈价钱。",
 		"听说这些角在南方能卖个好价钱。你们的祭司对长这角的野兽有个特别的称呼，我们不用那个名字。买不买随你，别传教。",
-		"一位伊斯卡恩萨满随我们从雪地而来。他不与人说话，也不吃东西。别靠近他——他守护的东西不喜欢南方人的目光。",
-		"今季群山上空云层散开，海峡提早解冻。赶快买吧。等海峡再次封冻，我们下一艘来船就不是商船了。",
 		"我的帆布下面有一尊图腾，不卖，也不给你们的教会看。若你们的治安官称之为偶像崇拜，那他一定没见过真正的寒冬。",
 		"极光一路追随我们南下，船员称它为见证者。这与你们的十神无关，别带祭司来争辩。",
 		"今季我们不劫掠，盟约依然有效。祈祷下一个从我们海岸来的船长也会这么说吧。",

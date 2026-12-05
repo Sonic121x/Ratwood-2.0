@@ -39,7 +39,7 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 					if(target_job.same_job_respawn_delay)
 						// Store the current time for the player
 						GLOB.job_respawn_delays[src.ckey] = world.time + target_job.same_job_respawn_delay
-			verbs -= GLOB.ghost_verbs
+			remove_verb(src, GLOB.ghost_verbs)
 			mob.returntolobby()
 		if("否")
 			usr << "你改变了主意。"
@@ -53,7 +53,6 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 
 /mob/verb/returntolobby()
 	set name = "{返回大厅}"
-	set category = "选项"
 	set hidden = 1
 
 	if(key)
@@ -83,7 +82,8 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 		qdel(M)
 		return
 
-	client?.verbs -= GLOB.ghost_verbs
+	if(client)
+		remove_verb(client, GLOB.ghost_verbs)
 	M.key = key
 	if(istype(src, /mob/dead/observer)) //Be rid of clogging ghost shades
 		qdel(src)

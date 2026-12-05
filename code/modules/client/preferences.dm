@@ -266,6 +266,8 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	var/clientfps = 100//0 is sync
 
+	var/list/emote_favourites = list()
+
 	var/parallax
 
 	var/ambientocclusion = TRUE
@@ -1720,7 +1722,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						for(var/adv in highest_pref.job_subclasses)
 							var/datum/advclass/advpath = adv
 							var/datum/advclass/advref = SSrole_class_handler.get_advclass_by_name(initial(advpath.name))
-							choices[istype(advref, /datum/advclass/steward) ? "宫廷总管" : advref.name] = advref
+							choices[advclass_option_label(advref.class_selection_name(), choices, advref)] = advref
 					if(length(choices))
 						var/new_choice = input(user, "选择装备预览：", "装备预览")  as anything in choices|null
 						if(new_choice && new_choice != "无")
@@ -3256,7 +3258,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	if(length(V.added_traits))
 		dat += "<font color = '#a3ffe0'><font size = 3>此美德赋予以下特征：<br>"
 		for(var/TR in V.added_traits)
-			dat += "[TR] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
+			dat += "[z121_trait_display_name(TR)] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
 		dat += "</font>"
 	if(length(V.added_stashed_items))
 		dat += "<font color = '#eeffa3'><font size = 3>此美德向您的储藏箱添加以下物品：<br>"

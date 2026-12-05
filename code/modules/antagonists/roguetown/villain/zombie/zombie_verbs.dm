@@ -1,6 +1,6 @@
 /mob/living/carbon/human/proc/zombie_seek()
 	set name = "追寻脑髓"
-	set category = "僵尸"
+	set category = "RoleUnique.Zombie"
 
 	if(!mind?.has_antag_datum(/datum/antagonist/zombie))
 		return FALSE

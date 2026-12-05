@@ -497,6 +497,13 @@
 	created_item = /obj/item/clothing/suit/roguetown/armor/plate/iron
 	display_category = ITEM_CAT_ARMOR_CHESTPIECES
 
+/datum/anvil_recipe/armor/iron/bandedarmor
+	name = "箍铁甲（另需1套废金属修理工具、2张毛皮、2张熟皮）"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/repair_kit/metal/bad, /obj/item/natural/fur, /obj/item/natural/fur, /obj/item/natural/hide/cured, /obj/item/natural/hide/cured)
+	created_item = /obj/item/clothing/suit/roguetown/armor/plate/iron/banded
+	display_category = ITEM_CAT_ARMOR_CHESTPIECES
+
 /datum/anvil_recipe/armor/iron/fullplate
 	name = "铁制板甲，另需1件铁制半身板甲、2张鞣制皮革"
 	additional_items = list(/obj/item/clothing/suit/roguetown/armor/plate/iron, /obj/item/natural/hide/cured, /obj/item/natural/hide/cured)
@@ -512,6 +519,13 @@
 /datum/anvil_recipe/armor/iron/plategauntlets
 	name = "铁制板甲护手"
 	created_item = /obj/item/clothing/gloves/roguetown/plate/iron
+	display_category = ITEM_CAT_ARMOR_GLOVES
+
+/datum/anvil_recipe/armor/iron/bandedgauntlets
+	name = "箍铁手甲（另需2张毛皮、1副皮手套）"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/natural/fur, /obj/item/natural/fur, /obj/item/clothing/gloves/roguetown/leather)
+	created_item = /obj/item/clothing/gloves/roguetown/plate/iron/banded
 	display_category = ITEM_CAT_ARMOR_GLOVES
 
 /datum/anvil_recipe/armor/iron/chainleg
@@ -601,6 +615,13 @@
 /datum/anvil_recipe/armor/iron/sallet
 	name = "铁萨勒盔"
 	created_item = /obj/item/clothing/head/roguetown/helmet/sallet/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/todd
+	name = "箍铁盔（另需1套废金属修理工具、2根骨头）"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/repair_kit/metal/bad, /obj/item/natural/bone, /obj/item/natural/bone)
+	created_item = /obj/item/clothing/head/roguetown/helmet/sallet/iron/banded
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/iron/sallet/visor

@@ -779,7 +779,6 @@
 
 
 /mob/living/carbon/human/verb/toggle_hotkey_verbs()
-	set category = "OOC"
 	set name = "切换快捷键按钮"
 	set desc = ""
 	set hidden = 1

@@ -410,7 +410,7 @@
 	var/list/corpse_titles = list()
 	var/list/name_counts = list() // 自定义修改：为同名同地的遗体分别保留选择项
 	for(var/mob/living/corpse_candidate in GLOB.dead_mob_list)
-		if(!corpse_candidate.mind || corpse_candidate.contract_spawned)
+		if(!corpse_candidate.mind || corpse_candidate.contract_spawned || HAS_TRAIT(corpse_candidate, TRAIT_DNR))
 			continue
 
 		if(istype(corpse_candidate, /mob/living/carbon/human))

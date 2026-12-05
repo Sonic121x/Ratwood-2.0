@@ -262,11 +262,11 @@
 	list_reagents = list(/datum/reagent/consumable/ethanol/nred = 50)
 	desc = "一只带有诺尔万丁城瓶塞的酒瓶。里面是哈默霍尔德之地酿得恰到好处的红艾尔。"
 
-/obj/item/reagent_containers/glass/bottle/rogue/beer/gronnmead
+/obj/item/reagent_containers/glass/bottle/rogue/beer/hammerholdmead
 	name = "盾少女蜜酒瓶"
 	icon = 'icons/obj/alcohol.dmi'
 	icon_state = "red_wine"
-	list_reagents = list(/datum/reagent/consumable/ethanol/gronnmead = 50)
+	list_reagents = list(/datum/reagent/consumable/ethanol/hammerholdmead = 50)
 	desc = "一只带有盾少女酒坊瓶塞的酒瓶。里面是深红色的蜜酒，以格隆高地特产的红莓精制而成。"
 
 /obj/item/reagent_containers/glass/bottle/rogue/beer/avarmead
@@ -371,8 +371,8 @@
 	list_reagents = list(/datum/reagent/consumable/ethanol/nred = 75)
 	desc = "一只带有诺尔万丁城瓶塞的陶瓶。里面是哈默霍尔德之地酿得恰到好处的红艾尔。"
 
-/obj/item/reagent_containers/glass/bottle/claybottle/gronnmead
-	list_reagents = list(/datum/reagent/consumable/ethanol/gronnmead = 75)
+/obj/item/reagent_containers/glass/bottle/claybottle/hammerholdmead
+	list_reagents = list(/datum/reagent/consumable/ethanol/hammerholdmead = 75)
 	desc = "一只带有盾少女酒坊瓶塞的陶瓶。里面是深红色蜜酒，以格隆高地特产的红莓精制而成。"
 
 /obj/item/reagent_containers/glass/bottle/claybottle/whitewine

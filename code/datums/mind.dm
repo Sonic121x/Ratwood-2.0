@@ -430,6 +430,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 	SEND_SIGNAL(new_character, COMSIG_MOB_MIND_TRANSFERRED_INTO, old_current)
 	if(!isnull(old_current))
 		SEND_SIGNAL(old_current, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, current)
+	update_spawn_refund_indicator(old_current)
 
 /datum/mind/proc/set_death_time()
 	last_death = world.time
@@ -596,11 +597,11 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		if(recipient == challenger)
 			if(target)
 				if(target_heart && target_heart.owner && target_heart.owner != target) // Rival is not gone but their heart is in someone else
-					output += "<br>[target.real_name], the [target.job]"
+					output += "<br>[get_job_title_display(target.job)]　[target.real_name]"
 					output += "<br>我宿敌的心脏正在[target_heart.owner.real_name]位于[target_heart_location]的胸腔中跳动"
 					output += "<br>取回并吞食它，以此夺取胜利！格拉加尔不会宽恕失败。"
 				else
-					output += "<br>[target.real_name], the [target.job]"
+					output += "<br>[get_job_title_display(target.job)]　[target.real_name]"
 					output += "<br>在宿敌吞食我的心脏之前，先把对方的心脏吃掉！格拉加尔不会宽恕失败。"
 			else if(target_heart)
 				if(target_heart.owner && target_heart.owner != recipient)
@@ -617,11 +618,11 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		else if(recipient == target)
 			if(challenger)
 				if(challenger_heart && challenger_heart.owner && challenger_heart.owner != challenger) // Rival is not gone but their heart is in someone else
-					output += "<br>[challenger.real_name], the [challenger.job]"
+					output += "<br>[get_job_title_display(challenger.job)]　[challenger.real_name]"
 					output += "<br>我宿敌的心脏正在[challenger_heart.owner.real_name]位于[challenger_heart_location]的胸腔中跳动"
 					output += "<br>取回并吞食它，以此夺取胜利！格拉加尔不会宽恕失败。"
 				else
-					output += "<br>[challenger.real_name], the [challenger.job]"
+					output += "<br>[get_job_title_display(challenger.job)]　[challenger.real_name]"
 					output += "<br>在宿敌吞食我的心脏之前，先把对方的心脏吃掉！格拉加尔不会宽恕失败。"
 			else if(challenger_heart)
 				if(challenger_heart.owner && challenger_heart.owner != recipient)
@@ -636,7 +637,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 				continue
 
 	if(window)
-		recipient << browse("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'></head><body>[output]</body></html>","window=memory")
+		recipient << browse("<html><head><title>宿敌</title><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'></head><body>[output]</body></html>","window=memory")
 
 /datum/mind/Topic(href, href_list)
 	if(href_list["memory_edit_self"])
@@ -1165,6 +1166,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 						var/path2item = user.mind.special_items[item]
 						user.mind.special_items -= item
 						var/obj/item/I = new path2item(user.loc)
+						user.mind.forfeit_spawn_triumph_refund(TRUE)
 
 						// Check if this is a loadout item and reduce armor if applicable
 						var/is_loadout_item = FALSE

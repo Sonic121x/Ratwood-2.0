@@ -6,7 +6,7 @@
 	faction = "Station"
 	total_positions = 1 // THE ONE.
 	spawn_positions = 1
-	allowed_races = RACES_NO_CONSTRUCT
+	allowed_races = ALL_BUT_BLOODLESS
 	allowed_patrons = list(/datum/patron/old_god) //Requires the character to be a practicing Psydonite.
 	tutorial = "曾经，这座修道院里只有你一人；一座石砌小堂，守护着 普赛顿 神性的一枚碎片。如今，你要牧领整整一个教派，而他们天性中的暴烈，常常与你自己的不杀誓愿相冲。以你的智慧节制教众，以你的祝福抽走他们的伤痛，再引领那些迷途者走向赦罪。"
 	selection_color = JCOLOR_INQUISITION

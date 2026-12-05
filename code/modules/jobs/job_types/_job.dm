@@ -491,7 +491,7 @@
 				sclass_count++
 				var/datum/advclass/adv = sclass
 				var/datum/advclass/adv_ref = SSrole_class_handler.get_advclass_by_name(initial(adv.name))
-				dat += "<details><summary><b><font color ='#ece9e9'>[adv_ref.name]</font></b></summary>"
+				dat += "<details><summary><b><font color ='#ece9e9'>[adv_ref.class_selection_name()]</font></b></summary>"
 				dat += "<table align='center'; width='100%'; height='100%';border: 1px solid white;border-collapse: collapse>"
 				dat += "<tr style='vertical-align:top'>"
 				dat += "<td width = 70%><i><font color ='#ece9e9'>[adv_ref.tutorial]</font></i></td>"
@@ -526,7 +526,7 @@
 						show_job_traits = FALSE
 						dat += "<font color ='#7a4d0a'><b>职业</b>特性：</font> "
 					for(var/trait in traitlist)
-						dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
+						dat += "<details><summary><i><font color ='#ccbb82'>[z121_trait_display_name(trait)]</font></i></summary>"
 						dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 					dat += "</font>"
 					dat += "<br>"
@@ -577,7 +577,7 @@
 		if(length(job_traits) && (show_job_traits || sclass_count > 1))
 			dat += "<b>职业</b></font> 特性："
 			for(var/trait in job_traits)
-				dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
+				dat += "<details><summary><i><font color ='#ccbb82'>[z121_trait_display_name(trait)]</font></i></summary>"
 				dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 			dat += "</font>"
 		dat += "<br><i>以上信息并不涵盖全部内容。许多职业还有其他独特机制与技能来定义其玩法。</i>"
@@ -604,7 +604,7 @@
 			var/datum/advclass/advpath = adv
 			var/datum/advclass/subclass = SSrole_class_handler.get_advclass_by_name(initial(advpath.name))
 			if(subclass.maximum_possible_slots != -1)
-				dat += "[subclass.name] — <b>"
+				dat += "[subclass.class_selection_name()] — <b>"
 				if(subclass.total_slots_occupied >= subclass.maximum_possible_slots)
 					dat += "已满！"
 				else
@@ -622,7 +622,7 @@
 		var/list/dat = list()
 		var/list/blocked = get_blocked_subclasses(D.client)
 		for(var/subname in blocked)
-			dat += "<font color = '#e4e1e1'><b>[subname]</b></font><br>"
+			dat += "<font color = '#e4e1e1'><b>[get_advclass_name_display(subname)]</b></font><br>"
 			for(var/pick in blocked[subname])
 				dat += "[pick]<br>"
 		var/datum/browser/popup = new(usr, "subclassslots", "<div style='text-align: center'>子职业互斥条件</div>", nwidth = 200, nheight = 300)
