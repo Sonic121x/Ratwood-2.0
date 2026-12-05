@@ -12,7 +12,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 		/client/proc/z121_awaken_stand,
 		/client/proc/god,
 		/client/proc/z121_integrated_commands,
-		/client/proc/cleanup_world,	// 世界清理指令：必须在此登记，自定义 client 动词才会被挂到管理员的 -GameMaster- 标签下
+		/client/proc/cleanup_world,	// 在此登记后，管理员才能获得世界清理指令。
 	)
 
 /datum/controller/subsystem/custom_bootstrap/Initialize()

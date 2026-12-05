@@ -55,7 +55,7 @@
 	return TRUE
 
 /client/proc/grandcaster()
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set name = "授予大施法者资质"
 	set desc = "授予学习法术能力、基础戏法和四阶奥术施法资质。主、次法相容量各设为 9，可用重塑额度恢复至 99 点，可用实用法术点恢复至 999 点。"
 

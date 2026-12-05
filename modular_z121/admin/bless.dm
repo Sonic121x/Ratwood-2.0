@@ -259,7 +259,7 @@
 //   3) 应用所选状态效果，并完成日志/反馈/封禁审计。
 // ----------------------------------------------------------------------------
 /client/proc/bless()
-	set category = "-GameMaster-"                                              // Place this verb under the GameMaster admin tab.
+	set category = "MOD"
 	set name = "赐福"                                                         // Verb name shown to admins.
 	set desc = "从三种赐福中选择一种，施加于所选角色。"  // Updated description.
 

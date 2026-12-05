@@ -3,9 +3,9 @@
 	var/datum/z121_integrated_commands/z121_commands_panel
 
 /client/proc/z121_integrated_commands()
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set name = "集成指令"
-	set desc = "收藏并快捷使用当前获授权的管理员指令。"
+	set desc = "收藏当前可见的指令，并快捷使用其中可执行的指令。"
 	if(!check_rights(R_ADMIN) || !mob)
 		return
 	if(QDELETED(z121_commands_panel))
@@ -16,7 +16,7 @@
 	var/mob/owner
 	var/client/owner_client
 	var/account_key
-	var/list/catalog = list()
+	var/list/admin_verbs_by_id = list()
 	var/list/favorites = list()
 	var/notice = "点击星标收藏指令，点击执行打开原指令。"
 	var/notice_error = FALSE
@@ -29,8 +29,7 @@
 	RegisterSignal(owner, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING), PROC_REF(end_session))
 	for(var/list/group as anything in verb_groups())
 		for(var/verb_path in group["verbs"])
-			if(verb_path != /client/proc/z121_integrated_commands)
-				catalog["[verb_path]"] = verb_path
+			admin_verbs_by_id["[verb_path]"] = verb_path
 	load_favorites()
 
 /datum/z121_integrated_commands/Destroy()
@@ -102,24 +101,31 @@
 		command = replacetext(command, " ", "-")
 	return command
 
-/datum/z121_integrated_commands/proc/command_counts()
-	var/list/counts = list()
-	// 同名的普通角色指令也可能参与原生命令解析，因此一起检测。
+// 与状态面板一样，收集客户端、当前角色及其直接携带物品的指令。
+/datum/z121_integrated_commands/proc/current_commands(list/counts)
 	var/list/current_verbs = owner_client.verbs.Copy()
 	current_verbs |= owner.verbs
-	for(var/verb_path in current_verbs)
-		var/command = lowertext(native_command(verb_path))
-		if(length(command))
-			counts[command] = (counts[command] || 0) + 1
-	return counts
+	for(var/atom/movable/thing as anything in owner.contents)
+		current_verbs |= thing.verbs
+	var/list/authorized = authorized_verbs()
+	var/list/commands = list()
+	for(var/procpath/verb_path as anything in current_verbs)
+		if(!verb_path)
+			continue
+		if(!isnull(counts))
+			var/command = lowertext(native_command(verb_path))
+			if(length(command))
+				counts[command] = (counts[command] || 0) + 1
+		var/id = "[verb_path]"
+		if(admin_verbs_by_id[id])
+			if(!(verb_path in authorized) || !(verb_path in owner_client.verbs))
+				continue
+		else if(verb_path.hidden || !istext(verb_path.category))
+			continue
+		commands[id] = verb_path
+	return commands
 
-/datum/z121_integrated_commands/proc/unavailable_reason(verb_path, list/authorized, list/counts)
-	if(!verb_path)
-		return "该指令已移除。"
-	if(!(verb_path in authorized))
-		return "当前权限不足。"
-	if(!(verb_path in owner_client.verbs))
-		return "该指令已隐藏或当前不可用。"
+/datum/z121_integrated_commands/proc/execution_reason(verb_path, list/counts)
 	var/command = native_command(verb_path)
 	if(!length(command) || findtext(command, ";") || findtext(command, "\n") || findtext(command, ascii2text(13)))
 		return "该指令名称不支持快捷执行。"
@@ -130,25 +136,24 @@
 /datum/z121_integrated_commands/ui_data(mob/user)
 	if(!can_use(user))
 		return list()
-	var/list/authorized = authorized_verbs()
-	var/list/counts = command_counts()
+	var/list/counts = list()
+	var/list/commands = current_commands(counts)
 	var/list/rows = list()
-	// 收藏先按添加顺序输出，后接其他当前可用的管理员指令。
+	// 收藏保留添加顺序，即使切换角色或放下物品也可以查看和取消。
 	var/list/ids = favorites.Copy()
-	for(var/id in catalog)
+	for(var/id in commands)
 		ids |= id
 	for(var/id in ids)
-		var/procpath/verb_path = catalog[id]
-		var/favorite = (id in favorites)
-		var/reason = unavailable_reason(verb_path, authorized, counts)
-		if(!favorite && (!verb_path || !(verb_path in authorized) || !(verb_path in owner_client.verbs)))
-			continue
+		var/procpath/current = commands[id]
+		var/procpath/verb_path = current || admin_verbs_by_id[id]
+		var/list/saved_label = favorites[id]
+		var/reason = current ? execution_reason(current, counts) : "当前角色、携带物品或权限未提供该指令。"
 		rows += list(list(
 			"id" = id,
-			"name" = verb_path ? verb_path.name : "已移除的指令",
+			"name" = verb_path ? (verb_path.name || id) : (saved_label?["name"] || id),
 			"description" = verb_path ? verb_path.desc : id,
-			"category" = verb_path ? (verb_path.category || "未分类") : "已移除",
-			"favorite" = favorite,
+			"category" = verb_path ? (verb_path.category || "未分类") : (saved_label?["category"] || "未分类"),
+			"favorite" = (id in favorites),
 			"available" = !length(reason),
 			"reason" = reason,
 		))
@@ -174,6 +179,8 @@
 		for(var/id in saved)
 			if(istext(id) && copytext(id, 1, 2) == "/")
 				favorites |= id
+				if(islist(saved[id]))
+					favorites[id] = saved[id]
 	catch(var/exception/error)
 		notice = "读取收藏失败，暂时使用空收藏。"
 		notice_error = TRUE
@@ -213,18 +220,24 @@
 		if(save_favorites(updated))
 			notice = "已取消收藏。"
 		return TRUE
-	var/verb_path = catalog[id]
-	var/reason = unavailable_reason(verb_path, authorized_verbs(), command_counts())
-	if(length(reason))
-		notice = reason
+	var/list/counts = action == "execute" ? list() : null
+	var/list/commands = current_commands(counts)
+	var/procpath/verb_path = commands[id]
+	if(!verb_path)
+		notice = "当前角色、携带物品或权限未提供该指令。"
 		notice_error = TRUE
 		return TRUE
 	if(action == "favorite")
 		if(!(id in favorites))
 			var/list/updated = favorites.Copy()
-			updated += id
+			updated[id] = list("name" = verb_path.name, "category" = verb_path.category)
 			if(save_favorites(updated))
 				notice = "已收藏，重新连接后仍会保留。"
+		return TRUE
+	var/reason = execution_reason(verb_path, counts)
+	if(length(reason))
+		notice = reason
+		notice_error = TRUE
 		return TRUE
 	// 命令只来自服务器目录；编码避免名称被解释为额外的界面设置。
 	var/command = native_command(verb_path)

@@ -2,7 +2,7 @@
 
 /client/proc/z121_awaken_stand()
 	set name = "替身觉醒"
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set desc = "为一名玩家觉醒替身，并征召幽灵扮演。"
 
 	if(!check_rights(R_ADMIN))

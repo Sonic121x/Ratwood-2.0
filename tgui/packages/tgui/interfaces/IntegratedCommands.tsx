@@ -36,6 +36,18 @@ export const IntegratedCommands = () => {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const commands = data.commands || [];
+  const firstIdByLabel = new Map<string, string>();
+  const ambiguousIds = new Set<string>();
+  for (const command of commands) {
+    const label = JSON.stringify([command.category, command.name]);
+    const firstId = firstIdByLabel.get(label);
+    if (firstId === undefined) {
+      firstIdByLabel.set(label, command.id);
+    } else {
+      ambiguousIds.add(firstId);
+      ambiguousIds.add(command.id);
+    }
+  } // 自定义修改：识别同一分类中的重名指令，方便按路径区分收藏。
   const tabCommands = commands.filter(
     (command) => tab === 'all' || command.favorite,
   );
@@ -119,18 +131,24 @@ export const IntegratedCommands = () => {
                         selected={!!command.favorite}
                         color={command.favorite ? 'yellow' : undefined}
                         tooltip={command.favorite ? '取消收藏' : '收藏指令'}
-                        disabled={!command.favorite && !command.available}
                         onClick={() =>
                           act(command.favorite ? 'unfavorite' : 'favorite', {
                             id: command.id,
                           })
                         }
                       />
+                      {/* 自定义修改：所有列出的指令均可切换收藏，快捷执行仍单独判断。 */}
                     </Stack.Item>
-                    <Stack.Item grow>
+                    <Stack.Item grow minWidth={0}>
                       <Box bold>{command.name}</Box>
-                      <Box color="label" fontSize="0.9em">
+                      <Box
+                        color="label"
+                        fontSize="0.9em"
+                        style={{ overflowWrap: 'anywhere' }}
+                      >
                         {command.category}
+                        {ambiguousIds.has(command.id) && ` · ${command.id}`}
+                        {/* 自定义修改：同分类的指令重名时显示路径，长路径换行。 */}
                       </Box>
                     </Stack.Item>
                     <Stack.Item>

@@ -44,7 +44,7 @@
 	return TRUE
 
 /client/proc/god()
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set name = "授予神明特性"
 	set desc = "向选中的玩家授予神明特性，并将其属性和技能提升至完美。"
 

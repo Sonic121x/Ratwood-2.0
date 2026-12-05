@@ -33,7 +33,7 @@
 	)
 
 /client/proc/adminspell()
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set name = "授予管理员法术"
 	set desc = "向选中的玩家授予管理员法术组合。"
 
@@ -77,7 +77,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "AdminSpell")
 
 /client/proc/removeadminspell()
-	set category = "-GameMaster-"
+	set category = "MOD"
 	set name = "移除管理员法术"
 	set desc = "移除选中玩家的管理员法术组合。"
 
