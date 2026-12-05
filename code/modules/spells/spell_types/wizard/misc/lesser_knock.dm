@@ -2,7 +2,7 @@
 	button_icon = 'icons/mob/actions/roguespells.dmi'
 	name = "次级开锁术"
 	desc = "一道简单法术，将奥术聚为开锁工具。若将其用在门之外的东西上，法术就会消散。"
-	button_icon_state = "knock"
+	button_icon_state = "rune4" // 自定义修改：恢复次级开锁术原有的施法符文图标
 	sound = 'sound/magic/whiteflame.ogg'
 	spell_color = GLOW_COLOR_ARCANE
 	glow_intensity = GLOW_INTENSITY_LOW

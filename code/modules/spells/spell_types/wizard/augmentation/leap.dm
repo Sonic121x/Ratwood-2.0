@@ -1,9 +1,9 @@
 // Leap - empowers a target's legs to jump up floor levels for a short time.
 /datum/action/cooldown/spell/leap
-	button_icon = 'icons/mob/actions/mage_augmentation.dmi'
+	button_icon = 'icons/mob/actions/roguespells.dmi' // 自定义修改：使用收录腾跃术原符文的法术图集
 	name = "腾跃术"
 	desc = "强化目标双腿，使其能跃至高处，持续 20 秒。不防止坠落伤害。"
-	button_icon_state = "rune1"
+	button_icon_state = "rune5" // 自定义修改：恢复腾跃术原有的施法符文图标
 	sound = 'sound/magic/haste.ogg'
 	spell_color = GLOW_COLOR_BUFF
 	glow_intensity = GLOW_INTENSITY_LOW
