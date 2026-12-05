@@ -441,4 +441,3 @@
 #include "stands/stand.dm"
 #include "stands/the_world.dm"
 #include "stands/awakening.dm"
-#include "translation_display.dm"

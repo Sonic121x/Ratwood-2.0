@@ -2,6 +2,7 @@
 #include "interface/combat_logs.dm"
 #include "interface/gallery.dm"
 #include "interface/sound_settings.dm"
+#include "interface/stat_panel.dm"
 
 #include "character/preferences.dm"
 #include "character/relationships.dm"
