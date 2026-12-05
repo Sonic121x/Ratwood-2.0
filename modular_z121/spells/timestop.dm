@@ -4,6 +4,7 @@
 #define TIMESTOP_FIELD_HALF_SIZE 5                 // 力场“半径”：半径 5 => 以中心算 11x11 方形
 #define TIMESTOP_FIELD_DURATION (6 SECONDS)        // 力场总持续时间（约 6 秒）
 #define TIMESTOP_FIELD_ICON 'modular_z121/icon/timestop_field.dmi' // 力场覆盖图标
+#define TIMESTOP_CAST_SOUND 'modular_z121/sound/the_world.ogg'
 #define TIMESTOP_SOUND 'modular_z121/sound/timeparadox2.ogg'  // 力场起止音效
 #define TIMESTOP_FILTER "z121_timestop_invert"
 #define TRAIT_Z121_TIMESTOP "z121_time_stopped"
@@ -239,15 +240,37 @@
 	sound = null
 	miracle = FALSE
 	xp_gain = TRUE
+	var/once_per_day = TRUE
+	var/field_duration = TIMESTOP_FIELD_DURATION
+
+/datum/action/cooldown/spell/z121/self/timestop/super
+	name = "超级时间暂停"
+	desc = "引导至少2秒后，暂停周围11×11区域的时间9秒。你可以在时停中自由行动。冷却至少10分钟，每日施放次数不限。"
+	once_per_day = FALSE
+	field_duration = 9 SECONDS
 
 /datum/action/cooldown/spell/z121/self/timestop/get_charge_time(mob/living/user)
 	return 2 SECONDS
+
+/datum/action/cooldown/spell/z121/self/timestop/can_invoke(feedback = TRUE)
+	if(istype(owner, /mob/living/simple_animal/z121_stand/the_world))
+		return TRUE
+	return ..()
+
+/datum/action/cooldown/spell/z121/self/timestop/invocation(mob/living/invoker)
+	if(!istype(invoker, /mob/living/simple_animal/z121_stand/the_world))
+		return ..()
 
 /datum/action/cooldown/spell/z121/self/timestop/can_cast_spell(feedback = TRUE)
 	var/mob/living/caster = owner
 	if(QDELETED(caster) || !caster.mind)
 		return FALSE
-	if(caster.mind.z121_timestop_day >= GLOB.dayspassed)
+	var/mob/living/simple_animal/z121_stand/the_world/stand = caster
+	if(istype(stand) && !stand.can_fight())
+		if(feedback)
+			to_chat(stand, span_warning("你必须显现并能自由行动，才能暂停时间。"))
+		return FALSE
+	if(once_per_day && caster.mind.z121_timestop_day >= GLOB.dayspassed)
 		if(feedback)
 			caster.balloon_alert(caster, "今日已经施展过时间暂停！")
 		return FALSE
@@ -256,7 +279,7 @@
 /datum/action/cooldown/spell/z121/self/timestop/after_cast(atom/cast_on)
 	. = ..()
 	var/mob/living/caster = owner
-	if(QDELETED(caster) || !caster.mind)
+	if(!once_per_day || QDELETED(caster) || !caster.mind)
 		return
 	caster.mind.z121_timestop_day = GLOB.dayspassed
 
@@ -270,6 +293,8 @@
 		return FALSE
 	// do_after 会乘以行动时间系数；抵消加速部分，确保至少引导两秒。
 	var/cast_time = get_charge_time() / min(action_coefficient, 1)
+	if(!istype(user, /mob/living/simple_animal/z121_stand/the_world))
+		playsound(user, TIMESTOP_CAST_SOUND, 75, FALSE)
 	if(!do_after(user, cast_time, target = user, progress = TRUE))
 		if(!QDELETED(src) && !QDELETED(user))
 			to_chat(user, span_warning("我的时流操控被打断了！"))
@@ -277,7 +302,6 @@
 		return FALSE
 	if(QDELETED(src) || QDELETED(user))
 		return
-	// 成功后由 z121_cast_selected 调用标准 invocation，真正喊出一次 THE WORLD!。
 	z121_cast_selected(null, user = user)
 
 /datum/action/cooldown/spell/z121/self/timestop/z121_apply(atom/cast_on)
@@ -290,7 +314,8 @@
 		return FALSE
 
 	// 生成力场；其 Initialize() 自带“无有效地块即自毁”的兜底，这里无需重复校验。
-	new /obj/effect/timestop_field(origin, user)
+	var/mob/living/simple_animal/z121_stand/the_world/stand = user
+	new /obj/effect/timestop_field(origin, user, istype(stand) ? stand.stand_host : null, field_duration)
 	return TRUE
 
 /obj/item/book/granter/spell/timestop
@@ -305,6 +330,12 @@
 	pickup_sound = 'sound/blank.ogg'
 	remarks = list("你有一股强大的想要征服世界的愿望……", "时间暂停真是有意思……", "世界……")
 
+/obj/item/book/granter/spell/timestop/super
+	name = "超级时间暂停卷轴"
+	desc = "教你施展超级时间暂停，每次冷却结束后都可再次施放。"
+	spell = /datum/action/cooldown/spell/z121/self/timestop/super
+	spellname = "超级时间暂停"
+
 /obj/item/book/granter/spell/timestop/onlearned(mob/living/carbon/user)
 	..()
 	if(oneuse)
@@ -316,6 +347,7 @@
 #undef TIMESTOP_FIELD_HALF_SIZE
 #undef TIMESTOP_FIELD_DURATION
 #undef TIMESTOP_FIELD_ICON
+#undef TIMESTOP_CAST_SOUND
 #undef TIMESTOP_SOUND
 #undef TIMESTOP_FILTER
 #undef TRAIT_Z121_TIMESTOP

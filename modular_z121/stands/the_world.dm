@@ -36,6 +36,10 @@
 	adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_EXPERT, TRUE)
 	var/datum/action/cooldown/z121_muda_barrage/barrage_action = new(src)
 	barrage_action.Grant(src)
+	var/datum/action/cooldown/spell/z121/self/timestop/time_stop = new(src)
+	time_stop.name = "时间暂停"
+	time_stop.desc += " 本体也能在你施展的时停中行动。每个游戏日限用一次。"
+	time_stop.Grant(src)
 
 /mob/living/simple_animal/z121_stand/the_world/bind_to_host(mob/living/carbon/human/host)
 	. = ..()
