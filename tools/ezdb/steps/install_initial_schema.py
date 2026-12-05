@@ -48,6 +48,6 @@ class InstallInitialSchema(Step):
 
         (major_version, minor_version) = get_current_version()
 
-        with open(get_initial_schema_path(), 'r') as file:
+        with open(get_initial_schema_path(), 'r', encoding='utf-8') as file:  # 自定义修改：按 UTF-8 读取含中文注释的建表文件。
             schema = file.read()
             execute_sql(schema + ";" + insert_new_schema_query(major_version, minor_version))

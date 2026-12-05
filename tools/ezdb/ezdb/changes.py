@@ -11,7 +11,7 @@ class Change:
     sql: str
 
 def get_changes() -> list[Change]:
-    with open(get_changelog_path(), "r") as file:
+    with open(get_changelog_path(), "r", encoding="utf-8") as file:  # 自定义修改：按 UTF-8 读取含中文说明的数据库迁移记录。
         changelog = file.read()
         changes = []
 

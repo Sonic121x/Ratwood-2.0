@@ -127,20 +127,20 @@ DROP TABLE IF EXISTS `SS13_death`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `SS13_death` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `pod` varchar(50) NOT NULL,
+  `pod` varchar(50) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许死亡地点使用中文。 */
   `x_coord` smallint(5) unsigned NOT NULL,
   `y_coord` smallint(5) unsigned NOT NULL,
   `z_coord` smallint(5) unsigned NOT NULL,
-  `mapname` varchar(32) NOT NULL,
+  `mapname` varchar(32) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许死亡记录保存中文地图名。 */
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) NOT NULL,
   `tod` datetime NOT NULL COMMENT 'Time of death',
-  `job` varchar(32) NOT NULL,
-  `special` varchar(32) DEFAULT NULL,
-  `name` varchar(96) NOT NULL,
+  `job` varchar(32) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许记录中文职业名。 */
+  `special` varchar(32) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录中文特殊身份。 */
+  `name` varchar(96) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许记录死者的中文姓名。 */
   `byondkey` varchar(32) NOT NULL,
-  `laname` varchar(96) DEFAULT NULL,
+  `laname` varchar(96) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录攻击者的中文姓名。 */
   `lakey` varchar(32) DEFAULT NULL,
   `bruteloss` smallint(5) unsigned NOT NULL,
   `brainloss` smallint(5) unsigned NOT NULL,
@@ -149,7 +149,7 @@ CREATE TABLE `SS13_death` (
   `toxloss` smallint(5) unsigned NOT NULL,
   `cloneloss` smallint(5) unsigned NOT NULL,
   `staminaloss` smallint(5) unsigned NOT NULL,
-  `last_words` varchar(255) DEFAULT NULL,
+  `last_words` varchar(255) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录中文遗言。 */
   `suicide` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
@@ -246,9 +246,9 @@ CREATE TABLE `SS13_messages` (
   `type` enum('memo','message','message sent','note','watchlist entry') NOT NULL,
   `targetckey` varchar(32) NOT NULL,
   `adminckey` varchar(32) NOT NULL,
-  `text` varchar(2048) NOT NULL,
+  `text` varchar(2048) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：支持中文玩家备注正文。 */
   `timestamp` datetime NOT NULL,
-  `server` varchar(32) DEFAULT NULL,
+  `server` varchar(32) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：备注可记录中文服务器名。 */
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) unsigned NOT NULL,
@@ -256,7 +256,7 @@ CREATE TABLE `SS13_messages` (
   `expire_timestamp` datetime DEFAULT NULL,
   `severity` enum('high','medium','minor','none') DEFAULT NULL,
   `lasteditor` varchar(32) DEFAULT NULL,
-  `edits` text,
+  `edits` mediumtext CHARACTER SET utf8mb4, /* 自定义修改：支持中文编辑记录并保留旧记录转码所需容量。 */
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `deleted_ckey` VARCHAR(32) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
