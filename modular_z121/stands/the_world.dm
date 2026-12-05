@@ -1,5 +1,5 @@
-#define Z121_MUDA_PUNCH_DAMAGE 24
-#define Z121_MUDA_BARRAGE_DESC "向近身目标连打九拳，每拳24点基础钝伤。冷却30秒。"
+#define Z121_MUDA_PUNCH_COUNT 12
+#define Z121_MUDA_PUNCH_DAMAGE 30
 
 /datum/intent/simple/headbutt/z121_stand_punch
 	name = "拳击"
@@ -8,21 +8,22 @@
 
 /mob/living/simple_animal/z121_stand/the_world
 	name = "世界"
-	desc = "近距离力量型替身。金甲坚如钢制板甲，显现时能以双拳架开迎面的攻击，即使时间停止也能行动。回归本体后，每秒恢复10点生命和5点金甲耐久。"
+	desc = "近距离力量型替身，能在黑暗中视物。金甲坚如钢制板甲，显现时能以双拳架开迎面的攻击，即使时间停止也能行动。回归本体后，每秒恢复10点生命和5点金甲耐久。"
 	icon = 'modular_z121/stands/the_world.dmi'
 	icon_state = "world"
 	icon_living = "world"
 	icon_dead = "world"
 	health = 777
 	maxHealth = 777
+	see_in_dark = 8
+	lighting_alpha = LIGHTING_PLANE_ALPHA_MOSTLY_INVISIBLE
 	base_intents = list(/datum/intent/simple/headbutt/z121_stand_punch)
 	mob_can_parry = TRUE
 	d_intent = INTENT_PARRY
-	melee_damage_lower = 30
-	melee_damage_upper = 35
+	melee_damage_lower = 55
+	melee_damage_upper = 55
 	d_type = "blunt"
 	var/punch_speed_multiplier = 1
-	var/next_barrage = 0
 	var/recalled_regeneration_timer
 	var/mob/living/barrage_target
 	var/throwing_barrage_punch = FALSE
@@ -33,7 +34,7 @@
 	update_movespeed(FALSE)
 	bbarding = new /obj/item/clothing/barding/z121_stand_armor(src)
 	adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_EXPERT, TRUE)
-	var/datum/action/z121_muda_barrage/barrage_action = new(src)
+	var/datum/action/cooldown/z121_muda_barrage/barrage_action = new(src)
 	barrage_action.Grant(src)
 
 /mob/living/simple_animal/z121_stand/the_world/bind_to_host(mob/living/carbon/human/host)
@@ -55,33 +56,42 @@
 	SIGNAL_HANDLER
 	source.cached_multiplicative_slowdown /= 1.5
 
-/datum/action/z121_muda_barrage
+/datum/action/cooldown/z121_muda_barrage
 	name = "木大连打"
-	desc = Z121_MUDA_BARRAGE_DESC
+	desc = "点击技能后，用鼠标中键点选近身目标，连续打出十二拳，每拳30点基础钝伤。冷却30秒。"
 	button_icon = 'modular_z121/stands/muda_barrage.dmi'
 	button_icon_state = "muda_barrage"
 	check_flags = AB_CHECK_CONSCIOUS | AB_CHECK_IMMOBILE
+	cooldown_time = 30 SECONDS
+	click_to_activate = TRUE
+	retrigger_after_cooldown = FALSE
 
-/datum/action/z121_muda_barrage/IsAvailable()
+/datum/action/cooldown/z121_muda_barrage/IsAvailable()
 	var/mob/living/simple_animal/z121_stand/the_world/stand = owner
-	return ..() && istype(stand) && stand.can_fight() && world.time >= stand.next_barrage
+	return ..() && istype(stand) && stand.can_fight()
 
-/datum/action/z121_muda_barrage/Trigger(trigger_flags)
-	if(!..())
+/datum/action/cooldown/z121_muda_barrage/InterceptClickOn(mob/living/clicker, list/modifiers, atom/aim)
+	if(istext(modifiers))
+		modifiers = params2list(modifiers)
+	if(clicker != owner || !modifiers)
 		return FALSE
+	// MouseUp 提供 button，普通 Click 有时仅提供按键标记。
+	if(!modifiers[BUTTON_CHANGED] && modifiers[MIDDLE_CLICK] && !modifiers[LEFT_CLICK] && !modifiers[RIGHT_CLICK])
+		modifiers[BUTTON_CHANGED] = MIDDLE_CLICK
+	if(modifiers[BUTTON_CHANGED] != MIDDLE_CLICK)
+		return FALSE
+	..(clicker, modifiers, aim)
+	return TRUE
+
+/datum/action/cooldown/z121_muda_barrage/Activate(atom/aim)
 	var/mob/living/simple_animal/z121_stand/the_world/stand = owner
-	var/client/controller = stand.client
-	var/list/targets = list()
-	for(var/mob/living/candidate in view(1, stand))
-		if(stand.in_punch_range(candidate))
-			targets += candidate
-	if(!length(targets))
-		to_chat(stand, span_warning("身边没有能用木大连打击中的目标。"))
+	if(!IsAvailable() || stand.swinging || stand.barrage_target || stand.throwing_barrage_punch || HAS_TRAIT(stand, TRAIT_PACIFISM))
 		return FALSE
-	var/mob/living/chosen = input(stand, "向谁发动木大连打？", name) as null|mob in targets
-	if(!chosen || QDELETED(stand) || stand.client != controller || !controller || !IsAvailable())
+	if(!stand.in_punch_range(aim) || !(aim in view(1, stand)))
+		to_chat(stand, span_warning("请用中键点选身边可触及的存活目标。"))
 		return FALSE
-	stand.muda_barrage(chosen)
+	StartCooldown()
+	stand.muda_barrage(aim)
 	return TRUE
 
 /mob/living/simple_animal/z121_stand/the_world/proc/can_fight()
@@ -133,26 +143,15 @@
 	audible_message(span_danger("[src]大喊：「[words]」"), self_message = span_danger("你大喊：「[words]」"), runechat_message = words)
 	log_talk(words, LOG_SAY, tag = "替身")
 
-/mob/living/simple_animal/z121_stand/the_world/verb/muda_barrage(mob/living/target as mob in view(1))
-	set name = "木大连打"
-	set category = "替身"
-	set desc = Z121_MUDA_BARRAGE_DESC
-	if(!can_fight() || swinging || barrage_target || HAS_TRAIT(src, TRAIT_PACIFISM) || !in_punch_range(target))
-		return
-	if(world.time < next_barrage)
-		to_chat(src, span_warning("木大连打尚未恢复。"))
-		return
-
-	next_barrage = world.time + 30 SECONDS
-	update_mob_action_buttons(UPDATE_BUTTON_STATUS)
-	addtimer(CALLBACK(src, PROC_REF(update_mob_action_buttons), UPDATE_BUTTON_STATUS), 30 SECONDS)
+/mob/living/simple_animal/z121_stand/the_world/proc/muda_barrage(mob/living/target)
+	set waitfor = FALSE
 	barrage_target = target
 	if(target != stand_host)
 		RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_barrage_target_moved))
 	var/started_at = world.time
 	var/punch_interval = (0.2 SECONDS) / punch_speed_multiplier
 	battle_cry("木大木大木大木大木大！")
-	for(var/punch in 1 to 9)
+	for(var/punch in 1 to Z121_MUDA_PUNCH_COUNT)
 		if(!can_fight() || barrage_target != target || !in_punch_range(target) || HAS_TRAIT(src, TRAIT_PACIFISM))
 			break
 		face_atom(target)
@@ -166,12 +165,12 @@
 		melee_damage_lower = initial(melee_damage_lower)
 		melee_damage_upper = initial(melee_damage_upper)
 		throwing_barrage_punch = FALSE
-		if(punch < 9 && barrage_target)
+		if(punch < Z121_MUDA_PUNCH_COUNT && barrage_target)
 			sleep(max(0, started_at + punch * punch_interval - world.time))
 	end_barrage()
 
+#undef Z121_MUDA_PUNCH_COUNT
 #undef Z121_MUDA_PUNCH_DAMAGE
-#undef Z121_MUDA_BARRAGE_DESC
 
 /mob/living/simple_animal/z121_stand/the_world/proc/end_barrage()
 	if(barrage_target && barrage_target != stand_host)
@@ -199,15 +198,20 @@
 		end_barrage()
 
 /mob/living/simple_animal/z121_stand/the_world/on_stand_recalled()
+	var/datum/action/cooldown/z121_muda_barrage/selected_barrage = click_intercept
+	if(istype(selected_barrage))
+		selected_barrage.unset_click_ability(src, refund_cooldown = FALSE)
 	end_barrage()
 	return ..()
 
 /mob/living/simple_animal/z121_stand/the_world/recall()
 	. = ..()
+	update_mob_action_buttons(UPDATE_BUTTON_STATUS)
 	update_recalled_regeneration()
 
 /mob/living/simple_animal/z121_stand/the_world/manifest()
 	. = ..()
+	update_mob_action_buttons(UPDATE_BUTTON_STATUS)
 	update_recalled_regeneration()
 
 /mob/living/simple_animal/z121_stand/the_world/proc/update_recalled_regeneration()
