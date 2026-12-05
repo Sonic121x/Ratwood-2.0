@@ -58,7 +58,7 @@
 #define TRAIT_SKILLBLESSED "技艺受祝"
 #define TRAIT_LONGSWORDSMAN "长剑大师"
 #define TRAIT_SABRIST "军刀名家"
-#define TRAIT_BARBARICFIGHTER "Barbaric Fighter"
+#define TRAIT_BARBARICFIGHTER "蛮战士"
 #define TRAIT_HONORBOUND "Honorbound Tattoos"
 #define TRAIT_INFINITE_STAMINA "不知疲倦" //for ai
 #define TRAIT_NUDIST "裸体主义者" //you can't wear most clothes
@@ -371,7 +371,7 @@
 #define TRAIT_GOODWRITER "妙笔文豪"
 #define TRAIT_NODEF "鲁莽"
 #define TRAIT_LEYLINE_HASTE "地脉澄明"
-#define TRAIT_ARCYNE_SAGE "Arcyne Sage"
+#define TRAIT_ARCYNE_SAGE "奥术贤者"
 #define TRAIT_SWIFTCAST "Spell Acceleration"
 #define TRAIT_COMBAT_AWARE	"战场警觉"
 #define TRAIT_SILVER_WEAK "惧银"
