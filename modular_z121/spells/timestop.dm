@@ -155,6 +155,7 @@
 		RegisterSignal(victim, COMSIG_MOB_CLICKON, PROC_REF(block_click))
 		ADD_TRAIT(victim, TRAIT_MUTE, REF(src))
 		ADD_TRAIT(victim, TRAIT_Z121_TIMESTOP, REF(src))
+		to_chat(victim, span_userdanger("你被时间暂停了！你不会记得被暂停期间发生的事情！"))
 		victim.clear_typing_indicator()
 		victim.cmode = FALSE
 		if(ishuman(victim))
