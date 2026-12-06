@@ -3,7 +3,7 @@
 	var/z121_spell_cooldown_multiplier = 1
 
 /mob/living/vv_edit_var(var_name, var_value)
-	var/is_multiplier = var_name in list(NAMEOF(src, z121_spell_charge_multiplier), NAMEOF(src, z121_spell_damage_multiplier), NAMEOF(src, z121_spell_cost_multiplier))
+	var/is_multiplier = (var_name in list(NAMEOF(src, z121_spell_charge_multiplier), NAMEOF(src, z121_spell_damage_multiplier), NAMEOF(src, z121_spell_cost_multiplier)))
 	if(is_multiplier || var_name == NAMEOF(src, z121_spell_cooldown_multiplier))
 		if(!isnum(var_value) || var_value < 0)
 			return FALSE

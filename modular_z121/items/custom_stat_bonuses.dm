@@ -21,7 +21,7 @@
 	)
 
 /obj/item/vv_edit_var(var_name, var_value)
-	var/is_bonus = var_name in list("z121_bonus_strength", "z121_bonus_perception", "z121_bonus_intelligence", "z121_bonus_constitution", "z121_bonus_willpower", "z121_bonus_speed", "z121_bonus_luck")
+	var/is_bonus = (var_name in list("z121_bonus_strength", "z121_bonus_perception", "z121_bonus_intelligence", "z121_bonus_constitution", "z121_bonus_willpower", "z121_bonus_speed", "z121_bonus_luck"))
 	var/is_mode = var_name == NAMEOF(src, z121_stat_bonus_mode)
 	if(is_bonus && (!isnum(var_value) || var_value != round(var_value)))
 		return FALSE
