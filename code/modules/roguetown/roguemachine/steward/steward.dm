@@ -330,12 +330,12 @@
 		for(var/list/category in L)
 			for(var/A in category)
 				things += A
-		var/job_to_pay = input(usr, "选择一个职业", src) as null|anything in things
+		var/job_to_pay = input_job_title(usr, things, "选择一个职业", src)
 		if(!job_to_pay)
 			return
 		if(!usr.canUseTopic(src, BE_CLOSE) || locked)
 			return
-		var/amount_to_pay = input(usr, "每位 [job_to_pay] 发多少？", src) as null|num
+		var/amount_to_pay = input(usr, "给每位[get_job_title_display(job_to_pay)]发多少？", src) as null|num
 		if(!amount_to_pay)
 			return
 		if(amount_to_pay<1)

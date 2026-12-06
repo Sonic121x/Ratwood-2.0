@@ -165,12 +165,11 @@
 	var/datum/job/job = SSjob.GetJob(job_title)
 	if(job?.display_title)
 		return job.display_title
-	switch(job_title)
-		if("Mortician")
-			return "殡葬师"
-		if("Guild Handler")
-			return "行会经办人"
-	var/static/list/station_titles = list(
+	var/static/list/fallback_titles = list(
+		"Mortician" = "殡葬师", "Guild Handler" = "行会经办人", "Confessor" = "告解官",
+		"Scribe" = "抄写官", "Miner" = "矿工", "Hunter" = "猎人", "Fisher" = "渔夫",
+		"Lumberjack" = "樵夫", "Villager" = "村民", "Nightmaster" = "夜主",
+		"Prisoner" = "囚犯", "Pilgrim" = "朝圣者",
 		"Assistant" = "助手", "Captain" = "站长", "Head of Personnel" = "人事主管",
 		"Bartender" = "酒保", "Cook" = "厨师", "Botanist" = "植物学家",
 		"Quartermaster" = "军需官", "Cargo Technician" = "货运技师", "Shaft Miner" = "矿工",
@@ -182,18 +181,21 @@
 		"Scientist" = "科学家", "Roboticist" = "机器人工程师", "Head of Security" = "安保主管",
 		"Warden" = "典狱长", "Detective" = "侦探", "Security Officer" = "安保员"
 	)
-	return station_titles[job_title] || job_title
+	return fallback_titles[job_title] || job_title
 
 /proc/input_assigned_job(mob/user, current_job)
+	return input_job_title(user, sortList(get_all_jobs()), "选择新职业", "分配职业", current_job)
+
+/proc/input_job_title(mob/user, list/job_titles, prompt, window_title, current_job = null)
 	var/list/options = list()
 	var/list/label_counts = list()
 	var/default_label
-	for(var/job_title in sortList(get_all_jobs()))
+	for(var/job_title in job_titles)
 		var/label = avoid_assoc_duplicate_keys(get_job_title_display(job_title), label_counts)
 		options[label] = job_title
 		if(job_title == current_job)
 			default_label = label
-	var/choice = input(user, "选择新职业", "分配职业", default_label) as null|anything in options
+	var/choice = input(user, prompt, window_title, default_label) as null|anything in options
 	return options[choice]
 
 /proc/get_job_department_display(department)
