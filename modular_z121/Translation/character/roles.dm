@@ -21,5 +21,54 @@
 	return options[choice]
 
 /proc/get_special_role_display(role)
+	if(!role)
+		return role
+	var/static/list/names = list(
+		ROLE_VAMPIRE = "吸血鬼", ROLE_NBEAST = "吸血鬼领主",
+		"Thinblood" = "薄血吸血鬼", "Licker - Neonate" = "低阶吸血鬼",
+		"Ancillae" = "资深吸血鬼", "Methuselah" = "血族始祖",
+		"Vampire Spawn" = "吸血鬼衍体", "Death Knight" = "死亡骑士",
+		ROLE_NECRO_SKELETON = "死灵法师骷髅", ROLE_LICH_SKELETON = "巫妖骷髅",
+		ROLE_DARK_ITINERANT = "黑暗行者", "Varlet" = "扈从", "Wordbearer" = "传道者",
+		ROLE_UNBOUND_DEATHKNIGHT = "无羁死亡骑士", ROLE_ASCENDANT = "飞升者",
+		ROLE_CHOSEN = "天选者", ROLE_WRETCH = "弃民", ROLE_TRAITOR = "叛徒",
+		"Supporter" = "支持者", "Court Agent" = "宫廷密探", "goblin" = "哥布林",
+		"dreamwalker" = "梦行者"
+	)
+	if(names[role])
+		return names[role]
 	var/datum/antagonist/antag = GLOB.special_roles_rogue[role]
 	return ispath(antag, /datum/antagonist) ? initial(antag.name) : role
+
+/proc/get_antag_category_display(category)
+	switch(category)
+		if(ROLE_WEREWOLF)
+			return "狼人"
+		if("Gnolls")
+			return "豺狼人"
+		if("Roguetown")
+			return "罗格镇"
+	return get_special_role_display(category)
+
+/datum/antagonist/proc/get_panel_display_name()
+	if(name != initial(name) || istype(src, /datum/antagonist/custom))
+		return name
+	return get_special_role_display(name)
+
+/datum/mind/proc/get_objective_role_display(use_special_role)
+	return use_special_role ? get_special_role_display(special_role) : get_job_title_display(assigned_role)
+
+/proc/input_objective_antagonist(mob/user, list/antagonists)
+	var/new_custom = "（新建自定义反派）"
+	var/list/options = list()
+	var/list/label_counts = list()
+	label_counts[new_custom] = 1
+	for(var/datum/antagonist/antag in sortList(antagonists))
+		var/base_label = antag.get_panel_display_name() || "反派"
+		var/label = avoid_assoc_duplicate_keys(base_label, label_counts)
+		while(label in options)
+			label = avoid_assoc_duplicate_keys(base_label, label_counts)
+		options[label] = antag
+	options[new_custom] = new_custom
+	var/choice = input(user, "将目标分配给哪个反派？", "反派", new_custom) as null|anything in options
+	return options[choice]

@@ -170,7 +170,31 @@
 			return "殡葬师"
 		if("Guild Handler")
 			return "行会经办人"
-	return job_title
+	var/static/list/station_titles = list(
+		"Assistant" = "助手", "Captain" = "站长", "Head of Personnel" = "人事主管",
+		"Bartender" = "酒保", "Cook" = "厨师", "Botanist" = "植物学家",
+		"Quartermaster" = "军需官", "Cargo Technician" = "货运技师", "Shaft Miner" = "矿工",
+		"Clown" = "小丑", "Mime" = "默剧演员", "Janitor" = "清洁工",
+		"Curator" = "馆长", "Lawyer" = "律师", "Chaplain" = "牧师",
+		"Chief Engineer" = "总工程师", "Station Engineer" = "空间站工程师", "Atmospheric Technician" = "大气技师",
+		"Chief Medical Officer" = "医疗主管", "Medical Doctor" = "医生", "Chemist" = "化学家",
+		"Geneticist" = "遗传学家", "Virologist" = "病毒学家", "Research Director" = "科研主管",
+		"Scientist" = "科学家", "Roboticist" = "机器人工程师", "Head of Security" = "安保主管",
+		"Warden" = "典狱长", "Detective" = "侦探", "Security Officer" = "安保员"
+	)
+	return station_titles[job_title] || job_title
+
+/proc/input_assigned_job(mob/user, current_job)
+	var/list/options = list()
+	var/list/label_counts = list()
+	var/default_label
+	for(var/job_title in sortList(get_all_jobs()))
+		var/label = avoid_assoc_duplicate_keys(get_job_title_display(job_title), label_counts)
+		options[label] = job_title
+		if(job_title == current_job)
+			default_label = label
+	var/choice = input(user, "选择新职业", "分配职业", default_label) as null|anything in options
+	return options[choice]
 
 /proc/get_job_department_display(department)
 	var/static/list/department_names = list(

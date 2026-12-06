@@ -644,14 +644,14 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		if(!usr)
 			return
 		if(usr.mind != src)
-			to_chat(usr, span_warning("You can only edit your own memories."))
+			to_chat(usr, span_warning("你只能编辑自己的记忆。"))
 			return
-		var/new_memory = input(usr, "Edit your memories:", "Memories", memory) as null|message
+		var/new_memory = input(usr, "编辑你的记忆：", "记忆", memory) as null|message
 		if(isnull(new_memory))
 			return
 		if(!usr || usr.mind != src)
 			if(usr)
-				to_chat(usr, span_warning("You can only edit your own memories."))
+				to_chat(usr, span_warning("你只能编辑自己的记忆。"))
 			return
 		memory = copytext(sanitize(new_memory), 1, MAX_MESSAGE_LEN * 100)
 		show_memory(usr)
@@ -672,7 +672,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		A.admin_remove(usr)
 
 	if (href_list["role_edit"])
-		var/new_role = input("选择新角色", "已分配角色", assigned_role) as null|anything in sortList(get_all_jobs())
+		var/new_role = input_assigned_job(usr, assigned_role)
 		if (!new_role)
 			return
 		assigned_role = new_role
@@ -712,8 +712,8 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 					if(1)
 						target_antag = antag_datums[1]
 					else
-						var/datum/antagonist/target = input("将目标分配给哪个反派：", "反派", "（新建自定义反派）") as null|anything in sortList(antag_datums) + "（新建自定义反派）"
-						if (QDELETED(target))
+						var/datum/antagonist/target = input_objective_antagonist(usr, antag_datums)
+						if (!istext(target) && QDELETED(target)) // 自定义修改：仅对菜单返回的对象或空选项检查删除状态。
 							return
 						else if(target == "（新建自定义反派）")
 							target_antag = add_antag_datum(/datum/antagonist/custom)

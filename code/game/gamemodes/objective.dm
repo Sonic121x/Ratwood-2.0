@@ -196,7 +196,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 /datum/objective/assassinate/update_explanation_text()
 	..()
 	if(target && target.current)
-		explanation_text = "确保 [target.name] 这名[!target_role_type ? target.assigned_role : target.special_role]被杀死，并在本轮结束前始终保持死亡。若其在回合结束前被复活，你将失败。"
+		explanation_text = "确保[target.name]（[target.get_objective_role_display(target_role_type)]）被杀死，并在本轮结束前始终保持死亡。若其在回合结束前被复活，你将失败。"
 
 /datum/objective/assassinate/admin_edit(mob/admin)
 	admin_simple_target_pick(admin)
@@ -228,7 +228,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 /datum/objective/mutiny/update_explanation_text()
 	..()
 	if(target && target.current)
-		explanation_text = "刺杀或放逐 [target.name] 这名[!target_role_type ? target.assigned_role : target.special_role]。"
+		explanation_text = "刺杀或放逐[target.name]（[target.get_objective_role_display(target_role_type)]）。"
 	else
 		explanation_text = "自由目标"
 
@@ -247,7 +247,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 
 /datum/objective/maroon/update_explanation_text()
 	if(target && target.current)
-		explanation_text = "阻止 [target.name] 这名[!target_role_type ? target.assigned_role : target.special_role]活着逃脱。"
+		explanation_text = "阻止[target.name]（[target.get_objective_role_display(target_role_type)]）活着逃脱。"
 	else
 		explanation_text = "自由目标"
 
@@ -281,7 +281,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 /datum/objective/debrain/update_explanation_text()
 	..()
 	if(target && target.current)
-		explanation_text = "夺取 [target.name] 这名[!target_role_type ? target.assigned_role : target.special_role]的大脑。"
+		explanation_text = "夺取[target.name]（[target.get_objective_role_display(target_role_type)]）的大脑。"
 	else
 		explanation_text = "自由目标"
 
@@ -306,7 +306,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 /datum/objective/protect/update_explanation_text()
 	..()
 	if(target && target.current)
-		explanation_text = "保护 [target.name] 这名[!target_role_type ? target.assigned_role : target.special_role]。"
+		explanation_text = "保护[target.name]（[target.get_objective_role_display(target_role_type)]）。"
 	else
 		explanation_text = "自由目标"
 
@@ -377,7 +377,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 /datum/objective/escape/escape_with_identity/update_explanation_text()
 	if(target && target.current)
 		target_real_name = target.current.real_name
-		explanation_text = "以 [target_real_name] 这名[target.assigned_role]的身份搭乘穿梭机或逃生舱逃脱"
+		explanation_text = "冒充[get_job_title_display(target.assigned_role)][target_real_name]，搭乘穿梭机或逃生舱逃脱"
 		var/mob/living/carbon/human/H
 		if(ishuman(target.current))
 			H = target.current
@@ -385,7 +385,7 @@ GLOBAL_LIST(admin_objective_list) //Prefilled admin assignable objective list
 			target_missing_id = 1
 		else
 			explanation_text += "，并佩戴其身份卡"
-		explanation_text += "." //Proper punctuation is important!
+		explanation_text += "。" //Proper punctuation is important!
 
 	else
 		explanation_text = "自由目标。"

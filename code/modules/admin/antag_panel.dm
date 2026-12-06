@@ -83,8 +83,8 @@ GLOBAL_VAR(antag_prototypes)
 
 	var/out = "<B>[name]</B>[(current && (current.real_name!=name))?"（当前角色：[current.real_name]）":""]<br>"
 	out += "心智当前所属账号：[key] [active?"（已同步）":"（未同步）"]<br>"
-	out += "分配职业：[assigned_role]。<a href='?src=[REF(src)];role_edit=1'>编辑</a><br>"
-	out += "阵营与特殊身份：<b><font color='red'>[special_role]</font></b><br>"
+	out += "分配职业：[get_job_title_display(assigned_role)]。<a href='?src=[REF(src)];role_edit=1'>编辑</a><br>"
+	out += "阵营与特殊身份：<b><font color='red'>[get_special_role_display(special_role)]</font></b><br>"
 
 	var/special_statuses = get_special_statuses()
 	if(length(special_statuses))
@@ -107,7 +107,7 @@ GLOBAL_VAR(antag_prototypes)
 	var/list/priority_sections = list()
 
 	for(var/antag_category in GLOB.antag_prototypes)
-		var/category_header = "<i><b>[antag_category]:</b></i>"
+		var/category_header = "<i><b>[get_antag_category_display(antag_category)]：</b></i>"
 		var/list/antag_header_parts = list(category_header)
 
 		var/datum/antagonist/current_antag
@@ -123,9 +123,9 @@ GLOBAL_VAR(antag_prototypes)
 					continue //Let's skip subtypes of what we already shown.
 			else if(prototype.show_in_antagpanel)
 				if(prototype.can_be_owned(src))
-					possible_admin_antags += "<a href='?src=[REF(src)];add_antag=[prototype.type]' title='[prototype.type]'>[prototype.name]</a>"
+					possible_admin_antags += "<a href='?src=[REF(src)];add_antag=[prototype.type]' title='[prototype.type]'>[prototype.get_panel_display_name()]</a>"
 				else
-					possible_admin_antags += "<a class='linkOff'>[prototype.name]</a>"
+					possible_admin_antags += "<a class='linkOff'>[prototype.get_panel_display_name()]</a>"
 			else
 				//We don't have it and it shouldn't be shown as an option to be added.
 				continue
@@ -139,7 +139,7 @@ GLOBAL_VAR(antag_prototypes)
 				continue
 		else //Show removal and current one
 			priority_sections |= antag_category
-			antag_header_parts += span_bad("[current_antag.name]")
+			antag_header_parts += span_bad("[current_antag.get_panel_display_name()]")
 			antag_header_parts += "<a href='?src=[REF(src)];remove_antag=[REF(current_antag)]'>移除</a>"
 
 
