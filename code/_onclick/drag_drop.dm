@@ -220,6 +220,9 @@
 	var/datum/intent/curplaying
 	var/obj/effect/spell_rune_under/spell_rune
 
+/atom/proc/should_click_on_mouse_up(atom/original_object)
+	return TRUE
+
 /client/MouseUp(object, location, control, params)
 	var/list/modifiers = params2list(params)
 	if(handle_mouse_side_binding(modifiers, FALSE))
@@ -278,7 +281,7 @@
 
 	if(tcompare)
 		var/atom/target_atom = object
-		if(istype(target_atom) && !istype(target_atom, /atom/movable/screen) && tcompare != mob && (mob.atkswinging == "middle" || mob.used_intent?.tranged || (mob.atkswinging && object != tcompare)))
+		if(istype(target_atom) && !istype(target_atom, /atom/movable/screen) && target_atom.should_click_on_mouse_up(tcompare) && tcompare != mob && (mob.atkswinging == "middle" || mob.used_intent?.tranged || (mob.atkswinging && object != tcompare)))
 			target_atom.Click(location, control, params)
 		tcompare = null
 

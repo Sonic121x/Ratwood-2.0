@@ -56,7 +56,7 @@
 	if(iscarbon(AM))
 		var/mob/living/carbon/C = AM
 		var/chance = 0
-		chance -= (C.STALUC-10) * 5
+		chance -= (C.STALUC-9) * 5
 		if(C.has_status_effect(/datum/status_effect/buff/drunk))
 			chance += 20
 		if(C.has_status_effect(/datum/status_effect/incapacitating/off_balanced))
@@ -66,10 +66,8 @@
 			C.visible_message("<span class='danger'>[C]在楼梯上绊了一跤！</span>")
 			C.Stun(1 SECONDS)
 			C.Knockdown(1 SECONDS)
-			return FALSE
 	INVOKE_ASYNC(src, GLOBAL_PROC_REF(movable_travel_z_level), AM, newtarg)
 	return TRUE
-	
 
 /obj/structure/stairs/stone
 	name = "石阶"

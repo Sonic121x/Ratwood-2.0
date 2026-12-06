@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+/// How long a new window gets to load and send ready before we close it
+#define TGUI_WINDOW_STARTUP_TIMEOUT (30 SECONDS)
+
 /**
  * tgui datum (represents a UI).
  */
@@ -27,8 +30,8 @@
 	var/opening = FALSE // 自定义修改：角色专属窗口登记后，在首次数据准备完毕前不处理刷新或操作
 	/// If the UI has been initialized yet.
 	var/initialized = FALSE
-	/// Time of opening the window.
-	var/opened_at
+	/// The world.time this UI has to finish its first handshake by, set once in open()
+	var/initialization_deadline
 	/// Stops further updates when close() was called.
 	var/closing = FALSE
 	/// The status/visibility of the UI.
@@ -100,12 +103,12 @@
 		if(pool_exhausted_message)
 			to_chat(user, span_warning(pool_exhausted_message))
 		return FALSE
-	opened_at = world.time
 	window.acquire_lock(src)
 	if(close_on_mob_transfer)
 		opening = TRUE
 		SStgui.on_open(src) // 自定义修改：在等待客户端前登记，连点可复用，换角可取消
 	if(!window.is_ready())
+		initialization_deadline = world.time + TGUI_WINDOW_STARTUP_TIMEOUT
 		window.initialize(
 			strict_mode = TRUE,
 			fancy = TRUE, // user.client.prefs.read_preference(/datum/preference/toggle/tgui_fancy),
@@ -113,6 +116,7 @@
 				get_asset_datum(/datum/asset/simple/tgui),
 			))
 	else
+		initialization_deadline = world.time + TGUI_PING_TIMEOUT
 		window.send_message("ping")
 	if(!closing && !QDELETED(src_object) && user?.client)
 		send_assets()
@@ -331,7 +335,7 @@
 		close(can_be_suspended = FALSE)
 		return
 	// Validate ping
-	if(!initialized && world.time - opened_at > TGUI_PING_TIMEOUT)
+	if(!initialized && world.time > initialization_deadline)
 		log_tgui(user, "Error: Zombie window detected, closing.",
 			window = window,
 			src_object = src_object)
@@ -425,3 +429,5 @@
 		return
 	if(src_object.ui_act(act_type, payload, src, state))
 		SStgui.update_uis(src_object)
+
+#undef TGUI_WINDOW_STARTUP_TIMEOUT

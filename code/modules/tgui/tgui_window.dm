@@ -388,6 +388,8 @@
 			var/permit_payload = chunk_count <= TGUI_MAX_CHUNKS
 			if(permit_payload)
 				create_oversized_payload(payload_id, payload["type"], chunk_count)
+			else
+				to_chat(client, span_warning("内容太长，无法发送。请缩短后再试。"))
 			send_message("oversizePayloadResponse", list("allow" = permit_payload, "id" = payload_id))
 		if("payloadChunk")
 			var/payload_id = payload["id"]

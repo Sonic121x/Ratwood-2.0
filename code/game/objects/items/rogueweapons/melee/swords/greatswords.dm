@@ -102,6 +102,7 @@
 /obj/item/rogueweapon/greatsword/nodachi
 	name = "野太刀"
 	desc = "来自海外风郡的超长单刃刀，以骑兵克星闻名。想在激烈的正面交战中运用此刀，需要极为高超的技艺。"
+	gripped_intents = list(/datum/intent/sword/cut/zwei, /datum/intent/sword/thrust/zwei, /datum/intent/sword/cut/zwei/cleave/rend, /datum/intent/sword/cut/zwei/sweep)
 	icon_state = "snodachi"
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 3
@@ -131,7 +132,8 @@
 // Iron GS stats
 /obj/item/rogueweapon/greatsword/nodachi/iron
 	name = "西式野太刀"
-	desc = "一柄超长单刃刀，是海外风郡野太刀的粗劣仿制品，且早已不复往日……虽不及原版，却仍堪使用。"
+	desc = "一柄超长单刃刀，是对海外风郡野太刀的粗劣仿制品，且早已不复往日……虽不及原版，却仍堪使用。"
+	gripped_intents = list(/datum/intent/sword/cut/zwei, /datum/intent/sword/thrust/zwei, /datum/intent/sword/cut/zwei/cleave, /datum/intent/sword/cut/zwei/sweep)
 	icon_state = "nodachi"
 	smeltresult = /obj/item/ingot/iron
 	max_blade_int = 200

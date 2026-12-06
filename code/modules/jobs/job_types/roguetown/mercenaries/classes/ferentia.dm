@@ -365,7 +365,7 @@
 
 /datum/advclass/mercenary/ferentia/crossbowman
 	name = "轻装弩手"
-	tutorial = "也许你曾是某支卫队的一员，接受过棍棒与十字弩的训练，如今则以费伦提亚人中常见却可靠的远程战力身份，为佣兵行会效劳。"
+	tutorial = "也许你曾是某支卫队的一员，接受过棍棒与十字弩的训练，如今为佣兵行会提供简单却有效的远程战力。"
 	outfit = /datum/outfit/job/roguetown/mercenary/ferentia_crossbowman
 	traits_applied = list(TRAIT_KEENEARS) //Guardmaxing
 	subclass_stats = list( //You're a little bit more tailored to the crossbowman identity than the Grenzelhoft crossbowman which is more of a utility role
