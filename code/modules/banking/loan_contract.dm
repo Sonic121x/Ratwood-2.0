@@ -103,7 +103,7 @@
 	user.visible_message(span_notice("[user]签署了贷款合同并将[lender_label]的钱币收入囊中."), \
 		span_notice("我接受了[lender_label]提供的[principal]m贷款, 须在[term_days]天后偿还且利率为[pct]%/天. 应还总额: [total_due]m."))
 	playsound(get_turf(user), 'sound/misc/gold_license.ogg', 60, FALSE, -1)
-	send_ooc_note("<b>神经锁:</b> 已收到[lender_label]提供的[principal]m贷款. 将于第[L.due_on_day]天收取[total_due]m.", name = user.real_name)
+	send_ooc_note("<b>神经锁:</b> 已收到[lender_label]提供的[principal]m贷款. 将于第[L.due_on_day]天收取[total_due]m.", recipient = user) // 自定义修改：向当前角色单独发送通知
 	qdel(src)
 
 /obj/item/loan_contract/indenture

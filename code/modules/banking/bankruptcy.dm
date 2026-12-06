@@ -99,7 +99,8 @@
 		if(!account || account.wages_suspended)
 			continue
 		account.wages_suspended = TRUE
-		to_chat(owner, span_danger("王权被接管后我的薪资已停发. 领地恢复后将重新发放."))
+		if(!HAS_TRAIT(owner, TRAIT_WAGES_SUSPENDED)) // 自定义修改：接管时只通知刚被停薪的人
+			to_chat(owner, span_danger("王权被接管后我的薪资已停发. 领地恢复后将重新发放."))
 
 /datum/controller/subsystem/treasury/proc/resume_wages_after_bankruptcy()
 	var/list/payments = steward_machine?.daily_payments
@@ -110,7 +111,7 @@
 		if(!account || !account.wages_suspended)
 			continue
 		account.wages_suspended = FALSE
-		if(payments && payments[owner.job] > 0)
+		if(payments && payments[owner.job] > 0 && can_receive_daily_wage(owner)) // 自定义修改：保留个人停薪时不播报恢复发薪
 			to_chat(owner, span_notice("王权的接管解除后我的薪资已恢复."))
 
 /datum/controller/subsystem/treasury/proc/clear_treasury_debt_state()

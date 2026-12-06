@@ -77,11 +77,10 @@
 /datum/controller/subsystem/treasury/proc/compute_filtered_players(category_filter, status_filter, search_str, include_details = FALSE)
 	var/list/out = list()
 	var/search_lower = LOWER_TEXT(search_str || "")
-	for(var/key in bank_accounts)
-		var/mob/living/owner = key
-		if(!istype(owner))
-			continue
-		var/balance = bank_accounts[owner] || 0
+	var/list/choices = fiscal_choices(bank_accounts) // 自定义修改：管理员调账和管家菜单使用相同的同名标识
+	for(var/label in choices)
+		var/mob/living/owner = choices[label]
+		var/balance = get_balance(owner) // 自定义修改：后台列表和低余额筛选使用实际余额
 
 		var/category = get_poll_tax_category(owner)
 		if(category_filter && category_filter != "all")
@@ -113,7 +112,7 @@
 						continue
 
 		if(search_lower)
-			var/name_lower = LOWER_TEXT(owner.real_name)
+			var/name_lower = LOWER_TEXT(label) // 自定义修改：可按名单显示的完整同名账户标签筛选
 			if(!findtext(name_lower, search_lower))
 				continue
 
@@ -126,7 +125,7 @@
 
 		out += list(list(
 			"ref" = "\ref[owner]",
-			"name" = owner.real_name,
+			"name" = label, // 自定义修改：显示账户标签，操作仍绑定角色引用
 			"job" = owner.job, "display_job" = SSjob.GetJob(owner.job)?.display_title || owner.job,
 			"category" = category,
 			"category_name" = category ? get_poll_tax_category_pretty_name(category) : "None",

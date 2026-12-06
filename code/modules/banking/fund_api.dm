@@ -7,8 +7,8 @@
 /datum/controller/subsystem/treasury/proc/log_fund_entry(datum/treasury_entry/entry)
 	ledger += entry
 
-/datum/controller/subsystem/treasury/proc/get_account_log(account_name, max_entries = 100)
-	if(!account_name)
+/datum/controller/subsystem/treasury/proc/get_account_log(datum/fund/account, max_entries = 100)
+	if(!account) // 自定义修改：仅查询实际账户的交易流水
 		return list()
 	var/list/out = list()
 	var/total = length(ledger)
@@ -16,7 +16,7 @@
 		if(length(out) >= max_entries)
 			break
 		var/datum/treasury_entry/E = ledger[i]
-		if(E.from_name == account_name || E.to_name == account_name)
+		if(E.from_account_id == account.account_id || E.to_account_id == account.account_id) // 自定义修改：同名账户独立查询
 			out += E
 	return out
 
@@ -74,7 +74,7 @@
 	if(!H)
 		return 0
 	check_bathhouse_withdrawal_reset()
-	return bathhouse_withdrawals[H.real_name] || 0
+	return bathhouse_withdrawals[H] || 0 // 自定义修改：按实际提款人查询当日额度
 
 /// How much more they may still draw today under the given cap.
 /datum/controller/subsystem/treasury/proc/get_bathhouse_withdraw_remaining(mob/living/carbon/human/H, limit)
@@ -87,7 +87,7 @@
 	if(!H || amount <= 0)
 		return
 	check_bathhouse_withdrawal_reset()
-	bathhouse_withdrawals[H.real_name] = get_bathhouse_withdrawn(H) + amount
+	bathhouse_withdrawals[H] = get_bathhouse_withdrawn(H) + amount // 自定义修改：同名提款人分别累计
 
 /datum/controller/subsystem/treasury/proc/find_jawbank_for_fund_id(fund_id)
 	var/obj/structure/roguemachine/vaultbank/V = jawbanks_by_fund_id[fund_id]

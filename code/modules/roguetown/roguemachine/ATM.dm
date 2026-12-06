@@ -52,7 +52,9 @@
 			icon_state = "atm-b"
 		H.fullscreen_redflash("redflash3")
 		playsound(H, 'sound/combat/hits/bladed/genstab (1).ogg', 100, FALSE, -1)
-		SStreasury.create_bank_account(H)
+		if(!SStreasury.create_bank_account(H)) // 自定义修改：开户成功后才发放收入并播报
+			to_chat(H, span_warning("神经锁未能为你建立账户。"))
+			return
 		if(H.mind)
 			var/datum/job/target_job = SSjob.GetJob(H.mind.assigned_role)
 			if(target_job && target_job.noble_income)
@@ -86,16 +88,18 @@
 
 		if(istype(P, /obj/item/roguecoin))
 			var/mob/living/carbon/human/H = user
-			if(H in SStreasury.bank_accounts)
-				if(SStreasury.generate_money_account(P.get_real_price(), H))
-					record_round_statistic(STATS_MAMMONS_DEPOSITED, P.get_real_price())
-				qdel(P)
-				playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
-				var/datum/fund/account = SStreasury.get_account(H)
-				var/owed = SStreasury.poll_tax_owed[H] || 0
-				if(account && owed > 0 && account.balance >= owed)
-					SStreasury.clear_poll_tax_debt(H)
+			if(!SStreasury.has_account(H))
+				say("未找到账户。请放入手指进行检查。")
 				return
+			var/amount = P.get_real_price()
+			if(!SStreasury.generate_money_account(amount, H)) // 自定义修改：仅在存款入账后收走硬币并处理欠税
+				to_chat(H, span_warning("神经锁未接受这笔存款。"))
+				return
+			record_round_statistic(STATS_MAMMONS_DEPOSITED, amount)
+			qdel(P)
+			playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
+			SStreasury.settle_poll_tax_arrears(H)
+			return
 
 		if(istype(P, /obj/item/coveter))
 			var/mob/living/carbon/human/H = user
@@ -127,8 +131,6 @@
 						qdel(P)
 						message_admins("[usr.key] has applied the Crustacean to a Nervelock.")
 						return
-		else
-			say("未找到账户。请放入手指进行检查。")
 	return ..()
 
 /obj/structure/roguemachine/atm/examine(mob/user)

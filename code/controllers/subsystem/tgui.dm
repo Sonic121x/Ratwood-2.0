@@ -194,7 +194,7 @@ SUBSYSTEM_DEF(tgui)
 		return null
 	for(var/datum/tgui/ui in src_object.open_uis)
 		// Make sure we have the right user
-		if(ui.user == user)
+		if(ui.user == user && !ui.closing) // 自定义修改：加载已取消时允许经办人重新打开自己的窗口
 			return ui
 	return null
 
@@ -352,16 +352,19 @@ SUBSYSTEM_DEF(tgui)
  * return bool If the UIs were transferred.
  */
 /datum/controller/subsystem/tgui/proc/on_transfer(mob/source, mob/target)
-	// The old mob had no open UIs.
-	if(length(source?.tgui_open_uis) == 0)
+	if(!target || source == target || !length(source?.tgui_open_uis)) // 自定义修改：仅在确实换角且有窗口时处理交接
 		return FALSE
 	if(isnull(target.tgui_open_uis) || !istype(target.tgui_open_uis, /list))
 		target.tgui_open_uis = list()
-	// Transfer all the UIs.
-	for(var/datum/tgui/ui in source.tgui_open_uis)
+	var/transferred = FALSE
+	for(var/datum/tgui/ui in source.tgui_open_uis.Copy()) // 自定义修改：关闭角色专属窗口会从原列表移除条目
+		if(ui.close_on_mob_transfer)
+			ui.close(can_be_suspended = FALSE) // 自定义修改：换角前关闭神经锁，避免新角色沿用旧账户窗口
+			continue
 		// Inform the UIs of their new owner.
 		ui.user = target
 		target.tgui_open_uis += ui
+		transferred = TRUE
 	// Clear the old list.
 	source.tgui_open_uis.Cut()
-	return TRUE
+	return transferred // 自定义修改：仅在有窗口实际转交时返回成功

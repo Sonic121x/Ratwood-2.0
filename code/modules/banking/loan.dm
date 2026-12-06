@@ -179,9 +179,9 @@
 				if(L.defaulted)
 					REMOVE_TRAIT(debtor, TRAIT_DEBTOR, TRAIT_GENERIC)
 					REMOVE_TRAIT(debtor, L.get_faction_debtor_trait(), TRAIT_GENERIC)
-					send_ooc_note("<b>神经锁：</b> 违约的污名已被洗清。已从你的账户扣取[outstanding]m，全额清偿未还债务。", name = debtor.real_name)
+					send_ooc_note("<b>神经锁：</b> 违约的污名已被洗清。已从你的账户扣取[outstanding]m，全额清偿未还债务。", recipient = debtor) // 自定义修改：向当前角色单独发送通知
 				else
-					send_ooc_note("<b>神经锁：</b> 你借入的[L.principal]m贷款已全部偿还（从你的账户扣取[outstanding]m）。", name = debtor.real_name)
+					send_ooc_note("<b>神经锁：</b> 你借入的[L.principal]m贷款已全部偿还（从你的账户扣取[outstanding]m）。", recipient = debtor) // 自定义修改：向当前角色单独发送通知
 				loans -= L
 				qdel(L)
 				continue
@@ -195,7 +195,7 @@
 			ADD_TRAIT(debtor, TRAIT_DEBTOR, TRAIT_GENERIC)
 			ADD_TRAIT(debtor, L.get_faction_debtor_trait(), TRAIT_GENERIC)
 			var/still_owed = L.get_remaining_due()
-			send_ooc_note("<b>神经主：</b> 你借入的[L.principal]玛门贷款已到期，但你无力偿还。已扣押[seized]玛门，你仍欠[destination.get_display_name()][still_owed]玛门。债务清偿前，你将被标记为违约者。", name = debtor.real_name)
+			send_ooc_note("<b>神经主：</b> 你借入的[L.principal]玛门贷款已到期，但你无力偿还。已扣押[seized]玛门，你仍欠[destination.get_display_name()][still_owed]玛门。债务清偿前，你将被标记为违约者。", recipient = debtor) // 自定义修改：向当前角色单独发送通知
 			record_round_statistic(STATS_LOANS_DEFAULTED, 1)
 			log_game("LOAN DEFAULT: [L.debtor_name] defaulted on [outstanding]m loan from [destination.name]. [seized]m seized, [still_owed]m remaining.")
 

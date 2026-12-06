@@ -273,9 +273,11 @@
 			SStreasury.create_bank_account(H, give_bank_account)
 		else
 			SStreasury.create_bank_account(H)
-		if(noble_income)
+		if(noble_income && SStreasury.has_account(H))
+			var/already_has_income = (H in SStreasury.noble_incomes)
 			SStreasury.noble_incomes[H] = noble_income
-			SStreasury.grant_estate_income(H, noble_income, TRUE)
+			if(!already_has_income) // 自定义修改：有效账户首次登记贵族收入时才发放初始款项
+				SStreasury.grant_estate_income(H, noble_income, TRUE)
 
 	if(show_in_credits)
 		SScrediticons.queue_capture(H)

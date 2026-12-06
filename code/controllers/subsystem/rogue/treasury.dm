@@ -8,25 +8,20 @@
 #define TAX_CAT_PEASANTS "Peasantry"
 #define TAX_CAT_OUTLANDER "Outlanders"
 
-/proc/send_ooc_note(msg, name, job)
-	var/list/names_to = list()
-	if(name)
-		names_to += name
-	if(job)
-		var/list/L = list()
-		if(islist(job))
-			L = job
-		else
-			L += job
-		for(var/J in L)
-			for(var/mob/living/carbon/human/X in GLOB.human_list)
-				if(X.job == J)
-					names_to |= X.real_name
-	if(names_to.len)
-		for(var/mob/living/carbon/human/X in GLOB.human_list)
-			if(X.real_name in names_to)
-				if(!X.stat)
-					to_chat(X, span_biginfo("[msg]"))
+/proc/send_ooc_note(msg, name, job, mob/living/recipient)
+	if(recipient) // 自定义修改：个人财政通知只发送给指定角色
+		if(!recipient.stat)
+			to_chat(recipient, span_biginfo("[msg]"))
+		return
+	if(!name && !job)
+		return
+	var/list/names = islist(name) ? name : list(name)
+	var/list/jobs = islist(job) ? job : list(job)
+	for(var/mob/living/carbon/human/person in GLOB.human_list)
+		if(person.stat)
+			continue
+		if((name && (person.real_name in names)) || (job && (person.job in jobs))) // 自定义修改：按本人职业发送通知，避免同名的无关角色收到
+			to_chat(person, span_biginfo("[msg]"))
 
 SUBSYSTEM_DEF(treasury)
 	name = "treasury"
@@ -66,7 +61,7 @@ SUBSYSTEM_DEF(treasury)
 	var/bathhouse_agent_withdrawals_suspended = FALSE
 	/// When TRUE, the Bathmaster has suspended all worker withdrawals from the bathhouse fund.
 	var/bathhouse_worker_withdrawals_suspended = FALSE
-	/// Amount each worker or agent has already drawn today, keyed by real_name. One shared
+	/// Amount each worker or agent has already drawn today, keyed by the withdrawing mob. One shared
 	/// tally so someone who is somehow both worker and agent cannot double-dip.
 	var/list/bathhouse_withdrawals = list()
 	/// The in-game day bathhouse_withdrawals last reset on.
@@ -146,7 +141,7 @@ SUBSYSTEM_DEF(treasury)
 	var/list/rumor_log = list()
 	var/list/rumor_issued_today = list()
 	var/list/defense_log = list()
-	var/list/fined_today_names = list()
+	var/list/fined_today = list() // 自定义修改：按当日已被罚款的角色记录
 	var/fined_today_day = -1
 
 /datum/controller/subsystem/treasury/Initialize()
@@ -226,6 +221,12 @@ SUBSYSTEM_DEF(treasury)
 /datum/controller/subsystem/treasury/proc/dirty_auto_import_view()
 	auto_import_view_dirty = TRUE
 
+/datum/controller/subsystem/treasury/proc/can_receive_daily_wage(mob/living/owner)
+	if(!owner || is_in_receivership() || HAS_TRAIT(owner, TRAIT_WAGES_SUSPENDED))
+		return FALSE
+	var/datum/fund/account = get_account(owner)
+	return account && !account.wages_suspended // 自定义修改：预算、发薪及面板统一核对本人账户、个人停薪和王室接管
+
 /datum/controller/subsystem/treasury/proc/get_expected_wage_outlay()
 	if(!steward_machine || !steward_machine.daily_payments)
 		return 0
@@ -237,8 +238,7 @@ SUBSYSTEM_DEF(treasury)
 		var/payment_amount = payments[owner.job]
 		if(!payment_amount)
 			continue
-		var/datum/fund/account = bank_accounts[owner]
-		if(!account || account.wages_suspended)
+		if(!can_receive_daily_wage(owner)) // 自定义修改：被停薪者不计入每日工资预算
 			continue
 		total += payment_amount
 	return total
@@ -261,22 +261,24 @@ SUBSYSTEM_DEF(treasury)
 		return
 	account.name = new_name
 
-/datum/controller/subsystem/treasury/proc/is_name_taken(candidate_name)
-	if(!candidate_name)
-		return FALSE
-	for(var/key in bank_accounts)
-		var/datum/fund/account = bank_accounts[key]
-		if(account?.name == candidate_name)
-			return TRUE
-	return FALSE
+/datum/controller/subsystem/treasury/proc/fiscal_choices(list/candidates)
+	var/list/name_counts = list()
+	for(var/mob/living/person in candidates)
+		name_counts[person.real_name || "未具名"]++ // 自定义修改：无姓名的角色也保留独立选项
+	var/list/choices = list()
+	for(var/mob/living/person in candidates)
+		var/label = person.real_name || "未具名"
+		if(name_counts[label] > 1)
+			var/datum/fund/account = get_account(person)
+			label += account ? "（账号 #[account.account_id]）" : "（名单序号 [length(choices) + 1]）"
+			while((label in name_counts) || (label in choices))
+				label += "·"
+		choices[label] = person
+	return choices // 自定义修改：保留每个候选人，并避免区分同名者的标签与真实姓名冲突
 
 /datum/controller/subsystem/treasury/proc/create_bank_account(mob/living/owner, initial_deposit)
-	if(!owner)
-		return
-	if(has_account(owner))
-		return
-	if(is_name_taken(owner.real_name))
-		return
+	if(!owner || has_account(owner)) // 自定义修改：以角色为开户依据，允许不同角色同名
+		return FALSE
 	var/datum/fund/account = new(owner.real_name, owner, 0, CURRENCY_MAMMON)
 	bank_accounts[owner] = account
 	poll_projection_dirty = TRUE
@@ -293,7 +295,7 @@ SUBSYSTEM_DEF(treasury)
 	if(balance <= 0)
 		return 0
 	var/cap_rate = get_rate_cap(target, TAX_CATEGORY_FINE)
-	return FLOOR(balance * cap_rate, 1)
+	return min(FLOOR(balance * cap_rate, 1), get_daily_fine_remaining(target)) // 自定义修改：显示和实扣均纳入本人当日剩余额度
 
 /// Returns the maximum mammon that can still be fined from payer today across all active decrees.
 /// Outlaws are uncapped. Otherwise, once a subject has already been fined today, returns 0 -
@@ -311,23 +313,23 @@ SUBSYSTEM_DEF(treasury)
 	return remaining
 
 /datum/controller/subsystem/treasury/proc/has_been_fined_today(mob/living/payer)
-	if(!payer?.real_name)
+	if(!payer) // 自定义修改：罚款限制归属于角色
 		return FALSE
 	if(fined_today_day != GLOB.dayspassed)
-		fined_today_names.Cut()
+		fined_today.Cut()
 		fined_today_day = GLOB.dayspassed
-	return (payer.real_name in fined_today_names)
+	return (payer in fined_today) // 自定义修改：同名角色独立计算罚款限制
 
 /// Notifies all active decrees that a fine was successfully applied, so they can update tracking.
-/// Also records the subject in today's one-fine-per-day ledger (keyed by real_name).
+/// Also records the subject in today's one-fine-per-day ledger.
 /datum/controller/subsystem/treasury/proc/notify_fine_applied(mob/living/payer, amount)
 	if(!payer || amount <= 0)
 		return
-	if(payer.real_name && !HAS_TRAIT(payer, TRAIT_OUTLAW))
+	if(!HAS_TRAIT(payer, TRAIT_OUTLAW)) // 自定义修改：以实际缴款者登记罚款
 		if(fined_today_day != GLOB.dayspassed)
-			fined_today_names.Cut()
+			fined_today.Cut()
 			fined_today_day = GLOB.dayspassed
-		fined_today_names |= payer.real_name
+		fined_today |= payer
 	for(var/id in decrees)
 		var/datum/decree/D = decrees[id]
 		D.on_fine_applied(payer, amount)
@@ -346,13 +348,10 @@ SUBSYSTEM_DEF(treasury)
 	if(!target)
 		return
 	amt = min(amt, 10000) //No exponentials, please!
-	var/target_name = target
-	if(istype(target,/mob/living/carbon/human))
-		var/mob/living/carbon/human/H = target
-		target_name = H.real_name
 	var/datum/fund/account = get_account(target)
 	if(!account)
 		return FALSE
+	var/mob/living/recipient = account.get_owner() // 自定义修改：从实际入账或扣款的账户确定通知对象
 	if(amt > 0)
 		if(mint_new)
 			if(!mint(account, amt, source, mint_label))
@@ -363,68 +362,59 @@ SUBSYSTEM_DEF(treasury)
 		record_round_statistic(STATS_DIRECT_TREASURY_TRANSFERS, amt)
 		if(!mint_new)
 			record_treasury_payout(usr, istype(target, /mob/living) ? target : null, amt, is_salary)
-		send_ooc_note(source ? "<b>神经锁:</b> 你收到了 [amt]m. ([source])" : "<b>神经锁</b> 你收到了 [amt]m.", name = target_name)
-		log_game("CROWN GRANT: [usr ? key_name(usr) : "system"] granted [amt]m to [istype(target, /mob/living) ? key_name(target) : target_name] via [source || "unknown"]")
+		send_ooc_note(source ? "<b>神经锁:</b> 你收到了 [amt]m. ([source])" : "<b>神经锁</b> 你收到了 [amt]m.", recipient = recipient) // 自定义修改：仅通知该账户持有人
+		log_game("CROWN GRANT: [usr ? key_name(usr) : "system"] granted [amt]m to [istype(target, /mob/living) ? key_name(target) : target] via [source || "unknown"]")
 	else
 		if(SSgamemode?.roundvoteend)
-			send_ooc_note("<b>神经锁:</b> 错误: 本轮即将结束. 无法再征收罚款.", name = target_name)
+			send_ooc_note("<b>神经锁:</b> 错误: 本轮即将结束. 无法再征收罚款.", recipient = recipient) // 自定义修改：仅通知该账户持有人
 			return FALSE
 		var/mob/living/fine_owner = istype(target, /mob/living) ? target : null
 		if(fine_owner && is_tax_exempt(fine_owner, TAX_CATEGORY_FINE))
 			record_tax_exemption(TAX_CATEGORY_FINE, abs(amt))
-			send_ooc_note("<b>神经锁:</b> 错误: 依据敕令, 对方不能被处以罚款.", name = target_name)
+			send_ooc_note("<b>神经锁:</b> 错误: 依据敕令, 对方不能被处以罚款.", recipient = recipient) // 自定义修改：仅通知该账户持有人
 			log_game("FINE REFUSED: [usr ? key_name(usr) : "system"] attempted to fine [key_name(fine_owner)] [abs(amt)]m but they were Charter-exempt")
 			return FALSE
 		var/fine_amt = abs(amt)
 		if(fine_owner)
-			var/cap_rate = get_rate_cap(fine_owner, TAX_CATEGORY_FINE)
-			var/max_fine = FLOOR(account.balance * cap_rate, 1)
-			max_fine = min(max_fine, get_daily_fine_remaining(fine_owner))
+			var/max_fine = get_max_fine_for(fine_owner) // 自定义修改：结算时重新计算该角色可罚金额
 			if(fine_amt > max_fine)
 				record_tax_exemption(TAX_CATEGORY_FINE, fine_amt - max_fine)
 				fine_amt = max_fine
 		if(fine_amt <= 0)
 			if(fine_owner && has_been_fined_today(fine_owner))
-				send_ooc_note("<b>神经锁:</b> 错误: 对方今日已被处以罚款.", name = target_name)
+				send_ooc_note("<b>神经锁:</b> 错误: 对方今日已被处以罚款.", recipient = recipient) // 自定义修改：仅通知该账户持有人
 			else
-				send_ooc_note("<b>神经锁:</b> 错误: 已无可罚金额.", name = target_name)
+				send_ooc_note("<b>神经锁:</b> 错误: 已无可罚金额.", recipient = recipient) // 自定义修改：仅通知该账户持有人
 			return FALSE
 		if(!transfer(account, discretionary_fund, fine_amt, "[TAX_CATEGORY_FINE] ([source])"))
-			send_ooc_note("<b>神经锁:</b> 错误: 账户资金不足以支付罚款.", name = target_name)
+			send_ooc_note("<b>神经锁:</b> 错误: 账户资金不足以支付罚款.", recipient = recipient) // 自定义修改：仅通知该账户持有人
 			return FALSE
 		record_round_statistic(STATS_FINES_INCOME, fine_amt)
-		send_ooc_note(source ? "<b>神经锁:</b> 你被处以 [fine_amt]m 罚款. ([source])" : "<b>神经锁:</b> 你被处以 [fine_amt]m 罚款.", name = target_name)
-		log_game("FINE: [usr ? key_name(usr) : "system"] fined [istype(target, /mob/living) ? key_name(target) : target_name] [fine_amt]m via [source || "unknown"]")
+		send_ooc_note(source ? "<b>神经锁:</b> 你被处以 [fine_amt]m 罚款. ([source])" : "<b>神经锁:</b> 你被处以 [fine_amt]m 罚款.", recipient = recipient) // 自定义修改：仅通知该账户持有人
+		log_game("FINE: [usr ? key_name(usr) : "system"] fined [istype(target, /mob/living) ? key_name(target) : target] [fine_amt]m via [source || "unknown"]")
 		if(fine_owner)
 			notify_fine_applied(fine_owner, fine_amt)
 
 	return TRUE
 
 /datum/controller/subsystem/treasury/proc/generate_money_account(amt, mob/living/carbon/human/character)
-	if(!amt)
-		return FALSE
 	if(!character)
 		return FALSE
 	var/datum/fund/account = get_account(character)
-	if(!account)
+	if(!mint(account, amt, "NERVELOCK deposit by [character.real_name]")) // 自定义修改：入账失败时禁止机器吞币或发出成功回执
 		return FALSE
-	mint(account, amt, "NERVELOCK deposit by [character.real_name]")
 	return list(amt, 0)
 
 /datum/controller/subsystem/treasury/proc/withdraw_money_account(amt, target)
 	if(!amt)
 		return
-	var/target_name = target
-	if(istype(target,/mob/living/carbon/human))
-		var/mob/living/carbon/human/H = target
-		target_name = H.real_name
 	var/datum/fund/account = get_account(target)
 	if(!account)
 		return
 	if(account.balance < amt)
-		send_ooc_note("<b>神经锁：</b> 错误：账户余额不足，无法完成取款。", name = target_name)
+		send_ooc_note("<b>神经锁：</b> 错误：账户余额不足，无法完成取款。", recipient = account.get_owner()) // 自定义修改：仅通知该账户持有人
 		return
-	if(!burn(account, amt, "NERVELOCK withdraw by [target_name]"))
+	if(!burn(account, amt, "NERVELOCK withdraw by [account.get_transaction_name()]")) // 自定义修改：提现说明使用交易时的户名
 		return
 	return TRUE
 
@@ -445,7 +435,7 @@ SUBSYSTEM_DEF(treasury)
 		return FALSE
 	record_round_statistic(STATS_NOBLE_INCOME_TOTAL, payout)
 	total_noble_income += payout
-	send_ooc_note("<b>神经锁：</b> 你收到了[payout]m。([recipient.job == "Merchant" ? "费伦提亚贸易公司" : "贵族庄园"])", name = recipient.real_name)
+	send_ooc_note("<b>神经锁：</b> 你收到了[payout]m。([recipient.job == "Merchant" ? "费伦提亚贸易公司" : "贵族庄园"])", recipient = recipient) // 自定义修改：庄园收入通知本人
 	return TRUE
 
 /datum/controller/subsystem/treasury/proc/distribute_estate_incomes()
@@ -492,8 +482,7 @@ SUBSYSTEM_DEF(treasury)
 		var/payment_amount = payments[owner.job]
 		if(!payment_amount)
 			continue
-		var/datum/fund/account = bank_accounts[owner]
-		if(!account || account.wages_suspended)
+		if(!can_receive_daily_wage(owner)) // 自定义修改：每日发薪遵守管家对该角色的个人停薪决定
 			continue
 		if(give_money_account(payment_amount, owner, "日薪", is_salary = TRUE))
 			record_round_statistic(STATS_WAGES_PAID, payment_amount)
@@ -608,6 +597,8 @@ SUBSYSTEM_DEF(treasury)
 /datum/controller/subsystem/treasury/proc/remove_person(mob/living/person)
 	noble_incomes -= person
 	bank_accounts -= person
+	fined_today -= person
+	bathhouse_withdrawals -= person // 自定义修改：随角色回收清理个人额度记录
 	poll_tax_advance_days -= person
 	poll_tax_owed -= person
 	poll_tax_debt_days -= person
@@ -810,7 +801,7 @@ SUBSYSTEM_DEF(treasury)
 /datum/controller/subsystem/treasury/proc/record_poll_tax_by_category(category, amount)
 	// Negative amounts are valid: poll-tax subsidies (negative rates) flow Crown -> subject and
 	// must subtract from the running totals so the chronicle reflects net Crown intake per class.
-	if(!category || amount == 0)
+	if(amount == 0) // 自定义修改：已离开原税阶的欠税人补缴时仍计入总税收
 		return
 	record_round_statistic(STATS_POLL_TAX_COLLECTED, amount)
 	switch(category)
@@ -978,6 +969,14 @@ SUBSYSTEM_DEF(treasury)
 	to_chat(H, span_notice("你已预缴 [days] 天的人头税（共 [total_cost]m）。目前预缴余额可抵扣 [poll_tax_advance_days[H]] 天。"))
 	log_game("POLL TAX ADVANCE: [key_name(H)] prepaid [days] days ([total_cost]m) of poll tax as [category]")
 	return TRUE
+
+/datum/controller/subsystem/treasury/proc/settle_poll_tax_arrears(mob/living/payer)
+	var/owed = poll_tax_owed[payer]
+	if(!owed || !transfer(get_account(payer), discretionary_fund, owed, "补缴人头税")) // 自定义修改：全额转入王室后才清欠，余额不足则保留原债务
+		return
+	clear_poll_tax_debt(payer)
+	record_poll_tax_by_category(get_poll_tax_category(payer), owed)
+	to_chat(payer, span_notice("<b>人头税：</b>已从账户补缴 [owed]m，欠税已结清。"))
 
 /// Clears arrears but preserves advance days - already-advanced mammon stays credited on rehab. Use remove_person for full purge.
 /datum/controller/subsystem/treasury/proc/clear_poll_tax_debt(mob/living/H)

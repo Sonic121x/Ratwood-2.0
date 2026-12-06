@@ -570,6 +570,7 @@
 		return
 	var/obj/item/patronage_writ/W = new writ_path(get_turf(user))
 	W.issuer_name = user.real_name
+	W.issuer_ref = WEAKREF(user) // 自定义修改：保留实际签发人身份供领取时核对
 	W.issuer_year = CALENDAR_EPOCH_YEAR
 	QDEL_IN(W, 2 MINUTES)
 	COOLDOWN_START(src, patronage_writ_cooldown, PATRONAGE_WRIT_COOLDOWN)
@@ -597,7 +598,7 @@
 		REMOVE_TRAIT(target, granted_trait, TRAIT_GENERIC)
 		if(granted_trait == TRAIT_AGENT_MERCHANT)
 			REMOVE_TRAIT(target, TRAIT_RESIDENT, "patronage_[granted_trait]")
-		send_ooc_note("你对 [get_patron_label()] 的庇护已被撤销。", name = target.real_name)
+		send_ooc_note("你对 [get_patron_label()] 的庇护已被撤销。", recipient = target) // 自定义修改：向当前角色单独发送通知
 	scom_announce("[target.real_name] 对 [get_patron_label()] 的庇护已被撤销。")
 	log_admin("PATRONAGE REVOKED: [key_name(user)] revoked [key_name(target)] from [get_patron_label()].")
 

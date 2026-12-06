@@ -5,25 +5,22 @@
 //    category/rate/advance data and the advance_poll_tax action works.
 //  - Bathhouse Ordinance is live as of the wiring audit: real active/tithe/cooldown data and
 //    the toggle_bathhouse_ordinance action (Bishop or Bathmaster, cooldown-gated).
-//  - Personal ledger: this tree's player accounts are integer balances, not named /datum/fund
-//    accounts, so treasury_entry rows are never recorded under a player's real_name and the
-//    personal Tally stays empty by design.
 
-/obj/structure/roguemachine/atm/proc/build_log_entries(account_name)
+/obj/structure/roguemachine/atm/proc/build_log_entries(datum/fund/account) // 自定义修改：传入个人或机构的实际账户
 	var/list/out = list()
-	for(var/datum/treasury_entry/E as anything in SStreasury.get_account_log(account_name))
+	for(var/datum/treasury_entry/E as anything in SStreasury.get_account_log(account))
 		var/direction = "neutral"
 		var/counterparty = ""
 		if(E.kind == "transfer")
-			if(E.from_name == account_name)
+			if(E.from_account_id == account.account_id) // 自定义修改：用付款账户编号判断收支方向
 				direction = "out"
 				counterparty = E.to_fund_label || E.to_name
 			else
 				direction = "in"
 				counterparty = E.from_fund_label || E.from_name
-		else if(E.kind == "mint" && E.to_name == account_name)
+		else if(E.kind == "mint" && E.to_account_id == account.account_id)
 			direction = "in"
-		else if(E.kind == "burn" && E.from_name == account_name)
+		else if(E.kind == "burn" && E.from_account_id == account.account_id)
 			direction = "out"
 		out += list(list(
 			"kind" = E.kind,
@@ -38,13 +35,17 @@
 	var/datum/tgui/ui = SStgui.try_update_ui(user, src, null)
 	if(!ui)
 		ui = new(user, src, "MeisterPanel")
-		ui.open()
+		ui.close_on_mob_transfer = TRUE // 自定义修改：每个角色通过神经锁打开自己的账户窗口
+		ui.open(pool_exhausted_message = "界面窗口已满。请关闭一个窗口，再点击神经锁打开账户。") // 自定义修改：窗口用尽时告知玩家如何重试
 
 /obj/structure/roguemachine/atm/ui_state(mob/user)
 	return GLOB.human_adjacent_state
 
+/obj/structure/roguemachine/atm/proc/can_access_panel(mob/user)
+	return !drilled && ishuman(user) && user.stat != DEAD && !HAS_TRAIT(user, TRAIT_OUTLAW) && SStreasury.has_account(user) // 自定义修改：已开窗口与手动开窗使用相同的账户和机器资格
+
 /obj/structure/roguemachine/atm/ui_status(mob/user, datum/ui_state/state)
-	if(!isliving(user) || user.stat == DEAD)
+	if(!can_access_panel(user)) // 自定义修改：机器损坏或角色失去资格后关闭旧窗口
 		return UI_CLOSE
 	return ..()
 
@@ -57,12 +58,6 @@
 	data["poll_tax_static"] = list(
 		"max_advance_days" = POLL_TAX_MAX_ADVANCE_DAYS,
 		"fallback_rate" = POLL_TAX_ADVANCE_FALLBACK_RATE,
-	)
-	// Taxation 2 (ported): the user's poll class is fixed for the round, so it's static data.
-	var/poll_category = SStreasury.get_poll_tax_category(user)
-	data["poll_tax_user"] = list(
-		"category" = poll_category || "",
-		"category_label" = poll_category ? SStreasury.get_poll_tax_category_pretty_name(poll_category) : "",
 	)
 	// Fund metadata (name/label) is static, but nothing here that gates access - the roster
 	// entries carry live can_manage/label/cap in ui_data below.
@@ -77,6 +72,8 @@
 	return data
 
 /obj/structure/roguemachine/atm/ui_data(mob/user)
+	if(!can_access_panel(user)) // 自定义修改：延迟刷新时也复核本人账户资格
+		return null
 	var/mob/living/carbon/human/H = user
 	var/list/data = list()
 	data["account_balance"] = SStreasury.get_balance(H)
@@ -125,6 +122,10 @@
 
 	// Taxation 2 (ported): live poll data for the Poll Tax tab.
 	var/poll_category = SStreasury.get_poll_tax_category(H)
+	data["poll_tax_user"] = list( // 自定义修改：居民或职业身份变化时，税阶名称和税率按同一当前身份刷新
+		"category" = poll_category || "",
+		"category_label" = poll_category ? SStreasury.get_poll_tax_category_pretty_name(poll_category) : "",
+	)
 	data["poll_tax"] = list(
 		"rate" = poll_category ? SStreasury.get_poll_tax_rate_for(H, poll_category) : 0,
 		"exempt" = (poll_category && SStreasury.is_poll_tax_charter_exempt(H, poll_category)) ? TRUE : FALSE,
@@ -160,7 +161,7 @@
 				"balance" = F.balance,
 				"outstanding_principal" = SStreasury.get_outstanding_principal_from_fund(F),
 			)
-			institutional_logs[fid] = build_log_entries(F.name)
+			institutional_logs[fid] = build_log_entries(F) // 自定义修改：按机构账户读取流水
 			if(V.supports_loans)
 				for(var/datum/loan/L in SStreasury.loans)
 					if(L.source_fund != F && L.target_fund != F)
@@ -184,9 +185,7 @@
 	data["institutional_loans"] = institutional_loans
 	data["institutional_logs"] = institutional_logs
 
-	// Player-named ledger entries aren't recorded in the integer-account model, so this stays
-	// empty by design (see file header).
-	data["personal_log"] = build_log_entries(H.real_name)
+	data["personal_log"] = build_log_entries(SStreasury.get_account(H)) // 自定义修改：只返回当前角色的流水
 	data["bathhouse_ordinance_available"] = TRUE
 	data["bathhouse_ordinance_active"] = SStreasury.bathhouse_ordinance_active ? TRUE : FALSE
 	data["bathhouse_tithe_round_total"] = SStreasury.round_bathhouse_tithe_total
@@ -221,8 +220,10 @@
 			var/list/roster = V.get_patron_roster()
 			if(islist(roster))
 				V.prune_patron_roster(roster)
-				for(var/mob/living/carbon/human/HP in roster)
-					roster_data += list(list("ref" = REF(HP), "name" = HP.real_name, "job" = SSjob.GetJob(HP.job)?.display_title || HP.job || ""))
+				var/list/choices = SStreasury.fiscal_choices(roster) // 自定义修改：同名恩主分别显示，撤销时仍使用各自的角色引用
+				for(var/label in choices)
+					var/mob/living/carbon/human/HP = choices[label]
+					roster_data += list(list("ref" = REF(HP), "name" = label, "job" = SSjob.GetJob(HP.job)?.display_title || HP.job || ""))
 			patron_rosters[fid] = list(
 				"label" = V.get_patron_label(),
 				"cap" = V.get_patron_cap(),
@@ -233,12 +234,12 @@
 
 	return data
 
-/obj/structure/roguemachine/atm/ui_act(action, list/params)
+/obj/structure/roguemachine/atm/ui_act(action, list/params, datum/tgui/ui)
 	. = ..()
 	if(.)
 		return
 	var/mob/living/carbon/human/H = usr
-	if(!istype(H))
+	if(H != ui.user || ui_status(H, ui.state) != UI_INTERACTIVE) // 自定义修改：结算前复核面板使用者及实时交互资格
 		return TRUE
 	if(!H.canUseTopic(src, BE_CLOSE))
 		return TRUE

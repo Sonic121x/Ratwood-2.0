@@ -189,22 +189,25 @@
 		var/list/debtors = list()
 		for(var/mob/living/carbon/human/H in GLOB.human_list)
 			if(HAS_TRAIT(H, TRAIT_DEBTOR))
-				debtors["[H.real_name]"] = H
+				debtors += H // 自定义修改：保留每个符合条件的债务人
 		if(!length(debtors))
 			say("目前没有标记的债务人。")
 			return
-		var/pick = input(usr, "要清除哪位债务人的违约标记？", src) as null|anything in debtors
+		var/list/choices = SStreasury.fiscal_choices(debtors) // 自定义修改：生成可区分同名者的选项
+		var/pick = input(usr, "要清除哪位债务人的违约标记？", src) as null|anything in choices
 		if(!pick)
 			return
 		if(!usr.canUseTopic(src, BE_CLOSE) || locked)
 			return
-		var/mob/living/carbon/human/target = debtors[pick]
-		if(!target || !HAS_TRAIT(target, TRAIT_DEBTOR))
+		var/mob/living/carbon/human/target = choices[pick] // 自定义修改：使用所选角色对象
+		if(QDELETED(target) || !(target in GLOB.human_list) || !HAS_TRAIT(target, TRAIT_DEBTOR)) // 自定义修改：提交时复核债务人
 			return
 		REMOVE_TRAIT(target, TRAIT_DEBTOR, TRAIT_GENERIC)
 		var/datum/loan/forgiven = SStreasury.get_loan_for(target)
 		var/loan_amt = forgiven ? forgiven.get_remaining_due() : 0
 		if(forgiven)
+			if(forgiven.defaulted) // 自定义修改：与正常还清违约贷款一致，移除该笔贷款的债权方标记
+				REMOVE_TRAIT(target, forgiven.get_faction_debtor_trait(), TRAIT_GENERIC)
 			SStreasury.loans -= forgiven
 			qdel(forgiven)
 		SStreasury.clear_poll_tax_debt(target)
@@ -217,17 +220,20 @@
 		var/list/in_arrears = list()
 		for(var/mob/living/carbon/human/H in GLOB.human_list)
 			if(SStreasury.poll_tax_owed[H] || SStreasury.poll_tax_debt_days[H] || HAS_TRAIT(H, TRAIT_ARREARS))
-				in_arrears["[H.real_name]"] = H
+				in_arrears += H // 自定义修改：保留每个符合条件的欠税人
 		if(!length(in_arrears))
 			say("账册上没有拖欠人头税的人。")
 			return
-		var/pick = input(usr, "要清除哪位臣民拖欠的人头税？", src) as null|anything in in_arrears
+		var/list/choices = SStreasury.fiscal_choices(in_arrears) // 自定义修改：生成可区分同名者的选项
+		var/pick = input(usr, "要清除哪位臣民拖欠的人头税？", src) as null|anything in choices
 		if(!pick)
 			return
 		if(!usr.canUseTopic(src, BE_CLOSE) || locked)
 			return
-		var/mob/living/carbon/human/target = in_arrears[pick]
-		if(!target)
+		var/mob/living/carbon/human/target = choices[pick] // 自定义修改：使用所选角色对象
+		if(QDELETED(target) || !(target in GLOB.human_list)) // 自定义修改：提交时复核欠税人和欠税状态
+			return
+		if(!(SStreasury.poll_tax_owed[target] || SStreasury.poll_tax_debt_days[target] || HAS_TRAIT(target, TRAIT_ARREARS)))
 			return
 		var/was_owed = SStreasury.poll_tax_owed[target] || 0
 		var/was_overdue = SStreasury.poll_tax_debt_days[target] || 0
@@ -261,7 +267,7 @@
 		for(var/mob/living/A in SStreasury.bank_accounts)
 			if(A == X)
 				var/newtax = input(usr, "要给 [X] 多少？", src) as null|num
-				if(!usr.canUseTopic(src, BE_CLOSE) || locked)
+				if(!usr.canUseTopic(src, BE_CLOSE) || locked || QDELETED(A) || !SStreasury.has_account(A)) // 自定义修改：发款前复核所选账户
 					return
 				if(findtext(num2text(newtax), "."))
 					return
@@ -287,13 +293,17 @@
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
 				var/newtax = input(usr, "要罚 [A] 多少钱？（上限 [max_fine]m）", src, max_fine) as null|num
-				if(!usr.canUseTopic(src, BE_CLOSE) || locked)
+				if(!usr.canUseTopic(src, BE_CLOSE) || locked || !has_fiscal_authority(usr) || QDELETED(A) || !SStreasury.has_account(A)) // 自定义修改：罚款前复核经办权限及账户
 					return
 				if(findtext(num2text(newtax), "."))
 					return
 				if(!newtax)
 					return
 				if(newtax < 1)
+					return
+				max_fine = min(max_fine, SStreasury.get_max_fine_for(A)) // 自定义修改：填金额期间余额或当日额度可能已变
+				if(max_fine <= 0)
+					say("[A]目前无法被王权处以罚款。")
 					return
 				if(newtax > max_fine)
 					newtax = max_fine
@@ -399,8 +409,8 @@
 
 				if(HAS_TRAIT(A, TRAIT_WAGES_SUSPENDED))
 					REMOVE_TRAIT(A, TRAIT_WAGES_SUSPENDED, TRAIT_GENERIC)
-					say("[A.real_name] 的工资已恢复。")
-					to_chat(A, span_notice("总务处已恢复我的工资。"))
+					say("[A.real_name] 的个人停薪已解除。") // 自定义修改：解除个人停薪时如实提示王室接管造成的停发
+					to_chat(A, span_notice(SStreasury.is_in_receivership() ? "我的个人停薪已解除。王权接管期间仍暂停发薪。" : "总务处已解除我的个人停薪。"))
 				else
 					ADD_TRAIT(A, TRAIT_WAGES_SUSPENDED, TRAIT_GENERIC)
 					say("[A.real_name] 的工资已被停发。")
@@ -693,6 +703,8 @@
 			contents += "<center>银行<BR>"
 			contents += "--------------<BR>"
 			contents += "国库：[SStreasury.discretionary_fund.balance]m</center><BR>"
+			if(SStreasury.is_in_receivership()) // 自定义修改：另行显示接管停薪，个人开关只代表管家的决定
+				contents += "王权接管期间，所有每日薪资暂停发放。<BR>"
 			contents += "<a href='?src=\ref[src];payroll=1'>\[按职业发放\]</a><BR><BR>"
 			// Collect all accounts, sort debtors/arrears first, then rest.
 			var/list/priority_accounts = list() // debtors or in arrears
@@ -705,15 +717,14 @@
 				else
 					normal_accounts += A
 			var/show_fiscal_actions = has_fiscal_authority(user)
-			for(var/mob/living/carbon/human/A in priority_accounts + normal_accounts)
+			var/list/bank_choices = SStreasury.fiscal_choices(priority_accounts + normal_accounts) // 自定义修改：按账户区分银行名单
+			for(var/label in bank_choices)
+				var/mob/living/carbon/human/A = bank_choices[label] // 自定义修改：银行操作链接保留真实角色，重名显示账号
+				var/display_label = html_encode(label)
 				var/balance = SStreasury.get_balance(A)
 				var/max_fine = SStreasury.get_max_fine_for(A)
-				var/datum/fund/A_account = SStreasury.bank_accounts[A]
-				var/A_suspended = A_account?.wages_suspended ? TRUE : FALSE
-				var/wage_status_short = A_suspended ? "恢复薪资" : "停发薪资"
-				var/wage_status_long = A_suspended ? "恢复薪资" : "停发薪资"
-				var/fine_label = max_fine > 0 ? "罚款（上限 [max_fine]m）" : "罚款（豁免）"
-				var/fine_long_label = max_fine > 0 ? "账户罚款（上限 [max_fine]m）" : "账户罚款（豁免）"
+				var/wage_action = HAS_TRAIT(A, TRAIT_WAGES_SUSPENDED) ? "解除个人停薪" : "停发个人薪资" // 自定义修改：按按钮实际切换的角色标记显示操作
+				var/fine_label = max_fine > 0 ? "罚款（上限 [max_fine]m）" : "暂不可罚" // 自定义修改：额度用尽、免罚或余额不足时统一显示当前不可罚
 				var/poll_owed = SStreasury.poll_tax_owed[A] || 0
 				var/overdue_days = SStreasury.poll_tax_debt_days[A] || 0
 				var/a_is_debtor = HAS_TRAIT(A, TRAIT_DEBTOR)
@@ -726,22 +737,22 @@
 				if(compact)
 					if(ishuman(A))
 						var/mob/living/carbon/human/tmp = A
-						contents += "[tmp.real_name] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]"
+						contents += "[display_label] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]"
 					else
-						contents += "[A.real_name] - [balance]m[debt_tag]"
+						contents += "[display_label] - [balance]m[debt_tag]"
 					contents += " / <a href='?src=\ref[src];givemoney=\ref[A]'>\[发放\]</a>"
 					if(show_fiscal_actions)
-						contents += " <a href='?src=\ref[src];fineaccount=\ref[A]'>\[[fine_label]\]</a> <a href='?src=\ref[src];togglewages=\ref[A]'>\[[wage_status_short]\]</a>"
+						contents += " <a href='?src=\ref[src];fineaccount=\ref[A]'>\[[fine_label]\]</a> <a href='?src=\ref[src];togglewages=\ref[A]'>\[[wage_action]\]</a>"
 					contents += "<BR><BR>"
 				else
 					if(ishuman(A))
 						var/mob/living/carbon/human/tmp = A
-						contents += "[tmp.real_name] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]<BR>"
+						contents += "[display_label] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]<BR>"
 					else
-						contents += "[A.real_name] - [balance]m[debt_tag]<BR>"
+						contents += "[display_label] - [balance]m[debt_tag]<BR>"
 					contents += "<a href='?src=\ref[src];givemoney=\ref[A]'>\[发放资金\]</a>"
 					if(show_fiscal_actions)
-						contents += " <a href='?src=\ref[src];fineaccount=\ref[A]'>\[[fine_long_label]\]</a> <a href='?src=\ref[src];togglewages=\ref[A]'>\[[wage_status_long]\]</a>"
+						contents += " <a href='?src=\ref[src];fineaccount=\ref[A]'>\[[fine_label]\]</a> <a href='?src=\ref[src];togglewages=\ref[A]'>\[[wage_action]\]</a>"
 					contents += "<BR><BR>"
 		if(TAB_IMPORT)
 			contents += "<a href='?src=\ref[src];switchtab=[TAB_MAIN]'>\[返回\]</a>"
@@ -786,15 +797,17 @@
 					debt_rows += A
 			if(length(debt_rows))
 				contents += "<b>人头税债务人／欠款者（[length(debt_rows)]）：</b><BR>"
-				for(var/mob/living/carbon/human/A in debt_rows)
+				var/list/debt_choices = SStreasury.fiscal_choices(debt_rows) // 自定义修改：按账户区分债务名单
+				for(var/label in debt_choices)
+					var/mob/living/carbon/human/A = debt_choices[label] // 自定义修改：债务名单区分同名账户
 					var/poll_owed = SStreasury.poll_tax_owed[A] || 0
 					var/overdue_days = SStreasury.poll_tax_debt_days[A] || 0
 					var/balance = SStreasury.get_balance(A)
-					if(HAS_TRAIT(A, TRAIT_DEBTOR_CROWN))
+					if(HAS_TRAIT(A, TRAIT_DEBTOR)) // 自定义修改：入选名单的各机构贷款违约者均显示为债务人
 						var/owed_str = poll_owed > 0 ? "，欠 [poll_owed]m" : ""
-						contents += "<font color='#d9534f'><b>[A.real_name]</b> \[债务人[owed_str]\]</font> - 余额：[balance]m"
+						contents += "<font color='#d9534f'><b>[html_encode(label)]</b> \[债务人[owed_str]\]</font> - 余额：[balance]m"
 					else
-						contents += "<font color='#e07b39'><b>[A.real_name]</b> \[欠款：[poll_owed]m，逾期 [overdue_days] 天\]</font> - 余额：[balance]m"
+						contents += "<font color='#e07b39'><b>[html_encode(label)]</b> \[欠款：[poll_owed]m，逾期 [overdue_days] 天\]</font> - 余额：[balance]m"
 					contents += "<BR>"
 				contents += "<BR>"
 			else
@@ -988,8 +1001,8 @@
 				for(var/job_name in daily_payments)
 					var/amt = daily_payments[job_name]
 					var/count = 0
-					for(var/mob/living/carbon/human/H in GLOB.human_list)
-						if(H.job == job_name && !HAS_TRAIT(H, TRAIT_WAGES_SUSPENDED))
+					for(var/mob/living/H in SStreasury.bank_accounts)
+						if(H.job == job_name && SStreasury.can_receive_daily_wage(H)) // 自定义修改：按实际可领薪账户统计人数及预算
 							count++
 					contents += "<b>[SSjob.GetJob(job_name)?.display_title || job_name]:</b> [amt]m/日"
 					if(count > 0)

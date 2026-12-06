@@ -23,6 +23,8 @@
 	var/interface
 	/// Update the UI every MC tick.
 	var/autoupdate = TRUE
+	var/close_on_mob_transfer = FALSE // 自定义修改：允许绑定当前角色的窗口在换角时关闭
+	var/opening = FALSE // 自定义修改：角色专属窗口登记后，在首次数据准备完毕前不处理刷新或操作
 	/// If the UI has been initialized yet.
 	var/initialized = FALSE
 	/// Time of opening the window.
@@ -85,7 +87,7 @@
  *
  * return bool - TRUE if a new pooled window is opened, FALSE in all other situations including if a new pooled window didn't open because one already exists.
  */
-/datum/tgui/proc/open()
+/datum/tgui/proc/open(pool_exhausted_message = null) // 自定义修改：允许界面在没有可用窗口时向本人说明原因
 	if(!user.client)
 		return FALSE
 	if(window)
@@ -95,9 +97,14 @@
 		return FALSE
 	window = SStgui.request_pooled_window(user)
 	if(!window)
+		if(pool_exhausted_message)
+			to_chat(user, span_warning(pool_exhausted_message))
 		return FALSE
 	opened_at = world.time
 	window.acquire_lock(src)
+	if(close_on_mob_transfer)
+		opening = TRUE
+		SStgui.on_open(src) // 自定义修改：在等待客户端前登记，连点可复用，换角可取消
 	if(!window.is_ready())
 		window.initialize(
 			strict_mode = TRUE,
@@ -107,11 +114,27 @@
 			))
 	else
 		window.send_message("ping")
-	send_assets()
+	if(!closing && !QDELETED(src_object) && user?.client)
+		send_assets()
+	if(opening)
+		opening = FALSE
+		if(closing)
+			finish_close(FALSE) // 自定义修改：加载任务返回后才释放窗口，避免覆盖已复用的窗口
+			return FALSE
+		if(!QDELETED(src_object) && user?.client && window.client == user.client)
+			process_status() // 自定义修改：首帧也使用加载结束时的实际交互状态
+		else
+			status = UI_CLOSE
+		if(status < UI_UPDATE)
+			close(can_be_suspended = FALSE) // 自定义修改：首次下发账户数据前复核角色、客户端及机器状态
+			return FALSE
+	else if(closing) // 自定义修改：普通窗口若在等待期间已关闭，不再发送数据或重新登记
+		return FALSE
 	window.send_message("update", get_payload(
 		with_data = TRUE,
 		with_static_data = TRUE))
-	SStgui.on_open(src)
+	if(!close_on_mob_transfer)
+		SStgui.on_open(src) // 自定义修改：普通窗口沿用首次更新后登记的时机
 
 	return TRUE
 
@@ -127,7 +150,7 @@
 	for(var/datum/asset/asset in src_object.ui_assets(user))
 		flush_queue |= window.send_asset(asset)
 	if (flush_queue)
-		user.client.browse_queue_flush()
+		window.client?.browse_queue_flush() // 自定义修改：资源回执应来自实际接收窗口的客户端
 
 /**
  * public
@@ -140,6 +163,10 @@
 	if(closing)
 		return
 	closing = TRUE
+	if(!opening) // 自定义修改：仍在加载时仅标记取消，由开窗过程完成清理
+		finish_close(can_be_suspended)
+
+/datum/tgui/proc/finish_close(can_be_suspended) // 自定义修改：立即关闭和加载期间取消共用同一清理路径
 	// If we don't have window_id, open proc did not have the opportunity
 	// to finish, therefore it's safe to skip this whole block.
 	if(window)
@@ -148,10 +175,10 @@
 		// the error message properly.
 		window.release_lock()
 		window.close(can_be_suspended)
-		src_object.ui_close(user)
+		src_object?.ui_close(user)
 		SStgui.on_close(src)
 
-		if(user.client)
+		if(user?.client)
 			terminate_byondui_elements()
 
 	state = null
@@ -213,7 +240,7 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_full_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!user?.client || !initialized || closing || opening) // 自定义修改：首次数据由开窗过程统一发送
 		return
 	if(!COOLDOWN_FINISHED(src, refresh_cooldown))
 		refreshing = TRUE
@@ -236,7 +263,7 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!user?.client || !initialized || closing || opening) // 自定义修改：加载完成前不发送缺少静态字段的更新
 		return
 	var/should_update_data = force || status >= UI_UPDATE
 	window.send_message("update", get_payload(
@@ -296,7 +323,7 @@
  * every second or so.
  */
 /datum/tgui/process(seconds_per_tick, force = FALSE)
-	if(closing)
+	if(closing || opening) // 自定义修改：初始化完成后再进入例行刷新
 		return
 	var/datum/host = src_object.ui_host(user)
 	// If the object or user died (or something else), abort.
@@ -338,6 +365,17 @@
  * Callback for handling incoming tgui messages.
  */
 /datum/tgui/proc/on_message(type, list/payload, list/href_list)
+	if(opening) // 自定义修改：保留客户端就绪回执，加载期间的关闭请求不提前释放窗口锁
+		switch(type)
+			if("ready", "ping/reply")
+				initialized = TRUE
+			if("close", "suspend")
+				close(can_be_suspended = FALSE)
+				return TRUE
+			if("log")
+				if(href_list["fatal"])
+					close(can_be_suspended = FALSE) // 自定义修改：加载期间的前端致命错误也走取消清理
+		return FALSE
 	// Pass act type messages to ui_act
 	if(type && copytext(type, 1, 5) == "act/")
 		var/act_type = copytext(type, 5)

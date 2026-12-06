@@ -109,10 +109,10 @@
 	var/list/entries = list()
 	var/matched = 0
 	var/total = length(SStreasury.ledger)
-	var/crown_name = SStreasury.discretionary_fund?.name
+	var/crown_account_id = SStreasury.discretionary_fund?.account_id // 自定义修改：通过账户编号筛选国库账目
 	for(var/i = total to 1 step -1)
 		var/datum/treasury_entry/E = SStreasury.ledger[i]
-		if(crown_name && E.from_name != crown_name && E.to_name != crown_name)
+		if(!crown_account_id || (E.from_account_id != crown_account_id && E.to_account_id != crown_account_id)) // 自定义修改：排除与国库同名的私人账户
 			continue
 		if(filter && !E.matches_ledger_filter(filter))
 			continue

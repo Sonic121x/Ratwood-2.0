@@ -1,4 +1,4 @@
-GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
+/client/var/datum/economic_panel/economic_panel // 自定义修改：每个管理员连接独立保存财政筛选及选中角色
 
 /client/proc/cmd_admin_economic_panel()
 	set category = "调试"
@@ -7,7 +7,9 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 
 	if(!check_rights(R_ADMIN|R_DEBUG))
 		return
-	GLOB.economic_panel.ui_interact(usr)
+	if(!economic_panel)
+		economic_panel = new
+	economic_panel.ui_interact(mob) // 自定义修改：重复打开时复用本人面板
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Economic Panel")
 
 /datum/economic_panel
@@ -15,8 +17,8 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 	var/filter_status = "all"
 	var/filter_search = ""
 	var/selected_ref
-	var/cached_uncategorized_count = -1
-	var/cached_total_item_count = -1
+	var/static/cached_uncategorized_count = -1
+	var/static/cached_total_item_count = -1 // 自定义修改：全服物品统计仍共用同一份缓存
 
 /datum/economic_panel/proc/refresh_uncategorized_cache()
 	var/uncat = 0
@@ -29,14 +31,15 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 	cached_uncategorized_count = uncat
 	cached_total_item_count = total
 
-/datum/economic_panel/ui_state(mob/user)
-	if(user.client && check_rights_for(user.client, R_ADMIN|R_DEBUG))
-		return GLOB.always_state
-	return GLOB.never_state
+/datum/economic_panel/proc/can_manage(mob/user)
+	return user?.client?.economic_panel == src && check_rights_for(user.client, R_ADMIN|R_DEBUG) // 自定义修改：核对面板归属及当前管理权限
+
+/datum/economic_panel/ui_status(mob/user, datum/ui_state/state)
+	return can_manage(user) ? UI_INTERACTIVE : UI_CLOSE // 自定义修改：权限或使用者变化时关闭旧面板
 
 /datum/economic_panel/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
+	if(!ui && can_manage(user)) // 自定义修改：权限失效后不重新打开已关闭的窗口
 		ui = new(user, src, "EconomicPanel", "Economic Panel")
 		ui.open()
 
@@ -62,6 +65,8 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 	)
 
 /datum/economic_panel/ui_data(mob/user)
+	if(!can_manage(user)) // 自定义修改：延迟刷新也只向有权限的持有者返回财政数据
+		return list()
 	var/list/data = list()
 	data["dashboard"] = SStreasury.compute_fiscal_snapshot()
 	data["filter"] = list(
@@ -173,8 +178,7 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 			if(!istype(o) || !payments[o.job])
 				continue
 			head_by_job[o.job] = (head_by_job[o.job] || 0) + 1
-			// Ratwood deviation: wage suspension is a trait, not an account flag.
-			if(HAS_TRAIT(o, TRAIT_WAGES_SUSPENDED))
+			if(!SStreasury.can_receive_daily_wage(o)) // 自定义修改：管理员工资预算与实际发薪使用同一资格判断
 				suspended_by_job[o.job] = (suspended_by_job[o.job] || 0) + 1
 		for(var/job_name in payments)
 			var/amount = payments[job_name]
@@ -283,6 +287,8 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 
 /datum/economic_panel/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..())
+		return TRUE
+	if(usr != ui.user || !can_manage(usr)) // 自定义修改：实际执行时再次复核经办人，覆盖排队期间的权限变化
 		return TRUE
 	switch(action)
 		if("set_filter")
@@ -480,10 +486,8 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 			var/amt = text2num(params["amount"])
 			if(!isnum(amt) || amt <= 0)
 				return TRUE
-			// Ratwood deviation: player accounts are integer ledger balances, not funds.
-			if(!SStreasury.has_account(target))
+			if(!SStreasury.mint(SStreasury.get_account(target), amt, "管理员调增余额")) // 自定义修改：调账通过账户接口入账并记录流水
 				return TRUE
-			SStreasury.bank_accounts[target] += amt
 			admin_log_fiscal("向 [key_name(target)] 的账户铸入了 [amt]m", "Mint to Account")
 			return TRUE
 		if("player_burn_account")
@@ -493,10 +497,10 @@ GLOBAL_DATUM_INIT(economic_panel, /datum/economic_panel, new)
 			var/amt = text2num(params["amount"])
 			if(!isnum(amt) || amt <= 0)
 				return TRUE
-			// Ratwood deviation: player accounts are integer ledger balances, not funds.
-			if(!SStreasury.has_account(target))
+			var/datum/fund/account = SStreasury.get_account(target)
+			amt = min(amt, account?.balance || 0) // 自定义修改：最多扣至零，按实扣金额记账
+			if(!SStreasury.burn(account, amt, "管理员调减余额"))
 				return TRUE
-			SStreasury.bank_accounts[target] = max(0, SStreasury.bank_accounts[target] - amt)
 			admin_log_fiscal("从 [key_name(target)] 的账户销毁了 [amt]m", "Burn from Account")
 			return TRUE
 		if("player_fire_indebted")

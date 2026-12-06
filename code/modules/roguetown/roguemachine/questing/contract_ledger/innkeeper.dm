@@ -100,17 +100,14 @@
 		say("“我有所耳闻……”一道流言被低语进行会的台账之中。")
 		to_chat(innkeeper, span_notice("流言已张贴上板：<b>[dispatched.title || dispatched.quest_type]</b>[lucrative_tail]。"))
 
-/obj/structure/roguemachine/contractledger/proc/pay_innkeeper_referral_fees(mob/user, datum/quest/completed_quest, gross_reward)
+/obj/structure/roguemachine/contractledger/proc/pay_innkeeper_referral_fees(datum/fund/beneficiary_account, datum/quest/completed_quest, gross_reward) // 自定义修改：使用结算方已确定的受益账户
 	if(gross_reward <= 0)
 		return 0
 	var/datum/fund/tavern_fund = SStreasury.innkeeper_fund
 	var/guild_paid = 0
 	if(completed_quest.source != QUEST_SOURCE_DEFENSE && !completed_quest.guild_cut_exempt)
 		var/guild_fee = round(gross_reward * GUILD_REFERRAL_FEE_PCT)
-		// Ratwood deviation: integer ledger, so the guild cut is debited off the bearer and minted into the tavern fund.
-		if(guild_fee > 0 && tavern_fund && SStreasury.bank_accounts[user] >= guild_fee)
-			SStreasury.bank_accounts[user] -= guild_fee
-			SStreasury.mint(tavern_fund, guild_fee, "行会抽成（[get_ledger_quest_type_display(completed_quest.quest_type)]）")
+		if(SStreasury.transfer(beneficiary_account, tavern_fund, guild_fee, "行会抽成（[get_ledger_quest_type_display(completed_quest.quest_type)]）")) // 自定义修改：从实际受益账户一次转入酒馆基金
 			guild_paid = guild_fee
 	if(completed_quest.source == QUEST_SOURCE_RUMOR && tavern_fund)
 		var/rumor_fee = round(gross_reward * RUMOR_CONTACT_FEE_PCT)

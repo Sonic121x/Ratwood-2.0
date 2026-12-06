@@ -1149,6 +1149,8 @@ GLOBAL_VAR_INIT(mobids, 1)
 
 	real_name = newname
 	name = newname
+	if(isliving(src))
+		SStreasury.rename_account(src, newname) // 自定义修改：同步当前户名，旧流水保留交易时的姓名
 	if(mind)
 		mind.name = newname
 		if(mind.key)

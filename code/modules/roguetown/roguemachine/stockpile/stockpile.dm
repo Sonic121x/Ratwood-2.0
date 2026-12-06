@@ -171,7 +171,7 @@
 		if(!H.client || !H.mind)
 			continue
 		if(H.mind.assigned_role == "Steward")
-			send_ooc_note("<b>王权关税已解锁。</b>各处仓储的进口附加费如今流入王权的金库。可在你的交易界面调整加价率。", name = H.real_name)
+			send_ooc_note("<b>王权关税已解锁。</b>各处仓储的进口附加费如今流入王权的金库。可在你的交易界面调整加价率。", recipient = H) // 自定义修改：向当前角色单独发送通知
 
 /obj/structure/roguemachine/stockpile/proc/try_auto_export_units(datum/roguestock/D, units)
 	if(!D || !D.trade_good_id || units <= 0)
@@ -280,7 +280,7 @@
 				if(HAS_TRAIT(H, TRAIT_ROYAL_SUBSIDY))
 					SStreasury.log_fund_entry(new /datum/treasury_entry(null, SStreasury.discretionary_fund, SStreasury.discretionary_fund, 0, "补贴存入：[H.real_name] 的 [R.name]"))
 					record_round_statistic(STATS_DIRECT_TREASURY_TRANSFERS, amt)
-					send_ooc_note("<b>神经锁：</b>补贴从 [R.name] 支取 [amt]m。感谢你的勤勉效劳。", name = H.real_name)
+					send_ooc_note("<b>神经锁：</b>补贴从 [R.name] 支取 [amt]m。感谢你的勤勉效劳。", recipient = H) // 自定义修改：向当前角色单独发送通知
 					return
 				if(!I.stockpile_withdrawn)
 					SStreasury.economic_output += amt
@@ -347,7 +347,7 @@
 				if(HAS_TRAIT(H, TRAIT_ROYAL_SUBSIDY))
 					SStreasury.log_fund_entry(new /datum/treasury_entry(null, SStreasury.discretionary_fund, SStreasury.discretionary_fund, 0, "补贴存入：[H.real_name] 的 [R.name]"))
 					record_round_statistic(STATS_DIRECT_TREASURY_TRANSFERS, amt)
-					send_ooc_note("<b>神经锁：</b>补贴从 [R.name] 支取 [amt]m。感谢你的勤勉效劳。", name = H.real_name)
+					send_ooc_note("<b>神经锁：</b>补贴从 [R.name] 支取 [amt]m。感谢你的勤勉效劳。", recipient = H) // 自定义修改：向当前角色单独发送通知
 					return
 				if(!I.stockpile_withdrawn)
 					SStreasury.economic_output += true_value

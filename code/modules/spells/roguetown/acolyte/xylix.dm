@@ -971,10 +971,9 @@
 	alert_type = /atom/movable/screen/alert/status_effect/buff/matthios_favor
 
 /datum/status_effect/matthios_favor/on_apply()
-	var/meister_balance = SStreasury.bank_accounts[owner] ? SStreasury.bank_accounts[owner] : 0
-	if(meister_balance > 0)
-		var/stolen = min(rand(1, 10), meister_balance)
-		SStreasury.bank_accounts[owner] -= stolen
+	var/datum/fund/account = SStreasury.get_account(owner) // 自定义修改：从角色账户余额扣除失窃款项
+	var/stolen = min(rand(1, 10), account?.balance || 0)
+	if(SStreasury.burn(account, stolen, "马西奥斯窃取钱币"))
 		to_chat(owner, span_warning("马西奥斯从你的神经锁里顺走了 [stolen] 枚玛门！"))
 	else
 		to_chat(owner, span_notice("马西奥斯伸手去摸你的神经锁，却发现里面空空如也。真是个穷酸的傻瓜！"))

@@ -15,6 +15,7 @@
 	force = 0
 	throwforce = 0
 	var/issuer_name
+	var/datum/weakref/issuer_ref // 自定义修改：用签发角色引用限制本人领取，署名仅用于展示
 	var/issuer_year
 	var/granted_trait
 	var/faction_label = "某个未知势力"
@@ -42,7 +43,7 @@
 	if(!granted_trait)
 		to_chat(user, span_warning("这份授权书没有注明要授予哪位恩主的代理资格。"))
 		return
-	if(issuer_name && issuer_name == user.real_name)
+	if(issuer_ref?.resolve() == user) // 自定义修改：同名角色可以领取，签发人改名后仍不能自领
 		to_chat(user, span_warning("我不能任命自己为代理人 - 这份授权书必须交到他人手中。"))
 		return
 	if(HAS_TRAIT(user, granted_trait))
