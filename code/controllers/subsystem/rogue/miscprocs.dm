@@ -240,7 +240,7 @@
 	return TRUE
 
 /mob/living/carbon/human/proc/clericpray()
-	set name = "祈祷"
+	set name = "神圣祈祷"
 	set category = "RoleUnique.Cleric"
 
 	if(!devotion)
