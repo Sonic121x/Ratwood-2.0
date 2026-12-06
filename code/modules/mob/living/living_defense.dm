@@ -202,8 +202,9 @@
 	if(limb_hit)
 		organ_hit_text = "的[parse_zone(limb_hit)]"
 	if(P.hitsound && !nodmg)
-		var/volume = P.vol_by_damage()
-		playsound(loc, pick(P.hitsound), volume, TRUE, -1)
+		//鼠木修改 弹丸命中声音
+		P.play_living_hitsound(loc)
+		//鼠木修改 弹丸命中声音结束
 	visible_message(span_danger("[P]击中了[src][organ_hit_text]！[next_attack_msg.Join()]"), \
 			span_danger("[P]击中了我[organ_hit_text]！[next_attack_msg.Join()]"), null, COMBAT_MESSAGE_RANGE)
 	next_attack_msg.Cut()

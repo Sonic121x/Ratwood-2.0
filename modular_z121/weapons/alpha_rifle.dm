@@ -49,7 +49,7 @@
 	dropshrink = 0.65
 	possible_item_intents = list(INTENT_GENERIC)
 	gripped_intents = list(/datum/intent/shoot/z121_alpha, INTENT_GENERIC)
-	fire_sound = 'modular_z121/sound/magic/arcane_gun_shot.mp3'
+	fire_sound = 'modular_z121/sound/magic/pulse2.ogg'
 	var/obj/item/chamber_gem
 	var/obj/item/muzzle_gem
 	var/sprite_key
@@ -307,6 +307,8 @@
 
 /obj/item/gun/z121_alpha/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
 	var/pose = (tag == "gen" || tag == "onback") ? "slung" : "alpha"
+	var/icon/source_pose = icon(initial(icon), pose)
+	var/size = round(source_pose.Width() * prop["shrink"])
 	var/icon/result = new()
 	// 先在完整枪身画布上变换，再放入角色的 64 像素图层，避免方向遮罩截去枪口。
 	for(var/frame in 1 to muzzle_frames)
@@ -331,7 +333,6 @@
 					held.Flip(prop["[prefix]flip"])
 				if(prop["[prefix]turn"])
 					held.Turn(prop["[prefix]turn"])
-				var/size = round(body.Width() * prop["shrink"])
 				held.Scale(size, size)
 				if(mirrored)
 					held.Flip(EAST)
@@ -344,9 +345,9 @@
 /obj/item/gun/z121_alpha/getonmobprop(tag)
 	switch(tag)
 		if("gen")
-			return list("shrink" = 0.6, "sx" = -6, "sy" = -3, "nx" = 6, "ny" = -3, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "wflip" = WEST, "nflip" = WEST, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
+			return list("shrink" = 0.6, "sx" = -1, "sy" = 0, "nx" = 0, "ny" = 1, "wx" = -4, "wy" = -2, "ex" = 4, "ey" = -2, "wflip" = WEST, "nflip" = WEST, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 0)
 		if("wielded")
-			return list("shrink" = 0.7, "sx" = 3, "sy" = -2, "nx" = -3, "ny" = 0, "wx" = -7, "wy" = 0, "ex" = 7, "ey" = 0, "nturn" = -50, "sturn" = 50, "wflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 1)
+			return list("shrink" = 0.7, "sx" = 2, "sy" = -2, "nx" = 2, "ny" = -1, "wx" = -7, "wy" = 0, "ex" = 7, "ey" = 0, "nturn" = -15, "sturn" = -15, "wflip" = 8, "northabove" = 0, "southabove" = 1, "eastabove" = 1, "westabove" = 1)
 		if("onback")
 			return list("shrink" = 0.6, "sx" = -2, "sy" = 1, "nx" = 2, "ny" = 1, "wx" = 2, "wy" = 0, "ex" = -2, "ey" = 0, "wturn" = -15, "eturn" = 15, "sflip" = 8, "eflip" = 8, "northabove" = 1, "southabove" = 0, "eastabove" = 0, "westabove" = 0)
 	return ..()
@@ -355,10 +356,18 @@
 	name = "魔导光束"
 	icon = 'modular_z121/weapons/alpha_beam.dmi'
 	icon_state = "beam"
+	hitsound = 'sound/combat/hits/hi_bolt (2).ogg'
 	pass_flags = NONE
 	ricochets_max = 0
 	speed = MAGE_PROJ_FAST
 	var/datum/z121_alpha_shot/shot
+
+/obj/projectile/z121_alpha/play_living_hitsound(atom/source)
+	playsound(source, pick(hitsound), vol_by_damage(), TRUE, -1, falloff_exponent = 1.82, falloff_distance = 2, min_volume = 25)
+
+/obj/projectile/z121_alpha/vol_by_damage()
+	// 原型光束 35 伤害对应 75，重压光束 68 伤害达到 100。
+	return round(75 + 25 * clamp((damage - 35) / (68 - 35), 0, 1))
 
 /obj/projectile/z121_alpha/proc/configure(datum/z121_alpha_shot/settings)
 	shot = settings

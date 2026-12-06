@@ -299,6 +299,11 @@
 
 	return BULLET_ACT_HIT
 
+//鼠木修改 弹丸命中声音
+/obj/projectile/proc/play_living_hitsound(atom/source)
+	playsound(source, pick(hitsound), vol_by_damage(), TRUE, -1)
+//鼠木修改 弹丸命中声音结束
+
 /obj/projectile/proc/vol_by_damage()
 	if(src.damage)
 		return CLAMP((src.damage) * 0.67, 30, 100)// Multiply projectile damage by 0.67, then CLAMP the value between 30 and 100
