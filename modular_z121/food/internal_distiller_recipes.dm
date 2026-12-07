@@ -38,12 +38,12 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/rogue/tealeaves_spiced)
 
 /datum/z121_distiller_recipe/rose
-	name = "玫瑰花茶"
+	name = "玫瑰茶"
 	output_reagent = /datum/reagent/water/rosewater
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals, /obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals_dried)
 
 /datum/z121_distiller_recipe/spiced_rose
-	name = "五香玫瑰花茶"
+	name = "五香玫瑰茶"
 	output_reagent = /datum/reagent/water/rosewater_spiced
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals_spiced)
 
@@ -92,7 +92,7 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/rogue/preserved/rice_cooked)
 
 /datum/z121_distiller_recipe/brew/vodka
-	name = "伏特加"
+	name = "沃德娜"
 	output_reagent = /datum/reagent/consumable/ethanol/voddena
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/potato/rogue, /obj/item/reagent_containers/food/snacks/rogue/veg/potato_sliced)
 
@@ -102,7 +102,7 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/rogue/honey)
 
 /datum/z121_distiller_recipe/brew/spidermead
-	name = "蛛蜜蜜酒"
+	name = "蜜酒（蛛蜜）"
 	output_reagent = /datum/reagent/consumable/ethanol/mead/spider
 	input_items = list(/obj/item/reagent_containers/food/snacks/rogue/honey/spider)
 
@@ -112,7 +112,7 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/apple, /obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced)
 
 /datum/z121_distiller_recipe/brew/pear
-	name = "梨西打"
+	name = "梨子西打"
 	output_reagent = /datum/reagent/consumable/ethanol/cider/pear
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/fruit/pear)
 
@@ -142,7 +142,7 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/berries/rogue)
 
 /datum/z121_distiller_recipe/brew/tangerine
-	name = "柑橘酒"
+	name = "橘子酒"
 	output_reagent = /datum/reagent/consumable/ethanol/tangerine
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/fruit/tangerine)
 
@@ -188,7 +188,7 @@
 	input_reagents = list(/datum/reagent/consumable/ethanol/cider)
 
 /datum/z121_distiller_recipe/secondary/pear_brandy
-	name = "梨白兰地"
+	name = "梨子白兰地"
 	output_reagent = /datum/reagent/consumable/ethanol/brandy/pear
 	input_reagents = list(/datum/reagent/consumable/ethanol/cider/pear)
 

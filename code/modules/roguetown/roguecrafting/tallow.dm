@@ -8,7 +8,7 @@
 	display_category = ITEM_CAT_TOOLS_SUNDRIES
 
 /datum/crafting_recipe/roguetown/tallow/hearth_tallow
-	name = "在壁炉上熬炼兽脂（x4）（1 份脂肪）"
+	name = "板油 ×4（壁炉，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow,
 				/obj/item/reagent_containers/food/snacks/tallow,
@@ -24,7 +24,7 @@
 	verbage = "熬炼"
 
 /datum/crafting_recipe/roguetown/tallow/campfire_tallow
-	name = "在营火上熬炼兽脂（x3）（1 份脂肪）"
+	name = "板油 ×3（营火，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow,
 				/obj/item/reagent_containers/food/snacks/tallow,
@@ -42,7 +42,7 @@
 	skillcraft = /datum/skill/craft/cooking
 
 /datum/crafting_recipe/roguetown/cooking/mobilestove_tallow
-	name = "在便携炉上熬炼兽脂（x3）（1 份脂肪）"
+	name = "板油 ×3（便携炉，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow,
 				/obj/item/reagent_containers/food/snacks/tallow,
@@ -58,7 +58,7 @@
 	verbage = "熬炼"
 
 /datum/crafting_recipe/roguetown/tallow/hearth_soft_tallow
-	name = "在壁炉上熬炼软兽脂（1 份兽脂，1 份脂肪）"
+	name = "软板油（壁炉，1 份板油，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow/soft,
 				)
@@ -74,7 +74,7 @@
 	verbage = "熬炼"
 
 /datum/crafting_recipe/roguetown/tallow/campfire_soft_tallow
-	name = "在营火上熬炼软兽脂（1 份兽脂，1 份脂肪）"
+	name = "软板油（营火，1 份板油，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow/soft,
 				)
@@ -90,7 +90,7 @@
 	verbage = "熬炼"
 
 /datum/crafting_recipe/roguetown/cooking/mobilestove_soft_tallow
-	name = "在便携炉上熬炼软兽脂（1 份兽脂，1 份脂肪）"
+	name = "软板油（便携炉，1 份板油，1 份脂肪）"
 	result = list(
 				/obj/item/reagent_containers/food/snacks/tallow/soft,
 				)

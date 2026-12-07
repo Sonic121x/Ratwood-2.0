@@ -19,7 +19,7 @@
 // 中文：催乳剂炼金配方定义。
 /datum/crafting_recipe/roguetown/alchemy/lactation_enhancer
 	// 中文：制作菜单中显示的名称。
-	name = "催乳剂"											// Craft-menu display name.
+	name = "瓶子（催乳剂）"											// Craft-menu display name.
 	// 中文：归入“台面”分类——与其它药剂/调配类配方同处一栏。
 	category = "台面"										// Tabletop alchemy (concoctions) tab.
 	// 中文：产物——1 个预装满催乳剂的玻璃瓶（见 alchemy/lactation_enhancer_reagent.dm）。

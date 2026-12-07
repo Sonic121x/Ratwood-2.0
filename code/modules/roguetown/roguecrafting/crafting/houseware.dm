@@ -22,7 +22,7 @@
 
 /datum/crafting_recipe/roguetown/survival/platter
 	display_category = ITEM_CAT_DECORATION
-	name = "木盘（x2）（1 根小圆木）"
+	name = "盘子 ×2（1 根小圆木）"
 	category = "家居"
 	result = list(
 		/obj/item/cooking/platter,
@@ -62,7 +62,7 @@
 
 /datum/crafting_recipe/roguetown/survival/woodtray
 	display_category = ITEM_CAT_DECORATION
-	name = "木托盘（x2）（1 根小圆木）"
+	name = "托盘 ×2（1 根小圆木）"
 	category = "家居"
 	result = list(
 		/obj/item/storage/bag/tray,
@@ -112,7 +112,7 @@
 
 /datum/crafting_recipe/roguetown/survival/candle/eora
 	display_category = ITEM_CAT_DECORATION
-	name = "伊欧拉 蜡烛（x3）（1 份兽脂，1 朵玫瑰，25 圣水）"
+	name = "伊欧拉之烛 ×3（1 份兽脂，1 朵玫瑰，25 圣水）"
 	category = "家居"
 	result = list(
 		/obj/item/candle/eora,

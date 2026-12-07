@@ -91,7 +91,7 @@
 	display_category = ITEM_CAT_WEAPONS_MACES
 
 /datum/anvil_recipe/weapons/decrepit/knuckles
-	name = "破旧指虎"
+	name = "衰朽指虎"
 	created_item = /obj/item/clothing/gloves/roguetown/knuckles/decrepit
 	display_category = ITEM_CAT_WEAPONS_MACES
 
@@ -106,12 +106,12 @@
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/ancient/gladius
-	name = "罗马式远古短剑"
+	name = "远古短剑（罗马式）"
 	created_item = /obj/item/rogueweapon/sword/short/gladius/ancient
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/decrepit/gladius
-	name = "罗马式破旧短剑"
+	name = "破旧短剑（罗马式）"
 	created_item = /obj/item/rogueweapon/sword/short/gladius/ancient/decrepit
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
@@ -459,7 +459,7 @@
 	created_item = /obj/item/rogueweapon/sword/long/broadsword
 
 /datum/anvil_recipe/weapons/iron/nodachi
-	name = "铁制西式野太刀（+2 铁锭）"
+	name = "西式野太刀（铁制，+2 铁锭）"
 	req_blade = /obj/item/blade/iron_sword
 	additional_items = list(/obj/item/ingot/iron, /obj/item/ingot/iron)
 	created_item = /obj/item/rogueweapon/greatsword/nodachi/iron
@@ -689,7 +689,7 @@
 	display_category = ITEM_CAT_WEAPONS_DAGGERS
 
 /datum/anvil_recipe/weapons/steel/steelknuckle
-	name = "钢指虎"
+	name = "钢制指虎"
 	created_item = /obj/item/clothing/gloves/roguetown/knuckles
 	display_category = ITEM_CAT_WEAPONS_MACES
 
@@ -849,7 +849,7 @@
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/steel/flamb
-	name = "钢制焰形剑，另需2块钢锭"
+	name = "焰形剑，另需2块钢锭"
 	req_blade = /obj/item/blade/steel_sword
 	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel)
 	created_item = /obj/item/rogueweapon/greatsword/grenz/flamberge
@@ -1020,7 +1020,7 @@
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/decorated/saber
-	name = "装饰军刀，另需1把军刀"
+	name = "军刀（装饰款），另需1把军刀"
 	additional_items = list(/obj/item/rogueweapon/sword/sabre)
 	created_item = /obj/item/rogueweapon/sword/sabre/dec
 	display_category = ITEM_CAT_WEAPONS_SWORDS
@@ -1091,7 +1091,7 @@
 	created_item = /obj/item/rogueweapon/mace/gold/king
 
 /datum/anvil_recipe/weapons/gold/kingshield
-	name = "王室黄金盾，另需3块金锭、1张毛皮、1颗多佩尔石"
+	name = "黄金盾（王室款），另需3块金锭、1张毛皮、1颗多佩尔石"
 	additional_items = list(/obj/item/ingot/gold, /obj/item/ingot/gold, /obj/item/ingot/gold, /obj/item/natural/fur, /obj/item/roguegem/diamond)
 	created_item = /obj/item/rogueweapon/shield/tower/metal/gold/king
 
@@ -1782,7 +1782,7 @@
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/psy/knuckles
-	name = "普赛顿指虎"
+	name = "普赛顿式指虎"
 	created_item = /obj/item/clothing/gloves/roguetown/knuckles/psydon
 	display_category = ITEM_CAT_WEAPONS_MACES
 

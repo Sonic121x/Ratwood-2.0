@@ -2,7 +2,7 @@
 	valid_input = /obj/item/alch/sinew
 	valid_outputs = list(/obj/item/alch/viscera = 1)
 	bonus_chance_outputs = list(/obj/item/alch/viscera = 75)
-
+	name = "内脏（肌腱）"
 //Runes -> dust
 // Unused for now not clogging up the grind recipes
 // /datum/alch_grind_recipe/fire_rune
@@ -32,19 +32,19 @@
 
 //Objects -> dusts
 /datum/alch_grind_recipe/crow
-	name = "乌鸦"
+	name = "风之精质（乌鸦）"
 	valid_input = /obj/item/reagent_containers/food/snacks/crow
 	valid_outputs = list(/obj/item/alch/airdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust = 33)
 
 /datum/alch_grind_recipe/bone
-	name = "骨头"
+	name = "骨粉 ×2（骨头）"
 	valid_input = /obj/item/alch/bone
 	valid_outputs = list( /obj/item/alch/bonemeal = 2)
 	bonus_chance_outputs = list(/obj/item/alch/bonemeal = 50)
 
 /datum/alch_grind_recipe/natural_bone
-	name = "天然骨骼"
+	name = "骨粉（天然骨骼）"
 	valid_input = /obj/item/natural/bone
 	valid_outputs = list(/obj/item/alch/bonemeal = 1)
 	bonus_chance_outputs = list(/obj/item/alch/bonemeal = 2)
@@ -58,137 +58,137 @@
 	return 50
 
 /datum/alch_grind_recipe/horn
-
+	name = "土之精质、骨粉（巨魔角）"
 	valid_input = /obj/item/alch/horn
 	valid_outputs = list(/obj/item/alch/earthdust = 1,/obj/item/alch/bonemeal = 2)
 	bonus_chance_outputs = list(/obj/item/alch/earthdust = 66)
 
 /datum/alch_grind_recipe/fish
-	name = "鱼"
+	name = "水之精质（鱼）"
 	picky = FALSE
 	valid_input = /obj/item/reagent_containers/food/snacks/fish
 	valid_outputs = list(/obj/item/alch/waterdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/bonemeal = 50)
 
 /datum/alch_grind_recipe/swampweed
-	name = "沼泽烟叶"
+	name = "沼泽烟叶粉（沼泽烟叶）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/swampweed
 	valid_outputs = list(/obj/item/alch/swampdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/earthdust = 33)
 
 /datum/alch_grind_recipe/swampweed_dried
-	name = "干燥沼泽烟叶"
+	name = "沼泽烟叶粉（沼泽干烟叶）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/swampweeddry
 	valid_outputs = list(/obj/item/alch/swampdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/earthdust = 50,/obj/item/alch/swampdust = 50)
 
 /datum/alch_grind_recipe/westleach
-	name = "西池烟叶"
+	name = "西池烟叶粉（西池烟叶）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/pipeweed
 	valid_outputs = list(/obj/item/alch/tobaccodust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust = 33)
 
 /datum/alch_grind_recipe/dry_westleach
-	name = "干燥西池烟叶"
+	name = "西池烟叶粉（西池干烟叶）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry
 	valid_outputs = list(/obj/item/alch/tobaccodust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust = 50,/obj/item/alch/tobaccodust = 50)
 
 /datum/alch_grind_recipe/fyritius
-	name = "焰蕊"
+	name = "火之精质（焰蕊）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/fyritius
 	valid_outputs = list(/obj/item/alch/firedust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/solardust = 50)
 
 /datum/alch_grind_recipe/poppy
-	name = "罂粟"
+	name = "奥兹姆（罂粟）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/rogue/poppy
 	valid_outputs = list(/obj/item/reagent_containers/powder/ozium = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust =33,/obj/item/alch/earthdust = 33)
 
 /datum/alch_grind_recipe/seeds
-	name = "种子"
+	name = "种子粉（种子）"
 	picky = FALSE
 	valid_input = /obj/item/seeds
 	valid_outputs = list(/obj/item/alch/seeddust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust =25,/obj/item/alch/earthdust = 25)
 
 /datum/alch_grind_recipe/stone_dust
-	name = "石料"
+	name = "石粉"
 	valid_input = /obj/item/natural/stone
 	valid_outputs = list(/obj/item/alch/stonedust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/stonedust = 50)
 
 /datum/alch_grind_recipe/seedsherb
-	name = "草药种子"
+	name = "种子粉（药草种子）"
 	picky = FALSE
 	valid_input = /obj/item/herbseed
 	valid_outputs = list(/obj/item/alch/seeddust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust =25,/obj/item/alch/earthdust = 25)
 
 /datum/alch_grind_recipe/ozium
-	name = "奥兹姆"
+	name = "炼金奥兹姆"
 	valid_input = /obj/item/reagent_containers/powder/ozium
 	valid_outputs = list(/obj/item/alch/ozium = 1)
 	bonus_chance_outputs = list(/obj/item/alch/airdust =25,/obj/item/alch/ozium = 25)
 
 /datum/alch_grind_recipe/sunflower
-	name = "向日葵"
+	name = "太阳尘（向日葵）"
 	valid_input = /obj/item/reagent_containers/food/snacks/grown/sunflower
 	valid_outputs = list(/obj/item/alch/solardust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/firedust = 25)
 
 //Ores -> dust
 /datum/alch_grind_recipe/gold_ore
-	name = "金矿石"
+	name = "金粉（金矿石）"
 	valid_input = /obj/item/rogueore/gold
 	valid_outputs = list(/obj/item/alch/golddust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/golddust = 33)
 
 /datum/alch_grind_recipe/silver_ore
-	name = "银矿石"
+	name = "银粉（银矿石）"
 	valid_input = /obj/item/rogueore/silver
 	valid_outputs = list(/obj/item/alch/silverdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/silverdust = 33)
 
 /datum/alch_grind_recipe/iron_ore
-	name = "铁矿石"
+	name = "铁粉（铁矿石）"
 	valid_input = /obj/item/rogueore/iron
 	valid_outputs = list(/obj/item/alch/irondust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/irondust = 33, /obj/item/alch/runedust = 25)
 
 /datum/alch_grind_recipe/coal_ore
-	name = "煤矿石"
+	name = "煤尘"
 	valid_input = /obj/item/rogueore/coal
 	valid_outputs = list(/obj/item/alch/coaldust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/coaldust = 33, /obj/item/alch/firedust = 25)
 
 /datum/alch_grind_recipe/gold_bar
-	name = "金锭"
+	name = "金粉（金锭）"
 	valid_input = /obj/item/ingot/gold
 	valid_outputs = list(/obj/item/alch/golddust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/golddust = 33, /obj/item/alch/firedust = 25)
 
 /datum/alch_grind_recipe/silver_bar
-	name = "银锭"
+	name = "银粉（银锭）"
 	valid_input = /obj/item/ingot/silver
 	valid_outputs = list(/obj/item/alch/silverdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/silverdust = 33, /obj/item/alch/firedust = 25)
 
 /datum/alch_grind_recipe/blessed_silver_bar
-	name = "祝圣银锭"
+	name = "银粉（祝圣银锭）"
 	valid_input = /obj/item/ingot/silverblessed
 	valid_outputs = list(/obj/item/alch/silverdust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/silverdust = 33, /obj/item/alch/firedust = 25)
 
 /datum/alch_grind_recipe/iron_bar
-	name = "铁锭"
+	name = "铁粉（铁锭）"
 	valid_input = /obj/item/ingot/iron
 	valid_outputs = list(/obj/item/alch/irondust = 1)
 	bonus_chance_outputs = list(/obj/item/alch/irondust = 33, /obj/item/alch/runedust = 25, /obj/item/alch/firedust = 25)
 
 /datum/alch_grind_recipe/puresalt
-	name = "纯盐"
+	name = "精制盐"
 	valid_input = /obj/item/reagent_containers/powder/salt
 	valid_outputs = list(/obj/item/alch/puresalt = 1)
 
@@ -253,76 +253,76 @@
 
 //Herb -> Herbseed
 /datum/alch_grind_recipe/atropa_seed
-	name = "草药种子（颠茄）"
+	name = "药草种子（颠茄）"
 	valid_input = /obj/item/alch/atropa
 	valid_outputs = list(/obj/item/herbseed/atropa = 1)
 
 /datum/alch_grind_recipe/matricaria_seed
-	name = "草药种子（洋甘菊）"
+	name = "药草种子（洋甘菊）"
 	valid_input = /obj/item/alch/matricaria
 	valid_outputs = list(/obj/item/herbseed/matricaria = 1)
 
 /datum/alch_grind_recipe/symphitum_seed
-	name = "草药种子（聚合草）"
+	name = "药草种子（聚合草）"
 	valid_input = /obj/item/alch/symphitum
 	valid_outputs = list(/obj/item/herbseed/symphitum = 1)
 
 /datum/alch_grind_recipe/taraxacum_seed
-	name = "草药种子（蒲公英）"
+	name = "药草种子（蒲公英）"
 	valid_input = /obj/item/alch/taraxacum
 	valid_outputs = list(/obj/item/herbseed/taraxacum = 1)
 
 /datum/alch_grind_recipe/euphrasia_seed
-	name = "草药种子（小米草）"
+	name = "药草种子（小米草）"
 	valid_input = /obj/item/alch/euphrasia
 	valid_outputs = list(/obj/item/herbseed/euphrasia = 1)
 
 /datum/alch_grind_recipe/paris_seed
-	name = "草药种子（重楼）"
+	name = "药草种子（重楼）"
 	valid_input = /obj/item/alch/paris
 	valid_outputs = list(/obj/item/herbseed/paris = 1)
 
 /datum/alch_grind_recipe/calendula_seed
-	name = "草药种子（金盏花）"
+	name = "药草种子（金盏花）"
 	valid_input = /obj/item/alch/calendula
 	valid_outputs = list(/obj/item/herbseed/calendula = 1)
 
 /datum/alch_grind_recipe/mentha_seed
-	name = "草药种子（薄荷）"
+	name = "药草种子（薄荷）"
 	valid_input = /obj/item/alch/mentha
 	valid_outputs = list(/obj/item/herbseed/mentha = 1)
 
 /datum/alch_grind_recipe/urtica_seed
-	name = "草药种子（荨麻）"
+	name = "药草种子（荨麻）"
 	valid_input = /obj/item/alch/urtica
 	valid_outputs = list(/obj/item/herbseed/urtica = 1)
 
 /datum/alch_grind_recipe/salvia_seed
-	name = "草药种子（鼠尾草）"
+	name = "药草种子（鼠尾草）"
 	valid_input = /obj/item/alch/salvia
 	valid_outputs = list(/obj/item/herbseed/salvia = 1)
 
 /datum/alch_grind_recipe/hypericum_seed
-	name = "草药种子（金丝桃）"
+	name = "药草种子（金丝桃）"
 	valid_input = /obj/item/alch/hypericum
 	valid_outputs = list(/obj/item/herbseed/hypericum = 1)
 
 /datum/alch_grind_recipe/benedictus_seed
-	name = "草药种子（圣蓟）"
+	name = "药草种子（圣蓟）"
 	valid_input = /obj/item/alch/benedictus
 	valid_outputs = list(/obj/item/herbseed/benedictus = 1)
 
 /datum/alch_grind_recipe/valeriana_seed
-	name = "草药种子（缬草）"
+	name = "药草种子（缬草）"
 	valid_input = /obj/item/alch/valeriana
 	valid_outputs = list(/obj/item/herbseed/valeriana = 1)
 
 /datum/alch_grind_recipe/artemisia_seed
-	name = "草药种子（艾蒿）"
+	name = "药草种子（艾蒿）"
 	valid_input = /obj/item/alch/artemisia
 	valid_outputs = list(/obj/item/herbseed/artemisia = 1)
 
 /datum/alch_grind_recipe/rosa_seed
-	name = "草药种子（玫瑰）"
+	name = "药草种子（玫瑰）"
 	valid_input = /obj/item/alch/rosa
 	valid_outputs = list(/obj/item/herbseed/rosa = 1)

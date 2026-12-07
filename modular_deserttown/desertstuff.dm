@@ -27,7 +27,7 @@
 	icon_state = "zybantinedrape[rand(1, 2)]"
 
 /datum/crafting_recipe/roguetown/structure/zybdrapefancy
-	name = "精致兹班图挂帘"
+	name = "兹班图挂帘（精致款）"
 	result = /obj/structure/drape/zybantine
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 2 )
 	craftdiff = 4
@@ -51,13 +51,13 @@
 	icon_state = "zybantinecushion"
 
 /datum/crafting_recipe/roguetown/sewing/zybcushion1
-	name = "黄色沙漠坐垫"
+	name = "沙漠坐垫（黄色）"
 	result = list(/obj/item/cushion/desert1)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/zybcushion2
-	name = "灰色沙漠坐垫"
+	name = "沙漠坐垫（灰色）"
 	result = list(/obj/item/cushion/desert2)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 2
@@ -109,7 +109,7 @@
 	icon_state = "tinypot1"
 
 /datum/crafting_recipe/roguetown/structure/tinypot
-	name = "小黏土罐"
+	name = "小陶罐"
 	result = /obj/item/reagent_containers/glass/bucket/tinypot
 	reqs = list(/obj/item/natural/clay = 1)
 	verbage_simple = "制作"
@@ -236,7 +236,7 @@
 	icon_state = "sandpillar1"
 
 /datum/crafting_recipe/roguetown/structure/pillar/desert
-	name = "砂岩柱子"
+	name = "柱子（砂岩）"
 	result = /obj/structure/pillar/sand1
 	reqs = list(/obj/item/natural/stone = 2)
 	verbage_simple = "建造"
@@ -675,7 +675,7 @@
 	return
 
 /datum/crafting_recipe/roguetown/quicksand
-	name = "流沙坑"
+	name = "流沙"
 	result = /obj/structure/quicksand
 	reqs = list(/datum/reagent/water = 240)
 	time = 10 SECONDS
@@ -774,7 +774,7 @@
 	pixel_x = -16
 
 /datum/crafting_recipe/roguetown/structure/chair/zyb
-	name = "木椅"
+	name = "兹班图椅子"
 	result = /obj/structure/chair/wood/zybantine
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	verbage_simple = "建造"

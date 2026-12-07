@@ -4,7 +4,7 @@
 	display_category = ITEM_CAT_TAILOR_MISC
 
 /datum/crafting_recipe/roguetown/leather/container/pouch
-	name = "小袋 x2"
+	name = "束口袋 ×2"
 	result = list(/obj/item/storage/belt/rogue/pouch,
 				/obj/item/storage/belt/rogue/pouch)
 	reqs = list(/obj/item/natural/hide/cured = 1,
@@ -96,12 +96,12 @@
 				/obj/item/rope = 2)
 
 /datum/crafting_recipe/roguetown/leather/container/belt
-	name = "皮腰带"
+	name = "腰带（皮制）"
 	result = /obj/item/storage/belt/rogue/leather
 	reqs = list(/obj/item/natural/hide/cured = 1)
 
 /datum/crafting_recipe/roguetown/leather/unleatherbelt
-	name = "解开皮腰带"
+	name = "鞣制皮革（拆解皮腰带）"
 	result = /obj/item/natural/hide/cured
 	reqs = list(/obj/item/storage/belt/rogue/leather = 1)
 	craftdiff = 0
@@ -136,7 +136,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/leather/container/belt/suspenders_colored
-	name = "可染色背带"
+	name = "背带（可染色）"
 	result = /obj/item/storage/belt/rogue/leather/suspenders/butler/colored
 	reqs = list(
 		/obj/item/natural/hide/cured = 1,
@@ -153,7 +153,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/leather/container/scabbard/sword
-	name = "剑鞘"
+	name = "简易剑鞘"
 	result = list(/obj/item/rogueweapon/scabbard/sword)
 	reqs = list(
 		/obj/item/natural/hide/cured = 2,
@@ -161,7 +161,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/leather/container/scabbard/dagger
-	name = "匕首鞘"
+	name = "匕首套"
 	result = list(/obj/item/rogueweapon/scabbard/sheath)
 	reqs = list(
 		/obj/item/natural/hide/cured = 1)

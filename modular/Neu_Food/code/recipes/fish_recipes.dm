@@ -40,7 +40,7 @@
 
 // Cooked Salmon + Mentha -> Dendorsalmon (Mentha Salmon)
 /datum/food_recipe/seafood/mentha_salmon
-	name = "薄荷鲑鱼"
+	name = "圣登多尔鲑鱼"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/fryfish/salmon
 	ingredients = list(
 		/obj/item/alch/mentha

@@ -17,7 +17,7 @@
 	time = 4 SECONDS
 
 /datum/crafting_recipe/roguetown/survival/dryleaf
-	name = "晾干沼泽烟叶"
+	name = "沼泽干烟叶（生存配方）"
 	result = /obj/item/reagent_containers/food/snacks/grown/rogue/swampweeddry
 	reqs = list(/obj/item/reagent_containers/food/snacks/grown/rogue/swampweed = 1)
 	structurecraft = /obj/machinery/tanningrack
@@ -28,7 +28,7 @@
 	skillcraft = null
 
 /datum/crafting_recipe/roguetown/survival/drytea
-	name = "晾干茶叶"
+	name = "干茶叶（生存配方）"
 	result = /obj/item/reagent_containers/food/snacks/grown/rogue/tealeaves_dry
 	reqs = list(/obj/item/reagent_containers/food/snacks/grown/tea = 1)
 	structurecraft = /obj/machinery/tanningrack
@@ -39,7 +39,7 @@
 	skillcraft = null
 
 /datum/crafting_recipe/roguetown/survival/dryweed
-	name = "晾干西池烟叶"
+	name = "西池干烟叶（生存配方）"
 	result = /obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry
 	reqs = list(/obj/item/reagent_containers/food/snacks/grown/rogue/pipeweed = 1)
 	structurecraft = /obj/machinery/tanningrack
@@ -50,7 +50,7 @@
 	skillcraft = null
 
 /datum/crafting_recipe/roguetown/survival/dryrosa
-	name = "晾干玫瑰花瓣"
+	name = "干玫瑰花瓣（生存配方）"
 	result = /obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals_dried
 	reqs = list(/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals = 1)
 	structurecraft = /obj/machinery/tanningrack
@@ -61,7 +61,7 @@
 	skillcraft = null
 
 /datum/crafting_recipe/roguetown/survival/sigsweet
-	name = "沼泽烟叶卷烟"
+	name = "沼叶卷烟（生存配方）"
 	result = /obj/item/clothing/mask/cigarette/rollie/cannabis
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/grown/rogue/swampweeddry = 1,
@@ -73,7 +73,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/sigsweet/cheroot
-	name = "沼泽烟叶雪茄"
+	name = "沼叶雪茄小卷（生存配方）"
 	result = /obj/item/clothing/mask/cigarette/rollie/cannabis/cheroot
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/grown/rogue/swampweeddry = 1,
@@ -85,7 +85,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/sigdry
-	name = "西池烟叶卷烟"
+	name = "卷烟（西池烟叶，生存配方）"
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry = 1,
@@ -97,7 +97,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/sigdry/cheroot
-	name = "西池烟叶雪茄"
+	name = "雪茄小卷（西池烟叶，生存配方）"
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine/cheroot
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry = 1,
@@ -109,7 +109,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/rocknutdry
-	name = "石果卷烟"
+	name = "卷烟（石果）"
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine
 	reqs = list(
 		/obj/item/reagent_containers/powder/rocknut = 1,

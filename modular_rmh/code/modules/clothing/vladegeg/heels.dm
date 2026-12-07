@@ -24,7 +24,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/leather/footwear/boots/heels_color
-	name = "可染色高跟鞋"
+	name = "高跟鞋（可染色）"
 	result = /obj/item/clothing/shoes/roguetown/heels/color
 	reqs = list(/obj/item/natural/hide/cured = 1)
 	craftdiff = 2

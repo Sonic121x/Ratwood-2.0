@@ -88,7 +88,7 @@
 	structurecraft = null
 
 /datum/crafting_recipe/roguetown/fleshcrafting/eyes
-	name = "眼球"
+	name = "眼睛"
 	category = "血肉"
 	result = list(/obj/item/organ/eyes,
 				/obj/item/heart_blood_vial,)
@@ -227,7 +227,7 @@
 	tech_unlocked = FALSE
 
 /datum/crafting_recipe/roguetown/fleshcrafting/leechbait
-	name = "水蛭饵"
+	name = "水蛭饵袋"
 	craftdiff = 1
 	result = list(
 		/obj/item/bait/leech,
@@ -242,7 +242,7 @@
 	structurecraft = null
 
 /datum/crafting_recipe/roguetown/fleshcrafting/imperfect_gnoll
-	name = "邪孽血肉"
+	name = "邪孽胎肉"
 	craftdiff = 1
 	result = list(
 		/obj/item/reagent_containers/food/snacks/rogue/meat/steak/vilespawn

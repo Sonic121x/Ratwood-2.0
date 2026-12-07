@@ -15,7 +15,7 @@
 	display_category = ITEM_CAT_ENG_MACHINERY
 
 /datum/crafting_recipe/roguetown/engineering/potionseller
-	name = "药剂贩售摊"
+	name = "药剂商（贩售摊）"
 	result = /obj/structure/roguemachine/potionseller/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/ingot/iron = 1,
@@ -74,7 +74,7 @@
 	display_category = ITEM_CAT_ENG_CONSTRUCTION
 
 /datum/crafting_recipe/roguetown/engineering/bars
-	name = "金属栅栏"
+	name = "铁栏杆"
 	result = /obj/structure/bars
 	reqs = list(/obj/item/ingot/iron = 1)
 	verbage_simple = "装配"
@@ -84,7 +84,7 @@
 	display_category = ITEM_CAT_ENG_CONSTRUCTION
 
 /datum/crafting_recipe/roguetown/engineering/bars/cemetery
-	name = "墓园栅栏"
+	name = "铁栏杆（墓园款）"
 	result = /obj/structure/bars/cemetery
 	reqs = list(/obj/item/ingot/iron = 1)
 	verbage_simple = "装配"
@@ -94,7 +94,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/engineering/shopbars
-	name = "店铺栅栏"
+	name = "铁栏杆（店铺款）"
 	result = /obj/structure/bars/shop
 	reqs = list(/obj/item/ingot/iron = 1)
 	verbage_simple = "装配"
@@ -124,7 +124,7 @@
 	display_category = ITEM_CAT_ENG_MACHINERY
 
 /datum/crafting_recipe/roguetown/engineering/passage
-	name = "通道"
+	name = "铁栏杆（通道）"
 	result = /obj/structure/bars/passage
 	reqs = list(/obj/item/ingot/iron = 1,
 					/obj/item/roguegear/bronze = 1)
@@ -144,7 +144,7 @@
 	return ..()
 
 /datum/crafting_recipe/roguetown/engineering/shutters
-	name = "百叶窗"
+	name = "铁栏杆（百叶窗）"
 	result = /obj/structure/bars/passage/shutter
 	reqs = list(/obj/item/ingot/iron = 1,
 					/obj/item/roguegear/bronze = 1)
@@ -404,7 +404,7 @@
 
 //rotational and minecart parts
 /datum/crafting_recipe/roguetown/engineering/shaft
-	name = "木杆 ×8"
+	name = "工造传动轴 ×8"
 	category = "传动"
 	result = list(/obj/item/rotation_contraption/shaft,
 				  /obj/item/rotation_contraption/shaft,
@@ -423,7 +423,7 @@
 	display_category = ITEM_CAT_ENG_MACHINERY
 
 /datum/crafting_recipe/roguetown/engineering/stickshaft
-	name = "木杆 ×2"
+	name = "工造传动轴 ×2"
 	category = "传动"
 	result = list(/obj/item/rotation_contraption/shaft,
 				  /obj/item/rotation_contraption/shaft)
@@ -436,7 +436,7 @@
 	display_category = ITEM_CAT_ENG_MACHINERY
 
 /datum/crafting_recipe/roguetown/engineering/cog
-	name = "木齿轮 ×6"
+	name = "齿轮 ×6（木制传动部件）"
 	category = "传动"
 	result = list(/obj/item/rotation_contraption/cog, /obj/item/rotation_contraption/cog, /obj/item/rotation_contraption/cog, /obj/item/rotation_contraption/cog, /obj/item/rotation_contraption/cog, /obj/item/rotation_contraption/cog)
 	reqs = list(/obj/item/grown/log/tree/small = 1, /obj/item/roguegear/wood/basic = 2, /obj/item/natural/wood/plank = 2)
@@ -449,7 +449,7 @@
 
 
 /datum/crafting_recipe/roguetown/engineering/waterwheel
-	name = "木水轮 ×2"
+	name = "水车 ×2（木制传动部件）"
 	category = "传动"
 	result = list(/obj/item/rotation_contraption/waterwheel, /obj/item/rotation_contraption/waterwheel)
 	reqs = list(/obj/item/natural/wood/plank = 3)
@@ -461,7 +461,7 @@
 	display_category = ITEM_CAT_ENG_MACHINERY
 
 /datum/crafting_recipe/roguetown/engineering/large_cog
-	name = "大型木齿轮 ×3"
+	name = "大型齿轮 ×3（木制传动部件）"
 	category = "传动"
 	result = list(/obj/item/rotation_contraption/large_cog, /obj/item/rotation_contraption/large_cog, /obj/item/rotation_contraption/large_cog)
 	reqs = list(/obj/item/grown/log/tree/small = 1, /obj/item/roguegear/wood/basic = 2, /obj/item/natural/wood/plank = 4)
@@ -525,7 +525,7 @@
 	display_category = ITEM_CAT_ENG_CONSTRUCTION
 
 /datum/crafting_recipe/roguetown/engineering/railbreak
-	name = "矿车阻轨器 ×8"
+	name = "矿车制动轨 ×8"
 	category = "矿车"
 	result = list(/obj/item/rotation_contraption/minecart_rail/railbreak,
 				  /obj/item/rotation_contraption/minecart_rail/railbreak,

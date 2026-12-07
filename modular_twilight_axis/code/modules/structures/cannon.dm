@@ -19,7 +19,7 @@
 	created_item = /obj/item/cannon_shell/cannonball
 
 /datum/anvil_recipe/cannon/grapeshot
-	name = "葡萄霰弹（+1 钢锭）"
+	name = "葡萄弹（+1 钢锭）"
 	additional_items = list(/obj/item/ingot/steel)
 	req_bar = /obj/item/ingot/steel
 	created_item = /obj/item/cannon_shell/grapeshot
@@ -36,7 +36,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/survival/parchmentfuse
-	name = "纸引信（2 纸 + 1 脂肪）"
+	name = "羊皮纸引信（2 纸 + 1 脂肪）"
 	result = /obj/item/cannon_fuse/parchment
 	reqs = list(
 		/obj/item/paper = 2,

@@ -277,7 +277,7 @@
 	var/recipe_icon_state = "glassBatch"
 
 /datum/glass_blow_recipe/statue_1
-	name = "I式玻璃雕像"
+	name = "玻璃雕像（样式 I）"
 	craftdiff = SKILL_LEVEL_JOURNEYMAN
 	base_time = 42
 	result_type = /obj/item/roguestatue/glass/design1
@@ -285,7 +285,7 @@
 	recipe_icon_state = "statueglass1"
 
 /datum/glass_blow_recipe/statue_2
-	name = "II式玻璃雕像"
+	name = "玻璃雕像（样式 II）"
 	craftdiff = SKILL_LEVEL_JOURNEYMAN
 	base_time = 42
 	result_type = /obj/item/roguestatue/glass/design2
@@ -293,7 +293,7 @@
 	recipe_icon_state = "statueglass2"
 
 /datum/glass_blow_recipe/statue_3
-	name = "III式玻璃雕像"
+	name = "玻璃雕像（样式 III）"
 	craftdiff = SKILL_LEVEL_JOURNEYMAN
 	base_time = 42
 	result_type = /obj/item/roguestatue/glass/design3
@@ -301,7 +301,7 @@
 	recipe_icon_state = "statueglass3"
 
 /datum/glass_blow_recipe/statue_4
-	name = "IV式玻璃雕像"
+	name = "玻璃雕像（样式 IV）"
 	craftdiff = SKILL_LEVEL_JOURNEYMAN
 	base_time = 42
 	result_type = /obj/item/roguestatue/glass/design4
@@ -309,7 +309,7 @@
 	recipe_icon_state = "statueglass4"
 
 /datum/glass_blow_recipe/statue_5
-	name = "V式玻璃雕像"
+	name = "玻璃雕像（样式 V）"
 	craftdiff = SKILL_LEVEL_JOURNEYMAN
 	base_time = 42
 	result_type = /obj/item/roguestatue/glass/design5
@@ -317,7 +317,7 @@
 	recipe_icon_state = "statueglass5"
 
 /datum/glass_blow_recipe/pane
-	name = "玻璃板"
+	name = "玻璃"
 	craftdiff = SKILL_LEVEL_NOVICE
 	base_time = 20
 	result_type = /obj/item/natural/glass
@@ -325,7 +325,7 @@
 	recipe_icon_state = "glasspane"
 
 /datum/glass_blow_recipe/bottle
-	name = "玻璃瓶"
+	name = "吹制玻璃瓶"
 	craftdiff = SKILL_LEVEL_NOVICE
 	base_time = 28
 	result_type = /obj/item/reagent_containers/glass/bottle/blown
@@ -333,7 +333,7 @@
 	recipe_icon_state = "clear_bottle1"
 
 /datum/glass_blow_recipe/alch_vial
-	name = "炼金小瓶"
+	name = "吹制炼金小瓶 ×2"
 	craftdiff = SKILL_LEVEL_NOVICE
 	base_time = 24
 	result_type = /obj/item/reagent_containers/glass/bottle/alchemical/blown

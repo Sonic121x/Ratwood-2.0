@@ -27,7 +27,7 @@
 	display_category = ITEM_CAT_TAILOR_MISC
 
 /datum/crafting_recipe/roguetown/leather/doublepeltbedsheet
-	name = "双人床单，皮毛"
+	name = "床单（双人，皮毛）"
 	result = /obj/item/bedsheet/rogue/double_pelt
 	reqs = list(/obj/item/natural/fibers = 1,
 				/obj/item/natural/fur = 2)
@@ -73,7 +73,7 @@
 	display_category = ITEM_CAT_ARMOR_GLOVES
 
 /datum/crafting_recipe/roguetown/leather/bandana
-	name = "皮头巾"
+	name = "头巾（皮制）"
 	result = /obj/item/clothing/head/roguetown/helmet/bandana
 	reqs = list(/obj/item/natural/hide/cured = 1)
 	sellprice = 27
@@ -81,7 +81,7 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/crafting_recipe/roguetown/leather/tricorn
-	name = "皮三角帽"
+	name = "三角帽（皮制）"
 	result = /obj/item/clothing/head/roguetown/helmet/tricorn
 	reqs = list(/obj/item/natural/hide/cured = 1)
 	sellprice = 27
@@ -89,7 +89,7 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/crafting_recipe/roguetown/leather/hood
-	name = "皮兜帽"
+	name = "兜帽（皮制）"
 	result = /obj/item/clothing/head/roguetown/roguehood
 	reqs = list(/obj/item/natural/hide/cured = 1)
 	sellprice = 26
@@ -185,7 +185,7 @@
 	display_category = ITEM_CAT_ARMOR_LIGHT
 
 /datum/crafting_recipe/roguetown/leather/darkcloak
-	name = "暗色披风"
+	name = "黑斗篷"
 	result = list(/obj/item/clothing/cloak/darkcloak)
 	reqs = list(/obj/item/natural/fur = 2,
 				/obj/item/natural/hide/cured = 4)
@@ -194,7 +194,7 @@
 	display_category = ITEM_CAT_TAILOR_MISC
 
 /datum/crafting_recipe/roguetown/leather/bearcloak
-	name = "恐熊披风"
+	name = "恐熊斗篷"
 	result = list(/obj/item/clothing/cloak/darkcloak/bear)
 	reqs = list(/obj/item/natural/fur/direbear = 1,
 				/obj/item/natural/hide/cured = 4)
@@ -203,7 +203,7 @@
 	display_category = ITEM_CAT_TAILOR_MISC
 
 /datum/crafting_recipe/roguetown/leather/lightbearcloak
-	name = "轻型恐熊披风"
+	name = "轻型恐熊斗篷"
 	result = list(/obj/item/clothing/cloak/darkcloak/bear/light)
 	reqs = list(/obj/item/natural/fur/direbear = 1,
 				/obj/item/natural/hide/cured = 4)
@@ -212,7 +212,7 @@
 	display_category = ITEM_CAT_TAILOR_MISC
 
 /datum/crafting_recipe/roguetown/leather/leathertights
-	name = "皮紧身裤"
+	name = "皮质紧身裤"
 	result = list(/obj/item/clothing/under/roguetown/trou/leathertights)
 	reqs = list(/obj/item/natural/hide/cured = 2)
 	tools = list(/obj/item/needle)

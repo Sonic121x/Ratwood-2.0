@@ -223,7 +223,7 @@
 
 
 /datum/crafting_recipe/roguetown/survival/waterbolt_ten
-	name = "水弩矢 ×10"
+	name = "水囊弩矢 ×10"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/bolt/water,
@@ -246,7 +246,7 @@
 	skillcraft = /datum/skill/craft/engineering
 
 /datum/crafting_recipe/roguetown/survival/waterbolt_twenty
-	name = "水弩矢 ×20"
+	name = "水囊弩矢 ×20"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/bolt/water,
@@ -280,7 +280,7 @@
 	skillcraft = /datum/skill/craft/engineering
 
 /datum/crafting_recipe/roguetown/survival/waterarrow_ten
-	name = "水箭 ×10"
+	name = "水囊箭 ×10"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/arrow/water,
@@ -303,7 +303,7 @@
 	skillcraft = /datum/skill/craft/engineering
 
 /datum/crafting_recipe/roguetown/survival/waterarrow_twenty
-	name = "水箭 ×20"
+	name = "水囊箭 ×20"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/arrow/water,
@@ -357,7 +357,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/stonebullets
-	name = "投石索石弹 ×2"
+	name = "石制投石弹 ×2"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/sling_bullet/stone,
@@ -369,7 +369,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/stonebullets10x
-	name = "投石索石弹 ×10"
+	name = "石制投石弹 ×10"
 	category = "远程"
 	result = list(
 		/obj/item/ammo_casing/caseless/rogue/sling_bullet/stone,

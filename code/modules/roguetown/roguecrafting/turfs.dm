@@ -4,7 +4,7 @@
 
 //Master wood crafting - standardizes all wood crafting.
 /datum/crafting_recipe/roguetown/turfs/wood
-	name = "地板（粗木）（1 根小圆木）"
+	name = "木地板（粗木，1 根小圆木）"
 	result = /turf/open/floor/rogue/ruinedwood
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -20,12 +20,12 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/wood/floor
-	name = "地板（粗木）（1 块木板）"
+	name = "木地板（粗木，1 块木板）"
 	result = /turf/open/floor/rogue/ruinedwood
 	reqs = list(/obj/item/natural/wood/plank = 1)
 
 /datum/crafting_recipe/roguetown/turfs/wood/floor
-	name = "地板（木制）（1 块木板）"
+	name = "地面（木制，1 块木板）"
 	result = /turf/open/floor/rogue/wood
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	craftdiff = 2
@@ -37,19 +37,19 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/wood/floorhw
-	name = "地板（风化人字纹）"
+	name = "木制人字地板（风化款）"
 	result = /turf/open/floor/rogue/ruinedwood/herringbone
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/turfs/wood/floorhs
-	name = "地板（压印人字纹）"
+	name = "木地板（压印人字纹）"
 	result = /turf/open/floor/rogue/ruinedwood/chevron
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/turfs/wood/floorslanted
-	name = "地板（斜纹）"
+	name = "木地板（斜纹）"
 	result = /turf/open/floor/rogue/ruinedwood/spiral
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	craftdiff = 3
@@ -64,22 +64,22 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/wood/wall
-	name = "墙（木制）（2 根小圆木）"
+	name = "木墙（2 根小圆木）"
 	result = /turf/closed/wall/mineral/rogue/wood
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/wood/wall/alt
 	reqs = list(/obj/item/natural/wood/plank = 2)
-
+	name = "木墙（2 块木板）"
 /datum/crafting_recipe/roguetown/turfs/wood/fancy
-	name = "华丽木墙（2 块木板）"
+	name = "雕花木墙（2 块木板）"
 	result = /turf/closed/wall/mineral/rogue/decowood
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/wood/murderhole
-	name = "射孔（木制）（2 根小圆木）"
+	name = "木窗（射孔，2 根小圆木）"
 	result = /turf/closed/wall/mineral/rogue/wood/window
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -89,7 +89,7 @@
 
 /datum/crafting_recipe/roguetown/turfs/wood/murderhole/alt
 	reqs = list(/obj/item/natural/wood/plank = 2)
-
+	name = "木窗（射孔，2 块木板）"
 /// carpet
 /datum/crafting_recipe/roguetown/turfs/carpet
 	name = "地毯（旅店）"
@@ -136,7 +136,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/stone/cobblerock
-	name = "道路（鹅卵石）（1 块石料）"
+	name = "碎石小路（1 块石料）"
 	result = /turf/open/floor/rogue/cobblerock
 	reqs = list(/obj/item/natural/stone = 1)
 	craftdiff = 0
@@ -149,28 +149,28 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/stone/cobble
-	name = "地板（鹅卵石）（1 块石料）"
+	name = "圆石路（1 块石料）"
 	result = /turf/open/floor/rogue/cobble
 	reqs = list(/obj/item/natural/stone = 1)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/turfs/stone/block
-	name = "地板（石砖）（1 块石料）"
+	name = "石板地面（石砖，1 块石料）"
 	result = /turf/open/floor/rogue/blocks
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/turfs/stone/newstone
-	name = "地板（新石）（2 块石砖）"
+	name = "石板地面（新石，2 块石砖）"
 	result = /turf/open/floor/rogue/blocks/newstone/alt
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/stone/herringbone
-	name = "地板（人字纹）（2 块石砖）"
+	name = "石制人字地板（2 块石砖）"
 	result = /turf/open/floor/rogue/herringbone
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/hexstone
-	name = "地板（六角石）（2 块石砖）"
+	name = "地面（六角石，2 块石砖）"
 	result = /turf/open/floor/rogue/hexstone
 	craftdiff = 4
 
@@ -181,12 +181,12 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/stone/redstone
-	name = "地板（红石）"
+	name = "大块红地砖"
 	result = /turf/open/floor/rogue/blocks/stonered
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/stone/tinyredstone
-	name = "地板（细红石）"
+	name = "方形红地砖"
 	result = /turf/open/floor/rogue/blocks/stonered/tiny
 	craftdiff = 2
 
@@ -197,61 +197,61 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/turfs/stone/bluestone2
-	name = "蓝石板"
+	name = "石板地面（蓝石板）"
 	result = /turf/open/floor/rogue/blocks/bluestone
 	reqs = list(/obj/item/natural/stoneblock = 3)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/concreteslab
-	name = "大型石板"
+	name = "石板地板（大型）"
 	result = /turf/open/floor/rogue/concrete
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/stone/masonic
-	name = "石匠装饰地板"
+	name = "地面（石匠装饰）"
 	result = /turf/open/floor/rogue/tile/masonic
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/masonicalt
-	name = "石匠反纹装饰地板"
+	name = "地面（石匠反纹装饰）"
 	result = /turf/open/floor/rogue/tile/masonic/inverted
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/masonicspiral
-	name = "石匠螺旋装饰地板"
+	name = "地面（石匠螺旋装饰）"
 	result = /turf/open/floor/rogue/tile/masonic/spiral
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/bluelargetile
-	name = "蓝色大砖"
+	name = "地面（蓝色大砖）"
 	result = /turf/open/floor/rogue/tile/bfloorz
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/churchredbrick
-	name = "大型红色石匠砖"
+	name = "地面（大型红色石匠砖）"
 	result = /turf/open/floor/rogue/churchbrick
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/haremgreenbricks
-	name = "后宫绿砖"
+	name = "地面（后宫绿砖）"
 	result = /turf/open/floor/rogue/tile/harem1
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/haremredbricks
-	name = "后宫红砖"
+	name = "地面（后宫红砖）"
 	result = /turf/open/floor/rogue/tile/harem
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/harempink
-	name = "后宫粉砖"
+	name = "地面（后宫粉砖）"
 	result = /turf/open/floor/rogue/tile/harem2
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
@@ -265,37 +265,37 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/stone/wall
-	name = "墙（石制）（2 块石料）"
+	name = "石墙（2 块石料）"
 	result = /turf/closed/wall/mineral/rogue/stone
 	reqs = list(/obj/item/natural/stone = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/stone/brick
-	name = "墙（石砖）（2 块石砖）"
+	name = "砖墙（2 块石砖）"
 	result = /turf/closed/wall/mineral/rogue/stonebrick
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/brick/bricklight
-	name = "墙 (带灯石砖墙) (2 块石砖, 1 盏提灯)"
+	name = "发光石砖墙（2 块石砖，1 盏提灯）"
 	result = /turf/closed/wall/mineral/rogue/stonebrick/stonebricklight
 	reqs = list(/obj/item/natural/stoneblock = 2, /obj/item/flashlight/flare/torch/lantern = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/decorated
-	name = "装饰石墙（2 块石料）"
+	name = "雕花石墙（2 块石料）"
 	result = /turf/closed/wall/mineral/rogue/decostone
 	reqs = list(/obj/item/natural/stone = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/stone/craft
-	name = "墙（工艺石）（3 块石砖）"
+	name = "石墙（工艺石，3 块石砖）"
 	result = /turf/closed/wall/mineral/rogue/craftstone
 	reqs = list(/obj/item/natural/stoneblock = 3)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/turfs/stone/window
-	name = "射孔（石制）（2 块石砖）"
+	name = "石窗（射孔，2 块石砖）"
 	result = /turf/closed/wall/mineral/rogue/stone/window
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 2
@@ -318,25 +318,25 @@
 
 //Needs brick walls, windows, and platforms added at some point but need sprites for this.
 /datum/crafting_recipe/roguetown/turfs/brick/floor
-	name = "地板（砖）（1 块砖）"
+	name = "地面（砖地，1 块砖）"
 	result = /turf/open/floor/rogue/tile/brick
 	reqs = list(/obj/item/natural/brick = 1)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/turfs/brick/wall
-	name = "墙（砖）（1 块砖）"
+	name = "砖墙（1 块砖）"
 	result = /turf/closed/wall/mineral/rogue/brick
 	reqs = list(/obj/item/natural/brick = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/brick/window
-	name = "射孔（砖）（2 块砖）"
+	name = "砖窗（射孔，2 块砖）"
 	result = /turf/closed/wall/mineral/rogue/brick/window
 	reqs = list(/obj/item/natural/brick = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/turfs/brick/window/openclose
-	name = "加固窗（砖）（2 块砖，1 份铁，1 块玻璃，1 团泥土）"
+	name = "窗户（砖制加固款，2 块砖，1 份铁，1 块玻璃，1 团泥土）"
 	result = /obj/structure/roguewindow/openclose/reinforced/brick
 	reqs = list(
 	  /obj/item/natural/brick = 2,
@@ -354,7 +354,7 @@
 /// WINDOWS
 
 /datum/crafting_recipe/roguetown/turfs/roguewindow
-	name = "窗（木制）（2 根小圆木）"
+	name = "窗户（木制，2 根小圆木）"
 	result = /obj/structure/roguewindow
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -365,7 +365,7 @@
 	display_category = ITEM_CAT_ENG_CONSTRUCTION
 
 /datum/crafting_recipe/roguetown/turfs/fancywindow/openclose
-	name = "华丽窗（2 根小圆木，1 块石料，1 块玻璃，1 团泥土）"
+	name = "窗户（华丽款，2 根小圆木，1 块石料，1 块玻璃，1 团泥土）"
 	result = /obj/structure/roguewindow/openclose
 	reqs = list(
 	  /obj/item/grown/log/tree/small = 2,
@@ -381,7 +381,7 @@
 	display_category = ITEM_CAT_ENG_CONSTRUCTION
 
 /datum/crafting_recipe/roguetown/turfs/reinforcedwindow/openclose
-	name = "加固窗（2 根小圆木，1 份铁，1 块玻璃，1 团泥土）"
+	name = "窗户（加固款，2 根小圆木，1 份铁，1 块玻璃，1 团泥土）"
 	result = /obj/structure/roguewindow/openclose/reinforced
 	reqs = list(
 		/obj/item/grown/log/tree/small = 2,
@@ -398,7 +398,7 @@
 /// HAY, TWIG AND TENT
 
 /datum/crafting_recipe/roguetown/turfs/hay
-	name = "地板（干草）（2 根麦秆）"
+	name = "干草地（2 根麦秆）"
 	result = /turf/open/floor/rogue/hay
 	reqs = list(/obj/item/natural/chaff/wheat = 2)
 	skillcraft = /datum/skill/craft/crafting
@@ -407,7 +407,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/turfs/twig
-	name = "地板（树枝）（2 根木棍）"
+	name = "树枝地板（2 根木棍）"
 	result = /turf/open/floor/rogue/twig
 	reqs = list(/obj/item/grown/log/tree/stick = 2)
 	skillcraft = /datum/skill/craft/crafting
@@ -425,7 +425,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/twigplatform
-	name = "平台（树枝）（2 根木棍）" //no more cursed single stick left over
+	name = "树枝平台（2 根木棍）" //no more cursed single stick left over
 	result = /turf/open/floor/rogue/twig/platform
 	reqs = list(/obj/item/grown/log/tree/stick = 2)
 	skillcraft = /datum/skill/craft/crafting
@@ -443,7 +443,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/tentwall
-	name = "帐篷墙（1 根木棍，1 块布）"
+	name = "帐篷（墙，1 根木棍，1 块布）"
 	result = /turf/closed/wall/mineral/rogue/tent
 	reqs = list(/obj/item/grown/log/tree/stick = 1,
 				/obj/item/natural/cloth = 1)
@@ -460,7 +460,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/turfs/tentdoor
-	name = "帐篷门（1 根木棍，1 块布）"
+	name = "帐篷门帘（1 根木棍，1 块布）"
 	result = /obj/structure/roguetent
 	reqs = list(/obj/item/grown/log/tree/stick = 1,
 				/obj/item/natural/cloth = 1)
@@ -477,20 +477,20 @@
 	return ..()
 
 /datum/crafting_recipe/roguetown/turfs/tentwall/leather
-	name = "皮革篷墙（1木棍、1皮革）"
+	name = "帐篷（皮革篷墙，1 木棍、1 皮革）"
 	result = /turf/closed/wall/mineral/rogue/tent/leather
 	reqs = list(/obj/item/grown/log/tree/stick = 1,
 				/obj/item/natural/hide/cured = 1)
 
 /datum/crafting_recipe/roguetown/turfs/tentdoor/leather
-	name = "leather tent door (1 stick, 1 leather)"
+	name = "帐篷门帘（皮革，1 根木棍、1 块皮革）"
 	result = /obj/structure/roguetent/leather
 	reqs = list(/obj/item/grown/log/tree/stick = 1,
 				/obj/item/natural/hide/cured = 1)
 
 // Normal, non-openable window
 /datum/crafting_recipe/roguetown/turfs/roguewindow
-	name = "固定玻璃窗（2 根小圆木）"
+	name = "窗户（固定玻璃窗，2 根小圆木）"
 	result = /obj/structure/roguewindow
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -515,14 +515,14 @@
 
 // The windows you can open and close
 /datum/crafting_recipe/roguetown/turfs/roguewindow/dynamic
-	name = "可开启玻璃窗（2 根小圆木）"
+	name = "窗户（可开启玻璃窗，2 根小圆木）"
 	result = /obj/structure/roguewindow/openclose
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	craftdiff = 4
 
 // The 'windows' of the church that almost no one knows exists.
 /datum/crafting_recipe/roguetown/turfs/roguewindow/stone
-	name = "固定玻璃窗（2 块石料，1 块玻璃）"
+	name = "普赛顿式窗户（固定，2 块石料，1 块玻璃）"
 	result = /obj/structure/roguewindow/stained/silver
 	reqs = list(/obj/item/natural/stone = 2, /obj/item/natural/glass = 1)
 	skillcraft = /datum/skill/craft/masonry
@@ -530,7 +530,7 @@
 
 // Reinfored windows
 /datum/crafting_recipe/roguetown/turfs/roguewindow/reinforced
-	name = "加固玻璃窗（2 根小圆木，1 份铁，1 块玻璃）"
+	name = "窗户（加固玻璃窗，2 根小圆木，1 份铁，1 块玻璃）"
 	result = /obj/structure/roguewindow/openclose/reinforced
 	reqs = list(/obj/item/grown/log/tree/small = 2, /obj/item/natural/glass = 1, /obj/item/ingot/iron = 1)
 	craftdiff = 3
@@ -547,7 +547,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/wood/darkwoodwindow
-	name =	"深色木墙射孔（2 块木板）"
+	name =	"深色木窗（射孔，2 块木板）"
 	result = /turf/closed/wall/mineral/rogue/wooddark/window
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -556,7 +556,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/wood/darkwoodwall/vertical
-	name = "竖向深色木墙 (2 块木板)"
+	name = "深色木墙（竖向，2 块木板）"
 	result = /turf/closed/wall/mineral/rogue/wooddark/vertical
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -565,7 +565,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/turfs/wood/darkwoodwall/horizontal
-	name = "横向深色木墙 (2 块木板)"
+	name = "深色木墙（横向，2 块木板）"
 	result = /turf/closed/wall/mineral/rogue/wooddark/horizontal
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -609,13 +609,13 @@
 	result = /turf/open/floor/rogue/grassyel
 
 /datum/crafting_recipe/roguetown/turfs/druidic_grass/grasscold
-	name = "寒地草皮"
+	name = "冻原草地"
 	result = /turf/open/floor/rogue/grasscold
 
 /datum/crafting_recipe/roguetown/turfs/druidic_grass/desert_grass
-	name = "沙地草皮"
+	name = "沙漠草"
 	result = /turf/open/floor/rogue/desert_grass
 
 /datum/crafting_recipe/roguetown/turfs/druidic_grass/grasspurple
-	name = "紫草地"
+	name = "菌丝草地"
 	result = /turf/open/floor/rogue/grasspurple

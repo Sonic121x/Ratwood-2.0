@@ -16,14 +16,14 @@
 // --------- IRON RECIPES -----------
 
 /datum/anvil_recipe/engineering/jingle_bells
-	name = "叮当铃铛"
+	name = "铃铛串"
 	req_bar = /obj/item/ingot/iron
 	created_item = /obj/item/jingle_bells
 	createditem_num = 5
 	craftdiff = 1
 
 /datum/anvil_recipe/engineering/flint
-	name = "燧石 x3（+1 石头）"
+	name = "打火石 ×3（+1 石头）"
 	req_bar = /obj/item/ingot/iron
 	additional_items = list(/obj/item/natural/stone)
 	created_item = /obj/item/flint
@@ -31,7 +31,7 @@
 	craftdiff = 0
 
 /datum/anvil_recipe/engineering/chains
-	name = "锁链"
+	name = "铁链"
 	req_bar = /obj/item/ingot/iron
 	created_item = /obj/item/rope/chain
 	createditem_num = 1

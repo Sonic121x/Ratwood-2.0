@@ -232,7 +232,7 @@
 ///////// CRAFTING DATUMS FOR MAILLED CUIRASS /////////
 
 /datum/crafting_recipe/roguetown/blacksmith/mailledhauberk
-	name = "在锁子甲上叠加钢制胸甲"
+	name = "板锁复合甲（叠加钢制胸甲）"
 	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/heavy)
 	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half = 1,
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)
@@ -240,7 +240,7 @@
 	req_table = TRUE //..of resetting the durability of both items, when crafted and uncrafted. This check helps to reduce a lot of potential cheese, but should be tweaked later.
 
 /datum/crafting_recipe/roguetown/survival/ancientmailledhauberk
-	name = "在锁子甲上叠加远古胸甲"
+	name = "远古板锁复合甲（叠加远古胸甲）"
 	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/heavy/ancient)
 	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half/ancient = 1,
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/ancient = 1)
@@ -248,7 +248,7 @@
 	req_table = TRUE //If someone wants to add that in post, hwoever, I don't mind. You can easily do so by copy-pasting the format, here.
 
 /datum/crafting_recipe/roguetown/survival/flutedmailledhauberk
-	name = "在锁子甲上叠加棱纹胸甲"
+	name = "棱纹板锁复合甲（叠加棱纹胸甲）"
 	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/fluted)
 	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half/fluted = 1,
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)
@@ -256,7 +256,7 @@
 	req_table = TRUE //If someone wants to add that in post, hwoever, I don't mind. You can easily do so by copy-pasting the format, here.
 
 /datum/crafting_recipe/roguetown/survival/ornatemailledhauberk
-	name = "在锁子甲上叠加普赛顿胸甲"
+	name = "普赛顿锁子甲（叠加普赛顿胸甲）"
 	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/ornate)
 	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half/fluted/ornate = 1,
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)
@@ -264,7 +264,7 @@
 	req_table = TRUE //If someone wants to add that in post, hwoever, I don't mind. You can easily do so by copy-pasting the format, here.
 
 /datum/crafting_recipe/roguetown/survival/decoratedmailledhauberk
-	name = "在锁子甲上叠加华饰胸甲"
+	name = "华饰板锁复合甲（叠加华饰胸甲）"
 	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/heavy/decorated)
 	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half/fluted/decorated = 1,
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)

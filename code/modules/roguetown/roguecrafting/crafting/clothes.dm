@@ -235,7 +235,7 @@
 	verbage = "系扎"
 
 /datum/crafting_recipe/roguetown/survival/flowercrown_rosa_gray
-	name = "灰色花冠"
+	name = "花冠（灰色）"
 	category = "Clothes"
 	result = /obj/item/flowercrown/rosa/dyecrown
 	reqs = list(

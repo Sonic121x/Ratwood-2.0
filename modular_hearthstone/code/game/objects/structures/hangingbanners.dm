@@ -49,7 +49,7 @@
 ///Crafting
 
 /datum/crafting_recipe/roguetown/structure/littlebanners
-	name = "集市旗帜 红白"
+	name = "悬挂小旗（红白）"
 	result = list(/obj/structure/fluff/littlebanners)
 	reqs = list(/obj/item/natural/cloth = 4, /obj/item/natural/fibers)
 	verbage_simple = "搭建"
@@ -57,21 +57,21 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/littlebanners/greenblue
-	name = "集市旗帜 绿蓝"
+	name = "悬挂小旗（绿蓝）"
 	result = list(/obj/structure/fluff/littlebanners/greenblue)
 
 /datum/crafting_recipe/roguetown/structure/littlebanners/greenred
-	name = "集市旗帜 绿红"
+	name = "悬挂小旗（绿红）"
 	result = list(/obj/structure/fluff/littlebanners/greenred)
 
 /datum/crafting_recipe/roguetown/structure/littlebanners/bluewhite
-	name = "集市旗帜 蓝白"
+	name = "悬挂小旗（蓝白）"
 	result = list(/obj/structure/fluff/littlebanners/bluewhite)
 
 /datum/crafting_recipe/roguetown/structure/littlebanners/greenwhite
-	name = "集市旗帜 绿白"
+	name = "悬挂小旗（绿白）"
 	result = list(/obj/structure/fluff/littlebanners/greenwhite)
 
 /datum/crafting_recipe/roguetown/structure/littlebanners/bluered
-	name = "集市旗帜 蓝红"
+	name = "悬挂小旗（蓝红）"
 	result = list(/obj/structure/fluff/littlebanners/bluered)

@@ -7,21 +7,21 @@
 	subtype_reqs = TRUE
 
 /datum/crafting_recipe/roguetown/arcana/amethyst
-	name = "艾米索兹"
+	name = "阿米索兹"
 	result = /obj/item/roguegem/amethyst
 	reqs = list(/obj/item/natural/stone = 1,
 				/datum/reagent/medicine/manapot = 15)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/artifact
-	name = "符文器物"
+	name = "符文遗物"
 	result = /obj/item/magic/artifact
 	reqs = list(/obj/item/natural/rock = 1,
 				/datum/reagent/medicine/manapot = 15)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/rawmana
-	name = "法力水晶"
+	name = "结晶化魔力"
 	result = /obj/item/magic/manacrystal
 	reqs = list(/datum/reagent/medicine/manapot = 45)
 	craftdiff = 2
@@ -75,7 +75,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/nomagiccollar
-	name = "法力束缚项圈"
+	name = "束魔项圈"
 	result = /obj/item/clothing/neck/roguetown/collar/leather/nomagic
 	reqs = list(/obj/item/clothing/neck/roguetown/collar = 1,
 				/obj/item/roguegem = 1,
@@ -83,7 +83,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/nomagicglove
-	name = "法力束缚手套"
+	name = "镶宝束魔手套"
 	result = /obj/item/clothing/gloves/roguetown/nomagic
 	reqs = list(/obj/item/clothing/gloves/roguetown/leather = 1,
 				/obj/item/roguegem = 1,
@@ -100,7 +100,7 @@
 
 
 /datum/crafting_recipe/roguetown/arcana/shimmeringlens
-	name = "微光透镜"
+	name = "辉光透镜"
 	result = /obj/item/clothing/ring/active/shimmeringlens
 	reqs = list(/obj/item/magic/fae/scale = 1,
 				/obj/item/magic/leyline = 1,
@@ -115,35 +115,35 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/binding
-	name = "束缚镣铐"
+	name = "位面束缚镣铐"
 	result = /obj/item/rope/chain/bindingshackles
 	reqs = list(/obj/item/rope/chain = 2,
 				/obj/item/magic/melded/t1 = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/bindingt2
-	name = "束缚镣铐 (T2)"
+	name = "高阶位面束缚镣铐（T2）"
 	result = /obj/item/rope/chain/bindingshackles/t2
 	reqs = list(/obj/item/rope/chain/bindingshackles = 1,
 				/obj/item/magic/melded/t2 = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/bindingt3
-	name = "束缚镣铐 (T3)"
+	name = "编织位面束缚镣铐（T3）"
 	result = /obj/item/rope/chain/bindingshackles/t3
 	reqs = list(/obj/item/rope/chain/bindingshackles/t2 = 1,
 				/obj/item/magic/melded/t3 = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/bindingt4
-	name = "束缚镣铐 (T4)"
+	name = "汇流位面束缚镣铐（T4）"
 	result = /obj/item/rope/chain/bindingshackles/t4
 	reqs = list(/obj/item/rope/chain/bindingshackles/t3 = 1,
 				/obj/item/magic/melded/t4 = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/bindingt5
-	name = "束缚镣铐 (T5)"
+	name = "畸异位面束缚镣铐（T5）"
 	result = /obj/item/rope/chain/bindingshackles/t5
 	reqs = list(/obj/item/rope/chain/bindingshackles/t4 = 1,
 				/obj/item/magic/voidstone = 1)
@@ -158,14 +158,14 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/arcana/nullring
-	name = "无魔之戒"
+	name = "反魔之戒"
 	result = /obj/item/clothing/ring/active/nomag
 	reqs = list(/obj/item/clothing/ring/gold = 1,
 				/obj/item/magic/voidstone = 1)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/arcana/meldt1
-	name = "奥术熔合物"
+	name = "奥能融块"
 	result = /obj/item/magic/melded/t1
 	reqs = list(/obj/item/magic/infernal/ash = 1,
 				/obj/item/magic/fae/dust = 1,
@@ -173,7 +173,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/meldt2
-	name = "致密奥术熔合物"
+	name = "致密奥能融块"
 	result = /obj/item/magic/melded/t2
 	reqs = list(/obj/item/magic/infernal/fang = 1,
 				/obj/item/magic/fae/scale = 1,
@@ -181,7 +181,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/meldt3
-	name = "术法织物"
+	name = "术法织结"
 	result = /obj/item/magic/melded/t3
 	reqs = list(/obj/item/magic/infernal/core = 1,
 				/obj/item/magic/fae/core = 1,
@@ -197,7 +197,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/meldt5
-	name = "奥术畸变体"
+	name = "奥能畸变体"
 	result = /obj/item/magic/melded/t5
 	reqs = list(/obj/item/magic/melded/t4 = 1,
 				/obj/item/magic/voidstone = 1)
@@ -222,14 +222,14 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/arcana/heartwoodcore //T3 mage summon loot
-	name = "心木核心 -（2 份虹彩鳞片，1 根小原木）"
+	name = "心木之核（2 份虹彩鳞片，1 根小原木）"
 	result = /obj/item/magic/fae/core
 	reqs = list(/obj/item/magic/fae/scale = 2,
 				/obj/item/grown/log/tree/small = 1)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/arcana/sylvanessence //T4 mage summon loot
-	name = "林地精华 -（4 份心木核心，1 颗绿宝石）"
+	name = "林野精粹（4 份心木之核，1 颗绿宝石）"
 	result = /obj/item/magic/fae/essence
 	reqs = list(/obj/item/magic/fae/core = 4,
 				/obj/item/roguegem/green = 1)
@@ -238,7 +238,7 @@
 //elemenmtal conversions
 
 /datum/crafting_recipe/roguetown/arcana/elementalmote //T1 mage summon loot
-	name = "元素微粒" //making this one a little harder as mining will also produce some
+	name = "元素微尘" //making this one a little harder as mining will also produce some
 	result = /obj/item/magic/elemental/mote
 	reqs = list(/obj/item/magic/manacrystal = 1,
 				/obj/item/magic/artifact = 1)
@@ -274,7 +274,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/arcana/hellhoundfang //T2 mage summon loot
-	name = "地狱犬之牙"
+	name = "地狱犬獠牙"
 	result = /obj/item/magic/infernal/fang
 	reqs = list(/obj/item/magic/infernal/ash = 2,
 				/obj/item/natural/bone = 1)
@@ -288,7 +288,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/arcana/abyssalflame //T4 mage summon loot
-	name = "深渊火焰"
+	name = "深渊之焰"
 	result = /obj/item/magic/infernal/flame
 	reqs = list(/obj/item/magic/infernal/core = 2,
 				/obj/item/roguegem/ruby = 1)
@@ -296,7 +296,7 @@
 
 //conversion material for some hard to find materials that don't have a use
 /datum/crafting_recipe/roguetown/arcana/arcynefission1 //gives some T1 and T2 arcane material
-	name = "奥术裂变"
+	name = "结晶化魔力 ×3 和奥术材料（奥术裂变）"
 	result = list(/obj/item/magic/manacrystal, /obj/item/magic/manacrystal,
 				  /obj/item/magic/manacrystal,
 				  /obj/item/magic/infernal/ash,
@@ -313,7 +313,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/arcana/arcynefission2 //gives T1, T2, and T3 arcane material, sorry Tudon
-	name = "奥术裂变"
+	name = "结晶化魔力 ×5 和奥术材料（奥术裂变）"
 	result = list(/obj/item/magic/manacrystal,
 				  /obj/item/magic/manacrystal,
 				  /obj/item/magic/manacrystal,

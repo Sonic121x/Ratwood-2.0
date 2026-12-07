@@ -271,7 +271,7 @@
 	spins_required = 2  // Basic kneaded clay only needs 1 rewet, so 2 total spins
 
 /datum/pottery_wheel_recipe/basic/brick
-	name = "黏土砖 x2"
+	name = "未烧制黏土砖 ×2"
 	craftdiff = 0
 	base_time = 30
 	result_type = /obj/item/natural/clay/claybrick
@@ -279,49 +279,49 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/cup
-	name = "陶罐"
+	name = "未上釉陶罐"
 	craftdiff = 0
 	base_time = 30
 	result_type = /obj/item/natural/clay/claycup
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/bottle
-	name = "陶瓶"
+	name = "未上釉陶瓶"
 	craftdiff = 0
 	base_time = 35
 	result_type = /obj/item/natural/clay/claybottle
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/vase
-	name = "陶花瓶"
+	name = "未上釉陶花瓶"
 	craftdiff = 0
 	base_time = 40
 	result_type = /obj/item/natural/clay/clayvase
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/fancy_vase
-	name = "华饰陶花瓶"
+	name = "未上釉华美陶花瓶"
 	craftdiff = 0
 	base_time = 45
 	result_type = /obj/item/natural/clay/clayfancyvase
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/teapot
-	name = "茶壶"
+	name = "生坯茶壶"
 	craftdiff = 0
 	base_time = 45
 	result_type = /obj/item/natural/clay/rawteapot
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/teacup
-	name = "茶杯"
+	name = "生坯茶杯"
 	craftdiff = 0
 	base_time = 35
 	result_type = /obj/item/natural/clay/rawteacup
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/statue_1
-	name = "I式陶像"
+	name = "未烧制黏土雕像（样式 I）"
 	craftdiff = 0
 	base_time = 55
 	result_type = /obj/item/natural/clay/claystatue/design1
@@ -330,7 +330,7 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/statue_2
-	name = "II式陶像"
+	name = "未烧制黏土雕像（样式 II）"
 	craftdiff = 0
 	base_time = 55
 	result_type = /obj/item/natural/clay/claystatue/design2
@@ -339,7 +339,7 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/statue_3
-	name = "III式陶像"
+	name = "未烧制黏土雕像（样式 III）"
 	craftdiff = 0
 	base_time = 55
 	result_type = /obj/item/natural/clay/claystatue/design3
@@ -348,7 +348,7 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/statue_4
-	name = "IV式陶像"
+	name = "未烧制黏土雕像（样式 IV）"
 	craftdiff = 0
 	base_time = 55
 	result_type = /obj/item/natural/clay/claystatue/design4
@@ -357,7 +357,7 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/statue_5
-	name = "V式陶像"
+	name = "未烧制黏土雕像（样式 V）"
 	craftdiff = 0
 	base_time = 55
 	result_type = /obj/item/natural/clay/claystatue/design5
@@ -366,7 +366,7 @@
 	required_clay_type = /obj/item/natural/clay/kneaded
 
 /datum/pottery_wheel_recipe/basic/jarhelm
-	name = "大陶罐"
+	name = "未烧制的大陶罐"
 	craftdiff = 5
 	base_time = 55
 	result_type = /obj/item/natural/clay/jarhelm
@@ -381,51 +381,51 @@
 	base_time = 50
 
 /datum/pottery_wheel_recipe/porcelain/cameo
-	name = "瓷浮雕"
+	name = "生坯瓷浮雕"
 	result_type = /obj/item/natural/clay/porcelain/cameo
 
 /datum/pottery_wheel_recipe/porcelain/figurine
-	name = "瓷雕小像"
+	name = "生坯瓷小像"
 	result_type = /obj/item/natural/clay/porcelain/figurine
 
 /datum/pottery_wheel_recipe/porcelain/fish
-	name = "瓷鱼摆件"
+	name = "生坯瓷鱼像"
 	result_type = /obj/item/natural/clay/porcelain/fish
 
 /datum/pottery_wheel_recipe/porcelain/tablet
-	name = "瓷板"
+	name = "生坯瓷板"
 	result_type = /obj/item/natural/clay/porcelain/tablet
 
 /datum/pottery_wheel_recipe/porcelain/vase
-	name = "瓷花瓶"
+	name = "生坯瓷花瓶"
 	result_type = /obj/item/natural/clay/porcelain/vase
 
 /datum/pottery_wheel_recipe/porcelain/fork
-	name = "瓷叉"
+	name = "生坯瓷叉"
 	result_type = /obj/item/natural/clay/porcelain/fork
 
 /datum/pottery_wheel_recipe/porcelain/spoon
-	name = "瓷勺"
+	name = "生坯瓷匙"
 	result_type = /obj/item/natural/clay/porcelain/spoon
 
 /datum/pottery_wheel_recipe/porcelain/bowl
-	name = "瓷碗"
+	name = "生坯瓷碗"
 	result_type = /obj/item/natural/clay/porcelain/bowl
 
 /datum/pottery_wheel_recipe/porcelain/cup
-	name = "瓷茶杯"
+	name = "生坯瓷茶杯"
 	result_type = /obj/item/natural/clay/porcelain/cup
 
 /datum/pottery_wheel_recipe/porcelain/platter
-	name = "瓷盘"
+	name = "生坯瓷托盘"
 	result_type = /obj/item/natural/clay/porcelain/platter
 
 /datum/pottery_wheel_recipe/porcelain/teapot
-	name = "瓷茶壶"
+	name = "生坯瓷茶壶"
 	result_type = /obj/item/natural/clay/porcelain/teapot
 
 /datum/pottery_wheel_recipe/porcelain/fancy_teapot
-	name = "华饰瓷茶壶"
+	name = "生坯华美茶壶"
 	result_type = /obj/item/natural/clay/porcelain/fancyteapot
 
 /datum/pottery_wheel_recipe/porcelain/advanced
@@ -434,53 +434,53 @@
 	base_time = 60
 
 /datum/pottery_wheel_recipe/porcelain/advanced/bust
-	name = "瓷半身像"
+	name = "生坯瓷半身像"
 	result_type = /obj/item/natural/clay/porcelain/bust
 
 /datum/pottery_wheel_recipe/porcelain/advanced/fancy_vase
-	name = "华饰瓷花瓶"
+	name = "生坯华美瓷花瓶"
 	result_type = /obj/item/natural/clay/porcelain/fancyvase
 
 /datum/pottery_wheel_recipe/porcelain/advanced/comb
-	name = "瓷梳"
+	name = "生坯瓷梳"
 	result_type = /obj/item/natural/clay/porcelain/comb
 
 /datum/pottery_wheel_recipe/porcelain/advanced/duck
-	name = "瓷鸭摆件"
+	name = "生坯瓷鸭"
 	result_type = /obj/item/natural/clay/porcelain/duck
 
 /datum/pottery_wheel_recipe/porcelain/advanced/fancy_cup
-	name = "华饰瓷杯"
+	name = "生坯华美瓷杯"
 	result_type = /obj/item/natural/clay/porcelain/fancycup
 
 /datum/pottery_wheel_recipe/porcelain/advanced/fancy_teacup
-	name = "华饰瓷茶杯"
+	name = "生坯华美茶杯"
 	result_type = /obj/item/natural/clay/porcelain/fancyteacup
 
 /datum/pottery_wheel_recipe/porcelain/advanced/mask
-	name = "瓷面具"
+	name = "生坯瓷面具"
 	result_type = /obj/item/natural/clay/porcelain/mask
 
 /datum/pottery_wheel_recipe/porcelain/advanced/urn
-	name = "瓷骨灰瓮"
+	name = "生坯瓷瓮"
 	result_type = /obj/item/natural/clay/porcelain/urn
 
 /datum/pottery_wheel_recipe/porcelain/advanced/statue
-	name = "瓷雕像"
+	name = "生坯瓷雕像"
 	result_type = /obj/item/natural/clay/porcelain/statue
 
 /datum/pottery_wheel_recipe/porcelain/advanced/obelisk
-	name = "瓷方尖碑"
+	name = "生坯瓷方尖碑"
 	result_type = /obj/item/natural/clay/porcelain/obelisk
 
 /datum/pottery_wheel_recipe/porcelain/advanced/turtle
-	name = "瓷海龟雕饰"
+	name = "生坯瓷龟雕"
 	result_type = /obj/item/natural/clay/porcelain/turtle
 
 /datum/pottery_wheel_recipe/porcelain/advanced/bauble
-	name = "瓷饰球"
+	name = "生坯瓷饰物"
 	result_type = /obj/item/natural/clay/porcelain/bauble
 
 /datum/pottery_wheel_recipe/porcelain/advanced/rungu
-	name = "瓷伦古棍"
+	name = "生坯瓷伦古棍"
 	result_type = /obj/item/natural/clay/porcelain/rungu

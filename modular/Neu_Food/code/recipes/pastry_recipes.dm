@@ -4,7 +4,7 @@
 
 // Half Cookie Dough (Chocolate) + Chocolate -> Cookie Dough (Chocolate)
 /datum/food_recipe/baked/cookie_dough_chocolate
-	name = "巧克力曲奇面团"
+	name = "曲奇面团块（巧克力）"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/halfcookie_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/chocolate/slice
@@ -13,7 +13,7 @@
 
 // Half Cookie Dough (Dragée) + Dragée -> Cookie Dough (Dragée)
 /datum/food_recipe/baked/cookie_dough_dragee
-	name = "糖丸曲奇面团"
+	name = "糖丸曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/halfcookied_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/dragee
@@ -22,7 +22,7 @@
 
 // Half Cookie Dough (Caramel) + Caramel -> Cookie Dough (Caramel)
 /datum/food_recipe/baked/cookie_dough_caramel
-	name = "焦糖曲奇面团"
+	name = "焦糖曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/halfcookiec_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/caramel
@@ -31,7 +31,7 @@
 
 // Half Cookie Dough (Raisin) + Raisins -> Cookie Dough (Raisin)
 /datum/food_recipe/baked/cookie_dough_raisin
-	name = "葡萄干曲奇面团"
+	name = "葡萄干曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/halfcookier_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/raisins
@@ -40,7 +40,7 @@
 
 // Muffin + Cheese -> Raw Cheese Muffin
 /datum/food_recipe/baked/cheese_muffin
-	name = "奶酪松饼"
+	name = "生奶酪松饼"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/muffin
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/cheese
@@ -49,7 +49,7 @@
 
 // Muffin + Honey -> Raw Honey Muffin
 /datum/food_recipe/baked/honey_muffin
-	name = "蜂蜜松饼"
+	name = "生蜂蜜松饼"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/muffin
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/honey

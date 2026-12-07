@@ -67,7 +67,7 @@
 	roguesmooth(adjacencies)
 
 /datum/crafting_recipe/roguetown/turfs/desert/sandbrickfloor
-	name = "沙砖地板"
+	name = "地面（沙砖）"
 	result = /turf/open/floor/rogue/sandbrick
 	reqs = list(/obj/item/natural/stone = 1)
 	skillcraft = /datum/skill/craft/masonry
@@ -187,7 +187,7 @@
 	icon_state = "dark-path[rand(1,8)]"
 
 /datum/crafting_recipe/roguetown/turfs/desert/darksandbrickfloor
-	name = "暗色沙砖地板"
+	name = "地面（暗色沙砖）"
 	result = /turf/open/floor/rogue/darkpath
 	reqs = list(/obj/item/natural/stone = 1)
 	skillcraft = /datum/skill/craft/masonry

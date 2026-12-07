@@ -90,7 +90,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/loinclothadjusttwo
-	name = "将小号缠裆布改成裤装"
+	name = "宽大兜裆布（用小号缠裆布改制）"
 	result = list(/obj/item/clothing/under/roguetown/loincloth)
 	reqs = list(/obj/item/undies/loinclothunder = 1)
 	craftdiff = 0

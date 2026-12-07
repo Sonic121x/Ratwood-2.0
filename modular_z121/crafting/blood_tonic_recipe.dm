@@ -19,7 +19,7 @@
 // 中文：补血剂炼金配方定义。
 /datum/crafting_recipe/roguetown/alchemy/blood_tonic
 	// 中文：制作菜单中显示的名称。
-	name = "补血剂"											// Craft-menu display name.
+	name = "瓶子（补血剂）"											// Craft-menu display name.
 	// 中文：归入“台面”分类——与其它药剂/调配类配方同处一栏。
 	category = "台面"										// Tabletop alchemy (concoctions) tab.
 	// 中文：产物——1 个预装满补血剂的玻璃瓶（见 alchemy/blood_tonic_reagent.dm）。

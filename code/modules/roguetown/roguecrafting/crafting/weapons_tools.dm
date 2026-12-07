@@ -83,7 +83,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/peasantry/waraxe/silver/preblessed
-	name = "祝圣银制民兵铲战斧"
+	name = "银制民兵铲战斧（祝圣）"
 	result = /obj/item/rogueweapon/greataxe/militia/silver/preblessed
 	reqs = list(
 		/obj/item/rogueweapon/shovel/silver/preblessed = 1,
@@ -263,7 +263,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/quarterstaff
-	name = "长棍"
+	name = "木制长杖"
 	category = "工具"
 	result = list(/obj/item/rogueweapon/woodstaff/quarterstaff)
 	reqs = list(/obj/item/grown/log/tree = 1)
@@ -271,7 +271,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/survival/quarterstaff_iron
-	name = "铁箍长棍"
+	name = "铁头长杖"
 	category = "工具"
 	result = list(/obj/item/rogueweapon/woodstaff/quarterstaff/iron)
 	reqs = list(
@@ -282,7 +282,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/quarterstaff_steel
-	name = "钢箍长棍"
+	name = "钢制四分杖"
 	category = "工具"
 	result = list(/obj/item/rogueweapon/woodstaff/quarterstaff/steel)
 	reqs = list(
@@ -293,7 +293,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/survival/quarterstaff_silver
-	name = "银箍长棍"
+	name = "银头长杖"
 	category = "工具"
 	result = list(/obj/item/rogueweapon/woodstaff/quarterstaff/silver)
 	reqs = list(
@@ -304,7 +304,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/survival/quarterstaff_psydonic
-	name = "普赛顿 银箍长棍"
+	name = "普赛顿长杖"
 	category = "工具"
 	result = list(/obj/item/rogueweapon/woodstaff/quarterstaff/psy)
 	reqs = list(
@@ -443,7 +443,7 @@
 	craftdiff = 5
 
 /datum/crafting_recipe/roguetown/survival/abbot_bayonet
-	name = "修院长"
+	name = "\"修院长\""
 	result = /obj/item/gun/ballistic/revolver/rune/twilight_runelock/rifle/bayonet
 	reqs = list(
 		/obj/item/gun/ballistic/revolver/rune/twilight_runelock/rifle = 1,
@@ -454,7 +454,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/saigasplitter
-	name = "裂羚斧"
+	name = "「裂羚斧」"
 	result = /obj/item/rogueweapon/greataxe/poleaxe/saigasplitter
 	reqs = list(
 		/obj/item/rogueweapon/woodstaff/implement/grand/naledi = 1,

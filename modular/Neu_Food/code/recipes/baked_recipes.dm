@@ -4,7 +4,7 @@
 
 // Hardtack + Chocolate -> Half Cookie (Chocolate)
 /datum/food_recipe/baked/half_cookie_chocolate
-	name = "巧克力曲奇面团"
+	name = "半成品曲奇面团块（巧克力）"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/hardtack_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/chocolate/slice
@@ -13,7 +13,7 @@
 
 // Hardtack + Raisins -> Half Cookie (Raisin)
 /datum/food_recipe/baked/half_cookie_raisin
-	name = "葡萄干曲奇面团"
+	name = "半成品葡萄干曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/hardtack_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/raisins
@@ -22,7 +22,7 @@
 
 // Hardtack + Caramel -> Half Cookie (Caramel)
 /datum/food_recipe/baked/half_cookie_caramel
-	name = "焦糖曲奇面团"
+	name = "半成品焦糖曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/hardtack_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/caramel
@@ -31,7 +31,7 @@
 
 // Hardtack + Dragée -> Half Cookie (Dragée)
 /datum/food_recipe/baked/half_cookie_dragee
-	name = "糖丸曲奇面团"
+	name = "半成品糖丸曲奇面团块"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/foodbase/hardtack_raw
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/dragee
@@ -193,7 +193,7 @@
 
 // Half Raisin Dough + Raisins -> Raw Raisin Loaf
 /datum/food_recipe/baked/raisin_bread_complete
-	name = "葡萄干面团"
+	name = "生葡萄干面包"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/rbread_half
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/raisins
@@ -202,7 +202,7 @@
 
 // Half Apple Dough + Apple Slices -> Raw Apple Loaf
 /datum/food_recipe/baked/apple_bread_complete
-	name = "苹果面团"
+	name = "生苹果面包"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/abread_half
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced

@@ -12,7 +12,7 @@
 	skillcraft = /datum/skill/craft/crafting
 
 /datum/crafting_recipe/roguetown/survival/tneedle
-	name = "缝衣针"
+	name = "针"
 	result = /obj/item/needle/thorn
 	reqs = list(
 		/obj/item/natural/thorn = 1,
@@ -21,7 +21,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/survival/cloth
-	name = "布料"
+	name = "布"
 	result = /obj/item/natural/cloth
 	reqs = list(/obj/item/natural/fibers = 2)
 	tools = list(/obj/item/needle)
@@ -47,7 +47,7 @@
 	verbage = "系绑"
 
 /datum/crafting_recipe/roguetown/survival/unclothbelt
-	name = "解开布腰带"
+	name = "布（拆解布腰带）"
 	result = /obj/item/natural/cloth
 	reqs = list(/obj/item/storage/belt/rogue/leather/cloth = 1)
 	craftdiff = 0
@@ -70,7 +70,7 @@
 	verbage = "系绑"
 
 /datum/crafting_recipe/roguetown/survival/unropebelt
-	name = "解开绳腰带"
+	name = "绳索（拆解绳腰带）"
 	result = /obj/item/rope
 	reqs = list(/obj/item/storage/belt/rogue/leather/rope = 1)
 	craftdiff = 0
@@ -113,7 +113,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/breakdowntorch
-	name = "拆解火把"
+	name = "纤维、木棍（拆解火把）"
 	result = list(
 		/obj/item/natural/fibers = 1,
 		/obj/item/grown/log/tree/stick = 1,
@@ -149,7 +149,7 @@
 	skillcraft = /datum/skill/craft/sewing
 
 /datum/crafting_recipe/roguetown/survival/pipe
-	name = "木烟斗"
+	name = "烟斗（木制）"
 	result = /obj/item/clothing/mask/cigarette/pipe/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 
@@ -176,7 +176,7 @@
 	req_table = TRUE
 
 /datum/crafting_recipe/roguetown/survival/mantrap
-	name = "捕人夹"
+	name = "捕兽夹"
 	result = list(
 		/obj/item/restraints/legcuffs/beartrap,
 		/obj/item/restraints/legcuffs/beartrap,
@@ -193,7 +193,7 @@
 	verbage = "组装"
 
 /datum/crafting_recipe/roguetown/survival/paperscroll
-	name = "羊皮纸卷轴 ×3"
+	name = "卷轴 ×3"
 	result = list(
 		/obj/item/paper/scroll,
 		/obj/item/paper/scroll,
@@ -207,28 +207,28 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/survival/prosthetic/woodleftarm
-	name = "木制左义臂"
+	name = "木制左臂"
 	result = list(/obj/item/bodypart/l_arm/prosthetic/woodleft)
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/crafting
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/survival/prosthetic/woodrightarm
-	name = "木制右义臂"
+	name = "木制右臂"
 	result = list(/obj/item/bodypart/r_arm/prosthetic/woodright)
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/crafting
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/survival/prosthetic/woodleftleft
-	name = "木制左义腿"
+	name = "木制左腿"
 	result = list(/obj/item/bodypart/l_leg/prosthetic)
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/crafting
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/survival/prosthetic/woodrightleg
-	name = "木制右义腿"
+	name = "木制右腿"
 	result = list(/obj/item/bodypart/r_leg/prosthetic)
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/crafting
@@ -248,7 +248,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/tarot_deck_majorarcana
-	name = "大阿卡那塔罗牌组"
+	name = "塔罗牌组（大阿卡那）"
 	result = list(/obj/item/toy/cards/deck/tarot/majorarcana)
 	reqs = list(
 		/obj/item/paper/scroll = 3,
@@ -276,42 +276,42 @@
 // DIE
 
 /datum/crafting_recipe/roguetown/survival/d4
-	name = "骨制4面骰"
+	name = "4面骰（骨制）"
 	result = /obj/item/dice/d4
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/survival/d6
-	name = "骨制6面骰"
+	name = "6面骰（骨制）"
 	result = /obj/item/dice/d6
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/survival/d8
-	name = "骨制8面骰"
+	name = "8面骰（骨制）"
 	result = /obj/item/dice/d8
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/d10
-	name = "骨制10面骰"
+	name = "10面骰（骨制）"
 	result = /obj/item/dice/d10
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/d12
-	name = "骨制12面骰"
+	name = "12面骰（骨制）"
 	result = /obj/item/dice/d12
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/d20
-	name = "骨制20面骰"
+	name = "20面骰（骨制）"
 	result = /obj/item/dice/d20
 	reqs = list(/obj/item/natural/bone = 1)
 	tools = list(/obj/item/rogueweapon/huntingknife)
@@ -414,7 +414,7 @@
 // Servant w/ high int can also make it, but it is a bit harder. Or just be middle aged / old instead lol
 // For 1 fat, 1 log (48 reagents), you get 4 tallow + 6 piece of paper yielding 12 ration wrappers with 1 tallow leftover.
 /datum/crafting_recipe/roguetown/survival/ration_wrapper
-	name = "口粮包装纸 ×2"
+	name = "口粮包裹纸 ×2"
 	result = list(
 		/obj/item/ration,
 		/obj/item/ration,
@@ -439,7 +439,7 @@
 	craftdiff = SKILL_LEVEL_EXPERT
 
 /datum/crafting_recipe/roguetown/survival/purify_lux
-	name = "提纯灵辉"
+	name = "灵辉（用心兽血罐提纯）"
 	result = list(
 		/obj/item/heart_blood_canister,
 		/obj/item/reagent_containers/lux,
@@ -452,7 +452,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/purify_lux_vials
-	name = "提纯灵辉 — 小瓶配方"
+	name = "灵辉（用心兽血小瓶提纯）"
 	result = list(
 		/obj/item/reagent_containers/lux,
 		/obj/item/heart_blood_vial,
@@ -467,7 +467,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/survival/purify_lux_compress
-	name = "压缩提纯灵辉"
+	name = "灵辉（压缩提纯）"
 	result = list(
 		/obj/item/reagent_containers/lux,
 		)
@@ -478,7 +478,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/survival/bandage
-	name = "医疗绷带"
+	name = "绷带（医疗配方）"
 	result = list(
 		/obj/item/natural/cloth/bandage
 	)

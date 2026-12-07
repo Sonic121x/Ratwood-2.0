@@ -214,7 +214,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/bisht/fancy
-	name = "精致比什特长袍"
+	name = "灰色比什特长袍"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/bisht/bluegrey)
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk = 1)
 	craftdiff = 4
@@ -390,7 +390,7 @@
 	item_state = "purple_hood"
 
 /datum/crafting_recipe/roguetown/sewing/turban/fancy
-	name = "华丽头巾"
+	name = "华丽紫色头巾"
 	result = list(/obj/item/clothing/head/roguetown/turban/fancypurple)
 	reqs = list(/obj/item/natural/silk = 3)
 	craftdiff = 4
@@ -406,7 +406,7 @@
 	item_state = "blue_hood"
 
 /datum/crafting_recipe/roguetown/sewing/tagelmust
-	name = "塔杰尔穆斯特"
+	name = "头巾（塔杰尔穆斯特款）"
 	result = list(/obj/item/clothing/head/roguetown/turban)
 	reqs = list(/obj/item/natural/silk = 2)
 	craftdiff = 3
@@ -702,7 +702,7 @@
 	dropshrink = null
 
 /datum/crafting_recipe/roguetown/sewing/bragreen
-	name = "绿色异域丝绸胸衣"
+	name = "异域丝绸胸衣（绿色）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/exoticsilkbra/green)
 	reqs = list(/obj/item/natural/silk = 2)
 	craftdiff = 4
@@ -716,7 +716,7 @@
 	dropshrink = null
 
 /datum/crafting_recipe/roguetown/sewing/brared
-	name = "红色异域丝绸胸衣"
+	name = "异域丝绸胸衣（红色）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/exoticsilkbra/red)
 	reqs = list(/obj/item/natural/silk = 2)
 	craftdiff = 4
@@ -729,7 +729,7 @@
 	dropshrink = null
 
 /datum/crafting_recipe/roguetown/sewing/maskgreen
-	name = "绿色异域丝绸面纱"
+	name = "异域丝绸面纱（绿色）"
 	result = list(/obj/item/clothing/mask/rogue/exoticsilkmask/green)
 	reqs = list(/obj/item/natural/silk = 2)
 	craftdiff = 4
@@ -741,7 +741,7 @@
 	item_state = "exoticsilkmaskr"
 
 /datum/crafting_recipe/roguetown/sewing/maskred
-	name = "红色异域丝绸面纱"
+	name = "异域丝绸面纱（红色）"
 	result = list(/obj/item/clothing/mask/rogue/exoticsilkmask/red)
 	reqs = list(/obj/item/natural/silk = 2)
 	craftdiff = 4

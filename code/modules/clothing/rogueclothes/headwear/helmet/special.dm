@@ -101,33 +101,33 @@
 ///////// CRAFTING DATUMS FOR PLUME HATS /////////
 
 /datum/crafting_recipe/roguetown/sewing/grenzelhelm
-	name = "配有萨雷特盔的格伦泽尔霍夫特帽子"
+	name = "萨雷特盔帽子配羽饰"
 	result = list(/obj/item/clothing/head/roguetown/helmet/sallet/grenzelhoft)
 	reqs = list(/obj/item/clothing/head/roguetown/grenzelhofthat = 1,
 	            /obj/item/clothing/head/roguetown/helmet/sallet = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/grenzelhelm/off
-	name = "取下钢萨勒盔上的帽子"
+	name = "格伦泽尔霍夫特羽饰帽、萨雷特盔（拆分）"
 	result = list(/obj/item/clothing/head/roguetown/grenzelhofthat = 1, /obj/item/clothing/head/roguetown/helmet/sallet = 1)
 	reqs = list(/obj/item/clothing/head/roguetown/helmet/sallet/grenzelhoft = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/grenzelklapper
-	name = "配有开缝盆盔的格伦泽尔霍夫特帽子"
+	name = "伊特鲁斯卡盆盔帽子配羽饰"
 	result = list(/obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/grenzelhoft)
 	reqs = list(/obj/item/clothing/head/roguetown/grenzelhofthat = 1,
 	            /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/grenzelklapper/off
-	name = "取下伊特鲁斯卡盆盔上的帽子"
+	name = "格伦泽尔霍夫特羽饰帽、伊特鲁斯卡盆盔（拆分）"
 	result = list(/obj/item/clothing/head/roguetown/grenzelhofthat = 1, /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan = 1)
 	reqs = list(/obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/grenzelhoft = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/grenzelblack
-	name = "配有黑钢阿米特盔的格伦泽尔霍夫特帽子"
+	name = "黑钢阿米特盔帽子配羽饰"
 	result = list(/obj/item/clothing/head/roguetown/helmet/blacksteel/modern/armet/grenzelhoft)
 	reqs = list(/obj/item/clothing/head/roguetown/grenzelhofthat = 1,
 	            /obj/item/clothing/head/roguetown/helmet/blacksteel/modern/armet = 1)

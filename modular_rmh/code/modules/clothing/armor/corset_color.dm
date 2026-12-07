@@ -6,7 +6,7 @@
 //CRAFTING
 
 /datum/crafting_recipe/roguetown/leather/corset_colored
-	name = "可染色束身胸衣"
+	name = "束身衣（可染色）"
 	result = /obj/item/clothing/suit/roguetown/armor/corset/colored
 	reqs = list(/obj/item/natural/hide/cured = 1,
 				/obj/item/natural/fibers = 1)

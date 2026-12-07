@@ -150,7 +150,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/cooking/fish
-	name = "风干鱼片"
+	name = "风干鱼柳"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/rogue/meat/fish = 1,
@@ -160,7 +160,7 @@
 	structurecraft = /obj/machinery/tanningrack
 
 /datum/crafting_recipe/roguetown/cooking/frybirdbucket
-	name = "炸鸟桶"
+	name = "炸鸟排桶"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/rogue/meat/poultry/cutlet/fried = 3,
@@ -214,7 +214,7 @@
 	craftsound = null
 
 /datum/crafting_recipe/roguetown/cooking/sigsweet/cheroot
-	name = "沼叶雪茄"
+	name = "沼叶雪茄小卷"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	result = /obj/item/clothing/mask/cigarette/rollie/cannabis/cheroot
 	reqs = list(
@@ -226,7 +226,7 @@
 	verbage = "卷制"
 
 /datum/crafting_recipe/roguetown/cooking/sigdry/cheroot
-	name = "西池雪茄"
+	name = "雪茄小卷（西池烟叶）"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine/cheroot
 	reqs = list(
@@ -250,7 +250,7 @@
 	verbage = "卷制"
 
 /datum/crafting_recipe/roguetown/cooking/sigdry
-	name = "西池卷烟"
+	name = "卷烟（西池烟叶）"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine
 	reqs = list(
@@ -262,7 +262,7 @@
 	verbage = "卷制"
 
 /datum/crafting_recipe/roguetown/cooking/rocknutdry
-	name = "石果卷烟"
+	name = "卷烟（石果）"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	result = /obj/item/clothing/mask/cigarette/rollie/nicotine
 	reqs = list(
@@ -384,7 +384,7 @@
     time = 10 SECONDS
 
 /datum/crafting_recipe/roguetown/cooking/jacksberriespoisondry
-    name = "有毒杰克莓雪茄"
+    name = "杰克莓雪茄（有毒）"
     result = /obj/item/clothing/mask/cigarette/rollie/jacksberriespoison/cheroot
     reqs = list(
         /obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry = 1,
@@ -393,7 +393,7 @@
     time = 10 SECONDS
 
 /datum/crafting_recipe/roguetown/cooking/abyssdry
-    name = "深渊雪茄"
+    name = "杰克莓雪茄（深渊）"
     result = /obj/item/clothing/mask/cigarette/rollie/abyss/cheroot
     reqs = list(
         /obj/item/reagent_containers/food/snacks/grown/rogue/pipeweeddry = 1,
@@ -424,7 +424,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/cooking/allspice
-	name = "调配什香粉"
+	name = "什香粉"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/pepper = 1,
@@ -440,7 +440,7 @@
 	craftdiff = 4 //A true chef never reveals his secrets!
 
 /datum/crafting_recipe/roguetown/cooking/sugartangerine
-	name = "糖渍柑橘"
+	name = "糖渍橘子"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
 	reqs = list(
 		/obj/item/reagent_containers/food/snacks/grown/fruit/tangerine = 1,

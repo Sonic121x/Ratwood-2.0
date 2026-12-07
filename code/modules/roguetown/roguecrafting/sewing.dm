@@ -14,19 +14,19 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/allwrappings
-	name = "布裹带"
+	name = "缠腕布"
 	result = list(/obj/item/clothing/wrists/roguetown/allwrappings)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/peasantcap
-	name = "帽子"
+	name = "皮帽"
 	result = list(/obj/item/clothing/head/roguetown/armingcap)
 	reqs = list(/obj/item/natural/cloth = 1)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/apron_waist
-	name = "围裙"
+	name = "腰围裙"
 	result = list(/obj/item/clothing/cloak/apron/waist)
 	reqs = list(/obj/item/natural/cloth = 3) // 3 because it thas a storage, but it really just a apron.
 	craftdiff = 2
@@ -39,7 +39,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/rags
-	name = "破布"
+	name = "破布衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/rags)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 0
@@ -52,20 +52,20 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/loincloth
-	name = "兜裆布"
+	name = "宽大兜裆布"
 	result = list(/obj/item/clothing/under/roguetown/loincloth)
 	reqs = list(/obj/item/natural/cloth = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/brownloincloth
-	name = "棕色兜裆布"
+	name = "宽大兜裆布（棕色）"
 	result = list(/obj/item/clothing/under/roguetown/loincloth/brown)
 	reqs = list(/obj/item/natural/cloth = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/linedanklet
 	display_category = ITEM_CAT_ARMOR_BOOTS
-	name = "布衬脚环"
+	name = "布衬踝套"
 	result = list(/obj/item/clothing/shoes/roguetown/boots/clothlinedanklets)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2)
@@ -116,14 +116,14 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/brimmed
-	name = "宽沿帽"
+	name = "帽子（宽沿）"
 	result = list(/obj/item/clothing/head/roguetown/brimmed)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 2)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/tunic
-	name = "束衣"
+	name = "束腰衫"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/tunic/white)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 1
@@ -160,7 +160,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/clothtrou
-	name = "工作裤"
+	name = "工装裤"
 	result = list(/obj/item/clothing/under/roguetown/trou)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -168,7 +168,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/longcoat
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "长外套"
+	name = "长大衣"
 	result = list(/obj/item/clothing/suit/roguetown/armor/longcoat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2)
@@ -191,7 +191,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/Reyepatch
 	display_category = ITEM_CAT_CLOTH_MASK
-	name = "右眼眼罩"
+	name = "眼罩（右眼）"
 	result = list(/obj/item/clothing/mask/rogue/eyepatch)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1)
@@ -199,7 +199,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/Leyepatch
 	display_category = ITEM_CAT_CLOTH_MASK
-	name = "左眼眼罩"
+	name = "眼罩（左眼）"
 	result = list(/obj/item/clothing/mask/rogue/eyepatch/left)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1)
@@ -213,7 +213,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/strawhat
-	name = "草帽"
+	name = "草编帽子"
 	result = list(/obj/item/clothing/head/roguetown/strawhat)
 	reqs = list(/obj/item/natural/fibers = 3)
 	craftdiff = 1
@@ -242,7 +242,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/lgambeson
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "轻型棉甲"
+	name = "轻型绗缝护甲衣"
 	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/light)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -265,21 +265,21 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/paddedcoif
-	name = "加衬护头巾"
+	name = "衬垫护头巾"
 	result = list(/obj/item/clothing/neck/roguetown/coif/padded)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/woolencollar
-	name = "羊毛领"
+	name = "毛织颈圈"
 	category = "护头巾"
 	result = list(/obj/item/clothing/neck/roguetown/collar/woolen)
 	reqs = list(/obj/item/natural/cloth = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/sewing/gbandages
-	name = "绑带，需手套"
+	name = "缠手绷带，需手套"
 	result = list(/obj/item/clothing/gloves/roguetown/bandages)
 	reqs = list(/obj/item/natural/cloth = 3)
 	craftdiff = 1
@@ -292,7 +292,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/breechclothbelt
-	name = "缠腰布腰带"
+	name = "附裆布腰带"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/breechcloth)
 	reqs = list(
 		/obj/item/natural/cloth = 3,
@@ -301,7 +301,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/breechclothbeltalt
-	name = "缠腰布腰带，黑色"
+	name = "附裆布黑腰带"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/breechcloth/blackbelt)
 	reqs = list(
 		/obj/item/natural/cloth = 3,
@@ -310,7 +310,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/breechclothbeltimprovised
-	name = "缠腰布腰带，简易"
+	name = "附裆布腰带（简易做法）"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/breechcloth)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	reqs = list(
@@ -320,7 +320,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/breechclothbeltaltimprovised
-	name = "缠腰布腰带，黑色，简易"
+	name = "附裆布黑腰带（简易做法）"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/breechcloth/blackbelt)
 	tools = list(/obj/item/rogueweapon/huntingknife)
 	reqs = list(
@@ -333,14 +333,14 @@
 
 /datum/crafting_recipe/roguetown/sewing/wrappings
 	display_category = ITEM_CAT_ARMOR_BRACERS
-	name = "太阳裹带"
+	name = "日辉缠腕"
 	result = list(/obj/item/clothing/wrists/roguetown/wrappings)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/nocwrappings
 	display_category = ITEM_CAT_ARMOR_BRACERS
-	name = "月亮裹带"
+	name = "月辉缠腕"
 	result = list(/obj/item/clothing/wrists/roguetown/nocwrappings)
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 2
@@ -368,27 +368,27 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/gweightedbandagesalt
-	name = "绑带制成加重绑带，需手套"
+	name = "配重缠手（用绑带改制，需手套）"
 	result = list(/obj/item/clothing/gloves/roguetown/bandages/weighted)
 	reqs = list(/obj/item/clothing/gloves/roguetown/bandages = 1,
 				/obj/item/natural/cloth = 2)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/bandage
-	name = "缝纺绑带"
+	name = "绷带"
 	result = list(/obj/item/natural/cloth/bandage)
 	reqs = list(/obj/item/natural/silk = 2,
 				/obj/item/natural/cloth = 1)
 
 /datum/crafting_recipe/roguetown/sewing/gweightedbandages
-	name = "加重绑带，需手套"
+	name = "配重缠手，需手套"
 	result = list(/obj/item/clothing/gloves/roguetown/bandages/weighted)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/clothpaddedfootwraps
-	name = "衬垫裹脚布"
+	name = "加厚布制脚缠布"
 	category = "Boots"
 	result = list(/obj/item/clothing/shoes/roguetown/boots/footwraps/padded)
 	reqs = list(/obj/item/natural/cloth = 2,
@@ -404,28 +404,28 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/tabard
-	name = "战袍"
+	name = "罩袍"
 	result = list(/obj/item/clothing/cloak/tabard)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/whitetabard
-	name = "另一款战袍"
+	name = "白色罩袍"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/tabardwhite)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/stabard
-	name = "罩袍"
+	name = "士兵罩袍"
 	result = list(/obj/item/clothing/cloak/stabard)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/abyssortemplartabard
-	name = "战袍，阿比索尔圣殿骑士"
+	name = "阿比索尔信徒罩袍（圣殿骑士款）"
 	result = list(/obj/item/clothing/cloak/abyssortabard)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
@@ -439,126 +439,126 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/psydon
-	name = "战袍，普赛顿 正统派"
+	name = "普赛顿罩袍（正统派）"
 	result = list(/obj/item/clothing/cloak/psydontabard)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/astrata
-	name = "战袍，阿斯特拉塔"
+	name = "阿斯特拉塔罩袍"
 	result = list(/obj/item/clothing/cloak/templar/astrata)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/noc
-	name = "战袍，诺克"
+	name = "诺克罩袍"
 	result = list(/obj/item/clothing/cloak/templar/noc)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/dendor
-	name = "战袍，登多尔"
+	name = "登多尔罩袍"
 	result = list(/obj/item/clothing/cloak/templar/dendor)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/necra
-	name = "战袍，内克拉"
+	name = "内克拉罩袍"
 	result = list(/obj/item/clothing/cloak/templar/necra)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/abyssor
-	name = "战袍，阿比索尔"
+	name = "阿比索尔罩袍"
 	result = list(/obj/item/clothing/cloak/templar/abyssor)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/malum
-	name = "战袍，玛勒姆"
+	name = "玛勒姆罩袍"
 	result = list(/obj/item/clothing/cloak/templar/malum)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/eora
-	name = "战袍，伊欧拉"
+	name = "伊欧拉罩袍（3 块布料）"
 	result = list(/obj/item/clothing/cloak/templar/eora)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/pestra
-	name = "战袍，佩斯特拉圣殿骑士"
+	name = "佩斯特拉罩袍（圣殿骑士款）"
 	result = list(/obj/item/clothing/cloak/templar/pestra)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/pestran
-	name = "战袍，佩斯特拉"
+	name = "佩斯特拉罩袍"
 	result = list(/obj/item/clothing/cloak/templar/pestran)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/ravox
-	name = "战袍，拉沃克斯"
+	name = "拉沃克斯罩袍"
 	result = list(/obj/item/clothing/cloak/cleric/ravox)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/ravoxtemplar
-	name = "战袍，拉沃克斯圣殿骑士"
+	name = "正义罩袍（拉沃克斯圣殿骑士款）"
 	result = list(/obj/item/clothing/cloak/templar/ravox)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/ravoxgorget
-	name = "拉沃克斯护颈"
+	name = "拉沃克斯罩袍护喉"
 	result = list(/obj/item/clothing/head/roguetown/roguehood/ravoxgorget)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/xylix
-	name = "战袍，赛利克斯"
+	name = "赛利克斯罩袍"
 	result = list(/obj/item/clothing/cloak/templar/xylix)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/xylixian
-	name = "战袍，赛利克斯圣殿骑士"
+	name = "赛利克斯斗篷（圣殿骑士款）"
 	result = list(/obj/item/clothing/cloak/templar/xylixian)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/stabard/guard
-	name = "罩袍，卫兵"
+	name = "守卫罩袍"
 	result = list(/obj/item/clothing/cloak/stabard/guard)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/stabard/bog
-	name = "罩袍，沼泽"
+	name = "沼民罩袍"
 	result = list(/obj/item/clothing/cloak/stabard/bog)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/stabard/guardhood
-	name = "卫兵兜帽"
+	name = "守卫兜帽"
 	result = list(/obj/item/clothing/cloak/stabard/guardhood)
 
 /datum/crafting_recipe/roguetown/sewing/poncho
@@ -597,14 +597,14 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/jesterchest
-	name = "小丑上衣"
+	name = "弄臣戏衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/jester)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/jesterhead
-	name = "小丑帽"
+	name = "弄臣帽子"
 	result = list(/obj/item/clothing/head/roguetown/jester)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1,
@@ -612,7 +612,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/jestershoes
-	name = "小丑鞋"
+	name = "滑稽鞋"
 	result = list(/obj/item/clothing/shoes/roguetown/jester)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1,
@@ -620,14 +620,14 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/bardress
-	name = "酒吧连衣裙"
+	name = "连衣裙（酒馆款，缝纫）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/sewing/stockdress
-	name = "简约连衣裙"
+	name = "丝质内裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/gen)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
@@ -655,7 +655,7 @@
 //	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/sewing/slitdress
-	name = "开叉连衣裙"
+	name = "开衩长裙"
 	category = "连衣裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/slit)
 	reqs = list(/obj/item/natural/cloth = 3,
@@ -699,7 +699,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/bardhat
-	name = "吟游诗人帽"
+	name = "吟游诗人的帽子"
 	result = list(/obj/item/clothing/head/roguetown/bardhat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -707,7 +707,7 @@
 	sellprice = 14
 
 /datum/crafting_recipe/roguetown/sewing/bucklehat
-	name = "折帽"
+	name = "折边帽子"
 	result = list(/obj/item/clothing/head/roguetown/bucklehat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -715,7 +715,7 @@
 	sellprice = 14
 
 /datum/crafting_recipe/roguetown/sewing/puritanhat
-	name = "清教徒扣带帽"
+	name = "扣饰帽子"
 	result = list(/obj/item/clothing/head/roguetown/puritan)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -733,7 +733,7 @@
 	sellprice = 5
 
 /datum/crafting_recipe/roguetown/sewing/archer
-	name = "弓箭手帽"
+	name = "弓手帽"
 	result = list(/obj/item/clothing/head/roguetown/archercap)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -741,7 +741,7 @@
 	sellprice = 14
 
 /datum/crafting_recipe/roguetown/sewing/duelist
-	name = "决斗者帽"
+	name = "决斗者帽子"
 	result = list(/obj/item/clothing/head/roguetown/duelhat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -749,7 +749,7 @@
 	sellprice = 14
 
 /datum/crafting_recipe/roguetown/sewing/witchhat
-	name = "女巫帽"
+	name = "女巫帽子"
 	result = list(/obj/item/clothing/head/roguetown/witchhat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -758,28 +758,28 @@
 
 /datum/crafting_recipe/roguetown/sewing/hgambeson
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "加衬棉甲"
+	name = "加厚绗缝护甲衣"
 	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 4)
 	craftdiff = 5
 
 /datum/crafting_recipe/roguetown/sewing/monkwraps
-	name = "加衬臂裹带"
+	name = "僧侣缠腕"
 	result = list(/obj/item/clothing/wrists/roguetown/bracers/cloth/monk)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/monkheadband
-	name = "加衬头带"
+	name = "修士头带"
 	result = list(/obj/item/clothing/head/roguetown/headband/monk)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/heavypadded
-	name = "重型加衬护头巾"
+	name = "厚实衬垫护头巾"
 	result = list(/obj/item/clothing/neck/roguetown/coif/heavypadding)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2)
@@ -794,7 +794,7 @@
 	craftdiff = 5
 
 /datum/crafting_recipe/roguetown/sewing/chaperon
-	name = "风帽"
+	name = "头巾帽"
 	result = list(/obj/item/clothing/head/roguetown/chaperon)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -803,14 +803,14 @@
 
 /datum/crafting_recipe/roguetown/sewing/chaperon/noble
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "贵族风帽"
+	name = "贵族头巾帽"
 	result = list(/obj/item/clothing/head/roguetown/chaperon/noble)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 2)
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/sewing/jupon
-	name = "无袖短罩袍"
+	name = "战袍"
 	result = list(/obj/item/clothing/cloak/stabard/surcoat)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
@@ -825,7 +825,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/armordress
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "加衬连衣裙"
+	name = "衬垫连衣裙"
 	result = list(/obj/item/clothing/suit/roguetown/armor/armordress)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -834,14 +834,14 @@
 
 /datum/crafting_recipe/roguetown/sewing/ragmask
 	display_category = ITEM_CAT_CLOTH_MASK
-	name = "破布面罩"
+	name = "碎布面具"
 	result = list(/obj/item/clothing/mask/rogue/ragmask)
 	reqs = list(/obj/item/natural/cloth = 1)
 	craftdiff = 0
 	sellprice = 3
 
 /datum/crafting_recipe/roguetown/sewing/cape
-	name = "斗篷"
+	name = "披风"
 	result = list(/obj/item/clothing/cloak/cape)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -849,7 +849,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/sexydress
-	name = "透纱连衣裙"
+	name = "轻透短裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/gen/sexy)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 3)
@@ -857,7 +857,7 @@
 	sellprice = 20
 
 /datum/crafting_recipe/roguetown/sewing/wizhatblue
-	name = "蓝色巫师帽"
+	name = "法师帽子（蓝色）"
 	result = list(/obj/item/clothing/head/roguetown/wizhat)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -865,7 +865,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/wizhatred
-	name = "红色巫师帽"
+	name = "法师帽子（红色）"
 	result = list(/obj/item/clothing/head/roguetown/wizhat/red)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -873,7 +873,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/wizhatyellow
-	name = "黄色巫师帽"
+	name = "法师帽子（黄色）"
 	result = list(/obj/item/clothing/head/roguetown/wizhat/yellow)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -881,7 +881,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/wizhatgreen
-	name = "绿色巫师帽"
+	name = "法师帽子（绿色）"
 	result = list(/obj/item/clothing/head/roguetown/wizhat/green)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -889,7 +889,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/wizhatblack
-	name = "黑色巫师帽"
+	name = "法师帽子（黑色）"
 	result = list(/obj/item/clothing/head/roguetown/wizhat/black)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -897,7 +897,7 @@
 	sellprice = 12
 
 /datum/crafting_recipe/roguetown/sewing/cape/desert
-	name = "沙漠斗篷"
+	name = "沙漠披风（4 块布料）"
 	result = list(/obj/item/clothing/cloak/cape/crusader)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 2)
@@ -911,35 +911,35 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/cape/half
-	name = "短斗篷"
+	name = "半斗篷"
 	result = list(/obj/item/clothing/cloak/half)
 	reqs = list(/obj/item/natural/silk = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/undervestments
-	name = "内礼服"
+	name = "内法衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/undershirt/priest)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/keffiyeh
-	name = "库菲耶"
+	name = "库菲亚头巾"
 	result = list(/obj/item/clothing/head/roguetown/roguehood/shalal)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/hijab
-	name = "希贾布"
+	name = "希贾布头巾"
 	result = list(/obj/item/clothing/head/roguetown/roguehood/shalal/hijab)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/heavyhood
-	name = "重型兜帽"
+	name = "厚实兜帽"
 	result = list(/obj/item/clothing/head/roguetown/roguehood/shalal/heavyhood)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
@@ -947,7 +947,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/royalgown
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "皇家礼袍"
+	name = "皇家礼裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/royal)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -969,7 +969,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/royalshirt
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "镀金礼服衬衣"
+	name = "镀金礼衬衫"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/royal/prince)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -980,7 +980,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/regalrobes
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "皇家丝袍"
+	name = "王者丝袍"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/vampire)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -991,7 +991,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/grenzelshirt
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "格伦泽尔霍夫特胯衫"
+	name = "格伦泽尔霍夫特长摆衬衣"
 	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/grenzelhoft)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 4,
@@ -1001,7 +1001,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/silktunic
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "精美丝质束衣"
+	name = "华饰丝质束腰衫"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/tunic/silktunic)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1012,7 +1012,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/silkdress
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "精美丝质连衣裙"
+	name = "华饰丝裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/silkdress/steward)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1022,7 +1022,7 @@
 	sellprice = 30
 
 /datum/crafting_recipe/roguetown/sewing/velvetdress
-	name = "天鹅绒连衣裙"
+	name = "天鹅绒礼裙（缝纫）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/velvet)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 2,
@@ -1032,7 +1032,7 @@
 	sellprice = 25
 
 /datum/crafting_recipe/roguetown/sewing/nobledress
-	name = "贵族连衣裙"
+	name = "贵族礼裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/noble)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1043,7 +1043,7 @@
 
 ///Ported Steward and Hand sprites from vanderlin///
 /datum/crafting_recipe/roguetown/sewing/stewarddress
-	name = "华丽深色连衣裙"
+	name = "华丽暗色礼裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/steward)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1053,7 +1053,7 @@
 	sellprice = 30
 
 /datum/crafting_recipe/roguetown/sewing/stewardtailcoat
-	name = "华丽深色燕尾服"
+	name = "华丽暗色燕尾服"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/coat/steward)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1074,7 +1074,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/fancyshirt
 
-	name= "贵族衬衫"
+	name= "贵族衬衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/noble/hand)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1103,7 +1103,7 @@
 	sellprice = 15
 
 /datum/crafting_recipe/roguetown/sewing/artificer
-	name = "修补匠短上衣"
+	name = "工匠套装"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/undershirt/artificer)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1114,7 +1114,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/winterdress
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "冬装连衣裙"
+	name = "冬季连衣裙"
 	result = list(/obj/item/clothing/suit/roguetown/armor/armordress/winterdress)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 2,
@@ -1124,7 +1124,7 @@
 	sellprice = 25
 
 /datum/crafting_recipe/roguetown/sewing/winterdress_light
-	name = "御寒连衣裙"
+	name = "冬日礼裙（轻款）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/winterdress_light)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1152,7 +1152,7 @@
 	sellprice = 5
 
 /datum/crafting_recipe/roguetown/sewing/sailorshirt_colored
-	name = "可染色条纹衬衣"
+	name = "条纹衬衣（可染色）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/undershirt/sailor/colored)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1)
@@ -1161,7 +1161,7 @@
 	sellprice = 5
 
 /datum/crafting_recipe/roguetown/sewing/grenzelpants
-	name = "格伦泽尔霍夫特的蓬裤"
+	name = "格伦泽尔霍夫特绗缝裤"
 	result = list(/obj/item/clothing/under/roguetown/heavy_leather_pants/grenzelpants)
 	reqs = list(/obj/item/natural/cloth = 4,
 				/obj/item/natural/fibers = 2,
@@ -1181,7 +1181,7 @@
 	sellprice = 18
 
 /datum/crafting_recipe/roguetown/sewing/apothpants
-	name = "药剂师裤子"
+	name = "药剂师长裤"
 	result = list(/obj/item/clothing/under/roguetown/trou/apothecary)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2)
@@ -1191,7 +1191,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/royalsleeves
 	display_category = ITEM_CAT_ARMOR_BRACERS
-	name = "皇家护袖"
+	name = "皇家袖套"
 	result = list(/obj/item/clothing/wrists/roguetown/royalsleeves)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 2,
@@ -1201,7 +1201,7 @@
 	sellprice = 19
 
 /datum/crafting_recipe/roguetown/sewing/nemes
-	name = "尼梅斯头巾"
+	name = "涅墨斯头饰"
 	result = list(/obj/item/clothing/head/roguetown/headdress)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2)
@@ -1210,7 +1210,7 @@
 	sellprice = 10
 
 /datum/crafting_recipe/roguetown/sewing/hatfur
-	name = "皮毛帽"
+	name = "毛皮帽子"
 	result = list(/obj/item/clothing/head/roguetown/hatfur)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1,
@@ -1228,7 +1228,7 @@
 	sellprice = 5
 
 /datum/crafting_recipe/roguetown/sewing/grenzelhat
-	name = "格伦泽尔霍夫特的帽子"
+	name = "格伦泽尔霍夫特羽饰帽"
 	result = list(/obj/item/clothing/head/roguetown/grenzelhofthat)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1,
@@ -1249,7 +1249,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/lordlycloak
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "贵胄斗篷"
+	name = "领主斗篷"
 	result = list(/obj/item/clothing/cloak/lordcloak)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1260,7 +1260,7 @@
 	sellprice = 35
 
 /datum/crafting_recipe/roguetown/sewing/naledisash
-	name = "圣师绶带"
+	name = "大祭司绶带"
 	result = list(/obj/item/clothing/cloak/hierophant)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2)
@@ -1282,7 +1282,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/furovercoat
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "毛皮大衣"
+	name = "黑色斗篷（毛皮款）"
 	result = list(/obj/item/clothing/cloak/black_cloak)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1,
@@ -1293,7 +1293,7 @@
 	sellprice = 22
 
 /datum/crafting_recipe/roguetown/sewing/guildedjacket
-	name = "商人短衣"
+	name = "行会外衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/merchant)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2)
@@ -1302,7 +1302,7 @@
 	sellprice = 19
 
 /datum/crafting_recipe/roguetown/sewing/buttonedlongcoat
-	name = "瘫疫外套"
+	name = "瘟疫医师外衣"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/physician)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2)
@@ -1311,7 +1311,7 @@
 	sellprice = 20
 
 /datum/crafting_recipe/roguetown/sewing/desertgown
-	name = "圣师坎迪斯袍"
+	name = "大祭司坎迪斯袍"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/hierophant)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 4)
@@ -1321,7 +1321,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/halfrobe
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "圣师披巾"
+	name = "大祭司披巾"
 	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/hierophant)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 5)
@@ -1330,7 +1330,7 @@
 	sellprice = 15
 
 /datum/crafting_recipe/roguetown/sewing/monkrobe
-	name = "教宗卡巴袍"
+	name = "最高祭司卡巴袍"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/robe/pointfex)
 	reqs = list(/obj/item/natural/cloth = 6,
 				/obj/item/natural/fibers = 5)
@@ -1340,7 +1340,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/otavangambeson
 	display_category = ITEM_CAT_ARMOR_LIGHT
-	name = "奥塔万棉甲"
+	name = "击剑绗缝护甲衣"
 	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/otavan)
 	reqs = list(/obj/item/natural/cloth = 5,
 				/obj/item/natural/silk = 2,
@@ -1386,7 +1386,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/weddingdress
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "婚礼丝质连衣裙"
+	name = "婚礼丝裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/silkdress/weddingdress)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1446,41 +1446,41 @@
 
 /datum/crafting_recipe/roguetown/sewing/exoticsilkbra
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "异域丝质胸衣"
+	name = "异域丝绸胸衣"
 	result = list (/obj/item/clothing/suit/roguetown/shirt/exoticsilkbra)
 	reqs = list(/obj/item/natural/silk = 5)
 	craftdiff = 6
 
 /datum/crafting_recipe/roguetown/sewing/anklets
 	display_category = ITEM_CAT_ARMOR_BOOTS
-	name = "异域丝质脚环"
+	name = "金质踝饰"
 	result = list (/obj/item/clothing/shoes/roguetown/anklets)
 	reqs = list(/obj/item/natural/silk = 5)
 	craftdiff = 6
 
 /datum/crafting_recipe/roguetown/sewing/exoticsilkbelt
 	display_category = ITEM_CAT_ARMOR_BELTS
-	name = "异域丝质腰带"
+	name = "异域丝绸腰带"
 	result = list (/obj/item/storage/belt/rogue/leather/exoticsilkbelt)
 	reqs = list(/obj/item/natural/silk = 5)
 	craftdiff = 6
 
 /datum/crafting_recipe/roguetown/sewing/exoticsilkmask
 	display_category = ITEM_CAT_CLOTH_MASK
-	name = "异域丝质面罩"
+	name = "异域丝绸面纱"
 	result = list (/obj/item/clothing/mask/rogue/exoticsilkmask)
 	reqs = list(/obj/item/natural/silk = 5)
 	craftdiff = 6
 
 /datum/crafting_recipe/roguetown/sewing/strapless_dress
-	name = "无肩带连衣裙"
+	name = "抹胸连衣裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/gen/strapless)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 1)
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/strapless_dress_alt
-	name = "另一款抹胸连衣裙"
+	name = "抹胸连衣裙（另一款）"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/gen/strapless/alt)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1)
@@ -1508,12 +1508,12 @@
 	result = list(/obj/item/caparison/eora)
 
 /datum/crafting_recipe/roguetown/sewing/caparison/fogbeast
-	name = "雾兽鞍饰毯"
+	name = "鞍饰毯（雾兽）"
 	result = list(/obj/item/caparison/fogbeast)
 
 // -- Barding
 /datum/crafting_recipe/roguetown/sewing/barding
-	name = "赛加羚衬垫坐骑甲"
+	name = "衬垫兽甲（赛加羚）"
 	category = "Misc"
 	result = list(/obj/item/clothing/barding)
 	reqs = list(/obj/item/natural/cloth = 4,
@@ -1523,7 +1523,7 @@
 	sellprice = 20
 
 /datum/crafting_recipe/roguetown/sewing/barding/fogbeast
-	name = "雾兽衬垫坐骑甲"
+	name = "衬垫兽甲（雾兽）"
 	result = list(/obj/item/clothing/barding/fogbeast)
 
 /datum/crafting_recipe/roguetown/sewing/paperparasol
@@ -1547,7 +1547,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/spellsingerhat
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "咒歌者帽"
+	name = "咒剑士帽"
 	result = list(/obj/item/clothing/head/roguetown/spellcasterhat)
 	reqs = list(/obj/item/natural/cloth = 1,
 				/obj/item/natural/fibers = 1,
@@ -1558,14 +1558,14 @@
 
 /datum/crafting_recipe/roguetown/sewing/beekeeper
 	display_category = ITEM_CAT_CLOTH_MASK
-	name = "养蜂人兜帽"
+	name = "养蜂人的兜帽"
 	result = list(/obj/item/clothing/head/roguetown/beekeeper)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 4)
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/bandithood
-	name = "自由之人兜帽"
+	name = "麻袋兜帽（自由之人款）"
 	result = list(/obj/item/clothing/head/roguetown/menacing/bandit)
 	reqs = list(/obj/item/natural/cloth = 1)
 
@@ -1578,7 +1578,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/surgicalbag
 	display_category = ITEM_CAT_TAILOR_MISC
-	name = "外科包"
+	name = "外科医生包（缝纫）"
 	result = list(/obj/item/storage/belt/rogue/surgery_bag/empty)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 1,
@@ -1587,13 +1587,13 @@
 
 /datum/crafting_recipe/roguetown/sewing/surgcollar
 	display_category = ITEM_CAT_ARMOR_NECK
-	name = "外科颈圈"
+	name = "医用颈圈"
 	result = list(/obj/item/clothing/neck/roguetown/collar/surgcollar)
 	reqs = list(/obj/item/natural/cloth = 1, /obj/item/natural/fibers = 1)
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/sewing/battleskirt
-	name = "布质军裙"
+	name = "布制军裙"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt)
 	reqs = list(
 		/obj/item/natural/cloth = 3,
@@ -1602,7 +1602,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/sewing/fauldedbelt
-	name = "带甲片的腰带"
+	name = "垂甲腰带"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/faulds)
 	reqs = list(
 		/obj/item/natural/cloth = 3,
@@ -1622,7 +1622,7 @@
 	craftdiff = 5
 
 /datum/crafting_recipe/roguetown/sewing/fineparasol
-	name = "精美阳伞"
+	name = "精致阳伞"
 	result = list(/obj/item/rogueweapon/mace/parasol/noble)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/silk = 4,
@@ -1641,7 +1641,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/servantdress
-	name = "侍者连衣裙"
+	name = "侍从长裙"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/maid/servant)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1658,7 +1658,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/formalshirt
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "正装衬衣"
+	name = "礼衬衫"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/undershirt/formal)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1666,7 +1666,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/trousershorts
-	name = "短裤"
+	name = "礼装短裤"
 	result = list(/obj/item/clothing/under/roguetown/trou/formal/shorts)
 	reqs = list(/obj/item/natural/cloth = 2,
 				/obj/item/natural/fibers = 2,
@@ -1674,7 +1674,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/sewing/maiddress
-	name = "女仆装"
+	name = "女仆裙装"
 	result = list(/obj/item/clothing/suit/roguetown/shirt/dress/maid)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -1692,7 +1692,7 @@
 
 /datum/crafting_recipe/roguetown/sewing/formaltrousers
 	display_category = ITEM_CAT_GARMENT_FINE
-	name = "正装裤"
+	name = "礼裤"
 	result = list(/obj/item/clothing/under/roguetown/trou/formal)
 	reqs = list(/obj/item/natural/cloth = 3,
 				/obj/item/natural/fibers = 2,
@@ -2668,7 +2668,7 @@
 	display_category = ITEM_CAT_GARMENT_COMMON
 
 /datum/crafting_recipe/roguetown/sewing/under_roguetown_loincloth_deprived
-	name = "大兜裆"
+	name = "宽大兜裆布（大款）"
 	result = /obj/item/clothing/under/roguetown/loincloth/deprived
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/fibers = 1)
 	craftdiff = 2

@@ -498,7 +498,7 @@
 	display_category = ITEM_CAT_ARMOR_CHESTPIECES
 
 /datum/anvil_recipe/armor/iron/bandedarmor
-	name = "箍铁甲（另需1套废金属修理工具、2张毛皮、2张熟皮）"
+	name = "箍铁胸甲（另需1套废金属修理工具、2张毛皮、2张熟皮）"
 	req_bar = /obj/item/ingot/iron
 	additional_items = list(/obj/item/repair_kit/metal/bad, /obj/item/natural/fur, /obj/item/natural/fur, /obj/item/natural/hide/cured, /obj/item/natural/hide/cured)
 	created_item = /obj/item/clothing/suit/roguetown/armor/plate/iron/banded
@@ -618,7 +618,7 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/iron/todd
-	name = "箍铁盔（另需1套废金属修理工具、2根骨头）"
+	name = "箍铁头盔（另需1套废金属修理工具、2根骨头）"
 	req_bar = /obj/item/ingot/iron
 	additional_items = list(/obj/item/repair_kit/metal/bad, /obj/item/natural/bone, /obj/item/natural/bone)
 	created_item = /obj/item/clothing/head/roguetown/helmet/sallet/iron/banded
@@ -926,18 +926,18 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetbarbute
-	name = "钢制巴尔布特盔"
+	name = "巴尔布特盔（钢制）"
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/barbute
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetbarbutevisor
-	name = "钢制面甲巴尔布特盔（另需1钢锭）"
+	name = "面甲巴尔布特盔（钢制，另需1钢锭）"
 	additional_items = list(/obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetbarbutedunk
-	name = "钢制重型巴尔布特盔（另需1钢锭、1熟皮革）"
+	name = "重型巴尔布特盔（钢制，另需1钢锭、1熟皮革）"
 	additional_items = list(/obj/item/ingot/steel, /obj/item/natural/hide/cured)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great
 	display_category = ITEM_CAT_ARMOR_HELMETS
@@ -990,13 +990,13 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/aventailbascinet
-	name = "钢制护颈帘盆盔（另需1钢锭）"
+	name = "护颈帘盆盔（钢制，另需1钢锭）"
 	additional_items = list(/obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/aventail
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/heavyaventailbascinet
-	name = "钢制护颈帘犬面盔（另需2钢锭、1熟皮革）"
+	name = "护颈帘犬面盔（钢制，另需2钢锭、1熟皮革）"
 	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/natural/hide/cured)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/aventail
 	display_category = ITEM_CAT_ARMOR_HELMETS
@@ -1057,19 +1057,19 @@
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetowl
-	name = "钢制鸱鸮闭盔（另需1钢锭）"
+	name = "鸱鸮闭盔（钢制，另需1钢锭）"
 	additional_items = list(/obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/owl
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetknightarmetgreatplume
-	name = "钢制巨羽饰闭盔（另需1钢锭）"
+	name = "巨羽饰闭盔（钢制，另需1钢锭）"
 	additional_items = list(/obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/greatplume
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/frogmouthgreatplume
-	name = "钢制巨羽饰蛙嘴盔（另需2钢锭）"
+	name = "巨羽饰蛙嘴盔（钢制，另需2钢锭）"
 	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth/greatplume
 	display_category = ITEM_CAT_ARMOR_HELMETS
@@ -1167,14 +1167,14 @@
 	display_category = ITEM_CAT_ARMOR_LEGS
 
 /datum/anvil_recipe/armor/steel/barding
-	name = "赛加羚锁子兽甲，另需1块钢锭"
+	name = "锁子兽甲（赛加羚），另需1块钢锭"
 	req_bar = /obj/item/ingot/steel
 	req_blade = /obj/item/blade/steel_plate
 	additional_items = list(/obj/item/ingot/steel)
 	created_item = /obj/item/clothing/barding/chain
 
 /datum/anvil_recipe/armor/steel/barding/fogbeast
-	name = "雾兽锁子兽甲，另需1块钢锭"
+	name = "锁子兽甲（雾兽），另需1块钢锭"
 	req_bar = /obj/item/ingot/steel
 	req_blade = /obj/item/blade/steel_plate
 	additional_items = list(/obj/item/ingot/steel)
@@ -1385,13 +1385,13 @@
 	display_category = ITEM_CAT_ARMOR_MASKS
 
 /datum/anvil_recipe/armor/decorated/gilded_sallet
-	name = "镀金面甲萨莱特盔（另需1钢制萨莱特盔、1丝绸）"
+	name = "镀金面罩盔（另需1钢制萨莱特盔、1丝绸）"
 	additional_items = list(/obj/item/clothing/head/roguetown/helmet/sallet, /obj/item/natural/silk)
 	created_item = /obj/item/clothing/head/roguetown/helmet/sallet/visored/gilded
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/decorated/gilded_knighthelm
-	name = "镀金骑士头盔（另需1钢制骑士头盔、1丝绸）"
+	name = "镀金骑士盔（另需1钢制骑士头盔、1丝绸）"
 	additional_items = list(/obj/item/clothing/head/roguetown/helmet/heavy/knight, /obj/item/natural/silk)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/gilded
 	display_category = ITEM_CAT_ARMOR_HELMETS

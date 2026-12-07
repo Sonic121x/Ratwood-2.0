@@ -16,7 +16,7 @@
 	return ..()
 
 /datum/crafting_recipe/roguetown/structure/handcart
-	name = "木制手推车"
+	name = "手推车（木制）"
 	result = /obj/structure/handcart
 	reqs = list(/obj/item/grown/log/tree/small = 3,
 				/obj/item/rope = 1)
@@ -65,7 +65,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/structure/wooden_horse
-	name = "固定木马"
+	name = "刑具木马（固定）"
 	result = /obj/structure/wooden_horse
 	reqs = list(/obj/item/natural/wood/plank = 3)
 	verbage_simple = "制作"
@@ -74,14 +74,14 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/wooden_horse/small
-	name = "固定小木马"
+	name = "刑具木马（小型，固定）"
 	result = /obj/structure/wooden_horse/small
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/wooden_horse/iron
-	name = "固定铁制木马"
+	name = "刑具木马（铁制，固定）"
 	result = /obj/structure/wooden_horse/iron
 	reqs = list(
 		/obj/item/natural/wood/plank = 2,
@@ -93,14 +93,14 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/wooden_horse/mobile
-	name = "活动木马"
+	name = "木马（可移动）"
 	result = /obj/structure/wooden_horse/mobile
 	reqs = list(/obj/item/natural/wood/plank = 3)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/torture_table
-	name = "拷问台"
+	name = "刑讯台"
 	result = /obj/structure/bondage/torture_table
 	reqs = list(
 		/obj/item/natural/wood/plank = 3,
@@ -110,7 +110,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/torture_table/lever
-	name = "拷问台拉杆"
+	name = "刑讯台拉杆"
 	result = /obj/structure/bondage/torture_table/lever
 	reqs = list(
 		/obj/item/natural/wood/plank = 3,
@@ -120,7 +120,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/x_pillory
-	name = "X 字枷台"
+	name = "十字刑架"
 	result = /obj/structure/bondage/x_pillory
 	reqs = list(
 		/obj/item/grown/log/tree/small = 2,
@@ -130,7 +130,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/gloryhole
-	name = "窥孔刑架"
+	name = "木隔板（带窥孔）"
 	result = /obj/structure/bondage/gloryhole
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -144,24 +144,24 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/psycrss
-	name = "木十字架"
+	name = "木制万神殿十字架"
 	result = /obj/structure/fluff/psycross/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/grown/log/tree/stake = 3)
 
 /datum/crafting_recipe/roguetown/structure/psycruci
-	name = "木制 普赛顿 十字架"
+	name = "木制普赛顿苦像"
 	result = /obj/structure/fluff/psycross/psycrucifix
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/grown/log/tree/stake = 3)
 
 /datum/crafting_recipe/roguetown/structure/stonepsycruci
-	name = "石制 普赛顿 十字架"
+	name = "石制普赛顿苦像"
 	result = /obj/structure/fluff/psycross/psycrucifix/stone
 	reqs =	list(/obj/item/natural/stone = 3)
 
 /datum/crafting_recipe/roguetown/structure/silverpsycruci
-	name = "银制 普赛顿 十字架"
+	name = "银制普赛顿苦像"
 	result = /obj/structure/fluff/psycross/psycrucifix/silver
 	reqs = list(/obj/item/ingot/silverblessed = 1,
 				/obj/item/ingot/steel = 2)
@@ -169,12 +169,12 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/stonepsycrss
-	name = "石十字架"
+	name = "万神殿十字架（石制）"
 	result = /obj/structure/fluff/psycross
 	reqs = list(/obj/item/natural/stone = 2)
 
 /datum/crafting_recipe/roguetown/structure/zizo_shrine
-	name = "木制倒十字架"
+	name = "倒十字（木制）"
 	reqs = list(
 		/obj/item/grown/log/tree/small = 1,
 		/obj/item/grown/log/tree/stake = 2
@@ -182,33 +182,33 @@
 	result = /obj/structure/fluff/psycross/zizocross
 
 /datum/crafting_recipe/roguetown/structure/zizo_shrine/stone
-	name = "石制倒十字架"
+	name = "石制倒十字"
 	reqs = list(/obj/item/natural/stone = 3)
 	result = /obj/structure/fluff/psycross/zizocross/stone
 
 /datum/crafting_recipe/roguetown/structure/zizo_shrine/gold
-	name = "金制倒十字架"
+	name = "金饰倒十字"
 	reqs = list(/obj/item/ingot/gold = 1,
 				/obj/item/ingot/steel = 2)
 	result = /obj/structure/fluff/psycross/zizocross/golden
 
 /datum/crafting_recipe/roguetown/structures/psycross/graggar
-	name = "石制格拉加尔十字架"
+	name = "凶戾十字（格拉加尔）"
 	reqs = list(/obj/item/natural/stone = 3)
 	result = /obj/structure/fluff/psycross/graggar
 
 /datum/crafting_recipe/roguetown/structures/psycross/matthios
-	name = "石制马西奥斯十字架"
+	name = "狞笑十字（马西奥斯）"
 	reqs = list(/obj/item/natural/stone = 3)
 	result = /obj/structure/fluff/psycross/matthios
 
 /datum/crafting_recipe/roguetown/structures/psycross/baotha
-	name = "石制巴奥莎十字架"
+	name = "蛛形十字（巴奥莎）"
 	reqs = list(/obj/item/natural/stone = 3)
 	result = /obj/structure/fluff/psycross/baotha
 
 /datum/crafting_recipe/roguetown/structures/psycross/necra
-	name = "石制内克拉十字架"
+	name = "内克拉十神十字架（石制）"
 	reqs = list(/obj/item/natural/stone = 3)
 	result = /obj/structure/fluff/psycross/crafted/necra
 
@@ -225,7 +225,7 @@
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/stonedoor
-	name = "石门"
+	name = "木门（石制款）"
 	result = /obj/structure/mineral_door/wood/donjon/stone
 	reqs = list(/obj/item/natural/stone = 2)
 	verbage_simple = "建造"
@@ -233,7 +233,7 @@
 	skillcraft = /datum/skill/craft/masonry
 
 /datum/crafting_recipe/roguetown/structure/donjon
-	name = "金属门"
+	name = "木门（包铁款）"
 	result = /obj/structure/mineral_door/wood/donjon
 	reqs = list(/obj/item/grown/log/tree/small = 1, /obj/item/ingot/iron = 2)
 	verbage_simple = "建造"
@@ -241,7 +241,7 @@
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/celldoor
-	name = "牢门"
+	name = "旧铁栅门"
 	result =  /obj/structure/mineral_door/bars
 	reqs = list(/obj/item/ingot/iron = 2)
 	verbage_simple = "建造"
@@ -258,14 +258,14 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/fancydoor
-	name = "华丽门"
+	name = "木门（华丽款）"
 	result = /obj/structure/mineral_door/wood/fancywood
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/glassdoor
-	name = "木制玻璃门"
+	name = "木门（带玻璃窗）"
 	result = /obj/structure/mineral_door/wood/window
 	reqs = list(/obj/item/grown/log/tree/small = 2, /obj/item/natural/glass = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -287,14 +287,14 @@
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/mannequin_female
-	name = "人台（女）"
+	name = "人体模特（女）"
 	reqs = list(/obj/item/grown/log/tree/small = 2, /obj/item/grown/log/tree/stick = 2)
 	result = /obj/structure/mannequin/male/female
 	craftdiff = 2
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/mannequin_male
-	name = "人台（男）"
+	name = "人体模特（男）"
 	reqs = list(/obj/item/grown/log/tree/small = 2, /obj/item/grown/log/tree/stick = 2)
 	result = /obj/structure/mannequin/male
 	craftdiff = 2
@@ -321,13 +321,13 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/chair
-	name = "木椅"
+	name = "椅子（木制）"
 	result = /obj/item/chair/rogue/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/chairthrone
-	name = "小王座"
+	name = "椅子（小王座）"
 	result = /obj/structure/chair/wood/rogue/throne
 	reqs = list(/obj/item/natural/wood/plank = 2, /obj/item/natural/silk = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -353,7 +353,7 @@
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/fancychair
-	name = "华丽木椅"
+	name = "椅子（华丽木椅）"
 	result = /obj/item/chair/rogue/fancy/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/silk = 1)
@@ -362,7 +362,7 @@
 /obj/item/chair/rogue/fancy/crafted
 
 /datum/crafting_recipe/roguetown/structure/stool
-	name = "木凳"
+	name = "凳子（木制）"
 	result = /obj/item/chair/stool/bar/rogue/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -378,7 +378,7 @@
 	verbage = "锻造"
 
 /datum/crafting_recipe/roguetown/structure/smelter
-	name = "矿石熔炉"
+	name = "石炉（冶炼矿石）"
 	result = /obj/machinery/light/rogue/smelter
 	reqs = list(/obj/item/natural/stone = 4,
 			/obj/item/rogueore/coal = 1)
@@ -407,7 +407,7 @@
 	craftsound = null
 
 /datum/crafting_recipe/roguetown/structure/greatsmelter
-	name = "大熔炉"
+	name = "巨型熔炉"
 	result = /obj/machinery/light/rogue/smelter/great
 	reqs = list(/obj/item/ingot/iron = 2,
 				/obj/item/riddleofsteel = 1,
@@ -418,7 +418,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/forge
-	name = "锻炉"
+	name = "石制锻炉"
 	result = /obj/machinery/light/rogue/forge
 	reqs = list(/obj/item/natural/stone = 4,
 				/obj/item/rogueore/coal = 1)
@@ -427,7 +427,7 @@
 	craftsound = null
 
 /datum/crafting_recipe/roguetown/structure/sharpwheel
-	name = "砂轮"
+	name = "磨轮"
 	result = /obj/structure/fluff/grindwheel
 	reqs = list(/obj/item/ingot/iron = 1,
 				/obj/item/natural/stone = 1)
@@ -446,7 +446,7 @@
 	verbage = "制作"
 
 /datum/crafting_recipe/roguetown/structure/loom
-	name = "织机"
+	name = "织布机"
 	result = /obj/machinery/loom
 	reqs = list(/obj/item/grown/log/tree/small = 2,
 				/obj/item/grown/log/tree/stick = 2,
@@ -502,7 +502,7 @@
 	return TRUE
 */
 /datum/crafting_recipe/roguetown/structure/stairsd
-	name = "木楼梯（下）"
+	name = "楼梯（木制，向下）"
 	result = /obj/structure/stairs/d
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -530,7 +530,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/structure/stonestairsd
-	name = "石楼梯（下）"
+	name = "石阶（向下）"
 	result = /obj/structure/stairs/stone/d
 	reqs = list(/obj/item/natural/stone = 2)
 	skillcraft = /datum/skill/craft/masonry
@@ -560,7 +560,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/structure/bordercorner
-	name = "边框角件"
+	name = "栏杆（转角）"
 	result = /obj/structure/fluff/railing/corner
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	ontile = TRUE
@@ -570,7 +570,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/border
-	name = "边框"
+	name = "护栏"
 	result = /obj/structure/fluff/railing/border
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	ontile = TRUE
@@ -587,7 +587,7 @@
 	buildsame = TRUE
 
 /datum/crafting_recipe/roguetown/structure/wallshelf
-	name = "壁架（1 块木板）"
+	name = "架子（壁挂，1 块木板）"
 	result = /obj/structure/rack/rogue/shelf
 	reqs = list(/obj/item/natural/wood/plank = 1)
 	wallcraft = TRUE
@@ -604,7 +604,7 @@
 	buildsame = TRUE
 
 /datum/crafting_recipe/roguetown/structure/fence
-	name = "栅栏（尖木棍）"
+	name = "木栅（尖木棍）"
 	result = /obj/structure/fluff/railing/fence
 	reqs = list(/obj/item/grown/log/tree/stake = 2)
 	ontile = TRUE
@@ -613,7 +613,7 @@
 	buildsame = TRUE
 
 /datum/crafting_recipe/roguetown/structure/headstake
-	name = "头颅木桩"
+	name = "木桩上的头颅"
 	result = /obj/structure/fluff/headstake
 	reqs = list(/obj/item/grown/log/tree/stake = 1,
 				/obj/item/bodypart/head = 1)
@@ -625,7 +625,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/fencealt
-	name = "栅栏（圆木）"
+	name = "木栅（圆木）"
 	result = /obj/structure/fluff/railing/fence
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	ontile = TRUE
@@ -640,7 +640,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/chest
-	name = "箱子"
+	name = "宝箱"
 	result = /obj/structure/closet/crate/chest/crafted
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -651,20 +651,20 @@
 	sellprice = 6
 
 /datum/crafting_recipe/roguetown/structure/closet
-	name = "柜子"
+	name = "柜橱"
 	result = /obj/structure/closet/crate/roguecloset
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/coffin
-	name = "木棺"
+	name = "棺匣"
 	result = /obj/structure/closet/crate/coffin
 	reqs = list(/obj/item/grown/log/tree/small = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sleepcoffin
-	name = "睡棺"
+	name = "安眠棺匣"
 	result = /obj/structure/closet/crate/coffin/vampire
 	reqs = list(/obj/item/natural/wood/plank = 2, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -674,7 +674,7 @@
 	sellprice = 6
 
 /datum/crafting_recipe/roguetown/structure/campfire
-	name = "营火"
+	name = "篝火"
 	result = /obj/machinery/light/rogue/campfire
 	reqs = list(/obj/item/grown/log/tree/stick = 2)
 	verbage_simple = "建造"
@@ -682,7 +682,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/densefire
-	name = "大营火"
+	name = "篝火（大型）"
 	result = /obj/machinery/light/rogue/campfire/densefire
 	reqs = list(/obj/item/grown/log/tree/stick = 2,
 				/obj/item/natural/stone = 2)
@@ -722,13 +722,13 @@
 	verbage = "组装"
 
 /datum/crafting_recipe/roguetown/structure/standing
-	name = "立式火盆"
+	name = "立式烛火"
 	result = /obj/machinery/light/rogue/firebowl/standing
 	reqs = list(/obj/item/natural/stone = 1,
 				/obj/item/rogueore/coal = 1)
 
 /datum/crafting_recipe/roguetown/structure/standingblue
-	name = "立式蓝火"
+	name = "立式烛火（蓝焰）"
 	result = /obj/machinery/light/rogue/firebowl/standing/blue
 	reqs = list(/obj/item/natural/stone = 1,
 				/obj/item/rogueore/coal = 1,
@@ -745,7 +745,7 @@
 	wallcraft = TRUE
 
 /datum/crafting_recipe/roguetown/structure/tanningrack
-	name = "晾架(3 木棍)"
+	name = "晾干架（3 木棍）"
 	result = /obj/machinery/tanningrack
 	reqs = list(/obj/item/grown/log/tree/stick = 3)
 	craftdiff = 0
@@ -759,7 +759,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/bed
-	name = "舒适床"
+	name = "床（舒适款）"
 	result = /obj/structure/bed/rogue/inn
 	reqs = list(/obj/item/grown/log/tree/small = 2,
 				/obj/item/natural/cloth = 2)
@@ -768,7 +768,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/woolbed
-	name = "木床"
+	name = "床（木制）"
 	result = /obj/structure/bed/rogue/inn/wool
 	reqs = list(/obj/item/grown/log/tree/small = 2,
 				/obj/item/natural/cloth = 1)
@@ -777,7 +777,7 @@
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/doublebed
-	name = "双人舒适床"
+	name = "床（双人，舒适款）"
 	result = /obj/structure/bed/rogue/inn/double
 	reqs = list(/obj/item/grown/log/tree/small = 3,
 				/obj/item/natural/cloth = 4)
@@ -787,7 +787,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/wooldoublebed
-	name = "双人羊毛床"
+	name = "床（双人，羊毛款）"
 	result = /obj/structure/bed/rogue/inn/wooldouble
 	reqs = list(/obj/item/grown/log/tree/small = 3,
 				/obj/item/natural/cloth = 3)
@@ -802,84 +802,84 @@
 	skillcraft = /datum/skill/craft/carpentry
 
 /datum/crafting_recipe/roguetown/structure/fancytableblack
-	name = "华丽木桌（黑色）"
+	name = "华美桌（黑色）"
 	result = /obj/structure/table/wood/fancy/black
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytableblue
-	name = "华丽木桌（蓝色）"
+	name = "华美桌（蓝色）"
 	result = /obj/structure/table/wood/fancy/blue
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytablecyan
-	name = "华丽木桌（青色）"
+	name = "华美桌（青色）"
 	result = /obj/structure/table/wood/fancy/cyan
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytablegreen
-	name = "华丽木桌（绿色）"
+	name = "华美桌（绿色）"
 	result = /obj/structure/table/wood/fancy/green
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytableorange
-	name = "华丽木桌（橙色）"
+	name = "华美桌（橙色）"
 	result = /obj/structure/table/wood/fancy/orange
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytablepurple
-	name = "华丽木桌（紫色）"
+	name = "华美桌（紫色）"
 	result = /obj/structure/table/wood/fancy/purple
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytablered
-	name = "华丽木桌（红色）"
+	name = "华美桌（红色）"
 	result = /obj/structure/table/wood/fancy/red
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/fancytableroyalblack
-	name = "华丽木桌（皇家黑）"
+	name = "华美桌（皇家黑）"
 	result = /obj/structure/table/wood/fancy/royalblack
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/fancytableroyalblue
-	name = "华丽木桌（皇家蓝）"
+	name = "华美桌（皇家蓝）"
 	result = /obj/structure/table/wood/fancy/royalblue
 	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/longtable
-	name = "精致长桌 (2 块木板)"
+	name = "木桌（精致长桌，2 块木板）"
 	result = /obj/structure/table/wood/long_table
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/longtablealt
-	name = "精致长桌（中） (2 块木板)"
+	name = "木桌（精致长桌中段，2 块木板）"
 	result = /obj/structure/table/wood/long_table/mid/alt
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/largetable
-	name = "大桌 (2 块木板)"
+	name = "木桌（大型，2 块木板）"
 	result = /obj/structure/table/wood/large_table
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -901,7 +901,7 @@
 	skillcraft = /datum/skill/craft/masonry
 
 /datum/crafting_recipe/roguetown/structure/finestonetable
-	name = "精致石桌 (1 石砖)"
+	name = "精制石桌（1 石砖）"
 	result = /obj/structure/table/finestone
 	reqs = list(/obj/item/natural/stoneblock = 1)
 	verbage_simple = "建造"
@@ -910,7 +910,7 @@
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/millstone
-	name = "磨盘"
+	name = "磨石"
 	result = /obj/item/millstone
 	reqs = list(/obj/item/natural/stone = 3)
 	verbage = "组装"
@@ -926,7 +926,7 @@
 	return ..()
 
 /datum/crafting_recipe/roguetown/structure/floorgrille
-	name = "地格栅"
+	name = "格栅"
 	result = /obj/structure/bars/grille
 	reqs = list(/obj/item/ingot/iron = 1,
 					/obj/item/roguegear/bronze = 1)
@@ -944,7 +944,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/sign
-	name = "定制招牌"
+	name = "告示牌（可定制）"
 	result = /obj/structure/fluff/customsign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -953,56 +953,56 @@
 //icon signs
 
 /datum/crafting_recipe/roguetown/structure/sign/zizoiconsign
-	name = "木制齐佐标牌 (1 根小圆木)"
+	name = "倒置普赛圣十字标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/zizosign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/psydoniconsign
-	name = "木制普赛顿标牌 (1 根小圆木)"
+	name = "普赛圣十字标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/psycrosssign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/eaglesign
-	name = "木制鹰形标牌 (1 根小圆木)"
+	name = "雄鹰标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/eaglesign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/spidersign
-	name = "木制蜘蛛标牌 (1 根小圆木)"
+	name = "蜘蛛标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/spidersign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/smithsign
-	name = "木制铁匠铺招牌 (1 根小圆木)"
+	name = "锤子标牌（铁匠铺，1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/smithsign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/innsign
-	name = "木制旅店招牌 (1 根小圆木)"
+	name = "酒杯标牌（旅店，1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/innsign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/elksign
-	name = "木制麋鹿标牌 (1 根小圆木)"
+	name = "麋鹿标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/elksign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 1
 
 /datum/crafting_recipe/roguetown/structure/sign/skullsign
-	name = "木制骷髅标牌 (1 根小圆木)"
+	name = "骷髅标牌（1 根小圆木）"
 	result = /obj/structure/fluff/iconsign/skullsign
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -1011,7 +1011,7 @@
 // end of icon signs
 
 /datum/crafting_recipe/roguetown/structure/dummy
-	name = "训练假人"
+	name = "练习假人"
 	result = /obj/structure/fluff/statue/tdummy
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/grown/log/tree/stick = 1,
@@ -1022,7 +1022,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/wallladder
-	name = "壁梯"
+	name = "墙梯"
 	result = /obj/structure/wallladder
 	reqs = list(/obj/item/grown/log/tree/small = 1)
 	skillcraft = /datum/skill/craft/carpentry
@@ -1030,7 +1030,7 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/torchholder
-	name = "壁灯"
+	name = "壁式火把架"
 	result = /obj/machinery/light/rogue/torchholder
 	reqs = list(/obj/item/natural/stone = 2)
 	verbage_simple = "建造"
@@ -1040,7 +1040,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/stonelantern
-	name = "落地石灯"
+	name = "石灯笼（落地式）"
 	result = /obj/machinery/light/rogue/torchholder/hotspring
 	reqs = list(/obj/item/natural/stone = 2)
 	verbage_simple = "建造"
@@ -1049,7 +1049,7 @@
 	skillcraft = /datum/skill/craft/masonry
 
 /datum/crafting_recipe/roguetown/structure/stonelanternstanding
-	name = "立式石灯"
+	name = "立式石灯笼"
 	result = /obj/machinery/light/rogue/torchholder/hotspring/standing
 	reqs = list(/obj/item/natural/stone = 2)
 	verbage_simple = "建造"
@@ -1058,7 +1058,7 @@
 	skillcraft = /datum/skill/craft/masonry
 
 /datum/crafting_recipe/roguetown/structure/wallcandle
-	name = "壁式蜡烛"
+	name = "蜡烛（壁式）"
 	result = /obj/machinery/light/rogue/candle
 	reqs = list(/obj/item/natural/stone = 1, /obj/item/candle/yellow = 1)
 	verbage_simple = "建造"
@@ -1068,7 +1068,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/wallcandleblue
-	name = "蓝色壁式蜡烛"
+	name = "蜡烛（蓝色，壁式）"
 	result = /obj/machinery/light/rogue/candle/blue
 	reqs = list(/obj/item/natural/stone = 1, /obj/item/candle/yellow = 1, /obj/item/ash = 1)
 	verbage_simple = "建造"
@@ -1101,7 +1101,7 @@
 	ontile = TRUE
 
 /datum/crafting_recipe/roguetown/structure/cauldronalchemy
-	name = "炼金坩埚"
+	name = "炼药锅"
 	result = /obj/machinery/light/rogue/cauldron
 	reqs = list(/obj/item/grown/log/tree/stick = 2, /obj/item/natural/stone = 3, /obj/item/reagent_containers/glass/bucket/pot/stone = 1) // changed to ore because this can be bought or mined. witches or even doctors who dont get a house get badly screwed over not having this.
 	verbage_simple = "组装"
@@ -1118,81 +1118,81 @@
 	verbage = "制作"
 
 /datum/crafting_recipe/roguetown/structure/bearrug
-	name = "熊皮地毯"
+	name = "熊皮（地毯）"
 	result = /obj/structure/bearpelt
 	reqs = list(/obj/item/natural/fur/direbear = 2, /obj/item/natural/head/direbear = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/foxrug
-	name = "狐皮地毯"
+	name = "维纳德毛皮"
 	result = /obj/structure/foxpelt
 	reqs = list(/obj/item/natural/fur/fox = 2, /obj/item/natural/head/fox = 1)
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/bobcatrug
-	name = "猞猁皮地毯"
+	name = "猞猁毛皮"
 	result = /obj/structure/bobcatpelt
 	reqs = list(/obj/item/natural/fur/bobcat = 2)	//Gives no head for lynx, plus it's the smallest rug anyway.
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/curtain
-	name = "窗帘"
+	name = "帘子"
 	result = /obj/structure/curtain
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 0
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtaindirectional
-	name = "定向窗帘"
+	name = "帘子（定向）"
 	result = /obj/structure/curtain/directional/crafted
 	reqs = list(/obj/item/natural/cloth = 2)
 	craftdiff = 1
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainblack
-	name = "窗帘（黑色）"
+	name = "帘子（黑色）"
 	result = /obj/structure/curtain/black
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainblue
-	name = "窗帘（蓝色）"
+	name = "帘子（蓝色）"
 	result = /obj/structure/curtain/blue
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainbrown
-	name = "窗帘（棕色）"
+	name = "帘子（棕色）"
 	result = /obj/structure/curtain/brown
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtaingreen
-	name = "窗帘（绿色）"
+	name = "帘子（绿色）"
 	result = /obj/structure/curtain/green
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainmagenta
-	name = "窗帘（洋红色）"
+	name = "帘子（洋红色）"
 	result = /obj/structure/curtain/magenta
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainpurple
-	name = "窗帘（紫色）"
+	name = "帘子（紫色）"
 	result = /obj/structure/curtain/purple
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
 	ignoredensity = TRUE
 
 /datum/crafting_recipe/roguetown/structure/curtainred
-	name = "窗帘（红色）"
+	name = "帘子（红色）"
 	result = /obj/structure/curtain/red
 	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/silk= 1 )
 	craftdiff = 3
@@ -1209,7 +1209,7 @@
 
 // Here for now until we get a new file for anything trap related.
 /datum/crafting_recipe/roguetown/structure/spike_pit
-	name = "尖刺坑（需要泥土地板）"
+	name = "尖桩陷坑（需要泥土地板）"
 	result = list(/obj/structure/spike_pit)
 	tools = list(/obj/item/rogueweapon/shovel = 1)
 	reqs = list(/obj/item/grown/log/tree/stake = 3)
@@ -1228,7 +1228,7 @@
 	return TRUE
 
 /datum/crafting_recipe/roguetown/structure/wicker
-	name = "藤篮"
+	name = "柳条篮"
 	result = /obj/structure/closet/crate/chest/wicker
 	reqs = list(/obj/item/grown/log/tree/stick = 4,
 				/obj/item/natural/fibers = 3)
@@ -1264,7 +1264,7 @@
 	ontile = TRUE
 
 /datum/crafting_recipe/roguetown/structure/pillory
-	name = "枷台"
+	name = "颈手枷"
 	result = /obj/structure/pillory
 	reqs = list(/obj/item/ingot/iron = 1, /obj/item/grown/log/tree/small = 1)
 	craftdiff = 2
@@ -1274,7 +1274,7 @@
 // Sofas and other furnishing
 
 /datum/crafting_recipe/roguetown/structure/couchleft
-	name = "沙发（左）"
+	name = "长凳（沙发，左）"
 	result = /obj/structure/chair/bench/couch
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1282,7 +1282,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/couchright
-	name = "沙发（右）"
+	name = "长凳（沙发，右）"
 	result = /obj/structure/chair/bench/couch/r
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1290,7 +1290,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/blackcouchleft
-	name = "黑色沙发（左）"
+	name = "长凳（黑色沙发，左）"
 	result = /obj/structure/chair/bench/couchablack
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1298,7 +1298,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/blackcouchright
-	name = "黑色沙发（右）"
+	name = "长凳（黑色沙发，右）"
 	result = /obj/structure/chair/bench/couchablack/r
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1306,7 +1306,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/ultimacouchleft
-	name = "终极沙发（左）"
+	name = "长凳（终极沙发，左）"
 	result = /obj/structure/chair/bench/ultimacouch
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1314,7 +1314,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/ultimacouchright
-	name = "终极沙发（右）"
+	name = "长凳（终极沙发，右）"
 	result = /obj/structure/chair/bench/ultimacouch/r
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1322,7 +1322,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/altcouchleft
-	name = "沙发（另款，左）"
+	name = "长凳（另款沙发，左）"
 	result = /obj/structure/chair/bench/coucha
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1330,7 +1330,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/altcouchright
-	name = "沙发（另款，右）"
+	name = "长凳（另款沙发，右）"
 	result = /obj/structure/chair/bench/coucha/r
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1338,7 +1338,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/magentacouchleft
-	name = "洋红沙发（左）"
+	name = "长凳（洋红沙发，左）"
 	result = /obj/structure/chair/bench/couchamagenta
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1346,7 +1346,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/magentacouchright
-	name = "洋红沙发（右）"
+	name = "长凳（洋红沙发，右）"
 	result = /obj/structure/chair/bench/couchamagenta/r
 	reqs = list(/obj/item/natural/wood/plank = 3,
 				/obj/item/natural/silk = 2)
@@ -1364,7 +1364,7 @@
 	wallcraft = TRUE
 
 /datum/crafting_recipe/roguetown/structure/fireplace/blue
-	name = "蓝色壁炉 (朝北)"
+	name = "壁炉（蓝色，朝北）"
 	result = /obj/machinery/light/rogue/campfire/fireplace/crafted/blue
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/stoneblock = 3,
@@ -1382,7 +1382,7 @@
 	craftdiff = 4
 
 /datum/crafting_recipe/roguetown/structure/fancymirror
-	name = "华丽镜子（北）"
+	name = "镜子（华丽款，朝北）"
 	result = /obj/structure/mirror/fancy
 	reqs = list(/obj/item/natural/wood/plank = 1,
 				/obj/item/ingot/silver = 1,
@@ -1393,7 +1393,7 @@
 	craftdiff = 5
 
 /datum/crafting_recipe/roguetown/structure/floorclock
-	name = "落地钟 (固定)"
+	name = "挂钟（落地款，固定）"
 	result = /obj/structure/fluff/clock
 	reqs = list(/obj/item/natural/wood/plank = 2,/obj/item/roguegear/bronze = 1, /obj/item/ingot/iron = 1)
 	skillcraft = /datum/skill/craft/engineering
@@ -1408,35 +1408,35 @@
 	wallcraft = TRUE
 
 /datum/crafting_recipe/roguetown/structure/drawer1// oh boy time to add drawers for all five of them, drawers are randomized and theres five different sprites that are all unique enough
-	name = "长梳妆柜 （2 块木板）"
+	name = "抽屉柜（长梳妆柜，2 块木板）"
 	result = /obj/structure/closet/crate/drawer/drawer2
 	reqs= list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/drawer2
-	name = "长梳妆柜（另款）（2 块木板）"
+	name = "抽屉柜（另款长梳妆柜，2 块木板）"
 	result = /obj/structure/closet/crate/drawer/drawer2
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/drawer3
-	name = "高长梳妆柜（2 块木板）"
+	name = "抽屉柜（高长梳妆柜，2 块木板）"
 	result = /obj/structure/closet/crate/drawer/drawer3
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/drawer4
-	name = "高窄梳妆柜（2 块木板）"
+	name = "抽屉柜（高窄梳妆柜，2 块木板）"
 	result = /obj/structure/closet/crate/drawer/drawer4
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/drawer5
-	name = "床头柜（2 块木板）"
+	name = "抽屉柜（床头柜，2 块木板）"
 	result = /obj/structure/closet/crate/drawer
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -1464,14 +1464,14 @@
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/actualfancytable
-	name = "金属包边木桌 (2 块木板)"
+	name = "木桌（金属包边，2 块木板）"
 	result = /obj/structure/table/wood
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
 	craftdiff = 3
 
 /datum/crafting_recipe/roguetown/structure/ornatetable
-	name = "华饰木桌（2 块木板）"
+	name = "木桌（华饰款，2 块木板）"
 	result = /obj/structure/table/fine
 	reqs = list(/obj/item/natural/wood/plank = 2)
 	skillcraft = /datum/skill/craft/carpentry
@@ -1489,7 +1489,7 @@
 // floor candles
 
 /datum/crafting_recipe/roguetown/structure/floorcandle
-	name = "落地蜡烛（2 蜡烛）"
+	name = "蜡烛（落地式，2 蜡烛）"
 	result = /obj/machinery/light/rogue/candle/floorcandle
 	reqs = list(/obj/item/candle/yellow = 2)
 	verbage_simple = "建造"
@@ -1500,7 +1500,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/floorcandlealt
-	name = "落地蜡烛（另款）（2 蜡烛）"
+	name = "蜡烛（另款落地式，2 蜡烛）"
 	result = /obj/machinery/light/rogue/candle/floorcandle/alt
 	reqs = list(/obj/item/candle/yellow = 2)
 	verbage_simple = "建造"
@@ -1511,7 +1511,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/floorcandlepink
-	name = "伊欧拉 落地蜡烛"
+	name = "蜡烛（伊欧拉落地式）"
 	result = /obj/machinery/light/rogue/candle/floorcandle/pink
 	reqs = list(/obj/item/candle/eora = 2)
 	verbage_simple = "建造"
@@ -1522,7 +1522,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/floorcandlealtpink
-	name = "伊欧拉落地蜡烛（另款）"
+	name = "蜡烛（伊欧拉另款落地式）"
 	result = /obj/machinery/light/rogue/candle/floorcandle/alt/pink
 	reqs = list(/obj/item/candle/eora = 2)
 	verbage_simple = "建造"
@@ -1534,49 +1534,49 @@
 // floor pillows
 
 /datum/crafting_recipe/roguetown/structure/redpillows
-	name = "红色靠枕（2 块布）"
+	name = "靠枕（红色，2 块布）"
 	result = /obj/structure/fluff/pillow/red
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/bluepillows
-	name = "蓝色靠枕（2 块布）"
+	name = "靠枕（蓝色，2 块布）"
 	result = /obj/structure/fluff/pillow/blue
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/greenpillows
-	name = "绿色靠枕（2 块布）"
+	name = "靠枕（绿色，2 块布）"
 	result = /obj/structure/fluff/pillow/green
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/brownpillows
-	name = "棕色靠枕（2 块布）"
+	name = "靠枕（棕色，2 块布）"
 	result = /obj/structure/fluff/pillow/brown
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/magentapillows
-	name = "洋红靠枕（2 块布）"
+	name = "靠枕（洋红色，2 块布）"
 	result = /obj/structure/fluff/pillow/magenta
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/purplepillows
-	name = "紫色靠枕（2 块布）"
+	name = "靠枕（紫色，2 块布）"
 	result = /obj/structure/fluff/pillow/purple
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 
 /datum/crafting_recipe/roguetown/structure/blackpillows
-	name = "黑色靠枕（2 块布）"
+	name = "靠枕（黑色，2 块布）"
 	result = /obj/structure/fluff/pillow/black
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing

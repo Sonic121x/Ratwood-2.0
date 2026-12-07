@@ -54,7 +54,7 @@
 
 // Baked Carrot + Rice Beef -> Rice Beef Carrot
 /datum/food_recipe/rice_beef_carrot_baked
-	name = "牛肉拌饭配胡萝卜"
+	name = "牛肉饭套餐（胡萝卜）"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/preserved/carrot_baked
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/rogue/ricebeef

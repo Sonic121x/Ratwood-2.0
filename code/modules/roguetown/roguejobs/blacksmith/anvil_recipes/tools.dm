@@ -121,7 +121,7 @@
 	display_category = ITEM_CAT_TOOLS_FIELD
 
 /datum/anvil_recipe/tools/decrepit/tongs
-	name = "钳子, 古代"
+	name = "古代钳子"
 	created_item = /obj/item/rogueweapon/tongs/ancient
 	i_type = "工具"
 	display_category = ITEM_CAT_TOOLS_WORKSHOP
@@ -289,7 +289,7 @@
 	display_category = ITEM_CAT_TOOLS_WORKSHOP
 
 /datum/anvil_recipe/tools/iron/surgerytools
-	name = "满配外科医生包，另需1块铁锭、1张鞣制皮革"
+	name = "外科医生包（满配），另需1块铁锭、1张鞣制皮革"
 	additional_items = list(/obj/item/ingot/iron, /obj/item/natural/hide/cured)
 	created_item = /obj/item/storage/belt/rogue/surgery_bag/full
 	display_category = ITEM_CAT_SMITHING_MISC

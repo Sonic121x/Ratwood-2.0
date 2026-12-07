@@ -64,7 +64,7 @@
 
 // Frosted Cake + Poison Berries -> Poison Berry Cake
 /datum/food_recipe/cake/berry_cake_poison
-	name = "毒浆果蛋糕"
+	name = "浆果蛋糕（毒浆果）"
 	base_item = /obj/item/reagent_containers/food/snacks/rogue/frostedcake
 	ingredients = list(
 		/obj/item/reagent_containers/food/snacks/grown/berries/rogue/poison

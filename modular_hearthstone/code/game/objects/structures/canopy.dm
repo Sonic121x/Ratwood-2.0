@@ -63,7 +63,7 @@
 ///Crafting
 
 /datum/crafting_recipe/roguetown/structure/display_booth01
-	name = "展示摊位"
+	name = "顶棚、木桌（展示摊位）"
 	result = list(/obj/structure/fluff/canopy, /obj/structure/table/wood/crafted)
 	reqs = list(/obj/item/grown/log/tree/small = 2,
 				/obj/item/natural/cloth = 2)
@@ -71,7 +71,7 @@
 	verbage = "搭建"
 
 /datum/crafting_recipe/roguetown/structure/display_booth02
-	name = "绿色展示摊位"
+	name = "顶棚、木桌（绿色展示摊位）"
 	result = list(/obj/structure/fluff/canopy/green, /obj/structure/table/wood/crafted)
 	reqs = list(/obj/item/grown/log/tree/small = 2,
 				/obj/item/natural/cloth = 2)
@@ -80,7 +80,7 @@
 
 
 /datum/crafting_recipe/roguetown/structure/booth
-	name = "集市摊位"
+	name = "顶棚（集市摊位，一式）"
 	result = list(/obj/structure/fluff/canopy/booth)
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/cloth = 2)
@@ -89,7 +89,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/booth02
-	name = "集市摊位"
+	name = "顶棚（集市摊位，二式）"
 	result = list(/obj/structure/fluff/canopy/booth/booth02)
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/cloth = 2)
@@ -98,7 +98,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/booth_green
-	name = "绿色集市摊位"
+	name = "顶棚（绿色集市摊位，一式）"
 	result = list(/obj/structure/fluff/canopy/booth/booth_green)
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/cloth = 2)
@@ -107,7 +107,7 @@
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/booth_green_02
-	name = "绿色集市摊位02"
+	name = "顶棚（绿色集市摊位，二式）"
 	result = list(/obj/structure/fluff/canopy/booth/booth_green02)
 	reqs = list(/obj/item/grown/log/tree/small = 1,
 				/obj/item/natural/cloth = 2)

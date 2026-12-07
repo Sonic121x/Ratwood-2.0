@@ -87,14 +87,14 @@
 	skill_level = 3
 
 /datum/artificer_recipe/wood/bulk
-	name = "批量木制齿轮 3x (+2 木板)"
+	name = "木制齿轮 ×3 (+2 木板)"
 	created_item = list(/obj/item/roguegear/wood/basic, /obj/item/roguegear/wood/basic, /obj/item/roguegear/wood/basic)
 	additional_items = list(/obj/item/natural/wood/plank, /obj/item/natural/wood/plank)
 	hammers_per_item = 10
 	skill_level = 2
 
 /datum/artificer_recipe/bronze
-	name = "青铜齿轮 2x"
+	name = "齿轮 ×2（青铜）"
 	required_item = /obj/item/ingot/bronze
 	created_item = list(/obj/item/roguegear/bronze,/obj/item/roguegear/bronze)
 	hammers_per_item = 10
@@ -102,7 +102,7 @@
 	i_type = "通用"
 
 /datum/artificer_recipe/bronze/bulk
-	name = "批量青铜齿轮 6x (+2 青铜锭)"
+	name = "齿轮 ×6（青铜，+2 青铜锭）"
 	created_item = list(/obj/item/roguegear/bronze, /obj/item/roguegear/bronze, /obj/item/roguegear/bronze, /obj/item/roguegear/bronze, /obj/item/roguegear/bronze, /obj/item/roguegear/bronze)
 	additional_items = list(/obj/item/ingot/bronze, /obj/item/ingot/bronze)
 	hammers_per_item = 10
@@ -112,14 +112,14 @@
 	i_type = "通用"
 
 /datum/artificer_recipe/iron/locks
-	name = "锁 3x"
+	name = "未完成的锁 ×3"
 	required_item = /obj/item/ingot/iron
 	created_item = list(/obj/item/customlock, /obj/item/customlock, /obj/item/customlock)
 	hammers_per_item = 5
 	skill_level = 1
 
 /datum/artificer_recipe/iron/keys
-	name = "钥匙 3x"
+	name = "空白定制钥匙 ×3"
 	required_item = /obj/item/ingot/iron
 	created_item = list(/obj/item/customblank, /obj/item/customblank, /obj/item/customblank)
 	hammers_per_item = 5
@@ -127,7 +127,7 @@
 
 
 /datum/artificer_recipe/iron/lockpicks
-	name = "开锁器 (x3)"
+	name = "撬锁器 ×3"
 	required_item = /obj/item/ingot/iron
 	created_item = list(/obj/item/lockpick,/obj/item/lockpick,/obj/item/lockpick)
 	hammers_per_item = 5
@@ -149,7 +149,7 @@
 	i_type = "工具"
 
 /datum/artificer_recipe/bronze/tools
-	name = "青铜提灯 3x"
+	name = "青铜灯笼 ×3"
 	created_item = list(/obj/item/flashlight/flare/torch/lantern/bronzelamptern,/obj/item/flashlight/flare/torch/lantern/bronzelamptern,/obj/item/flashlight/flare/torch/lantern/bronzelamptern)
 	hammers_per_item = 9
 	skill_level = 3
@@ -176,20 +176,20 @@
 	skill_level = 3
 
 /datum/artificer_recipe/bronze/tools/waterpurifier
-	name = "自净水袋 (+1 水袋)"
+	name = "净水水袋 (+1 水袋)"
 	required_item = /obj/item/ingot/bronze
 	created_item = /obj/item/reagent_containers/glass/bottle/waterskin/purifier
 	additional_items = list(/obj/item/reagent_containers/glass/bottle/waterskin)
 
 /datum/artificer_recipe/bronze/tools/grappler
-	name = "抓钩发射器 (+1 铁镐)(+2 青铜齿轮)(+1 绳子)"
+	name = "青铜抓钩发射器 (+1 铁镐)(+2 青铜齿轮)(+1 绳子)"
 	required_item = /obj/item/ingot/bronze
 	created_item = /obj/item/grapplinghook
 	additional_items = list(/obj/item/rogueweapon/pick, /obj/item/roguegear/bronze, /obj/item/roguegear/bronze, /obj/item/rope)
 	skill_level = 4
 
 /datum/artificer_recipe/steel/artificedbracers
-	name = "机关护腕（另需 1 副钢护腕）"
+	name = "护腕（机关款，另需 1 副钢护腕）"
 	required_item = /obj/item/ingot/bronze
 	additional_items = list(/obj/item/clothing/wrists/roguetown/bracers)
 	created_item = /obj/item/clothing/wrists/roguetown/artificedbracers
@@ -260,7 +260,7 @@
 	skill_level = 2
 
 /datum/artificer_recipe/contraptions/mobilestove
-	name = "便携炉 (+齿轮 +锡锭)" // capitalized to fall in line with the rest of engineering recipes T_T
+	name = "收起的炉灶 (+齿轮 +锡锭)" // capitalized to fall in line with the rest of engineering recipes T_T
 	required_item = /obj/item/ingot/bronze
 	additional_items = list(/obj/item/roguegear/bronze, /obj/item/ingot/tin)
 	created_item = /obj/item/mobilestove
@@ -311,7 +311,7 @@
 	skill_level = 3
 
 /datum/artificer_recipe/contraptions/orestore
-	name = "青铜机械化矿石袋 (+1 麻袋, +1 齿轮)"
+	name = "机械化矿石袋 (+1 麻袋, +1 齿轮)"
 	required_item = /obj/item/ingot/bronze
 	created_item = /obj/item/storage/hip/orestore/bronze
 	hammers_per_item = 12
@@ -319,7 +319,7 @@
 	skill_level = 3
 
 /datum/artificer_recipe/contraptions/artificerarmor
-	name = "工匠护甲 (+3 吉尔青铜锭, +2 青铜齿轮)"
+	name = "工巧半身板甲 (+3 吉尔青铜锭, +2 青铜齿轮)"
 	required_item = /obj/item/ingot/gilbranze
 	additional_items = list(/obj/item/ingot/gilbranze,/obj/item/ingot/gilbranze, /obj/item/roguegear/bronze,/obj/item/roguegear/bronze)
 	created_item = /obj/item/clothing/suit/roguetown/armor/plate/ancient/artificer
@@ -327,7 +327,7 @@
 	skill_level = 4
 
 /datum/artificer_recipe/contraptions/volticgauntlet
-	name = "伏特护手 (+1 锡锭)(+2 青铜齿轮)(+1 辰砂)"
+	name = "伏电机关护手 (+1 锡锭)(+2 青铜齿轮)(+1 辰砂)"
 	required_item = /obj/item/ingot/bronze
 	additional_items = list(/obj/item/roguegear/bronze, /obj/item/roguegear/bronze,/obj/item/ingot/tin, /obj/item/rogueore/cinnabar)
 	created_item = /obj/item/clothing/gloves/roguetown/chain/contraption/voltic
@@ -350,7 +350,7 @@
 	skill_level = 5
 
 /datum/artificer_recipe/contraptions/cursed_collar // lets people make the actual cursed collar, but gates it behind semi rare mats and engineering 
-	name = "真诅咒项圈 (+1 青铜齿轮, +1 荒野精华)"
+	name = "诅咒项圈（真正诅咒，+1 青铜齿轮，+1 荒野精华）"
 	required_item = /obj/item/ingot/steel
 	additional_items = list(/obj/item/roguegear/bronze, /obj/item/natural/cured/essence)
 	created_item = /obj/item/clothing/neck/roguetown/cursed_collar
@@ -375,7 +375,7 @@
 	i_type = "武器"
 
 /datum/artificer_recipe/wood/weapons/bow // easier recipe for bows
-	name = "木弓 (+1 纤维) (+1 木板)"
+	name = "短弓 (+1 纤维) (+1 木板)"
 	created_item = /obj/item/gun/ballistic/revolver/grenadelauncher/bow
 	hammers_per_item = 3
 	additional_items = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/fibers = 1)
@@ -419,7 +419,7 @@
 /// CROSSBOW
 
 /datum/artificer_recipe/wood/weapons/crossbow
-	name = "弩 (+1 钢锭) (+1 纤维)"
+	name = "十字弩 (+1 钢锭) (+1 纤维)"
 	created_item = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
 	additional_items = list(/obj/item/ingot/steel, /obj/item/natural/fibers)
 	hammers_per_item = 10
@@ -431,7 +431,7 @@
 	i_type = "弹药"
 
 /datum/artificer_recipe/ammunition/bolts
-	name = "弩箭 20x (+2 木板, +1 铁锭)"
+	name = "弩矢 ×20 (+2 木板, +1 铁锭)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank, /obj/item/natural/wood/plank, /obj/item/ingot/iron)
 	created_item = list(/obj/item/ammo_casing/caseless/rogue/bolt,
@@ -477,7 +477,7 @@
 	skill_level = 5
 
 /datum/artificer_recipe/ammunition/arrows
-	name = "箭矢 20x (+2 木板, +1 铁锭)"
+	name = "铁阔头箭 ×20 (+2 木板, +1 铁锭)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank, /obj/item/natural/wood/plank,  /obj/item/ingot/iron)
 	created_item = list(/obj/item/ammo_casing/caseless/rogue/arrow/iron,
@@ -597,7 +597,7 @@
 	skill_level = 4
 
 /datum/artificer_recipe/ammunition/grapeshot
-	name = "葡萄弹 x8 (+3 铁锭)"
+	name = "霰弹 ×8 (+3 铁锭)"
 	required_item = /obj/item/ingot/iron
 	additional_items = list(/obj/item/ingot/iron, /obj/item/ingot/iron, /obj/item/ingot/iron)
 	created_item = list(
@@ -619,7 +619,7 @@
 	i_type = "义肢"
 
 /datum/artificer_recipe/prosthetics/wood/arm_left
-	name = "左木臂 (+2 木板) (+1 木制齿轮)"
+	name = "木制左臂 (+2 木板) (+1 木制齿轮)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank = 2, /obj/item/roguegear/wood/basic = 1)
 	created_item = /obj/item/bodypart/l_arm/prosthetic/woodleft
@@ -627,7 +627,7 @@
 	skill_level = 2
 
 /datum/artificer_recipe/prosthetics/wood/arm_right
-	name = "右木臂 (+2 木板) (+1 木制齿轮)"
+	name = "木制右臂 (+2 木板) (+1 木制齿轮)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank = 2, /obj/item/roguegear/wood/basic = 1)
 	created_item = /obj/item/bodypart/r_arm/prosthetic/woodright
@@ -635,7 +635,7 @@
 	skill_level = 2
 
 /datum/artificer_recipe/prosthetics/wood/leg_left
-	name = "左木腿 (+2 木板) (+1 木制齿轮)"
+	name = "木制左腿 (+2 木板) (+1 木制齿轮)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank = 2, /obj/item/roguegear/wood/basic = 1)
 	created_item = /obj/item/bodypart/l_leg/prosthetic
@@ -643,7 +643,7 @@
 	skill_level = 2
 
 /datum/artificer_recipe/prosthetics/wood/leg_right
-	name = "右木腿 (+2 木板) (+1 木制齿轮)"
+	name = "木制右腿 (+2 木板) (+1 木制齿轮)"
 	required_item = /obj/item/natural/wood/plank
 	additional_items = list(/obj/item/natural/wood/plank = 2, /obj/item/roguegear/wood/basic = 1)
 	created_item = /obj/item/bodypart/r_leg/prosthetic
