@@ -1,0 +1,409 @@
+// 自定义修改：为反派编辑器提供自适应分栏、可视化法阵选择和常驻发放操作。
+.AntagonistWorkshop {
+  --aw-surface: #222127;
+  --aw-line: #413c42;
+  --aw-muted: #c0b6b3;
+  --aw-accent: #e7bd89;
+  --section-title-color: #f0e4d5;
+  --section-background: var(--aw-surface);
+  --input-background: #19191e;
+  --input-border-color: #575055;
+  --input-border-color-focus: var(--aw-accent);
+  --input-color: #f2ebdf;
+  --color-label: var(--aw-muted);
+  --button-height: 1.85rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #ece5de;
+  background: #19191e;
+  font-family: var(--font-family), 'Microsoft YaHei', sans-serif;
+
+  button {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+  button:focus-visible,
+  .Button:focus-visible {
+    outline: 2px solid var(--aw-accent);
+    outline-offset: -2px;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--aw-accent);
+    background: #443732;
+  }
+  small {
+    color: var(--aw-muted);
+    font-size: 0.86em;
+  }
+  h1,
+  h2 {
+    margin: 0;
+    line-height: 1.3;
+    color: #f7eddd;
+  }
+  h1 {
+    font-size: 1.55rem;
+  }
+  h2 {
+    font-size: 1.2rem;
+  }
+  strong,
+  h1,
+  .aw-action-note {
+    overflow-wrap: anywhere;
+  }
+
+  .aw-header,
+  .aw-recipient,
+  .aw-actions,
+  .aw-paging,
+  .aw-rite-head,
+  .aw-pattern-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .aw-header {
+    flex: none;
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid #665247;
+    background: linear-gradient(105deg, #3c2b30, #242126 65%);
+  }
+  .aw-emblem {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    color: var(--aw-accent);
+    font-size: 1.45rem;
+    border: 1px solid #81654f;
+  }
+  .aw-header-title,
+  .aw-recipient span {
+    min-width: 0;
+  }
+  .aw-header-title {
+    flex: 1;
+  }
+  .aw-header-title h1,
+  .aw-recipient strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aw-recipient,
+  .aw-pattern-toggle {
+    padding: 0.35rem 0.75rem;
+    text-align: left;
+    background: #262329;
+    border: 1px solid #64544d;
+    .Icon {
+      color: var(--aw-accent);
+    }
+    small,
+    strong {
+      display: block;
+    }
+  }
+  .aw-recipient {
+    max-width: 52%;
+  }
+  .aw-player-search {
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--aw-line);
+  }
+  .aw-characters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+    gap: 0.3rem;
+    max-height: min(8rem, 18vh);
+    overflow: auto;
+    margin-top: 0.35rem;
+    button {
+      padding: 0.3rem 0.6rem;
+      text-align: left;
+      background: #302d32;
+    }
+    strong,
+    small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+  }
+  .aw-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .aw-nav {
+    flex: 0 0 11rem;
+    padding: 0.75rem 0.5rem;
+    overflow: auto;
+    background: #201e23;
+    border-right: 1px solid var(--aw-line);
+    button {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      width: 100%;
+      margin-bottom: 0.25rem;
+      padding: 0.65rem 0.5rem;
+      text-align: left;
+      border-left: 3px solid transparent;
+      white-space: nowrap;
+    }
+    button[aria-current='page'] {
+      color: var(--aw-accent);
+      background: #382e30;
+      border-color: var(--aw-accent);
+    }
+    button[aria-current='page']:disabled {
+      opacity: 1;
+    }
+    .Icon {
+      width: 1.1rem;
+      text-align: center;
+    }
+    small {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .aw-content,
+  .aw-catalog {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .aw-content {
+    overflow: auto;
+    padding: 0.85rem;
+  }
+  .aw-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: 0.75rem;
+    align-items: start;
+  }
+  .Section {
+    border: 1px solid var(--aw-line);
+    margin-bottom: 0.75rem;
+  }
+  .Section__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+    border-bottom: 1px solid var(--aw-line);
+    padding: 0.48rem 0.75rem;
+  }
+  .Section__buttons {
+    position: static;
+    margin: 0;
+  }
+  .Section__content {
+    padding: 0.65rem 0.75rem;
+  }
+  .Section .Section {
+    margin: 0.5rem 0;
+  }
+  .aw-pattern {
+    margin: 0.5rem 0;
+  }
+  .aw-pattern img {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .aw-patterns,
+  .aw-results {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .aw-patterns {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    margin-top: 0.5rem;
+  }
+  .aw-patterns button,
+  .aw-results button {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem;
+    border: 1px solid var(--aw-line);
+    background: var(--aw-surface);
+  }
+  .aw-patterns button {
+    flex-direction: column;
+  }
+  .aw-patterns [aria-pressed='true'],
+  .aw-results [aria-pressed='true'] {
+    color: var(--aw-accent);
+    border-color: var(--aw-accent);
+    background: #382e30;
+  }
+  .aw-rite {
+    border-top: 1px solid var(--aw-line);
+    margin-top: 0.5rem;
+  }
+  .aw-rite-head > button {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0;
+    text-align: left;
+  }
+  .aw-rite-head small {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .aw-rite-body {
+    padding: 0.4rem;
+  }
+  .aw-actions,
+  .aw-paging {
+    flex: none;
+    padding: 0.55rem 0.9rem;
+    border-top: 1px solid var(--aw-line);
+    background: #252329;
+  }
+  .aw-action-note {
+    flex: 1;
+    min-width: 0;
+    color: var(--aw-muted);
+  }
+  .aw-actions .Button {
+    margin: 0;
+  }
+  .aw-notice {
+    max-height: 4rem;
+    overflow: auto;
+    padding: 0.4rem 0.9rem;
+    border-top: 1px solid var(--aw-line);
+    color: var(--aw-accent);
+    overflow-wrap: anywhere;
+  }
+  .aw-goals,
+  .aw-preview {
+    margin: 0;
+    padding-left: 1.6rem;
+    overflow-wrap: anywhere;
+  }
+  .aw-preview li,
+  .aw-goals li {
+    padding: 0.3rem 0;
+  }
+  .aw-preview li::marker,
+  .aw-goals li::marker {
+    color: var(--aw-accent);
+  }
+  .aw-catalog {
+    display: flex;
+    flex-direction: column;
+  }
+  .aw-catalog-head,
+  .aw-catalog-scroll {
+    padding: 0.75rem;
+  }
+  .aw-catalog-head h2 {
+    margin-bottom: 0.6rem;
+  }
+  .aw-catalog-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .aw-results {
+    grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+  }
+  .aw-results button {
+    min-width: 0;
+    padding: 0.55rem 0.6rem;
+    text-align: left;
+  }
+  .aw-results span {
+    min-width: 0;
+  }
+  .aw-results small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aw-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+  .aw-filters button {
+    border: 1px solid var(--aw-line);
+    padding: 0.2rem 0.65rem;
+  }
+  .aw-filters button[aria-pressed='true'] {
+    border-color: var(--aw-accent);
+  }
+  .aw-paging {
+    justify-content: center;
+    color: var(--aw-muted);
+  }
+  button:not(:disabled):hover {
+    background-color: #41373a;
+  }
+
+  @media (max-width: 750px) {
+    .aw-body {
+      flex-direction: column;
+    }
+    .aw-nav {
+      display: flex;
+      flex: none;
+      gap: 0.3rem;
+      overflow-x: auto;
+      padding: 0.25rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--aw-line);
+    }
+    .aw-nav button {
+      justify-content: center;
+      width: auto;
+      flex: 1 0 auto;
+      margin: 0;
+      padding: 0.35rem;
+      border-left: 0;
+      border-bottom: 2px solid transparent;
+    }
+    .aw-nav small {
+      display: none;
+    }
+  }
+  @media (max-width: 500px) {
+    .aw-emblem,
+    .aw-nav .Icon {
+      display: none;
+    }
+    .aw-header,
+    .aw-content,
+    .aw-actions {
+      padding: 0.5rem;
+    }
+    .aw-actions,
+    .aw-rite-head > button {
+      flex-wrap: wrap;
+    }
+  }
+}

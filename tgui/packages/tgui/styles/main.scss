@@ -29,6 +29,7 @@
 
 // Interfaces
 @include meta.load-css('./interfaces/AlertModal.scss');
+@include meta.load-css('./interfaces/AntagonistWorkshop.scss'); // 自定义修改：加载通用反派面板的专属布局。
 @include meta.load-css('./interfaces/AspectPicker.scss');
 @include meta.load-css('./interfaces/AudioSettings.scss');
 @include meta.load-css('./components/DragSlider.scss');
