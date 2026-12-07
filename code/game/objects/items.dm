@@ -170,7 +170,7 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 	var/tmp/cleave_sharpness_mult = 1
 	/// Weapon's length. Indicates what limbs it can target without extra circumstances (like grabs / on a prone target).
 	var/wlength = WLENGTH_NORMAL
-	/// Weapon's balance. Swift uses SPD difference between attacker and defender to increase hit%. Heavy increases parry stamina drain based on STR diff.
+	/// Weapon's balance. Swift uses SPD or STR difference between attacker and defender to increase hit%. Heavy increases parry stamina drain based on STR diff.
 	var/wbalance = WBALANCE_NORMAL
 	/// Weapon's defense. Multiplied by 10 and added to the defender's parry / dodge %-age.
 	var/wdefense = 0
@@ -516,7 +516,7 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 
 	if(href_list["explainbalance"])
 		var/output = span_info("沉重武器更容易被闪避，并且每相差 1 点力量，都会让成功招架的防守者额外承受 [STAM_DRAIN_PER_STR_DIFF_HEAVY_BAL] 点体力伤害。 \n\
-		迅捷平衡武器会按双方速度差降低敌人的招架几率。 \n\
+		迅捷平衡武器会按力量/速度差降低敌人的招架几率，具体取决于两项属性中较高的一项。 \n\
 		瞄准手、脚、腹部或面部等较难命中的部位时，防御削减上限为 [SWIFTCAP_PRECISE]%。 \n\
 		瞄准手臂、头部或腿部等较大肢体时，防御削减上限为 [SWIFTCAP_LIMBS]%。 \n\
 		瞄准胸部时，招架削减上限仅为 [SWIFTCAP_CHEST]%。 \n\
