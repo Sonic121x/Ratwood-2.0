@@ -382,17 +382,46 @@
 	desc = "这是骑士传统的随身副兵器：一把实心钢打造的轻量匕首，配重匀称，能快速连续突刺，把扑上来的缠斗者像开牡蛎一样剖开。"
 	icon_state = "rondel"
 	sheathe_icon = "dagger_trainer"
-	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/thrust/pick, /datum/intent/dagger/sucker_punch, /datum/intent/dagger/cut)
+	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/thrust/rondel, /datum/intent/dagger/thrust/pick/rondel, /datum/intent/dagger/sucker_punch)
 	wdefense = 4 //Slightly more defense than a regular dagger. Intended to function as a tool for countering grapplers or finishing off armored opponents with broken pieces.
 	smeltresult = /obj/item/ingot/steel
 
 /datum/intent/dagger/thrust/quick
 	name = "迅捷突刺"
+	desc = "不顾一切地捅进对手的血肉之躯；出手极快，但因缺乏技巧，对护甲造成的伤害很低。"
 	attack_verb = list("突刺", "捅刺")
 	penfactor = PEN_LIGHT
 	intent_intdamage_factor = 0.1
-	clickcd = 4 //Halved penetration, doubled attack speed. This is either going to be extremely funny, or extremely evil.
+	clickcd = 4 //Less penetration, doubled attack speed. This is either going to be extremely funny, or extremely evil.
 	misscost = 10
+
+/datum/intent/dagger/thrust/rondel
+	name = "破甲突刺"
+	desc = "将匕首楔入护甲环环相扣的接缝处，再用力撬开；楔入锁子甲环扣与板甲之间时效果尤佳。"
+	icon_state = "incarve"
+	attack_verb = list("用力刺入")
+	animname = "stab"
+	clickcd = CLICK_CD_CHARGED
+	misscost = 10
+	blade_class = BCLASS_STAB
+	hitsound = list('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg')
+	penfactor = PEN_NONE
+	intent_intdamage_factor = BLUNT_DEFAULT_INT_DAMAGEFACTOR
+	chargetime = 0
+	item_d_type = "stab"
+
+/datum/intent/dagger/thrust/pick/rondel
+	name = "窄锥突刺"
+	desc = "以非凡的灵巧操控匕首的窄长刃身，将一击楔入护甲之中；但收势之后，你会短暂露出破绽。"
+	icon_state = "inpick"
+	attack_verb = list("迅捷刺穿", "巧妙贯穿")
+	hitsound = list('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg')
+	penfactor = PEN_BSTEEL
+	clickcd = CLICK_CD_MELEE
+	swingdelay = 0.6 SECONDS
+	damfactor = 1
+	blade_class = BCLASS_PICK
+	swingdelay_type = SWINGDELAY_PENALTY
 
 /obj/item/rogueweapon/huntingknife/idagger/steel/kris
 	name = "波刃匕首"
@@ -406,7 +435,7 @@
 
 /obj/item/rogueweapon/huntingknife/idagger/steel/kukri
 	name = "库克里匕首"
-	desc = "兹班图人在传统匕首基础上演化出的延长形制。其弧度专为贴合受害者的咽喉而设计。"
+	desc = "兹班图铁匠在传统钢匕首基础上演化出的形制。其弧度专为贴合受害者的咽喉而设计。"
 	icon_state = "kukri"
 	sheathe_icon = "dagger_trainer"
 	possible_item_intents = list(/datum/intent/dagger/cut/rend, /datum/intent/dagger/chop/cleaver, /datum/intent/dagger/cut/heavy, /datum/intent/dagger/sucker_punch)
@@ -492,7 +521,6 @@
 /obj/item/rogueweapon/huntingknife/idagger/steel/rondel/baotha
 	name = "蜜糖穿甲匕首"
 	desc = "难道你不愿活得甜美惬意吗？"
-	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/thrust/pick, /datum/intent/dagger/sucker_punch, /datum/intent/dagger/cut)
 	icon_state = "baothamisericorde"
 	sheathe_icon = "baothamisericorde"
 	force = 25
@@ -631,6 +659,7 @@
 /obj/item/rogueweapon/huntingknife/idagger/dtace
 	name = "“缄默”"
 	desc = "正是右手之人的右手，这截狭长钢刃专为迅速解决种种小麻烦而备。"
+	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/cut, /datum/intent/dagger/thrust/pick/rondel, /datum/intent/dagger/sucker_punch)
 	icon_state = "stiletto"
 	sheathe_icon = "stiletto"
 	force = 25
@@ -657,6 +686,7 @@
 	name = "黑钢穿甲匕首"
 	desc = "一柄华丽的黑钢穿甲匕首。弯曲的握柄据说能在与板甲 \
 	对手的生死搏斗中， 自然而然地提升瞄准的精准度。"
+	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/thrust/rondel, /datum/intent/dagger/thrust/pick/rondel, /datum/intent/dagger/sucker_punch)
 	icon_state = "bs_misericorde"
 	sheathe_icon = "bs_misericorde"
 	force = 25
