@@ -136,10 +136,8 @@
 		return
 
 	if(!mob.fixedeye)
-		mob.tempfixeye = TRUE
+		mob.set_tempfixeye(TRUE)
 		mob.nodirchange = TRUE
-		for(var/atom/movable/screen/eye_intent/eyet in mob.hud_used.static_inventory)
-			eyet.update_icon(mob)
 
 	if(delay)
 		selected_target[1] = object
@@ -252,9 +250,7 @@
 		if(!mob.fixedeye)
 			mob.nodirchange = FALSE
 
-	if(mob.hud_used)
-		for(var/atom/movable/screen/eye_intent/eyet in mob.hud_used.static_inventory)
-			eyet.update_icon(mob) //Update eye icon
+	mob.update_eye_intent_hud()
 
 	if(!mob.atkswinging)
 		return
