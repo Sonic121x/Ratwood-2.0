@@ -1,9 +1,18 @@
 // 无尽系列：仅由壶自身补充指定液体，所有外部加液路径均被拒绝。
 /datum/reagents/z121_endless_pot
+	var/refilling = FALSE
+	var/endless_reagent
+
+/datum/reagents/z121_endless_pot/proc/refill()
+	if(refilling || QDELETED(my_atom))
+		return
+	refilling = TRUE
+	isolate_reagent(endless_reagent)
+	add_reagent(endless_reagent, maximum_volume - total_volume, no_react = TRUE)
+	refilling = FALSE
 
 /datum/reagents/z121_endless_pot/add_reagent(reagent, amount, list/data = null, reagtemp = 300, no_react = 0, prepend = FALSE)
-	var/obj/item/reagent_containers/glass/z121_endless_pot/pot = my_atom
-	if(!istype(pot) || !pot.refilling || reagent != pot.endless_reagent)
+	if(!refilling || reagent != endless_reagent)
 		return FALSE
 	return ..()
 
@@ -27,34 +36,23 @@
 	possible_item_intents = list(INTENT_POUR, INTENT_SPLASH, INTENT_GENERIC)
 	reagent_flags = DRAINABLE | NO_REACT
 	var/endless_reagent = /datum/reagent/water
-	var/refilling = FALSE
 
 /obj/item/reagent_containers/glass/z121_endless_pot/create_reagents(max_vol, flags)
 	if(reagents)
 		qdel(reagents)
 	// 保留可倒出属性，禁止灌入、注入及壶内反应。
 	flags = (flags | DRAINABLE | NO_REACT) & ~(REFILLABLE | INJECTABLE)
-	reagents = new /datum/reagents/z121_endless_pot(max_vol, flags)
-	reagents.my_atom = src
+	reagents = noc_endless_holder(src, max_vol, flags, endless_reagent)
 
 /obj/item/reagent_containers/glass/z121_endless_pot/Initialize(mapload, vol)
 	. = ..()
-	refill()
+	var/datum/reagents/z121_endless_pot/holder = reagents
+	holder.refill()
 
 /obj/item/reagent_containers/glass/z121_endless_pot/on_reagent_change(changetype)
 	. = ..()
-	if(refilling || QDELETED(src) || QDELETED(reagents))
-		return
-	// 合并同一次倾倒产生的回调，等待试剂遍历结束后再补液。
-	addtimer(CALLBACK(src, PROC_REF(refill)), 0, TIMER_UNIQUE | TIMER_DELETE_ME)
-
-/obj/item/reagent_containers/glass/z121_endless_pot/proc/refill()
-	if(refilling || QDELETED(src) || QDELETED(reagents))
-		return
-	refilling = TRUE
-	reagents.isolate_reagent(endless_reagent)
-	reagents.add_reagent(endless_reagent, reagents.maximum_volume - reagents.total_volume, no_react = TRUE)
-	refilling = FALSE
+	var/datum/reagents/z121_endless_pot/holder = reagents
+	holder?.queue_refill()
 
 /obj/item/reagent_containers/glass/z121_endless_pot/weather_act_on(weather_trait, severity)
 	// 无尽壶不收集雨水，避免茶和牛奶被稀释。

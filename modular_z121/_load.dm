@@ -447,3 +447,8 @@
 #include "stands/stand.dm"
 #include "stands/the_world.dm"
 #include "stands/awakening.dm"
+#include "noc_eye/catalog.dm"
+#include "noc_eye/samples.dm"
+#include "noc_eye/circle.dm"
+#include "noc_eye/learning.dm"
+#include "noc_eye/waterskins.dm"

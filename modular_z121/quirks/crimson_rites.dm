@@ -6,6 +6,11 @@
 		return "听这支凯歌，阁下！连你脚下的影子都比你早半拍躲开了这一击！"
 	if(istype(origin, /obj/item/melee/touch_attack) && original == "击掌！")
 		return "掌纹相合，秘印已成。以这一触，释放吾手中的力量！"
+	var/list/lines = noc_staged_lines(origin.type)
+	return lines?[original] || original
+
+/// Original stage texts are shared by the research manuscript and the crimson-code trait.
+/proc/noc_staged_lines(spell_type)
 	var/static/list/stages = list(
 		/datum/action/cooldown/spell/projectile/pyroclasm = list(
 			"炽红烈火，诸元素中最耀眼者！！" = "百火争辉，唯有一色能让正午失明。真红，登座！",
@@ -95,8 +100,7 @@
 			"我已宣你为友。" = "墓印向此人敞开。亡者收爪，让吾之友安然通行。",
 		),
 	)
-	var/list/lines = stages[origin.type]
-	return lines?[original] || original
+	return stages[spell_type]
 
 // 只处理实际由学派对象发出的契约仪式原句。施法流程仍负责逐段等待及中断。
 /proc/z121_crimson_aspect_line(datum/magic_aspect/aspect, original)

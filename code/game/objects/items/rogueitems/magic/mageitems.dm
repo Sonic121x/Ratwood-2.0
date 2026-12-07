@@ -125,7 +125,9 @@
 		to_chat(user, span_cult("我想不出能用这根粉笔画出什么。"))
 		return
 	var/obj/effect/decal/cleanable/roguerune/pickrune
-	var/runenameinput = input(user, "符文", "1级与2级符文") as null|anything in GLOB.t2rune_types
+	var/runenameinput = input(user, "符文", "1级与2级符文") as null|anything in (GLOB.t2rune_types + list("诺克之眼法阵")) // 自定义修改：普通粉笔可绘制研究法阵
+	if(runenameinput == "诺克之眼法阵") // 自定义修改：九格法阵单独校验占地与粉笔消耗
+		return draw_noc_eye(user) // 自定义修改：进入研究法阵绘制流程
 	testing("runenameinput [runenameinput]")
 	pickrune = GLOB.rune_types[runenameinput]
 	rune_to_scribe = pickrune

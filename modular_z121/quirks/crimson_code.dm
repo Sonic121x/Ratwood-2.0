@@ -38,6 +38,10 @@
 	if(!(words[INVOCATION_TYPE] in list(INVOCATION_SHOUT, INVOCATION_WHISPER)) || istype(spell, /datum/action/cooldown/spell/z121/self/explosion))
 		return
 	var/original = words[INVOCATION_MESSAGE]
+	// The speech hook below applies personal words after identifying the original line.
+	var/mob/living/caster = source
+	if(noc_personal_line(caster.mind, spell, original))
+		return
 	if(istext(original) && length(original) && copytext_char(original, 1, 2) != "*")
 		words[INVOCATION_MESSAGE] = z121_crimson_invocation(spell, original)
 
@@ -45,12 +49,22 @@
 // 低语在进入父级 say 之前就取词，因此不会丢失低语前缀，也无需缓存或改写法术实例。
 #if DM_VERSION > 516 || (DM_VERSION == 516 && DM_BUILD >= 1661)
 /mob/living/carbon/human/say(message, bubble_type, list/spans = list(), sanitize = TRUE, datum/language/language = null, ignore_spam = FALSE, forced = null, message_mode = null)
-	if(HAS_TRAIT(src, TRAIT_Z121_CRIMSON_CODE) && istext(message) && length(message))
+	var/verse = noc_personal_line(mind, caller?.src, message)
+	if(verse)
+		message = verse
+	else if(HAS_TRAIT(src, TRAIT_Z121_CRIMSON_CODE) && istext(message) && length(message))
 		message = z121_crimson_spoken_line(caller?.src, message)
 	return ..()
 
 /mob/living/carbon/human/whisper(message, bubble_type, list/spans = list(), sanitize = TRUE, datum/language/language = null, ignore_spam = FALSE, forced = null)
-	if(HAS_TRAIT(src, TRAIT_Z121_CRIMSON_CODE) && istext(message) && length(message))
+	var/verse = noc_personal_line(mind, caller?.src, message)
+	if(verse)
+		message = verse
+		if(istype(caller?.src, /obj/effect/proc_holder/spell/targeted/summonweapon))
+			var/datum/component/z121_crimson_code/code = GetComponent(/datum/component/z121_crimson_code)
+			if(code)
+				code.weapon_recitations++
+	else if(HAS_TRAIT(src, TRAIT_Z121_CRIMSON_CODE) && istext(message) && length(message))
 		message = z121_crimson_spoken_line(caller?.src, message)
 	return ..()
 
