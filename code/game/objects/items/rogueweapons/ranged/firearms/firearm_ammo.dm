@@ -738,3 +738,14 @@
 	w_class = WEIGHT_CLASS_TINY
 	slot_flags = ITEM_SLOT_NECK|ITEM_SLOT_RING
 	recall_energy_cost = 100 // special ammo
+
+/obj/item/quiver/twilight_bullet/runicbag/lesser
+	name = "轻型召弹囊"
+	desc = "用于存放符文弹丸的小巧轻便皮囊。囊扣上的符文会与囊中弹药绑定，激活后可将射出的符文弹丸召回囊内，再次使用。"
+	icon_state = "runebag"
+	item_state = "runebag"
+	max_storage = 8
+	has_types = FALSE
+	ammo_type1 = /obj/item/ammo_casing/caseless/bullet/lead/runelock/blessed
+	ammo_type_name1 = "祝圣"
+	recall_energy_cost = 25

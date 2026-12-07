@@ -9,6 +9,7 @@
 
 /datum/keybinding/mob/pixel_shift
 	hotkey_keys = list() // purposefully left blank
+	hold_binding = TRUE
 	name = "pixel_shift"
 	full_name = "微调位置"
 	description = "按住：移动键，Shift 和 Q/E 旋转。用空手配合另一只手的抓取动作来摆出被抓人物的姿势。"

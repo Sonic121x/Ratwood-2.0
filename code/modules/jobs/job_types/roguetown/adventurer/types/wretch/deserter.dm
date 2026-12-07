@@ -58,84 +58,89 @@
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/convertrole/brotherhood)
 
 		var/weapons = list(
-			"穿甲刺剑",
-			"阔剑",
-			"钢钉头锤加鸢盾",
-			"铁连枷加鸢盾",
-			"长剑加鸢盾",
-			"卢塞恩锤",
-			"战斧加鸢盾",
-			"骑枪加鸢盾",
-			"沙姆希尔弯刀",
-			"双刃长刀",
-			"野太刀",
-			"恰西克弯刀加鸢盾",
-			"钢制焰形剑",
-			"巨锤",
-			"长柄战锤"
+			"Estoc",
+			"Broadsword",
+			"Mace + Shield",
+			"Flail + Shield",
+			"Longsword + Shield",
+			"Lucerne",
+			"Battle Axe + Shield",
+			"Poleaxe",
+			"Lance + Kite Shield",
+			"Shamshir",
+			"Ssangsudo",
+			"Nodachi",
+			"Shashka + Shield",
+			"Steel Flameberge",
+			"Grand Mace",
+			"Polehammer"
 		)
-		var/weapon_choice = input(H, "选择你的武器。", "披甲执兵") as anything in weapons
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "披甲执兵", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("穿甲刺剑")
+			if("Estoc")
 				r_hand = /obj/item/rogueweapon/estoc
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("阔剑")
+			if("Broadsword")
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				r_hand = /obj/item/rogueweapon/sword/long/broadsword
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("长剑加鸢盾")
+			if("Longsword + Shield")
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				r_hand = /obj/item/rogueweapon/sword/long
 				backr = /obj/item/rogueweapon/shield/tower/metal
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("钢钉头锤加鸢盾")
+			if("Mace + Shield")
 				beltr = /obj/item/rogueweapon/mace/steel
 				backr = /obj/item/rogueweapon/shield/tower/metal
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
-			if("铁连枷加鸢盾")
+			if("Flail + Shield")
 				beltr = /obj/item/rogueweapon/flail/sflail
 				backr = /obj/item/rogueweapon/shield/tower/metal
 				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
-			if("卢塞恩锤")
+			if("Lucerne")
 				r_hand = /obj/item/rogueweapon/eaglebeak/lucerne
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)
-			if("战斧加鸢盾")
+			if("Battle Axe + Shield")
 				r_hand = /obj/item/rogueweapon/stoneaxe/battle
 				backr = /obj/item/rogueweapon/shield/tower/metal
 				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
-			if("骑枪加鸢盾")
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
+				backr = /obj/item/rogueweapon/scabbard/gwstrap
+				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
+			if("Lance + Kite Shield")
 				r_hand = /obj/item/rogueweapon/spear/lance
 				backr = /obj/item/rogueweapon/shield/tower/metal
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)
-			if("沙姆希尔弯刀")
+			if("Shamshir")
 				r_hand = /obj/item/rogueweapon/sword/sabre/shamshir
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("双刃长刀")
+			if("Ssangsudo")
 				r_hand = /obj/item/rogueweapon/sword/long/kriegmesser/ssangsudo
 				beltr = /obj/item/rogueweapon/scabbard/sword/kazengun/noparry
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("恰西克弯刀加鸢盾")
+			if("Shashka + Shield")
 				r_hand = /obj/item/rogueweapon/sword/sabre/steppesman
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				backr = /obj/item/rogueweapon/shield/iron/steppesman
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("钢制焰形剑")
+			if("Steel Flameberge")
 				r_hand = /obj/item/rogueweapon/greatsword/grenz/flamberge
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("巨锤")
+			if("Grand Mace")
 				r_hand = /obj/item/rogueweapon/mace/goden/steel
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
-			if("长柄战锤")
+			if("Polehammer")
 				r_hand = /obj/item/rogueweapon/eaglebeak
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)
-			if("野太刀")
+			if("Nodachi")
 				r_hand = /obj/item/rogueweapon/greatsword/nodachi
 				backr = /obj/item/rogueweapon/scabbard/gwstrap/nodachi
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
@@ -263,30 +268,33 @@
 /datum/outfit/job/roguetown/wretch/deserter_maa/pre_equip(mob/living/carbon/human/H)
 	..()
 	if(H.mind)
-		var/weapons = list("战锤加盾","军刀加盾","斧加盾","钩镰","巨斧","长戟","弩")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapons = list("Warhammer & Shield","Sabre & Shield","Axe & Shield","Billhook","Greataxe","Poleaxe","Halberd","Crossbow")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "拿起武器", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("战锤加盾")
+			if("Warhammer & Shield")
 				beltr = /obj/item/rogueweapon/mace/warhammer/steel
 				backl = /obj/item/rogueweapon/shield/heater
-			if("军刀加盾")
+			if("Sabre & Shield")
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				r_hand = /obj/item/rogueweapon/sword/sabre
 				backl = /obj/item/rogueweapon/shield/heater
-			if("斧加盾")
+			if("Axe & Shield")
 				beltr = /obj/item/rogueweapon/stoneaxe/woodcut/steel
 				backl = /obj/item/rogueweapon/shield/heater
-			if("钩镰")
+			if("Billhook")
 				r_hand = /obj/item/rogueweapon/spear/billhook
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
-			if("长戟")
+			if("Halberd")
 				r_hand = /obj/item/rogueweapon/halberd
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
-			if("巨斧")
+			if("Greataxe")
 				r_hand = /obj/item/rogueweapon/greataxe
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
-			if("弩")
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
+				backl = /obj/item/rogueweapon/scabbard/gwstrap
+			if("Crossbow")
 				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, SKILL_LEVEL_EXPERT, TRUE)
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
 				beltr = /obj/item/quiver/heavybluntbolts

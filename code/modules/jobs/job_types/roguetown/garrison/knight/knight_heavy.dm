@@ -36,37 +36,41 @@
 
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("大剑","钢制双手剑","巨型钉头锤","战斧","钢巨斧","穿甲刺剑","钢制卢塞恩锤","帕提赞长戟")
-		var/weapon_choice = input(H, "选择你的武器。", "整备武装") as anything in weapons
+		var/weapons = list("Greatsword","Zweihander","Great Mace","Battle Axe","Greataxe","Poleaxe","Estoc","Lucerne","Partizan")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "整备武装", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("大剑")
+			if("Greatsword")
 				r_hand = /obj/item/rogueweapon/greatsword
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("钢制双手剑")
+			if("Zweihander")
 				r_hand = /obj/item/rogueweapon/greatsword/grenz
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("巨型钉头锤")
+			if("Great Mace")
 				r_hand = /obj/item/rogueweapon/mace/goden/steel
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
-			if("战斧")
+			if("Battle Axe")
 				r_hand = /obj/item/rogueweapon/stoneaxe/battle
 				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
-			if("钢巨斧")
+			if("Greataxe")
 				r_hand = /obj/item/rogueweapon/greataxe/steel
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
-			if("穿甲刺剑")
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
+				backl = /obj/item/rogueweapon/scabbard/gwstrap
+				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
+			if("Estoc")
 				r_hand = /obj/item/rogueweapon/estoc
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("钢制卢塞恩锤")
+			if("Lucerne")
 				r_hand = /obj/item/rogueweapon/eaglebeak
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)
-			if("帕提赞长戟")
+			if("Partizan")
 				r_hand = /obj/item/rogueweapon/spear/partizan
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_MASTER, TRUE)

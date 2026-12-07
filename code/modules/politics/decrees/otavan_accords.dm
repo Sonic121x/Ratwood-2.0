@@ -12,7 +12,7 @@
 	restore_text = "%RULER%已重申《奥塔瓦协定》。神圣奥塔瓦审判庭恢复清除此地异端的职责，不受王室干涉。"
 
 /datum/decree/otavan_accords/roll_initial_year()
-	return 1492 // Canonical year
+	return 682 // Canonical year
 
 /datum/decree/otavan_accords/apply_exemption(mob/living/payer, tax_category)
 	if(!active)

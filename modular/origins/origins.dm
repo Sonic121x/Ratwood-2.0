@@ -47,7 +47,7 @@ GLOBAL_LIST_INIT(origins, build_origins())
 /datum/origin/naledi
 	name = ORIGIN_NALEDI
 	desc = "纳莱迪曾是繁荣的帝国，数百年来，当地人始终在岛上与恶魔——当地语言称作精怪——交战。他们的故土\
-	先遭齐佐撕裂，约一百年前又在巴奥莎的升神中几乎毁灭。据说最初的魔法就诞生于此。"
+	先遭齐佐撕裂，约两百年前又在巴奥莎的升神中几乎毁灭。据说最初的魔法就诞生于此。"
 	short_desc = "纳莱迪曾是繁荣的帝国，数百年来，当地人始终在岛上与恶魔——当地语言称作精怪——交战。"
 	origin_title = "Naledi"
 	origin_language = /datum/language/celestial
@@ -81,8 +81,8 @@ GLOBAL_LIST_INIT(origins, build_origins())
 
 /datum/origin/hammerhold
 	name = ORIGIN_HAMMERHOLD
-	desc = "铁锤堡半岛与群岛居住着众多族群：半岛上敬奉阿比索尔的维坦人、鲁-耶尔蒙的红发居民，以及昔日\
-	四季教区诸岛上的人们。这里有白金矮人要塞、曾为北方十神信仰中心的辉煌大教堂遗址，以及各式\
+	desc = "铁锤堡半岛与群岛居住着众多族群：半岛上敬奉阿比索尔的维坦人、鲁-耶尔蒙的红发居民，以及各岛上的人们。\
+	这里有白金矮人要塞、曾为北方十神信仰中心的辉煌大教堂遗址，以及各式\
 	小王国与领主辖地；他们仅松散地服从维坦之主——持环者的意志。"
 	short_desc = "铁锤堡半岛与群岛居住着众多族群，包括敬奉阿比索尔的维坦人、鲁-耶尔蒙的红发居民，以及昔日四季教区诸岛上的人们。"
 	origin_title = "Hammerhold"

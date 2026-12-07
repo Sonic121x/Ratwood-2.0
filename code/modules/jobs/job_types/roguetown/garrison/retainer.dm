@@ -69,30 +69,34 @@
 	backpack_contents = list(/obj/item/roguekey/baron = 1, /obj/item/storage/keyring/baronretainer = 1, /obj/item/flashlight/flare/torch/lantern = 1, /obj/item/rogueweapon/huntingknife/idagger/steel = 1, /obj/item/rogueweapon/scabbard/sheath = 1, /obj/item/reagent_containers/glass/bottle/rogue/healthpot = 1,)
 	add_verb(H, list(/mob/proc/haltyell))
 	if(H.mind)
-		var/weapons = list("戟斧", "大槌", "巨型钉头锤", "单手剑与铁盾", "铁连枷与铁盾", "钢制双手剑")
-		var/weapon_choice = input(H, "选择你的武器。", "披甲执兵") as anything in weapons
+		var/weapons = list("Polearm", "Poleaxe", "Bludgeon", "Grand Mace", "Sword & Shield", "Flail & Shield", "Greatsword")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "披甲执兵", weapons, null, TRUE)
 		switch(weapon_choice)
-			if("戟斧")
+			if("Polearm")
 				r_hand = /obj/item/rogueweapon/halberd
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, SKILL_LEVEL_EXPERT, TRUE)
-			if("大槌")
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
+				backl = /obj/item/rogueweapon/scabbard/gwstrap
+				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_EXPERT, TRUE)
+			if("Bludgeon")
 				r_hand = /obj/item/rogueweapon/mace/maul
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
-			if("巨型钉头锤")
+			if("Grand Mace")
 				r_hand = /obj/item/rogueweapon/mace/goden/steel
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
-			if("单手剑与铁盾")
+			if("Sword & Shield")
 				r_hand = /obj/item/rogueweapon/sword
 				l_hand = /obj/item/rogueweapon/shield/iron
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
-			if("铁连枷与铁盾")
+			if("Flail & Shield")
 				r_hand = /obj/item/rogueweapon/flail/sflail
 				l_hand = /obj/item/rogueweapon/shield/iron
 				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_EXPERT, TRUE)
-			if("钢制双手剑")
+			if("Greatsword")
 				r_hand = /obj/item/rogueweapon/greatsword/grenz
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)

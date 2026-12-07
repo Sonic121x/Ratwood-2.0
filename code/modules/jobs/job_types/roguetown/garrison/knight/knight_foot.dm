@@ -1,6 +1,6 @@
 /datum/advclass/knight/footknight
 	name = "步战骑士"
-	tutorial = "你早已习惯传统的步战之道，对剑、连枷与钉锤的运用都已炉火纯青。 \
+	tutorial = "你早已习惯传统的步战之道，对剑、连枷、钉锤与斧的运用都已炉火纯青。 \
 	你的坚韧与盾兵武器并用的老练技巧，使你成为极难撂倒的可怕对手！"
 	outfit = /datum/outfit/job/roguetown/knight/footknight
 
@@ -35,24 +35,28 @@
 
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("长剑","铁连枷","钢战锤","军刀")
-		var/weapon_choice = input(H, "选择你的武器。", "整备武装") as anything in weapons
+		var/weapons = list("Longsword","Flail","Warhammer","Sabre","Poleaxe")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "整备武装", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("长剑")
+			if("Longsword")
 				beltl = /obj/item/rogueweapon/scabbard/sword/noble
 				l_hand = /obj/item/rogueweapon/sword/long
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
-			if("铁连枷")
+			if("Flail")
 				l_hand = /obj/item/rogueweapon/flail/sflail
 				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
-			if("钢战锤")
+			if("Warhammer")
 				beltr = /obj/item/rogueweapon/mace/warhammer/steel
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
-			if("军刀")
+			if("Sabre")
 				beltl = /obj/item/rogueweapon/scabbard/sword/noble
 				l_hand = /obj/item/rogueweapon/sword/sabre
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
+				l_hand = /obj/item/rogueweapon/scabbard/gwstrap
+				H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
 
 	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail
 	pants = /obj/item/clothing/under/roguetown/chainlegs

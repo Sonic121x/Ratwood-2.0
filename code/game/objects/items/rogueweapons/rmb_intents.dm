@@ -140,8 +140,8 @@
 	if(user.has_status_effect(/datum/status_effect/debuff/specialcd))
 		return
 
-	var/obj/item/rogueweapon/W = user.get_active_held_item()
-	var/datum/special_intent/active_special = W?.special
+	var/obj/item/W = user.get_active_held_item() // 自定义修改：强力架势也可读取刺刀步枪的招式。
+	var/datum/special_intent/active_special = W?.get_weapon_special() // 自定义修改：无武器招式时沿用徒手招式回退。
 	var/skillreq = W?.associated_skill
 	if(!active_special && ishuman(user))
 		var/mob/living/carbon/human/HU = user

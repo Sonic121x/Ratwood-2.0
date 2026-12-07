@@ -25,16 +25,16 @@
 			keysend_tripped = TRUE
 			next_keysend_trip_reset = world.time + (2 SECONDS)
 		else
-			log_admin("Client [ckey] was just autokicked for flooding keysends; likely abuse but potentially lagspike.")
-			message_admins("Client [ckey] was just autokicked for flooding keysends; likely abuse but potentially lagspike.")
+			log_admin("客户端 [ckey] 因发送过多按键事件被自动踢出。可能是滥用，也可能是网络延迟所致。")
+			message_admins("客户端 [ckey] 因发送过多按键事件被自动踢出。可能是滥用，也可能是网络延迟所致。")
 			qdel(src)
 			return
 
 	///Check if the key is short enough to even be a real key
 	if(LAZYLEN(_key) > MAX_KEYPRESS_COMMANDLENGTH)
 		to_chat(src, span_danger("检测到无效的按键按下事件！服务器已自动断开你的连接。"))
-		log_admin("Client [ckey] just attempted to send an invalid keypress. Keymessage was over [MAX_KEYPRESS_COMMANDLENGTH] characters, autokicking due to likely abuse.")
-		message_admins("Client [ckey] just attempted to send an invalid keypress. Keymessage was over [MAX_KEYPRESS_COMMANDLENGTH] characters, autokicking due to likely abuse.")
+		log_admin("客户端 [ckey] 发送了无效的按键事件。消息超过 [MAX_KEYPRESS_COMMANDLENGTH] 个字符，已因疑似滥用自动踢出。")
+		message_admins("客户端 [ckey] 发送了无效的按键事件。消息超过 [MAX_KEYPRESS_COMMANDLENGTH] 个字符，已因疑似滥用自动踢出。")
 		qdel(src)
 		return
 
@@ -45,6 +45,7 @@
 
 	if(length(keys_held) > MAX_HELD_KEYS)
 		keys_held.Cut(1,2)
+		release_inactive_keybindings()
 
 	keys_held[_key] = TRUE
 	// Consume rotation actions while posing; the input loop repeats them.
@@ -73,11 +74,26 @@
 		else if(movement_locked && mob)
 			SEND_SIGNAL(mob, COMSIG_MOB_MOVEMENT_LOCKED_KEY_PRESSED, camera_relative_dir(movement))
 
+	var/list/chord_keys
 	var/keycount = 0
 	for(var/kb_name in prefs.key_bindings[full_key])
 		keycount++
 		var/datum/keybinding/kb = GLOB.keybindings_by_name[kb_name]
 		if(kb)
+			if(kb.hold_binding)
+				if(!chord_keys)
+					chord_keys = list(_key)
+					if(keys_held["Alt"])
+						chord_keys |= "Alt"
+					if(keys_held["Ctrl"])
+						chord_keys |= "Ctrl"
+					if(keys_held["Shift"])
+						chord_keys |= "Shift"
+				var/list/held_chords = held_keybindings[kb_name]
+				if(!held_chords)
+					held_chords = list()
+					held_keybindings[kb_name] = held_chords
+				held_chords[full_key] = chord_keys
 			if(kb.down(src) && keycount >= MAX_COMMANDS_PER_KEY)
 				break
 
@@ -108,16 +124,16 @@
 			keysend_tripped = TRUE
 			next_keysend_trip_reset = world.time + (2 SECONDS)
 		else
-			log_admin("Client [ckey] was just autokicked for flooding keyUps; likely abuse but potentially lagspike.")
-			message_admins("Client [ckey] was just autokicked for flooding keyUp; likely abuse but potentially lagspike.")
+			log_admin("客户端 [ckey] 因发送过多按键松开事件被自动踢出。可能是滥用，也可能是网络延迟所致。")
+			message_admins("客户端 [ckey] 因发送过多按键松开事件被自动踢出。可能是滥用，也可能是网络延迟所致。")
 			qdel(src)
 			return
 
 	///Check if the key is short enough to even be a real key
 	if(LAZYLEN(_key) > MAX_KEYPRESS_COMMANDLENGTH)
 		to_chat(src, "<span class='userdanger'>检测到无效的按键松开事件！服务器已自动断开你的连接。</span>")
-		log_admin("Client [ckey] just attempted to send an invalid keyUp - [_key]. Keymessage was over [MAX_KEYPRESS_COMMANDLENGTH] characters, autokicking due to likely abuse.")
-		message_admins("Client [ckey] just attempted to send an invalid keyUp - [_key]. Keymessage was over [MAX_KEYPRESS_COMMANDLENGTH] characters, autokicking due to likely abuse.")
+		log_admin("客户端 [ckey] 发送了无效的按键松开事件（[_key]）。消息超过 [MAX_KEYPRESS_COMMANDLENGTH] 个字符，已因疑似滥用自动踢出。")
+		message_admins("客户端 [ckey] 发送了无效的按键松开事件（[_key]）。消息超过 [MAX_KEYPRESS_COMMANDLENGTH] 个字符，已因疑似滥用自动踢出。")
 		qdel(src)
 		return
 
@@ -129,16 +145,25 @@
 		if(!movement_locked && !(next_move_dir_add & movement) && !(mob?.shifting && pixel_rotation_key_angle(_key)))
 			next_move_dir_sub |= movement
 
-	// We don't do full key for release, because for mod keys you
-	// can hold different keys and releasing any should be handled by the key binding specifically
-	for (var/kb_name in prefs.key_bindings[_key])
-		var/datum/keybinding/kb = GLOB.keybindings_by_name[kb_name]
-		if(kb)
-			if(kb.up(src))
-				break
+	release_inactive_keybindings()
 	holder?.key_up(_key, src)
 	mob.focus?.key_up(_key, src)
 	mob.update_mouse_pointer()
+
+/// End hold actions once none of the chords that activated them are still held.
+/client/proc/release_inactive_keybindings()
+	if(!length(held_keybindings))
+		return
+	for(var/kb_name in held_keybindings.Copy())
+		var/list/held_chords = held_keybindings[kb_name]
+		for(var/chord in held_chords.Copy())
+			var/list/chord_keys = held_chords[chord]
+			if(length(chord_keys - keys_held))
+				held_chords -= chord
+		if(!length(held_chords))
+			held_keybindings -= kb_name
+			var/datum/keybinding/kb = GLOB.keybindings_by_name[kb_name]
+			kb.up(src)
 
 /client/verb/activeInput()
 	set hidden = 1

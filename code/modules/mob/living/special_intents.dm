@@ -314,9 +314,9 @@ This allows the devs to draw whatever shape they want at the cost of it feeling 
 ///!This proc is inherently tied to iparent as a rogueweapon type! 
 ///!Do NOT use this for generic "magic" type of damage or if it's called from an obj like a trap!
 /datum/special_intent/proc/apply_generic_weapon_damage(mob/living/target, dam, d_type, zone, bclass, no_pen = FALSE, full_pen = FALSE)
-	if(!istype(iparent, /obj/item/rogueweapon))
+	if(!istype(iparent, /obj/item/rogueweapon) && !istype(iparent, /obj/item/gun/ballistic/revolver/rune/twilight_runelock/rifle/bayonet)) // 自定义修改：允许刺刀步枪横扫按武器伤害结算。
 		return
-	var/obj/item/rogueweapon/W = iparent
+	var/obj/item/W = iparent // 自定义修改：两类武器共用物品的伤害和命中属性。
 	var/msg = "<font color = '#c2663c'>[name]击中了[target]！"
 	if(ishuman(target))
 		var/mob/living/carbon/human/HT = target
@@ -1534,7 +1534,7 @@ tile_coordinates = list(list(1,1), list(-1,1), list(-1,-1), list(1,-1),list(0,0)
 	return npc_front_chance(user)
 
 /datum/special_intent/quarterstaff_sweep/process_attack()
-	var/obj/item/rogueweapon/W = iparent
+	var/obj/item/W = iparent // 自定义修改：横扫也读取刺刀步枪当前握姿的力度。
 	if(istype(W))
 		dam = W.force_dynamic * max((max(howner.STASTR, howner.STAPER) / 10), 0.5)
 	. = ..()

@@ -42,21 +42,24 @@
 	beltl = /obj/item/rogueweapon/mace/cudgel
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("战锤与铁盾","钢斧与铁盾","戟斧","巨斧")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapons = list("Warhammer & Shield","Axe & Shield","Halberd","Greataxe","Poleaxe")
+		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "拿起武器", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("战锤与铁盾")
+			if("Warhammer & Shield")
 				beltr = /obj/item/rogueweapon/mace/warhammer
 				backl = /obj/item/rogueweapon/shield/iron
-			if("钢斧与铁盾")
+			if("Axe & Shield")
 				beltr = /obj/item/rogueweapon/stoneaxe/woodcut/steel
 				backl = /obj/item/rogueweapon/shield/iron
-			if("戟斧")
+			if("Halberd")
 				r_hand = /obj/item/rogueweapon/halberd
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
-			if("巨斧")
+			if("Greataxe")
 				r_hand = /obj/item/rogueweapon/greataxe
+				backl = /obj/item/rogueweapon/scabbard/gwstrap
+			if("Poleaxe")
+				r_hand = /obj/item/rogueweapon/greataxe/poleaxe
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/steel/special = 1,

@@ -5,6 +5,7 @@
 /datum/keybinding/mob/prevent_movement
 	hotkey_keys = list("Ctrl")
 	classic_keys = list("Ctrl")
+	hold_binding = TRUE
 	name = "block_movement"
 	full_name = "锁定移动"
 	description = "将我固定在原地，以便原地转向"
@@ -25,6 +26,7 @@
 /datum/keybinding/mob/block_movement
 	hotkey_keys = list()
 	classic_keys = list()
+	hold_binding = TRUE
 	name = "prevent_movement"
 	full_name = "阻止移动"
 	description = "彻底阻止我移动"

@@ -291,8 +291,7 @@
 
 	if(HAS_TRAIT(H, TRAIT_MIRROR_MAGIC))
 		to_chat(H, span_info("我凝视镜中，专注于勾勒塑形我身躯的幻魅魔法……"))
-		if(do_after(H, 3 SECONDS))
-			perform_mirror_transform(H)
+		perform_mirror_transform(H)
 		return
 
 	if(HAS_TRAIT(user, TRAIT_BEAUTIFUL))

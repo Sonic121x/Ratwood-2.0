@@ -1,3 +1,27 @@
+/proc/get_mirror_feature_display(feature)
+	var/static/list/names = list(
+		"Reset Appearance" = "重置外貌", "Accessory" = "饰物", "Breast Quantity" = "乳房数量", "Breast Size" = "乳房大小",
+		"Ears" = "耳朵", "Ear Color One" = "耳朵主色", "Ear Color Two" = "耳朵副色", "Eye Color" = "眼睛颜色",
+		"Skin Color" = "肤色", "Skin Color 2" = "第二肤色", "Skin Color 3" = "第三肤色",
+		"Facial Hairstyle" = "面部毛发样式", "Facial Hair Color" = "面部毛发颜色", "Face Detail" = "面部细节",
+		"Hairstyle" = "发型", "Hair Primary Color" = "头发主色", "Hair Secondary Gradient" = "头发自然渐变样式",
+		"Hair Secondary Natural Color" = "头发自然渐变色", "Hair Third Gradient" = "头发染色渐变样式", "Hair Third Dye Color" = "头发染色渐变色",
+		"Horns" = "角", "Horn Color" = "角的颜色", "Penis" = "阴茎", "Penis Color" = "阴茎主色", "Penis Color 2" = "阴茎副色", "Penis Size" = "阴茎大小",
+		"Tail" = "尾巴", "Tail Color One" = "尾巴主色", "Tail Color Two" = "尾巴副色", "Tail Color Three" = "尾巴第三色",
+		"Snout" = "吻部", "Snout Color One" = "吻部主色", "Snout Color Two" = "吻部副色", "Snout Color Three" = "吻部第三色",
+		"Fluff" = "绒毛", "Fluff Color One" = "绒毛主色", "Fluff Color Two" = "绒毛副色", "Testicles" = "睾丸", "Testicles Color" = "睾丸颜色",
+		"Testicle Size" = "睾丸大小", "Vagina" = "阴道", "Wings" = "翅膀", "Wing Color" = "翅膀颜色", "Descriptors" = "外观描述"
+	)
+	return names[feature] || feature
+
+/proc/input_mirror_feature(mob/user, list/choices)
+	var/list/options = list()
+	var/list/counts = list()
+	for(var/feature in choices)
+		options[avoid_assoc_duplicate_keys(get_mirror_feature_display(feature), counts)] = feature
+	var/choice = input(user, "你想改变哪项外观？", "外貌") as null|anything in options
+	return choice ? options[choice] : null
+
 /proc/get_species_customization_display_name(internal_name)
 	var/static/list/display_names = list(
 		"+1 STR" = "+1 [get_stat_display_name(STATKEY_STR)]", "+1 FOR" = "+1 [get_stat_display_name(STATKEY_LCK)]", "+1 INT" = "+1 [get_stat_display_name(STATKEY_INT)]", "+1 CON" = "+1 [get_stat_display_name(STATKEY_CON)]", "+1 WIL" = "+1 [get_stat_display_name(STATKEY_WIL)]", "+1 PER" = "+1 [get_stat_display_name(STATKEY_PER)]", "+1 SPD" = "+1 [get_stat_display_name(STATKEY_SPD)]",
