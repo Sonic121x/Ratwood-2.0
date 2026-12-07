@@ -156,16 +156,20 @@ GLOBAL_PROTECT(exp_to_update)
 		return -1
 	if(!SSdbcore.Connect())
 		return -1
+	var/legacy_ckey = "'[ckey]'" // 自定义修改：兼容旧版误将单引号存入账号键的时长记录
 	var/datum/db_query/exp_read = SSdbcore.NewQuery(
-		"SELECT job, minutes FROM [format_table_name("role_time")] WHERE ckey = :ckey",
-		list("ckey" = ckey)
+		"SELECT job, minutes, ckey FROM [format_table_name("role_time")] WHERE ckey IN (:ckey, :legacy_ckey)",
+		list("ckey" = ckey, "legacy_ckey" = legacy_ckey)
 	)
 	if(!exp_read.Execute(async = TRUE))
 		qdel(exp_read)
 		return -1
 	var/list/play_records = list()
 	while(exp_read.NextRow())
-		play_records[exp_read.item[1]] = text2num(exp_read.item[2])
+		var/job = exp_read.item[1]
+		if(exp_read.item[3] == legacy_ckey)
+			job = copytext(job, 2, -1) // 自定义修改：旧版也给职业键包了一层单引号，还原后才能匹配统计类别
+		play_records[job] += text2num(exp_read.item[2]) // 自定义修改：同一类别的新旧记录合计为累计时长
 	qdel(exp_read)
 
 	for(var/rtype in SSjob.name_occupations)
@@ -262,8 +266,8 @@ GLOBAL_PROTECT(exp_to_update)
 			CRASH("invalid job value [jtype]:[jvalue]")
 		LAZYINITLIST(GLOB.exp_to_update)
 		GLOB.exp_to_update.Add(list(list(
-			"job" = "'[jtype]'",
-			"ckey" = "'[ckey]'",
+			"job" = jtype, // 自定义修改：批量写入已绑定参数，直接保存原始职业键
+			"ckey" = ckey, // 自定义修改：使用与登录查询一致的账号键保存时长
 			"minutes" = jvalue)))
 		prefs.exp[jtype] += jvalue
 	addtimer(CALLBACK(SSblackbox,TYPE_PROC_REF(/datum/controller/subsystem/blackbox, update_exp_db)),20,TIMER_OVERRIDE|TIMER_UNIQUE)
