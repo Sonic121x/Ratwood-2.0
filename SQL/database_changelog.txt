@@ -1,16 +1,18 @@
 Any time you make a change to the schema files, remember to increment the database schema version. Generally increment the minor number, major should be reserved for significant changes to the schema. Both values go up to 255.
 
-The latest database version is 5.12; The query to update the schema revision table is:
+The latest database version is 5.13. The installation schema and the 5.13 migration record their own revision.
 
-INSERT INTO `schema_revision` (`major`, `minor`) VALUES (5, 12);
-or
-INSERT INTO `SS13_schema_revision` (`major`, `minor`) VALUES (5, 12);
+-----------------------------------------------------
+Version 5.13, 7 December 2026
+四份建表脚本与已有游戏表统一使用 utf8mb4 / utf8mb4_unicode_520_ci。停服备份、前缀设置、升级及核验步骤见 SQL/utf8mb4_5_13.md。迁移脚本成功后自行登记 5.13。
 
-In any query remember to add a prefix to the table names if you use one.
+```sql
+SOURCE SQL/upgrade_5_13.sql
+```
 
 -----------------------------------------------------
 Version 5.12, 5 December 2026
-玩家备注和死亡记录中可包含中文的字段改用 utf8mb4。已有 5.11 数据库请先备份，再运行下方两条 ALTER TABLE。两条都成功后，执行上方与表前缀对应的版本登记语句。使用 SS13_ 前缀时，将下方两个表名改为 SS13_messages 和 SS13_death。
+玩家备注和死亡记录中可包含中文的字段改用 utf8mb4。已有 5.11 数据库请先备份，再运行下方两条 ALTER TABLE。两条都成功后，在对应的 schema_revision 表插入 (major, minor) = (5, 12)。使用 SS13_ 前缀时，将下方两个表名改为 SS13_messages 和 SS13_death。
 
 ```sql
 ALTER TABLE `messages`

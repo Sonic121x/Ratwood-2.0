@@ -1,5 +1,6 @@
 import atexit
 import mysql.connector
+import re
 import subprocess
 from contextlib import closing
 from .config import read_config
@@ -13,6 +14,8 @@ def open_connection():
         user = config["FEEDBACK_LOGIN"],
         password = config["FEEDBACK_PASSWORD"],
         port = int(config["PORT"]),
+        charset = "utf8mb4",  # 自定义修改：安装及升级连接支持四字节 UTF-8。
+        collation = "utf8mb4_unicode_520_ci",
         raise_on_warnings = True,
     )
 
@@ -30,10 +33,11 @@ def execute_sql(sql: str):
         [
             str(get_mariadb_client_path()),
             "-u",
-            "root",
+            config["FEEDBACK_LOGIN"],  # 自定义修改：迁移与结构检查使用同一数据库账号。
             "-p" + config["FEEDBACK_PASSWORD"],
             "--port",
             config["PORT"],
+            "--default-character-set=utf8mb4",  # 自定义修改：按四字节 UTF-8 导入 SQL。
             "--database",
             config["FEEDBACK_DATABASE"],
         ],
@@ -43,8 +47,19 @@ def execute_sql(sql: str):
         stderr = subprocess.STDOUT,
     )
 
-def insert_new_schema_query(major_version: int, minor_version: int):
-    return f"INSERT INTO `schema_revision` (`major`, `minor`) VALUES ({major_version}, {minor_version})"
+def quote_identifier(name: str) -> str:
+    return "`" + name.replace("`", "``") + "`"  # 自定义修改：按 SQL 标识符规则引用库名和带前缀的表名。
+
+def prefix_schema(sql: str, prefix: str) -> str:
+    if not prefix:
+        return sql
+    # 自定义修改：仅替换建表、迁移和触发器中的对象引用，保留同名列及协议值。
+    objects = r"(CREATE TABLE(?: IF NOT EXISTS)?|CREATE TRIGGER|ALTER TABLE|AFTER (?:UPDATE|INSERT|DELETE) ON|INSERT INTO|^UPDATE)"
+    return re.sub(
+        rf"\b{objects}(\s+)(?:`(\w+)`|(role_time_log)\b)",
+        lambda match: match[1] + match[2] + quote_identifier(prefix + (match[3] or match[4])),
+        sql, flags=re.IGNORECASE | re.MULTILINE,
+    )
 
 process = None
 def start_daemon():
