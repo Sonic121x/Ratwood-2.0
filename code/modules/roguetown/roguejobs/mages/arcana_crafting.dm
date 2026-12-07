@@ -343,6 +343,7 @@
 
 /datum/crafting_recipe/roguetown/arcana/findfamiliar
 	name = "寻觅魔宠卷轴"
+	result = /obj/item/book/granter/spell/blackstone/familiar // 自定义修改：令配方产出可学习寻觅魔宠法术的卷轴。
 	reqs = list(/obj/item/magic/manacrystal = 1,
 				/obj/item/paper/scroll = 1)
 	craftdiff = 1

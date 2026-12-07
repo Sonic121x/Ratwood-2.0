@@ -82,6 +82,7 @@
 #include "spells/arcane/clearwater_spring.dm"
 #include "spells/arcane/cleaning.dm"
 #include "spells/arcane/dash.dm"
+#include "spells/arcane/find_familiar.dm"
 #include "spells/arcane/harmless_dismemberment.dm"
 #include "spells/arcane/heal_pristine.dm"
 #include "spells/arcane/illusory_attire.dm"
