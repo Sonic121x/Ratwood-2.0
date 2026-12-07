@@ -57,6 +57,16 @@
 	var/list/minions = list(
 		/mob/living/carbon/human/species/skeleton/npc/mediumspread/lich = 60,
 	)
+	var/turf/throne // 自定义修改：记录腐木谷固定遭遇的出生地，作为回防位置。
+	var/area/rogue/under/cave/licharena/bossroom/arena
+	var/turf/last_known_position
+	var/obj/projectile/incoming_projectile
+	var/alerted = FALSE
+	var/retaliate_after = 0
+	var/last_damage_time = -1
+	var/next_ward_scan = 0
+	var/mutable_appearance/throne_ward
+	var/casting_arena_blink = FALSE // 自定义修改：仅在巫妖自行闪现时限制落点。
 
 /mob/living/simple_animal/hostile/boss/lich/Initialize(mapload)
 	projectiletype = /obj/projectile/bullet/reusable/deepone
@@ -73,12 +83,31 @@
 	//ADD_TRAIT(src, TRAIT_NOFIRE, TRAIT_GENERIC) //Testing vulnerability to the new silver changes. Un-// these if it becomes too easy.
 	ADD_TRAIT(src, TRAIT_SILVER_WEAK, TRAIT_GENERIC)
 	//REMOVE_TRAIT(src, TRAIT_SIMPLE_WOUNDS, TRAIT_GENERIC) //Ditto.
+	if(mapload)
+		var/datum/map_config/map = SSmapping.current_map
+		var/area/rogue/under/cave/licharena/bossroom/spawn_room = get_area(src)
+		if(map?.map_file == "dun_world.dmm" && map.map_path == "map_files/dun_world" && istype(spawn_room))
+			if(z >= SSmapping.station_start && z < SSmapping.station_start + length(map.traits) && (locate(/obj/structure/chair/wood/rogue/throne) in loc))
+				throne = get_turf(src)
+				arena = spawn_room
+				RegisterSignal(arena, COMSIG_AREA_ENTERED, PROC_REF(on_arena_entered))
+				RegisterSignal(src, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(on_attack_reported)) // 自定义修改：仅为腐木谷主地图首领房王座上预置的巫妖启用受击警戒。
 
 /mob/living/simple_animal/hostile/boss/lich/Destroy()
+	if(arena)
+		UnregisterSignal(arena, COMSIG_AREA_ENTERED)
+		UnregisterSignal(src, COMSIG_ATOM_WAS_ATTACKED)
+		arena = null
+		throne = null
+		last_known_position = null
+		incoming_projectile = null
+		throne_ward = null // 自定义修改：释放王座战斗的信号和引用。
 	QDEL_NULL(blink)
 	. = ..()
 
-/mob/living/simple_animal/hostile/boss/lich/Shoot()
+/mob/living/simple_animal/hostile/boss/lich/Shoot(atom/targeted_atom)
+	if(arena && (world.time < retaliate_after || throne_ward || !CanAttack(targeted_atom) || !has_clear_shot(targeted_atom)))
+		return // 自定义修改：连射的每一发都重新检查反击时机、目标和掩体。
 	projectiletype = pick(allowed_projectile_types)
 	..()
 
@@ -104,6 +133,8 @@
 		summoned_minions += 1;
 
 /mob/living/simple_animal/hostile/boss/lich/handle_automated_action()
+	if(arena && !ready_for_arena_combat())
+		return // 自定义修改：警告、回防或搜索掩体期间暂停原有战斗技能。
 	. = ..()
 	if(target && next_cast < world.time && next_summon < world.time) //Second summon ability. Spawns a mob of simple skeletons
 		spawn_minions(minions_to_spawn)
@@ -113,7 +144,9 @@
 		return .
 	if(target && next_cast < world.time && next_blink < world.time) //Triggers a blink spell
 		if(blink.cast_check(0,src))
+			casting_arena_blink = !isnull(arena) // 自定义修改：标记本次主动闪现以检查首领房边界。
 			blink.choose_targets(src)
+			casting_arena_blink = FALSE // 自定义修改：施法结束后释放落点限制。
 			blink.invocations += pick(taunt)
 			next_cast = world.time + 20
 			next_blink = world.time + 120
@@ -130,6 +163,154 @@
 		next_cast = world.time + 100
 		return .
 
+
+/mob/living/simple_animal/hostile/boss/lich/proc/in_arena(atom/place) // 自定义修改：按王座所在区域和楼层界定战场。
+	return place && place.z == throne?.z && get_area(place) == arena
+
+/mob/living/simple_animal/hostile/boss/lich/proc/has_clear_shot(atom/challenger) // 自定义修改：检查视线和弹道上的实体掩体。
+	if(!in_arena(challenger) || z != challenger.z || !is_in_sight(src, challenger))
+		return FALSE
+	var/list/firing_line = getline(src, challenger)
+	if(abs(x - challenger.x) == 1 && abs(y - challenger.y) == 1)
+		firing_line += locate(x, challenger.y, z)
+		firing_line += locate(challenger.x, y, z)
+	for(var/turf/tile as anything in firing_line)
+		if(is_blocked_turf(tile, exclude_mobs = TRUE))
+			return FALSE
+	return TRUE
+
+/mob/living/simple_animal/hostile/boss/lich/CanAttack(atom/candidate, reported = FALSE) // 自定义修改：王座巫妖从房内敌人中索敌，受击来源可用于追踪。
+	if(!arena)
+		return ..()
+	if(!isliving(candidate) || candidate == src || !isturf(candidate.loc) || !in_arena(candidate))
+		return FALSE
+	var/mob/living/challenger = candidate
+	return !(challenger.rogue_sneaking && !challenger.alpha) && ..() && (reported || challenger == target || has_clear_shot(challenger))
+
+/mob/living/simple_animal/hostile/boss/lich/Found(atom/candidate) // 自定义修改：仅对房内视线可达的潜行敌人执行原有侦测。
+	if(!arena)
+		return ..()
+	if(isliving(candidate) && in_arena(candidate))
+		var/mob/living/challenger = candidate
+		if(challenger.rogue_sneaking && !challenger.alpha && !faction_check_mob(challenger) && has_clear_shot(challenger))
+			return ..()
+	return FALSE
+
+/mob/living/simple_animal/hostile/boss/lich/GiveTarget(atom/new_target, turf/reported_position) // 自定义修改：接敌时解除王座护盾并记录搜索位置。
+	if(!arena)
+		return ..()
+	if(!CanAttack(new_target, !isnull(reported_position)))
+		return FALSE
+	if(throne_ward)
+		cut_overlay(throne_ward)
+		throne_ward = null
+		visible_message(span_notice("[src]周身的紫色护盾消散了。"))
+		toggle_ai(AI_ON)
+	last_known_position = in_arena(reported_position) ? reported_position : get_turf(new_target)
+	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/proc/find_challenger_or_guard() // 自定义修改：无法归因的伤害触发全房搜索，无目标时回防。
+	if(throne_ward && world.time < next_ward_scan)
+		return FALSE
+	var/mob/living/closest
+	for(var/turf/tile in arena)
+		for(var/mob/living/candidate in tile)
+			if((!closest || get_dist(src, candidate) < get_dist(src, closest)) && CanAttack(candidate))
+				closest = candidate
+	if(closest)
+		face_atom(closest)
+		return GiveTarget(closest)
+	next_ward_scan = world.time + 2 SECONDS
+	if(!throne_ward)
+		LoseTarget()
+		last_known_position = null
+		if(loc != throne)
+			visible_message(span_warning("[src]化作一团黑雾，退回王座。"))
+			forceMove(throne)
+		throne_ward = mutable_appearance('icons/effects/effects.dmi', "m_shield")
+		throne_ward.color = "#bb88ff"
+		add_overlay(throne_ward)
+		visible_message(span_warning("一道紫色护盾笼罩了[src]。踏入王座大厅，方能打破它！"), vision_distance = 32)
+	consider_wakeup()
+	return FALSE
+
+/mob/living/simple_animal/hostile/boss/lich/proc/on_arena_entered(area/source, atom/movable/entrant) // 自定义修改：有敌人入场时解除守座状态。
+	SIGNAL_HANDLER
+	if(throne_ward && stat == CONSCIOUS && !client && AIStatus != NPC_AI_OFF && CanAttack(entrant, TRUE))
+		INVOKE_ASYNC(src, PROC_REF(GiveTarget), entrant, get_turf(entrant))
+
+/mob/living/simple_animal/hostile/boss/lich/proc/on_attack_reported(datum/source, atom/attacker, damage) // 自定义修改：接收光束等法术在扣血后报告的施法者。
+	SIGNAL_HANDLER
+	if(alerted && damage > 0 && last_damage_time == world.time && CanAttack(attacker, TRUE))
+		INVOKE_ASYNC(src, PROC_REF(GiveTarget), attacker, get_turf(attacker))
+		face_atom(attacker)
+
+/mob/living/simple_animal/hostile/boss/lich/bullet_act(obj/projectile/P) // 自定义修改：在命中结算期间获取发射者，并用护盾阻挡房外投射物。
+	if(!arena)
+		return ..()
+	if(throne_ward && !CanAttack(P.firer, TRUE))
+		return BULLET_ACT_BLOCK
+	var/obj/projectile/previous_projectile = incoming_projectile
+	incoming_projectile = P
+	. = ..()
+	incoming_projectile = previous_projectile
+
+/mob/living/simple_animal/hostile/boss/lich/adjustHealth(amount, updating_health = TRUE, forced = FALSE) // 自定义修改：首次实际受伤后预警，再根据来袭方向或施法者反击。
+	if(!arena || amount <= 0 || forced || client || stat != CONSCIOUS || AIStatus == NPC_AI_OFF)
+		return ..()
+	var/atom/attacker = incoming_projectile?.firer
+	if(alerted && !CanAttack(target) && !CanAttack(attacker, TRUE) && !find_challenger_or_guard())
+		return FALSE
+	var/previous_loss = bruteloss
+	. = ..()
+	if(QDELETED(src) || stat != CONSCIOUS || bruteloss <= previous_loss)
+		return
+	last_damage_time = world.time
+	if(!alerted)
+		alerted = TRUE
+		retaliate_after = world.time + 1 SECONDS
+		walk(src, 0)
+		toggle_ai(AI_ON)
+		audible_message(span_danger("[src]的声音在大厅中回荡：“谁敢惊扰我的王座？”"), hearing_distance = 32)
+	if(incoming_projectile?.starting)
+		face_atom(incoming_projectile.starting)
+	if(CanAttack(attacker, TRUE))
+		GiveTarget(attacker, incoming_projectile.starting || get_turf(attacker))
+	else if(!CanAttack(target))
+		find_challenger_or_guard()
+
+/mob/living/simple_animal/hostile/boss/lich/proc/ready_for_arena_combat() // 自定义修改：失去射线后前往最后已知位置，重新发现敌人后恢复施法。
+	if(stat != CONSCIOUS || client || AIStatus == NPC_AI_OFF || world.time < retaliate_after)
+		return FALSE
+	if(!CanAttack(target))
+		if(target)
+			LoseTarget()
+		return !alerted || find_challenger_or_guard()
+	if(has_clear_shot(target))
+		last_known_position = get_turf(target)
+		return TRUE
+	if(last_known_position && loc != last_known_position)
+		Goto(last_known_position, move_to_delay, 0)
+	else
+		LoseTarget()
+		if(alerted)
+			find_challenger_or_guard()
+	return FALSE
+
+/mob/living/simple_animal/hostile/boss/lich/Goto(atom/destination, delay, minimum_distance) // 自定义修改：过滤父类在投射物命中时发出的越界追击。
+	if(arena && (incoming_projectile || !in_arena(destination) || world.time < retaliate_after))
+		return
+	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/Move(atom/newloc, dir, step_x, step_y) // 自定义修改：将巫妖的自动移动限制在首领房内。
+	if(arena && isturf(newloc) && !client && !in_arena(newloc))
+		return FALSE
+	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/forceMove(atom/destination) // 自定义修改：阻止巫妖自行闪现到首领房外。
+	if(casting_arena_blink && !in_arena(destination))
+		return FALSE
+	return ..()
 
 /mob/living/simple_animal/hostile/boss/lich/proc/blast(set_angle)
 	var/turf/target_turf = get_turf(target)
