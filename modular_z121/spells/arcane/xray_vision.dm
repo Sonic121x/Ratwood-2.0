@@ -1,17 +1,21 @@
 /atom/movable/screen/alert/status_effect/buff/xray_vision
 	name = "透视术"
-	desc = "我的视线能够穿透墙壁与遮挡，看见另一侧的事物。"
+	desc = "我能看穿墙壁与遮挡。透视期间，我无法施放法术。"
 	icon_state = "buff"
+
+/atom/movable/screen/alert/status_effect/buff/xray_vision/greater
+	name = "强效透视术"
+	desc = "我能看穿墙壁与遮挡，这道法术不会妨碍我施法。"
 
 /datum/status_effect/buff/xray_vision
 	id = "xray_vision"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/xray_vision
-	duration = 10 SECONDS
+	duration = 30 SECONDS
 
-/datum/status_effect/buff/xray_vision/on_creation(mob/living/new_owner, new_duration = null)
-	if(new_duration)
-		duration = new_duration
-	return ..()
+/datum/status_effect/buff/xray_vision/greater
+	id = "greater_xray_vision"
+	alert_type = /atom/movable/screen/alert/status_effect/buff/xray_vision/greater
+	duration = 5 MINUTES
 
 /datum/status_effect/buff/xray_vision/on_apply()
 	. = ..()
@@ -19,6 +23,7 @@
 		return FALSE
 
 	ADD_TRAIT(owner, TRAIT_XRAY_VISION, id)
+	owner.update_sight()
 	owner.update_vision_cone()
 	to_chat(owner, span_notice("我的双眼被奥术之力浸染，墙壁与遮挡在我眼前都变得通透。"))
 	return TRUE
@@ -26,19 +31,40 @@
 /datum/status_effect/buff/xray_vision/on_remove()
 	. = ..()
 	REMOVE_TRAIT(owner, TRAIT_XRAY_VISION, id)
+	owner.update_sight()
 	owner.update_vision_cone()
-	to_chat(owner, span_warning("透视的力量从我眼中褪去，视线重新恢复如常。"))
+	if(!HAS_TRAIT(owner, TRAIT_XRAY_VISION))
+		to_chat(owner, span_warning("透视的力量从我眼中褪去，视线重新恢复如常。"))
 
-/datum/action/cooldown/spell/z121/invoked/xray_vision
-	name = "透视术"
-	desc = "赋予目标 10 秒的透视能力，使其能够看穿墙壁与遮挡。"
+// 两套施法系统共用此检查。按状态 ID 查询，强效透视及装备透视不会触发禁法。
+/proc/z121_xray_blocks_casting(mob/living/caster, feedback)
+	if(!istype(caster) || !caster.has_status_effect(/datum/status_effect/buff/xray_vision))
+		return FALSE
+	if(feedback)
+		caster.balloon_alert(caster, "透视期间无法施法！")
+	return TRUE
+
+/obj/effect/proc_holder/spell/can_cast(mob/user = usr, feedback = TRUE)
+	if(z121_xray_blocks_casting(user, feedback))
+		return FALSE
+	return ..()
+
+// 旧法术可能在选取目标时等待输入，结算前再检查一次。
+/obj/effect/proc_holder/spell/perform(list/targets, recharge = TRUE, mob/user = usr)
+	if(z121_xray_blocks_casting(user, TRUE))
+		revert_cast(user)
+		return FALSE
+	return ..()
+
+/datum/action/cooldown/spell/z121/self/xray
+	abstract_type = /datum/action/cooldown/spell/z121/self/xray
 	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 10
-	hold_drain = 1
+	charge_required = TRUE
 	charge_time = 5 SECONDS
 	cooldown_time = 30 SECONDS
-	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
+	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z | SPELL_REQUIRES_NO_MOVE
 	button_icon = 'modular_z121/icon/custompell.dmi'
 	button_icon_state = "xray_vision"
 	spell_tier = 2
@@ -48,37 +74,34 @@
 	glow_intensity = GLOW_INTENSITY_LOW
 	charge_slowdown = 2
 	associated_skill = /datum/skill/magic/arcane
-	cast_range = 7
+	cast_range = 0
 	miracle = FALSE
+	var/vision_effect = /datum/status_effect/buff/xray_vision
 
-/datum/action/cooldown/spell/z121/invoked/xray_vision/z121_apply(atom/cast_on)
-	var/list/targets = list(cast_on)
+/datum/action/cooldown/spell/z121/invoked/xray_vision
+	parent_type = /datum/action/cooldown/spell/z121/self/xray
+	name = "透视术"
+	desc = "原地引导后，自己能看穿墙壁与遮挡，持续 30 秒。引导时移动会打断施法，透视期间无法施放法术。"
+
+/datum/action/cooldown/spell/z121/self/xray/greater
+	name = "强效透视术"
+	desc = "原地引导后，自己能看穿墙壁与遮挡，持续 5 分钟。引导时移动会打断施法，强效透视期间仍可施法。"
+	vision_effect = /datum/status_effect/buff/xray_vision/greater
+
+/datum/action/cooldown/spell/z121/self/xray/is_valid_target(atom/cast_on)
+	return cast_on == owner && ..()
+
+/datum/action/cooldown/spell/z121/self/xray/z121_apply(atom/cast_on)
 	var/mob/living/user = owner
-	var/atom/target_atom = targets[1]
-	if(!isliving(target_atom))
+	if(QDELETED(user) || cast_on != user)
 		z121_cancel()
 		return FALSE
 
-	var/mob/living/spelltarget = target_atom
-	var/already_enchanted = spelltarget.has_status_effect(/datum/status_effect/buff/xray_vision)
-	spelltarget.apply_status_effect(/datum/status_effect/buff/xray_vision, 10 SECONDS)
-	playsound(get_turf(spelltarget), 'sound/magic/haste.ogg', 70, TRUE, soundping = TRUE)
-
-	if(spelltarget == user)
-		if(already_enchanted)
-			user.visible_message(span_notice("[user] 的眼中再度泛起洞穿障壁的奥术辉光。"))
-			to_chat(user, span_notice("我重新续上了自身的透视术。"))
-		else
-			user.visible_message(span_notice("[user] 的双眼泛起幽邃的奥术光辉。"))
-			to_chat(user, span_notice("奥术之力浸染了我的双眼，让我得以看穿遮挡。"))
+	var/already_enchanted = user.has_status_effect(vision_effect)
+	user.apply_status_effect(vision_effect)
+	playsound(get_turf(user), 'sound/magic/haste.ogg', 70, TRUE, soundping = TRUE)
+	if(already_enchanted)
+		user.visible_message(span_notice("[user] 的眼中再度泛起洞穿障壁的奥术辉光。"), span_notice("我重新续上了自身的[name]。"))
 	else
-		if(already_enchanted)
-			user.visible_message(span_notice("[user] 重新续接了 [spelltarget] 身上的透视术。"))
-			to_chat(user, span_notice("我重新续上了 [spelltarget] 身上的透视之力。"))
-			to_chat(spelltarget, span_notice("我眼中的透视之力再次充盈起来。"))
-		else
-			user.visible_message(span_notice("[user] 对 [spelltarget] 低声施法，[spelltarget] 的双眼随之泛起幽邃光辉。"))
-			to_chat(user, span_notice("我将透视之力注入了 [spelltarget] 的双眼。"))
-			to_chat(spelltarget, span_notice("我的双眼被奥术之力浸染，墙壁与遮挡在我眼前变得通透。"))
-
+		user.visible_message(span_notice("[user] 的双眼泛起幽邃的奥术光辉。"))
 	return TRUE

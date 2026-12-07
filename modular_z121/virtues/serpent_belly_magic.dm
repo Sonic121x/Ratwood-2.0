@@ -133,6 +133,8 @@
 
 // 上游鼠标蓄力只接受地面施法；腹内通过同一套蓄力效果与中断检查完成引导。
 /datum/action/cooldown/spell/before_cast(atom/cast_on)
+	if(z121_xray_blocks_casting(owner, TRUE))
+		return SPELL_CANCEL_CAST
 	if(z121_serpent_cast && charge_required && click_to_activate)
 		var/mob/living/caster = owner
 		on_start_charge()
@@ -150,6 +152,8 @@
 // 仅为蛇腹容器放宽地面限制，其余上游施法资格仍逐项检查。
 // 不临时搬动施法者，避免触发移动、吞吐与心智转移回调。
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
+	if(z121_xray_blocks_casting(owner, feedback))
+		return FALSE
 	if((type in GLOB.z121_admin_learnable_spells) && !z121_admin_authorized)
 		if(!owner?.client || !check_rights_for(owner.client, R_ADMIN))
 			return FALSE

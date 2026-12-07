@@ -1,6 +1,7 @@
 // 管理员专属法术只在权限检查通过后向该管理员展示。
 GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/invoked/heal_pristine/greater,
+	/datum/action/cooldown/spell/z121/self/xray/greater,
 	/datum/action/cooldown/spell/z121/invoked/adminkill,
 	/datum/action/cooldown/spell/z121/invoked/adminheal,
 	/datum/action/cooldown/spell/blink/z121_admin,
@@ -143,6 +144,9 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 /datum/mind/AddSpell(datum/spell_or_action, mob/living/user)
 	if(istype(spell_or_action, /datum/action/cooldown/spell))
 		var/datum/action/cooldown/spell/S = spell_or_action
+		if(S.type == /datum/action/cooldown/spell/z121/self/xray/greater && !(S in spell_list) && !z121_can_learn_custom(current, S.type))
+			qdel(S)
+			return
 		if(istype(S, /datum/action/cooldown/spell/z121_fulu) && !(S in spell_list))
 			if(!z121_can_receive_fulu(S))
 				qdel(S)

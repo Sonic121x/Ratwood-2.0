@@ -186,6 +186,7 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/z121/self/void_clone = TRUE,
 	/datum/action/cooldown/spell/z121/self/void_clone_switch = TRUE,
 	/datum/action/cooldown/spell/z121/self/weather_control = TRUE,
+	/datum/action/cooldown/spell/z121/self/xray/greater = TRUE,
 	/datum/action/cooldown/spell/z121/self/yandere_locate_person = TRUE,
 	/datum/action/cooldown/spell/z121/self/z121_locate_base = TRUE,
 	/datum/action/cooldown/spell/z121/self/z121_portal = TRUE,
