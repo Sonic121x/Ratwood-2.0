@@ -1,7 +1,8 @@
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8 */;
+/*!40101 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_520_ci */; /* 自定义修改：以四字节 UTF-8 导入建表语句。 */
+ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci; /* 自定义修改：新表继承游戏数据库的 Unicode 排序规则。 */
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -15,13 +16,13 @@
 
 DROP TABLE IF EXISTS `SS13_admin`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_admin` (
   `ckey` varchar(32) NOT NULL,
   `rank` varchar(32) NOT NULL,
   `feedback` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`ckey`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -30,7 +31,7 @@ CREATE TABLE `SS13_admin` (
 
 DROP TABLE IF EXISTS `SS13_admin_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_admin_log` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
@@ -41,7 +42,7 @@ CREATE TABLE `SS13_admin_log` (
   `target` varchar(32) NOT NULL,
   `log` varchar(1000) NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -50,14 +51,14 @@ CREATE TABLE `SS13_admin_log` (
 
 DROP TABLE IF EXISTS `SS13_admin_ranks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_admin_ranks` (
   `rank` varchar(32) NOT NULL,
   `flags` smallint(5) unsigned NOT NULL,
   `exclude_flags` smallint(5) unsigned NOT NULL,
   `can_edit_flags` smallint(5) unsigned NOT NULL,
   PRIMARY KEY (`rank`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -66,7 +67,7 @@ CREATE TABLE `SS13_admin_ranks` (
 
 DROP TABLE IF EXISTS `SS13_ban`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_ban` (
   `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
   `bantime` DATETIME NOT NULL,
@@ -85,7 +86,7 @@ CREATE TABLE `SS13_ban` (
   `a_computerid` VARCHAR(32) NOT NULL,
   `who` VARCHAR(2048) NOT NULL,
   `adminwho` VARCHAR(2048) NOT NULL,
-  `edits` TEXT NULL DEFAULT NULL,
+  `edits` MEDIUMTEXT NULL DEFAULT NULL, /* 自定义修改：保留封禁编辑记录转码前的字符容量。 */
   `unbanned_datetime` DATETIME NULL DEFAULT NULL,
   `unbanned_ckey` VARCHAR(32) NULL DEFAULT NULL,
   `unbanned_ip` INT(10) UNSIGNED NULL DEFAULT NULL,
@@ -95,7 +96,7 @@ CREATE TABLE `SS13_ban` (
   KEY `idx_ban_isbanned` (`ckey`,`role`,`unbanned_datetime`,`expiration_time`),
   KEY `idx_ban_isbanned_details` (`ckey`,`ip`,`computerid`,`role`,`unbanned_datetime`,`expiration_time`),
   KEY `idx_ban_count` (`bantime`,`a_ckey`,`applies_to_admins`,`unbanned_datetime`,`expiration_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -104,7 +105,7 @@ CREATE TABLE `SS13_ban` (
 
 DROP TABLE IF EXISTS `SS13_connection_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_connection_log` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime DEFAULT NULL,
@@ -115,7 +116,7 @@ CREATE TABLE `SS13_connection_log` (
   `ip` int(10) unsigned NOT NULL,
   `computerid` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -124,23 +125,23 @@ CREATE TABLE `SS13_connection_log` (
 
 DROP TABLE IF EXISTS `SS13_death`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_death` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `pod` varchar(50) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许死亡地点使用中文。 */
+  `pod` varchar(50) NOT NULL, /* 自定义修改：允许死亡地点使用中文。 */
   `x_coord` smallint(5) unsigned NOT NULL,
   `y_coord` smallint(5) unsigned NOT NULL,
   `z_coord` smallint(5) unsigned NOT NULL,
-  `mapname` varchar(32) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许死亡记录保存中文地图名。 */
+  `mapname` varchar(32) NOT NULL, /* 自定义修改：允许死亡记录保存中文地图名。 */
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) NOT NULL,
   `tod` datetime NOT NULL COMMENT 'Time of death',
-  `job` varchar(32) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许记录中文职业名。 */
-  `special` varchar(32) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录中文特殊身份。 */
-  `name` varchar(96) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：允许记录死者的中文姓名。 */
+  `job` varchar(32) NOT NULL, /* 自定义修改：允许记录中文职业名。 */
+  `special` varchar(32) DEFAULT NULL, /* 自定义修改：允许记录中文特殊身份。 */
+  `name` varchar(96) NOT NULL, /* 自定义修改：允许记录死者的中文姓名。 */
   `byondkey` varchar(32) NOT NULL,
-  `laname` varchar(96) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录攻击者的中文姓名。 */
+  `laname` varchar(96) DEFAULT NULL, /* 自定义修改：允许记录攻击者的中文姓名。 */
   `lakey` varchar(32) DEFAULT NULL,
   `bruteloss` smallint(5) unsigned NOT NULL,
   `brainloss` smallint(5) unsigned NOT NULL,
@@ -149,10 +150,10 @@ CREATE TABLE `SS13_death` (
   `toxloss` smallint(5) unsigned NOT NULL,
   `cloneloss` smallint(5) unsigned NOT NULL,
   `staminaloss` smallint(5) unsigned NOT NULL,
-  `last_words` varchar(255) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：允许记录中文遗言。 */
+  `last_words` varchar(255) DEFAULT NULL, /* 自定义修改：允许记录中文遗言。 */
   `suicide` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -161,7 +162,7 @@ CREATE TABLE `SS13_death` (
 
 DROP TABLE IF EXISTS `SS13_feedback`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_feedback` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
@@ -171,7 +172,7 @@ CREATE TABLE `SS13_feedback` (
   `key_type` enum('text', 'amount', 'tally', 'nested tally', 'associative') NOT NULL,
   `json` json NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -180,14 +181,14 @@ CREATE TABLE `SS13_feedback` (
 
 DROP TABLE IF EXISTS `SS13_ipintel`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_ipintel` (
   `ip` int(10) unsigned NOT NULL,
   `date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `intel` double NOT NULL DEFAULT '0',
   PRIMARY KEY (`ip`),
   KEY `idx_ipintel` (`ip`,`intel`,`date`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -196,7 +197,7 @@ CREATE TABLE `SS13_ipintel` (
 
 DROP TABLE IF EXISTS `SS13_legacy_population`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_legacy_population` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `playercount` int(11) DEFAULT NULL,
@@ -206,7 +207,7 @@ CREATE TABLE `SS13_legacy_population` (
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) unsigned NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -215,12 +216,12 @@ CREATE TABLE `SS13_legacy_population` (
 
 DROP TABLE IF EXISTS `SS13_library`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_library` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `author` varchar(45) NOT NULL,
   `title` varchar(45) NOT NULL,
-  `content` text NOT NULL,
+  `content` mediumtext NOT NULL, /* 自定义修改：保留书籍正文转码前的字符容量。 */
   `category` enum('Any','Fiction','Non-Fiction','Adult','Reference','Religion') NOT NULL,
   `ckey` varchar(32) NOT NULL DEFAULT 'LEGACY',
   `datetime` datetime NOT NULL,
@@ -231,7 +232,7 @@ CREATE TABLE `SS13_library` (
   KEY `idx_lib_id_del` (`id`,`deleted`),
   KEY `idx_lib_del_title` (`deleted`,`title`),
   KEY `idx_lib_search` (`deleted`,`author`,`title`,`category`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -240,15 +241,15 @@ CREATE TABLE `SS13_library` (
 
 DROP TABLE IF EXISTS `SS13_messages`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_messages` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `type` enum('memo','message','message sent','note','watchlist entry') NOT NULL,
   `targetckey` varchar(32) NOT NULL,
   `adminckey` varchar(32) NOT NULL,
-  `text` varchar(2048) CHARACTER SET utf8mb4 NOT NULL, /* 自定义修改：支持中文玩家备注正文。 */
+  `text` varchar(2048) NOT NULL, /* 自定义修改：支持中文玩家备注正文。 */
   `timestamp` datetime NOT NULL,
-  `server` varchar(32) CHARACTER SET utf8mb4 DEFAULT NULL, /* 自定义修改：备注可记录中文服务器名。 */
+  `server` varchar(32) DEFAULT NULL, /* 自定义修改：备注可记录中文服务器名。 */
   `server_ip` int(10) unsigned NOT NULL,
   `server_port` smallint(5) unsigned NOT NULL,
   `round_id` int(11) unsigned NOT NULL,
@@ -256,14 +257,14 @@ CREATE TABLE `SS13_messages` (
   `expire_timestamp` datetime DEFAULT NULL,
   `severity` enum('high','medium','minor','none') DEFAULT NULL,
   `lasteditor` varchar(32) DEFAULT NULL,
-  `edits` mediumtext CHARACTER SET utf8mb4, /* 自定义修改：支持中文编辑记录并保留旧记录转码所需容量。 */
+  `edits` mediumtext, /* 自定义修改：支持中文编辑记录并保留旧记录转码所需容量。 */
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `deleted_ckey` VARCHAR(32) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_msg_ckey_time` (`targetckey`,`timestamp`, `deleted`),
   KEY `idx_msg_type_ckeys_time` (`type`,`targetckey`,`adminckey`,`timestamp`, `deleted`),
   KEY `idx_msg_type_ckey_time_odr` (`type`,`targetckey`,`timestamp`, `deleted`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -272,14 +273,14 @@ CREATE TABLE `SS13_messages` (
 
 DROP TABLE IF EXISTS `SS13_role_time`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 
 CREATE TABLE `SS13_role_time`
 ( `ckey` VARCHAR(32) NOT NULL ,
  `job` VARCHAR(32) NOT NULL ,
  `minutes` INT UNSIGNED NOT NULL,
  PRIMARY KEY (`ckey`, `job`)
- ) ENGINE = InnoDB;
+ ) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -288,7 +289,7 @@ CREATE TABLE `SS13_role_time`
 
 DROP TABLE IF EXISTS `SS13_role_time_log`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 
 CREATE TABLE IF NOT EXISTS `SS13_role_time_log` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
@@ -300,7 +301,7 @@ CREATE TABLE IF NOT EXISTS `SS13_role_time_log` (
   KEY `ckey` (`ckey`),
   KEY `job` (`job`),
   KEY `datetime` (`datetime`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -309,7 +310,7 @@ CREATE TABLE IF NOT EXISTS `SS13_role_time_log` (
 
 DROP TABLE IF EXISTS `SS13_player`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_player` (
   `ckey` varchar(32) NOT NULL,
   `byond_key` varchar(32) DEFAULT NULL,
@@ -326,7 +327,7 @@ CREATE TABLE `SS13_player` (
   PRIMARY KEY (`ckey`),
   KEY `idx_player_cid_ckey` (`computerid`,`ckey`),
   KEY `idx_player_ip_ckey` (`ip`,`ckey`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -335,7 +336,7 @@ CREATE TABLE `SS13_player` (
 
 DROP TABLE IF EXISTS `SS13_poll_option`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_poll_option` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `pollid` int(11) NOT NULL,
@@ -349,7 +350,7 @@ CREATE TABLE `SS13_poll_option` (
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_pop_pollid` (`pollid`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -358,7 +359,7 @@ CREATE TABLE `SS13_poll_option` (
 
 DROP TABLE IF EXISTS `SS13_poll_question`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_poll_question` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `polltype` enum('OPTION','TEXT','NUMVAL','MULTICHOICE','IRV') NOT NULL,
@@ -378,7 +379,7 @@ CREATE TABLE `SS13_poll_question` (
   KEY `idx_pquest_question_time_ckey` (`question`,`starttime`,`endtime`,`createdby_ckey`,`createdby_ip`),
   KEY `idx_pquest_time_deleted_id` (`starttime`,`endtime`, `deleted`, `id`),
   KEY `idx_pquest_id_time_type_admin` (`id`,`starttime`,`endtime`,`polltype`,`adminonly`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -387,7 +388,7 @@ CREATE TABLE `SS13_poll_question` (
 
 DROP TABLE IF EXISTS `SS13_poll_textreply`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_poll_textreply` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
@@ -399,7 +400,7 @@ CREATE TABLE `SS13_poll_textreply` (
   `deleted` tinyint(1) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   KEY `idx_ptext_pollid_ckey` (`pollid`,`ckey`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -408,7 +409,7 @@ CREATE TABLE `SS13_poll_textreply` (
 
 DROP TABLE IF EXISTS `SS13_poll_vote`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_poll_vote` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `datetime` datetime NOT NULL,
@@ -422,7 +423,7 @@ CREATE TABLE `SS13_poll_vote` (
   PRIMARY KEY (`id`),
   KEY `idx_pvote_pollid_ckey` (`pollid`,`ckey`),
   KEY `idx_pvote_optionid_ckey` (`optionid`,`ckey`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -430,7 +431,7 @@ CREATE TABLE `SS13_poll_vote` (
 --
 DROP TABLE IF EXISTS `SS13_round`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!40101 SET character_set_client = utf8mb4 */; /* 自定义修改：以四字节 UTF-8 解析表定义。 */
 CREATE TABLE `SS13_round` (
   `id` INT(11) NOT NULL AUTO_INCREMENT,
   `initialize_datetime` DATETIME NOT NULL,
@@ -447,7 +448,7 @@ CREATE TABLE `SS13_round` (
   `map_name` VARCHAR(32) NULL,
   `station_name` VARCHAR(80) NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -460,7 +461,7 @@ CREATE TABLE `SS13_schema_revision` (
   `minor` TINYINT(3) unsigned NOT NULL,
   `date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`major`,`minor`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_stickyban`
@@ -472,7 +473,7 @@ CREATE TABLE `SS13_stickyban` (
 	`banning_admin` VARCHAR(32) NOT NULL,
 	`datetime` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	PRIMARY KEY (`ckey`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_stickyban_matched_ckey`
@@ -485,7 +486,7 @@ CREATE TABLE `SS13_stickyban_matched_ckey` (
 	`last_matched` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	`exempt` TINYINT(1) NOT NULL DEFAULT '0',
 	PRIMARY KEY (`stickyban`, `matched_ckey`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_stickyban_matched_ip`
@@ -497,7 +498,7 @@ CREATE TABLE `SS13_stickyban_matched_ip` (
 	`first_matched` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`last_matched` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (`stickyban`, `matched_ip`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_stickyban_matched_cid`
@@ -509,7 +510,7 @@ CREATE TABLE `SS13_stickyban_matched_cid` (
 	`first_matched` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`last_matched` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (`stickyban`, `matched_cid`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_achievements`
@@ -521,7 +522,7 @@ CREATE TABLE `SS13_achievements` (
 	`value` INT NULL,
 	`last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (`ckey`,`achievement_key`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 DROP TABLE IF EXISTS `SS13_achievement_metadata`;
 CREATE TABLE `SS13_achievement_metadata` (
@@ -531,7 +532,7 @@ CREATE TABLE `SS13_achievement_metadata` (
 	`achievement_name` VARCHAR(64) NULL DEFAULT NULL,
 	`achievement_description` VARCHAR(512) NULL DEFAULT NULL,
 	PRIMARY KEY (`achievement_key`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 --
 -- Table structure for table `SS13_ticket`
@@ -549,7 +550,7 @@ CREATE TABLE `SS13_ticket` (
   `recipient` varchar(32) DEFAULT NULL,
   `sender` varchar(32) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci; /* 自定义修改：游戏文本统一使用四字节 UTF-8。 */
 
 DELIMITER $$
 CREATE PROCEDURE `set_poll_deleted`(
@@ -573,6 +574,8 @@ CREATE TRIGGER `SS13_role_timeTlogdelete` AFTER DELETE ON `SS13_role_time` FOR E
 END
 $$
 DELIMITER ;
+
+INSERT INTO `SS13_schema_revision` (`major`, `minor`) VALUES (5, 13); /* 自定义修改：新建数据库在完整导入后登记 5.13。 */
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

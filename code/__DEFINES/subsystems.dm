@@ -20,7 +20,7 @@
  *
  * make sure you add an update to the schema_version stable in the db changelog
  */
-#define DB_MINOR_VERSION 12 // 自定义修改：对应玩家备注和死亡记录支持中文的数据库迁移。
+#define DB_MINOR_VERSION 13 // 自定义修改：对应游戏数据库完整四字节 UTF-8 迁移。
 
 /// When a query has been queued up for execution/is being executed
 #define DB_QUERY_STARTED 0

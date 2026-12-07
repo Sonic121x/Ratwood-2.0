@@ -1,7 +1,7 @@
 from contextlib import closing
-from ..ezdb.changes import get_current_version
+import re
 from ..ezdb.config import read_config
-from ..ezdb.mysql import execute_sql, insert_new_schema_query, open_connection, start_daemon
+from ..ezdb.mysql import execute_sql, open_connection, prefix_schema, quote_identifier, start_daemon
 from ..ezdb.paths import get_initial_schema_path
 from .step import Step
 
@@ -9,45 +9,34 @@ class InstallInitialSchema(Step):
     @staticmethod
     def should_run() -> bool:
         start_daemon()
-
         config = read_config()
-        assert config is not None, "No config file found"
-
         database = config["FEEDBACK_DATABASE"]
-        assert database is not None, "No database found in config file"
-
-        with open_connection() as connection:
-            with closing(connection.cursor()) as cursor:
-                cursor.execute(f"SHOW DATABASES LIKE '{database}'")
-                if cursor.fetchone() is None:
-                    return True
-
-                cursor.execute(f"USE {database}")
-                cursor.execute("SHOW TABLES LIKE 'schema_revision'")
-                if cursor.fetchone() is None:
-                    return True
-
-                cursor.execute("SELECT * FROM `schema_revision` LIMIT 1")
-                if cursor.fetchone() is None:
-                    return True
-
+        revision = config.get("FEEDBACK_TABLEPREFIX", "") + "schema_revision"
+        with open_connection() as connection, closing(connection.cursor()) as cursor:
+            # 自定义修改：精确识别当前前缀，避免把未登记版本的旧库当作空库重新导入。
+            cursor.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name = %s", (database,))
+            if cursor.fetchone() is None:
+                return True
+            cursor.execute("USE " + quote_identifier(database))
+            cursor.execute("SHOW TABLES")
+            if not cursor.fetchall():
+                return True
+            cursor.execute("SELECT 1 FROM " + quote_identifier(revision) + " LIMIT 1")
+            if cursor.fetchone() is None:
+                raise RuntimeError(f"{revision} is empty. Verify the existing schema version before upgrading.")
         return False
 
     @staticmethod
     def run(args):
         print("Installing initial schema...")
-
         config = read_config()
-        assert config is not None, "No config file found"
+        database = config["FEEDBACK_DATABASE"]
+        with open_connection() as connection, closing(connection.cursor()) as cursor:
+            cursor.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name = %s", (database,))
+            if cursor.fetchone() is None:
+                cursor.execute(f"CREATE DATABASE {quote_identifier(database)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci")  # 自定义修改：新游戏库显式使用四字节字符集。
 
-        with open_connection() as connection:
-            with closing(connection.cursor()) as cursor:
-                database = config["FEEDBACK_DATABASE"]
-                cursor.execute(f"CREATE DATABASE {database}")
-                cursor.execute(f"USE {database}")
-
-        (major_version, minor_version) = get_current_version()
-
-        with open(get_initial_schema_path(), 'r', encoding='utf-8') as file:  # 自定义修改：按 UTF-8 读取含中文注释的建表文件。
-            schema = file.read()
-            execute_sql(schema + ";" + insert_new_schema_query(major_version, minor_version))
+        schema = get_initial_schema_path().read_text(encoding="utf-8")
+        schema = re.sub(r"^DROP TABLE IF EXISTS [^\n]+;\n", "", schema, flags=re.MULTILINE)  # 自定义修改：自动新装遇到已有表时停止，保护已有数据。
+        schema = schema.replace("CREATE TABLE IF NOT EXISTS", "CREATE TABLE")
+        execute_sql(prefix_schema(schema, config.get("FEEDBACK_TABLEPREFIX", "")))  # 自定义修改：建表脚本在末尾写入与表前缀一致的版本记录。
