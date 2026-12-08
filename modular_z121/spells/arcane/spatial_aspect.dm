@@ -320,8 +320,8 @@
 	name = "存储空间"
 	point_cost = 1
 	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。空间拒绝收纳任何生物的头颅，包括装在容器里的头颅。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
-	button_icon = 'modular_z121/icon/custompell.dmi'
-	button_icon_state = "storage"
+	button_icon = Z121_SPATIAL_ICON
+	button_icon_state = "spatial_storage"
 	attunement_school = Z121_SPATIAL_ATTUNEMENT
 	spell_color = GLOW_COLOR_ARCANE
 	invocations = list("为我开辟一方储物之境！")
