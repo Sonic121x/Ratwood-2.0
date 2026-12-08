@@ -36,7 +36,7 @@ GLOBAL_DATUM(grayscale_transmission, /datum/grayscale_transmission)
 
 // 人类类型原本没有覆写此过程；先保留父类的压力结算，再缩放情绪影响。
 /mob/living/carbon/human/get_stress_amount()
-	return ..() * grayscale_mood_multiplier
+	return ..() * grayscale_mood_multiplier + hawk_pressure()
 
 // 创角与描述预览共用假人池；归还假人前必须清理灰度状态，避免污染下一位玩家。
 // 界面已经取得独立的外观快照，因此清理不会改变当前玩家已经生成的灰色预览。

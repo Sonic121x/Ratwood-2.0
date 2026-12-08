@@ -2277,9 +2277,7 @@ GLOBAL_LIST_EMPTY(zizo_proxy)
 	for(var/datum/mind/M in SSmapping.retainer.cultists)
 		var/datum/antagonist/zizocultist/Z = M.has_antag_datum(/datum/antagonist/zizocultist)
 		Z?.add_halo()
-	var/datum/particle_weather/storm = new /datum/particle_weather/blood_rain_storm
-	SSParticleWeather.runningWeather = storm
-	storm.start()
+	SSParticleWeather.run_weather(/datum/particle_weather/blood_rain_storm, TRUE) // 自定义修改：齐佐飞升血雨经统一天气入口遵守城堡终祭锁。
 	zizo_ascend(cultist)
 
 /proc/zizo_ascend(mob/living/carbon/human/cultist)

@@ -145,6 +145,10 @@
 
 	// 用选中的显示文本回查天气总表，得到对应的天气类型（或放晴哨兵）。
 	var/chosen = weather_menu[choice]
+	if(SSParticleWeather.hawk_weather)
+		to_chat(user, span_warning("天幕已被献祭染红，我无法改变此时的天气。"))
+		z121_cancel()
+		return FALSE
 
 	// 特判“放晴”：哨兵值走专门的收尾逻辑（结束当前 / 排队天气）。
 	if(chosen == WEATHER_SENTINEL_CLEAR)

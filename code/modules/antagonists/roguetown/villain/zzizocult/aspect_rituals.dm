@@ -303,9 +303,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	if(!final)
 		return
 	priority_announce("诸神垂泪。飞升将至。", title = "凶兆", sound = 'sound/villain/dreamer_warning.ogg')
-	var/datum/particle_weather/gentle = new /datum/particle_weather/blood_rain_gentle
-	SSParticleWeather.runningWeather = gentle
-	gentle.start()
+	SSParticleWeather.run_weather(/datum/particle_weather/blood_rain_gentle, TRUE) // 自定义修改：开门血雨经统一天气入口遵守城堡终祭锁。
 
 /obj/structure/reality_rend
 	name = "现实裂隙"

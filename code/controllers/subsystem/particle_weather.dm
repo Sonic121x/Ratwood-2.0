@@ -57,6 +57,8 @@ SUBSYSTEM_DEF(ParticleWeather)
 	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/ParticleWeather/proc/run_weather(datum/particle_weather/weather_datum_type, force = 0, color)
+	if(hawk_weather) // 自定义修改：城堡守阵或终祭血雨期间锁定天气。
+		return
 
 	if(runningWeather || queued_weather)
 		if(!force)
@@ -122,6 +124,8 @@ SUBSYSTEM_DEF(ParticleWeather)
 		weatherEffect.filters += secondary_filter_type
 
 /datum/controller/subsystem/ParticleWeather/proc/stopWeather()
+	if(hawk_weather) // 自定义修改：忽略旧天气回调对献祭天气的清理。
+		return
 	for(var/obj/act_on as anything in GLOB.weather_act_upon_list)
 		if(!act_on)	//guard against nulls from deletions
 			continue
