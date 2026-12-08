@@ -164,7 +164,7 @@
 			return
 		victim_mind = victim.z121_offering_identity()
 		watch(victim)
-	var/list/rewards = list("abilities" = rite["abilities"], "skills" = list(), "add" = list(), "remove" = list())
+	var/list/rewards = list("abilities" = rite["abilities"], "skills" = list(), "add" = rite["traits"], "remove" = list())
 	var/problem = z121_role_powers(user, rewards, list())
 	if(problem)
 		to_chat(user, span_warning(html_encode(problem)))
@@ -219,11 +219,24 @@
 				item.use(amount)
 	goal.progress++
 	goal.refresh()
+	var/list/catalog = z121_role_catalog()
+	var/list/delivered = list()
+	for(var/list/row as anything in rite["stats"])
+		var/stat = row["id"]
+		var/amount = row["n"]
+		z121_stat_delta(user, stat, amount)
+		delivered += "[catalog["stats"][stat]] [amount > 0 ? "+" : ""][amount]"
+	for(var/id in rite["traits"])
+		ADD_TRAIT(user, id, "z121_sacrifice_reward")
+		delivered += "特性：[catalog["traits"][id]]"
+	if(length(rite["stats"]) || length(rite["traits"]))
+		user.update_stamina()
+		user.updatehealth()
 	problem = z121_role_powers(user, rewards, list(), TRUE)
 	if(problem)
 		to_chat(user, span_warning(html_encode(problem)))
 		log_admin("阵营 [team.name] 献祭能力奖励发放失败：[problem]")
-	var/list/delivered = z121_role_deliver(user, rite["rewards"])
+	delivered += z121_role_deliver(user, rite["rewards"])
 	to_chat(user, span_notice("献祭成功：[goal.explanation_text]。[delivered.Join("；")]"))
 	log_admin("[key_name(user)] 在阵营 [team.name] ([REF(team)]) 完成 [goal.explanation_text]。[victim ? key_name(victim) : "物品献祭"]。奖励 [json_encode(rewards["abilities"])] [delivered.Join("；")]。")
 

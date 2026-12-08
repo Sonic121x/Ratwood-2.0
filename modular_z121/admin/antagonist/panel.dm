@@ -239,6 +239,10 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 			notes += "奖励：[catalog["items"][row["id"]]] × [row["n"]]"
 		for(var/id in rite["abilities"])
 			notes += "解锁：[catalog["abilities"][id]]"
+		for(var/list/row as anything in rite["stats"])
+			notes += "每次献祭：[catalog["stats"][row["id"]]] [row["n"] > 0 ? "+" : ""][row["n"]]"
+		for(var/id in rite["traits"])
+			notes += "主持者获得特性：[catalog["traits"][id]]"
 
 /datum/z121_role_panel/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..() || !ui || ui.user != usr || !can_use(usr))
@@ -266,7 +270,7 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 	if(action == "load")
 		var/list/record = istext(key) ? library.records[key] : null
 		if(record)
-			set_loaded_config(json_decode(record["json"]))
+			set_loaded_config(z121_decode_role_config(record["json"]))
 			loaded_key = key
 			loaded_revision = record["revision"]
 			load_id++
@@ -283,7 +287,7 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 		return TRUE
 	var/list/config
 	try
-		config = json_decode(json)
+		config = z121_decode_role_config(json)
 	catch
 		notice = "配置格式无效。"
 		return TRUE
