@@ -41,6 +41,8 @@ type Rite = {
   offerings: Row[];
   rewards: Row[];
   abilities: string[];
+  stats: Row[];
+  traits: string[]; // 自定义修改：记录每次献祭授予主持者的属性修正和特性。
 };
 type Config = {
   killSlots: number;
@@ -112,6 +114,8 @@ const newRite = (): Rite => ({
   offerings: [],
   rewards: [],
   abilities: [],
+  stats: [],
+  traits: [], // 自定义修改：新仪式默认没有属性或特性奖励。
 });
 const modes: Names = {
   item: '消耗物品',
@@ -893,6 +897,21 @@ function Editor() {
                           rite.abilities,
                           (abilities) => editRite(i, { abilities }),
                         )}
+                        {quantities(
+                          '主持者属性奖励（每次修正）',
+                          'stats',
+                          rite.stats,
+                          (stats) => editRite(i, { stats }),
+                          -100,
+                          100,
+                        )}
+                        {keys(
+                          '主持者特性奖励',
+                          'traits',
+                          rite.traits,
+                          (traits) => editRite(i, { traits }),
+                        )}
+                        {/* 自定义修改：复用目录选择器配置每条仪式的属性和特性奖励。 */}
                       </div>
                     )}
                   </div>

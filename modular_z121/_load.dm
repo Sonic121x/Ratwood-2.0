@@ -57,6 +57,7 @@
 #include "rites/eldritch_ritechalk.dm"
 #include "rites/sacrifice_circles.dm"
 #include "rites/sacrifice_framework.dm"
+#include "rites/behelit.dm"
 #include "rites/sacrifice_rewards.dm"
 #include "rites/eora_hearth.dm"
 #include "rites/abyssor_tide.dm"

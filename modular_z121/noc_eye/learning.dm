@@ -132,5 +132,25 @@
 	var/list/overrides = author.noc_chants[origin.type]
 	if(!overrides || (!(origin in author.spell_list) && !(origin in author.current?.mob_spell_list)))
 		return
-	return overrides[original]
+	var/verse = overrides[original]
+	if(verse)
+		return noc_spoken_chant(original, verse)
+
+/// 发言系统按句末的感叹号决定传播距离。只在发声时校正音量，手稿保留原样。
+/proc/noc_spoken_chant(original, verse)
+	var/original_tone = say_tone(original)
+	var/verse_tone = say_tone(verse)
+	if(original_tone == verse_tone || ((original_tone in list("0", "1")) && (verse_tone in list("0", "1"))))
+		return verse
+
+	var/body = say_strip_tone_padding(verse)
+	var/closing_quotes = copytext_char(verse, length_char(body) + 1)
+	var/static/regex/ending = regex(@"[.!?。！？…]+$")
+	var/original_body = say_strip_tone_padding(original)
+	var/suffix = ending.Find(original_body) ? ending.match : ""
+	body = ending.Replace(body, "")
+	// 去掉感叹号后，空句或引号内露出的感叹号仍需用句号收尾。
+	if(!length(suffix) && (!length(body) || (say_tone(body) in list("2", "3"))))
+		suffix = "。"
+	return "[body][suffix][closing_quotes]"
 

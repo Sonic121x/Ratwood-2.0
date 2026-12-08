@@ -95,6 +95,17 @@
 		seen += row["id"]
 	return TRUE
 
+// 旧预设没有仪式属性和特性奖励。编辑草稿和冻结成员模板时使用同一份默认值。
+/proc/z121_decode_role_config(json)
+	var/list/config = json_decode(json)
+	if(islist(config) && islist(config["rites"]))
+		for(var/list/rite in config["rites"])
+			if(!("stats" in rite))
+				rite["stats"] = list()
+			if(!("traits" in rite))
+				rite["traits"] = list()
+	return config
+
 /proc/z121_role_validate(list/config)
 	if(!islist(config) || !z121_role_text(config["name"], 64))
 		return "请填写反派名称（最多 64 字）。"
@@ -140,6 +151,10 @@
 			return "物品仪式必须指定有效祭品和数量。"
 		if(!z121_role_quantities(rite["rewards"], catalog["items"], 1, 50) || !z121_role_keys(rite["abilities"], catalog["abilities"]))
 			return "仪式奖励包含无效的装备或能力。"
+		if(!z121_role_quantities(rite["stats"], catalog["stats"], -100, 100))
+			return "请检查仪式的属性奖励，每项修正须为 -100 至 100 的整数。"
+		if(!z121_role_keys(rite["traits"], catalog["traits"]))
+			return "仪式的特性奖励包含无效或重复的特性。"
 	return null
 
 /proc/z121_active_role_config(list/config)

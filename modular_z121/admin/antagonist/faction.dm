@@ -14,7 +14,7 @@
 		var/list/record = library[key]
 		if(!record)
 			return "找不到成员模板「[key]」。"
-		var/list/config = json_decode(record["json"])
+		var/list/config = z121_decode_role_config(record["json"])
 		var/problem = z121_role_validate(config)
 		if(problem)
 			return "成员模板「[key]」：[problem]"
