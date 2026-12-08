@@ -168,7 +168,6 @@
 	resistance_flags = FIRE_PROOF
 
 /obj/item/clothing/suit/roguetown/shirt/robe/physician/plaguebearer
-	name = "加固瘟疫医师外套"
 	desc = "施医以治疾。"
 	icon_state = "physcoat"
 	slot_flags = ITEM_SLOT_ARMOR

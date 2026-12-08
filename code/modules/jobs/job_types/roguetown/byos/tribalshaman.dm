@@ -37,6 +37,7 @@
 	tutorial = "你是部族与巨龙之间的通灵者，驾驭奥术、药剂与预兆，将疯癫般的神启化作真正的力量。"
 	outfit = /datum/outfit/job/roguetown/tribalshaman/basic
 
+	subclass_mage_aspects = list("mastery" = TRUE, "major" = 2, "minor" = 3, "utilities" = 9, "ward" = TRUE) //鼠木堡修改-萨满补充宫廷法师技能
 	category_tags = list(CTAG_TRIBALSHAMAN)
 	subclass_stats = list(
 		STATKEY_INT = 5,// Automatic advanced magic for most spells. (I.E summon weapon being upgraded to steel from iron/etc)
@@ -46,6 +47,8 @@
 		STATKEY_CON = -1,
 	)
 	subclass_skills = list(
+		/datum/skill/combat/staves = SKILL_LEVEL_EXPERT, //鼠木堡修改-萨满补充宫廷法师技能
+		/datum/skill/combat/arcyne = SKILL_LEVEL_MASTER, //鼠木堡修改-萨满补充宫廷法师技能
 		/datum/skill/combat/polearms = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/axes = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/combat/maces = SKILL_LEVEL_APPRENTICE,

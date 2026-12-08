@@ -34,7 +34,7 @@
 		"缝纫工具包" =	/obj/item/repair_kit,
 	)
 /datum/outfit/job/roguetown/wretch/plaguebearer/pre_equip(mob/living/carbon/human/H)
-	head = /obj/item/clothing/head/roguetown/physician
+	head = /obj/item/clothing/head/roguetown/physician/plaguebearer
 	mask = /obj/item/clothing/mask/rogue/physician/plaguebearer
 	neck = /obj/item/clothing/neck/roguetown/chaincoif
 	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants
@@ -81,15 +81,16 @@
 			if("刺剑与敏捷")
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				ADD_TRAIT(H, TRAIT_DODGEEXPERT, TRAIT_GENERIC)
-				beltl = /obj/item/rogueweapon/scabbard/sword
-				l_hand = /obj/item/rogueweapon/sword/rapier
+				beltl = /obj/item/rogueweapon/scabbard/sword/royal/courtphysician
+				l_hand = /obj/item/rogueweapon/sword/rapier/courtphysician
 		wretch_select_bounty(H)
 
 /obj/item/clothing/mask/rogue/physician/plaguebearer
-	desc = "还有什么比浸透鲜血的战场更好的实验室？这一件似乎有独特的护甲加固。"
+	desc = "还有什么实验室比浸透鲜血的战场更好？"
 	armor = ARMOR_PLATE
 	// Less than an actual steel mask.
-	max_integrity = 160
+	max_integrity = ARMOR_INT_MASK_STEEL
+	resistance_flags = FIRE_PROOF
 	// Consistency with other masks.
 	body_parts_covered = FACE
 	blocksound = PLATEHIT

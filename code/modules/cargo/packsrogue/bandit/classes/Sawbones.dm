@@ -9,13 +9,13 @@
 //////////
 
 /datum/supply_pack/rogue/Sawbones/trustworthyhat
-	name = "医生帽子"
-	cost = 5
-	contains = list(/obj/item/clothing/head/roguetown/physician)
+	name = "可信帽子"
+	cost = 10
+	contains = list(/obj/item/clothing/head/roguetown/physician/plaguebearer)
 
 /datum/supply_pack/rogue/Sawbones/trustworthymask
 	name = "可信面具"
-	cost = 20
+	cost = 10
 	contains = list(/obj/item/clothing/mask/rogue/physician/plaguebearer)
 
 /datum/supply_pack/rogue/Sawbones/leather/Lhelmet
@@ -57,8 +57,8 @@
 ///////////
 
 /datum/supply_pack/rogue/Sawbones/trustworthyrobes
-	name = "瘟疫医师外衣"
-	cost = 20
+	name = "可信长袍"
+	cost = 15
 	contains = list(/obj/item/clothing/suit/roguetown/shirt/robe/physician/plaguebearer)
 
 /datum/supply_pack/rogue/Sawbones/gambeson

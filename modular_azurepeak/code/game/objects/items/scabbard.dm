@@ -27,6 +27,11 @@
 
 	COOLDOWN_DECLARE(shield_bang)
 
+	/// stops drawing of blade while true
+	var/locked_sheath = FALSE 
+	/// no examine giving away blade sheathed
+	var/hidden_blade = FALSE 
+
 	/// Weapon path and its children that are allowed
 	var/obj/item/rogueweapon/valid_blade
 	/// Specific weapons that are allowed. Bypasses valid_blade
@@ -45,7 +50,11 @@
 
 /obj/item/rogueweapon/scabbard/ComponentInitialize()
 	. = ..()
-	hol_comp = AddComponent(/datum/component/holster, (valid_blade ? valid_blade : null), (length(valid_blades) ? valid_blades : null), (length(invalid_blades) ? invalid_blades : null))
+	hol_comp = AddComponent(/datum/component/holster, (valid_blade ? valid_blade : null), (length(valid_blades) ? valid_blades : null), (length(invalid_blades) ? invalid_blades : null), sheathe_time, locked_sheath, hidden_blade)
+
+/obj/item/rogueweapon/scabbard/Destroy()
+	hol_comp = null
+	return ..()
 
 /obj/item/rogueweapon/scabbard/attack_obj(obj/O, mob/living/user)
 	return FALSE
@@ -63,9 +72,8 @@
 
 
 /obj/item/rogueweapon/scabbard/attack_hand(mob/user)
-	if(hol_comp.sheathed)
+	if(hol_comp.sheathed && !hol_comp.locked_sheath)
 		return hol_comp.puke_sword(user)
-
 	..()
 
 
@@ -86,7 +94,7 @@
 
 
 /obj/item/rogueweapon/scabbard/attackby(obj/item/I, mob/user, params)
-	if(!hol_comp.sheathed)
+	if(!hol_comp.sheathed || hol_comp.locked_sheath)
 		if(!hol_comp.eat_sword(user, I))
 			return ..()
 
@@ -536,14 +544,46 @@
 	max_integrity = 150
 	resistance_flags = null
 
-/obj/item/rogueweapon/scabbard/sheath/courtphysician
+/obj/item/rogueweapon/scabbard/sword/royal/courtphysician
 	name = "华丽手杖"
 	desc = "一根饰有秃鹫面孔的精美手杖。"
 	icon_state = "doccanesheath"
 	item_state = "doccanesheath"
 	valid_blade = /obj/item/rogueweapon/sword/rapier/courtphysician
+	force = 25 // a steel reinforced cane
+	wdefense = 9
+	max_integrity = 250
+	walking_stick = TRUE
+	locked_sheath = TRUE
+	hidden_blade = TRUE
+	var/hands = FALSE
 
-/obj/item/rogueweapon/scabbard/sheath/courtphysician/getonmobprop(tag)
+/obj/item/rogueweapon/scabbard/sword/royal/courtphysician/examine(mob/user)
+	. = ..()
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		var/medskill = H.get_skill_level(/datum/skill/misc/medicine)
+		if((medskill >= SKILL_LEVEL_LEGENDARY && !hands) || (H.job == "Hand" && hands)) // everyone who can have it has legendary med
+			if(hol_comp?.locked_sheath)
+				. += span_notice("手杖上有一道锁，阻止刀刃被抽出。中键点击可解除。")
+			else
+				. += span_notice("手杖上有一道锁，可以设置为阻止刀刃被抽出。中键点击可启用。")
+
+/obj/item/rogueweapon/scabbard/sword/royal/courtphysician/MiddleClick(mob/user, params)
+	. = ..()
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		var/medskill = H.get_skill_level(/datum/skill/misc/medicine)
+		if((medskill >= SKILL_LEVEL_LEGENDARY && !hands) || (H.job == "Hand" && hands)) // everyone who can have it has legendary med
+			if(hol_comp?.locked_sheath)
+				to_chat(H, span_notice("我解开了手杖上的锁。"))
+				hol_comp?.locked_sheath = FALSE
+			else
+				to_chat(H, span_notice("我给手杖上了锁。"))
+				hol_comp?.locked_sheath = TRUE
+
+
+/obj/item/rogueweapon/scabbard/sword/royal/courtphysician/getonmobprop(tag)
 	. = ..()
 	if(tag)
 		switch(tag)
@@ -620,7 +660,7 @@
 					"westabove" = 0
 				)
 
-/obj/item/rogueweapon/scabbard/sheath/courtphysician/hand
+/obj/item/rogueweapon/scabbard/sword/royal/courtphysician/hand
 	name = "天鹅绒姐妹"
 	desc = "优雅、时髦而致命，这根手杖与持杖者皆是如此。永远不要甘居人后，也永远不要只依赖一种手段。\
 	柄中镶嵌的隆兹石可作为施展奥术的聚焦媒介。"
@@ -628,7 +668,9 @@
 	icon_state = "staffsheath"
 	item_state = "staffsheath"
 	valid_blade = /obj/item/rogueweapon/sword/rapier/hand
-	// Is meant to be a wand for mage 2.0, but we don't have that on RW.
+	implement_tier = IMPLEMENT_TIER_GREATER
+	implement_refund = IMPLEMENT_REFUND_GREATER
+	hands = TRUE
 
 ///////////////////////
 //	KNIFE SCABBARDS  //
