@@ -37,6 +37,7 @@
 	tutorial = "Ooga chacka ZAP a chacka!"
 	outfit = /datum/outfit/job/roguetown/tribalshaman/basic
 
+	subclass_mage_aspects = list("mastery" = TRUE, "major" = 2, "minor" = 3, "utilities" = 9, "ward" = TRUE)//修复BYOS萨满没有法相
 	category_tags = list(CTAG_TRIBALSHAMAN)
 	subclass_stats = list(
 		STATKEY_INT = 5,// Automatic advanced magic for most spells. (I.E summon weapon being upgraded to steel from iron/etc)
