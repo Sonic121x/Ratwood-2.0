@@ -82,7 +82,7 @@
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/cabbage/rogue, /obj/item/reagent_containers/food/snacks/rogue/veg/cabbage_sliced)
 
 /datum/z121_distiller_recipe/brew/onion
-	name = "洋葱干邑白兰地"
+	name = "洋葱干邑"
 	output_reagent = /datum/reagent/consumable/ethanol/onion
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/onion/rogue, /obj/item/reagent_containers/food/snacks/rogue/veg/onion_sliced)
 

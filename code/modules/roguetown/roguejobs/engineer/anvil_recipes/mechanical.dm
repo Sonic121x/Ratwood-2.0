@@ -23,7 +23,7 @@
 	craftdiff = 1
 
 /datum/anvil_recipe/engineering/flint
-	name = "打火石 ×3（+1 石头）"
+	name = "打火石 ×4（+1 石头）"
 	req_bar = /obj/item/ingot/iron
 	additional_items = list(/obj/item/natural/stone)
 	created_item = /obj/item/flint
