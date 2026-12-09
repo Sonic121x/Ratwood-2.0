@@ -313,9 +313,9 @@
 
 /obj/effect/track/proc/knowledge_readout(mob/user, knowledge)
 	if(knowledge >= ANALYSIS_DECENT)
-		. += "看起来像是一些[track_type]。<br>"
+		. += "看起来像是[track_type]。<br>"
 	else
-		. += "看起来像是一些[ambiguous_track_type]。<br>"
+		. += "看起来像是[ambiguous_track_type]。<br>"
 	. += "这些痕迹通向[facing]。<br>"
 	if(knowledge > ANALYSIS_DECENT)
 		var/timepassed = ((world.time - creation_time) * SSticker.station_time_rate_multiplier)
@@ -347,7 +347,7 @@
 ///Gets special info for a track relative to a mob, such as type and depth. Override if desiring tracking modifier adjustment.
 /mob/living/proc/get_track_info(obj/effect/track/this_track)
 	var/mob/living/prototype = type
-	this_track.track_type = "[initial(prototype.name)]的足迹" //Lets not mess with someone naming their mob.
+	this_track.track_type = "[get_species_display_name(initial(prototype.name))]的足迹" //Lets not mess with someone naming their mob.
 	this_track.ambiguous_track_type = "野兽足迹" //Override proc if your mob has weird tracks.
 
 /mob/living/carbon/human/get_track_info(obj/effect/track/this_track)
@@ -379,7 +379,7 @@
 				this_track.track_type = "[shoes.name]留下的痕迹"
 				this_track.ambiguous_track_type = "鞋类痕迹"
 			else
-				this_track.track_type = "[dna.species.name]脚印" //Look, I am not going to track the species of every single leg you do surgical malpractice with, so this will do.
+				this_track.track_type = "[get_species_display_name(dna.species.name)]的脚印" //Look, I am not going to track the species of every single leg you do surgical malpractice with, so this will do.
 				this_track.ambiguous_track_type = "类人脚印"
 
 		var/bonus_weight = 0

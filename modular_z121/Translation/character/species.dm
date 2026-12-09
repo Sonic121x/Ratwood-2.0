@@ -14,6 +14,8 @@
 		"Doll" = "瓷偶",
 		"Revenant" = "还魂者",
 		"Goblin" = "哥布林",
+		"goblin" = "哥布林",
+		"hell goblin" = "地狱哥布林",
 		"Orc" = "兽人",
 		"Half Orc" = "半兽人",
 		"Aasimar" = "亚斯玛尔",

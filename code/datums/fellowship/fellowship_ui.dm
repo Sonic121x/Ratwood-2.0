@@ -123,10 +123,11 @@
 	if(!raw)
 		return TRUE
 	var/candidate = trim(raw)
-	if(length(candidate) < FELLOWSHIP_NAME_MIN_LEN)
+	var/name_length = length_char(candidate) // 自定义修改：团名长度按字符计算，每个汉字只计一次。
+	if(name_length < FELLOWSHIP_NAME_MIN_LEN)
 		to_chat(holder, span_warning("名称太短了。"))
 		return TRUE
-	if(length(candidate) > FELLOWSHIP_NAME_MAX_LEN)
+	if(name_length > FELLOWSHIP_NAME_MAX_LEN) // 自定义修改：中文团名与英文团名使用相同的字符数上限。
 		to_chat(holder, span_warning("名称太长了。"))
 		return TRUE
 	if(!fellowship_name_available(candidate))

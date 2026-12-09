@@ -12,7 +12,7 @@
 	if(!istype(founder) || !chosen_name)
 		CRASH("Fellowship created without founder or name")
 	name = sanitize(chosen_name)
-	faction_tag = "[FELLOWSHIP_FACTION_PREFIX][ckey(chosen_name)]"
+	faction_tag = "[FELLOWSHIP_FACTION_PREFIX][fellowship_name_key(chosen_name)]" // 自定义修改：含汉字的冒险团使用与查重一致的阵营标识。
 	leader = WEAKREF(founder)
 	created_time = world.time
 	GLOB.fellowships += src
