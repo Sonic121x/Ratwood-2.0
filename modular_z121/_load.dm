@@ -413,6 +413,9 @@
 #include "admin/antagonist/faction.dm"
 #include "admin/antagonist/rites.dm"
 #include "admin/antagonist/panel.dm"
+#include "admin/nests/config.dm"
+#include "admin/nests/spawner.dm"
+#include "admin/nests/panel.dm"
 #include "items/custom_stat_bonuses.dm"
 // 技能排序：同步调整能力栏顺序与数字快捷键对应位置。
 #include "ic/skill_sort.dm"

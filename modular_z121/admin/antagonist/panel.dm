@@ -5,6 +5,7 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 	var/loaded = FALSE
 	var/version = 0
 	var/path = "data/z121_antagonist_presets.sav"
+	var/library_name = "反派预设"
 
 /datum/z121_role_library/proc/read_library()
 	if(loaded)
@@ -25,26 +26,29 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 				version = max(version, entry["revision"])
 			records = saved
 		catch(var/exception/error)
-			log_admin("反派预设读取失败：[error]")
+			log_admin("[library_name]读取失败：[error]")
 			return FALSE
 	loaded = TRUE
 	return TRUE
 
-/datum/z121_role_library/proc/store_record(key, json, expected)
+/datum/z121_role_library/proc/store_record(key, json, expected, icon/sample_icon)
 	if(!read_library())
 		return "预设库读取失败，已保留原存档。"
 	var/list/existing = records[key]
 	if((existing?["revision"] || 0) != expected)
 		return "预设已被其他管理员更新，请重新加载或另存。"
 	var/list/updated = records.Copy()
-	updated[key] = list("revision" = version + 1, "json" = json)
+	var/list/record = list("revision" = version + 1, "json" = json)
+	if(sample_icon)
+		record["sample"] = sample_icon
+	updated[key] = record
 	try
 		var/savefile/file = new(path)
 		file["schema"] << 1
 		file["records"] << updated
 		file.Flush()
 	catch(var/exception/error)
-		log_admin("反派预设写入失败：[error]")
+		log_admin("[library_name]写入失败：[error]")
 		return "预设写入失败。"
 	records = updated
 	version++
