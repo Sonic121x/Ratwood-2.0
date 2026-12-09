@@ -194,6 +194,7 @@
 	dna.initialize_dna()
 
 /mob/living/carbon/human/Destroy()
+	QDEL_NULL(harpy_foot_skin) // 自定义修改：回收这个身体持有的足部表皮。
 	QDEL_NULL(unarmed_special)
 	if(SScity_assembly?.is_alderman(src))
 		var/departing_name = real_name

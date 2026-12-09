@@ -142,12 +142,7 @@
 			if(prob(10) && owner.health > owner.crit_threshold)
 				owner.emote("snore")
 	if(isharpy(owner))
-		var/obj/item/clothing/suit/roguetown/armor/skin_armor/harpy_skin = human_owner.skin_armor
-		if(harpy_skin.obj_integrity < harpy_skin.max_integrity)
-			harpy_skin.obj_integrity += 10
-			to_chat(human_owner, "我能感觉到双脚的皮肤正在愈合……")
-		else if((harpy_skin.obj_integrity >= harpy_skin.max_integrity) && harpy_skin.obj_broken)
-			harpy_skin.obj_broken = FALSE
+		human_owner.harpy_foot_skin?.heal_during_sleep(human_owner, 10) // 自定义修改：每次睡眠恢复十点耐久，回满时统一提示一次。
 
 /atom/movable/screen/alert/status_effect/asleep
 	name = "睡着了"

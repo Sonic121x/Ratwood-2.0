@@ -120,7 +120,7 @@
 		if(isharpy(M))
 			M.mind.AddSpell(new /obj/effect/proc_holder/spell/self/harpy_flight)
 			src.nullspace_items += new /obj/item/rogueweapon/huntingknife/idagger/harpy_talons
-			M.skin_armor = new /obj/item/clothing/suit/roguetown/armor/skin_armor/harpy_skin
+			M.set_harpy_foot_skin(TRUE) // 自定义修改：单独保留足部表皮，重复装入翅膀时保留已有耐久。
 		else
 			to_chat(M, span_bloody("我是有翅膀了，没错……可这玩意儿到底他妈怎么用？！！"))
 

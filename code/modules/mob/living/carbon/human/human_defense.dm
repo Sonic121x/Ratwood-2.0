@@ -933,7 +933,7 @@
 				def_zone = BODY_ZONE_L_LEG
 			if(BODY_ZONE_PRECISE_R_FOOT)
 				def_zone = BODY_ZONE_R_LEG
-	var/list/body_parts = list(skin_armor, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt, s_store, glasses, ears, wear_ring) //Everything but pockets. Pockets are l_store and r_store. (if pockets were allowed, putting something armored, gloves or hats for example, would double up on the armor)
+	var/list/body_parts = list(skin_armor, harpy_foot_skin, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt, s_store, glasses, ears, wear_ring) // 自定义修改：腿足受击时计入天然表皮。 Everything but pockets. Pockets are l_store and r_store. (if pockets were allowed, putting something armored, gloves or hats for example, would double up on the armor)
 	for(var/bp in body_parts)
 		if(!bp)
 			continue
@@ -963,7 +963,7 @@
 				def_zone = BODY_ZONE_L_LEG
 			if(BODY_ZONE_PRECISE_R_FOOT)
 				def_zone = BODY_ZONE_R_LEG
-	var/list/ordered_slots = list(wear_armor, head, wear_mask, glasses, ears, wear_neck, gloves, shoes, wear_wrists, wear_shirt, wear_pants, belt, s_store, wear_ring, skin_armor)
+	var/list/ordered_slots = list(wear_armor, head, wear_mask, glasses, ears, wear_neck, gloves, shoes, wear_wrists, wear_shirt, wear_pants, belt, s_store, wear_ring, skin_armor, harpy_foot_skin) // 自定义修改：把足部表皮作为穿戴护甲内侧的防护层。
 	for(var/obj/item/clothing/C in ordered_slots)
 		if(!zone2covered(def_zone, C.body_parts_covered_dynamic))
 			continue
@@ -981,7 +981,7 @@
 				def_zone = BODY_ZONE_L_LEG
 			if(BODY_ZONE_PRECISE_R_FOOT)
 				def_zone = BODY_ZONE_R_LEG
-	var/list/body_parts = list(skin_armor, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt, s_store, glasses, ears, wear_ring) //Everything but pockets. Pockets are l_store and r_store. (if pockets were allowed, putting something armored, gloves or hats for example, would double up on the armor)
+	var/list/body_parts = list(skin_armor, harpy_foot_skin, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt, s_store, glasses, ears, wear_ring) // 自定义修改：腿足受击时计入天然表皮。 Everything but pockets. Pockets are l_store and r_store. (if pockets were allowed, putting something armored, gloves or hats for example, would double up on the armor)
 	var/list/used_armor = list()
 	for(var/bp in body_parts)
 		if(!bp)

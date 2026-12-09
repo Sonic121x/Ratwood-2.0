@@ -725,13 +725,7 @@ GLOBAL_LIST_INIT(ballmer_windows_me_msg, list("Yo man, what if, we like, uh, put
 		// that way i could put this in an override on /mob/living/carbon/human
 		if(ishuman(src))
 			var/mob/living/carbon/human/human_src = src
-			var/obj/item/clothing/suit/roguetown/armor/skin_armor/harpy_skin/skin = human_src.skin_armor
-			if(istype(skin)) // this checks if it's harpy skin specifically
-				if(skin.obj_integrity < skin.max_integrity)
-					skin.obj_integrity = skin.max_integrity
-					to_chat(src, "我能感觉到脚上的皮肤正在愈合……")
-				else if((skin.obj_integrity >= skin.max_integrity) && skin.obj_broken)
-					skin.obj_broken = FALSE
+			human_src.harpy_foot_skin?.heal_during_sleep(human_src) // 自定义修改：睡眠回满足部表皮耐久时提示哈比。
 		// handle_dreams() // this has no functionality currently
 		if(prob(10) && health > crit_threshold)
 			emote("snore")

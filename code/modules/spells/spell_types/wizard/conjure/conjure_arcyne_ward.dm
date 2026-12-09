@@ -360,7 +360,7 @@
 	var/new_coverage = COVERAGE_FULL_BODY_ACTUAL
 
 	if(!yields_to_armor)
-		body_parts_covered_dynamic = new_coverage
+		apply_coverage_with_harpy_skin(new_coverage, preserve_damage = FALSE) // 自定义修改：受赐结界也为哈比足部表皮留出覆盖部位。
 		return
 
 	var/mob/living/carbon/human/H = ward_owner
@@ -386,9 +386,7 @@
 	if(has_real_armor(H.shoes))
 		new_coverage &= ~(FOOT_LEFT | FOOT_RIGHT)
 
-	if(!force_full)
-		new_coverage &= body_parts_covered_dynamic
-	body_parts_covered_dynamic = new_coverage
+	apply_coverage_with_harpy_skin(new_coverage, preserve_damage = !force_full) // 自定义修改：区分结界受损与让位给足部表皮，换种族时只恢复后者。
 
 /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/proc/has_real_armor(obj/item/clothing/C, coverage_check)
 	if(!C || !istype(C))

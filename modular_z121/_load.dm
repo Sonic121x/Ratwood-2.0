@@ -381,6 +381,7 @@
 // 3-tone mutant coloring + anthro tail/ears/snout, innate TRAIT_DARKVISION (glowing-eye night vision),
 // +1 PER / +1 SPD; plus its signature ability "Shadow Step" (blink into a shadowed tile).
 #include "species/harpy_tailmaw.dm"
+#include "species/harpy_foot_skin.dm"
 #include "species/shadekin.dm"
 #include "species/shadekin_shadow_step.dm"
 // 暗影裔贴图接入：把移植自 SPLURT 的尾巴/耳朵贴图登记为 Ratwood 原生精灵配件 + 自定义项。
