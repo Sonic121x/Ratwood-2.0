@@ -29,7 +29,7 @@ type Vote = {
 };
 
 type Option = {
-  name: string;
+  name: string; displayName: string | null;
   votes: number;
 };
 
@@ -226,7 +226,7 @@ const ChoicesPanel = (props) => {
           {currentVote.choices.map((choice) => (
             <Box key={choice.name}>
               <LabeledList.Item
-                label={choice.name.replace(/^\w/, (c) => c.toUpperCase())}
+                label={choice.displayName ?? choice.name.replace(/^\w/, (c) => c.toUpperCase())}
                 textAlign="right"
                 buttons={
                   <Button

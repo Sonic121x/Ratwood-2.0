@@ -19,7 +19,7 @@
 		var/datum/map_config/change_me_out = global.config.maplist[choices[1]]
 		finalize_vote(choices[1])// voted by not voting, very sad.
 		to_chat(world, span_boldannounce("由于只有一张可选地图，已跳过地图投票。 \
-			地图已更改为[change_me_out.map_name]。"))
+			地图已更改为[z121_map_display_name(change_me_out.map_name)]。"))
 		return FALSE
 	if(length(choices) == 0)
 		to_chat(world, span_boldannounce("已发起地图投票，但没有可选地图！ \
@@ -114,7 +114,7 @@
 					bonus_voters++
 					total_bonus_weight += bonus
 
-			var/text = "[span_bold(map)]：[direct_votes]票"
+			var/text = "[span_bold(z121_map_display_name(map))]：[direct_votes]票"
 			if(bonus_voters)
 				text += "（[bonus_voters]位再次投票的玩家提供了[total_bonus_weight]张额外票数）"
 

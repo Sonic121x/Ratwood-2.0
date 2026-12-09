@@ -35,6 +35,8 @@ type SpellFactors = Record<(typeof spellMultipliers)[number][0], number> & {
 };
 type Data = {
   spellFactors: SpellFactors;
+  arcaneSpells: Record<string, { name: string; categories: string[] }>; // 自定义修改：按法术类型区分同名奥术及其变体。
+  knownArcaneSpells: string[]; // 自定义修改：显示当前角色已经掌握的奥术。
   hasGrandcaster: number; // 自定义修改：区分首次授予和刷新大施法者资质。
   items: { id: string; name: string; category: string }[]; // 自定义修改：展示服务端允许领取的物品。
   stats: { id: string; name: string; value: number }[];
@@ -303,7 +305,51 @@ function SpellFactorEditor() {
           {data.hasGrandcaster ? '刷新大施法者资质' : '授予大施法者资质'}
         </Button>
       </Box>
+      {/* 自定义修改：在法术页提供按名称和法相搜索的奥术添加入口。 */}
+      <ArcaneSpellCatalog />
     </>
+  );
+}
+
+function ArcaneSpellCatalog() {
+  const { act, data } = useBackend<Data>();
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase();
+  const known = new Set(data.knownArcaneSpells);
+  const matches = Object.entries(data.arcaneSpells).filter(([id, spell]) =>
+    [spell.name, ...spell.categories, id].some((text) =>
+      text.toLowerCase().includes(search),
+    ),
+  );
+
+  return (
+    <Section title="添加奥术法术" mt={2}>
+      <Input
+        fluid
+        placeholder="搜索法术名称或法相"
+        value={query}
+        onChange={setQuery}
+      />
+      {!matches.length && <Box color="label">没有符合条件的奥术。</Box>}
+      {matches.map(([id, spell]) => (
+        <Stack key={id} align="center" mt={0.5}>
+          <Stack.Item grow>
+            {spell.name}
+            <Box color="label" fontSize="0.85em">
+              {spell.categories.join(' · ')}
+            </Box>
+          </Stack.Item>
+          <Stack.Item>
+            <Button
+              disabled={known.has(id)}
+              onClick={() => act('grant_arcane_spell', { id })}
+            >
+              {known.has(id) ? '已掌握' : '添加'}
+            </Button>
+          </Stack.Item>
+        </Stack>
+      ))}
+    </Section>
   );
 }
 

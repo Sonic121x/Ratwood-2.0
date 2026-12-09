@@ -162,6 +162,71 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	to_chat(owner, span_notice("已领取[entry["name"]]，[held ? "已放入手中" : "已放在脚边"]。"))
 	return TRUE
 
+/datum/z121_golden_finger/proc/register_arcane_spells(list/catalog, list/paths, category)
+	for(var/datum/action/cooldown/spell/path as anything in paths)
+		if(!ispath(path, /datum/action/cooldown/spell) || initial(path.abstract_type) == path || (path in GLOB.z121_admin_learnable_spells))
+			continue
+		if(initial(path.primary_resource_type) == SPELL_COST_DEVOTION || initial(path.secondary_resource_type) == SPELL_COST_DEVOTION)
+			continue
+		var/id = "[path]"
+		if(!catalog[id])
+			catalog[id] = list("name" = initial(path.name), "categories" = list())
+		var/list/categories = catalog[id]["categories"]
+		categories |= category
+
+/datum/z121_golden_finger/proc/arcane_spell_catalog()
+	var/static/list/catalog
+	if(catalog)
+		return catalog
+	catalog = list()
+	register_arcane_spells(catalog, list(/datum/action/cooldown/spell/touch/prestidigitation), "基础戏法")
+	register_arcane_spells(catalog, GLOB.utility_spells, "实用奥术")
+	for(var/aspect_path in GLOB.magic_aspect_singletons)
+		var/datum/magic_aspect/aspect = GLOB.magic_aspect_singletons[aspect_path]
+		register_arcane_spells(catalog, aspect.fixed_spells | aspect.choice_spells | aspect.pointbuy_spells, aspect.name)
+		for(var/variant in aspect.variants)
+			var/variant_name = variant == "mastery" ? "精通" : (variant == "gefechtsgelehrter" ? "战阵学者" : variant)
+			var/list/swaps = aspect.variants[variant]
+			var/list/upgrades = list()
+			for(var/base in swaps)
+				upgrades |= swaps[base]
+			register_arcane_spells(catalog, upgrades, "[aspect.name]（[variant_name]）")
+	return catalog
+
+/datum/z121_golden_finger/proc/known_arcane_spells()
+	var/list/known = list()
+	for(var/datum/action/cooldown/spell/spell in owner.mind?.spell_list)
+		known |= "[spell.type]"
+	for(var/datum/action/cooldown/spell/spell in owner.mob_spell_list)
+		known |= "[spell.type]"
+	return known
+
+/datum/z121_golden_finger/proc/grant_arcane_spell(id)
+	var/list/catalog = arcane_spell_catalog()
+	if(!(id in catalog))
+		return FALSE
+	var/datum/mind/learner = owner.mind
+	if(!learner || learner.current != owner || owner.is_void_clone())
+		to_chat(owner, span_warning("当前身体无法学习法术。"))
+		return FALSE
+	if(id in known_arcane_spells())
+		to_chat(owner, span_notice("你已经掌握了这道法术。"))
+		return FALSE
+	var/spell_path = text2path(id)
+	var/datum/action/cooldown/spell/spell = new spell_path
+	var/is_fulu = istype(spell, /datum/action/cooldown/spell/z121_fulu)
+	if(is_fulu)
+		// 符箓随法相授予与收回，由 AddSpell 复核出身、绑定、精通和数量。
+		mark_spell_source_aspect(spell, /datum/magic_aspect/z121_fulu)
+	learner.AddSpell(spell, owner)
+	if(QDELETED(spell) || !(spell in learner.spell_list))
+		to_chat(owner, span_warning(is_fulu ? "无法添加这道符箓。请检查符箓法相绑定、选学名额和精通资格。" : "无法添加这道法术。请检查已学法术是否与它互斥。"))
+		return FALSE
+	if(!is_fulu)
+		learner.z121_keep_independent_spell(spell)
+	to_chat(owner, span_notice("已学会「[spell.name]」。"))
+	return TRUE
+
 /datum/z121_golden_finger/ui_static_data(mob/user)
 	if(!can_edit(user))
 		return list()
@@ -173,7 +238,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	for(var/id in catalog)
 		var/list/entry = catalog[id]
 		items += list(list("id" = id, "name" = entry["name"], "category" = entry["category"]))
-	return list("catalog" = traits, "items" = items)
+	return list("catalog" = traits, "items" = items, "arcaneSpells" = arcane_spell_catalog())
 
 /datum/z121_golden_finger/ui_data(mob/user)
 	if(!can_edit(user))
@@ -197,7 +262,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		"cooldown" = owner.z121_spell_cooldown_multiplier,
 		"silent" = owner.z121_spell_silent_cast,
 	)
-	return list("stats" = stats, "owned" = owned, "skills" = skills, "spellFactors" = spell_factors, "hasGrandcaster" = owner.mind?.z121_grand_utility_budget > 0)
+	return list("stats" = stats, "owned" = owned, "skills" = skills, "spellFactors" = spell_factors, "hasGrandcaster" = owner.mind?.z121_grand_utility_budget > 0, "knownArcaneSpells" = known_arcane_spells())
 
 /datum/z121_golden_finger/proc/set_spell_factor(id, value)
 	if(!isnum(value) || !(value >= 0 && value < 1.#INF))
@@ -236,6 +301,8 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		return FALSE
 	var/value = params["value"]
 	switch(action)
+		if("grant_arcane_spell")
+			return grant_arcane_spell(id)
 		if("set_spell_factor")
 			return set_spell_factor(id, value)
 		if("claim_item")

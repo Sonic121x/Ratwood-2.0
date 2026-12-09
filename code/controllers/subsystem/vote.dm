@@ -354,7 +354,7 @@ SUBSYSTEM_DEF(vote)
 			var/list/choices = list()
 			for(var/key in current_vote.choices)
 				choices += list(list(
-					"name" = key,
+					"name" = key, "displayName" = istype(current_vote, /datum/vote/map_vote) ? z121_map_display_name(key) : null,
 					"votes" = current_vote.choices[key],
 				))
 

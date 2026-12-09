@@ -72,7 +72,7 @@ SUBSYSTEM_DEF(map_vote)
 /datum/controller/subsystem/map_vote/proc/send_map_vote_notice(...)
 	var/static/last_message_at
 	if(last_message_at == world.time)
-		message_admins("Duplicate map vote notice in same tick.")
+		message_admins("地图投票在同一帧内重复发送了通知。")
 	last_message_at = world.time
 
 	var/list/messages = args.Copy()
@@ -121,7 +121,7 @@ SUBSYSTEM_DEF(map_vote)
 
 /datum/controller/subsystem/map_vote/proc/finalize_map_vote(datum/vote/map_vote/map_vote)
 	if(already_voted)
-		message_admins("Map vote already finalized.")
+		message_admins("地图投票已经结算。")
 		return
 
 	already_voted = TRUE
@@ -213,15 +213,15 @@ SUBSYSTEM_DEF(map_vote)
 
 	var/list/messages = list()
 
-	messages += "已选地图 - [span_bold(next_map_config.map_name)]"
+	messages += "已选地图 - [span_bold(z121_map_display_name(next_map_config.map_name))]"
 	messages += ""
-	messages += "下一回合将在[span_bold(next_map_config.map_name)]进行。"
+	messages += "下一回合将在[span_bold(z121_map_display_name(next_map_config.map_name))]进行。"
 
 	send_map_vote_notice(arglist(messages))
 
 /datum/controller/subsystem/map_vote/proc/set_next_map(datum/map_config/change_to)
 	if(!change_to.MakeNextMap())
-		message_admins("Failed to write next_map.json for [change_to.map_name]!")
+		message_admins("无法将地图[z121_map_display_name(change_to.map_name)]写入 next_map.json！")
 		return FALSE
 
 	next_map_config = change_to
@@ -255,15 +255,15 @@ SUBSYSTEM_DEF(map_vote)
 		if(!cfg || !cfg.votable)
 			continue
 
-		var/line = "[cfg.map_name]"
+		var/line = z121_map_display_name(cfg.map_name)
 		if(round_tally && (map_id in round_tally))
-			line += " - last tally: [round_tally[map_id]]"
+			line += " - 上次加权票数：[round_tally[map_id]]"
 		if(bonus_holders[map_id])
-			line += " - [bonus_holders[map_id]] player(s) holding a bonus"
+			line += " - 有[bonus_holders[map_id]]名玩家持有额外票数"
 
 		data += line
 
-	tally_printout = boxed_message("Current Tallies\n<hr>[data.Join("\n")]")
+	tally_printout = boxed_message("当前票数\n<hr>[data.Join("\n")]")
 
 // Player-facing text: only shows THIS ckey's own banked bonuses, never
 // anyone else's. This is what the "Show Map Vote Tallies" verb should call -
@@ -281,7 +281,7 @@ SUBSYSTEM_DEF(map_vote)
 		if(!bonus)
 			continue
 
-		data += "[cfg.map_name] - 已积累的额外票数：[bonus]"
+		data += "[z121_map_display_name(cfg.map_name)] - 已积累的额外票数：[bonus]"
 
 	if(!length(data))
 		return boxed_message("你的地图投票加成\n<hr>你目前没有任何地图的额外票数。 \
