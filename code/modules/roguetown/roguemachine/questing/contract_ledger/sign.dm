@@ -144,7 +144,7 @@
 		deductions += "[tax_amt] 枚玛门缴纳王室征税"
 	if(guild_fee_paid > 0)
 		deductions += "[guild_fee_paid] 枚玛门缴纳行会抽成"
-	var/deductions_clause = length(deductions) ? "，扣除 [english_list(deductions)]" : ""
+	var/deductions_clause = length(deductions) ? "，扣除 [english_list(deductions, and_text = "和")]" : ""
 	var/deposit_clause = deposit_return > 0 ? " [deposit_return] 枚玛门的押金亦将退还。" : ""
 	switch(mode)
 		if(QUEST_TURNIN_OFFICIAL)
