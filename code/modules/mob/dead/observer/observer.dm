@@ -1342,6 +1342,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	var/mob/dead/observer/owner
 	var/list/cached_orbit_data
 	var/cached_orbit_data_user_ref
+	var/cached_orbit_includes_ckeys = FALSE // 自定义修改：记录缓存生成时的账号搜索权限
 	var/cached_orbit_data_time = 0
 	var/orbit_cache_ttl_ds = 10
 
@@ -1430,17 +1431,19 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		return build_orbit_data(user)
 
 	var/user_ref = REF(user)
-	if(cached_orbit_data && cached_orbit_data_user_ref == user_ref && (world.time - cached_orbit_data_time) <= orbit_cache_ttl_ds)
+	var/include_ckeys = !!user?.client?.holder // 自定义修改：仅管理员观察者可以搜索玩家账号
+	if(cached_orbit_data && cached_orbit_data_user_ref == user_ref && cached_orbit_includes_ckeys == include_ckeys && (world.time - cached_orbit_data_time) <= orbit_cache_ttl_ds) // 自定义修改：权限变化后重新生成列表
 		return cached_orbit_data
 
-	var/list/data = build_orbit_data(user)
+	var/list/data = build_orbit_data(user, include_ckeys) // 自定义修改：按查看者权限生成跟随目标数据
 
 	cached_orbit_data = data
 	cached_orbit_data_user_ref = user_ref
+	cached_orbit_includes_ckeys = include_ckeys // 自定义修改：缓存与当前账号搜索权限对应
 	cached_orbit_data_time = world.time
 	return data
 
-/datum/orbit_menu/proc/build_orbit_data(mob/user)
+/datum/orbit_menu/proc/build_orbit_data(mob/user, include_ckeys = FALSE) // 自定义修改：默认省略目标账号
 	var/list/data = list(
 		"alive" = list(),
 		"dead" = list(),
@@ -1461,13 +1464,13 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 			continue
 
 		if(isobserver(M))
-			append_serialized_target(data["ghosts"], M, namecounts_ghosts, role_color_cache)
+			append_serialized_target(data["ghosts"], M, namecounts_ghosts, role_color_cache, include_ckeys) // 自定义修改：允许管理员搜索幽灵账号
 			continue
 
 		if(M.stat == DEAD)
 			if(!M.mind && !M.ckey)
 				continue
-			append_serialized_target(data["dead"], M, namecounts_dead, role_color_cache)
+			append_serialized_target(data["dead"], M, namecounts_dead, role_color_cache, include_ckeys) // 自定义修改：允许管理员搜索死亡角色当前的账号
 			continue
 
 		if(istype(M, /mob/living/carbon/human/species/npc/deadite))
@@ -1476,15 +1479,15 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		if(!M.mind && !M.ckey)
 			continue
 
-		append_serialized_target(data["alive"], M, namecounts_alive, role_color_cache)
+		append_serialized_target(data["alive"], M, namecounts_alive, role_color_cache, include_ckeys) // 自定义修改：允许管理员搜索存活角色账号
 
 	return data
 
-/datum/orbit_menu/proc/append_serialized_target(list/bucket, atom/movable/target, list/namecounts, list/role_color_cache)
+/datum/orbit_menu/proc/append_serialized_target(list/bucket, atom/movable/target, list/namecounts, list/role_color_cache, include_ckeys) // 自定义修改：向目标序列化传递账号搜索权限
 	if(!islist(bucket))
 		return
 
-	var/list/entry = serialize_atom(target, namecounts, role_color_cache)
+	var/list/entry = serialize_atom(target, namecounts, role_color_cache, include_ckeys) // 自定义修改：按查看者权限附带目标账号
 	if(!entry)
 		return
 
@@ -1656,7 +1659,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 	return null
 
-/datum/orbit_menu/proc/serialize_atom(atom/movable/target, list/namecounts, list/role_color_cache)
+/datum/orbit_menu/proc/serialize_atom(atom/movable/target, list/namecounts, list/role_color_cache, include_ckeys) // 自定义修改：支持管理员跟随列表的账号字段
 	if(!istype(target))
 		return null
 
@@ -1681,6 +1684,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 	if(ismob(target))
 		var/mob/M = target
+		if(include_ckeys && M.ckey)
+			entry["ckey"] = M.ckey // 自定义修改：仅向管理员发送目标当前的账号供搜索
 		if(M.stat != DEAD && !isobserver(M))
 			var/list/antag_info = get_orbit_antag_info(M)
 			if(antag_info)

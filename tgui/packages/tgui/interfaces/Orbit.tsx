@@ -14,6 +14,7 @@ import { Window } from '../layouts';
 
 type OrbitTarget = {
   full_name: string;
+  ckey?: string; // 自定义修改：接收管理员可搜索的玩家账号
   ref: string;
   orbiters?: number;
   job?: string;
@@ -272,6 +273,7 @@ function buildSearchKey(item: OrbitTarget) {
     item.subclass,
     item.department,
     item.antag_role,
+    item.ckey, // 自定义修改：允许按完整或部分账号搜索跟随目标
   ]
     .filter(Boolean)
     .join(' ')
