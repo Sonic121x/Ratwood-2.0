@@ -581,10 +581,10 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	name = "齐加烟"
 	desc = "干燥的西烟叶和金丝桃精心包裹在细纸之中。口感格外柔顺，带有灼烧和刮擦的效果。"
 	smoketime = 240
-	icon_state = "stogieoff"
-	icon_on = "stogieon"
-	icon_off = "stogieoff"
-	item_state = "stogieoff"
+	icon_state = "spliffoff"
+	icon_on = "spliffon"
+	icon_off = "spliffoff"
+	item_state = "spliffoff"
 	list_reagents = list(/datum/reagent/drug/nicotine = 30, /datum/reagent/drug/petun = 15)
 
 /obj/item/clothing/mask/cigarette/rollie/zigar/cheroot

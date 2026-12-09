@@ -429,6 +429,9 @@
 		to_chat(user, span_info("我需要更靠近[thing]才能试着往里面注水。"))
 		return
 
+	var/holy_skill = user.get_skill_level(attached_spell.associated_skill)
+	var/drip_speed = 56 - (holy_skill * 8)
+	var/fatigue_used = max(3, holy_skill)
 	if (thing.is_refillable())
 		if (thing.reagents.holder_full())
 			to_chat(user, span_warning("[thing]已经满了。"))
@@ -436,10 +439,7 @@
 
 		user.visible_message(span_info("[user]闭上双眼祈祷，将手伸向[thing]，水从[user.p_their()]的指尖涌出..."), span_notice("我向[user.patron.name]发出祈求，将手伸向[thing]上方..."))
 
-		var/holy_skill = user.get_skill_level(attached_spell.associated_skill)
-		var/drip_speed = 56 - (holy_skill * 8)
 		var/fatigue_spent = 0
-		var/fatigue_used = max(3, holy_skill)
 		while (do_after(user, drip_speed, target = thing))
 			if (thing.reagents.holder_full() || (user.devotion.devotion - fatigue_used <= 0))
 				break
@@ -470,10 +470,32 @@
 				playsound(user, 'sound/items/fillcup.ogg', 55, TRUE)
 
 		return min(50, fatigue_spent)
+	if(istype(thing, /obj/structure/soil))
+		var/obj/structure/soil/soil_plot = thing
+		if(soil_plot.water >= MAX_PLANT_WATER)
+			to_chat(user, span_warning("土壤已经湿了！"))
+			return
+
+		user.visible_message(span_info("[user]闭目祈祷，将水洒在[thing]上。"), span_notice("我向[user.patron.name]祈愿，浇灌这片土壤……"))
+		var/fatigue_spent = 0
+		while(soil_plot.water < MAX_PLANT_WATER && do_after(user, drip_speed, target = soil_plot))
+			if(user.devotion.devotion - fatigue_used <= 0)
+				break
+
+			soil_plot.adjust_water(MAX_PLANT_WATER / 4)
+			soil_plot.update_icon()
+
+			fatigue_spent += fatigue_used
+			user.stamina_add(fatigue_used)
+			user.devotion?.update_devotion(-1.0)
+
+			if(prob(80))
+				playsound(user, 'sound/items/fillcup.ogg', 55, TRUE)
+
+		return min(50, fatigue_spent)
 	else if (istype(thing, /obj/item/natural/cloth))
 		// stupid little easter egg here: you can dampen a cloth to clean with it, because prestidigitation also lets you clean things. also a lot cheaper devotion-wise than filling a bucket
 		var/obj/item/natural/cloth/the_cloth = thing
-		var/holy_skill = user.get_skill_level(attached_spell.associated_skill)
 		if(the_cloth.wet >= holy_skill * 5) // Don't reduce the wetness if someone better than you already blessed it
 			to_chat(user, span_warning("我无法再把这布弄得更湿了"))
 			return

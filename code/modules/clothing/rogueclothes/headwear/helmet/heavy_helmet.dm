@@ -977,6 +977,8 @@
 	desc = "侍奉诺克的圣殿武士常戴的一种头盔，其盔檐前伸以安放吻部。没有夜便没有昼；没有诺克，黑暗时刻里便不会有光。"
 	icon_state = "nochelm_s"
 	item_state = "nochelm_s"
+	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/head.dmi'
+	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/head.dmi'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/necrahelm
 	name = "内克拉头盔"
