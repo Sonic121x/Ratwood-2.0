@@ -121,6 +121,7 @@ GLOBAL_PROTECT(href_token)
 		GLOB.admins -= owner
 		owner.remove_admin_verbs()
 		owner.holder = null
+		owner.refresh_rts_access() // 自定义修改：卸任管理员时重新核对怪物指挥资格。
 		owner = null
 
 /datum/admins/proc/check_for_rights(rights_required)

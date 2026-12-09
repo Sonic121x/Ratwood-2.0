@@ -182,7 +182,7 @@
 		BB.bonus_accuracy += (user.STAPER - 8) // 8+ PER gives +1 per level. Does not decrease over range.
 		BB.bonus_accuracy += (user.get_skill_level(/datum/skill/combat/slings) * 5) // +5 per Sling level.
 		BB.damage *= damfactor
-		if(user.client.chargedprog < 100)
+		if(user.client && user.client.chargedprog < 100) // 自定义修改：无客户端的指挥 NPC 使用已完成的投索蓄力。
 			BB.damage -= BB.damage - (BB.damage * (user.client.chargedprog / 100))
 		else
 			BB.damage = BB.damage

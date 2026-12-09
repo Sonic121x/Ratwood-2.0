@@ -274,6 +274,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["hide_unavailable_emotes"] >> hide_unavailable_emotes
 	S["hide_tongue_noise_warnings"] >> hide_tongue_noise_warnings
 	S["z121_hide_guide_button"] >> z121_hide_guide_button //鼠木编辑 - 指南
+	S["hide_rts_button"] >> hide_rts_button // 自定义修改：读取账号的怪物指挥按钮显示偏好。
 	S["crt"]				>> crt
 	S["grain"]				>> grain
 	S["sexable"]			>> sexable
@@ -363,6 +364,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	parchment_skin	= sanitize_parchment_skin(parchment_skin)
 	buttons_locked	= sanitize_integer(buttons_locked, 0, 1, initial(buttons_locked))
 	z121_hide_guide_button = z121_hide_guide_button == TRUE //鼠木编辑 - 指南
+	hide_rts_button = hide_rts_button == TRUE // 自定义修改：旧存档默认显示怪物指挥按钮。
 	windowflashing	= sanitize_integer(windowflashing, 0, 1, initial(windowflashing))
 	default_slot	= sanitize_integer(default_slot, 1, max_save_slots, initial(default_slot))
 	toggles			= sanitize_integer(toggles, 0, INFINITY, initial(toggles))
@@ -492,6 +494,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["hide_unavailable_emotes"], hide_unavailable_emotes)
 	WRITE_FILE(S["hide_tongue_noise_warnings"], hide_tongue_noise_warnings)
 	WRITE_FILE(S["z121_hide_guide_button"], z121_hide_guide_button) //鼠木编辑 - 指南
+	WRITE_FILE(S["hide_rts_button"], hide_rts_button) // 自定义修改：跨重连保存怪物指挥按钮的收起状态。
 	WRITE_FILE(S["crt"], crt)
 	WRITE_FILE(S["sexable"], sexable)
 	WRITE_FILE(S["erp_visuals"], erp_visuals)

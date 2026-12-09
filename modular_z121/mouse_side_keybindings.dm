@@ -35,6 +35,8 @@
 	return TRUE
 
 /client/DblClick(object, location, control, params)
+	if(rts_session?.captures_map(object, control))
+		return
 	if(mouse_side_key(params2list(params)))
 		return
 	return ..()

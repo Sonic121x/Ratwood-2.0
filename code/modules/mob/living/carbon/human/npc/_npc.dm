@@ -462,8 +462,11 @@
 		var/const/MAX_RANGE_FIND = 32
 		NPC_THINK("Pathfinding to [pathfinding_target]...")
 		is_currently_pathing = TRUE
-		myPath = get_path_to(src, turf_of_target, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), MAX_RANGE_FIND + 1, 250, 1, adjacent = TYPE_PROC_REF(/turf, reachableTurftest3d))
+		var/list/calculated_path = get_path_to(src, turf_of_target, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), MAX_RANGE_FIND + 1, 250, 1, adjacent = TYPE_PROC_REF(/turf, reachableTurftest3d)) // 自定义修改：保留异步寻路结果直至确认目标仍有效。
 		is_currently_pathing = FALSE
+		if(pathfinding_target != new_target) // 自定义修改：丢弃撤销或更换指挥目标前计算的旧路径。
+			return FALSE // 自定义修改：避免迟到的寻路结果覆盖新命令。
+		myPath = calculated_path // 自定义修改：仅应用当前目标的路径。
 		if(length(myPath))
 			myPath -= get_turf(src) // remove the turf we start on
 			pathing_frustration = 0

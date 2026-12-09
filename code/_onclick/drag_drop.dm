@@ -96,6 +96,8 @@
 	var/list/modifiers = params2list(params)
 	if(handle_mouse_side_binding(modifiers, TRUE))
 		return // 自定义修改：侧键优先触发快捷动作，避免开始或打断鼠标蓄力。
+	if(rts_mouse_down(object, control, modifiers))
+		return // 自定义修改：指挥手势先于角色蓄力与幽灵操作处理。
 	charge_was_blocked_by_cooldown = FALSE
 
 	if(mob.incapacitated())
@@ -225,6 +227,8 @@
 	var/list/modifiers = params2list(params)
 	if(handle_mouse_side_binding(modifiers, FALSE))
 		return // 自定义修改：侧键松开只结束对应的快捷动作。
+	if(rts_mouse_up(object, control, modifiers))
+		return // 自定义修改：仅接收从指挥模式开始的手势，让普通 HUD 正常结束拖动或蓄力。
 	if(SEND_SIGNAL(src, COMSIG_CLIENT_MOUSEUP, object, location, control, params) & COMPONENT_CLIENT_MOUSEUP_INTERCEPT)
 		click_intercept_time = world.time
 
@@ -407,6 +411,8 @@
 	. = 1
 
 /client/MouseDrag(src_object,atom/over_object,src_location,over_location,src_control,over_control,params)
+	if(is_rts_button(src_object) || rts_session?.mouse_drag(src_object, over_object, src_control, over_control, params))
+		return // 自定义修改：指挥框选只更新预览，跳过普通拖动。
 
 	if(mob.incapacitated())
 		return
@@ -439,6 +445,8 @@
 	return
 
 /client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
+	if(is_rts_button(src_object) || rts_session?.captures_map(src_object, src_control))
+		return // 自定义修改：只屏蔽从指挥按钮或指挥地图开始的拖放，保留从普通 HUD 拖出的操作。
 	if(mouse_side_key(params2list(params)))
 		return // 自定义修改：侧键拖动结束时不移动物件。
 	if (middragatom == src_object)

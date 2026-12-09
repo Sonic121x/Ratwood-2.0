@@ -58,6 +58,7 @@ GLOBAL_LIST_INIT(admin_verbs_admin, world.AVerbsAdmin())
 GLOBAL_PROTECT(admin_verbs_admin)
 /world/proc/AVerbsAdmin()
 	return list(
+	/client/proc/manage_rts_commanders, // 自定义修改：允许管理员管理怪物指挥授权。
 	/client/proc/adjusttriumph,
 	/client/proc/triumphs_panel,
 	/client/proc/end_party,
@@ -358,6 +359,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 				add_verb(src, /client/proc/play_web_sound)
 		if(rights & R_SPAWN)
 			add_verb(src, GLOB.admin_verbs_spawn)
+		refresh_rts_access() // 自定义修改：恢复管理权限时同步怪物指挥入口。
 
 /client/proc/remove_admin_verbs()
 	remove_verb(src, list(

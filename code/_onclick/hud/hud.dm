@@ -239,6 +239,7 @@ GLOBAL_LIST_INIT(available_ui_styles, sortList(list(
 
 	screenmob.client.screen = list()
 	screenmob.client.apply_clickcatcher()
+	screenmob.client.restore_rts_hud() // 自定义修改：重绘 HUD 时恢复该指挥者专属的按钮。
 
 	var/display_hud_version = version
 	if(!display_hud_version)	//If 0 or blank, display the next hud version

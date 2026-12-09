@@ -847,7 +847,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	else
 		see_invisible = SEE_INVISIBLE_OBSERVER
 
-
+	update_rts_sight() // 自定义修改：根据观察者自己的 RTS 授权更新穿墙视野。
 	updateghostimages()
 	..()
 

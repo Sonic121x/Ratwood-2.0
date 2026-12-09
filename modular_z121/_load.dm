@@ -458,3 +458,7 @@
 #include "noc_eye/circle.dm"
 #include "noc_eye/learning.dm"
 #include "noc_eye/waterskins.dm"
+#include "rts/commander.dm"
+#include "rts/input.dm"
+#include "rts/units.dm"
+#include "rts/structures.dm"

@@ -31,7 +31,10 @@ SUBSYSTEM_DEF(humannpc)
 	if(thing.ai_currently_active)
 		return // Already running from another tick, don't do another action!
 	thing.ai_currently_active = TRUE
-	. = thing.process_ai()
+	if(thing.rts_order) // 自定义修改：指挥期间沿人形 NPC 原生路径移动，复用本子系统的并发保护。
+		thing.rts_order.advance_human(thing) // 自定义修改：每个 NPC 每次只执行一轮移动。
+	else // 自定义修改：空闲时交还自主行为。
+		. = thing.process_ai() // 自定义修改：保持常规 AI 的休眠返回值。
 	thing.ai_currently_active = FALSE
 	if(.)
 		STOP_PROCESSING(src, thing)

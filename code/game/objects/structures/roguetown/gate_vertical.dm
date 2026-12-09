@@ -70,6 +70,7 @@
 	set_opacity(FALSE)
 	for(var/obj/gblock/B in blockers)
 		B.set_opacity(FALSE)
+		B.density = FALSE // 自定义修改：纵向闸门升起时同步放行，让受指挥的怪物和其他生物通过。
 	isSwitchingStates = FALSE
 	update_gate_icon()
 
@@ -107,6 +108,7 @@
 	layer = initial(layer)
 	for(var/obj/gblock/B in blockers)
 		B.set_opacity(TRUE)
+		B.density = TRUE // 自定义修改：纵向闸门关闭时恢复挡块碰撞。
 	isSwitchingStates = FALSE
 	update_gate_icon()
 

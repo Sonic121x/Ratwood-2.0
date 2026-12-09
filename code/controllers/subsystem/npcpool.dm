@@ -21,7 +21,7 @@ SUBSYSTEM_DEF(npcpool)
 		var/mob/living/simple_animal/SA = currentrun[currentrun.len]
 		--currentrun.len
 
-		if(QDELETED(SA) || SA.ckey || SA.notransform || SA.stat == DEAD)
+		if(QDELETED(SA) || SA.ckey || SA.notransform || SA.stat == DEAD || SA.rts_order) // 自定义修改：指挥移动期间由命令接管旧式动物 AI。
 			continue
 		SA.handle_automated_action()
 		if(SA.stat != DEAD)

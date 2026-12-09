@@ -626,6 +626,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 //////////////
 
 /client/Del()
+	stop_rts() // 自定义修改：断线时终止怪物指挥命令并释放客户端 HUD。
+	QDEL_NULL(rts_button) // 自定义修改：释放客户端专属的怪物指挥开关。
 	log_access("Logout: [key_name(src)]")
 
 	if(holder)
@@ -999,6 +1001,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 		ip_intel = res.intel
 
 /client/Click(atom/object, atom/location, control, params)
+	if(rts_session?.captures_map(object, control))
+		return // 自定义修改：指挥手势由 MouseUp 派发，拦下地图上的后续点击。
 	if(isatom(object) && HAS_TRAIT(mob, TRAIT_IN_FRENZY))
 		return
 

@@ -214,6 +214,7 @@ GLOBAL_PROTECT(protected_ranks)
 	for(var/client/C in GLOB.admins)
 		C.remove_admin_verbs()
 		C.holder = null
+		C.refresh_rts_access() // 自定义修改：重载管理员名单时撤回已失效的怪物指挥权。
 	GLOB.admins.Cut()
 	GLOB.protected_admins.Cut()
 	GLOB.deadmins.Cut()
