@@ -324,10 +324,10 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 			return FALSE
 
 /obj/effect/proc_holder/spell/self/convertrole/templar
-	name = "招募圣殿武士"
+	name = "招募圣堂武士"
 	new_role = "Templar"
 	overlay_state = "recruit_templar"
-	recruitment_faction = "Templars"
+	recruitment_faction = "圣堂武士"
 	recruitment_message = "侍奉十神吧，%RECRUIT！"
 	accept_message = "为了十神！"
 	refuse_message = "我拒绝。"
@@ -336,7 +336,7 @@ GLOBAL_LIST_EMPTY(priest_swap_timers)
 	name = "招募侍僧"
 	new_role = "Acolyte"
 	overlay_state = "recruit_acolyte"
-	recruitment_faction = "Church"
+	recruitment_faction = "教会"
 	recruitment_message = "侍奉十神吧，%RECRUIT！"
 	accept_message = "为了十神！"
 	refuse_message = "我拒绝。"

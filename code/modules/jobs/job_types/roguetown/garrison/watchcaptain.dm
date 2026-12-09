@@ -120,7 +120,7 @@
 	name = "征募城卫"
 	new_role = "City Guard"
 	overlay_state = "recruit_guard"
-	recruitment_faction = "City Guard"
+	recruitment_faction = "城卫"
 	recruitment_message = "为城市而战，%RECRUIT！"
 	accept_message = "为了城市！"
 	refuse_message = "我拒绝。"

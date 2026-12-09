@@ -238,7 +238,7 @@
 	name = "征募密探"
 	new_role = "Court Agent"//They get shown as adventurers either way.
 	overlay_state = "recruit_servant"
-	recruitment_faction = "Agents"
+	recruitment_faction = "密探"
 	recruitment_message = "为王冠效命吧，%RECRUIT！"
 	accept_message = "为了王冠！"
 	refuse_message = "我拒绝。"

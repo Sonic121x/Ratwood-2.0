@@ -592,7 +592,7 @@
 	name = "招募兄弟会民兵"
 	new_role = "Brother"
 	overlay_state = "recruit_brotherhood"
-	recruitment_faction = "Brother"
+	recruitment_faction = "兄弟会"
 	recruitment_message = "从现在起，我们同进共退，%RECRUIT！"
 	accept_message = "为了兄弟会！"
 	refuse_message = "我拒绝。"

@@ -301,7 +301,7 @@
 	name = "招募扈从"
 	new_role = "Heartfeltian Retinue"
 	overlay_state = "recruit_brother"
-	recruitment_faction = "Heartfelt"
+	recruitment_faction = "赤心"
 	recruitment_message = "为 赤心 效命吧，%RECRUIT！"
 	accept_message = "为了 赤心！"
 	refuse_message = "我拒绝。"

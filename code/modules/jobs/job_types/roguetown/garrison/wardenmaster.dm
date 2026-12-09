@@ -150,7 +150,7 @@
 	name = "征募先锋"
 	new_role = "Vanguard"
 	overlay_state = "recruit_guard"
-	recruitment_faction = "Vanguard"
+	recruitment_faction = "先锋"
 	recruitment_message = "为先锋而战，%RECRUIT！"
 	accept_message = "为了王权！"
 	refuse_message = "我拒绝。"

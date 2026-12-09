@@ -241,7 +241,7 @@
 	name = "征募卫兵"
 	new_role = "Watchman"
 	overlay_state = "recruit_guard"
-	recruitment_faction = "Watchman"
+	recruitment_faction = "卫兵"
 	recruitment_message = "为城卫效力，%RECRUIT！"
 	accept_message = "为了王权！"
 	refuse_message = "我拒绝。"

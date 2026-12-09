@@ -36,7 +36,7 @@
 	name = "招募侍从"
 	new_role = "Retainer"
 	overlay_state = "recruit_guard"
-	recruitment_faction = "Retainers"
+	recruitment_faction = "侍从"
 	recruitment_message = "成为我的侍从，为我效力吧，%RECRUIT！"
 	accept_message = "我愿向你宣誓效忠！"
 	refuse_message = "我必须拒绝你的提议。"

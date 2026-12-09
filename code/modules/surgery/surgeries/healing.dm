@@ -59,14 +59,14 @@
 		woundtype = "瘀伤"
 	else //why are you trying to 0,0...?
 		woundtype = "烧伤"
-	display_results(user, target, span_notice("我尝试处理[target]的部分[woundtype]。"),
-			span_notice("[user]尝试处理[target]的部分[woundtype]。"),
-			span_notice("[user]尝试处理[target]的部分[woundtype]。"))
+	display_results(user, target, span_notice("我尝试处理[target.name]的部分[woundtype]。"),
+			span_notice("[user.name]尝试处理[target.name]的部分[woundtype]。"),
+			span_notice("[user.name]尝试处理[target.name]的部分[woundtype]。"))
 	return TRUE
 
 /datum/surgery_step/heal/success(mob/user, mob/living/target, target_zone, obj/item/tool, datum/intent/intent)
-	var/umsg = "你成功处理了[target]的部分伤口" //no period, add initial space to "addons"
-	var/tmsg = "[user]处理了[target]的部分伤口" //see above
+	var/umsg = "你成功处理了[target.name]的部分伤口" //no period, add initial space to "addons"
+	var/tmsg = "[user.name]处理了[target.name]的部分伤口" //see above
 	var/healing_multiplier = 1
 	switch(user.get_skill_level(skill_used))
 		if(SKILL_LEVEL_JOURNEYMAN)
@@ -87,18 +87,18 @@
 		urhealedamt_brute *= 0.55
 		urhealedamt_burn *= 0.55
 		umsg += "，在对方穿着衣物的情况下尽力进行了治疗"
-		tmsg += "，在[target]穿着衣物的情况下尽力进行了治疗"
+		tmsg += "，在[target.name]穿着衣物的情况下尽力进行了治疗"
 	target.heal_bodypart_damage(urhealedamt_brute,urhealedamt_burn)
-	display_results(user, target, span_notice("[umsg]."),
-		"[tmsg].",
-		"[tmsg].")
+	display_results(user, target, span_notice("[umsg]。"),
+		"[tmsg]。",
+		"[tmsg]。")
 	target.update_damage_hud()
 	return TRUE
 
 /datum/surgery_step/heal/failure(mob/user, mob/living/target, target_zone, obj/item/tool, datum/intent/intent, success_prob)
 	display_results(user, target, span_warning("我失手了！"),
-		span_warning("[user]失手了！"),
-		span_notice("[user]处理了[target]的部分伤口。"), TRUE)
+		span_warning("[user.name]失手了！"),
+		span_notice("[user.name]处理了[target.name]的部分伤口。"), TRUE)
 	var/urdamageamt_burn = brutehealing * 0.8
 	var/urdamageamt_brute = burnhealing * 0.8
 	if(missinghpbonus)
@@ -180,7 +180,7 @@
 
 /datum/surgery_step/heal/combo/upgraded/femto/failure(mob/user, mob/living/target, target_zone, obj/item/tool, datum/intent/intent, success_prob)
 	display_results(user, target, span_warning("我失手了！"),
-		span_warning("[user]失手了！"),
-		span_notice("[user]处理了[target]的部分伤口。"), TRUE)
+		span_warning("[user.name]失手了！"),
+		span_notice("[user.name]处理了[target.name]的部分伤口。"), TRUE)
 	target.take_bodypart_damage(5,5)
 	return TRUE
