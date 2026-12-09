@@ -88,18 +88,18 @@ SUBSYSTEM_DEF(rts)
 
 /client/proc/toggle_rts_button_visibility()
 	set name = "显示或收起指挥按钮"
-	set category = "怪物指挥"
+	set category = "MOD"
 	set desc = "切换屏幕上 CMDR 按钮的显示，并保存到账号偏好。"
 	if(!prefs || !can_command_monsters())
 		return
 	prefs.hide_rts_button = !prefs.hide_rts_button
 	restore_rts_hud()
 	prefs.save_preferences()
-	to_chat(src, span_notice(prefs.hide_rts_button ? "指挥按钮已收起。可在「怪物指挥」菜单中选择「显示或收起指挥按钮」恢复。" : "指挥按钮已显示。按住 Shift 并左键点击按钮即可收起。"))
+	to_chat(src, span_notice(prefs.hide_rts_button ? "指挥按钮已收起。可在「MOD」分类中选择「显示或收起指挥按钮」恢复。" : "指挥按钮已显示。按住 Shift 并左键点击按钮即可收起。"))
 
 /client/proc/toggle_rts()
 	set name = "怪物指挥模式"
-	set category = "怪物指挥"
+	set category = "MOD"
 	if(rts_session)
 		stop_rts()
 		return
@@ -154,7 +154,7 @@ SUBSYSTEM_DEF(rts)
 
 /client/proc/manage_rts_commanders()
 	set name = "管理怪物指挥授权"
-	set category = "怪物指挥"
+	set category = "MOD"
 	if(!check_rights_for(src, R_ADMIN))
 		return
 	var/list/choices = list("输入账号…" = "")

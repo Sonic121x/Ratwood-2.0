@@ -4,7 +4,7 @@
 
 /atom/movable/screen/rts_toggle
 	name = "开启怪物指挥"
-	desc = "左键切换怪物指挥模式，Shift＋左键收起按钮。可从「怪物指挥」菜单恢复。"
+	desc = "左键切换怪物指挥模式，Shift＋左键收起按钮。可从「MOD」分类恢复。"
 	icon = 'modular_z121/rts/rts_buttons.dmi'
 	icon_state = "rts_off"
 	screen_loc = "CENTER-1,NORTH"
