@@ -1641,9 +1641,9 @@ var/global/list/NOC_SECRET_MIRACLES = list(
 		if(istype(QI, /obj/item/quest_token/coin_chest) || istype(QI, /obj/item/quest_token/donation_box) || istype(QI, /obj/item/quest_token/reliquary))
 			use_desc = " 可由自己完成的任务物品。"
 		else
-			use_desc = " 和平使用给予赐福，战斗模式使用则强制接受并施加鄙斥。"
+			use_desc = "和平模式下，对方同意后会获得赐福。战斗模式下可强制使用，使对方受到鄙斥。"
 
-		QI.desc = "[base_desc] 奖励归信物所有者所有（[QBASE.reward_amount] 点恩眷）。[use_desc]"
+		QI.desc = "[base_desc]完成后，信物所有者可获得 [QBASE.reward_amount] 点恩眷。[use_desc]"
 
 		D["spawned"] = TRUE
 		diffs[diff_key] = D

@@ -150,24 +150,24 @@
 		if("wood_elf") return "木精灵"
 		if("half_elf") return "半精灵"
 		if("tiefling") return "提夫林"
-		if("dullahan") return "杜拉罕"
+		if("dullahan") return get_species_display_name("Revenant")
 		if("half_orc") return "半兽人"
-		if("lizard") return "蜥蜴人"
+		if("lizard") return get_species_display_name("Sissean")
 		if("goblin") return "哥布林"
 		if("kobold") return "狗头人"
 		if("aasimar") return "亚斯玛尔"
-		if("halfkin") return "半身人"
+		if("halfkin") return get_species_display_name("Half-Kin")
 		if("wildkin") return "兽裔"
 		if("critter") return "小兽裔"
 		if("axian") return "阿克西安"
 		if("lamia") return "拉弥亚"
 		if("dracon") return "龙裔"
-		if("lupian") return "狼裔"
-		if("moth") return "蛾人"
+		if("lupian") return get_species_display_name("Lupian")
+		if("moth") return get_species_display_name("Fluvian")
 		if("tabaxi") return "塔巴西"
-		if("vulp") return "狐裔"
-		if("harpy") return "鹰身女妖"
-	return "[key]"
+		if("vulp") return get_species_display_name("Venardine")
+		if("harpy") return get_species_display_name("Harpy")
+	return get_legacy_church_lineage_display(key)
 
 /proc/_rt_effect_type_name(T)
 	if(!ispath(T, /datum/status_effect))
@@ -694,7 +694,7 @@ var/global/list/Q_WITNESS_EFFECTS = list(
 
 /obj/item/quest_token/blood_draw
 	name = "圣化采血针"
-	desc = "对拥有所列血统之一的目标使用。和平使用给予赐福，战斗模式使用则施加鄙斥。"
+	desc = "用于向指定血统的角色采血。和平模式下，对方同意后会获得赐福。战斗模式下可强行采血，使对方受到鄙斥。"
 	icon_state = "questblood"
 	var/list/required_race_keys = list()
 
@@ -707,7 +707,7 @@ var/global/list/Q_WITNESS_EFFECTS = list(
 	if(!_ensure_target_player(H, U)) return
 
 	if(!islist(required_race_keys) || !required_race_keys.len)
-		to_chat(U, span_warning("该信物配置有误。（未设置种族键）"))
+		to_chat(U, span_warning("这枚采血针没有指定要采集哪种血统的血液。"))
 		return
 
 	var/matchrace = FALSE
@@ -1269,7 +1269,7 @@ var/global/list/Q_WITNESS_EFFECTS = list(
 
 		blood_diffs[dn3] = list(
 			"diff"       = dn3,
-			"desc"       = "从以下任意血统对象身上取血：[races_desc_txt]。",
+			"desc"       = "从一名具有以下任一血统的角色身上采血：[races_desc_txt]。",
 			"reward"     = rew3,
 			"token_path" = /obj/item/quest_token/blood_draw,
 			"params"     = list("required_race_keys" = picked_races),

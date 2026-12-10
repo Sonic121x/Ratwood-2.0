@@ -184,6 +184,16 @@
 	)
 	return display_names[internal_name] || (internal_name == "White Stag" ? "白鹿" : internal_name)
 
+/proc/get_legacy_church_lineage_display(key)
+	switch(lowertext(key))
+		if("doll")
+			return get_species_display_name("Doll")
+		if("golem")
+			return get_species_display_name("Metal Construct")
+		if("vermin")
+			return get_species_display_name("Critterkin")
+	return key
+
 /proc/input_species_display_name(mob/user, message, display_title, list/options)
 	var/list/display_options = list()
 	for(var/internal_name in options)
