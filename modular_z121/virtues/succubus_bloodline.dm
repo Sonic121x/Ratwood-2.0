@@ -428,10 +428,7 @@
 	// 写入「特性键 -> 玩家自检描述」。描述用第一人称、span_info 样式，与表中其它条目
 	//   （如 TRAIT_NOPAIN = span_info("我感觉不到痛楚。")）的风格保持一致。
 	//   幂等：重复调用只是覆盖同一个键，不会产生重复项，二次启动也安全。
-	GLOB.roguetraits[TRAIT_SUCCUBUS_BLOODLINE] = span_info("我体内流淌着魅魔的血脉：\
-		每当有人在我体内泄出精气，我便能将其化作滋养自身的餍足（随机一项属性提升），并因此心情大好；\
-		而对方则会沉沦于我的魅魔之吻。")
+	GLOB.roguetraits[TRAIT_SUCCUBUS_BLOODLINE] = span_info("我能凭魅魔的血脉汲取精气，让身心饱足一阵。每回得的滋养各不相同，而与我亲近的人，身上也会留下魅魔之吻。")
 	// 为什么也登记女王特性：玩家进化后才会拥有它，面板只显示"已拥有"的特性，
 	//   故提前登记不会提前剧透——只有真正进化为女王后，本人才会在面板看到这条。
-	GLOB.roguetraits[TRAIT_SUCCUBUS_QUEEN] = span_info("我已是魅魔女王：\
-		无尽精气的滋养让我的血脉彻底觉醒，意志与耐力都因此远超常人。")
+	GLOB.roguetraits[TRAIT_SUCCUBUS_QUEEN] = span_info("久经精气滋养，我体内的血脉已彻底觉醒。如今我是魅魔女王，体魄比从前强健，意志也更坚定。")

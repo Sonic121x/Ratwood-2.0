@@ -12,7 +12,7 @@
 	added_traits = list(TRAIT_Z121_CASTING_CIRCLE)
 
 /datum/quirk/z121_casting_circle/proc/register_trait()
-	GLOB.roguetraits[TRAIT_Z121_CASTING_CIRCLE] = desc
+	GLOB.roguetraits[TRAIT_Z121_CASTING_CIRCLE] = custom_text
 	RegisterSignal(SSdcs, COMSIG_ATOM_ADD_TRAIT, PROC_REF(on_trait_added))
 
 /datum/quirk/z121_casting_circle/proc/on_trait_added(datum/source, mob/living/carbon/human/holder, trait)

@@ -2,7 +2,7 @@
 
 /proc/register_z121_arcane_gun_expert()
 	GLOB.all_traits["TRAIT_Z121_ARCANE_GUN_EXPERT"] = TRAIT_Z121_ARCANE_GUN_EXPERT
-	GLOB.roguetraits[TRAIT_Z121_ARCANE_GUN_EXPERT] = span_info("你经历过如何使用魔导枪的训练，因为过于复杂的操作流程，没有经历过训练的人根本无法使用那把枪。你的奥术武装可以通过训练提升至 6 级（传奇）。")
+	GLOB.roguetraits[TRAIT_Z121_ARCANE_GUN_EXPERT] = span_info("外行望着魔导枪那一套繁复的机括便要犯难，我却受过操持它的训练。只要勤练不辍，我的奥术武装也有望练到传奇境界。")
 	var/datum/skill/arcyne = GetSkillRef(/datum/skill/combat/arcyne)
 	arcyne.trait_uncap = arcyne.trait_uncap.Copy()
 	arcyne.trait_uncap[TRAIT_Z121_ARCANE_GUN_EXPERT] = SKILL_LEVEL_LEGENDARY

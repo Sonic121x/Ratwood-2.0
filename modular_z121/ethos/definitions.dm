@@ -70,7 +70,7 @@
 /datum/virtue/z121_virtue/humility
 	name = "低首求学〔谦逊〕"
 	desc = "智力+1。"
-	custom_text = "智力+1。"
+	custom_text = "我肯低头求教。听进别人的见解，自己的头脑也灵光了些。"
 	triumph_cost = 4
 	ethos_id = "humility"
 	incompatible_vices = list(/datum/charflaw/z121_sin/pride)
@@ -78,7 +78,7 @@
 /datum/virtue/z121_virtue/charity
 	name = "分食者〔慷慨〕"
 	desc = "通过赠予动作交付食物并被另一名在线、存活玩家接受后，自身压力−2持续3分钟；重复触发只刷新时长。"
-	custom_text = "通过赠予动作交付食物并被另一名在线、存活玩家接受后，自身压力−2持续3分钟；重复触发只刷新时长。"
+	custom_text = "我把食物递给别人，看着对方亲手接下，心里的烦闷便会消散一阵。"
 	triumph_cost = 4
 	ethos_id = "charity"
 	incompatible_vices = list(/datum/charflaw/z121_sin/greed)
@@ -86,7 +86,7 @@
 /datum/virtue/z121_virtue/chastity
 	name = "自主之誓〔贞洁〕"
 	desc = "意志+1；持有期间首次高潮后立即失效，本局不能恢复，不退凯旋。任何来源的高潮均计入，复活、重登和重新授予不能恢复增益。"
-	custom_text = "意志+1；持有期间首次高潮后立即失效，本局不能恢复，不退凯旋。任何来源的高潮均计入，复活、重登和重新授予不能恢复增益。"
+	custom_text = "守着贞洁的誓约，我的意志也更坚定。一旦尝过情欲的极乐，这份誓约便再也立不回来了。"
 	triumph_cost = 4
 	ethos_id = "chastity"
 	incompatible_vices = list(/datum/charflaw/z121_sin/lust)
@@ -94,7 +94,7 @@
 /datum/virtue/z121_virtue/kindness
 	name = "为你欢喜〔仁爱〕"
 	desc = "为另一名在线、存活玩家成功包扎正在流血且未包扎的肢体后，自身压力−2持续3分钟；重复触发只刷新时长。"
-	custom_text = "为另一名在线、存活玩家成功包扎正在流血且未包扎的肢体后，自身压力−2持续3分钟；重复触发只刷新时长。"
+	custom_text = "亲手替人缠好绷带，看着伤处止住了血，我也能安心一阵。"
 	triumph_cost = 4
 	ethos_id = "kindness"
 	incompatible_vices = list(/datum/charflaw/z121_sin/envy)
@@ -102,7 +102,7 @@
 /datum/virtue/z121_virtue/temperance
 	name = "知足之腹〔节制〕"
 	desc = "营养在350至800之间（含边界）时压力−2。"
-	custom_text = "营养在350至800之间（含边界）时压力−2。"
+	custom_text = "腹中不空，也不撑得难受，这样恰好的饱足最让我安心。"
 	triumph_cost = 4
 	ethos_id = "temperance"
 	incompatible_vices = list(/datum/charflaw/z121_sin/gluttony)
@@ -110,7 +110,7 @@
 /datum/virtue/z121_virtue/patience
 	name = "缓息如石〔忍耐〕"
 	desc = "清醒且主动躺卧休息时压力−2，结束休息解除。"
-	custom_text = "清醒且主动躺卧休息时压力−2，结束休息解除。"
+	custom_text = "我愿意躺下来歇一歇。醒着静卧片刻，纷乱的念头也就沉下去了。"
 	triumph_cost = 4
 	ethos_id = "patience"
 	incompatible_vices = list(/datum/charflaw/z121_sin/wrath)
@@ -118,7 +118,7 @@
 /datum/virtue/z121_virtue/diligence
 	name = "双手不息〔勤勉〕"
 	desc = "制作类和劳动类技能的正向经验+20%，不区分经验来源或操作成败；零经验和负经验不放大。"
-	custom_text = "制作类和劳动类技能的正向经验+20%，不区分经验来源或操作成败；零经验和负经验不放大。"
+	custom_text = "我闲不住这双手。无论是下地干活还是在工坊学艺，我总比旁人更快摸到窍门。"
 	triumph_cost = 4
 	ethos_id = "diligence"
 	incompatible_vices = list(/datum/charflaw/z121_sin/sloth)
@@ -142,7 +142,7 @@
 	for(var/path in subtypesof(/datum/virtue/z121_virtue))
 		var/datum/virtue/z121_virtue/V = GLOB.virtues[path]
 		GLOB.roguetraits[z121_ethos_trait(V.ethos_id)] = V.custom_text
-	GLOB.roguetraits[z121_ethos_chastity_lost_trait()] = "自主之誓已失效：本局不再提供意志加成，凯旋不返还。"
+	GLOB.roguetraits[z121_ethos_chastity_lost_trait()] = "我曾立下贞洁的誓约。如今誓约已破，那份支撑我的意志也随之而去，再难复得。"
 	if(!GLOB.z121_ethos_service)
 		GLOB.z121_ethos_service = new
 		GLOB.z121_ethos_service.register()

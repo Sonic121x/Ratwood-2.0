@@ -14,6 +14,7 @@
 /datum/virtue/utility/z121_metamagic/quick
 	name = "速发超魔"
 	desc = "通过 IC 中的「速发超魔」开关。开启时，奥术引导时间变为原来的 0.8 倍，精力消耗变为 3 倍。"
+	custom_text = "催动奥术时，我能少花些工夫结成咒式，只是如此赶着出手，格外耗神。"
 	toggle_verb = /mob/living/carbon/human/proc/z121_toggle_quick_metamagic
 	charge_multiplier = 0.8
 	energy_multiplier = 3
@@ -21,6 +22,7 @@
 /datum/virtue/utility/z121_metamagic/silent
 	name = "默发超魔"
 	desc = "通过 IC 中的「默发超魔」开关。开启时，施放奥术无需念出咒词，引导时间和精力消耗均变为原来的 2 倍。"
+	custom_text = "我能在心中默诵咒词，叫人听不见我施法。要一声不响地结成咒式，得多花些工夫，也更耗神。"
 	toggle_verb = /mob/living/carbon/human/proc/z121_toggle_silent_metamagic
 	charge_multiplier = 2
 	energy_multiplier = 2
@@ -29,6 +31,7 @@
 /datum/virtue/utility/z121_metamagic/empowered
 	name = "强效超魔"
 	desc = "通过 IC 中的「强效超魔」开关。开启时，奥术伤害变为原来的 1.5 倍，引导时间变为 1.2 倍，精力消耗变为 4 倍。"
+	custom_text = "只要肯多花些工夫，把更多精力贯入咒式，我的奥术便能伤敌更深。"
 	toggle_verb = /mob/living/carbon/human/proc/z121_toggle_empowered_metamagic
 	charge_multiplier = 1.2
 	energy_multiplier = 4
@@ -41,7 +44,7 @@
 	for(var/feat_type in subtypesof(/datum/virtue/utility/z121_metamagic))
 		var/datum/virtue/utility/z121_metamagic/feat = GLOB.virtues[feat_type]
 		z121_metamagic_by_trait[feat.name] = feat
-		GLOB.roguetraits[feat.name] = initial(feat.desc)
+		GLOB.roguetraits[feat.name] = feat.custom_text ? feat.custom_text : initial(feat.desc)
 	RegisterSignal(SSdcs, list(COMSIG_ATOM_ADD_TRAIT, COMSIG_ATOM_REMOVE_TRAIT), PROC_REF(on_z121_metamagic_trait_changed))
 
 /datum/controller/subsystem/custom_bootstrap/proc/on_z121_metamagic_trait_changed(datum/source, mob/living/carbon/human/holder, trait)
