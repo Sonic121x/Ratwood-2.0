@@ -160,8 +160,6 @@ GLOBAL_DATUM(grayscale_transmission, /datum/grayscale_transmission)
 		return ..()
 	var/original_color = color
 	color = null
-	if(force_reupdate_inhand)
-		has_behind_state = null
 	// 单独生成本次手持图，避免把灰色贴图写入所有同类物品共用的缓存。
 	var/icon/onmob = generateonmob(tag, prop, behind, mirrored)
 	color = original_color

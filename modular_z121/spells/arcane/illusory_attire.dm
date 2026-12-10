@@ -254,7 +254,6 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 		item.experimental_inhand = !icon_exists(item.lefthand_file, hand_state) || !icon_exists(item.righthand_file, hand_state)
 	item.experimental_onhip = initial(style.experimental_onhip)
 	item.experimental_onback = initial(style.experimental_onback)
-	item.has_behind_state = null
 	item.inhand_x_dimension = item.experimental_inhand ? initial(style.inhand_x_dimension) : 32
 	item.inhand_y_dimension = item.experimental_inhand ? initial(style.inhand_y_dimension) : 32
 	item.inhand_mod = initial(style.inhand_mod)
