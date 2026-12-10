@@ -56,6 +56,8 @@
 			return flag
 
 /client/proc/rts_mouse_down(atom/target, control, list/modifiers)
+	if(z121_fight)
+		z121_fight.manual_click(target, control, modifiers)
 	var/hud_press = is_rts_button(target)
 	if(!rts_session && !hud_press && !length(rts_captured_buttons))
 		return FALSE
@@ -103,7 +105,7 @@
 	var/pressed_button
 	var/pressed_modifier
 
-/datum/rts_session/proc/setup_input()
+/datum/rts_session/proc/setup_input(command_hud = TRUE)
 	if(!holder || !body)
 		return FALSE
 	if(holder.click_intercept || body.click_intercept)
@@ -116,6 +118,8 @@
 	holder.show_popup_menus = FALSE
 	holder.click_intercept = src
 	input_installed = TRUE
+	if(!command_hud)
+		return TRUE
 	help_button = new
 	count_button = new
 	update_count()
@@ -126,7 +130,7 @@
 	return TRUE
 
 /datum/rts_session/proc/refresh_input_hud()
-	if(holder && input_installed)
+	if(holder && help_button && input_installed)
 		holder.screen |= list(help_button, count_button)
 
 /datum/rts_session/proc/cleanup_input()
@@ -139,8 +143,9 @@
 		if(holder.click_intercept == src)
 			holder.click_intercept = null
 		holder.show_popup_menus = saved_popup_menus
-		holder.screen -= list(help_button, count_button)
-		if(holder.rts_button)
+		if(help_button)
+			holder.screen -= list(help_button, count_button)
+		if(help_button && holder.rts_button)
 			holder.rts_button.icon_state = initial(holder.rts_button.icon_state)
 			holder.rts_button.name = initial(holder.rts_button.name)
 	QDEL_NULL(help_button)

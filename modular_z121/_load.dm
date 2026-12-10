@@ -464,3 +464,7 @@
 #include "rts/input.dm"
 #include "rts/units.dm"
 #include "rts/structures.dm"
+#include "admin/ai_fight_picker.dm"
+#include "admin/ai_fight.dm"
+#include "admin/ai_fight_tactics.dm"
+#include "admin/ai_fight_evasion.dm"

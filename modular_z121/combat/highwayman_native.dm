@@ -494,7 +494,14 @@
 	var/highwayman_bonus = has_status_effect(/datum/status_effect/z121_highwayman_flaws) && z121_highwayman_armor_allowed(src)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0
 	if(!highwayman_bonus && !glory_bonus)
-		return ..()
+		. = ..()
+	else
+		. = z121_bonus_parry(intenty, attacker, highwayman_bonus, glory_bonus)
+	var/datum/z121_ai_fight/session = client?.z121_fight
+	if(. && session && !session.fleeing && session.enemy == attacker)
+		session.counter_ready = TRUE
+
+/mob/living/carbon/human/proc/z121_bonus_parry(datum/intent/intenty, mob/living/attacker, highwayman_bonus, glory_bonus)
 	if(!intenty.parriable_intent) // If the intent is unparriable whatsoever just skip all the math
 		return FALSE
 	if(HAS_TRAIT(src, TRAIT_CHUNKYFINGERS) || HAS_TRAIT(src, TRAIT_NODEF) || !mob_can_parry || (!highwayman_bonus && !length(held_items)))
