@@ -199,7 +199,7 @@
 
 	// ---- ⑤ 雾体本征：不可燃 + 抗高温 + 无需呼吸(一团水雾，烧不着、也不必呼吸) ----
 	// 中文：TRAIT_NOFIRE 让点燃有 90% 直接失败(ignite_mob 检查它)；TRAIT_RESISTHEAT 免疫"着火持续伤害"与高温环境伤害；
-	//       TRAIT_NOBREATH 免除呼吸需求(carbon/human 的 life 检查它，跳过整套呼吸/窒息处理)。前两者与【地狱血脉】美德同源做法。
+	//       TRAIT_NOBREATH 免除呼吸需求(carbon/human 的 life 检查它，跳过整套呼吸/窒息处理)。
 	//       另在 on_mob_life 每拍兜底扑灭偶尔(那 10%)漏过的着火，做到"雾始终不燃"。
 	ADD_TRAIT(M, TRAIT_NOFIRE, GASIFICATION_TRAIT_SOURCE)		// Nonflammable — ignite_mob fails 90% of the time.
 	ADD_TRAIT(M, TRAIT_RESISTHEAT, GASIFICATION_TRAIT_SOURCE)	// Immune to on-fire tick + hot-environment damage.

@@ -20,8 +20,7 @@
 //   文件。本文件通过"向已有类型追加子类型 / 子类型过程重写（override）"的方式接入引擎，
 //   不修改任何核心文件，因此完全满足约束。
 //   （向核心类型 /mob/living/carbon/human 追加一个 adjust_experience 重写，属于"追加子类型
-//     过程"而非"编辑核心文件"——这与本目录既有做法一致，例如 life_potential.dm /
-//     hellblood_descendant.dm 对核心类型追加 override 的用法。）
+//     过程"而非"编辑核心文件"，做法与 life_potential.dm 一致。）
 //
 // 依赖（均为引擎已有内容，本文件只调用 / 继承 / 重写，不修改其源文件）：
 //   - /datum/virtue                              美德基类（modular_azurepeak/_virtue.dm）
