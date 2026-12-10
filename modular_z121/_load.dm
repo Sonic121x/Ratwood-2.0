@@ -460,5 +460,6 @@
 #include "rts/structures.dm"
 #include "admin/ai_fight_picker.dm"
 #include "admin/ai_fight.dm"
+#include "admin/ai_fight_openings.dm"
 #include "admin/ai_fight_tactics.dm"
 #include "admin/ai_fight_evasion.dm"

@@ -498,8 +498,9 @@
 	else
 		. = z121_bonus_parry(intenty, attacker, highwayman_bonus, glory_bonus)
 	var/datum/z121_ai_fight/session = client?.z121_fight
-	if(. && session && !session.fleeing && session.enemy == attacker)
+	if(. && session && session.enemy == attacker)
 		session.counter_ready = TRUE
+		session.record_enemy_recovery(intenty)
 
 /mob/living/carbon/human/proc/z121_bonus_parry(datum/intent/intenty, mob/living/attacker, highwayman_bonus, glory_bonus)
 	if(!intenty.parriable_intent) // If the intent is unparriable whatsoever just skip all the math
@@ -806,12 +807,15 @@
 		return TRUE
 
 /mob/living/carbon/human/do_dodge(mob/living/attacker, turf/turfy)
+	var/datum/z121_ai_fight/session = client?.z121_fight
+	if(session && isturf(attacker?.loc) && attacker == session.enemy && !fixedeye && turfy && get_dist(src, turfy) == 1)
+		turfy = session.dodge_step(turfy)
 	var/highwayman_bonus = has_status_effect(/datum/status_effect/z121_highwayman_counter) && z121_highwayman_armor_allowed(src)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0
 	var/spatial_bonus = has_status_effect(/datum/status_effect/buff/z121_spatial_blur) ? 15 : 0
 	var/use_counter_rules = highwayman_bonus || glory_bonus
 	if(!use_counter_rules && !spatial_bonus)
-		return ..()
+		return ..(attacker, turfy)
 	if(dodge_sanity)
 		return FALSE
 	if(stamina >= max_stamina) // Out of stamina? Out of dodge

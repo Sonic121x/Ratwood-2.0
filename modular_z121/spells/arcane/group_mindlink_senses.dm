@@ -56,6 +56,9 @@
 		return FALSE
 	if(target.lighting_alpha && get_dist(target, subject) > target.see_in_dark && subject_turf.get_lumcount() <= 0)
 		return FALSE
+	return z121_in_view_cone(target, subject)
+
+/proc/z121_in_view_cone(mob/living/target, atom/subject)
 	if(!target.cone_showing || !target.hud_used?.fov?.alpha || get_dist(target, subject) == 0)
 		return TRUE
 	var/list/blocked_dirs = list()

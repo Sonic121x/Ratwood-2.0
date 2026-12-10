@@ -13,13 +13,15 @@
 	var/mob/living/enemy
 	var/counter_ready = FALSE
 	var/guard_until
-	var/fleeing = FALSE
-	var/move_intent_before_retreat
+	var/next_footwork = 0
+	var/walked_for_combat = FALSE
 	var/busy = FALSE
 	var/releasing = FALSE
+	var/swing_interrupted = FALSE
 	var/datum/intent/pressed_intent
 	var/list/path
 	var/turf/path_goal
+	var/datum/intent/path_intent
 	var/repath_at = 0
 	var/blocked_since
 	var/opened_cmode = FALSE
@@ -50,7 +52,7 @@
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	if(!validate())
 		return
-	if(!badly_hurt() && !prepare_hands())
+	if(!prepare_hands())
 		finish("手中没有可用的近战攻击。")
 		return
 	if(!validate())
@@ -63,12 +65,14 @@
 	if(!fighter.cmode)
 		finish("当前身体无法进入战斗模式。")
 		return
-	RegisterSignal(fighter, list(COMSIG_LIVING_HEALTH_UPDATE, COMSIG_LIVING_BLOOD_VOLUME_CHANGED), PROC_REF(check_retreat))
 	fighter.def_intent_change(defense)
+	if(fighter.m_intent == MOVE_INTENT_RUN)
+		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+		walked_for_combat = fighter.m_intent == MOVE_INTENT_WALK
+	watch_enemy_openings()
 	START_PROCESSING(SSfastprocess, src)
 	to_chat(player, span_notice("近战 AI 已锁定[enemy]。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，目标为 [key_name(enemy)]。")
-	check_retreat()
 
 /datum/z121_ai_fight/proc/body_lost()
 	SIGNAL_HANDLER
@@ -89,7 +93,7 @@
 // 原生武器前摇会让出执行权。结算前再查一次，避免攻击刚刚昏迷的目标。
 /datum/z121_ai_fight/proc/check_swing_target(datum/source, mob/living/victim)
 	SIGNAL_HANDLER
-	if(releasing && (fleeing || victim != enemy || !validate()))
+	if(releasing && (swing_interrupted || victim != enemy || !validate()))
 		return COMPONENT_ITEM_NO_ATTACK
 
 /datum/z121_ai_fight/proc/validate()
@@ -102,7 +106,7 @@
 		finish("目标已失去意识或死亡。")
 		return FALSE
 	if(!z121_fight_enemy_visible(fighter, enemy))
-		finish(fleeing ? "敌人已离开视野，撤退结束。" : "目标已离开视野。")
+		finish("目标已离开视野。")
 		return FALSE
 	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player.click_intercept)
 		finish("其他操作已接管身体。")
@@ -181,9 +185,10 @@
 		if(player.z121_fight == src)
 			player.z121_fight = null
 	if(enemy)
+		unwatch_enemy_openings()
 		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED))
 	if(fighter)
-		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_LIVING_BLOOD_VOLUME_CHANGED))
+		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY))
 		cancel_press()
 		if(!QDELETED(fighter))
 			restore_tactics()
@@ -193,13 +198,14 @@
 				restore_hands()
 			if(fighter.d_intent == defense)
 				fighter.def_intent_change(original_defense)
-			if(move_intent_before_retreat && move_intent_before_retreat != MOVE_INTENT_RUN && fighter.m_intent != move_intent_before_retreat && !fighter.buckled)
-				INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, toggle_rogmove_intent), move_intent_before_retreat, TRUE)
+			if(walked_for_combat && fighter.m_intent == MOVE_INTENT_WALK && !fighter.buckled)
+				INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, toggle_rogmove_intent), MOVE_INTENT_RUN, TRUE)
 			if(opened_cmode && fighter.cmode)
 				// 原生切换先退出战斗模式，然后可能等待区域音乐淡入。
 				INVOKE_ASYNC(fighter, TYPE_VERB_REF(/mob, toggle_cmode))
 	original_items = null
 	path = null
+	path_intent = null
 	warned_turfs = null
 	enemy = null
 	fighter = null
@@ -213,19 +219,17 @@
 		finish("已退出战斗模式。")
 		return PROCESS_KILL
 	refresh_warnings()
-	check_retreat()
-	if(fleeing && defense != INTENT_DODGE)
-		defense = INTENT_DODGE
-		restore_tactics()
-		fighter.def_intent_change(defense)
-	if(fleeing || warned_turfs[fighter.loc])
+	if(warned_turfs[fighter.loc])
 		path = null
-		if(releasing && fighter.is_swinging())
+		if(releasing)
+			swing_interrupted = TRUE
 			fighter.swing_state = FALSE
+		if(started_special?.howner == fighter && started_special.is_doing)
+			started_special.cancelled = TRUE
 		cancel_press()
 		if(!evading && !moving && world.time >= player.move_delay)
 			evading = TRUE
-			INVOKE_ASYNC(src, PROC_REF(withdraw))
+			INVOKE_ASYNC(src, PROC_REF(evade_warning))
 		return
 	if(!busy && !evading)
 		busy = TRUE
@@ -240,57 +244,105 @@
 	return fighter.next_move <= world.time && (fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove) <= world.time && fighter.next_click < world.time && !fighter.is_swinging()
 
 /datum/z121_ai_fight/proc/combat_step()
-	if(fleeing)
-		return
 	if(fighter.incapacitated() || fighter.restrained() || fighter.notransform)
 		cancel_press()
-		return
-	if(world.time < special_recovery_until)
 		return
 	if(!melee_intent(fighter.a_intent, fighter.get_active_held_item()))
 		cancel_press()
 		if(!prepare_hands())
-			if(!fleeing)
-				finish("当前双手无法发起近战。")
+			finish("当前双手无法发起近战。")
 			return
-		if(!validate() || fleeing || evading || warned_turfs[fighter.loc])
+		if(!validate() || evading || warned_turfs[fighter.loc])
 			return
 	fighter.face_atom(enemy)
-	var/in_reach = fighter.CanReach(enemy, fighter.get_active_held_item()) && get_dist(fighter, enemy) <= fighter.a_intent.reach
+	var/distance = get_dist(fighter, enemy)
+	var/threatened = enemy.atkswinging || enemy.is_swinging()
+	var/opening = opening_time_left()
+	if(!opening)
+		counter_ready = FALSE
+	var/reserve = defense_reserve(opening)
+	var/conserving = should_conserve_stamina(reserve)
+	var/ready = world.time >= special_recovery_until && hand_ready()
+	var/list/attack_aim
+	var/attack_selected = FALSE
+	update_defense(threatened, conserving)
+	if(!pressed_intent && ready && !conserving)
+		attack_aim = list()
+		attack_selected = select_attack_intent(distance, threatened, opening, reserve, attack_aim)
+	var/in_reach = distance <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item())
+	if(in_reach)
+		blocked_since = null
 	if(pressed_intent && (!in_reach || pressed_intent != fighter.a_intent || fighter.atkswinging != LEFT_CLICK))
 		cancel_press()
-	if(!in_reach || !fighter.Adjacent(enemy))
-		counter_ready = FALSE
+	// 普攻冷却或需要回气时只拉开一至两格。退路受阻则原地防守，继续锁定原敌人。
+	if(conserving || (pressed_intent && !can_afford_attack()))
+		cancel_press()
+		blocked_since = null
+		if(distance < 2)
+			make_space(2)
+		return
+	var/spacing = clamp(fighter.a_intent.reach, 2, 3)
+	if(in_reach && !pressed_intent && !opening && ready && !threatened && range_penalty(fighter.a_intent, distance))
+		var/decision_time = world.time
+		if(approach(TRUE) || QDELETED(src) || world.time != decision_time)
+			return
+	// 只为同一轮起手短暂留出招架或侧移的时间，敌人一直蓄力也会重新进攻。
+	if(!threatened || distance > spacing)
 		guard_until = null
+	else if(isnull(guard_until))
+		guard_until = world.time + 1 SECONDS
+	var/guarding = !opening && !pressed_intent && world.time < guard_until
+	if(!pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
+		if(!threatened && in_reach)
+			return
+		if(distance < spacing && (make_space(spacing) || QDELETED(src)))
+			return
+		if(distance <= spacing && (!ready || (guarding && !in_reach)))
+			return
+	if(!in_reach)
+		counter_ready = FALSE
 		cancel_press()
 		approach()
 		return
 	blocked_since = null
 	path = null
-	if(!hand_ready())
+	if(!ready || guarding)
 		return
-	// 贴身时主动出手。看见起手则短暂留出招架时间，防止对方一直蓄力拖住 AI。
-	if(enemy.atkswinging || enemy.is_swinging())
-		if(isnull(guard_until))
-			guard_until = world.time + 1 SECONDS
-		if(!counter_ready && !pressed_intent && world.time < guard_until)
-			return
-	else
-		guard_until = null
-	if(!counter_ready && !pressed_intent && try_weapon_special())
+	if(!counter_ready && !pressed_intent && (!opening || !attack_selected) && try_weapon_special(reserve, opening))
 		return
-	if(validate() && !fleeing && !evading && !warned_turfs[fighter.loc] && fighter.Adjacent(enemy))
-		attack()
+	if(!pressed_intent && !attack_selected)
+		return
+	if(validate() && !evading && !warned_turfs[fighter.loc] && can_afford_attack() && get_dist(fighter, enemy) <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
+		attack(attack_aim?["zone"])
 
-/datum/z121_ai_fight/proc/attack()
+/datum/z121_ai_fight/proc/update_defense(threatened, conserving)
+	var/datum/intent/incoming = enemy.used_intent
+	var/prefer_dodge = !fighter.mob_can_parry || (threatened && incoming && !incoming.parriable_intent)
+	if(threatened && !conserving && world.time < fighter.last_parry + fighter.parrydelay)
+		prefer_dodge = TRUE
+	var/desired = INTENT_PARRY
+	if(prefer_dodge && (!incoming || incoming.dodgeable_intent) && fighter.mob_can_dodge && !fighter.legcuffed && fighter.check_armor_skill())
+		desired = INTENT_DODGE
+	if(desired != defense)
+		defense = desired
+		fighter.def_intent_change(defense)
+
+/datum/z121_ai_fight/proc/make_space(limit)
+	if(world.time < max(next_footwork, player.move_delay))
+		return FALSE
+	var/turf/best_step = spacing_step(limit)
+	next_footwork = world.time + 1 SECONDS
+	return best_step && move_one(best_step)
+
+/datum/z121_ai_fight/proc/attack(zone)
 	if(!pressed_intent)
-		aim_at_weak_armor()
+		aim_at_zone(zone)
 		prepare_melee_technique()
-		if(QDELETED(src) || fleeing)
+		if(QDELETED(src) || evading || warned_turfs[fighter.loc])
 			return
 		pressed_intent = fighter.a_intent
 		player.handle_left_click(enemy, get_turf(enemy), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
-		if(QDELETED(src) || fleeing || !pressed_intent)
+		if(QDELETED(src) || !pressed_intent)
 			return
 	if(fighter.atkswinging != LEFT_CLICK || fighter.used_intent != pressed_intent)
 		cancel_press()
@@ -301,7 +353,12 @@
 			return
 		if(player.chargedprog < 100)
 			return
+	if(!can_afford_attack())
+		cancel_press()
+		return
 	counter_ready = FALSE
+	swing_interrupted = FALSE
+	last_attack_intent_type = pressed_intent.type
 	releasing = TRUE
 	fighter.ClickOn(enemy, "left=1")
 	if(QDELETED(src))
@@ -334,44 +391,127 @@
 	if(moving || !(fighter.mobility_flags & MOBILITY_MOVE) || player.movement_blocked || player.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
 		return FALSE
 	var/turf/origin = get_turf(fighter)
-	if(fleeing && isnull(move_intent_before_retreat))
-		move_intent_before_retreat = fighter.m_intent
-		if(fighter.m_intent != MOVE_INTENT_RUN)
-			fighter.face_atom(destination)
-			fighter.toggle_rogmove_intent(MOVE_INTENT_RUN, TRUE)
 	moving = TRUE
 	player.Move(destination, get_dir(origin, destination))
 	moving = FALSE
 	if(QDELETED(src))
 		return FALSE
-	if(!fleeing)
-		fighter.face_atom(enemy)
+	fighter.face_atom(enemy)
 	return fighter.loc != origin
 
-/datum/z121_ai_fight/proc/approach()
-	if(!isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
+/datum/z121_ai_fight/proc/range_penalty(datum/intent/intent, distance)
+	if(!intent.effective_range || !(enemy.mobility_flags & MOBILITY_STAND))
+		return 0
+	switch(intent.effective_range_type)
+		if(EFF_RANGE_EXACT)
+			return abs(distance - intent.effective_range)
+		if(EFF_RANGE_ABOVE)
+			return max(0, intent.effective_range - distance)
+		if(EFF_RANGE_BELOW)
+			return max(0, distance - intent.effective_range)
+	return 0
+
+// 从假想落点只读检查沿途的墙、窗和转角；实际出手仍由角色自己的 CanReach 决定。
+/datum/z121_ai_fight/proc/attack_lane_clear(turf/position, turf/target, datum/intent/intent)
+	var/distance = get_dist(position, target)
+	if(position.z != target.z || !distance || distance > intent.reach || (distance > 1 && !intent.masteritem))
+		return FALSE
+	while(position != target)
+		var/direction = get_dir(position, target)
+		var/turf/next = get_step(position, direction)
+		if(!next || !position.Adjacent(next, enemy, fighter))
+			return FALSE
+		if(next != target)
+			if(next.density || !next.ClickCross(GLOB.reverse_dir[direction], FALSE, enemy) || !next.ClickCross(direction, FALSE, enemy))
+				return FALSE
+			for(var/mob/living/occupant in next)
+				if(occupant != fighter && occupant.density && !occupant.is_wallpressed() && (occupant.mobility_flags & MOBILITY_STAND))
+					return FALSE
+		position = next
+	return TRUE
+
+// 一次搜索全部可出手的落点，共用原生优先队列、地形移动代价及本会话的安全通行规则。
+/datum/z121_ai_fight/proc/path_to_attack_position(turf/origin, turf/target, datum/intent/intent, already_in_reach)
+	var/list/positions = list()
+	for(var/turf/position in RANGE_TURFS(intent.reach, target))
+		if(position != origin && !warned_turfs[position] && !position.density && position.can_traverse_safely(fighter) && attack_lane_clear(position, target, intent))
+			positions[position] = 2 * range_penalty(intent, get_dist(position, target))
+	if(!length(positions))
+		return
+	var/datum/path_minheap/frontier = new()
+	var/list/best_cost = list()
+	var/datum/PathNode/start = new(origin, null, 0, 0, 0)
+	frontier.Insert(start)
+	best_cost[origin] = 0
+	var/datum/PathNode/best
+	var/best_score = already_in_reach ? 2 * range_penalty(intent, get_dist(origin, target)) : INFINITY
+	while(length(frontier.L))
+		if(TICK_CHECK)
+			stoplag()
+			if(!validate() || fighter.loc != origin || enemy.loc != target || fighter.a_intent != intent || evading || warned_turfs[origin])
+				return
+			if(!already_in_reach && !isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
+				break
+		var/datum/PathNode/node = frontier.Pop()
+		if(node.f >= best_score)
+			break
+		var/turf/tile = node.source
+		if(node.g > best_cost[tile])
+			continue
+		if(!isnull(positions[tile]))
+			var/score = node.g + positions[tile]
+			if(score < best_score)
+				best = node
+				best_score = score
+		if(node.nodes_traversed >= 48 || node.g >= best_score)
+			continue
+		for(var/direction in GLOB.cardinals)
+			var/turf/next = get_step(tile, direction)
+			if(!next || next == target)
+				continue
+			var/cost = node.g + max(1, tile.Heuristic_cardinal_3d(next, fighter))
+			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]) || !tile.z121_fight_path_step(fighter, next, null))
+				continue
+			// 到射程方框边缘的最少正交步数，允许门边、斜向等所有合法终点。
+			var/remaining = max(0, abs(next.x - target.x) - intent.reach) + max(0, abs(next.y - target.y) - intent.reach)
+			best_cost[next] = cost
+			frontier.Insert(new /datum/PathNode(next, node, cost, remaining, node.nodes_traversed + 1))
+	if(!best)
+		return
+	var/list/route = list()
+	while(best.prevNode)
+		route += best.source
+		best = best.prevNode
+	return reverseRange(route)
+
+/datum/z121_ai_fight/proc/approach(already_in_reach = FALSE)
+	if(!already_in_reach && !isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
 		finish("已连续三秒无法接近目标。")
-		return
+		return FALSE
 	if(world.time < player.move_delay)
-		return
+		return FALSE
+	if(!already_in_reach && isnull(blocked_since))
+		blocked_since = world.time
 	var/turf/goal = get_turf(enemy)
 	var/turf/origin = get_turf(fighter)
-	if(!length(path) || path_goal != goal || !can_step(path[1]))
+	var/datum/intent/intent = fighter.a_intent
+	var/turf/destination = length(path) ? path[length(path)] : null
+	if(!destination || path_goal != goal || path_intent != intent || !can_step(path[1]) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent))
 		if(world.time < repath_at)
-			return
+			return FALSE
 		repath_at = world.time + 4
-		path_goal = goal
-		var/list/route = get_path_to(fighter, goal, TYPE_PROC_REF(/turf, Heuristic_cardinal_3d), 48, mintargetdist = 1, adjacent = TYPE_PROC_REF(/turf, z121_fight_path_step), allow_multiz = FALSE)
+		var/list/route = path_to_attack_position(origin, goal, intent, already_in_reach)
 		// 寻路可能让出执行权；旧路线不能在接回身体或敌人移动后继续执行。
-		if(!validate() || fleeing || fighter.loc != origin || enemy.loc != goal || warned_turfs[origin] || evading)
-			return
+		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != intent || warned_turfs[origin] || evading)
+			return FALSE
 		path = route
-		if(length(path) && path[1] == origin)
-			path.Cut(1, 2)
+		path_goal = goal
+		path_intent = intent
+		if(!length(route))
+			repath_at = world.time + 1 SECONDS
 	if(length(path) && can_step(path[1]) && move_one(path[1]))
 		path?.Cut(1, 2)
 		blocked_since = null
-		return
+		return TRUE
 	path = null
-	if(isnull(blocked_since))
-		blocked_since = world.time
+	return FALSE
