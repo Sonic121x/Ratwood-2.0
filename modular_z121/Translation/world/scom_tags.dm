@@ -210,6 +210,7 @@
 		"Old Warden's Tower" = "守林人旧塔",
 		"Old Warden's Tower - 2nd Floor" = "守林人旧塔 - 二楼",
 		"Pestra - Sanctum" = "佩斯特拉圣所",
+		"Pestra's Sanctum - Outside" = "佩斯特拉圣所外侧",
 		"Physician - Basement" = "医师住所 - 地下室",
 		"Physician - Bedroom" = "医师住所 - 卧室",
 		"Physician - Office" = "医师住所 - 办公室",

@@ -1,4 +1,4 @@
-/// Map-authored labels only. Keys and routing addresses stay in their original spelling.
+/// Display text for map labels and scenery. Keys and routing addresses keep their original spelling.
 /proc/get_building_display(value)
 	if(!istext(value) || !length(value))
 		return value
@@ -226,6 +226,123 @@
 		"this old key opens the peddler for the local lowtown eatery." = "这把旧钥匙能打开下城区餐馆的货郎机。",
 		"this old key opens the peddler for the lowtown bakery." = "这把旧钥匙能打开下城区面包房的货郎机。",
 		"this old key opens the peddler for the lowtown smithy." = "这把旧钥匙能打开下城区铁匠铺的货郎机。",
+		"a very strong-looking steel gate, built firmly into solid stone. it looks as if it would take a stupendously long time to break through." = "厚实的钢门牢牢嵌在岩石中。要想破门而入，怕是得费上好一番工夫。",
+		"to my strong father, i will not let you down." = "献给我坚强的父亲。我不会让您失望。", "to my wisest mother, you did much for me." = "献给我睿智的母亲。您为我付出了太多。",
+		"a wooden cart that will help you carry many things. you cant help but notice dried blood, pieces of viscera scattered across the wheel and inside..." = "一辆能装不少东西的木车。可车轮上、车厢里，尽是干涸的血迹和零碎的内脏……",
+		"a peculiar lever. it looks like it could turn on the machine in the room with me, if only it weren't broken." = "一根奇怪的拉杆。要是没坏，它应该能启动屋里的机器。",
+		"a mostly accurate recreation of the humen body, labelled dilligently" = "一具大致还原了人体构造的模型，各处都仔细标了名称。",
+		"a peculiar table which appears to be designed for someone to lay on. it has mechanical clamps that, when powered, appear to be capable of spreading someone's legs by force. it, however, seems broken." = "一张奇怪的台子，看起来是供人躺卧的。上面装着机械夹具，接上动力似乎就能强行分开人的双腿。不过，这台子好像坏了。",
+		"an undulating arcyne toilet. the contents simply vanish. where does it go? who knows." = "一只泛着奥术波纹的便座。落进去的东西转眼便消失了。去了哪儿？谁知道呢。",
+		"the dunes await." = "前方就是沙丘。",
+		"a peculiar piston that looks to drive a wooden shaft towards the adjacent table. it does so repetitively, when you pull on the shaft. it does so in a smooth, gear-actuated method along a narrow guide. however, the machine appears broken as it no longer receives power." = "一个奇怪的活塞，与一根朝向旁边台子的木轴相连。拉动木轴时，齿轮会带着它沿狭窄的导轨平稳往复。如今机器没了动力，看来已经坏了。",
+		"the centerpiece of any ship. you're not going anywhere without it." = "船上最要紧的部件。没了它，哪儿也去不了。", "the ship's anchor winch. you're not going anywhere with it lowered." = "船上的起锚绞盘。锚还沉在水里，船就走不了。",
+		"the very heart of a ship. only the bravest of fools dare to venture out at sea." = "这是一艘船的心脏。也只有胆子最大的傻瓜才敢出海冒险。",
+		"long broken.  desert-dwelling brigands grew tired of their allies locking them out..." = "早就坏了。住在沙漠里的强盗受够了被自己人锁在门外的滋味……",
+		"solid steel made into an impenetrable obstacle. this stretch of wall however seems to have thin hairline cracks in it's bronzed coating." = "实心钢铁铸成的墙，本该无从穿过。可这一段墙面上，古铜色的镀层似乎裂开了几道细纹。",
+		"a wall of smooth unyielding stone. it seems harder than most other kinds." = "一堵由光滑坚石砌成的墙，看上去比寻常石墙更硬。",
+		"rows of overlapping bricks form this wall, it seems to have been smoothed to make it harder to climb up" = "墙砖一层层错缝砌起，表面似乎特意磨平了，很难找到攀爬的着力点。",
+		"rows of overlapping bricks form this wall, it seems to have been smothed to make it harder to climb up" = "墙砖一层层错缝砌起，表面似乎特意磨平了，很难找到攀爬的着力点。",
+		"a sail made from durable fabric. used to propel a boat by harnessing abyssor's tidal winds." = "用结实布料缝成的船帆，兜住阿比索尔送来的潮风，便能推动船只。", "wooden beams braced hastily" = "几根匆匆支起来的木梁。",
+		"if only i could teleport across .." = "要是能传送到对面就好了……", "silky and sharp-smooth, like cracked glass" = "摸着滑溜，断口却锋利得像碎玻璃。",
+		"this unearthy glowing fluid sizzles gently with strange power. occasionally, bubbles swell and burst with sprays of liquid, the droplets sinking into the rock like a hot knife into butter.  if you touch it, you will die." = "这滩发光的液体透着一股邪劲，轻轻嘶响。不时有气泡鼓起、迸裂，溅出的液滴蚀入岩石，像热刀切进黄油。碰一下就会没命。",
+		"clear, lightly foamy water, perfect for dipping into after a long day." = "清水上浮着薄薄一层泡沫。劳碌了一天，正适合在这里泡一泡。",
+		"a magical barrier that prevents you from accessing whatever lay on the other side." = "一道魔法屏障挡住了去路，无从得知对面有什么。",
+		"a small, fiery ball of light made up of mystical energy." = "一小团秘法之力凝成的光，像火苗一样燃烧。",
+		"you're not sure where this goes to." = "你摸不准它能开哪把锁。", "this is a rusty key. you're not sure where it goes to." = "一把生锈的钥匙。你摸不准它能开哪把锁。",
+		"a strange key...ever enduring. use this to break the magical barrier and leave this place." = "一把奇怪的钥匙……历久不朽。用它打破魔法屏障，就能离开此地。",
+		"these candles produces a heady vapor, warding away the less pleasing scents of the sewer." = "蜡烛散发着浓烈的香气，盖过了下水道的恶臭。",
+		"extremely strong. i don't think i can easily get through this with brute force. where might the way to open it be?" = "真结实，光凭蛮力恐怕闯不过去。开关会在哪儿呢？",
+		"a hide of a slain bear. it looks rich and expensive." = "从死熊身上剥下的皮毛，厚实油亮，看起来很值钱。", "it seems awfully flimsy, to me." = "依我看，这东西可一点也不结实。",
+		"a coffin made of fine wood and gilded metals that depict a psycross. it emits a strange aura.." = "一口上等木料做的棺材，棺上的镀金饰件拼出普赛圣十字的形状。棺中透出一股古怪的气息……",
+		"is it... breathing?" = "它在……呼吸？", "do you hear it... breathing? squeaking..?" = "你听见了吗……是呼吸声？还是吱吱声……？",
+		"the everwinter fields of gehenna beckon you. anywhere is better than here.\n(drag your sprite onto this to exit the round!)" = "欣嫩谷终年冰封的原野在召唤你。去哪儿都比留在这里强。\n（把你的角色拖到这里即可退出本轮！）",
+		" store closed" = "本店打烊", "beware the beast!" = "当心猛兽！", "i should probably listen to this sign." = "我最好还是听这块牌子的劝。",
+		"a large, jaggedly carved sign warning mourners and holy-folk that the eastern and lower sections of the crypt have been long-since pried from control of the faithful, and are not to be traversed unless it be with righteous wish to purify a sacred site of the inhumen scourge. it's quite strongly worded." = "大告示牌上刻着棱角分明的字，告诫吊唁者和神职人员：信众早已失守墓室东侧与下层。除非立志肃清异民之患、洁净圣地，否则严禁入内。措辞相当严厉。",
+		"this is quite a large, well-carved sign stating calmly and serenely that this area contains sanctified dead which, despite the general effectivness of church-sanctioned ceremony, may rise as deadites on rare occasion. it also instructs you to use available sharp implements in the crypt to penetrate the skull of any risen deadite, for the safety of thyself and thy fellow crypt-goers. some folks say crypts and graveyards once had no need of weapons to protect the living from their restless ancestors, but it is standard practice in modern days." = "这块大告示牌雕工精细，语气平和。此处安葬的死者都已受过祝圣，教会仪式通常也颇为灵验，只是偶尔仍有尸鬼起身。为保自己与同行者平安，若见尸鬼复起，请就近取用墓室内的尖器刺穿其头颅。有人说，从前去墓室或坟场探望先人，根本不必带武器提防他们。如今却是惯例了。",
+		"this very impromptu-looking sign looks as if it were assembled in a few minutes flat. its jagged lettering warns the reader to not proceed forward, 'or elsewise be eat'n alyve by bastard white-eyed husks'. an icon of a dragon has been carved into one corner." = "这块牌子像是花了几分钟匆匆拼成的。歪歪扭扭的刻字警告来人别再往前走，“要不就等着让那群白眼干尸活吞了吧”。牌角还刻着一条龙。",
+		"this is a coarsely carved sign willing 'curses variede and terrible be upon ye who interrupts the resting cadavers of this place!' the sign of the necran cross is marked roughly into one corner. it's rather doubtful it has stopped anyone." = "粗糙的牌子上刻着：“扰此地亡者安眠之人，愿万般恶咒加汝身！”一角还草草刻了个内克拉十字。真不知这吓退过谁。",
+		"an eagle, how did this get here?'" = "一只鹰，它是怎么到这儿来的？", "a hastily scrabbled wooden sign that warns of the dangers that lie within in big red letters." = "一块匆忙写就的木牌，用醒目的红色大字警告来人，里面有危险。", "live meat goes here" = "活肉投放处",
+		"a worn looking statue sculpted in necra's image." = "一尊饱经风霜的内克拉神像。", "to remind us how precious lyfe is." = "愿见到它的人记得，生命何其珍贵。",
+		"dead stone designed to compel living minds. the engravement reads. 'here rests the body of brandon. known for his love of ale and life. may he know nothing but peace beyond our realm.'" = "石本无生，却能触动生者。铭文写道：“布兰登长眠于此。人们都记得他爱麦酒，也爱生活。愿他在彼世永享安宁。”",
+		"dead stone designed to compel living minds. the engraving is faded and unable to be read properly, there is however an astratan cross roughly carved into the base of the statue." = "石本无生，却能触动生者。铭文已磨损得难以辨读，像座上还辨得出一个粗刻的阿斯特拉塔十字。",
+		"dead stone designed to compel living minds. the engraving reads: 'here rests the body of jon known to us as big jon the cobblers son. may his body fynd rest and may his lux know necras peace.'" = "石本无生，却能触动生者。铭文写道：“乔恩长眠于此。我们都叫他大乔恩，鞋匠的儿子。愿他的躯体安息，愿他的灵辉在内克拉怀中得享安宁。”",
+		"kneel before her and she will acknowledge your presence." = "在她面前跪下，她便会垂顾于你。", "an ancient statue depicting an elven woman." = "一尊古老的精灵女子雕像。",
+		"an inscription reads: she who split that which was one into that which is many." = "铭文写道：“正是她，将原本的一体分作万千。”",
+		"an ancient statue depicting psydon, the fallen god. under its watchful gaze, i feel as though this small clearing in the forest is safe to rest in. i feel an overwhelming desire to do good in the face of evil in his name. this statue was meticulously hand-crafted a long time ago -- but why would someone put it here, in this awful place? maybe it wasn't always so evil here. i wish he could help us." = "这尊古老的雕像刻的是陨落的神明普赛顿。在祂的注视下，我觉得可以安心在这片林间空地歇一歇。面对邪恶时，我多想以祂之名行善。这尊像是很久以前有人一刀一刀精心雕成的。可谁会把它安放在这么可怕的地方？也许这里曾经并非如此邪恶。真希望祂能帮帮我们。",
+		"an inscription reads: upon what is your precious unity built?" = "铭文写道：“你们如此珍视的合一，究竟建立在什么之上？”",
+		"a small statue depicting an elven woman bearing a harp. the engraving reads: 'here lay the body of ashley, known to many as the broken tree widow. while her late yills were marred with darkness, her smile never faded.'" = "一尊小巧的雕像，刻着一位怀抱竖琴的精灵女子。铭文写道：“阿什莉长眠于此，许多人称她为断树寡妇。纵使晚景黯淡，她的笑容从未消失。”",
+		"for whatever reason this elven statue is placed on this table amidst a boat? your suprised nobody has stolen it. or the table." = "这尊精灵雕像怎么摆在船中央的桌子上？居然一直没人偷走它。桌子也还在。",
+		"they watch you breed from the corners of the room." = "它们躲在房间的角落，窥视着你交配。", "flickering, warping magick. where could it possibly lead?" = "魔法的微光忽明忽暗，扭曲不定。另一端会通往哪儿？",
+		"a creepy diagram of the humanoid heart. whoever made this knows sickening detail about this organ ... how?" = "一张令人发毛的类人心脏解剖图。绘图者对这颗心脏了如指掌，细致得让人反胃……这人是怎么知道的？",
+		"a diagram showing the effects of fyritius flower upon the body -- an entire person is being immolated on the poster, likely after consuming the strange plant. i hope they don't have any .." = "图上画的是焰蕊花对身体的影响。画中人全身都烧了起来，大概是吃了那种怪花。但愿这里没种……",
+		"the diagram represents an explanation of the spinal column. the picture shows, in detail, the entire spinal length of some unlucky person surgically removed from the body. eugh .." = "这是一幅脊柱图。某个倒霉蛋的整条脊柱被手术取了出来，画得一清二楚。呕……",
+		"this dagram regards some sort of vampyric, undead flesh. it is written in otavii, and looks wicked." = "图上画的是某种吸血不死生物的血肉，旁边注着奥塔瓦语。看着就邪门。",
+		"into whatsoever houses i enter, i will enter to help the sick, and i will abstain from all intentional wrong-doing and harm, especially from abusing the bodies of man or woman, bond or free." = "无论踏入哪家门庭，我皆为救治病人而来。我决不蓄意行恶或伤人，尤不侵辱任何人的身体，无分男女，无分奴隶或自由之身。",
+		"ship key" = "船舱钥匙", "cell key" = "牢房钥匙", "farm key" = "农场钥匙", "strange key" = "奇怪的钥匙", "old key" = "旧钥匙",
+		"rusted exit key" = "锈蚀的出口钥匙", "rusty old church key" = "锈迹斑斑的旧教堂钥匙", "goblin key" = "哥布林钥匙",
+		"fancy goblin key" = "华丽的哥布林钥匙", "mean goblin key" = "面目狰狞的哥布林钥匙", "room v key" = "五号房钥匙", "room vi key" = "六号房钥匙",
+		"love nest" = "爱巢", "makeshift bed" = "简易床铺", "patient's wardrobe" = "病人衣柜", "food crate" = "食物箱", "fridge" = "冰箱",
+		"confiscated armor" = "没收的护甲", "confiscated weapons" = "没收的武器", "confiscated items" = "没收的物品", "evidence storage" = "证物库", "evidence" = "证物",
+		"proscribed items" = "违禁品", "proscribed items - for destruction" = "违禁品（待销毁）", "prisoner clothes" = "囚服", "elegant outfits" = "华服",
+		"ingots and cogs" = "金属锭与齿轮", "steel and iron" = "钢铁", "tools and saws" = "工具与锯子", "wood and planks" = "木料与木板",
+		"cogs" = "齿轮", "gearboxes" = "齿轮箱", "picks and axes" = "镐与斧", "rails and brakes" = "轨道与制动器", "rotational cogwheels" = "传动齿轮", "shafts and waterwheels" = "传动轴与水车",
+		"tools" = "工具", "instruments" = "乐器", "spare keys" = "备用钥匙", "herbs" = "草药", "ingredients" = "原料", "meat chest" = "肉食箱", "toy chest" = "玩具箱", "game chest" = "游戏用具箱",
+		"divine casket" = "圣棺", "odd closet" = "古怪的柜子", "suspicious closet" = "可疑的柜子", "suspicious, squeaking closet" = "吱吱作响的可疑柜子",
+		"suspicious bookcase" = "可疑的书柜", "inconspicuous bookcase" = "不起眼的书柜", "spare closet" = "备用柜", "fancy closet" = "华丽的衣柜",
+		"magical and cloth" = "魔法用品与布料", "collars/restraints" = "项圈与束具", "specialty harness" = "特制系带", "drugs" = "药物", "gambling" = "赌具",
+		"scrolls" = "卷轴", "smokeables" = "烟草", "costumes" = "戏服", "dressing closet" = "更衣柜", "props" = "道具",
+		"adjustment" = "调教", "chastity" = "贞洁", "persuasion" = "劝服", "punishment" = "惩戒",
+		"mercenary locker i" = "佣兵一号柜", "mercenary locker ii" = "佣兵二号柜", "mercenary locker iii" = "佣兵三号柜", "mercenary locker iv" = "佣兵四号柜",
+		"mercenary locker v" = "佣兵五号柜", "mercenary locker vi" = "佣兵六号柜", "mercenary locker vii" = "佣兵七号柜", "mercenary locker viii" = "佣兵八号柜",
+		"first-aid supplies" = "急救用品", "connector port (air supply)" = "供气接口", "bridge blast door control" = "舰桥防爆门控制器", "windows blast door control" = "舷窗防爆门控制器",
+		"hospital ship bridge apc" = "医疗船舰桥配电柜", "hospital ship crew quarters apc" = "医疗船船员住舱配电柜", "hospital ship engineering apc" = "医疗船轮机舱配电柜", "hospital ship medbay apc" = "医疗船医务舱配电柜",
+		"anatomical model" = "人体解剖模型", "dissection table" = "解剖台", "massage table" = "按摩床", "peculiar table" = "奇怪的台子", "peculiar piston" = "奇怪的活塞", "writing stump" = "充作书桌的树桩",
+		"church service bell" = "教堂传唤铃", "clinic service bell" = "诊所传唤铃", "guild service bell" = "行会传唤铃", "keep bell" = "要塞钟",
+		"arcyne toilet" = "奥术便座", "throne of rockhill" = "岩丘王座", "idol of necra" = "内克拉神像", "statue of psydon" = "普赛顿圣像",
+		"ancient statue" = "古老的雕像", "savior" = "救世主", "fool" = "愚者", "her grace" = "尊贵女士", "the veiled lady" = "蒙面女士", "broodmother" = "育母蛛",
+		"conveniently placed statue" = "摆得恰到好处的雕像", "suspiciously convenient statue" = "位置巧得可疑的雕像", "krankenhaus banner" = "医馆旗帜",
+		"peddler" = "货郎", "slaver" = "奴隶贩子", "courtesan" = "名妓", "foreign import" = "进口货", "riches" = "财宝", "store cupboard" = "储物柜", "vine cabinet" = "酒柜",
+		"innkeep" = "旅店掌柜", "staff" = "职员", "staff only" = "仅限职员",
+		"maple tree" = "枫树", "a maple tree, trees with brillant orange, red and yellow leaves, a common imported tree from grenzelhoft." = "这是一棵枫树，叶片橙红金黄，色彩鲜亮。这种树常从格伦泽尔霍夫特引进。",
+		"ministerial bureau" = "部务档案柜", "a cabinet of sealed correspondence and official records, recording the accomplishments of the ministers of yore. a councillor bearing an agreed charter may be sworn in here. what's more, a ministry's signet ring could be re-issued here with ten zenarii." = "柜中收着密封的书信和公文，记载着历任大臣的功绩。参议持议定的特许状可在此宣誓就职，花十枚泽纳金币还可补领大臣印戒。",
+		"dorms secret cell" = "宿舍密室", "escapetunnel" = "逃生隧道", "escapetunnel-gamblingden" = "赌坊逃生隧道",
+		"test broadcaster 1" = "一号测试广播器", "test broadcaster 2" = "二号测试广播器",
+		"hand of necra" = "内克拉之手", "necra's hand" = "内克拉之手", "do not use bush" = "请勿使用这丛灌木", "hay" = "干草",
+		"vine-stricken pillar" = "藤蔓缠绕的石柱", "granite stone wall" = "花岗岩墙", "damaged metal wall" = "受损的金属墙", "suspicious metal wall" = "可疑的金属墙",
+		"sealed stone door" = "封死的石门", "rough barricade" = "粗制路障", "wall...?" = "墙……？", "rotting door" = "朽木门",
+		"reinforced bars" = "加固铁栅", "rusted bars" = "锈蚀的铁栅", "frosted glass window" = "磨砂玻璃窗", "tile" = "地砖", "small tile floor" = "小砖铺成的地面",
+		"alchemical waste" = "炼金废液", "sail" = "船帆", "scented candles" = "香薰蜡烛", "ancient intake" = "古老的进气口", "ancyent engine" = "古代引擎",
+		"acid pit" = "酸液坑", "spring" = "泉眼", "stream access" = "溪流入口", "outside" = "室外", "entrance" = "入口",
+		"dwarven artificer" = "矮人工匠", "armorer" = "制甲匠", "weaponsmith" = "兵器匠", "watchman's" = "守卫值房",
+		"gate of beauty" = "美之门", "gate of diligence" = "勤勉之门", "gate of escape" = "逃生之门", "gate of glory" = "荣耀之门",
+		"gate of life" = "生命之门", "gate of mercy" = "慈悲之门", "gate of rest" = "安息之门", "gate of wisdom" = "智慧之门",
+		"church lockdown" = "教堂封锁闸", "basement lockdown" = "地下室封锁闸", "door lockdown" = "门禁封锁", "entrance lockdown" = "入口封锁", "lockdown" = "封锁",
+		"shutter" = "百叶窗", "reinforced shutter" = "加固百叶窗", "lockdown shutter" = "封锁闸板", "merchant window shutters" = "商铺窗板",
+		"armorer shutters" = "制甲铺窗板", "weaponsmith shutters" = "兵器铺窗板", "blacksmith shutters" = "铁匠铺窗板", "desk shutters" = "柜台窗板",
+		"triage shutters" = "分诊处窗板", "clinic shutters" = "诊所窗板", "kitchen shutters" = "厨房窗板", "escape shutters" = "逃生口窗板",
+		"external shutters" = "外侧窗板", "front shutters" = "正面窗板", "internal shutters" = "内侧窗板",
+		"merchant shutters - north" = "商铺北侧窗板", "merchant shutters - west" = "商铺西侧窗板", "artificers gate" = "工匠大门",
+		"bridge lever" = "桥梁拉杆", "side passage lever" = "侧通道拉杆", "gate lever" = "大门拉杆", "inner portcullis lever" = "内侧吊闸拉杆",
+		"unlabelled lever" = "无标记的拉杆", "peculiar lever" = "奇怪的拉杆", "cell isolation" = "牢房隔离", "guilty!" = "有罪！", "not forgiven" = "不予宽恕", "rejection" = "驳回",
+		"crane winch" = "起重绞盘", "exit winch" = "出口绞盘", "anchor winch" = "起锚绞盘", "gate winch" = "大门绞盘", "inner gate winch" = "内门绞盘", "outer gate winch" = "外门绞盘", "nautical wheel" = "船舵",
+		"rockhill - east" = "岩丘向东", "rockhill - north" = "岩丘向北", "rockhill - northeast" = "岩丘向东北", "rockhill - northwest" = "岩丘向西北",
+		"rockhill - north. forest - east" = "往北去岩丘，往东进森林", "welcome to rockhill" = "欢迎来到岩丘", "rotwood vale - east" = "腐木谷向东", "hamlet -->" = "村庄 →",
+		"road to gehenna" = "通往欣嫩谷的路", "sail home" = "乘船归乡", "sail somewhere mysterious" = "驶往神秘之地",
+		"eastern path to al-ashur" = "通往阿尔-阿舒尔的东路", "north-western path to al-ashur" = "通往阿尔-阿舒尔的西北小径",
+		"southern path to al-ashur" = "通往阿尔-阿舒尔的南路", "southwestern path to al-ashur" = "通往阿尔-阿舒尔的西南小径",
+		"mysterious path to al-ashur" = "通往阿尔-阿舒尔的神秘小径", "unlucky path to al-ashur" = "通往阿尔-阿舒尔的不祥小径",
+		"eastern path to rockhill" = "通往岩丘的东路", "north-western path to rockhill" = "通往岩丘的西北小径",
+		"southern path to rockhill" = "通往岩丘的南路", "southwestern path to rockhill" = "通往岩丘的西南小径",
+		"mysterious path to rockhill" = "通往岩丘的神秘小径", "unlucky path to rockhill" = "通往岩丘的不祥小径",
+		"mountain pass to elsewhere" = "通往他乡的山口", "sturdy boat to elsewhere" = "开往他乡的坚固小船", "unstable portal" = "不稳定的传送门", "will-o'-the-wisp" = "鬼火",
+		"warning" = "警告", "danger" = "危险", "danger: damaged" = "危险：设施受损", "danger: pit" = "当心深坑", "danger: unstable alchemycal reaction" = "危险：炼金反应不稳定",
+		"warning: unstable lava floes" = "警告：熔岩浮块不稳", "danger!! gnolls!!" = "危险！有豺狼人！", "dangerous foe ahead!" = "前方有强敌！", "turn back now!!!" = "立刻回头！",
+		"beware!! tireless dead!" = "当心！亡者不眠！", "beware, tireless dead" = "当心，不眠的亡者出没", "warning to mourners" = "吊唁者须知", "curses upon ye" = "诅咒你们",
+		"condemned by the holy see" = "教廷勒令查封", "condemned by order of the vale guild of crafts" = "奉谷地工匠行会之命查封",
+		"<-- barricaded by order of lord marshal -- do not destroy" = "← 奉执法官大人之命封路，严禁拆毁", "leave now, and know his peace." = "就此离去，愿你得享祂的安宁。",
+		"littering will be prosecuted" = "乱扔杂物者将受追究", "no littering beyond this point" = "过此处后严禁乱扔杂物", "blood covered sign" = "染血的告示牌",
+		"if you are reading this, the ten says you are a nerd." = "你若读到了这行字，十神说你是个书呆子。", "the 'high' road" = "所谓的“高路”", "jumping test zone" = "跳跃试练区",
+		"throw live meat in pit, rejoice, it squirms and screams !" = "把活肉扔进坑里！看它扭动，听它尖叫，多痛快！", "inedible parts" = "不可食用的部位",
 	)
 	return labels[lowertext(value)] || get_scom_tag_display(get_update_map_display(value))
 
@@ -244,14 +361,17 @@
 	return value
 
 /atom/proc/is_building_label_target()
-	return (isobj(src) && !isitem(src)) || istype(src, /obj/item/roguekey) || isarea(src) || istype(src, /turf/closed/wall)
+	return (isobj(src) && !isitem(src)) || istype(src, /obj/item/roguekey) || isarea(src) || isturf(src)
+
+/atom/proc/remember_map_building_labels()
+	if(name != initial(name))
+		remember_building_label("name", name)
+	if(desc != initial(desc))
+		remember_building_label("desc", desc)
 
 /atom/proc/initialize_map_labels()
 	if((name != initial(name) || desc != initial(desc)) && is_building_label_target())
-		if(name != initial(name))
-			remember_building_label("name", name)
-		if(desc != initial(desc))
-			remember_building_label("desc", desc)
+		remember_map_building_labels()
 	if(!LAZYACCESS(building_label_sources, "name"))
 		name = get_update_map_display(name)
 	if(!LAZYACCESS(building_label_sources, "desc"))
@@ -262,9 +382,41 @@
 	if(mapload && wrotesign)
 		remember_building_label("wrotesign", wrotesign)
 
+/obj/structure/flora/rock/building_label_display(field, value)
+	if(field == "name" && value == initial(name))
+		switch(type)
+			if(/obj/structure/flora/rock)
+				return "岩石"
+			if(/obj/structure/flora/rock/pile)
+				return "碎石堆"
+			if(/obj/structure/flora/rock/jungle)
+				return "丛林岩石"
+	return ..()
+
+/obj/structure/bonepile/building_label_display(field, value)
+	if(field == "name" && value == initial(name))
+		return "骸骨堆"
+	return ..()
+
+/obj/structure/roguemachine/chimeric_heart_beast/building_label_display(field, value)
+	if(field == "name" && value == initial(name))
+		return "嵌合心兽"
+	return ..()
+
+/obj/structure/roguemachine/ministry_bureau/building_label_display(field, value)
+	if((field == "name" && value == initial(name)) || (field == "desc" && value == initial(desc)))
+		return get_building_display(value)
+	return ..()
+
+/obj/structure/flora/maple/building_label_display(field, value)
+	if((field == "name" && value == initial(name)) || (field == "desc" && value == initial(desc)))
+		return get_building_display(value)
+	return ..()
+
 /atom/proc/building_examine_name()
-	if(name && LAZYACCESS(building_label_sources, "name") == name)
-		return get_building_display(name)
+	var/display_name = building_label_display("name", name)
+	if(display_name != name)
+		return display_name
 	return "\a [src]"
 
 /proc/get_building_area_display(atom/location)

@@ -439,7 +439,7 @@ GLOBAL_LIST_EMPTY(secret_walls_with_access)
 		if(!locales_by_phrase[phrase])
 			locales_by_phrase[phrase] = list()
 			var/area/A = get_area(W)
-			area_by_phrase[phrase] = A?.name
+			area_by_phrase[phrase] = A?.building_label_display("name", A.name)
 		if(W.secret_door_locale)
 			locales_by_phrase[phrase] |= get_building_display(W.secret_door_locale)
 	if(!length(locales_by_phrase))
