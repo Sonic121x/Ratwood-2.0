@@ -14,6 +14,15 @@
 	)
 	return names[map_name] || map_name
 
+/proc/z121_migrant_track_display_name(track)
+	var/static/list/names = list(
+		MIGRANT_TRACK_REGULAR = "常规",
+		MIGRANT_TRACK_SPECIAL = "特殊",
+		MIGRANT_TRACK_TRIUMPH = "凯旋点",
+		MIGRANT_TRACK_EVENT = "事件",
+	)
+	return names[track] || track
+
 /proc/z121_storyteller_display_name(storyteller)
 	if(!istext(storyteller))
 		return "未知"

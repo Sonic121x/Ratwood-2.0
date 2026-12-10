@@ -239,12 +239,12 @@ SUBSYSTEM_DEF(migrants)
 		var/forming = track_forming[track]
 		if(forming)
 			var/datum/migrant_wave/wave = MIGRANT_WAVE(forming)
-			parts += "[track]: [wave.name] [(track_arrival[track] - world.time) / (1 SECONDS)]s"
+			parts += "[z121_migrant_track_display_name(track)]：[wave.name]，[(track_arrival[track] - world.time) / (1 SECONDS)] 秒后抵达"
 		else if(track_next_roll[track])
-			parts += "[track]: [(track_next_roll[track] - world.time) / (1 SECONDS)]s"
+			parts += "[z121_migrant_track_display_name(track)]：[(track_next_roll[track] - world.time) / (1 SECONDS)] 秒后抽选"
 		else
-			parts += "[track]: idle"
-	return "Migrants ([get_active_migrant_amount()] queued): [parts.Join(" | ")]"
+			parts += "[z121_migrant_track_display_name(track)]：空闲"
+	return "移民（[get_active_migrant_amount()] 人排队）：[parts.Join(" | ")]"
 
 /datum/controller/subsystem/migrants/proc/get_safe_turfs_around_location(atom/location)
 	var/list/turfs = list()
