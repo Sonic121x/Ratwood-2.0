@@ -73,9 +73,8 @@
 	target.updatehealth()
 
 /datum/action/cooldown/spell/z121/invoked/heal_pristine/greater
-	name = "强效愈合如初"
 	desc = "以丰沛的奥术抚平血肉的创痛，让流逝的生机重新安定于伤躯之中。"
-	point_cost = 1
+	point_cost = 0
 	cooldown_time = 3 SECONDS
 	healing_amount = 20
 	invocations = list("愈合如初！")

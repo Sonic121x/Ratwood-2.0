@@ -4,7 +4,6 @@
 	icon_state = "buff"
 
 /atom/movable/screen/alert/status_effect/buff/xray_vision/greater
-	name = "强效透视术"
 	desc = "我能看穿墙壁与遮挡，这道法术不会妨碍我施法。"
 
 /datum/status_effect/buff/xray_vision
@@ -84,8 +83,9 @@
 	desc = "原地引导后，自己能看穿墙壁与遮挡，持续 30 秒。引导时移动会打断施法，透视期间无法施放法术。"
 
 /datum/action/cooldown/spell/z121/self/xray/greater
-	name = "强效透视术"
-	desc = "原地引导后，自己能看穿墙壁与遮挡，持续 5 分钟。引导时移动会打断施法，强效透视期间仍可施法。"
+	name = "透视术"
+	desc = "原地引导后，自己能看穿墙壁与遮挡，持续 5 分钟。引导时移动会打断施法，透视期间仍可施法。"
+	point_cost = 0
 	vision_effect = /datum/status_effect/buff/xray_vision/greater
 
 /datum/action/cooldown/spell/z121/self/xray/is_valid_target(atom/cast_on)

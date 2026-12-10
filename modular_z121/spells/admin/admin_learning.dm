@@ -144,9 +144,6 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 /datum/mind/AddSpell(datum/spell_or_action, mob/living/user)
 	if(istype(spell_or_action, /datum/action/cooldown/spell))
 		var/datum/action/cooldown/spell/S = spell_or_action
-		if(S.type == /datum/action/cooldown/spell/z121/self/xray/greater && !(S in spell_list) && !z121_can_learn_custom(current, S.type))
-			qdel(S)
-			return
 		if(istype(S, /datum/action/cooldown/spell/z121_fulu) && !(S in spell_list))
 			if(!z121_can_receive_fulu(S))
 				qdel(S)

@@ -45,7 +45,6 @@
 // 攻击动作重定向到宿主，原动作仍负责蓄力、资源和冷却。
 /datum/action/cooldown/spell
 	var/z121_serpent_offensive = FALSE
-	var/z121_admin_authorized = FALSE
 
 /datum/action/cooldown/spell/projectile
 	z121_serpent_offensive = TRUE
@@ -154,9 +153,6 @@
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
 	if(z121_xray_blocks_casting(owner, feedback))
 		return FALSE
-	if((type in GLOB.z121_admin_learnable_spells) && !z121_admin_authorized)
-		if(!owner?.client || !check_rights_for(owner.client, R_ADMIN))
-			return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
 	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
 		return ..()

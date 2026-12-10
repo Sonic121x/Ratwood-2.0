@@ -52,7 +52,6 @@
 			continue
 
 		var/datum/action/cooldown/spell/new_spell = new spell_type
-		new_spell.z121_admin_authorized = TRUE
 		if(target.mind)
 			target.mind.AddSpell(new_spell, target)
 			target.mind.z121_keep_independent_spell(new_spell)
