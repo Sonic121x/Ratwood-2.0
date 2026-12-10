@@ -1012,7 +1012,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				continue
 			var/required_playtime_remaining = job.required_playtime_remaining(user.client)
 			if(required_playtime_remaining)
-				HTML += "[used_name]</td> <td><font color=red> \[ 还需要作为 [job.get_exp_req_type()] 游玩 [get_exp_format(required_playtime_remaining)] \] </font></td></tr>"
+				HTML += "[used_name]</td> <td><font color=red> \[ [get_playtime_category_display(job.get_exp_req_type())]时长还差 [get_exp_format(required_playtime_remaining)] \] </font></td></tr>"
 				continue
 			if(!job.player_old_enough(user.client))
 				var/available_in_days = job.available_in_days(user.client)

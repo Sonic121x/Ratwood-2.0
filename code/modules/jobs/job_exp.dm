@@ -94,9 +94,9 @@ GLOBAL_PROTECT(exp_to_update)
 		if(exp_data[dep] > 0)
 			if(exp_data[EXP_TYPE_LIVING] > 0)
 				var/percentage = num2text(round(exp_data[dep]/exp_data[EXP_TYPE_LIVING]*100))
-				return_text += "<LI>[dep] [get_exp_format(exp_data[dep])] ([percentage]%)</LI>"
+				return_text += "<LI>[get_playtime_category_display(dep)] [get_exp_format(exp_data[dep])]（[percentage]%）</LI>"
 			else
-				return_text += "<LI>[dep] [get_exp_format(exp_data[dep])] </LI>"
+				return_text += "<LI>[get_playtime_category_display(dep)] [get_exp_format(exp_data[dep])]</LI>"
 	if(CONFIG_GET(flag/use_exp_restrictions_admin_bypass) && check_rights_for(src,R_ADMIN))
 		return_text += "<LI>管理员（全部职业自动解锁）</LI>"
 	return_text += "</UL>"
@@ -107,10 +107,10 @@ GLOBAL_PROTECT(exp_to_update)
 			if(!job_is_xp_locked(job.title))
 				continue
 			else if(!job.required_playtime_remaining(mob.client))
-				jobs_unlocked += job.title
+				jobs_unlocked += get_job_title_display(job.title)
 			else
 				var/xp_req = job.get_exp_req_amount()
-				jobs_locked += "[job.title] [get_exp_format(text2num(calc_exp_type(job.get_exp_req_type())))] / [get_exp_format(xp_req)] as [job.get_exp_req_type()])"
+				jobs_locked += "[get_job_title_display(job.title)]（[get_playtime_category_display(job.get_exp_req_type())]时长：[get_exp_format(text2num(calc_exp_type(job.get_exp_req_type())))] / [get_exp_format(xp_req)]）"
 	if(jobs_unlocked.len)
 		return_text += "<BR><BR>已解锁职业：<UL><LI>"
 		return_text += jobs_unlocked.Join("</LI><LI>")
@@ -130,11 +130,11 @@ GLOBAL_PROTECT(exp_to_update)
 
 /proc/get_exp_format(expnum)
 	if(expnum > 60)
-		return num2text(round(expnum / 60)) + "h"
+		return num2text(round(expnum / 60)) + " 小时"
 	else if(expnum > 0)
-		return num2text(expnum) + "m"
+		return num2text(expnum) + " 分钟"
 	else
-		return "0h"
+		return "0 小时"
 
 /datum/controller/subsystem/blackbox/proc/update_exp(mins, ann = FALSE)
 	if(!SSdbcore.Connect())
@@ -227,19 +227,19 @@ GLOBAL_PROTECT(exp_to_update)
 						rolefound = TRUE
 						play_records[job] += minutes
 						if(announce_changes)
-							to_chat(src,span_notice("我获得了：[minutes] 分钟 [job] 经验！"))
+							to_chat(src,span_notice("我获得了：[minutes] 分钟 [get_job_title_display(job)] 经验！"))
 				if(!rolefound)
 					for(var/role in GLOB.exp_specialmap[EXP_TYPE_SPECIAL])
 						if(mob.mind.assigned_role == role)
 							rolefound = TRUE
 							play_records[role] += minutes
 							if(announce_changes)
-								to_chat(mob,span_notice("我获得了：[minutes] 分钟 [role] 经验！"))
+								to_chat(mob,span_notice("我获得了：[minutes] 分钟 [get_playtime_category_display(role)] 经验！"))
 				if(mob.mind.special_role && !(mob.mind.datum_flags & DF_VAR_EDITED))
 					var/trackedrole = mob.mind.special_role
 					play_records[trackedrole] += minutes
 					if(announce_changes)
-						to_chat(src,span_notice("我获得了：[minutes] 分钟 [trackedrole] 经验！"))
+						to_chat(src,span_notice("我获得了：[minutes] 分钟 [get_special_role_display(trackedrole)] 经验！"))
 			if(!rolefound)
 				play_records["未知"] += minutes
 		else

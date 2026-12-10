@@ -183,6 +183,24 @@
 	)
 	return fallback_titles[job_title] || job_title
 
+/proc/get_playtime_category_display(category)
+	var/static/list/names = list(
+		EXP_TYPE_LIVING = "生存", EXP_TYPE_GHOST = "幽灵", EXP_TYPE_ADMIN = "管理员",
+		EXP_TYPE_CREW = "船员", EXP_TYPE_COMMAND = "指挥", EXP_TYPE_ENGINEERING = "工程",
+		EXP_TYPE_MEDICAL = "医疗", EXP_TYPE_SCIENCE = "科研", EXP_TYPE_SUPPLY = "后勤",
+		EXP_TYPE_SECURITY = "安保", EXP_TYPE_SILICON = "硅基", EXP_TYPE_SERVICE = "服务",
+		EXP_TYPE_ANTAG = "反派", EXP_TYPE_SPECIAL = "特殊角色",
+		"Lifebringer" = "生命使者", "Ash Walker" = "灰烬行者", "Exile" = "流放者",
+		"Servant Golem" = "仆役魔像", "Free Golem" = "自由魔像", "Hermit" = "隐士",
+		"Translocated Vet" = "被传送的兽医", "Escaped Prisoner" = "越狱囚犯",
+		"Hotel Staff" = "酒店员工", "SuperFriend" = "超级好友",
+		"Space Syndicate" = "太空辛迪加成员", "Ancient Crew" = "古代船员",
+		"Space Doctor" = "太空医生", "Space Bartender" = "太空酒保", "Beach Bum" = "海滩游民",
+		"Skeleton" = "骷髅", "Zombie" = "僵尸", "Space Bar Patron" = "太空酒吧常客",
+		"Lavaland Syndicate" = "熔岩星辛迪加成员", "Ghost Role" = "幽灵角色",
+	)
+	return names[category] || get_job_title_display(category)
+
 /proc/input_assigned_job(mob/user, current_job)
 	return input_job_title(user, sortList(get_all_jobs()), "选择新职业", "分配职业", current_job)
 
