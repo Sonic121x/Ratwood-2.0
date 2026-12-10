@@ -107,16 +107,13 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 	var/preview_version
 	var/preview_ticket = 0
 	var/list/preview_notes
-	var/list/item_results = list()
-	var/item_query = ""
-	var/item_page = 0
-	var/item_more = FALSE
+	var/list/item_search
 
 /datum/z121_role_panel/New(mob/user)
 	admin = user
 	player = user.client
 	RegisterSignal(admin, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING), PROC_REF(end_session))
-	search_items("", 0)
+	item_search = z121_admin_item_page("", 0)
 
 /datum/z121_role_panel/proc/end_session()
 	SIGNAL_HANDLER
@@ -148,24 +145,6 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 	if(!ui)
 		ui = new(user, src, "AntagonistWorkshop", "通用反派生成面板")
 		ui.open()
-
-/datum/z121_role_panel/proc/search_items(query, page)
-	var/list/items = z121_role_catalog()["items"]
-	var/list/results = list()
-	var/skipped = 0
-	item_more = FALSE
-	for(var/id in items)
-		if(length(query) && !findtext(id, query) && !findtext(items[id], query))
-			continue
-		if(skipped++ < page * 40)
-			continue
-		if(length(results) >= 40)
-			item_more = TRUE
-			break
-		results[id] = items[id]
-	item_results = results
-	item_query = query
-	item_page = page
 
 /datum/z121_role_panel/ui_static_data(mob/user)
 	if(!can_use(user))
@@ -212,8 +191,7 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 		"config" = loaded_config, "itemNames" = loaded_item_names, "loadId" = load_id, "loadedKey" = loaded_key, "revision" = loaded_revision,
 		"notice" = ready ? notice : "共享预设库读取失败。",
 		"preview" = target ? preview_notes : null, "previewJson" = target ? preview_json : null, "ticket" = preview_ticket,
-		"items" = item_results, "query" = item_query, "page" = item_page, "more" = item_more,
-	)
+	) + item_search
 
 /datum/z121_role_panel/proc/describe(list/config, list/notes)
 	var/list/catalog = z121_role_catalog()
@@ -254,7 +232,7 @@ GLOBAL_DATUM_INIT(z121_role_library, /datum/z121_role_library, new)
 	var/datum/z121_role_library/library = GLOB.z121_role_library
 	if(action == "items")
 		if(istext(params["query"]) && length_char(params["query"]) <= 256 && z121_role_integer(params["page"], 0, 1000))
-			search_items(params["query"], params["page"])
+			item_search = z121_admin_item_page(params["query"], params["page"])
 		return TRUE
 	if(action == "lock")
 		preview_json = null

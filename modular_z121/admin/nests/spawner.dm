@@ -22,6 +22,11 @@
 		for(var/list/row as anything in config["rows"])
 			mob_types[text2path(row["id"])] = row["cap"]
 			max_mobs += row["cap"]
+		if(length(config["drops"]))
+			var/list/loot = list()
+			for(var/list/drop as anything in config["drops"])
+				loot[text2path(drop["id"])] = drop["n"]
+			static_debris = loot
 		flags_1 |= ADMIN_SPAWNED_1
 	return ..()
 

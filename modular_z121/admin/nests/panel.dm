@@ -18,6 +18,8 @@
 	var/sample_dir = SOUTH
 	var/sample_preview
 	var/list/loaded_config
+	var/list/drop_names = list()
+	var/list/item_search
 	var/loaded_key
 	var/loaded_revision = 0
 	var/load_id = 0
@@ -121,6 +123,7 @@
 	return list(
 		"look" = look_id, "sample" = sample_preview, "sampling" = admin.click_intercept == src,
 		"presets" = keys, "loaded" = loaded_key, "config" = loaded_config, "loadId" = load_id,
+		"dropNames" = drop_names, "itemSearch" = item_search,
 		"ticket" = place_ticket, "notice" = ready ? notice : "共享预设库读取失败。",
 		"here" = tile ? "[tile.x],[tile.y],[tile.z]" : null, "bounds" = list(world.maxx, world.maxy, world.maxz),
 	)
@@ -131,6 +134,10 @@
 	var/list/styles = z121_nest_gallery()
 	var/key = params["key"]
 	switch(action)
+		if("items")
+			if(istext(params["query"]) && length_char(params["query"]) <= 256 && z121_role_integer(params["page"], 0, 1000))
+				item_search = z121_admin_item_page(params["query"], params["page"])
+			return TRUE
 		if("look")
 			if(istext(params["id"]) && (params["id"] in styles || (params["id"] == "sample" && sample_icon)))
 				stop_sampling()
@@ -184,7 +191,7 @@
 		return error
 	loaded_key = key
 	loaded_revision = library.records[key]["revision"]
-	loaded_config = config
+	set_loaded_config(config)
 	log_admin("[key_name(owner)] 保存了怪物巢穴预设 [key]。")
 	return "已保存共享预设「[key]」。"
 
@@ -215,11 +222,18 @@
 		set_sample(null, null, SOUTH)
 	stop_sampling()
 	look_id = id
-	loaded_config = saved["config"]
+	set_loaded_config(saved["config"])
 	loaded_key = key
 	loaded_revision = entry["revision"]
 	load_id++
 	return "已读取预设「[key]」，请选择放置坐标。"
+
+/datum/z121_nest_panel/proc/set_loaded_config(list/config)
+	loaded_config = config
+	drop_names = list()
+	var/list/items = z121_admin_item_catalog()
+	for(var/list/drop as anything in config["drops"])
+		drop_names[drop["id"]] = items[drop["id"]]
 
 /datum/z121_nest_panel/proc/place_nests(list/config, raw_tiles)
 	var/list/tiles = list()

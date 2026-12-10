@@ -52,10 +52,7 @@
 	for(var/obj/effect/proc_holder/spell/skill as anything in list(/obj/effect/proc_holder/spell/invoked/huntersyell, /obj/effect/proc_holder/spell/invoked/mineroresight, /obj/effect/proc_holder/spell/invoked/digclay, /obj/effect/proc_holder/spell/invoked/engineeranalyze, /obj/effect/proc_holder/spell/invoked/fittedclothing, /obj/effect/proc_holder/spell/invoked/massage, /obj/effect/proc_holder/spell/self/martial_prowess))
 		abilities["[skill]"] = initial(skill.name)
 		kinds["[skill]"] = "主动技能"
-	var/list/items = list()
-	for(var/obj/item/item as anything in subtypesof(/obj/item))
-		if(item != initial(item.abstract_type) && initial(item.name))
-			items["[item]"] = initial(item.name)
+	var/list/items = z121_admin_item_catalog()
 	var/list/patterns = list()
 	var/list/pattern_icons = list()
 	for(var/obj/structure/ritualcircle/sacrifice/circle as anything in subtypesof(/obj/structure/ritualcircle/sacrifice))
@@ -68,6 +65,31 @@
 		pattern_icons[state] = icon2base64(icon(initial(circle.icon), state, SOUTH, 1))
 	catalog = list("stats" = stats, "skills" = skills, "traits" = traits, "abilities" = abilities, "kinds" = kinds, "items" = items, "patrons" = patrons, "miraclePatrons" = miracle_patrons, "patterns" = patterns, "patternIcons" = pattern_icons)
 	return catalog
+
+/proc/z121_admin_item_catalog()
+	var/static/list/items
+	if(!items)
+		items = list()
+		for(var/obj/item/item as anything in subtypesof(/obj/item))
+			if(item != initial(item.abstract_type) && initial(item.name))
+				items["[item]"] = initial(item.name)
+	return items
+
+/proc/z121_admin_item_page(query, page)
+	var/list/items = z121_admin_item_catalog()
+	var/list/results = list()
+	var/skipped = 0
+	var/more = FALSE
+	for(var/id in items)
+		if(length(query) && !findtext(id, query) && !findtext(items[id], query))
+			continue
+		if(skipped++ < page * 40)
+			continue
+		if(length(results) >= 40)
+			more = TRUE
+			break
+		results[id] = items[id]
+	return list("items" = results, "query" = query, "page" = page, "more" = more)
 
 /proc/z121_role_text(value, limit)
 	return istext(value) && length(trim(value)) && length_char(value) <= limit

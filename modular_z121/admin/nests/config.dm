@@ -26,7 +26,8 @@ GLOBAL_DATUM_INIT(z121_nest_library, /datum/z121_role_library/nests, new)
 
 // 只接收界面配置；地图坐标、取样资源和阵营运行时标识均由面板单独管理。
 /proc/z121_nest_config_error(list/config)
-	if(!islist(config) || length(config) != 9)
+	// 原有共享预设没有 drops 字段，仍可直接加载与放置。
+	if(!islist(config) || length(config) != 9 + ("drops" in config))
 		return "巢穴配置格式无效。"
 	if(!z121_role_text(config["name"], 64) || !istext(config["desc"]) || length_char(config["desc"]) > 1024)
 		return "请填写巢穴名称（最多 64 字），介绍最多 1024 字。"
@@ -49,6 +50,22 @@ GLOBAL_DATUM_INIT(z121_nest_library, /datum/z121_role_library/nests, new)
 		if(!z121_role_integer(row["cap"], 1, ADMIN_SPAWN_CAP))
 			return "每种生物的存活上限须为 1 至 [ADMIN_SPAWN_CAP] 的整数。"
 		seen[row["id"]] = TRUE
+	if("drops" in config)
+		var/list/drops = config["drops"]
+		if(!islist(drops) || length(drops) > ADMIN_SPAWN_CAP)
+			return "掉落清单无效。"
+		var/list/items = z121_admin_item_catalog()
+		seen.Cut()
+		var/total = 0
+		for(var/list/drop as anything in drops)
+			if(!islist(drop) || length(drop) != 2 || !istext(drop["id"]) || !items[drop["id"]] || seen[drop["id"]])
+				return "掉落清单包含无效或重复的物品。"
+			if(!z121_role_integer(drop["n"], 1, ADMIN_SPAWN_CAP))
+				return "每种掉落物的数量须为 1 至 [ADMIN_SPAWN_CAP] 的整数。"
+			seen[drop["id"]] = TRUE
+			total += drop["n"]
+		if(total > ADMIN_SPAWN_CAP)
+			return "每座巢穴最多掉落 [ADMIN_SPAWN_CAP] 件物品。"
 	return null
 
 /proc/z121_nest_parse_tiles(raw, list/tiles)

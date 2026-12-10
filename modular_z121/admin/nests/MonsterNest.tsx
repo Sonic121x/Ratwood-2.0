@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Button,
@@ -24,9 +24,17 @@ type Config = {
   unify: number;
   faction: string;
   rows: Species[];
+  drops: { id: string; n: number }[];
 };
 type Data = {
   catalog: Record<string, string>;
+  dropNames: Record<string, string>;
+  itemSearch?: {
+    items: Record<string, string>;
+    query: string;
+    page: number;
+    more: boolean;
+  };
   gallery: { id: string; name: string; image: string }[];
   look: string;
   sample?: string;
@@ -57,6 +65,7 @@ const fresh: Config = {
   unify: 0,
   faction: '',
   rows: [],
+  drops: [],
 };
 
 function Amount(props: {
@@ -110,7 +119,11 @@ export function MonsterNest() {
 
 function Editor() {
   const { data, act } = useBackend<Data>();
-  const [draft, setDraft] = useState<Config>(data.config || fresh);
+  const [draft, setDraft] = useState<Config>(() => ({
+    ...fresh,
+    ...data.config,
+  }));
+  const [dropNames, setDropNames] = useState(data.dropNames);
   const [tab, setTab] = useState('巢穴');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -130,6 +143,42 @@ function Editor() {
     );
   }, [query, data.catalog]);
   const pageSize = 10;
+  const editingDrops = tab === '掉落物';
+  const totalDrops = draft.drops.reduce((sum, drop) => sum + drop.n, 0);
+  const term = query.trim();
+  const waiting =
+    editingDrops &&
+    (data.itemSearch?.query !== term || data.itemSearch?.page !== page);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(
+      () => act('items', { query: term, page, loadId: data.loadId }),
+      240,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    waiting,
+    act,
+    term,
+    page,
+    data.loadId,
+    data.itemSearch?.query,
+    data.itemSearch?.page,
+  ]);
+  const visibleEntries = editingDrops
+    ? Object.entries<string>(waiting ? {} : data.itemSearch?.items || {})
+    : matches.slice(page * pageSize, (page + 1) * pageSize);
+  const canPageForward = editingDrops
+    ? !waiting && data.itemSearch?.more
+    : (page + 1) * pageSize < matches.length;
+  function addEntry(id: string, name: string) {
+    if (editingDrops) {
+      setDropNames((old) => ({ ...old, [id]: name }));
+      patch({ drops: [...draft.drops, { id, n: 1 }] });
+    } else {
+      patch({ rows: [...draft.rows, { id, cap: 1 }] });
+    }
+  }
   const { tiles, invalid } = parseTiles(rawTiles, data.bounds);
   const styles = data.sample
     ? [...data.gallery, { id: 'sample', name: '场景取样', image: data.sample }]
@@ -150,11 +199,15 @@ function Editor() {
   return (
     <Stack vertical fill>
       <Stack.Item>
-        {['巢穴', '生物', '放置与预设'].map((name) => (
+        {['巢穴', '生物', '掉落物', '放置与预设'].map((name) => (
           <Button
             key={name}
             selected={tab === name}
-            onClick={() => setTab(name)}
+            onClick={() => {
+              setTab(name);
+              setQuery('');
+              setPage(0);
+            }}
           >
             {name}
             {name === '生物' ? ' · ' + draft.rows.length : ''}
@@ -285,102 +338,145 @@ function Editor() {
           </>
         )}
         {tab === '生物' && (
-          <>
-            <Section title="巢穴生物与存活上限">
-              {!draft.rows.length && '请从下方目录添加生物。'}
-              {draft.rows.map((row, index) => (
-                <Box key={row.id} mb={1}>
-                  <Box bold>
-                    {index + 1}. {data.catalog[row.id]}
-                  </Box>
-                  <Box color="label" mb={0.5}>
-                    {row.id}
-                  </Box>
-                  每座上限{' '}
-                  <Amount
-                    value={row.cap}
-                    max={data.cap}
-                    change={(cap) =>
-                      patch({
-                        rows: draft.rows.map((item) =>
-                          item.id === row.id ? { ...item, cap } : item,
-                        ),
-                      })
-                    }
-                  />
-                  <Button
-                    icon="arrow-up"
-                    tooltip="上移"
-                    disabled={!index}
-                    onClick={() => move(index, -1)}
-                  />
-                  <Button
-                    icon="arrow-down"
-                    tooltip="下移"
-                    disabled={index + 1 === draft.rows.length}
-                    onClick={() => move(index, 1)}
-                  />
-                  <Button
-                    icon="times"
-                    tooltip="移除"
-                    onClick={() =>
-                      patch({
-                        rows: draft.rows.filter((item) => item.id !== row.id),
-                      })
-                    }
-                  />
+          <Section title="巢穴生物与存活上限">
+            {!draft.rows.length && '请从下方目录添加生物。'}
+            {draft.rows.map((row, index) => (
+              <Box key={row.id} mb={1}>
+                <Box bold>
+                  {index + 1}. {data.catalog[row.id]}
                 </Box>
-              ))}
-            </Section>
-            <Section title="生物目录">
-              <Input
-                fluid
-                value={query}
-                placeholder="搜索生物名称或类型路径"
-                onChange={(v) => {
-                  setQuery(v);
-                  setPage(0);
-                }}
-              />
-              {matches
-                .slice(page * pageSize, (page + 1) * pageSize)
-                .map(([id, name]) => (
-                  <Box key={id} mt={0.5}>
-                    <Button
-                      icon="plus"
-                      disabled={
-                        draft.rows.some((row) => row.id === id) ||
-                        draft.rows.length >= data.cap
-                      }
-                      onClick={() =>
-                        patch({
-                          rows: [...draft.rows, { id, cap: 1 }],
-                        })
-                      }
-                    >
-                      {name}
-                    </Button>
-                    <Box inline ml={1} color="label">
-                      {id}
-                    </Box>
-                  </Box>
-                ))}
-              <Box mt={1}>
-                <Button disabled={!page} onClick={() => setPage(page - 1)}>
-                  上一页
-                </Button>
-                {matches.length
-                  ? page + 1 + ' / ' + Math.ceil(matches.length / pageSize)
-                  : '没有匹配的生物'}
+                <Box color="label" mb={0.5}>
+                  {row.id}
+                </Box>
+                每座上限{' '}
+                <Amount
+                  value={row.cap}
+                  max={data.cap}
+                  change={(cap) =>
+                    patch({
+                      rows: draft.rows.map((item) =>
+                        item.id === row.id ? { ...item, cap } : item,
+                      ),
+                    })
+                  }
+                />
                 <Button
-                  disabled={(page + 1) * pageSize >= matches.length}
-                  onClick={() => setPage(page + 1)}
-                >
-                  下一页
-                </Button>
+                  icon="arrow-up"
+                  tooltip="上移"
+                  disabled={!index}
+                  onClick={() => move(index, -1)}
+                />
+                <Button
+                  icon="arrow-down"
+                  tooltip="下移"
+                  disabled={index + 1 === draft.rows.length}
+                  onClick={() => move(index, 1)}
+                />
+                <Button
+                  icon="times"
+                  tooltip="移除"
+                  onClick={() =>
+                    patch({
+                      rows: draft.rows.filter((item) => item.id !== row.id),
+                    })
+                  }
+                />
               </Box>
-            </Section>
-          </>
+            ))}
+          </Section>
+        )}
+        {editingDrops && (
+          <Section title={`破坏掉落（每座 ${totalDrops} / ${data.cap} 件）`}>
+            {!draft.drops.length &&
+              '巢穴被摧毁时不掉落物品。可从下方目录添加。'}
+            {draft.drops.map((drop) => (
+              <Box key={drop.id} mb={1}>
+                <Box bold>{dropNames[drop.id] || drop.id}</Box>
+                <Box color="label" mb={0.5}>
+                  {drop.id}
+                </Box>
+                掉落数量{' '}
+                <Amount
+                  value={drop.n}
+                  max={data.cap - totalDrops + drop.n}
+                  change={(n) =>
+                    patch({
+                      drops: draft.drops.map((entry) =>
+                        entry.id === drop.id ? { ...entry, n } : entry,
+                      ),
+                    })
+                  }
+                />
+                <Button
+                  icon="times"
+                  tooltip="移除"
+                  onClick={() =>
+                    patch({
+                      drops: draft.drops.filter(
+                        (entry) => entry.id !== drop.id,
+                      ),
+                    })
+                  }
+                />
+              </Box>
+            ))}
+          </Section>
+        )}
+        {(tab === '生物' || editingDrops) && (
+          <Section title={editingDrops ? '物品目录' : '生物目录'}>
+            <Input
+              fluid
+              value={query}
+              placeholder={
+                editingDrops
+                  ? '搜索物品名称或类型路径'
+                  : '搜索生物名称或类型路径'
+              }
+              maxLength={256}
+              onChange={(v) => {
+                setQuery(v);
+                setPage(0);
+              }}
+            />
+            {visibleEntries.map(([id, name]) => (
+              <Box key={id} mt={0.5}>
+                <Button
+                  icon="plus"
+                  disabled={
+                    editingDrops
+                      ? totalDrops >= data.cap ||
+                        draft.drops.some((drop) => drop.id === id)
+                      : draft.rows.some((row) => row.id === id) ||
+                        draft.rows.length >= data.cap
+                  }
+                  onClick={() => addEntry(id, name)}
+                >
+                  {name}
+                </Button>
+                <Box inline ml={1} color="label">
+                  {id}
+                </Box>
+              </Box>
+            ))}
+            <Box mt={1}>
+              <Button disabled={!page} onClick={() => setPage(page - 1)}>
+                上一页
+              </Button>
+              {waiting
+                ? '正在搜索…'
+                : !visibleEntries.length
+                  ? '没有匹配项'
+                  : editingDrops
+                    ? `第 ${page + 1} 页`
+                    : page + 1 + ' / ' + Math.ceil(matches.length / pageSize)}
+              <Button
+                disabled={!canPageForward}
+                onClick={() => setPage(page + 1)}
+              >
+                下一页
+              </Button>
+            </Box>
+          </Section>
         )}
         {tab === '放置与预设' && (
           <>
