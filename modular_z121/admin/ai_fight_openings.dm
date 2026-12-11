@@ -7,6 +7,11 @@
 
 /datum/z121_ai_fight
 	var/enemy_opening_until = 0
+	var/feint_opening_until = 0
+	// 左右手按装备槽记，切换主手不会把同一把武器算成两次不同的出手。
+	var/list/enemy_hand_weapons = list(null, null)
+	var/list/enemy_hand_ready_at = list(0, 0)
+	var/both_hands_committed = FALSE
 	var/observed_swing_at
 	var/datum/weakref/observed_weapon
 	var/datum/weakref/observed_victim
@@ -128,7 +133,37 @@
 	observed_swing_at = null
 
 /datum/z121_ai_fight/proc/opening_time_left()
-	return max(0, enemy_opening_until - world.time)
+	var/remaining = max(0, enemy_opening_until - world.time)
+	return enemy_hand_may_answer() ? min(remaining, 0.5 SECONDS) : remaining
+
+/datum/z121_ai_fight/proc/record_feint_opening()
+	feint_opening_until = world.time + 2 SECONDS
+	enemy_opening_until = max(enemy_opening_until, feint_opening_until)
+
+/datum/z121_ai_fight/proc/enemy_has_two_melee_weapons()
+	if(!ishuman(enemy))
+		return FALSE
+	for(var/hand in 1 to 2)
+		var/obj/item/weapon = enemy.get_item_for_held_index(hand)
+		if(!weapon || !weapon.alpha || weapon.invisibility > fighter.see_invisible || weapon.wielded || weapon.obj_broken || istype(weapon, /obj/item/rogueweapon/shield) || istype(weapon, /obj/item/flashlight))
+			return FALSE
+		var/list/intents = hand == enemy.active_hand_index ? enemy.possible_a_intents : enemy.possible_offhand_intents
+		if(!intent_index(intents, weapon, null))
+			return FALSE
+	return TRUE
+
+// 另一手未确认收招时，保留当前反击机会，但只敢投入很短的动作。
+// 换武器后不能沿用旧武器的观察，佯攻造成的确切破绽则对两手都有效。
+/datum/z121_ai_fight/proc/enemy_hand_may_answer()
+	if(world.time >= enemy_opening_until || world.time < feint_opening_until || !enemy_has_two_melee_weapons())
+		return FALSE
+	if(!both_hands_committed)
+		return TRUE
+	for(var/hand in 1 to 2)
+		var/datum/weakref/seen = enemy_hand_weapons[hand]
+		if(seen?.resolve() != enemy.get_item_for_held_index(hand))
+			return TRUE
+	return FALSE
 
 /datum/z121_ai_fight/proc/can_observe_enemy()
 	return fighter && player?.mob == fighter && enemy && z121_fight_enemy_visible(fighter, enemy)
@@ -140,18 +175,26 @@
 	confirmed_enemy_attack()
 	clear_observed_swing()
 	enemy_opening_until = 0
+	feint_opening_until = 0
+	both_hands_committed = FALSE
 	counter_ready = FALSE
 
 /datum/z121_ai_fight/proc/observe_enemy_swing(mob/living/source, mob/living/victim, mob/living/attacker, obj/item/weapon)
 	SIGNAL_HANDLER
 	clear_observed_swing()
-	enemy_opening_until = 0
-	counter_ready = FALSE
 	if(source != enemy || attacker != enemy || !can_observe_enemy())
 		return
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !group_mindlink_visible(fighter, victim))
 		return
+	enemy_opening_until = 0
+	feint_opening_until = 0
+	counter_ready = FALSE
+	both_hands_committed = FALSE
+	var/hand = enemy.get_held_index_of_item(weapon)
+	if(hand == 1 || hand == 2)
+		enemy_hand_weapons[hand] = null
+		enemy_hand_ready_at[hand] = 0
 	confirmed_enemy_attack()
 	observed_swing_at = world.time
 	observed_weapon = WEAKREF(weapon)
@@ -162,10 +205,10 @@
 
 /datum/z121_ai_fight/proc/observe_enemy_hit(obj/item/weapon, mob/living/victim, mob/living/attacker)
 	SIGNAL_HANDLER
-	if(attacker != enemy || victim != observed_victim?.resolve())
+	if(attacker != enemy || weapon != observed_weapon?.resolve() || victim != observed_victim?.resolve())
 		return
 	var/datum/intent/intent = observed_intent?.resolve()
-	if(intent && group_mindlink_visible(fighter, victim) && (weapon.wbalance == WBALANCE_HEAVY || intent.clickcd >= CLICK_CD_HEAVY))
+	if(intent && group_mindlink_visible(fighter, victim) && (weapon.wbalance == WBALANCE_HEAVY || intent.clickcd >= CLICK_CD_HEAVY || enemy_has_two_melee_weapons()))
 		record_enemy_recovery(intent)
 	clear_observed_swing()
 
@@ -198,7 +241,19 @@
 		started_at = observed_swing_at
 	else if(!intent.masteritem && intent.swingdelay_type)
 		started_at -= intent.swingdelay
-	var/remaining = started_at + enemy.get_rmb_clickcd(intent.clickcd) - world.time
-	enemy_opening_until = world.time + clamp(remaining, 0, 2 SECONDS)
+	var/recovery_end = started_at + enemy.get_rmb_clickcd(intent.clickcd)
+	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
+	both_hands_committed = FALSE
+	var/obj/item/weapon = intent.masteritem
+	var/hand = weapon ? enemy.get_held_index_of_item(weapon) : 0
+	if((hand != 1 && hand != 2) || !enemy_has_two_melee_weapons())
+		return
+	var/other = 3 - hand
+	var/datum/weakref/last_weapon = enemy_hand_weapons[other]
+	// 双持连击可同拍发生。普通点击有共享冷却，另一手在冷却结束的下一拍接招也算连续出手。
+	// 只有确实看到了这两次出手，才采用最后一击留下的完整共享冷却。
+	both_hands_committed = last_weapon?.resolve() == enemy.get_item_for_held_index(other) && started_at <= enemy_hand_ready_at[other] + world.tick_lag
+	enemy_hand_weapons[hand] = WEAKREF(weapon)
+	enemy_hand_ready_at[hand] = recovery_end
 
 #undef COMSIG_Z121_MELEE_MISS

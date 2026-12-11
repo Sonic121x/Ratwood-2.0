@@ -260,17 +260,10 @@
 #include "items/memory_kiss_token.dm"
 // 记忆之吻制作配方：炼金台，宝石x1 + 水50 → 记忆之吻，炼金1级
 #include "crafting/memory_kiss_token_recipe.dm"
-// 连发燧枪、桌面组装零件及工匠台配方。
-#include "weapons/millicombat_pistol.dm"
 // 玩家切换战斗模式时的附近音效与头顶浮字。
 #include "combat/combat_readiness.dm"
-// 拦路悍匪：武器命中武技、架势、反击与手枪终结技。
-#include "combat/highwayman.dm"
-#include "combat/highwayman_melee.dm"
-#include "combat/highwayman_counter.dm"
-#include "combat/highwayman_projectiles.dm"
-#include "combat/highwayman_native.dm"
-#include "jobs/highwayman.dm"
+#include "combat/defense_bonuses.dm"
+// 连发燧枪、桌面组装零件及工匠台配方。
 #include "weapons/repeating_flintlock.dm"
 #include "weapons/repeating_flintlock_failures.dm"
 #include "weapons/repeating_flintlock_parts.dm"
@@ -461,11 +454,16 @@
 #include "admin/ai_fight_picker.dm"
 #define COMSIG_Z121_WEAPON_TELEGRAPH "z121_weapon_telegraph"
 #include "admin/ai_fight.dm"
+#include "admin/ai_fight_grip.dm"
 #include "admin/ai_fight_openings.dm"
+#include "admin/ai_fight_outcomes.dm"
+#include "admin/ai_fight_recap.dm"
 #include "admin/ai_fight_tactics.dm"
+#include "admin/ai_fight_attack_modes.dm"
 #include "admin/ai_fight_feint.dm"
 #include "admin/ai_fight_offhand.dm"
 #include "admin/ai_fight_chase.dm"
 #include "admin/ai_fight_evasion.dm"
+#include "admin/ai_fight_warning_recap.dm"
 #include "admin/ai_fight_sweep.dm"
 #undef COMSIG_Z121_WEAPON_TELEGRAPH

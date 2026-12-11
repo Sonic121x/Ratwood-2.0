@@ -3,6 +3,7 @@
 	var/chase_direction
 	var/chase_steps = 0
 	var/next_chase_at = 0
+	var/intercepted_step_at
 
 /datum/z121_ai_fight/proc/stop_short_chase()
 	if(isnull(pre_chase_intent))
@@ -22,16 +23,25 @@
 	var/turf/open/water/water = tile
 	return !istype(water) || !water.swim_skill || water.platform_atom_count || fighter.is_floor_hazard_immune()
 
+/datum/z121_ai_fight/proc/can_follow_footsteps()
+	if(!enemy.client || straight_steps < 2 || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
+		return FALSE
+	if(!(observed_step_dir in GLOB.cardinals) || enemy.atkswinging || enemy.is_swinging() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+		return FALSE
+	if(!fighter.a_intent || !can_walk_for_combat() || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.incapacitated() || fighter.restrained() || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing)
+		return FALSE
+	return TRUE
+
+/datum/z121_ai_fight/proc/chase_tile_visible(turf/tile, list/visible)
+	return (tile in visible) && z121_in_view_cone(fighter, tile) && (!fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0)
+
+/datum/z121_ai_fight/proc/clear_chase_step(turf/start, turf/destination, list/visible)
+	return destination && chase_tile_visible(destination, visible) && start.z121_fight_path_step(fighter, destination, null) && safe_chase_surface(destination) && !(locate(/mob/living) in destination)
+
 // 同一方向连续两步才算后撤。只沿正交直线追到能有效出手的位置，
 // 遇到拐弯、旁人或预警就交还普通寻路，不以奔跑碰撞触发冲撞。
 /datum/z121_ai_fight/proc/short_chase_destination()
-	if(!enemy.client || straight_steps < 2 || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
-		return
-	if(!(observed_step_dir in GLOB.cardinals) || fighter.dir != observed_step_dir || (chase_direction && chase_direction != observed_step_dir))
-		return
-	if(enemy.atkswinging || enemy.is_swinging() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
-		return
-	if(!fighter.a_intent || !can_walk_for_combat() || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.incapacitated() || fighter.restrained() || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing)
+	if(!can_follow_footsteps() || fighter.dir != observed_step_dir || (chase_direction && chase_direction != observed_step_dir))
 		return
 	if(HAS_TRAIT(fighter, TRAIT_NORUN) || fighter.legcuffed || !fighter.check_armor_skill() || recovering_stamina)
 		return
@@ -53,9 +63,7 @@
 		var/turf/next = get_step(tile, observed_step_dir)
 		if(!next || next == target || get_dist(next, target) != distance - 1)
 			return
-		if(!(next in visible) || !z121_in_view_cone(fighter, next) || (fighter.lighting_alpha && get_dist(fighter, next) > fighter.see_in_dark && next.get_lumcount() <= 0))
-			return
-		if(!tile.z121_fight_path_step(fighter, next, null) || !safe_chase_surface(next) || (locate(/mob/living) in next))
+		if(!clear_chase_step(tile, next, visible))
 			return
 		if(!first_step)
 			first_step = next
@@ -67,13 +75,76 @@
 	if(!isnull(pre_chase_intent) && (fighter.m_intent != MOVE_INTENT_RUN || !short_chase_destination()))
 		stop_short_chase()
 
+// 目标横移时只预测下一格，每个已见脚步最多换位一次。目标停下时，仍可从落点攻击原位。
+/datum/z121_ai_fight/proc/try_intercept_step()
+	if(world.time < max(player.move_delay, next_footwork) || intercepted_step_at == observed_step_at || fighter.m_intent == MOVE_INTENT_RUN || recovering_stamina || !can_follow_footsteps())
+		return FALSE
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/dx = abs(target.x - origin.x)
+	var/dy = abs(target.y - origin.y)
+	if((observed_step_dir & (EAST|WEST)) ? dx > dy : dy > dx)
+		return FALSE
+	var/turf/predicted = get_step(target, observed_step_dir)
+	var/datum/intent/intent = fighter.a_intent
+	if(!predicted || get_dist(origin, predicted) > intent.reach + 1 || !(enemy.mobility_flags & MOBILITY_MOVE) || !safe_chase_surface(origin))
+		return FALSE
+	var/list/visible = view(player.view, fighter)
+	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.reachableTurftest(enemy, predicted, null))
+		return FALSE
+	var/obj/structure/stairs/stairs = locate() in target
+	if(stairs && stairs.get_transit_destination(observed_step_dir) != predicted)
+		return FALSE
+	if(attack_lane_clear(origin, predicted, intent) && !range_penalty(intent, get_dist(origin, predicted)))
+		return FALSE
+	var/turf/best
+	var/best_score = -INFINITY
+	var/list/impacts = possible_weapon_impacts()
+	var/origin_exposure = strafe_exposure(origin, impacts, 0)
+	var/list/enemy_sight = dview(player.view, target)
+	var/preferred_range = weapon_spacing()
+	var/current_penalty = range_penalty(intent, get_dist(origin, target))
+	for(var/direction in GLOB.cardinals)
+		var/turf/step = get_step(origin, direction)
+		if(step == predicted || !clear_chase_step(origin, step, visible) || range_penalty(intent, get_dist(step, predicted)))
+			continue
+		if(range_penalty(intent, get_dist(step, target)) > current_penalty || !attack_lane_clear(step, target, intent) || !attack_lane_clear(step, predicted, intent))
+			continue
+		var/move_delay = fighter.cached_multiplicative_slowdown
+		if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
+			move_delay += 2
+		if(strafe_exposure(step, impacts, max(world.tick_lag, CEILING(move_delay, world.tick_lag))) > origin_exposure)
+			continue
+		// 只剩原路可退的凹角不适合截步，身后原路可能被对手或旁人封住。
+		var/has_exit = FALSE
+		for(var/exit_direction in GLOB.cardinals)
+			var/turf/onward = get_step(step, exit_direction)
+			if(onward != origin && onward != predicted && clear_chase_step(step, onward, visible))
+				has_exit = TRUE
+				break
+		if(!has_exit)
+			continue
+		var/score = footwork_score(step, origin, enemy_sight, preferred_range)
+		if(score > best_score)
+			best_score = score
+			best = step
+	if(!best)
+		return FALSE
+	intercepted_step_at = observed_step_at
+	if(!move_one(best))
+		return QDELETED(src)
+	path = null
+	repath_at = 0
+	blocked_since = null
+	return TRUE
+
 /datum/z121_ai_fight/proc/try_chase_step()
 	if(world.time < next_chase_at || world.time < player.move_delay)
 		return FALSE
 	var/turf/step = short_chase_destination()
 	if(!step)
 		stop_short_chase()
-		return FALSE
+		return try_intercept_step()
 	if(isnull(pre_chase_intent))
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			return FALSE

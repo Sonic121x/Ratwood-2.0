@@ -85,13 +85,16 @@
 			contract.recall(user)
 	qdel(src)
 
-/datum/qingyun_covenant/proc/strike(mob/living/carbon/human/user, mob/living/victim, pierce = FALSE)
+/datum/qingyun_covenant/proc/strike(mob/living/carbon/human/user, mob/living/victim, pierce = FALSE, datum/z121_fight_wave/wave)
 	if(QDELETED(blade) || QDELETED(victim) || victim == user || victim.stat == DEAD)
 		return
 	var/damage = blade.sword_strike_damage(user)
 	var/style = blade.obj_broken ? BCLASS_BLUNT : (pierce ? BCLASS_STAB : BCLASS_CUT)
 	SEND_SIGNAL(user, COMSIG_Z121_FULU_RANGED_HIT, victim)
+	var/watching = wave?.watch_spell_hit(victim)
 	arcyne_strike(user, victim, blade, damage, BODY_ZONE_CHEST, style, blade.armor_penetration + (pierce ? PEN_HEAVY : 0), blade.name, skip_animation = TRUE, allow_shield_check = TRUE, damage_type = blade.damtype)
+	if(watching)
+		wave.UnregisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED)
 
 /obj/item/rogueweapon/sword/qingyun/proc/sword_strike_damage(mob/living/carbon/human/user)
 	SHOULD_NOT_SLEEP(TRUE)
@@ -231,17 +234,23 @@
 	var/turf/marked = get_turf(victim)
 	user.visible_message(span_danger("[user]压低剑锋，直指[victim]！"))
 	var/datum/z121_ai_fight/session = victim.client?.z121_fight
+	var/datum/z121_fight_wave/wave = new(name, user, world.time, 1)
 	if(!QDELETED(session) && session.fighter == victim && session.enemy == user && session.can_observe_enemy())
 		// 剑尖指向目标就是这招的可见预警。原生只会命中起手时的地格。
 		session.qingyun_pierce_mark = marked
+		session.qingyun_recap_wave = wave
+		session.see_recap_wave(wave, null, TRUE)
 		INVOKE_ASYNC(session, TYPE_PROC_REF(/datum/z121_ai_fight, react_to_enemy_telegraph))
 	else
 		session = null
 	var/completed = do_after(user, 1 SECONDS, target = user)
-	if(!QDELETED(session) && session.qingyun_pierce_mark == marked)
+	if(!QDELETED(session) && session.qingyun_recap_wave == wave)
 		session.qingyun_pierce_mark = null
+		session.qingyun_recap_wave = null
+	wave.resolved = TRUE
 	if(!completed || !contract.holds_blade(user))
+		wave.cancelled = TRUE
 		return FALSE
 	if(!QDELETED(victim) && victim.loc == marked && user.z == marked.z && get_dist(user, marked) <= 2 && !telegraph_path_blocked(get_turf(user), marked))
-		contract.strike(user, victim, TRUE)
+		contract.strike(user, victim, TRUE, wave)
 	return TRUE

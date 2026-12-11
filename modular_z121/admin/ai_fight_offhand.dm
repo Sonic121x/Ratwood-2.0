@@ -6,6 +6,8 @@
 	var/best_index = 0
 	var/best_time = time_left
 	var/best_damage = 0
+	var/list/modes = normal_attack_modes()
+	var/other_hand_ready = enemy_hand_may_answer()
 	for(var/index in 1 to length(intents))
 		var/datum/intent/candidate = intents[index]
 		if(!usable_attack_intent(candidate, weapon))
@@ -15,7 +17,14 @@
 			continue
 		if(fighter.loc != enemy.loc && !attack_lane_clear(fighter.loc, enemy.loc, candidate))
 			continue
-		if(!can_spend_stamina(next_attack_cost(candidate, weapon, swapping), reserve))
+		var/payable = FALSE
+		for(var/mode in modes)
+			if(other_hand_ready && !quick_reply_fits(candidate, mode, windup, time_left, swapping))
+				continue
+			if(can_spend_stamina(next_attack_cost(candidate, weapon, swapping, mode), reserve))
+				payable = TRUE
+				break
+		if(!payable)
 			continue
 		best_index = index
 		best_time = windup
@@ -95,13 +104,13 @@
 
 /datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon)
 	var/list/aim = list()
-	if(ishuman(enemy))
-		var/penetration = range_penalty(intent, get_dist(fighter, enemy)) ? PEN_NONE : intent.penfactor
-		best_aim_weight(intent, list(), penetration, attack_windup(intent), opening_time_left(), aim)
+	var/opening = opening_time_left()
+	if(isnull(score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), aim, enemy_hand_may_answer())))
+		return
 	while(validate() && !evading && !react_to_warnings())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
 			return
-		if(world.time < special_recovery_until || !hand_ready() || !can_afford_attack() || get_dist(fighter, enemy) > intent.reach || !fighter.CanReach(enemy, weapon))
+		if(world.time < special_recovery_until || !hand_ready() || !can_afford_attack(pressed_intent ? fighter.rmb_intent?.type : aim["mode"]) || get_dist(fighter, enemy) > intent.reach || !fighter.CanReach(enemy, weapon))
 			return
 		var/remaining = intent.swingdelay_type ? intent.swingdelay : 0
 		if(pressed_intent)
@@ -112,7 +121,9 @@
 			remaining = attack_windup(intent)
 		if(enemy_opening_until != last_offhand_opening || remaining >= opening_time_left())
 			return
-		attack(aim["zone"])
+		if(enemy_hand_may_answer() && !quick_reply_fits(intent, aim["mode"], remaining, opening_time_left()))
+			return
+		attack(aim["zone"], aim["mode"])
 		if(QDELETED(src) || !pressed_intent)
 			return
 		sleep(min(SSfastprocess.wait, max(world.tick_lag, opening_time_left())))

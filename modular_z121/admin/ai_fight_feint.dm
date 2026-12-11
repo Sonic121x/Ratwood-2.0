@@ -35,10 +35,16 @@
 	if(QDELETED(src))
 		return TRUE
 	restore_feint_intent()
+	if(!fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
+		return FALSE
+	feints_attempted++
+	var/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
+	if(opened)
+		feints_succeeded++
 	if(!validate())
 		return TRUE
 	// 原生佯攻成功会亮出破绽并施加点击冷却。只在看见结果后才留出追击机会。
-	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
-		enemy_opening_until = max(enemy_opening_until, world.time + 2 SECONDS)
+	if(opened)
+		record_feint_opening()
 		return TRUE
-	return fighter.next_move > world.time
+	return TRUE

@@ -1,0 +1,97 @@
+// 每次原生副手连击都会重新发起攻击信号，各自只结算一次。
+/datum/z121_ai_fight
+	var/datum/intent/outcome_intent
+	var/obj/item/outcome_weapon
+
+/datum/z121_ai_fight/proc/begin_attack_outcome(datum/intent/intent, obj/item/weapon)
+	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
+		return FALSE
+	finish_attack_outcome()
+	outcome_intent = intent
+	outcome_weapon = weapon
+	return TRUE
+
+/datum/z121_ai_fight/proc/finish_attack_outcome()
+	if(outcome_intent && releasing)
+		note_attack_result(swing_interrupted ? "interrupted" : "unknown")
+	outcome_intent = null
+	outcome_weapon = null
+
+/datum/z121_ai_fight/proc/observing_attack(atom/victim)
+	return outcome_intent && releasing && !swing_interrupted && victim == enemy && usr == fighter && fighter.client == player && fighter.used_intent == outcome_intent
+
+/datum/z121_ai_fight/proc/confirm_attack_outcome(atom/victim, kind, zone)
+	if(!observing_attack(victim))
+		return
+	note_attack_result(kind, zone)
+	outcome_intent = null
+	outcome_weapon = null
+
+// 原生武器在挥击前摇后重新调用 CanReach，拳击则由被打的人检查 Adjacent。
+// 必须实际走到失败分支，换手、打断或其他原因提前返回都不算距离失误。
+/mob/living/carbon/human/CanReach(atom/ultimate_target, obj/item/tool, view_only = FALSE)
+	. = ..()
+	var/datum/z121_ai_fight/session = client?.z121_fight
+	if(!. && tool && !view_only && session?.outcome_weapon == tool && src == usr && z == ultimate_target?.z && get_dist(src, ultimate_target) > session.outcome_intent.reach)
+		session.confirm_attack_outcome(ultimate_target, "range")
+
+/mob/living/carbon/human/Adjacent(atom/neighbor)
+	. = ..()
+	if(. || usr != neighbor || z != neighbor?.z || get_dist(src, neighbor) <= 1)
+		return
+	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	if(session?.outcome_intent?.unarmed)
+		session.confirm_attack_outcome(src, "range")
+
+// 人形目标在精准命中、部位存在、姿势及格挡判定后，以实际部位查询护甲；
+// 此时尚未施加伤害，也能记录最终一击。护甲承伤仍属于命中。
+/mob/living/carbon/human/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
+	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
+		session.confirm_attack_outcome(src, "hit", def_zone)
+	return ..()
+
+// 怪物的查询使用物种自有部位表，人形部位的命中统计不适用。
+/mob/living/simple_animal/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
+	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	if(session?.outcome_intent && isnum(damage) && used_weapon == session.outcome_weapon && isnull(def_zone) && attack_flag == (used_weapon ? session.outcome_intent.blade_class : session.outcome_intent.item_d_type))
+		session.confirm_attack_outcome(src, "hit")
+	return ..()
+
+// aftermiss 也会由成功闪避调用，直接读取目标的失准判定才能区分这两个结果。
+/mob/living/carbon/checkmiss(mob/living/user)
+	. = ..()
+	if(.)
+		user.client?.z121_fight?.confirm_attack_outcome(src, "miss")
+
+/mob/living/simple_animal/checkmiss(mob/living/user)
+	. = ..()
+	if(.)
+		user.client?.z121_fight?.confirm_attack_outcome(src, "miss")
+
+/mob/living/carbon/human/lying_attack_check(mob/living/attacker, obj/item/weapon)
+	. = ..()
+	var/datum/z121_ai_fight/session = attacker.client?.z121_fight
+	if(!. && session && weapon == session.outcome_weapon)
+		session.confirm_attack_outcome(src, "miss")
+
+/mob/living/simple_animal/attempt_parry(datum/intent/intenty, mob/living/attacker)
+	. = ..()
+	if(.)
+		attacker.client?.z121_fight?.confirm_attack_outcome(src, "parry")
+
+// 树精和「世界」从自己的招架流程直接进入这里；同一击只接受第一次确切结果。
+/mob/living/simple_animal/do_unarmed_parry(parrydrain, mob/living/attacker)
+	. = ..()
+	if(.)
+		attacker?.client?.z121_fight?.confirm_attack_outcome(src, "parry")
+
+/mob/living/carbon/attempt_dodge(datum/intent/intenty, mob/living/attacker)
+	. = ..()
+	if(.)
+		attacker.client?.z121_fight?.confirm_attack_outcome(src, "dodge")
+
+/mob/living/simple_animal/attempt_dodge(datum/intent/intenty, mob/living/attacker)
+	. = ..()
+	if(.)
+		attacker.client?.z121_fight?.confirm_attack_outcome(src, "dodge")

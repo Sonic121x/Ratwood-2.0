@@ -39,6 +39,7 @@
 	player = controller
 	fighter = pawn
 	enemy = opponent
+	recap_clock_start = world.time
 	player.z121_fight = src
 	original_zone = fighter.zone_selected
 	original_aimheight = fighter.aimheight
@@ -52,6 +53,9 @@
 	RegisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(enemy_lost))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
+	if(!validate())
+		return
+	prepare_starting_grip()
 	if(!validate())
 		return
 	if(!prepare_hands())
@@ -75,6 +79,7 @@
 	RegisterSignal(enemy, COMSIG_MOVABLE_MOVED, PROC_REF(observe_enemy_step))
 	RegisterSignal(enemy, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(enemy_telegraphed))
 	START_PROCESSING(SSfastprocess, src)
+	recap_target = "[enemy]"
 	to_chat(player, span_notice("近战 AI 已锁定[enemy]。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，目标为 [key_name(enemy)]。")
 
@@ -180,7 +185,12 @@
 /datum/z121_ai_fight/proc/finish(reason)
 	if(QDELETED(src))
 		return
-	to_chat(player, span_notice("AI代打结束：[reason]"))
+	if(player && recap_target && check_rights_for(player, R_ADMIN))
+		finish_attack_outcome()
+		player.z121_last_fight_recap = build_recap(reason)
+		to_chat(player, span_notice("AI代打结束：[reason] 可用「AI代打复盘」查看本场记录。"))
+	else
+		to_chat(player, span_notice("AI代打结束：[reason]"))
 	qdel(src)
 
 /datum/z121_ai_fight/Destroy()
@@ -199,6 +209,7 @@
 		cancel_press()
 		if(!QDELETED(fighter))
 			restore_tactics()
+			restore_starting_grip()
 			if(releasing && fighter.is_swinging())
 				fighter.swing_state = FALSE
 			if(hands_changed || fighter.active_hand_index != original_hand)
@@ -264,12 +275,32 @@
 	var/threatened = enemy.atkswinging || enemy.is_swinging()
 	var/give_ground = threatened && !discount_enemy_windup()
 	var/opening = opening_time_left()
+	var/other_hand_ready = enemy_hand_may_answer()
 	if(!opening)
 		counter_ready = FALSE
 	var/reserve = defense_reserve(opening)
 	var/conserving = should_conserve_stamina(reserve)
-	update_defense(threatened, conserving)
-	if(!opening && !pressed_intent && !conserving && try_offensive_feint())
+	var/datum/intent/incoming = threatened ? enemy.used_intent : null
+	var/datum/intent/visible_swing
+	if(enemy.is_swinging() && observed_victim?.resolve() == fighter)
+		visible_swing = observed_intent?.resolve()
+	else if(!isnull(windup_seen_at) && give_ground && world.time < windup_seen_at + 1 SECONDS)
+		visible_swing = windup_intent?.resolve()
+	update_defense(visible_swing || incoming)
+	if(other_hand_ready && pressed_intent)
+		var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
+		if(player.charging)
+			remaining += max(0, pressed_intent.get_chargetime() - (world.time - player.charge_start_time))
+		if(!quick_reply_fits(pressed_intent, fighter.rmb_intent?.type, remaining, opening))
+			cancel_press()
+	if(visible_swing && !visible_swing.parriable_intent)
+		// 已走出双方的触及距离时等这一击收招。仅蓄力未挥出的对手最多牵制一秒。
+		if(distance > max(visible_swing.reach, fighter.a_intent.reach))
+			cancel_press()
+			return
+		if(step_before_unparriable(visible_swing) || QDELETED(src))
+			return
+	if((!opening || (!counter_ready && repeated_result("parry"))) && !pressed_intent && !conserving && try_offensive_feint())
 		return
 	if(!pressed_intent && opening && !conserving && try_offhand_counter(opening, reserve))
 		return
@@ -278,7 +309,7 @@
 	var/attack_selected = FALSE
 	if(!pressed_intent && ready && !conserving)
 		attack_aim = list()
-		attack_selected = select_attack_intent(distance, threatened, opening, reserve, attack_aim)
+		attack_selected = select_attack_intent(distance, threatened, opening, reserve, attack_aim, other_hand_ready)
 	var/in_reach = distance <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item())
 	if(in_reach)
 		blocked_since = null
@@ -294,7 +325,10 @@
 			make_space(2)
 		return
 	var/spacing = clamp(fighter.a_intent.reach, 2, 3)
-	if(in_reach && !pressed_intent && !opening && ready && !threatened && range_penalty(fighter.a_intent, distance))
+	if(other_hand_ready && !pressed_intent && (!ready || !attack_selected || !in_reach))
+		strafe_player(weapon_spacing(), TRUE)
+		return
+	if(in_reach && !pressed_intent && !opening && ready && !threatened && attack_position_penalty(fighter.a_intent, distance))
 		var/decision_time = world.time
 		if(approach(TRUE) || QDELETED(src) || world.time != decision_time)
 			return
@@ -304,6 +338,8 @@
 	else if(isnull(guard_until))
 		guard_until = world.time + 1 SECONDS
 	var/guarding = !opening && !pressed_intent && world.time < guard_until
+	if(!ready && !opening && !threatened && !pressed_intent && try_intercept_step())
+		return
 	// 玩家可以点地格瞄准。在等待出手或观察敌人起手的时间里绕位，到反击时照常出招。
 	if(enemy.client && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
 		if(strafe_player(weapon_spacing(), give_ground && !opening) || QDELETED(src))
@@ -315,9 +351,10 @@
 			return
 		if(distance <= spacing && (!ready || (guarding && !in_reach)))
 			return
-	if(ready && !guarding && !pressed_intent)
+	if(ready && !guarding && !pressed_intent && !other_hand_ready)
 		var/normal_in_reach = in_reach && attack_selected
-		if(!(counter_ready && normal_in_reach) && try_weapon_special(reserve, opening, normal_in_reach))
+		var/prefer_counter = counter_ready && normal_in_reach && !(fighter.a_intent.parriable_intent && repeated_result("parry"))
+		if(!prefer_counter && try_weapon_special(reserve, opening, normal_in_reach))
 			return
 	if(!in_reach)
 		counter_ready = FALSE
@@ -330,16 +367,12 @@
 		return
 	if(!pressed_intent && !attack_selected)
 		return
-	if(validate() && !evading && !warned_turfs[fighter.loc] && can_afford_attack() && get_dist(fighter, enemy) <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
-		attack(attack_aim?["zone"])
+	if(validate() && !evading && !warned_turfs[fighter.loc] && can_afford_attack(attack_aim?["mode"]) && get_dist(fighter, enemy) <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
+		attack(attack_aim?["zone"], attack_aim?["mode"])
 
-/datum/z121_ai_fight/proc/update_defense(threatened, conserving)
-	var/datum/intent/incoming = enemy.used_intent
-	var/prefer_dodge = !fighter.mob_can_parry || (threatened && incoming && !incoming.parriable_intent)
-	if(threatened && !conserving && world.time < fighter.last_parry + fighter.parrydelay)
-		prefer_dodge = TRUE
+/datum/z121_ai_fight/proc/update_defense(datum/intent/incoming)
 	var/desired = INTENT_PARRY
-	if(prefer_dodge && (!incoming || incoming.dodgeable_intent) && fighter.mob_can_dodge && !fighter.legcuffed && fighter.check_armor_skill())
+	if((incoming || !fighter.mob_can_parry) && defense_available() && !can_parry_incoming(incoming) && can_dodge_incoming(incoming))
 		desired = INTENT_DODGE
 	if(desired != defense)
 		defense = desired
@@ -352,12 +385,11 @@
 	next_footwork = world.time + 1 SECONDS
 	return best_step && move_one(best_step)
 
-/datum/z121_ai_fight/proc/attack(zone)
+/datum/z121_ai_fight/proc/attack(zone, mode)
 	if(!pressed_intent)
 		stop_short_chase()
 		aim_at_zone(zone)
-		prepare_melee_technique()
-		if(QDELETED(src) || evading || warned_turfs[fighter.loc])
+		if(QDELETED(src) || evading || warned_turfs[fighter.loc] || !apply_attack_mode(mode))
 			return
 		pressed_intent = fighter.a_intent
 		player.handle_left_click(enemy, get_turf(enemy), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
@@ -381,10 +413,12 @@
 	fighter.ClickOn(enemy, "left=1")
 	if(QDELETED(src))
 		return
+	finish_attack_outcome()
 	releasing = FALSE
 	cancel_press()
 
 /datum/z121_ai_fight/proc/cancel_press()
+	restore_attack_mode()
 	if(!pressed_intent)
 		return
 	pressed_intent = null
@@ -467,7 +501,7 @@
 	var/list/positions = list()
 	for(var/turf/position in RANGE_TURFS(intent.reach, target))
 		if(position != origin && !warned_turfs[position] && !position.density && position.can_traverse_safely(fighter) && attack_lane_clear(position, target, intent))
-			positions[position] = 2 * range_penalty(intent, get_dist(position, target))
+			positions[position] = attack_position_penalty(intent, get_dist(position, target))
 	if(!length(positions))
 		return
 	var/datum/path_minheap/frontier = new()
@@ -476,7 +510,7 @@
 	frontier.Insert(start)
 	best_cost[origin] = 0
 	var/datum/PathNode/best
-	var/best_score = already_in_reach ? 2 * range_penalty(intent, get_dist(origin, target)) : INFINITY
+	var/best_score = already_in_reach ? attack_position_penalty(intent, get_dist(origin, target)) : INFINITY
 	while(length(frontier.L))
 		if(TICK_CHECK)
 			stoplag()

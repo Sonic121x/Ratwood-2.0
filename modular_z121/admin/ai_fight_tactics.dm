@@ -14,7 +14,6 @@
 	var/recovering_stamina = FALSE
 	var/list/recent_attack_intents = list()
 	var/datum/special_intent/started_special
-	var/datum/component/z121_highwayman_weapon/prepared_technique
 	var/datum/status_effect/buff/clash/limbguard/prepared_guard
 
 // 留下四分之一耐力兜底，再按眼前可能用到的防御留出开销。
@@ -57,21 +56,34 @@
 		cost = ceil(cost * 1.5)
 	return fighter.max_stamina - fighter.stamina - cost >= reserve
 
-/datum/z121_ai_fight/proc/attack_cost(datum/intent/intent, obj/item/weapon)
+/datum/z121_ai_fight/proc/attack_cost(datum/intent/intent, obj/item/weapon, mode)
 	var/cost = intent.releasedrain
-	var/strong = istype(fighter.rmb_intent, /datum/rmb_intent/strong)
-	var/swift = istype(fighter.rmb_intent, /datum/rmb_intent/swift)
+	mode = mode || fighter.rmb_intent?.type
+	var/strong = ispath(mode, /datum/rmb_intent/strong)
+	var/swift = ispath(mode, /datum/rmb_intent/swift)
 	if(!weapon && (strong || swift))
 		cost = ceil(cost * 6)
 	else if(weapon && (strong || (swift && intent.clickcd > CLICK_CD_INTENTCAP)))
 		cost += EXTRA_STAMDRAIN_SWIFSTRONG
 	return cost + intent.misscost + intent.chargedrain
 
-/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE)
-	var/cost = attack_cost(intent, weapon)
-	var/datum/intent/paired_intent = swapping ? fighter.a_intent : fighter.o_intent
-	if(HAS_TRAIT(fighter, TRAIT_DUALWIELDER) && fighter.dualwield_attack_count >= 2 && world.time < fighter.dualwield_resets_in && paired_intent)
-		cost += 3 + attack_cost(paired_intent, swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item())
+// 第三击通过原生换手直接跟出另一击；选招时按即将使用的那只手核对双持资格。
+/datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping)
+	if(!HAS_TRAIT(fighter, TRAIT_DUALWIELDER) || fighter.dualwield_processing || fighter.dualwield_attack_count < 2 || world.time >= fighter.dualwield_resets_in)
+		return
+	var/obj/item/other = swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item()
+	if(weapon)
+		if(!fighter.can_dualwield(weapon, other) || fighter.check_arm_grabbed(swapping ? fighter.active_hand_index : fighter.get_inactive_hand_index()))
+			return
+	else if(other)
+		return
+	return swapping ? fighter.a_intent : fighter.o_intent
+
+/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode)
+	var/cost = attack_cost(intent, weapon, mode)
+	var/datum/intent/paired_intent = planned_paired_intent(weapon, swapping)
+	if(paired_intent)
+		cost += 3 + attack_cost(paired_intent, swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item(), mode)
 	return cost
 
 /datum/z121_ai_fight/proc/attack_windup(datum/intent/intent)
@@ -85,7 +97,7 @@
 		return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/can_afford_attack()
+/datum/z121_ai_fight/proc/can_afford_attack(mode)
 	var/datum/intent/intent = fighter.a_intent
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(!usable_attack_intent(intent, weapon))
@@ -93,28 +105,35 @@
 	if(fighter.has_status_effect(/datum/status_effect/buff/clash) && !enemy.has_status_effect(/datum/status_effect/buff/clash))
 		// 带架势主动砍击会触发 bad_guard，额外损失整条耐力的两成。
 		return FALSE
-	if(can_spend_stamina(next_attack_cost(intent, weapon), defense_reserve(opening_time_left())))
+	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode), defense_reserve(opening_time_left())))
 		return TRUE
 	recovering_stamina = TRUE
 	return FALSE
 
 // 只在原生武器或空手攻击流程开始时计数，反复寻路、预选或取消蓄力不会改变下一招。
-/datum/z121_ai_fight/proc/record_attack_intent(mob/living/attacker, atom/victim)
+/datum/z121_ai_fight/proc/record_attack_intent(mob/living/attacker, atom/victim, secondary_arg, obj/item/weapon)
 	SIGNAL_HANDLER
-	if(!releasing || victim != enemy || !attacker.used_intent)
+	if(victim != enemy || !begin_attack_outcome(attacker.used_intent, weapon))
 		return
+	recap_intents[attacker.used_intent.name]++
+	if(attacker.rmb_intent)
+		recap_attack_modes[attacker.rmb_intent.name]++
+	if(ishuman(victim))
+		recap_aim[parse_zone(attacker.zone_selected)]++
 	recent_attack_intents += attacker.used_intent.type
 	if(length(recent_attack_intents) > 4)
 		recent_attack_intents.Cut(1, 2)
 
 // 先比较够得着的招式。每一种用自己的伤害类型和穿甲估计最合适的部位。
-/datum/z121_ai_fight/proc/select_attack_intent(distance, threatened, opening, reserve, list/attack_aim)
+/datum/z121_ai_fight/proc/select_attack_intent(distance, threatened, opening, reserve, list/attack_aim, other_hand_ready)
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/best_index = 0
 	var/best_score = -INFINITY
 	var/best_gap = INFINITY
 	var/list/armor_by_type = list()
 	var/list/candidate_aim = list()
+	var/list/modes = normal_attack_modes()
+	var/adapt_to = repeated_result(last_result) ? last_result : null
 	for(var/index in 1 to length(fighter.possible_a_intents))
 		var/datum/intent/candidate = fighter.possible_a_intents[index]
 		if(!usable_attack_intent(candidate, weapon))
@@ -122,45 +141,39 @@
 		var/gap = max(0, distance - candidate.reach)
 		if(gap > best_gap)
 			continue
-		var/cost = next_attack_cost(candidate, weapon)
-		if(!can_spend_stamina(cost, reserve))
-			continue
-		var/recovery = fighter.get_rmb_clickcd(candidate.clickcd) + candidate.recovery
 		var/windup = attack_windup(candidate)
 		if(opening && windup >= opening)
 			continue
-		var/score = candidate.damfactor * CLICK_CD_MELEE / max(1, recovery + windup)
-		if(opening)
-			// 长空当看单次伤害；短空当还要避免我方出完招反而更晚收势。
-			score = candidate.damfactor
-			if(opening <= 0.7 SECONDS)
-				score /= 1 + (windup + max(0, recovery - opening) * 0.5) / opening
+		var/score = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, candidate_aim, other_hand_ready)
+		if(isnull(score))
+			continue
 		var/outside_effective_range = range_penalty(candidate, distance)
 		if(outside_effective_range)
 			score *= 0.5
 		if(!opening && threatened)
 			score /= 1 + windup
+		if(adapt_to == "parry" && !candidate.parriable_intent)
+			score *= 4
+		if(adapt_to == "dodge")
+			score *= (candidate.dodgeable_intent ? 1 : 4) / (1 + windup / CLICK_CD_FAST)
+		if(adapt_to == "range")
+			score *= (1 + clamp(candidate.reach - distance, 0, 2)) / (1 + windup / CLICK_CD_FAST)
 		if(!gap && windup && !isnull(observed_step_at))
 			var/turf/expected = forecast_enemy_tile(windup)
 			if(!expected || get_dist(fighter, expected) > candidate.reach)
 				score /= 1 + windup
 			else if(expected != enemy.loc)
 				score /= 1 + windup / CLICK_CD_MELEE
-		if(fighter.stamina > fighter.max_stamina * 0.45)
-			score /= max(1, cost)
 		// 同一招在最近四次交手中用得越多，越倾向改用同样能赶上本次机会的另一招。
 		for(var/recent_type in recent_attack_intents)
 			if(candidate.type == recent_type)
 				score *= 0.6
-		candidate_aim["zone"] = null
-		if(!gap && ishuman(enemy))
-			var/penetration = outside_effective_range ? PEN_NONE : candidate.penfactor
-			score *= best_aim_weight(candidate, armor_by_type, penetration, windup, opening, candidate_aim)
 		if(gap < best_gap || score > best_score)
 			best_score = score
 			best_index = index
 			best_gap = gap
 			attack_aim["zone"] = candidate_aim["zone"]
+			attack_aim["mode"] = candidate_aim["mode"]
 	if(!best_index)
 		return FALSE
 	var/datum/intent/selected = fighter.possible_a_intents[best_index]
@@ -183,7 +196,7 @@
 	return rating
 
 // 估计 resolve_aimed_zone 的命中机会。选点时不调用原生掷骰，避免提前产生随机结果或提示。
-/datum/z121_ai_fight/proc/aim_accuracy_bonus(skill_level, obj/item/weapon, datum/intent/intent, exposed)
+/datum/z121_ai_fight/proc/aim_accuracy_bonus(skill_level, obj/item/weapon, datum/intent/intent, exposed, mode)
 	var/perception = fighter.STAPER - 10
 	var/bonus = skill_level * ACC_SKILL_BONUS_PER_LEVEL
 	bonus += perception > 0 ? min(perception * ACC_PER_BONUS_PER_POINT, ACC_PER_BONUS_CAP) : perception * ACC_PER_PENALTY_PER_POINT
@@ -210,9 +223,10 @@
 			bonus += ACC_CUT_BONUS
 	if(weapon ? weapon.wlength == WLENGTH_SHORT : intent.unarmed)
 		bonus += ACC_SHORT_WEAPON_BONUS
-	if(istype(fighter.rmb_intent, /datum/rmb_intent/aimed))
+	mode = mode || fighter.rmb_intent?.type
+	if(ispath(mode, /datum/rmb_intent/aimed))
 		bonus += ACC_AIMED_BONUS
-	else if(istype(fighter.rmb_intent, /datum/rmb_intent/swift))
+	else if(ispath(mode, /datum/rmb_intent/swift))
 		bonus -= ACC_SWIFT_PENALTY
 	return bonus
 
@@ -246,7 +260,7 @@
 	return ratings
 
 // 返回招式在最佳部位的收益权重；瞄准结果暂存在 aim，实际出手时才改角色的瞄准。
-/datum/z121_ai_fight/proc/best_aim_weight(datum/intent/intent, list/armor_by_type, penetration, windup, opening, list/aim, datum/special_intent/special)
+/datum/z121_ai_fight/proc/best_aim_weight(datum/intent/intent, list/armor_by_type, penetration, windup, opening, list/aim, datum/special_intent/special, mode)
 	var/obj/item/weapon = intent.masteritem
 	// 原生空手（含爪击）按钝击结算护甲，武器按所选意图 afterchange 后的类型结算。
 	var/damage_type = weapon ? intent.item_d_type : "blunt"
@@ -268,7 +282,7 @@
 	var/skill = special?.custom_skill || (weapon ? weapon.associated_skill : /datum/skill/combat/unarmed)
 	var/skill_level = skill ? fighter.get_skill_level(skill) : SKILL_LEVEL_NONE
 	var/exposed = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
-	var/bonus = aim_accuracy_bonus(skill_level, weapon, special ? null : intent, exposed)
+	var/bonus = aim_accuracy_bonus(skill_level, weapon, special ? null : intent, exposed, mode)
 	var/precision_value = max(0, skill_level - SKILL_LEVEL_APPRENTICE) * 0.15
 	if(exposed || opening > max(0.7 SECONDS, windup))
 		// 空当只影响 AI 愿意冒多大瞄准风险，实际命中率仍由原生战斗决定。
@@ -519,21 +533,6 @@
 			return TRUE
 	return FALSE
 
-// 行动栏中的近战武技只使用角色已经学会的招式。枪械终结技与学习菜单不参与代打。
-/datum/z121_ai_fight/proc/prepare_melee_technique()
-	var/datum/component/z121_highwayman/training = fighter.z121_highwayman
-	var/obj/item/weapon = fighter.get_active_held_item()
-	if(!training?.selection_complete || !training.valid_melee_weapon(weapon) || weapon.z121_highwayman_weapon)
-		return
-	if(!fighter.used_intent || fighter.used_intent.tranged || fighter.used_intent.unarmed || fighter.used_intent.no_attack)
-		return
-	for(var/datum/action/z121_highwayman/technique as anything in training.techniques)
-		if(istype(technique, /datum/action/z121_highwayman/duel) && !fighter.Adjacent(enemy))
-			continue
-		if(!technique.finisher && technique.owner == fighter && technique.IsAvailable() && technique.Trigger())
-			prepared_technique = weapon.z121_highwayman_weapon
-			return
-
 /datum/z121_ai_fight/proc/restore_rmb()
 	if(previous_rmb && istype(fighter.rmb_intent, /datum/rmb_intent/strong))
 		fighter.swap_rmb_intent(previous_rmb)
@@ -550,7 +549,5 @@
 		fighter.aimheight = original_aimheight
 		fighter.update_zone_selector_hud()
 	ai_zone = null
-	if(!QDELETED(prepared_technique))
-		qdel(prepared_technique)
 	if(!QDELETED(prepared_guard))
 		prepared_guard.remove_self()

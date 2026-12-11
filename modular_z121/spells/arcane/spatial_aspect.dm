@@ -140,7 +140,7 @@
 	return victim.stat != DEAD && !(victim.status_flags & GODMODE)
 
 /datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture/on_hit_target(mob/living/caster, mob/living/victim, facing)
-	z121_highwayman_true_damage(caster, victim, 20, BRUTE, caster.zone_selected)
+	z121_spatial_true_damage(victim, 20, caster.zone_selected)
 	if(!QDELETED(victim) && victim.stat != DEAD)
 		victim.apply_status_effect(/datum/status_effect/z121_arrow_frost/spatial_drag)
 
@@ -233,7 +233,22 @@
 		return BULLET_ACT_BLOCK
 	. = ..()
 	if(. == BULLET_ACT_HIT && !QDELETED(victim))
-		z121_highwayman_true_damage(firer, victim, 10, BRUTE, def_zone)
+		z121_spatial_true_damage(victim, 10, def_zone)
+
+// 空间碎裂与空间斩的额外伤害直接作用于部位，仍受无敌与空间屏障保护。
+/proc/z121_spatial_true_damage(mob/living/victim, amount, zone)
+	if(QDELETED(victim) || amount <= 0 || (victim.status_flags & GODMODE) || victim.z121_has_spatial_barrier())
+		return
+	if(iscarbon(victim))
+		var/mob/living/carbon/target = victim
+		var/obj/item/bodypart/part = target.get_bodypart(check_zone(zone))
+		if(!part)
+			part = target.get_bodypart(BODY_ZONE_CHEST)
+		if(part)
+			part.receive_damage(amount, 0)
+			target.updatehealth()
+			return
+	victim.apply_damage(amount, BRUTE, zone, blocked = 0, forced = TRUE)
 
 /datum/action/cooldown/spell/z121_spatial_blur
 	name = "空间模糊"

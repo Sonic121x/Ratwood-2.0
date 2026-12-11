@@ -2,8 +2,34 @@
 // 多波攻击能可靠外推命中时刻；单波蓄力技只认实际动作的结束或打断。
 /datum/special_intent
 	var/z121_wave_start
+	var/z121_recap_started_at
+	var/list/z121_recap_waves
+	var/datum/z121_fight_wave/z121_resolving_wave
 	/// 后续波由定时器另起。记录真正绘制后安排的命中时间，避免与理想时间重复计算。
 	var/list/z121_drawn_impacts
+
+// 将本波凭据随原生回调传递。两波命中相同一格或计时器积压时仍可分辨。
+/datum/special_intent/_delay(list/turfs, newdelay)
+	if(cancelled)
+		return
+	var/datum/z121_fight_wave/wave = z121_recap_waves?[newdelay || 0]
+	if(use_doafter && !is_doing)
+		if(succeeded || _try_doafter())
+			z121_resolve_wave(turfs, wave)
+		else if(wave)
+			wave.cancelled = TRUE
+			wave.resolved = TRUE
+	else
+		addtimer(CALLBACK(src, PROC_REF(z121_resolve_wave), turfs, wave), delay)
+
+/datum/special_intent/proc/z121_resolve_wave(list/turfs, datum/z121_fight_wave/wave)
+	var/datum/z121_fight_wave/previous = z121_resolving_wave
+	z121_resolving_wave = wave
+	post_delay(turfs)
+	z121_resolving_wave = previous
+	if(wave)
+		wave.cancelled = cancelled
+		wave.resolved = TRUE
 
 /datum/special_intent/proc/z121_wave_elapsed(started_at, wave)
 	if(z121_wave_start == started_at && z121_drawn_impacts)
@@ -52,5 +78,9 @@
 				// 复用施放时的地格，施招者后来移动或转身不会改变这次范围。
 				for(var/turf/tile as anything in special.affected_turfs[wave_delay])
 					record_warning(tile, impact_at)
+					if(tile == fighter.loc)
+						var/datum/z121_fight_wave/wave = special.z121_recap_waves?[wave_delay]
+						if(wave && wave_history[wave])
+							waves_here |= wave
 		if(!pending)
 			LAZYREMOVE(observed_wave_starts, source_ref)

@@ -14,19 +14,23 @@
 		return FALSE
 	var/facing = telegraph_cardinal(user.dir)
 	var/list/tiles = list()
+	var/datum/z121_fight_wave/wave = new(name, user, world.time, 1, world.time + 2 SECONDS)
 	for(var/forward in near_edge to far_edge)
 		for(var/side in left to right)
 			var/list/offset = telegraph_rotate_offset(side, forward, facing)
 			var/turf/tile = locate(origin.x + offset[1], origin.y + offset[2], origin.z)
 			if(tile)
 				tiles += tile
-				new warning_type(tile, 2 SECONDS)
+				var/obj/effect/temp_visual/mark = new warning_type(tile, 2 SECONDS)
+				mark.z121_recap_wave = wave
 	if(!length(tiles))
 		return FALSE
-	addtimer(CALLBACK(src, PROC_REF(strike), user, tiles, origin), 2 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(strike), user, tiles, origin, wave), 2 SECONDS)
 	return TRUE
 
-/datum/action/cooldown/spell/z121_fulu/pattern/proc/strike(mob/living/carbon/human/caster, list/tiles, turf/origin)
+/datum/action/cooldown/spell/z121_fulu/pattern/proc/strike(mob/living/carbon/human/caster, list/tiles, turf/origin, datum/z121_fight_wave/wave)
+	if(wave)
+		wave.resolved = TRUE
 	if(QDELETED(caster))
 		return
 	playsound(origin, impact_sound, 75, TRUE)
@@ -39,13 +43,16 @@
 			struck += victim
 			if(victim.anti_magic_check() || spell_guard_check(victim, TRUE, caster, FALSE))
 				continue
-			hit(caster, victim)
+			var/watching = wave?.watch_spell_hit(victim)
+			hit(caster, victim, wave)
+			if(watching)
+				wave.UnregisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED)
 			caster.log_message("以[name]击中了 [key_name(victim)]。", LOG_ATTACK)
 
 /datum/action/cooldown/spell/z121_fulu/pattern/proc/strike_tile(turf/tile)
 	new tile_strike_visual(tile)
 
-/datum/action/cooldown/spell/z121_fulu/pattern/proc/hit(mob/living/carbon/human/caster, mob/living/victim)
+/datum/action/cooldown/spell/z121_fulu/pattern/proc/hit(mob/living/carbon/human/caster, mob/living/victim, datum/z121_fight_wave/wave)
 	new /obj/effect/temp_visual/spell_impact(get_turf(victim), GLOW_COLOR_LIGHTNING, SPELL_IMPACT_HIGH)
 	// 普通电击会沿拖拽和骑乘关系传导。符阵对每个预警格中的生物独立落雷。
 	if(!iscarbon(victim))
@@ -60,6 +67,7 @@
 		if(conductivity > 0)
 			H.electrocution_animation(10)
 	if(conductivity > 0)
+		victim.client?.z121_fight?.record_recap_hit(wave)
 		SEND_SIGNAL(victim, COMSIG_LIVING_ELECTROCUTE_ACT, displayed_damage, caster, conductivity, SHOCK_NOSTUN)
 		victim.adjustFireLoss(displayed_damage * conductivity)
 		SEND_SIGNAL(victim, COMSIG_ATOM_WAS_ATTACKED, caster, displayed_damage * conductivity)
@@ -122,7 +130,8 @@
 	tile_strike_visual = /obj/effect/temp_visual/z121_fulu_glyph/earth
 	impact_sound = 'sound/magic/webspin.ogg'
 
-/datum/action/cooldown/spell/z121_fulu/earth/hit(mob/living/carbon/human/caster, mob/living/victim)
+/datum/action/cooldown/spell/z121_fulu/earth/hit(mob/living/carbon/human/caster, mob/living/victim, datum/z121_fight_wave/wave)
+	victim.client?.z121_fight?.record_recap_hit(wave)
 	victim.Immobilize(3 SECONDS)
 	new /obj/effect/temp_visual/geas/long(get_turf(victim))
 

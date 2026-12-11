@@ -51,6 +51,7 @@
 	alpha = 220
 	var/datum/weakref/creator_ref
 	var/next_damage_tick = 0
+	var/datum/z121_fight_wave/z121_recap_wave
 	var/wave_damage = 15
 
 /obj/effect/moonlight_wave_segment/Initialize(mapload, mob/living/maker, datum/z121_serpent_cast/context = null)
@@ -82,6 +83,7 @@
 		if(target != z121_serpent_cast?.host() && target.anti_magic_check())
 			continue
 		var/def_zone = ran_zone()
+		target.client?.z121_fight?.record_recap_hit(z121_recap_wave)
 		var/slash_block = target.run_armor_check(def_zone, "slash", damage = wave_damage, blade_dulling = BCLASS_CUT, intdamfactor = 1)
 		var/fire_block = target.run_armor_check(def_zone, "fire", damage = wave_damage, intdamfactor = 1)
 		target.apply_damage(wave_damage, BRUTE, def_zone, slash_block)
@@ -177,6 +179,7 @@
 
 	var/turf/target_turf = get_ranged_target_turf(origin, user.dir, 15)
 	var/list/beam_segments = list()
+	var/datum/z121_fight_wave/wave = new(name, user, world.time)
 	// 腹内施放的洪流包含宿主所在格，各段分别保存上下文。
 	var/list/path = getline(origin, target_turf)
 	if(!z121_serpent_cast)
@@ -192,6 +195,7 @@
 		if(blocked)
 			break
 		var/obj/effect/moonlight_wave_segment/segment = new(T, user, z121_serpent_cast)
+		segment.z121_recap_wave = wave
 		segment.dir = user.dir
 		beam_segments += segment
 

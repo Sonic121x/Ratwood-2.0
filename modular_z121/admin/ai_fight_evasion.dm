@@ -1,6 +1,7 @@
 // null 表示非预警；0 表示只影响标记本格。旧陨星只标记中心，但原生冲击半径为三格。
 /obj/effect/temp_visual
 	var/z121_warning_radius
+	var/datum/z121_fight_wave/z121_recap_wave
 	/// 绝对命中时间，只由与实际结算共用延迟的预警填写。
 	var/z121_impact_at
 
@@ -50,9 +51,17 @@
 // 多段招式每一波分别进入此处，沿用该波实际生成的地格与持续时间。
 /datum/special_intent/_draw(list/turfs, newdelay)
 	if(!newdelay)
+		z121_recap_waves = alist()
+		z121_recap_started_at = world.time
 		z121_wave_start = (use_doafter || length(affected_turfs) > 1) ? world.time : null
 		z121_drawn_impacts = !use_doafter && length(affected_turfs) > 1 ? alist() : null
 	var/timed_wave = !use_doafter || is_doing
+	var/ordinal = 1
+	for(var/offset in affected_turfs)
+		if(offset < newdelay && length(affected_turfs[offset]))
+			ordinal++
+	var/datum/z121_fight_wave/recap_wave = new(name, howner, z121_recap_started_at, ordinal)
+	z121_recap_waves[newdelay || 0] = recap_wave
 	var/impact_at = world.time + max(world.tick_lag, CEILING(delay, world.tick_lag))
 	if(z121_drawn_impacts)
 		var/wave = newdelay || 0
@@ -64,6 +73,7 @@
 		warning.icon = _icon
 		warning.icon_state = pre_icon_state
 		warning.z121_special_ref = WEAKREF(src)
+		warning.z121_recap_wave = recap_wave
 		// newdelay 是本波绘制前已经等过的时间。画出后 _delay 才启动命中定时器。
 		if(timed_wave)
 			warning.z121_impact_at = impact_at
@@ -86,6 +96,8 @@
 
 /obj/effect/temp_visual/falling_boulder/z121_get_warning_radius(mob/living/viewer)
 	var/datum/action/cooldown/spell/source_spell = on_impact?.object
+	if(!z121_recap_wave && istype(source_spell) && source_spell.owner)
+		z121_recap_wave = new(source_spell.name, source_spell.owner, z121_impact_at - duration, 1, z121_impact_at)
 	if(istype(source_spell, /datum/action/cooldown/spell/grenzel_meteor))
 		var/datum/action/cooldown/spell/grenzel_meteor/meteor = source_spell
 		return meteor.blast_radius
@@ -93,6 +105,20 @@
 		var/datum/action/cooldown/spell/fire_strike/fireball = source_spell
 		return fireball.blast_radius
 	return 1
+
+/obj/effect/temp_visual/falling_boulder/do_impact()
+	// 仅在这枚飞石的原生落地回调内监听，避免把同一施法者同时打出的其他攻击算在它头上。
+	var/datum/z121_fight_wave/wave = z121_recap_wave
+	var/list/watched
+	if(wave?.caster)
+		for(var/mob/living/carbon/human/body in range(z121_get_warning_radius(null), src))
+			if(wave.watch_spell_hit(body))
+				LAZYADD(watched, body)
+	on_impact?.Invoke()
+	for(var/mob/living/carbon/human/body as anything in watched)
+		wave.UnregisterSignal(body, COMSIG_ATOM_WAS_ATTACKED)
+	if(wave)
+		wave.resolved = TRUE
 
 /datum/z121_ai_fight
 	/// 值为该格所有可见预警中最早的命中时刻；-1 表示至少一道预警时间未知。
@@ -141,6 +167,7 @@
 	cancel_press()
 	if(!evading && !moving)
 		if(world.time < player.move_delay && !isliving(fighter.pulledby))
+			recap_evasion_step("等待移动冷却")
 			schedule_evasion_step()
 		else
 			evading = TRUE
@@ -150,6 +177,7 @@
 /datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special)
 	warned_turfs.Cut()
 	warning_impacts.Cut()
+	waves_here.Cut()
 	if(is_blind(fighter))
 		return
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
@@ -158,6 +186,7 @@
 	for(var/obj/effect/moonlight_wave_segment/beam in visible)
 		if(beam.alpha && isturf(beam.loc) && beam.creator_ref?.resolve() != fighter && z121_in_view_cone(fighter, beam))
 			warned_turfs[beam.loc] = -1
+			see_recap_wave(beam.z121_recap_wave, null, beam.loc == fighter.loc)
 	for(var/obj/effect/temp_visual/warning in visible)
 		var/radius = warning.z121_get_warning_radius(fighter)
 		if(isnull(radius) || QDELETED(warning) || !isturf(warning.loc))
@@ -184,6 +213,12 @@
 		var/deadline = warning.z121_impact_at
 		if(isnull(deadline) || deadline < world.time)
 			deadline = -1
+		var/at_fighter = get_dist(center, fighter) <= radius
+		if(!warning.z121_recap_wave && at_fighter)
+			// 可见的匿名法术标记只记本体所在范围。没有施法者凭据时不能归到锁定敌人。
+			warning.z121_recap_wave = new("地面预警（来源未确认）", null, world.time)
+		if(warning.z121_recap_wave && (warning.z121_recap_wave.caster || at_fighter))
+			see_recap_wave(warning.z121_recap_wave, deadline, at_fighter)
 		if(radius)
 			for(var/turf/tile in RANGE_TURFS(radius, center))
 				record_warning(tile, deadline)
@@ -192,6 +227,7 @@
 	mark_remaining_sweep()
 	if(qingyun_pierce_mark)
 		warned_turfs[qingyun_pierce_mark] = -1
+		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
 
 /datum/z121_ai_fight/proc/record_warning(turf/tile, deadline)
 	var/first_hit = warned_turfs[tile]
@@ -249,9 +285,12 @@
 	var/turf/step
 	var/mob/living/puller = fighter.pulledby
 	if(isliving(puller) && puller != fighter)
+		recap_evasion_step("正被抓住")
 		// Move 会被 Process_Grab 拦截。只有挣开后确实有退路时才花费防御预留的耐力。
 		if(can_resist_warning_grab(puller))
 			step = escape_step()
+			if(!step)
+				recap_blocked_exits(origin)
 			if(step && step != origin)
 				fighter.execute_resist()
 				if(!validate() || fighter.loc != origin)
@@ -262,15 +301,34 @@
 		step = escape_step()
 	if(step)
 		if(step == origin)
+			recap_evasion_step("留在原格等上一波结束")
 			// 目前的位置能等到邻格的上一波结束；下一拍重新核对真实预警与冷却。
 			blocked_since = null
 			schedule_evasion_step(world.time + world.tick_lag)
 			return
 		if(world.time < player.move_delay)
+			recap_evasion_step("选中 ([step.x],[step.y])，等待移动冷却")
 			return
-		if(move_one(step))
+		var/selected = "选中 ([step.x],[step.y])"
+		var/list/departure_waves = waves_here.Copy()
+		var/moved = move_one(step)
+		if(QDELETED(src))
+			return
+		if(moved)
+			recap_evasion_step("[selected]，落在 ([fighter.x],[fighter.y])", departure_waves)
 			blocked_since = null
 			return
+		var/blocked = "原生移动未生效，原因未确认"
+		for(var/mob/living/body in step)
+			if(group_mindlink_visible(fighter, body) && !body.CanPass(fighter, origin))
+				blocked = "移动未生效，该格有可见角色阻挡"
+				break
+		recap_evasion_step("[selected]，[blocked]", departure_waves)
+	else if(!isliving(puller))
+		if(!(fighter.mobility_flags & MOBILITY_MOVE) || fighter.incapacitated(ignore_restraints = TRUE))
+			recap_evasion_step("身体无法移动")
+		else
+			recap_blocked_exits(origin)
 	if(QDELETED(src))
 		return
 	if(isnull(blocked_since))
@@ -502,24 +560,103 @@
 	// 没有完整路线时，仍可先迈向确实有足够余量、能多争取时间的相邻格。
 	return best_step || later_step
 
-// 原生 attempt_dodge 允许后方与两侧三个正交方向。保留默认落点作为同分首选。
+// 只读取防御条件。调用 attempt_parry 或 attempt_dodge 试判会先扣除冷却。
+/datum/z121_ai_fight/proc/defense_available()
+	if(!fighter.cmode || fighter.stat || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling || HAS_TRAIT(fighter, TRAIT_NODEF))
+		return FALSE
+	if(fighter.channeling_spell?.blocks_defense_while_channeling || (player.charging && fighter.used_intent?.tranged && !fighter.used_intent.tshield))
+		return FALSE
+	var/datum/status_effect/swingdelay/disrupt/rigid = fighter.has_status_effect(/datum/status_effect/swingdelay/disrupt)
+	if(rigid && !rigid.is_disrupted())
+		return FALSE
+	return !fighter.has_status_effect(/datum/status_effect/debuff/exposed) && !fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && !fighter.has_status_effect(/datum/status_effect/debuff/riposted)
+
+/datum/z121_ai_fight/proc/can_parry_incoming(datum/intent/incoming)
+	if(!fighter.mob_can_parry || (incoming && !incoming.parriable_intent) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(enemy))
+		return FALSE
+	if(!length(fighter.held_items))
+		return FALSE
+	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte))
+		return TRUE
+	if(fighter.z121_victory_glow_active())
+		return COOLDOWN_FINISHED(fighter, last_parry)
+	return fighter.dualwield_twoswing || world.time >= fighter.last_parry + fighter.parrydelay
+
+/datum/z121_ai_fight/proc/can_dodge_incoming(datum/intent/incoming)
+	if(!fighter.mob_can_dodge || (incoming && !incoming.dodgeable_intent) || fighter.loc == enemy.loc || fighter.legcuffed || !fighter.check_armor_skill())
+		return FALSE
+	if(fighter.dodge_sanity || fighter.stamina >= fighter.max_stamina)
+		return FALSE
+	if(!enemy.dualwield_twoswing && world.time < fighter.last_dodge + fighter.dodgetime)
+		return FALSE
+	return !isnull(dodge_step())
+
+// 不可架的可见起手允许提早走出武器距离。长柄武器内圈先向外挪一格。
+/datum/z121_ai_fight/proc/step_before_unparriable(datum/intent/incoming)
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/distance = get_dist(origin, target)
+	if(distance > incoming.reach || world.time < max(player.move_delay, special_recovery_until) || !can_walk_for_combat() || fighter.pulledby || moving || evading)
+		return FALSE
+	var/list/enemy_sight = dview(player.view, target)
+	var/turf/best
+	var/best_score = -INFINITY
+	for(var/direction in GLOB.cardinals)
+		var/turf/step = get_step(origin, direction)
+		if(!step || !(step in enemy_sight) || !can_step(step) || step.is_blocked_turf(source_atom = fighter))
+			continue
+		var/separation = get_dist(step, target)
+		if(separation < distance || step == target)
+			continue
+		// 窄门可以先侧挪再出攻击范围，但不能为了侧挪停在另一个同样堵死的位置。
+		if(separation == distance)
+			var/exit_found = FALSE
+			for(var/exit_dir in GLOB.cardinals)
+				var/turf/onward = get_step(step, exit_dir)
+				if(onward && get_dist(onward, target) > incoming.reach && (onward in enemy_sight) && step.z121_fight_path_step(fighter, onward, null) && !onward.is_blocked_turf(source_atom = fighter))
+					exit_found = TRUE
+					break
+			if(!exit_found)
+				continue
+		var/score = footwork_score(step, origin, enemy_sight, incoming.reach + 1)
+		if(separation > incoming.reach)
+			score += 100
+		if(score > best_score)
+			best = step
+			best_score = score
+	if(!best)
+		return FALSE
+	cancel_press()
+	return move_one(best)
+
+// 无默认落点时仅检查是否有出口。结算时再为所有原生可选落点评分，并保留默认落点作为同分首选。
 /datum/z121_ai_fight/proc/dodge_step(turf/native_step)
 	var/turf/origin = fighter.loc
 	var/toward = get_dir(origin, enemy)
 	toward &= (abs(origin.x - enemy.x) < abs(origin.y - enemy.y)) ? (NORTH|SOUTH) : (EAST|WEST)
-	var/native_dir = get_dir(origin, native_step)
-	if(native_dir == toward || !(native_dir in GLOB.cardinals))
-		return native_step
-	var/list/enemy_sight = dview(player.view, enemy.loc)
-	var/preferred_range = weapon_spacing()
+	var/list/enemy_sight
+	var/preferred_range
 	var/turf/best = native_step
-	var/best_score = footwork_score(best, origin, enemy_sight, preferred_range)
+	var/best_score
+	if(native_step)
+		var/native_dir = get_dir(origin, native_step)
+		if(native_dir == toward || !(native_dir in GLOB.cardinals))
+			return native_step
+		enemy_sight = dview(player.view, enemy.loc)
+		preferred_range = weapon_spacing()
+		best_score = footwork_score(best, origin, enemy_sight, preferred_range)
+	else if(fighter.fixedeye)
+		var/turf/behind = get_step(origin, turn(fighter.dir, 180))
+		if(fighter.check_dodge_turf(behind))
+			return behind
 	for(var/direction in GLOB.cardinals)
 		if(direction == toward)
 			continue
 		var/turf/candidate = get_step(origin, direction)
 		if(candidate == best || !fighter.check_dodge_turf(candidate))
 			continue
+		if(!native_step)
+			return candidate
 		var/score = footwork_score(candidate, origin, enemy_sight, preferred_range)
 		if(score > best_score)
 			best_score = score
