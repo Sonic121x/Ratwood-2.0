@@ -12,7 +12,7 @@
 	var/alternating_steps = FALSE
 	var/special_recovery_until = 0
 	var/recovering_stamina = FALSE
-	var/last_attack_intent_type
+	var/list/recent_attack_intents = list()
 	var/datum/special_intent/started_special
 	var/datum/component/z121_highwayman_weapon/prepared_technique
 	var/datum/status_effect/buff/clash/limbguard/prepared_guard
@@ -98,6 +98,15 @@
 	recovering_stamina = TRUE
 	return FALSE
 
+// 只在原生武器或空手攻击流程开始时计数，反复寻路、预选或取消蓄力不会改变下一招。
+/datum/z121_ai_fight/proc/record_attack_intent(mob/living/attacker, atom/victim)
+	SIGNAL_HANDLER
+	if(!releasing || victim != enemy || !attacker.used_intent)
+		return
+	recent_attack_intents += attacker.used_intent.type
+	if(length(recent_attack_intents) > 4)
+		recent_attack_intents.Cut(1, 2)
+
 // 先比较够得着的招式。每一种用自己的伤害类型和穿甲估计最合适的部位。
 /datum/z121_ai_fight/proc/select_attack_intent(distance, threatened, opening, reserve, list/attack_aim)
 	var/obj/item/weapon = fighter.get_active_held_item()
@@ -139,8 +148,10 @@
 				score /= 1 + windup / CLICK_CD_MELEE
 		if(fighter.stamina > fighter.max_stamina * 0.45)
 			score /= max(1, cost)
-		if(candidate.type == last_attack_intent_type)
-			score *= 0.8
+		// 同一招在最近四次交手中用得越多，越倾向改用同样能赶上本次机会的另一招。
+		for(var/recent_type in recent_attack_intents)
+			if(candidate.type == recent_type)
+				score *= 0.6
 		candidate_aim["zone"] = null
 		if(!gap && ishuman(enemy))
 			var/penetration = outside_effective_range ? PEN_NONE : candidate.penfactor
@@ -150,10 +161,13 @@
 			best_index = index
 			best_gap = gap
 			attack_aim["zone"] = candidate_aim["zone"]
-	if(best_index && fighter.a_intent != fighter.possible_a_intents[best_index])
+	if(!best_index)
+		return FALSE
+	var/datum/intent/selected = fighter.possible_a_intents[best_index]
+	if(fighter.a_intent != selected || fighter.used_intent != selected)
 		hands_changed = TRUE
 		fighter.rog_intent_change(best_index)
-	return !!best_index
+	return fighter.a_intent == selected && fighter.used_intent == selected
 
 // 与原生护甲结算取同一套覆盖层。只读取防护等级，避免试算时损耗护甲或消耗破绽。
 /datum/z121_ai_fight/proc/armor_rating(mob/living/carbon/human/opponent, zone, damage_type)
@@ -218,11 +232,7 @@
 		bonus += ACC_PRONE_TARGET_BONUS
 	if(!(fighter.mobility_flags & MOBILITY_STAND) && (check_zone(zone) in list(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)))
 		bonus += ACC_PRONE_ATTACKER_LEG_BONUS
-	var/chance = clamp(bonus + enemy.get_zone_melee_hit_bonus(zone), ACC_MIN, ACC_MAX)
-	if(major_zone)
-		// 原生第二次掷骰成功还能落在同一大部位；小部位只有第一次成功才算精确命中。
-		chance += (100 - chance) * clamp(chance + fighter.STAPER - 10, 0, 100) / 100
-	return chance
+	return clamp(bonus + enemy.get_zone_melee_hit_bonus(zone), ACC_MIN, ACC_MAX)
 
 /datum/z121_ai_fight/proc/zone_armor_ratings(damage_type)
 	var/mob/living/carbon/human/opponent = enemy
@@ -263,32 +273,50 @@
 	if(exposed || opening > max(0.7 SECONDS, windup))
 		// 空当只影响 AI 愿意冒多大瞄准风险，实际命中率仍由原生战斗决定。
 		precision_value += 0.65
-	var/best_score = -1
-	var/best_zone
+	var/list/hit_values = list()
 	var/can_penetrate = !special && (damage_type in ARMOR_DBLOCK_TYPES) && !(weapon?.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD)
 	for(var/zone in ratings)
 		var/rating = ratings[zone]
-		var/score = aim_hit_chance(zone, bonus, special ? null : intent, special)
+		var/value = 1
+		if(zone == BODY_ZONE_CHEST || zone == BODY_ZONE_HEAD)
+			value = 1.15
+		else if(zone2covered(zone, FEET))
+			// 只有足部的护甲差距足够大时才值得瞄，打倒后追打足部的收益更低。
+			value = (enemy.mobility_flags & MOBILITY_STAND) ? 0.65 : 0.45
 		if(rating)
 			if(can_penetrate && penetration >= rating)
 				if(damage_type == "piercing")
-					score *= penetration == rating ? PEN_PASSTHROUGH_PROJ_EQUAL : PEN_PASSTHROUGH_PROJ_MORE
+					value *= penetration == rating ? PEN_PASSTHROUGH_PROJ_EQUAL : PEN_PASSTHROUGH_PROJ_MORE
 				else
-					score *= PEN_PASSTHROUGH_MINIMUM + penetration * PEN_PASSTHROUGH_RATIO
+					value *= PEN_PASSTHROUGH_MINIMUM + penetration * PEN_PASSTHROUGH_RATIO
 			else
 				// 无法穿透时仍可损耗护甲；同等命中机会下优先薄甲。
-				score /= 1 + 2 * rating
+				value /= 1 + 2 * rating
 		else if(precision_value)
 			switch(zone)
 				if(BODY_ZONE_PRECISE_L_EYE, BODY_ZONE_PRECISE_R_EYE)
 					if(blade_class in GLOB.stab_bclasses)
-						score *= 1 + precision_value
+						value *= 1 + precision_value
 				if(BODY_ZONE_PRECISE_NECK)
 					if(blade_class in GLOB.artery_bclasses)
-						score *= 1 + precision_value
+						value *= 1 + precision_value
 				if(BODY_ZONE_PRECISE_SKULL)
 					if(blade_class in GLOB.fracture_bclasses)
-						score *= 1 + precision_value
+						value *= 1 + precision_value
+		if(ai_zone && (check_zone(ai_zone) == check_zone(zone) || (zone2covered(ai_zone, FEET) && zone2covered(zone, FEET))))
+			value *= 0.85
+		hit_values[zone] = value
+
+	var/best_score = -1
+	var/best_zone
+	for(var/zone in hit_values)
+		// 精确命中失败后，原生结算落在对应大部位或胸部；分别计入这些部位的防护。
+		var/chance = aim_hit_chance(zone, bonus, special ? null : intent, special)
+		var/parent = check_zone(zone)
+		var/parent_chance = 0
+		if(!istype(special, /datum/special_intent/side_sweep) && (zone == parent || fighter.STAPER >= 11))
+			parent_chance = (100 - chance) * clamp(chance + fighter.STAPER - 10, 0, 100) / 100
+		var/score = chance * hit_values[zone] + parent_chance * hit_values[parent] + (100 - chance - parent_chance) * hit_values[BODY_ZONE_CHEST]
 		if(score > best_score || (score == best_score && zone == BODY_ZONE_CHEST))
 			best_score = score
 			best_zone = zone
@@ -296,9 +324,10 @@
 	return best_zone ? best_score / 100 : 1
 
 /datum/z121_ai_fight/proc/aim_at_zone(zone)
-	if(zone && zone != fighter.zone_selected)
-		ai_zone = zone
-		fighter.select_zone(zone)
+	// 普通怪物没有可比较的人形部位，回到躯干，不沿用管理员接管前的精确瞄准。
+	ai_zone = zone || BODY_ZONE_CHEST
+	if(ai_zone != fighter.zone_selected)
+		fighter.select_zone(ai_zone)
 		fighter.update_zone_selector_hud()
 
 // 只从连续可见、正常走过的格子估计移动节奏。传送、击退、断开视线都会清掉旧方向。
@@ -401,10 +430,10 @@
 	if(!special_fits(special, opening, normal_in_reach))
 		return FALSE
 	next_special_check = world.time + 1 SECONDS
+	var/list/special_aim = list()
 	if(ishuman(enemy))
-		var/list/special_aim = list()
 		best_aim_weight(fighter.a_intent, list(), PEN_NONE, special.delay, opening, special_aim, special)
-		aim_at_zone(special_aim["zone"])
+	aim_at_zone(special_aim["zone"])
 	if(!istype(fighter.rmb_intent, /datum/rmb_intent/strong))
 		previous_rmb = fighter.rmb_intent.type
 		fighter.swap_rmb_intent(/datum/rmb_intent/strong)
@@ -511,6 +540,7 @@
 	previous_rmb = null
 
 /datum/z121_ai_fight/proc/restore_tactics()
+	restore_feint_intent()
 	if(started_special?.howner == fighter)
 		started_special.cancelled = TRUE
 	started_special = null

@@ -463,6 +463,7 @@
 #include "admin/ai_fight.dm"
 #include "admin/ai_fight_openings.dm"
 #include "admin/ai_fight_tactics.dm"
+#include "admin/ai_fight_feint.dm"
 #include "admin/ai_fight_offhand.dm"
 #include "admin/ai_fight_chase.dm"
 #include "admin/ai_fight_evasion.dm"

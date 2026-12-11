@@ -51,6 +51,7 @@
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
 	RegisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(enemy_lost))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
+	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
 		return
 	if(!prepare_hands())
@@ -194,7 +195,7 @@
 		unwatch_enemy_openings()
 		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
 	if(fighter)
-		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY))
+		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
 			restore_tactics()
@@ -268,6 +269,8 @@
 	var/reserve = defense_reserve(opening)
 	var/conserving = should_conserve_stamina(reserve)
 	update_defense(threatened, conserving)
+	if(!opening && !pressed_intent && !conserving && try_offensive_feint())
+		return
 	if(!pressed_intent && opening && !conserving && try_offhand_counter(opening, reserve))
 		return
 	var/ready = world.time >= special_recovery_until && hand_ready()
@@ -374,7 +377,6 @@
 		return
 	counter_ready = FALSE
 	swing_interrupted = FALSE
-	last_attack_intent_type = pressed_intent.type
 	releasing = TRUE
 	fighter.ClickOn(enemy, "left=1")
 	if(QDELETED(src))
