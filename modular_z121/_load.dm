@@ -457,6 +457,7 @@
 #include "admin/ai_fight_grip.dm"
 #include "admin/ai_fight_openings.dm"
 #include "admin/ai_fight_outcomes.dm"
+#include "admin/ai_fight_armor_feedback.dm"
 #include "admin/ai_fight_recap.dm"
 #include "admin/ai_fight_tactics.dm"
 #include "admin/ai_fight_attack_modes.dm"

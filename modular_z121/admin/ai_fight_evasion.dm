@@ -349,12 +349,103 @@
 	// 先保证仍有下一步，再保留视线；其余条件相同时选能发挥武器距离的落点。
 	return (exits ? 64 : 0) + (in_sight ? 32 : 0) - 4 * min(7, abs(distance - preferred_range)) + min(exits, 3)
 
-/datum/z121_ai_fight/proc/weapon_spacing()
-	var/datum/intent/intent = fighter.a_intent
+/datum/z121_ai_fight/proc/weapon_spacing(datum/intent/intent)
+	if(!intent)
+		intent = fighter.a_intent
 	var/reach = max(1, intent?.reach)
 	if(intent?.effective_range && (enemy.mobility_flags & MOBILITY_STAND))
 		return clamp(intent.effective_range, 1, reach)
 	return reach
+
+// 只估计当前能辨认的武器和握法所容许的最远普攻。两手都计入，不读取对手选中的意图。
+/datum/z121_ai_fight/proc/visible_enemy_reach()
+	if(!ishuman(enemy) || !enemy.client || !can_observe_enemy())
+		return 0
+	var/mob/living/carbon/human/opponent = enemy
+	var/reach = 1
+	for(var/hand in 1 to 2)
+		var/obj/item/weapon = opponent.get_item_for_held_index(hand)
+		if(!weapon)
+			continue
+		if(!weapon.alpha || weapon.invisibility > fighter.see_invisible)
+			return 0
+		if(weapon.altgripped && !weapon.can_see_altgrip_name(fighter, opponent))
+			return 0
+		if(!weapon.force || weapon.obj_broken || (weapon.item_flags & (ABSTRACT|NOBLUDGEON)))
+			continue
+		var/list/intents = hand == opponent.active_hand_index ? opponent.possible_a_intents : opponent.possible_offhand_intents
+		for(var/datum/intent/intent as anything in intents)
+			if(!melee_intent(intent, weapon) || (!intent.allow_offhand && (opponent.get_item_for_held_index(3 - hand) || opponent.get_num_arms(FALSE) < 2)))
+				continue
+			reach = max(reach, intent.reach)
+	return reach
+
+/datum/z121_ai_fight/proc/has_reach_advantage(distance, opponent_reach, datum/intent/intent)
+	if(!intent)
+		intent = fighter.a_intent
+	return opponent_reach && opponent_reach < distance && distance <= intent.reach && !range_penalty(intent, distance)
+
+// 刚在近处用过短招时，冷却中的绕步也考虑同一武器仍能负担的长招。真正出手时重新选招。
+/datum/z121_ai_fight/proc/spacing_attack_intent(opponent_reach)
+	var/datum/intent/best = fighter.a_intent
+	if(!opponent_reach || best.reach > opponent_reach || recovering_stamina || pressed_intent)
+		return best
+	var/obj/item/weapon = fighter.get_active_held_item()
+	var/reserve = defense_reserve(opening_time_left())
+	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
+		if(candidate.reach <= best.reach || candidate.reach < opponent_reach)
+			continue
+		var/desired = max(min(opponent_reach + 1, candidate.reach), weapon_spacing(candidate))
+		if(range_penalty(candidate, desired) || !usable_attack_intent(candidate, weapon) || !can_spend_stamina(next_attack_cost(candidate, weapon), reserve))
+			continue
+		best = candidate
+	return best
+
+/datum/z121_ai_fight
+	var/entry_wait_until
+
+// 短兵只在长兵外缘等一小段。对方始终不出招时，仍照常寻路贴身。
+/datum/z121_ai_fight/proc/try_matchup_step(distance, opening, other_hand_ready, in_reach, attack_ready, threatened)
+	var/other_reach = visible_enemy_reach()
+	var/datum/intent/available = spacing_attack_intent(other_reach)
+	if(distance > other_reach + 1 || distance <= 1 || available.reach >= other_reach)
+		entry_wait_until = null
+		return FALSE
+	if(opening && !other_hand_ready)
+		entry_wait_until = null
+		if((in_reach && attack_ready) || world.time < max(player.move_delay, special_recovery_until) || evading || releasing || fighter.doing || fighter.pulledby || fighter.pulling || warned_turfs[fighter.loc])
+			return FALSE
+		// 只走能保住攻击线的内圈格。若还需走多步或有障碍，交回普通接近寻路。
+		var/turf/origin = fighter.loc
+		var/turf/target = enemy.loc
+		var/turf/best
+		var/best_score = -INFINITY
+		var/list/sight = dview(player.view, target)
+		for(var/direction in GLOB.cardinals)
+			var/turf/step = get_step(origin, direction)
+			if(!step || step == target || !can_step(step) || step.is_blocked_turf(source_atom = fighter) || !(step in sight))
+				continue
+			var/separation = get_dist(step, target)
+			if(separation >= distance || range_penalty(fighter.a_intent, separation) || !attack_lane_clear(step, target, fighter.a_intent))
+				continue
+			var/score = footwork_score(step, origin, sight, 1)
+			if(score > best_score)
+				best_score = score
+				best = step
+		if(best && move_one(best))
+			path = null
+			repath_at = 0
+			blocked_since = null
+			return TRUE
+		return QDELETED(src)
+	if(in_reach || other_hand_ready || threatened)
+		return FALSE
+	if(isnull(entry_wait_until))
+		entry_wait_until = world.time + 0.6 SECONDS
+	if(world.time >= entry_wait_until)
+		return FALSE
+	strafe_player(distance, FALSE, TRUE)
+	return TRUE
 
 // 只按对手手中武器和当前朝向估算可能的落点。鼠标选点技等真正出现预警后再处理。
 /datum/z121_ai_fight/proc/possible_weapon_impacts()
@@ -413,20 +504,27 @@
 	return penalty + escape_penalty
 
 // 保持能出招的距离，沿敌人两侧移动。若已看见近战起手，允许暂时退出一格。
-/datum/z121_ai_fight/proc/strafe_player(preferred_range, threatened)
+/datum/z121_ai_fight/proc/strafe_player(preferred_range, threatened, hold_range = FALSE)
 	if(world.time < max(player.move_delay, next_footwork, special_recovery_until) || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling)
 		return FALSE
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
 	var/bearing = get_dir(target, origin)
-	var/own_reach = fighter.a_intent.reach
+	var/other_reach = hold_range ? 0 : visible_enemy_reach()
+	var/datum/intent/footwork_intent = spacing_attack_intent(other_reach)
+	var/own_reach = footwork_intent.reach
+	if(footwork_intent != fighter.a_intent)
+		preferred_range = max(min(other_reach + 1, own_reach), weapon_spacing(footwork_intent))
 	var/incoming_reach = threatened && !enemy.used_intent?.tranged ? (enemy.used_intent?.reach || 1) : 0
 	var/list/impacts = possible_weapon_impacts()
 	var/in_pattern = !isnull(impacts?[origin])
 	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
 	var/list/enemy_sight = dview(player.view, target)
 	var/distance = get_dist(origin, target)
-	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - strafe_exposure(origin, impacts, 0)
+	var/current_exposure = strafe_exposure(origin, impacts, 0)
+	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
+	if(has_reach_advantage(distance, other_reach, footwork_intent) && attack_lane_clear(origin, target, footwork_intent))
+		best_score += 24
 	if(incoming_reach && distance > incoming_reach)
 		best_score += 20
 	var/turf/best_step
@@ -435,15 +533,18 @@
 		if(!can_step(step) || step == target || !(step in enemy_sight) || step.is_blocked_turf(source_atom = fighter))
 			continue
 		var/separation = get_dist(step, target)
-		if(separation > max_distance || telegraph_path_blocked(step, target))
+		if(separation > max_distance || (hold_range && separation != distance) || telegraph_path_blocked(step, target))
 			continue
-		if(separation <= own_reach && !attack_lane_clear(step, target, fighter.a_intent))
+		if(separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
 		var/move_delay = fighter.cached_multiplicative_slowdown
 		if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
 			move_delay += 2
 		var/ready_in = max(world.tick_lag, CEILING(move_delay, world.tick_lag))
-		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - strafe_exposure(step, impacts, ready_in)
+		var/exposure = strafe_exposure(step, impacts, ready_in)
+		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
+		if(exposure <= current_exposure && has_reach_advantage(separation, other_reach, footwork_intent))
+			score += 24
 		if(get_dir(target, step) != bearing)
 			score += 8
 			if(get_dir(target, step) != enemy.dir)

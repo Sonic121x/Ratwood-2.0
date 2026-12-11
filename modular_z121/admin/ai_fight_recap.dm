@@ -29,8 +29,10 @@
 	last_result = kind
 	last_result_at = world.time
 	recap_results[kind]++
-	if(kind == "hit" && zone && ishuman(enemy))
-		recap_hits[parse_zone(zone)]++
+	if(kind == "hit")
+		record_feint_followup()
+		if(zone && ishuman(enemy))
+			recap_hits[parse_zone(zone)]++
 
 /datum/z121_ai_fight/proc/repeated_result(kind)
 	return last_result == kind && result_streak >= 2 && world.time < last_result_at + 8 SECONDS
@@ -59,30 +61,56 @@
 		"普攻意图：[format_recap_counts(recap_intents)]",
 		"普攻右键意图：[format_recap_counts(recap_attack_modes)]",
 		"普攻结果：[format_recap_counts(results)]",
+		"护甲完全吸收（已计入命中）：[format_recap_counts(recap_armor_blocks)]",
 	)
 	if(ishuman(enemy))
 		lines += "普攻瞄准：[format_recap_counts(recap_aim)]"
 		lines += "普攻实际命中：[format_recap_counts(recap_hits)]"
 		lines += "武器战技实际命中：[format_recap_counts(recap_special_hits)]"
-	lines += "佯攻：发动 [feints_attempted] 次，成功制造破绽 [feints_succeeded] 次。"
+	lines += "佯攻：发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
 	lines += warning_recap_lines()
 	return jointext(lines, "<br>")
 
 // 在原生战技已经选定受击人和部位时登记。重击的后续段、鞭缠的随机左右脚都按各自结算计数。
 /datum/special_intent/proc/z121_record_special_impact(mob/living/victim, zone)
-	if(istype(iparent, /obj/item/rogueweapon))
-		victim.client?.z121_fight?.record_incoming_special_hit(src)
+	if(!istype(iparent, /obj/item/rogueweapon))
+		return FALSE
+	victim.client?.z121_fight?.record_incoming_special_hit(src)
 	var/datum/z121_ai_fight/session = howner?.client?.z121_fight
-	if(session && session.fighter == howner && session.enemy == victim && session.started_special == src && ishuman(victim) && istype(iparent, /obj/item/rogueweapon) && zone)
+	if(!session || session.fighter != howner || session.enemy != victim || session.started_special != src)
+		return FALSE
+	if(!ishuman(victim))
+		// 非人形回到 attacked_by，仍可能因武器威力过低等原因直接返回。
+		if(session.own_feint_active() || session.consuming_feint_special == src)
+			session.consuming_feint_special = src
+			RegisterSignal(victim, COMSIG_MOB_APPLY_DAMGE, PROC_REF(z121_confirm_special_damage))
+			return TRUE
+		return FALSE
+	session.record_feint_followup(src)
+	if(zone)
 		var/obj/item/bodypart/part = victim.get_bodypart(zone)
 		var/hit_area = part ? parse_zone(zone, part) : "部位未确认"
 		session.recap_special_hits["[name]·[hit_area]"]++
+	return FALSE
+
+/datum/special_intent/proc/z121_confirm_special_damage(mob/living/victim, damage, damagetype)
+	SIGNAL_HANDLER
+	var/datum/z121_ai_fight/session = howner?.client?.z121_fight
+	var/obj/item/weapon = iparent
+	if(damage > 0 && damagetype == weapon?.damtype && session && session.fighter == howner && session.enemy == victim && session.started_special == src)
+		session.record_feint_followup(src)
+		UnregisterSignal(victim, COMSIG_MOB_APPLY_DAMGE)
 
 // 各具体招式调用同一原生伤害过程；保留其所有参数及返回值，不重写伤害结算。
 #define Z121_RECAP_WEAPON_HIT(path) \
 path/apply_generic_weapon_damage(mob/living/target, dam, d_type, zone, bclass, no_pen = FALSE, full_pen = FALSE) { \
-	z121_record_special_impact(target, zone); \
-	return ..(); \
+	var/watching = z121_record_special_impact(target, zone); \
+	. = ..(); \
+	if(watching) { \
+		UnregisterSignal(target, COMSIG_MOB_APPLY_DAMGE); \
+		var/datum/z121_ai_fight/session = howner?.client?.z121_fight; \
+		if(session?.consuming_feint_special == src) session.consuming_feint_special = null; \
+	} \
 }
 
 Z121_RECAP_WEAPON_HIT(/datum/special_intent/side_sweep)

@@ -8,6 +8,7 @@
 /datum/z121_ai_fight
 	var/enemy_opening_until = 0
 	var/feint_opening_until = 0
+	var/datum/weakref/recovery_intent
 	// 左右手按装备槽记，切换主手不会把同一把武器算成两次不同的出手。
 	var/list/enemy_hand_weapons = list(null, null)
 	var/list/enemy_hand_ready_at = list(0, 0)
@@ -134,11 +135,19 @@
 
 /datum/z121_ai_fight/proc/opening_time_left()
 	var/remaining = max(0, enemy_opening_until - world.time)
-	return enemy_hand_may_answer() ? min(remaining, 0.5 SECONDS) : remaining
-
-/datum/z121_ai_fight/proc/record_feint_opening()
-	feint_opening_until = world.time + 2 SECONDS
-	enemy_opening_until = max(enemy_opening_until, feint_opening_until)
+	if(!remaining)
+		return 0
+	if(world.time < feint_opening_until)
+		if(own_feint_active())
+			return remaining
+	else
+		// 玩家换武器或换握法会重建意图。反击和抢位都须重新判断新武器。
+		var/datum/intent/seen = recovery_intent?.resolve()
+		if(!ishuman(enemy) || !enemy.client || (seen && ((seen in enemy.possible_a_intents) || (seen in enemy.possible_offhand_intents))))
+			return enemy_hand_may_answer() ? min(remaining, 0.5 SECONDS) : remaining
+	enemy_opening_until = 0
+	feint_opening_until = 0
+	return 0
 
 /datum/z121_ai_fight/proc/enemy_has_two_melee_weapons()
 	if(!ishuman(enemy))
@@ -234,6 +243,8 @@
 /datum/z121_ai_fight/proc/record_enemy_recovery(datum/intent/intent)
 	if(!intent || intent.no_attack || intent.noaa || intent.tranged || intent.tshield || !can_observe_enemy())
 		return
+	recovery_intent = WEAKREF(intent)
+	feint_opening_until = 0
 	// 点击冷却从起手算起。只参照看见的招式和经过的前摇，估算可追击的时间。
 	// 对空地挥武器直接结算落空，没有对活物挥击时的原生前摇。
 	var/started_at = world.time

@@ -68,8 +68,8 @@
 	return cost + intent.misscost + intent.chargedrain
 
 // 第三击通过原生换手直接跟出另一击；选招时按即将使用的那只手核对双持资格。
-/datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping)
-	if(!HAS_TRAIT(fighter, TRAIT_DUALWIELDER) || fighter.dualwield_processing || fighter.dualwield_attack_count < 2 || world.time >= fighter.dualwield_resets_in)
+/datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping, delay = 0)
+	if(!HAS_TRAIT(fighter, TRAIT_DUALWIELDER) || fighter.dualwield_processing || fighter.dualwield_attack_count < 2 || world.time + delay >= fighter.dualwield_resets_in)
 		return
 	var/obj/item/other = swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item()
 	if(weapon)
@@ -79,9 +79,9 @@
 		return
 	return swapping ? fighter.a_intent : fighter.o_intent
 
-/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode)
+/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0)
 	var/cost = attack_cost(intent, weapon, mode)
-	var/datum/intent/paired_intent = planned_paired_intent(weapon, swapping)
+	var/datum/intent/paired_intent = planned_paired_intent(weapon, swapping, delay)
 	if(paired_intent)
 		cost += 3 + attack_cost(paired_intent, swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item(), mode)
 	return cost
@@ -126,25 +126,36 @@
 
 // 先比较够得着的招式。每一种用自己的伤害类型和穿甲估计最合适的部位。
 /datum/z121_ai_fight/proc/select_attack_intent(distance, threatened, opening, reserve, list/attack_aim, other_hand_ready)
-	var/obj/item/weapon = fighter.get_active_held_item()
+	var/index = rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, threatened, opening, reserve, attack_aim, other_hand_ready, list())
+	if(!index)
+		return FALSE
+	var/datum/intent/selected = fighter.possible_a_intents[index]
+	if(fighter.a_intent != selected || fighter.used_intent != selected)
+		hands_changed = TRUE
+		fighter.rog_intent_change(index)
+	return fighter.a_intent == selected && fighter.used_intent == selected
+
+// 预估主、副手时共用普攻的精度、距离、耐力和姿态评分，不临时换手或改变瞄准区。
+/datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, list/attack_aim, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0)
 	var/best_index = 0
 	var/best_score = -INFINITY
 	var/best_gap = INFINITY
-	var/list/armor_by_type = list()
 	var/list/candidate_aim = list()
 	var/list/modes = normal_attack_modes()
 	var/adapt_to = repeated_result(last_result) ? last_result : null
-	for(var/index in 1 to length(fighter.possible_a_intents))
-		var/datum/intent/candidate = fighter.possible_a_intents[index]
+	for(var/index in 1 to length(intents))
+		var/datum/intent/candidate = intents[index]
 		if(!usable_attack_intent(candidate, weapon))
 			continue
 		var/gap = max(0, distance - candidate.reach)
+		if(opening && (gap || (distance && !attack_lane_clear(fighter.loc, enemy.loc, candidate))))
+			continue
 		if(gap > best_gap)
 			continue
 		var/windup = attack_windup(candidate)
 		if(opening && windup >= opening)
 			continue
-		var/score = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, candidate_aim, other_hand_ready)
+		var/score = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, candidate_aim, other_hand_ready, swapping, start_after)
 		if(isnull(score))
 			continue
 		var/outside_effective_range = range_penalty(candidate, distance)
@@ -158,12 +169,13 @@
 			score *= (candidate.dodgeable_intent ? 1 : 4) / (1 + windup / CLICK_CD_FAST)
 		if(adapt_to == "range")
 			score *= (1 + clamp(candidate.reach - distance, 0, 2)) / (1 + windup / CLICK_CD_FAST)
-		if(!gap && windup && !isnull(observed_step_at))
-			var/turf/expected = forecast_enemy_tile(windup)
+		var/time_to_hit = windup + start_after
+		if(!gap && time_to_hit && !isnull(observed_step_at))
+			var/turf/expected = forecast_enemy_tile(time_to_hit)
 			if(!expected || get_dist(fighter, expected) > candidate.reach)
-				score /= 1 + windup
+				score /= 1 + time_to_hit
 			else if(expected != enemy.loc)
-				score /= 1 + windup / CLICK_CD_MELEE
+				score /= 1 + time_to_hit / CLICK_CD_MELEE
 		// 同一招在最近四次交手中用得越多，越倾向改用同样能赶上本次机会的另一招。
 		for(var/recent_type in recent_attack_intents)
 			if(candidate.type == recent_type)
@@ -174,13 +186,9 @@
 			best_gap = gap
 			attack_aim["zone"] = candidate_aim["zone"]
 			attack_aim["mode"] = candidate_aim["mode"]
-	if(!best_index)
-		return FALSE
-	var/datum/intent/selected = fighter.possible_a_intents[best_index]
-	if(fighter.a_intent != selected || fighter.used_intent != selected)
-		hands_changed = TRUE
-		fighter.rog_intent_change(best_index)
-	return fighter.a_intent == selected && fighter.used_intent == selected
+			attack_aim["score"] = score
+			attack_aim["windup"] = windup
+	return best_index
 
 // 与原生护甲结算取同一套覆盖层。只读取防护等级，避免试算时损耗护甲或消耗破绽。
 /datum/z121_ai_fight/proc/armor_rating(mob/living/carbon/human/opponent, zone, damage_type)
@@ -319,6 +327,8 @@
 						value *= 1 + precision_value
 		if(ai_zone && (check_zone(ai_zone) == check_zone(zone) || (zone2covered(ai_zone, FEET) && zone2covered(zone, FEET))))
 			value *= 0.85
+		if(!special)
+			value *= armor_feedback_weight(intent, zone, penetration)
 		hit_values[zone] = value
 
 	var/best_score = -1

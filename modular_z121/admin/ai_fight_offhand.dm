@@ -1,35 +1,45 @@
 /datum/z121_ai_fight
 	var/last_offhand_opening = 0
 
-// 两手都持有武器时，原手可用于检验另一手的占用限制。这里只比较招式，不改角色的意图。
-/datum/z121_ai_fight/proc/counter_intent_index(list/intents, obj/item/weapon, time_left, reserve, swapping)
-	var/best_index = 0
-	var/best_time = time_left
-	var/best_damage = 0
-	var/list/modes = normal_attack_modes()
-	var/other_hand_ready = enemy_hand_may_answer()
-	for(var/index in 1 to length(intents))
-		var/datum/intent/candidate = intents[index]
-		if(!usable_attack_intent(candidate, weapon))
-			continue
-		var/windup = attack_windup(candidate)
-		if(windup >= time_left || windup > best_time || (windup == best_time && candidate.damfactor <= best_damage))
-			continue
-		if(fighter.loc != enemy.loc && !attack_lane_clear(fighter.loc, enemy.loc, candidate))
-			continue
-		var/payable = FALSE
-		for(var/mode in modes)
-			if(other_hand_ready && !quick_reply_fits(candidate, mode, windup, time_left, swapping))
-				continue
-			if(can_spend_stamina(next_attack_cost(candidate, weapon, swapping, mode), reserve))
-				payable = TRUE
-				break
-		if(!payable)
-			continue
-		best_index = index
-		best_time = windup
-		best_damage = candidate.damfactor
-	return best_index
+// opening 与 start_after 均从现在算起。分手冷却、共享冷却和前摇必须都能放进同一个窗口。
+/datum/z121_ai_fight/proc/counter_plan(opening, reserve, swapping = FALSE, list/armor_by_type, start_after = 0, other_hand_ready = FALSE)
+	if(!opening || fighter.doing || releasing || fighter.is_swinging() || fighter.incapacitated() || fighter.restrained() || fighter.notransform || HAS_TRAIT(fighter, TRAIT_PACIFISM))
+		return
+	var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
+	var/obj/item/weapon = fighter.get_item_for_held_index(hand)
+	if(weapon?.obj_broken || !fighter.has_hand_for_held_index(hand, !!weapon) || fighter.check_arm_grabbed(hand))
+		return
+	if(weapon && HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS))
+		return
+	if(istype(weapon, /obj/item/rogueweapon))
+		if(HAS_TRAIT(fighter, TRAIT_WEAPONLESS))
+			return
+		if(HAS_TRAIT(fighter, TRAIT_GNARLYDIGITS) && !istype(weapon, /obj/item/rogueweapon/werewolf_claw) && !istype(weapon, /obj/item/rogueweapon/surgery/cautery/branding))
+			return
+	var/guarding = fighter.has_status_effect(/datum/status_effect/buff/clash)
+	if(guarding && !enemy.has_status_effect(/datum/status_effect/buff/clash))
+		return
+	if(swapping)
+		var/obj/item/current = fighter.get_active_held_item()
+		if(!weapon || !current || weapon.wielded || current.wielded || guarding || istype(weapon, /obj/item/rogueweapon/shield) || istype(current, /obj/item/rogueweapon/shield))
+			return
+	var/hand_ready_at = hand == 1 ? fighter.next_lmove : fighter.next_rmove
+	var/start_delay = max(0, start_after, max(hand_ready_at, fighter.next_move, special_recovery_until) - world.time)
+	if(fighter.next_click >= world.time)
+		start_delay = max(start_delay, fighter.next_click + world.tick_lag - world.time)
+	if(start_delay >= opening)
+		return
+	if(!armor_by_type)
+		armor_by_type = list()
+	var/list/choice = list()
+	var/list/intents = swapping ? fighter.possible_offhand_intents : fighter.possible_a_intents
+	var/index = rank_attack_intents(intents, weapon, get_dist(fighter, enemy), FALSE, opening - start_delay, reserve, choice, other_hand_ready, armor_by_type, swapping, start_delay)
+	if(!index)
+		return
+	choice["index"] = index
+	choice["start_delay"] = start_delay
+	choice["score"] *= (opening - start_delay) / opening
+	return choice
 
 // 原生 swap_hand 在正常持械时可立即完成；双手握持禁止换手，架势中换手会触发 bad_guard。
 /datum/z121_ai_fight/proc/try_offhand_counter(opening, reserve)
@@ -41,20 +51,16 @@
 	var/other_hand = fighter.get_inactive_hand_index()
 	var/obj/item/main_weapon = fighter.get_active_held_item()
 	var/obj/item/side_weapon = fighter.get_inactive_held_item()
-	if(!main_weapon || !side_weapon || main_weapon.wielded || side_weapon.wielded || side_weapon.obj_broken || fighter.check_arm_grabbed(other_hand))
+	var/list/armor_by_type = list()
+	var/other_hand_ready = enemy_hand_may_answer()
+	var/list/side_plan = counter_plan(opening, reserve, TRUE, armor_by_type, other_hand_ready = other_hand_ready)
+	if(!side_plan || side_plan["start_delay"])
 		return FALSE
-	if(istype(main_weapon, /obj/item/rogueweapon/shield) || istype(side_weapon, /obj/item/rogueweapon/shield))
+	var/list/main_plan = counter_plan(opening, reserve, FALSE, armor_by_type, other_hand_ready = other_hand_ready)
+	// 两手都有机会时，副手至少胜出一成才换手。
+	if(main_plan && side_plan["score"] <= main_plan["score"] * 1.10)
 		return FALSE
-	var/main_ready_at = main_hand == 1 ? fighter.next_lmove : fighter.next_rmove
-	var/other_ready_at = other_hand == 1 ? fighter.next_lmove : fighter.next_rmove
-	if(other_ready_at > world.time)
-		return FALSE
-	var/main_window = opening - max(0, main_ready_at - world.time)
-	if(main_window > 0 && !main_weapon.obj_broken && !fighter.check_arm_grabbed(main_hand) && counter_intent_index(fighter.possible_a_intents, main_weapon, main_window, reserve, FALSE))
-		return FALSE
-	var/index = counter_intent_index(fighter.possible_offhand_intents, side_weapon, opening, reserve, TRUE)
-	if(!index)
-		return FALSE
+	var/index = side_plan["index"]
 	var/datum/intent/candidate = fighter.possible_offhand_intents[index]
 	var/chosen_type = candidate.type
 	var/main_index = main_hand == 1 ? fighter.l_index : fighter.r_index

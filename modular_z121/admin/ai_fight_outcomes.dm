@@ -7,11 +7,13 @@
 	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
 		return FALSE
 	finish_attack_outcome()
+	armor_attempt_number++
 	outcome_intent = intent
 	outcome_weapon = weapon
 	return TRUE
 
 /datum/z121_ai_fight/proc/finish_attack_outcome()
+	clear_armor_damage_watch()
 	if(outcome_intent && releasing)
 		note_attack_result(swing_interrupted ? "interrupted" : "unknown")
 	outcome_intent = null
@@ -24,6 +26,7 @@
 	if(!observing_attack(victim))
 		return
 	note_attack_result(kind, zone)
+	. = outcome_intent
 	outcome_intent = null
 	outcome_weapon = null
 
@@ -47,16 +50,22 @@
 // 此时尚未施加伤害，也能记录最终一击。护甲承伤仍属于命中。
 /mob/living/carbon/human/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
 	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	var/datum/intent/strike
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
-		session.confirm_attack_outcome(src, "hit", def_zone)
-	return ..()
+		strike = session.confirm_attack_outcome(src, "hit", def_zone)
+	. = ..()
+	if(strike && !QDELETED(session))
+		session.watch_armor_damage(strike, def_zone, armor_penetration, ., attack_flag, damage)
 
 // 怪物的查询使用物种自有部位表，人形部位的命中统计不适用。
 /mob/living/simple_animal/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
 	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	var/datum/intent/strike
 	if(session?.outcome_intent && isnum(damage) && used_weapon == session.outcome_weapon && isnull(def_zone) && attack_flag == (used_weapon ? session.outcome_intent.blade_class : session.outcome_intent.item_d_type))
-		session.confirm_attack_outcome(src, "hit")
-	return ..()
+		strike = session.confirm_attack_outcome(src, "hit")
+	. = ..()
+	if(strike && !QDELETED(session))
+		session.watch_armor_damage(strike, null, armor_penetration, ., attack_flag, damage)
 
 // aftermiss 也会由成功闪避调用，直接读取目标的失准判定才能区分这两个结果。
 /mob/living/carbon/checkmiss(mob/living/user)

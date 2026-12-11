@@ -328,6 +328,8 @@
 	if(other_hand_ready && !pressed_intent && (!ready || !attack_selected || !in_reach))
 		strafe_player(weapon_spacing(), TRUE)
 		return
+	if(!pressed_intent && try_matchup_step(distance, opening, other_hand_ready, in_reach, ready && attack_selected, threatened))
+		return
 	if(in_reach && !pressed_intent && !opening && ready && !threatened && attack_position_penalty(fighter.a_intent, distance))
 		var/decision_time = world.time
 		if(approach(TRUE) || QDELETED(src) || world.time != decision_time)
@@ -353,7 +355,8 @@
 			return
 	if(ready && !guarding && !pressed_intent && !other_hand_ready)
 		var/normal_in_reach = in_reach && attack_selected
-		var/prefer_counter = counter_ready && normal_in_reach && !(fighter.a_intent.parriable_intent && repeated_result("parry"))
+		var/feint_followup = world.time < feint_opening_until && !feint_converted && own_feint_active()
+		var/prefer_counter = normal_in_reach && (feint_followup || (counter_ready && !(fighter.a_intent.parriable_intent && repeated_result("parry"))))
 		if(!prefer_counter && try_weapon_special(reserve, opening, normal_in_reach))
 			return
 	if(!in_reach)

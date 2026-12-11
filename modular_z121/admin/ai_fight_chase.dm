@@ -95,7 +95,10 @@
 	var/obj/structure/stairs/stairs = locate() in target
 	if(stairs && stairs.get_transit_destination(observed_step_dir) != predicted)
 		return FALSE
-	if(attack_lane_clear(origin, predicted, intent) && !range_penalty(intent, get_dist(origin, predicted)))
+	var/other_reach = visible_enemy_reach()
+	var/predicted_range = get_dist(origin, predicted)
+	var/keep_advantage = has_reach_advantage(get_dist(origin, target), other_reach)
+	if(attack_lane_clear(origin, predicted, intent) && !range_penalty(intent, predicted_range) && (!keep_advantage || has_reach_advantage(predicted_range, other_reach)))
 		return FALSE
 	var/turf/best
 	var/best_score = -INFINITY
@@ -109,6 +112,8 @@
 		if(step == predicted || !clear_chase_step(origin, step, visible) || range_penalty(intent, get_dist(step, predicted)))
 			continue
 		if(range_penalty(intent, get_dist(step, target)) > current_penalty || !attack_lane_clear(step, target, intent) || !attack_lane_clear(step, predicted, intent))
+			continue
+		if(keep_advantage && (!has_reach_advantage(get_dist(step, target), other_reach) || !has_reach_advantage(get_dist(step, predicted), other_reach)))
 			continue
 		var/move_delay = fighter.cached_multiplicative_slowdown
 		if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
