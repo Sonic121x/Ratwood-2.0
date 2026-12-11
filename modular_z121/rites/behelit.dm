@@ -190,13 +190,7 @@
 		"破碎的...梦想...你血腥之旅的最终目的地的礼物是..."
 	)
 	to_chat(user, span_userdanger(whispers[offerings]))
-	var/static/list/bonuses = list(3, 3, 0, 2)
-	var/bonus = bonuses[offerings]
-	if(bonus)
-		for(var/stat in MOBSTATS)
-			user.change_stat(stat, bonus)
-	if(offerings == 4)
-		ADD_TRAIT(user, TRAIT_BREADY, REF(src))
+	grant_offering_reward(user, offerings)
 	if(band)
 		band.complete_stage(offerings)
 	var/area/used_site = get_area(circle)
@@ -205,3 +199,12 @@
 		roll_sites(used_site)
 	if(offerings < 4)
 		to_chat(user, span_notice("卵指引我前往：[site_names()]。"))
+
+/obj/item/clothing/neck/roguetown/behelit/proc/grant_offering_reward(mob/living/user, progress)
+	var/static/list/bonuses = list(3, 3, 0, 2)
+	var/bonus = bonuses[progress]
+	if(bonus)
+		for(var/stat in MOBSTATS)
+			user.change_stat(stat, bonus)
+	if(progress == 4)
+		ADD_TRAIT(user, TRAIT_BREADY, REF(src))

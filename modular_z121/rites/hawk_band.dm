@@ -10,6 +10,8 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	var/list/accounts = list()
 	var/recruiting = FALSE
 	var/stage = 0
+	var/obj/item/clothing/neck/roguetown/behelit/event_egg
+	var/list/inherited_sites
 	var/datum/hawk_siege/siege
 	var/datum/stressevent/hawk_omen/omen = new
 
@@ -43,12 +45,15 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		recruit(list(/datum/outfit/hawk/griffith))
 	if(leader && !leader_dead && SSticker.IsRoundInProgress())
 		var/list/open = list(/datum/outfit/hawk/vanguard, /datum/outfit/hawk/deputy, /datum/outfit/hawk/scout, /datum/outfit/hawk/guard) - filled
-		recruit(open)
+		if(length(open))
+			recruit(open)
 	recruiting = FALSE
-	if(!leader)
+	if(!length(accounts))
 		GLOB.hawk_band = null
 		message_admins("无人接任格里菲斯，可重新选择集结点。")
 		qdel(src)
+	else if(!leader)
+		message_admins("格里菲斯席位仍空缺，可在原集结点继续补招。")
 	else
 		message_admins("鹰之团已到任 [length(filled)]/5 人。")
 
@@ -97,7 +102,8 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	to_chat(candidate, span_notice("你已报名扮演[choice]。"))
 
 /datum/hawk_band/proc/embody(mob/candidate, datum/outfit/hawk/seat)
-	if((seat in filled) || !available(candidate))
+	var/captain = seat == /datum/outfit/hawk/griffith
+	if((seat in filled) || (!captain && !leader) || !available(candidate))
 		return FALSE
 	var/client/player = candidate.client
 	if(is_banned_from(player.ckey, ROLE_SYNDICATE) || !available(candidate) || candidate.client != player)
@@ -110,9 +116,9 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 				break
 	if(!hawk_rally_open(site))
 		return FALSE
-	var/captain = seat == /datum/outfit/hawk/griffith
 	var/mob/living/carbon/human/body = new()
 	var/datum/outfit/hawk/kit = new seat
+	var/obj/item/clothing/neck/roguetown/behelit/egg
 	if(captain)
 		body.gender = MALE
 		body.pronouns = HE_HIM
@@ -124,7 +130,10 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		body.set_hair_color("#E4E4F0")
 		body.fully_replace_character_name(null, "格里菲斯")
 		// 先保证事件卵已戴好，再接管志愿者。其余配装在角色属性初始化后发放。
-		var/obj/item/clothing/neck/roguetown/behelit/egg = new kit.id(body)
+		egg = new kit.id(body)
+		egg.offerings = stage
+		egg.icon_state = "egg_[stage]"
+		egg.sites = inherited_sites
 		if(!body.equip_to_slot_or_del(egg, SLOT_RING, TRUE))
 			qdel(body)
 			return FALSE
@@ -134,7 +143,7 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		player.prefs.copy_to(body, roundstart_checks = FALSE, character_setup = TRUE, keep_name = TRUE)
 		body.fully_replace_character_name(null, player.prefs.real_name)
 	body.dna.update_dna_identity()
-	if(!available(candidate) || candidate.client != player || !SSticker.IsRoundInProgress() || leader_dead || !hawk_rally_open(site))
+	if(!available(candidate) || candidate.client != player || !SSticker.IsRoundInProgress() || leader_dead || (!captain && !leader) || !hawk_rally_open(site))
 		qdel(body)
 		return FALSE
 	body.forceMove(site)
@@ -158,11 +167,13 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	body.job = initial(seat.name)
 	body.mind.assigned_role = body.job
 	body.mind.special_role = "鹰之团"
-	members += body.mind
+	members[body.mind] = seat
 	filled += seat
 	accounts |= body.ckey
 	if(captain)
 		leader = body.mind
+		event_egg = egg
+		inherited_sites = null
 		// 齐佐只作为团长的初始信仰，之后的改宗沿用正常规则。
 		body.set_patron(GLOB.patronlist[/datum/patron/inhumen/zizo])
 		RegisterSignal(leader, COMSIG_MIND_TRANSFERRED, PROC_REF(leader_moved))
@@ -171,12 +182,41 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	kit.train_recruit(body)
 	body.equipOutfit(kit)
 	if(captain)
+		for(var/progress in 1 to stage)
+			egg.grant_offering_reward(body, progress)
 		body.mind.add_antag_datum(/datum/antagonist/hawk/griffith)
 	else
 		body.mind.add_antag_datum(/datum/antagonist/hawk)
 	body.mind.announce_objectives()
 	log_game("[key_name(body)] 以[body.job]身份加入鹰之团。")
 	return TRUE
+
+// 自行远行与管理员送离共用此入口，在原有清理之前释放正式团员的席位。
+/mob/living/carbon/human/far_travel_cleanup(datum/mind/departing_mind, departing_ckey)
+	GLOB.hawk_band?.member_far_traveled(departing_mind, src)
+	return ..(departing_mind, departing_ckey)
+
+/datum/hawk_band/proc/member_far_traveled(datum/mind/member, mob/living/carbon/human/departing_body)
+	if(!(member in members))
+		return
+	var/datum/outfit/hawk/seat = members[member]
+	var/mob/living/current = member.current
+	if(!current || current.stat == DEAD || (current != departing_body && current.get_real_body() != departing_body))
+		return
+	if(member == leader)
+		if(leader_dead)
+			return
+		UnregisterSignal(leader, COMSIG_MIND_TRANSFERRED)
+		release_leader_body(current)
+		leader = null
+		siege?.interrupt()
+		inherited_sites = event_egg?.sites
+		QDEL_NULL(event_egg)
+	filled -= seat
+	members -= member
+	member.remove_antag_datum(/datum/antagonist/hawk)
+	if(!leader_dead)
+		message_admins("鹰之团的[initial(seat.name)]已远行，可使用「召集鹰之团」补招。")
 
 /datum/hawk_band/proc/watch_leader()
 	if(isliving(leader.current) && leader.current.mind == leader)

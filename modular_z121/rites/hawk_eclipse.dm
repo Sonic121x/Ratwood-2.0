@@ -174,7 +174,7 @@
 /datum/hawk_siege/proc/finish()
 	if(resolved)
 		return
-	if(band.leader_dead || !band.leader.current || band.leader.current.stat == DEAD || QDELETED(circle) || QDELETED(circle.egg) || QDELETED(ruler) || ruler.stat == DEAD || !on_circle())
+	if(band.leader_dead || !band.leader?.current || band.leader.current.stat == DEAD || QDELETED(circle) || QDELETED(circle.egg) || QDELETED(ruler) || ruler.stat == DEAD || !on_circle())
 		interrupt()
 		return
 	resolved = TRUE
