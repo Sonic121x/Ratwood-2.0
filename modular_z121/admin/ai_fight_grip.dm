@@ -68,7 +68,7 @@
 	// 先按原本的优势为尚未准备的武器择握；已在近身交战时，等可证实的空当再调整。
 	if(original_grip != Z121_GRIP_SINGLE || enemy.atkswinging || enemy.is_swinging() || fighter.next_move > world.time || grip_distance <= 1)
 		return
-	if(enemy.client)
+	if(enemy_has_controls())
 		var/reach = visible_enemy_reach()
 		if(!reach || grip_distance <= reach + 1)
 			return
@@ -114,7 +114,7 @@
 		grip_distance = distance
 		grip_distance_since = world.time
 		return FALSE
-	if(world.time < max(next_grip_check, grip_distance_since + 1 SECONDS, special_recovery_until) || pressed_intent || releasing || player.charging || fighter.atkswinging || fighter.is_swinging() || evading || warned_turfs[fighter.loc])
+	if(world.time < max(next_grip_check, grip_distance_since + 1 SECONDS, special_recovery_until) || pressed_intent || releasing || is_charging() || fighter.atkswinging || fighter.is_swinging() || evading || warned_turfs[fighter.loc])
 		return FALSE
 	if(conserving || threatened || other_hand_ready || fighter.next_move > world.time || !grip_hands_ready())
 		return FALSE

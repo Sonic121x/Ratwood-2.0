@@ -34,13 +34,18 @@
 	var/list/original_indices
 	var/list/original_unarmed_indices
 
-/datum/z121_ai_fight/New(client/controller, mob/living/carbon/human/pawn, mob/living/opponent)
+/datum/z121_ai_fight/New(client/controller, mob/living/carbon/human/pawn, mob/living/opponent, datum/z121_practice_round/practice)
 	..()
 	player = controller
 	fighter = pawn
 	enemy = opponent
 	recap_clock_start = world.time
-	player.z121_fight = src
+	duel = practice
+	fighter.z121_combat_ai = src
+	if(duel)
+		duel.fight = src
+	else
+		player.z121_fight = src
 	original_zone = fighter.zone_selected
 	original_aimheight = fighter.aimheight
 	original_defense = fighter.d_intent
@@ -65,7 +70,11 @@
 		return
 	if(!fighter.cmode)
 		opened_cmode = TRUE
-		fighter.toggle_cmode()
+		if(duel)
+			fighter.cmode = TRUE
+			fighter.on_cmode()
+		else
+			fighter.toggle_cmode()
 		if(QDELETED(src))
 			return
 	if(!fighter.cmode)
@@ -80,6 +89,8 @@
 	RegisterSignal(enemy, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(enemy_telegraphed))
 	START_PROCESSING(SSfastprocess, src)
 	recap_target = "[enemy]"
+	if(duel)
+		return
 	to_chat(player, span_notice("近战 AI 已锁定[enemy]。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，目标为 [key_name(enemy)]。")
 
@@ -108,22 +119,22 @@
 /datum/z121_ai_fight/proc/validate()
 	if(QDELETED(src))
 		return FALSE
-	if(!z121_can_pilot(player, fighter) || player.z121_fight != src)
+	if(!has_control())
 		finish("当前身体或管理员权限已失效。")
 		return FALSE
 	if(!z121_fight_enemy_awake(enemy))
 		finish("目标已失去意识或死亡。")
 		return FALSE
-	if(!z121_fight_enemy_visible(fighter, enemy))
+	if(!can_observe_enemy())
 		finish("目标已离开视野。")
 		return FALSE
-	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player.click_intercept)
+	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player?.click_intercept)
 		finish("其他操作已接管身体。")
 		return FALSE
-	if(!pressed_intent && (player.charging || fighter.atkswinging))
+	if(!pressed_intent && (is_charging() || fighter.atkswinging))
 		finish("已接回当前攻击。")
 		return FALSE
-	if(player.intended_direction || player.next_move_dir_add)
+	if(player && (player.intended_direction || player.next_move_dir_add))
 		finish("已接回手动移动。")
 		return FALSE
 	return TRUE
@@ -184,6 +195,9 @@
 /datum/z121_ai_fight/proc/finish(reason)
 	if(QDELETED(src))
 		return
+	if(duel)
+		duel.finish(reason)
+		return
 	if(player && recap_target && check_rights_for(player, R_ADMIN))
 		finish_attack_outcome()
 		player.z121_last_fight_recap = build_recap(reason)
@@ -205,11 +219,14 @@
 	if(enemy)
 		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
 	if(fighter)
+		if(fighter.z121_combat_ai == src)
+			fighter.z121_combat_ai = null
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
 			release_reactive_guard()
 			restore_tactics()
+		if(!QDELETED(fighter) && !duel)
 			restore_starting_grip()
 			if(releasing && fighter.is_swinging())
 				fighter.swing_state = FALSE
@@ -227,6 +244,7 @@
 			if(opened_cmode && fighter.cmode)
 				// 原生切换先退出战斗模式，然后可能等待区域音乐淡入。
 				INVOKE_ASYNC(fighter, TYPE_VERB_REF(/mob, toggle_cmode))
+	duel = null
 	original_items = null
 	path = null
 	path_intent = null
@@ -307,8 +325,8 @@
 		return
 	if(other_hand_ready && pressed_intent)
 		var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
-		if(player.charging)
-			remaining += max(0, pressed_intent.get_chargetime() - (world.time - player.charge_start_time))
+		if(is_charging())
+			remaining += max(0, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 		if(!quick_reply_fits(pressed_intent, fighter.rmb_intent?.type, remaining, opening))
 			cancel_press()
 	if(visible_swing && !visible_swing.parriable_intent)
@@ -360,7 +378,7 @@
 	if(conserving || (pressed_intent && !can_afford_attack()))
 		cancel_press()
 		blocked_since = null
-		if(enemy.client && distance <= 2 && (strafe_player(max(2, weapon_spacing()), give_ground) || QDELETED(src)))
+		if(enemy_has_controls() && distance <= 2 && (strafe_player(max(2, weapon_spacing()), give_ground) || QDELETED(src)))
 			return
 		if(distance < 2)
 			make_space(2)
@@ -384,7 +402,7 @@
 	if(!ready && !opening && !threatened && !pressed_intent && try_intercept_step())
 		return
 	// 玩家可以点地格瞄准。在等待出手或观察敌人起手的时间里绕位，到反击时照常出招。
-	if(enemy.client && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
+	if(enemy_has_controls() && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
 		if(strafe_player(weapon_spacing(), give_ground && !opening) || QDELETED(src))
 			return
 	if(!pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
@@ -428,7 +446,7 @@
 		fighter.def_intent_change(defense)
 
 /datum/z121_ai_fight/proc/make_space(limit)
-	if(world.time < max(next_footwork, player.move_delay))
+	if(world.time < max(next_footwork, movement_ready_at()))
 		return FALSE
 	var/turf/best_step = spacing_step(limit)
 	next_footwork = world.time + 1 SECONDS
@@ -452,17 +470,17 @@
 			return
 		pressed_intent = fighter.a_intent
 		guard_counter_press = guard_reply_available()
-		player.handle_left_click(enemy, get_turf(enemy), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
+		press_attack(enemy)
 		if(QDELETED(src) || !pressed_intent)
 			return
 	if(fighter.atkswinging != LEFT_CLICK || fighter.used_intent != pressed_intent)
 		cancel_press()
 		return
 	if(pressed_intent.get_chargetime())
-		if(!player.charging)
+		if(!is_charging())
 			cancel_press()
 			return
-		if(player.chargedprog < 100)
+		if(charge_percent() < 100)
 			return
 	if(!can_afford_attack())
 		cancel_press()
@@ -478,6 +496,7 @@
 	cancel_press()
 
 /datum/z121_ai_fight/proc/cancel_press()
+	QDEL_NULL(npc_charge)
 	charge_stepped = FALSE
 	cancel_guard_kick()
 	interrupt_swing_at = null
@@ -504,7 +523,7 @@
 	return destination && origin && get_dist(origin, destination) == 1 && origin.z121_fight_path_step(fighter, destination, null)
 
 /datum/z121_ai_fight/proc/can_walk_for_combat()
-	if(!(fighter.mobility_flags & MOBILITY_MOVE) || player.movement_blocked || player.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
+	if(!(fighter.mobility_flags & MOBILITY_MOVE) || player?.movement_blocked || player?.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
 		return FALSE
 	if(HAS_TRAIT(fighter, TRAIT_IN_FRENZY) || HAS_TRAIT(fighter, TRAIT_MOVEMENT_BLOCKED))
 		return FALSE
@@ -521,7 +540,7 @@
 	if(!origin || !origin.z121_fight_path_step(fighter, destination, null, TRUE))
 		return FALSE
 	moving = TRUE
-	player.Move(destination, get_dir(origin, destination))
+	move_actor(origin, destination)
 	moving = FALSE
 	if(QDELETED(src))
 		return FALSE
@@ -620,7 +639,7 @@
 	if(!already_in_reach && !isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
 		finish("已连续三秒无法接近目标。")
 		return FALSE
-	if(world.time < player.move_delay)
+	if(world.time < movement_ready_at())
 		return FALSE
 	if(try_chase_step() || QDELETED(src))
 		return TRUE

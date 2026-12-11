@@ -138,7 +138,7 @@
 		react_to_warnings(special)
 
 /datum/z121_ai_fight/proc/schedule_evasion_step(recheck_at)
-	recheck_at = max(recheck_at, player.move_delay)
+	recheck_at = max(recheck_at, movement_ready_at())
 	if(recheck_at <= world.time)
 		return
 	var/delay = recheck_at - world.time
@@ -166,7 +166,7 @@
 		started_special.cancelled = TRUE
 	cancel_press()
 	if(!evading && !moving)
-		if(world.time < player.move_delay && !isliving(fighter.pulledby))
+		if(world.time < movement_ready_at() && !isliving(fighter.pulledby))
 			recap_evasion_step("等待移动冷却")
 			schedule_evasion_step()
 		else
@@ -181,7 +181,7 @@
 	if(is_blind(fighter))
 		return
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
-	var/list/visible = dview(player.view, fighter, fighter.see_invisible)
+	var/list/visible = dview(combat_view(), fighter, fighter.see_invisible)
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
 	for(var/obj/effect/moonlight_wave_segment/beam in visible)
 		if(beam.alpha && isturf(beam.loc) && beam.creator_ref?.resolve() != fighter && z121_in_view_cone(fighter, beam))
@@ -255,13 +255,13 @@
 		var/obj/vehicle/vehicle = fighter.buckled
 		if(fighter.throwing || (fighter.movement_type & (FLYING|FLOATING)) || (istype(vehicle) && !vehicle.are_legs_exposed))
 			return FALSE
-		if(group_mindlink_visible(fighter, trap))
+		if(sees(trap))
 			return TRUE
 	return FALSE
 
 // 穿越预警要按波次计时；已看见的明夹在普通寻路和预警撤离中均不可踏入。
 /turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE)
-	var/datum/z121_ai_fight/session = mover.client?.z121_fight
+	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
 	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in src
@@ -311,7 +311,7 @@
 			blocked_since = null
 			schedule_evasion_step(world.time + world.tick_lag)
 			return
-		if(world.time < player.move_delay)
+		if(world.time < movement_ready_at())
 			recap_evasion_step("选中 ([step.x],[step.y])，等待移动冷却")
 			return
 		var/selected = "选中 ([step.x],[step.y])"
@@ -325,7 +325,7 @@
 			return
 		var/blocked = "原生移动未生效，原因未确认"
 		for(var/mob/living/body in step)
-			if(group_mindlink_visible(fighter, body) && !body.CanPass(fighter, origin))
+			if(sees(body) && !body.CanPass(fighter, origin))
 				blocked = "移动未生效，该格有可见角色阻挡"
 				break
 		recap_evasion_step("[selected]，[blocked]", departure_waves)
@@ -364,7 +364,7 @@
 
 // 只估计当前能辨认的武器和握法所容许的最远普攻。两手都计入，不读取对手选中的意图。
 /datum/z121_ai_fight/proc/visible_enemy_reach()
-	if(!ishuman(enemy) || !enemy.client || !can_observe_enemy())
+	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy())
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
 	var/reach = 1
@@ -418,14 +418,14 @@
 		return FALSE
 	if(opening && !other_hand_ready)
 		entry_wait_until = null
-		if((in_reach && attack_ready) || world.time < max(player.move_delay, special_recovery_until) || evading || releasing || fighter.doing || fighter.pulledby || fighter.pulling || warned_turfs[fighter.loc])
+		if((in_reach && attack_ready) || world.time < max(movement_ready_at(), special_recovery_until) || evading || releasing || fighter.doing || fighter.pulledby || fighter.pulling || warned_turfs[fighter.loc])
 			return FALSE
 		// 只走能保住攻击线的内圈格。若还需走多步或有障碍，交回普通接近寻路。
 		var/turf/origin = fighter.loc
 		var/turf/target = enemy.loc
 		var/turf/best
 		var/best_score = -INFINITY
-		var/list/sight = dview(player.view, target)
+		var/list/sight = dview(combat_view(), target)
 		for(var/direction in GLOB.cardinals)
 			var/turf/step = get_step(origin, direction)
 			if(!step || step == target || !can_step(step) || step.is_blocked_turf(source_atom = fighter) || !(step in sight))
@@ -510,7 +510,7 @@
 
 // 保持能出招的距离，沿敌人两侧移动。若已看见近战起手，允许暂时退出一格。
 /datum/z121_ai_fight/proc/strafe_player(preferred_range, threatened, hold_range = FALSE)
-	if(world.time < max(player.move_delay, next_footwork, special_recovery_until) || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling)
+	if(world.time < max(movement_ready_at(), next_footwork, special_recovery_until) || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling)
 		return FALSE
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
@@ -524,7 +524,7 @@
 	var/list/impacts = possible_weapon_impacts()
 	var/in_pattern = !isnull(impacts?[origin])
 	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
-	var/list/enemy_sight = dview(player.view, target)
+	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
 	var/current_exposure = strafe_exposure(origin, impacts, 0)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
@@ -570,7 +570,7 @@
 /datum/z121_ai_fight/proc/spacing_step(limit)
 	var/turf/origin = fighter.loc
 	var/distance = get_dist(origin, enemy)
-	var/list/enemy_sight = dview(player.view, enemy.loc)
+	var/list/enemy_sight = dview(combat_view(), enemy.loc)
 	var/best_score = telegraph_path_blocked(origin, enemy.loc) ? -INFINITY : footwork_score(origin, null, enemy_sight, limit)
 	var/turf/best_step
 	for(var/direction in GLOB.cardinals)
@@ -655,7 +655,7 @@
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
 	var/const/search_radius = 8
-	var/start_at = max(world.time, player.move_delay)
+	var/start_at = max(world.time, movement_ready_at())
 	var/margin = world.tick_lag
 	var/datum/path_minheap/frontier = new
 	// g 是到达后最早能继续起步的绝对时间；首步可在当前移动冷却结束时直接执行。
@@ -663,7 +663,7 @@
 	start.safe_until = max(start_at, warned_turfs[origin] - margin)
 	frontier.Insert(start)
 	var/list/reached = list()
-	var/list/enemy_sight = dview(player.view, enemy.loc)
+	var/list/enemy_sight = dview(combat_view(), enemy.loc)
 	var/preferred_range = weapon_spacing()
 	var/turf/target = get_turf(enemy)
 	var/target_lit = !fighter.lighting_alpha || target.get_lumcount() > 0
@@ -757,7 +757,7 @@
 /datum/z121_ai_fight/proc/defense_available()
 	if(!fighter.cmode || fighter.stat || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling || HAS_TRAIT(fighter, TRAIT_NODEF))
 		return FALSE
-	if(fighter.channeling_spell?.blocks_defense_while_channeling || (player.charging && fighter.used_intent?.tranged && !fighter.used_intent.tshield))
+	if(fighter.channeling_spell?.blocks_defense_while_channeling || (is_charging() && fighter.used_intent?.tranged && !fighter.used_intent.tshield))
 		return FALSE
 	var/datum/status_effect/swingdelay/disrupt/rigid = fighter.has_status_effect(/datum/status_effect/swingdelay/disrupt)
 	if(rigid && !rigid.is_disrupted())
@@ -807,9 +807,9 @@
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
 	var/distance = get_dist(origin, target)
-	if(distance > incoming.reach || world.time < max(player.move_delay, special_recovery_until) || !can_walk_for_combat() || fighter.pulledby || moving || evading)
+	if(distance > incoming.reach || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat() || fighter.pulledby || moving || evading)
 		return FALSE
-	var/list/enemy_sight = dview(player.view, target)
+	var/list/enemy_sight = dview(combat_view(), target)
 	var/turf/best
 	var/best_score = -INFINITY
 	for(var/direction in GLOB.cardinals)
@@ -853,7 +853,7 @@
 		var/native_dir = get_dir(origin, native_step)
 		if(native_dir == toward || !(native_dir in GLOB.cardinals))
 			return native_step
-		enemy_sight = dview(player.view, enemy.loc)
+		enemy_sight = dview(combat_view(), enemy.loc)
 		preferred_range = weapon_spacing()
 		best_score = footwork_score(best, origin, enemy_sight, preferred_range)
 	else if(fighter.fixedeye && !require_open_space)
@@ -884,5 +884,5 @@
 /mob/living/carbon/human/check_dodge_turf(turf/destination)
 	if(!..())
 		return FALSE
-	var/datum/z121_ai_fight/session = client?.z121_fight
+	var/datum/z121_ai_fight/session = z121_combat_ai
 	return !session || (session.can_step(destination) && session.safe_chase_surface(destination))

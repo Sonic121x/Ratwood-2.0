@@ -83,7 +83,7 @@
 		if(target != z121_serpent_cast?.host() && target.anti_magic_check())
 			continue
 		var/def_zone = ran_zone()
-		target.client?.z121_fight?.record_recap_hit(z121_recap_wave)
+		target?.z121_combat_ai?.record_recap_hit(z121_recap_wave)
 		var/slash_block = target.run_armor_check(def_zone, "slash", damage = wave_damage, blade_dulling = BCLASS_CUT, intdamfactor = 1)
 		var/fire_block = target.run_armor_check(def_zone, "fire", damage = wave_damage, intdamfactor = 1)
 		target.apply_damage(wave_damage, BRUTE, def_zone, slash_block)

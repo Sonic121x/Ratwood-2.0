@@ -10,13 +10,13 @@
 /datum/z121_ai_fight/proc/follow_charged_attack(deadline)
 	var/datum/intent/intent = pressed_intent
 	var/obj/item/weapon = fighter.get_active_held_item()
-	if(!intent || charge_stepped || !player.charging || intent.movement_interrupt || intent != fighter.used_intent || intent != fighter.a_intent || intent.masteritem != weapon || fighter.atkswinging != LEFT_CLICK)
+	if(!intent || charge_stepped || !is_charging() || intent.movement_interrupt || intent != fighter.used_intent || intent != fighter.a_intent || intent.masteritem != weapon || fighter.atkswinging != LEFT_CLICK)
 		return FALSE
 	if(weapon?.obj_broken || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) || fighter.check_arm_grabbed(fighter.active_hand_index) || !hand_ready() || !can_afford_attack())
 		return FALSE
 	if(!can_walk_for_combat() || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.m_intent == MOVE_INTENT_RUN || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing || releasing || evading || warned_turfs[fighter.loc] || !isnull(interrupt_swing_at))
 		return FALSE
-	var/wait_for_move = max(0, player.move_delay - world.time)
+	var/wait_for_move = max(0, movement_ready_at() - world.time)
 	if(wait_for_move > SSfastprocess.wait)
 		return FALSE
 	var/remaining = max(wait_for_move, remaining_press_windup())
@@ -29,7 +29,7 @@
 		if(!expected)
 			return FALSE
 	var/turf/origin = fighter.loc
-	var/list/visible = view(player.view, fighter)
+	var/list/visible = view(combat_view(), fighter)
 	var/turf/best
 	var/best_score = -INFINITY
 	var/list/impacts = possible_weapon_impacts()
@@ -59,7 +59,7 @@
 		return QDELETED(src)
 	if(!validate() || react_to_warnings())
 		return TRUE
-	if(pressed_intent != intent || !player.charging || fighter.loc != best || fighter.get_active_held_item() != weapon || !fighter.CanReach(enemy, weapon) || get_dist(fighter, enemy) > intent.reach || (deadline && world.time + remaining_press_windup() >= deadline))
+	if(pressed_intent != intent || !is_charging() || fighter.loc != best || fighter.get_active_held_item() != weapon || !fighter.CanReach(enemy, weapon) || get_dist(fighter, enemy) > intent.reach || (deadline && world.time + remaining_press_windup() >= deadline))
 		cancel_press()
 	else if(hand_ready() && can_afford_attack())
 		attack()
@@ -84,7 +84,7 @@
 	return !istype(water) || !water.swim_skill || water.platform_atom_count || fighter.is_floor_hazard_immune()
 
 /datum/z121_ai_fight/proc/can_follow_footsteps()
-	if(!enemy.client || straight_steps < 2 || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
+	if(!enemy_has_controls() || straight_steps < 2 || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
 		return FALSE
 	if(!(observed_step_dir in GLOB.cardinals) || enemy.atkswinging || enemy.is_swinging() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
@@ -118,7 +118,7 @@
 	if(distance <= desired || !safe_chase_surface(tile))
 		return
 	var/turf/first_step
-	var/list/visible = view(player.view, fighter)
+	var/list/visible = view(combat_view(), fighter)
 	while(distance > desired)
 		var/turf/next = get_step(tile, observed_step_dir)
 		if(!next || next == target || get_dist(next, target) != distance - 1)
@@ -137,7 +137,7 @@
 
 // 目标横移时只预测下一格，每个已见脚步最多换位一次。目标停下时，仍可从落点攻击原位。
 /datum/z121_ai_fight/proc/try_intercept_step()
-	if(world.time < max(player.move_delay, next_footwork) || intercepted_step_at == observed_step_at || fighter.m_intent == MOVE_INTENT_RUN || recovering_stamina || !can_follow_footsteps())
+	if(world.time < max(movement_ready_at(), next_footwork) || intercepted_step_at == observed_step_at || fighter.m_intent == MOVE_INTENT_RUN || recovering_stamina || !can_follow_footsteps())
 		return FALSE
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
@@ -149,7 +149,7 @@
 	var/datum/intent/intent = fighter.a_intent
 	if(!predicted || get_dist(origin, predicted) > intent.reach + 1 || !(enemy.mobility_flags & MOBILITY_MOVE) || !safe_chase_surface(origin))
 		return FALSE
-	var/list/visible = view(player.view, fighter)
+	var/list/visible = view(combat_view(), fighter)
 	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.reachableTurftest(enemy, predicted, null))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in target
@@ -164,7 +164,7 @@
 	var/best_score = -INFINITY
 	var/list/impacts = possible_weapon_impacts()
 	var/origin_exposure = strafe_exposure(origin, impacts, 0)
-	var/list/enemy_sight = dview(player.view, target)
+	var/list/enemy_sight = dview(combat_view(), target)
 	var/preferred_range = weapon_spacing()
 	var/current_penalty = range_penalty(intent, get_dist(origin, target))
 	for(var/direction in GLOB.cardinals)
@@ -204,7 +204,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/try_chase_step()
-	if(world.time < next_chase_at || world.time < player.move_delay)
+	if(world.time < next_chase_at || world.time < movement_ready_at())
 		return FALSE
 	var/turf/step = short_chase_destination()
 	if(!step)

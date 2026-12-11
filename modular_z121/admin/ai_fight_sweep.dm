@@ -50,7 +50,7 @@
 		return
 	if(observed_wave_starts?[mark.z121_special_ref] == special.z121_wave_start)
 		return
-	if(!z121_fight_enemy_visible(fighter, enemy))
+	if(!can_observe_enemy())
 		return
 	LAZYSET(observed_wave_starts, mark.z121_special_ref, special.z121_wave_start)
 

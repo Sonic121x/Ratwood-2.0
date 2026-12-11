@@ -15,6 +15,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 		/client/proc/z121_integrated_commands,
 		/client/proc/z121_ai_fight,
 		/client/proc/z121_ai_fight_recap,
+		/client/proc/z121_ai_practice,
 		/client/proc/z121_antagonist_panel,
 		/client/proc/cleanup_world,	// 在此登记后，管理员才能获得世界清理指令。
 	)

@@ -50,7 +50,7 @@
 // 奥术坠击在转入伤害入口前消费破绽。在这次命中选区时保留归属，由原生伤害入口计数。
 /datum/special_intent/arcyne_descent/get_aimed_zone(mob/living/target)
 	. = ..()
-	var/datum/z121_ai_fight/session = howner?.client?.z121_fight
+	var/datum/z121_ai_fight/session = howner?.z121_combat_ai
 	if(session && session.started_special == src && session.fighter == howner && session.enemy == target && istype(iparent, /obj/item/rogueweapon))
 		session.consuming_feint_special = session.own_feint_active() ? src : null
 
@@ -81,7 +81,7 @@
 		return FALSE
 	// 举架时可直接破架；其余时候等对手朝自己举起武器，或在首轮交手后扰乱正面防守。
 	if(!visible_enemy_guard(/datum/status_effect/buff/clash) && !visible_shield_zone())
-		var/defending = enemy.cmode || (!enemy.client && (enemy.mob_can_parry || enemy.mob_can_dodge))
+		var/defending = enemy.cmode || (!enemy_has_controls() && (enemy.mob_can_parry || enemy.mob_can_dodge))
 		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, fighter)))
 			return FALSE
 		if(!length(recent_attack_intents) && isnull(windup_seen_at))

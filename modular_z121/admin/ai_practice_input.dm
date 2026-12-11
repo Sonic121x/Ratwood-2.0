@@ -1,0 +1,117 @@
+// 反馈跟随出手的身体。管理员发起对练的连接只负责管理场次，绝不替副本收发输入。
+/mob/var/datum/z121_ai_fight/z121_combat_ai
+
+/mob/proc/z121_melee_charge()
+	if(z121_combat_ai?.duel)
+		return z121_combat_ai.charge_percent()
+	return client?.chargedprog
+
+/datum/z121_ai_fight
+	var/datum/z121_practice_round/duel
+	var/datum/z121_practice_charge/npc_charge
+	var/npc_next_move = 0
+
+/datum/z121_ai_fight/proc/has_control()
+	if(QDELETED(fighter) || fighter.z121_combat_ai != src)
+		return FALSE
+	if(duel)
+		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid()
+	return z121_can_pilot(player, fighter) && player.z121_fight == src
+
+/datum/z121_ai_fight/proc/enemy_has_controls()
+	return enemy.client || enemy.z121_combat_ai
+
+/datum/z121_ai_fight/proc/combat_view()
+	return player ? player.view : world.view
+
+/datum/z121_ai_fight/proc/sees(atom/subject)
+	return z121_visible_in_view(fighter, subject, combat_view())
+
+/datum/z121_ai_fight/proc/movement_ready_at()
+	return player ? player.move_delay : npc_next_move
+
+/datum/z121_ai_fight/proc/move_actor(turf/origin, turf/destination)
+	var/direction = get_dir(origin, destination)
+	if(player)
+		return player.Move(destination, direction)
+	if(!has_control() || world.time < npc_next_move || fighter.buckled || fighter.incapacitated())
+		return
+	var/delay = fighter.cached_multiplicative_slowdown
+	if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
+		delay += 2
+		if(fighter.m_intent == MOVE_INTENT_RUN)
+			fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+	else if(fighter.m_intent == MOVE_INTENT_RUN && turn(fighter.dir, 180) == direction)
+		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+		fighter.sprinted_tiles = 0
+	if(QDELETED(src) || fighter.loc != origin)
+		return
+	var/diagonal = NSCOMPONENT(direction) && EWCOMPONENT(direction)
+	npc_next_move = world.time + max(world.tick_lag, delay)
+	fighter.set_glide_size(DELAY_TO_GLIDE_SIZE(max(world.tick_lag, delay * (diagonal ? 2 : 1))))
+	fighter.Move(destination, direction)
+	if(QDELETED(src))
+		return
+	if(diagonal && fighter.loc == destination)
+		npc_next_move += delay
+	if(fighter.loc != origin && is_charging() && fighter.used_intent?.movement_interrupt)
+		cancel_press()
+
+/datum/z121_ai_fight/proc/is_charging()
+	return player ? player.charging : (npc_charge && fighter?.atkswinging && fighter.used_intent == npc_charge.intent)
+
+/datum/z121_ai_fight/proc/charge_started_at()
+	return player ? player.charge_start_time : npc_charge?.started
+
+/datum/z121_ai_fight/proc/charge_percent()
+	return player ? player.chargedprog : npc_charge?.percent
+
+/datum/z121_ai_fight/proc/press_attack(atom/target, button = LEFT_CLICK)
+	if(player)
+		if(button == MIDDLE_CLICK)
+			return player.handle_middle_click(target, "middle=1", list(MIDDLE_CLICK = TRUE))
+		return player.handle_left_click(target, get_turf(target), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
+	if(!has_control() || !hand_ready() || !pressed_intent)
+		return
+	fighter.face_atom(target)
+	fighter.atkswinging = button
+	fighter.used_intent = pressed_intent
+	if(!pressed_intent.get_chargetime() || target.blockscharging || fighter.in_throw_mode || !pressed_intent.can_charge(target))
+		return
+	pressed_intent.prewarning()
+	pressed_intent.on_charge_start()
+	if(QDELETED(src) || !pressed_intent || fighter.used_intent != pressed_intent || !fighter.atkswinging)
+		return
+	fighter.update_charging_movespeed(pressed_intent)
+	npc_charge = new(fighter, pressed_intent)
+
+// 与玩家的鼠标蓄力使用同一处理频率。松键后的攻击前摇仍需读取最终进度。
+/datum/z121_practice_charge
+	var/mob/living/carbon/human/pawn
+	var/datum/intent/intent
+	var/started
+	var/duration
+	var/percent = 0
+
+/datum/z121_practice_charge/New(mob/living/carbon/human/body, datum/intent/action)
+	..()
+	pawn = body
+	intent = action
+	started = world.time
+	duration = max(1, action.get_chargetime())
+	START_PROCESSING(SSmousecharge, src)
+
+/datum/z121_practice_charge/process()
+	if(QDELETED(pawn) || QDELETED(intent) || !pawn.atkswinging || pawn.used_intent != intent || pawn.z121_combat_ai?.npc_charge != src || pawn.z121_combat_ai.releasing)
+		return PROCESS_KILL
+	if(percent < 100)
+		percent = min(100, 100 * (world.time - started) / duration)
+	else if(!pawn.stamina_add(intent.chargedrain))
+		pawn.stop_attack()
+		return PROCESS_KILL
+
+/datum/z121_practice_charge/Destroy()
+	STOP_PROCESSING(SSmousecharge, src)
+	pawn = null
+	intent = null
+	return ..()

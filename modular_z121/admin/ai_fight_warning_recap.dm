@@ -19,7 +19,7 @@
 
 // 奥术打击通过护盾/抗魔后、实际伤害前才发此信号，仅在这一击的调用栈内监听。
 /datum/z121_fight_wave/proc/watch_spell_hit(mob/living/victim)
-	var/datum/z121_ai_fight/session = victim.client?.z121_fight
+	var/datum/z121_ai_fight/session = victim?.z121_combat_ai
 	if(!session || session.fighter != victim || session.enemy != caster?.resolve())
 		return FALSE
 	RegisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(spell_landed))
@@ -28,7 +28,7 @@
 /datum/z121_fight_wave/proc/spell_landed(mob/living/victim, mob/living/attacker)
 	SIGNAL_HANDLER
 	if(attacker == caster?.resolve())
-		victim.client?.z121_fight?.record_recap_hit(src)
+		victim?.z121_combat_ai?.record_recap_hit(src)
 
 /datum/z121_wave_observation
 	var/seen_at
@@ -65,7 +65,7 @@
 			impact_at = wave.expected_at
 		if(!isnull(impact_at) && impact_at >= world.time)
 			record.lead_ticks = CEILING((impact_at - world.time) / world.tick_lag, 1)
-		record.move_ticks = CEILING(max(0, player.move_delay - world.time) / world.tick_lag, 1)
+		record.move_ticks = CEILING(max(0, movement_ready_at() - world.time) / world.tick_lag, 1)
 	if(at_fighter)
 		waves_here |= wave
 
@@ -110,7 +110,7 @@
 				warned++
 			continue
 		for(var/mob/living/body in tile)
-			if(group_mindlink_visible(fighter, body) && !body.CanPass(fighter, origin))
+			if(sees(body) && !body.CanPass(fighter, origin))
 				occupied++
 				break
 	if(open && warned == open)

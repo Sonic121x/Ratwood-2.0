@@ -101,7 +101,7 @@
 			if(absorbed >= effective)
 				return 0
 			blocked += absorbed / mult
-	var/datum/z121_ai_fight/defender = H?.client?.z121_fight
+	var/datum/z121_ai_fight/defender = H?.z121_combat_ai
 	var/obj/item/bodypart/hit_part
 	var/damage_before
 	var/damage_generation
@@ -117,7 +117,7 @@
 		attempt.applying_damage = FALSE
 	if(. && attempt && !QDELETED(H))
 		attempt.confirm_damage(H)
-	if(. && !isnull(damage_before) && !QDELETED(hit_part) && hit_part.owner == H && H.client?.z121_fight == defender && H.z121_damage_generation == damage_generation && hit_part.brute_dam + hit_part.burn_dam > damage_before)
+	if(. && !isnull(damage_before) && !QDELETED(hit_part) && hit_part.owner == H && H?.z121_combat_ai == defender && H.z121_damage_generation == damage_generation && hit_part.brute_dam + hit_part.burn_dam > damage_before)
 		defender.shield_hit_part = WEAKREF(hit_part)
 		defender.shield_hit_generation = damage_generation
 		defender.shield_hit_time = world.time

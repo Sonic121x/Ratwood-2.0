@@ -80,7 +80,7 @@
 /obj/item/bodypart/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
 	if(owner?.z121_has_spatial_barrier())
 		return null
-	owner?.client?.z121_fight?.observe_shield_contact(src, user, zone_precise, weapon)
+	owner?.z121_combat_ai?.observe_shield_contact(src, user, zone_precise, weapon)
 	return ..()
 
 /datum/wound/apply_to_bodypart(obj/item/bodypart/affected, silent = FALSE, crit_message = FALSE)

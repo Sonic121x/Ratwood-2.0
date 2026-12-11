@@ -498,7 +498,7 @@
 			newdam *= damflerp
 			newdam = round(newdam)	//floors it, making the scaling harsher
 	newforce = (newforce + newdam) * dullfactor
-	if(user.used_intent.get_chargetime() && user.client?.chargedprog < 100)
+	if(user.used_intent.get_chargetime() && user.z121_melee_charge() < 100) // 自定义修改：按对练角色的实际蓄力结算伤害。
 		newforce = newforce * 0.5
 	if(!(user.mobility_flags & MOBILITY_STAND))
 		newforce *= 0.5

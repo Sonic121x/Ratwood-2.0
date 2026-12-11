@@ -83,8 +83,8 @@
 	if(weapon?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon))
 		return FALSE
 	var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
-	if(player.charging)
-		remaining += max(0, pressed_intent.get_chargetime() - (world.time - player.charge_start_time))
+	if(is_charging())
+		remaining += max(0, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 	return strong_reply_fits(pressed_intent, planned_paired_intent(weapon, FALSE), remaining, strong_reply_window())
 
 // 一起比较本招的姿态、恢复、实际可负担的双手耗费和最佳瞄准部位。预选时不操作 HUD。

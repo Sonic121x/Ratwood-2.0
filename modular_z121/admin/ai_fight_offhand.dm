@@ -127,9 +127,9 @@
 			return
 		var/remaining = intent.swingdelay_type ? intent.swingdelay : 0
 		if(pressed_intent)
-			if(pressed_intent != intent || !player.charging)
+			if(pressed_intent != intent || !is_charging())
 				return
-			remaining += max(0, intent.get_chargetime() - (world.time - player.charge_start_time))
+			remaining += max(0, intent.get_chargetime() - (world.time - charge_started_at()))
 		else
 			remaining = attack_windup(intent)
 		var/time_left = grab_deadline ? grab_deadline - world.time : opening_time_left()

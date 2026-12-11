@@ -67,7 +67,7 @@
 		if(conductivity > 0)
 			H.electrocution_animation(10)
 	if(conductivity > 0)
-		victim.client?.z121_fight?.record_recap_hit(wave)
+		victim?.z121_combat_ai?.record_recap_hit(wave)
 		SEND_SIGNAL(victim, COMSIG_LIVING_ELECTROCUTE_ACT, displayed_damage, caster, conductivity, SHOCK_NOSTUN)
 		victim.adjustFireLoss(displayed_damage * conductivity)
 		SEND_SIGNAL(victim, COMSIG_ATOM_WAS_ATTACKED, caster, displayed_damage * conductivity)
@@ -131,7 +131,7 @@
 	impact_sound = 'sound/magic/webspin.ogg'
 
 /datum/action/cooldown/spell/z121_fulu/earth/hit(mob/living/carbon/human/caster, mob/living/victim, datum/z121_fight_wave/wave)
-	victim.client?.z121_fight?.record_recap_hit(wave)
+	victim?.z121_combat_ai?.record_recap_hit(wave)
 	victim.Immobilize(3 SECONDS)
 	new /obj/effect/temp_visual/geas/long(get_turf(victim))
 

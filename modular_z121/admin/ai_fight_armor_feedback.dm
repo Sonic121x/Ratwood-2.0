@@ -54,7 +54,7 @@
 // 武器击中人形时，在查询护甲以后、apply_damage 以前，原生流程按物种弱点乘算伤害。
 /mob/living/carbon/human/check_weakness(obj/item/weapon, mob/living/attacker)
 	. = ..()
-	var/datum/z121_ai_fight/session = attacker?.client?.z121_fight
+	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
 	if(. && weapon && session?.armor_damage_intent?.masteritem == weapon && session.enemy == src && usr == attacker)
 		session.armor_damage_expected *= .
 
@@ -70,12 +70,12 @@
 
 /mob/living/proc/z121_begin_strike_damage(damage, damagetype, def_zone, blocked)
 	z121_damage_generation++
-	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
 	if(session?.armor_damage_intent && session.enemy == src && session.armor_damage_blocked == blocked)
 		return session.sample_strike_damage(src, damage, damagetype, def_zone)
 
 /datum/z121_ai_fight/proc/sample_strike_damage(mob/living/victim, damage, damagetype, def_zone)
-	if(!releasing || swing_interrupted || victim != enemy || usr != fighter || fighter.client != player || fighter.used_intent != armor_damage_intent)
+	if(!releasing || swing_interrupted || victim != enemy || usr != fighter || fighter.z121_combat_ai != src || fighter.used_intent != armor_damage_intent)
 		return
 	if(damage != armor_damage_expected || damage <= 0 || damagetype != armor_damage_type || !(damagetype in list(BRUTE, BURN)) || (victim.status_flags & GODMODE) || victim.z121_has_spatial_barrier())
 		return
@@ -121,7 +121,7 @@
 	return victim.getBruteLoss()
 
 /datum/z121_melee_attempt/proc/confirm_damage(mob/living/victim)
-	var/datum/z121_ai_fight/session = usr?.client?.z121_fight
+	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
 	if(!session?.releasing || session.swing_interrupted || session.fighter != usr || session.enemy != victim || session.recent_attack_intents[length(session.recent_attack_intents)] != src)
 		return
 	if(damage_generation == victim.z121_damage_generation && damage_amount(victim) > damage_before)

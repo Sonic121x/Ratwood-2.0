@@ -42,7 +42,7 @@
 	before_kick_used = fighter.used_intent
 	fighter.mmb_intent = guard_kick
 	pressed_intent = guard_kick
-	player.handle_middle_click(enemy, "middle=1", list(MIDDLE_CLICK = TRUE))
+	press_attack(enemy, MIDDLE_CLICK)
 	if(fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
 		fighter.ClickOn(enemy, "middle=1")
 	if(!QDELETED(src) && guard_kick)
@@ -71,14 +71,14 @@
 // 普通架势真正接住这一击时，原生 process_clash 会消费架势并施加破绽。
 // 双方同时举架会走独立的拼刀流程，架空或管理员本来就有的架势也不登记。
 /mob/living/carbon/human/process_clash(mob/user, obj/item/IM, obj/item/IU, is_bite = FALSE)
-	var/datum/z121_ai_fight/session = client?.z121_fight
+	var/datum/z121_ai_fight/session = z121_combat_ai
 	var/datum/status_effect/buff/clash/guard = session?.reactive_guard_ref?.resolve()
 	var/mob/living/carbon/human/opponent = user
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
 	if(observed)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	. = ..()
-	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && client?.z121_fight == session && session.can_observe_enemy())
+	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && session.can_observe_enemy())
 		session.record_guard_opening(opponent)
 
 /datum/z121_ai_fight/proc/record_guard_opening(mob/living/carbon/human/opponent)
@@ -103,8 +103,8 @@
 
 /datum/z121_ai_fight/proc/remaining_press_windup()
 	var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
-	if(player.charging && player.chargedprog < 100)
-		remaining += max(world.tick_lag, pressed_intent.get_chargetime() - (world.time - player.charge_start_time))
+	if(is_charging() && charge_percent() < 100)
+		remaining += max(world.tick_lag, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 	return remaining
 
 /datum/z121_ai_fight/proc/guard_charge_still_fits()
@@ -176,7 +176,7 @@
 	if(!can_walk_for_combat() || fighter.pulledby || fighter.confused)
 		return null
 	var/cadence = max(world.tick_lag, SSfastprocess.wait)
-	var/start_at = world.time + CEILING(max(0, player.move_delay - world.time), cadence)
+	var/start_at = world.time + CEILING(max(0, movement_ready_at() - world.time), cadence)
 	if(start_at > deadline)
 		return null
 	var/turf/origin = fighter.loc
@@ -185,7 +185,7 @@
 	frontier.Insert(start)
 	var/list/earliest = list()
 	earliest[origin] = start_at
-	var/list/enemy_sight = dview(player.view, enemy.loc)
+	var/list/enemy_sight = dview(combat_view(), enemy.loc)
 	while(length(frontier.L))
 		var/datum/PathNode/z121_evasion/node = frontier.Pop()
 		if(node.g != earliest[node.source])
@@ -244,7 +244,7 @@
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	if(escape)
 		cancel_press()
-		if(player.move_delay > world.time || move_one(escape) || QDELETED(src))
+		if(movement_ready_at() > world.time || move_one(escape) || QDELETED(src))
 			return TRUE
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE

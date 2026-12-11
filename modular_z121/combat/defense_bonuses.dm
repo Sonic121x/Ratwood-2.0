@@ -5,8 +5,8 @@
 	else
 		. = z121_bonus_parry(intenty, attacker, glory_bonus)
 	if(.)
-		attacker.client?.z121_fight?.confirm_attack_outcome(src, "parry")
-	var/datum/z121_ai_fight/session = client?.z121_fight
+		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
+	var/datum/z121_ai_fight/session = z121_combat_ai
 	if(. && session && session.enemy == attacker)
 		session.counter_ready = TRUE
 		session.record_enemy_recovery(intenty)
@@ -316,7 +316,7 @@
 		return TRUE
 
 /mob/living/carbon/human/do_dodge(mob/living/attacker, turf/turfy)
-	var/datum/z121_ai_fight/session = client?.z121_fight
+	var/datum/z121_ai_fight/session = z121_combat_ai
 	if(session && isturf(attacker?.loc) && attacker == session.enemy && !fixedeye && turfy && get_dist(src, turfy) == 1)
 		turfy = session.dodge_step(turfy)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0

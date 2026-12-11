@@ -40,7 +40,7 @@
 	var/knockback_tiles = scaling // 1 to 4 tiles based on strength
 	if(H.resting)
 		knockback_tiles = max(1, knockback_tiles / 2)
-	if(user?.client?.chargedprog < 100)
+	if(user?.z121_melee_charge() < 100) // 自定义修改：对练角色蓄满后触发钝器效果。
 		knockback_tiles = 1 // Minimal knockback on non-charged smash.
 	var/turf/edge_target_turf = get_edge_target_turf(H, get_dir(user, H))
 	if(istype(edge_target_turf))

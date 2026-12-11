@@ -7,7 +7,7 @@
 
 // 原生缴械会先从手中落地，再将同一件物品掷出。收进容器、放入装备槽不经过这个入口。
 /mob/living/carbon/human/dropItemToGround(obj/item/I, force = FALSE, silent = TRUE)
-	var/datum/z121_ai_fight/session = client?.z121_fight
+	var/datum/z121_ai_fight/session = z121_combat_ai
 	var/hand
 	var/was_active
 	if(session && session.fighter == src && !QDELETED(I) && !I.obj_broken)
@@ -16,7 +16,7 @@
 		if(hand && !session.intent_index(was_active ? possible_a_intents : possible_offhand_intents, I, null))
 			hand = null
 	. = ..()
-	if(. && hand && !QDELETED(session) && client?.z121_fight == session && !QDELETED(I) && isturf(I.loc))
+	if(. && hand && !QDELETED(session) && z121_combat_ai == session && !QDELETED(I) && isturf(I.loc))
 		session.note_dropped_weapon(I, was_active)
 
 /datum/z121_ai_fight/proc/note_dropped_weapon(obj/item/weapon, was_active)
@@ -93,7 +93,7 @@
 		return FALSE
 	if(!(weapon.interaction_flags_item & INTERACT_ITEM_ATTACK_HAND_PICKUP) || weapon.w_class >= WEIGHT_CLASS_GIGANTIC || (weapon.resistance_flags & ON_FIRE) || weapon.acid_level > 20)
 		return FALSE
-	if(!group_mindlink_visible(fighter, weapon))
+	if(!sees(weapon))
 		return FALSE
 	var/turf/tile = weapon.loc
 	if(warned_turfs[tile] || !tile.can_traverse_safely(fighter) || !safe_chase_surface(tile) || visible_trap_on(tile))
@@ -121,10 +121,10 @@
 	if(!hand || (hand == 1 ? fighter.next_lmove : fighter.next_rmove) > world.time)
 		return FALSE
 	if(!fighter.Adjacent(weapon))
-		if(stepped_for_weapon || world.time < player.move_delay || !can_walk_for_combat() || fighter.m_intent == MOVE_INTENT_RUN)
+		if(stepped_for_weapon || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.m_intent == MOVE_INTENT_RUN)
 			return FALSE
 		var/turf/origin = fighter.loc
-		var/list/visible = view(player.view, fighter)
+		var/list/visible = view(combat_view(), fighter)
 		var/turf/best
 		var/best_range = -1
 		var/turf/predicted = forecast_enemy_tile(SSfastprocess.wait)
@@ -184,7 +184,7 @@
 	var/hand = fighter.active_hand_index
 	fighter.rog_intent_change(fighter.possible_a_intents.Find(touch))
 	pressed_intent = touch
-	player.handle_left_click(weapon, weapon.loc, SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
+	press_attack(weapon)
 	if(validate() && pressed_intent == touch && fighter.atkswinging == LEFT_CLICK && fighter.used_intent == touch && dropped_weapon?.resolve() == weapon && weapon_recovery_safe(weapon))
 		fighter.ClickOn(weapon, "left=1")
 	if(!validate())

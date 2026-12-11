@@ -473,4 +473,8 @@
 #include "admin/ai_fight_evasion.dm"
 #include "admin/ai_fight_warning_recap.dm"
 #include "admin/ai_fight_sweep.dm"
+#include "admin/ai_practice_input.dm"
+#include "admin/ai_practice_config.dm"
+#include "admin/ai_practice.dm"
+#include "admin/ai_practice_round.dm"
 #undef COMSIG_Z121_WEAPON_TELEGRAPH

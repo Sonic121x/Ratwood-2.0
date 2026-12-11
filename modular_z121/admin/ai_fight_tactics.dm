@@ -494,7 +494,7 @@
 // 只从连续可见、正常走过的格子估计移动节奏。传送、击退、断开视线都会清掉旧方向。
 /datum/z121_ai_fight/proc/observe_enemy_step(mob/living/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
-	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !can_observe_enemy() || !group_mindlink_visible(fighter, old_loc))
+	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !can_observe_enemy() || !sees(old_loc))
 		straight_steps = 0
 		observed_step_at = null
 		return
@@ -532,7 +532,7 @@
 	for(var/i in 1 to min(3, steps))
 		var/direction = alternating_steps && (i % 2) ? previous_step_dir : observed_step_dir
 		var/turf/next = get_step(tile, direction)
-		if(next && !group_mindlink_visible(fighter, next))
+		if(next && !sees(next))
 			return null
 		if(!next || !tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null) || next.is_blocked_turf(source_atom = enemy))
 			return exits_within_wave(tile, steps - i + 1, wave_tiles) ? tile : null
@@ -552,7 +552,7 @@
 				var/turf/next = get_step(tile, direction)
 				if(!next || (next in visited))
 					continue
-				if(!group_mindlink_visible(fighter, next))
+				if(!sees(next))
 					return FALSE
 				if(!tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null))
 					continue
@@ -690,7 +690,7 @@
 	var/best_value = normal_plan ? normal_plan["score"] : 0
 	if(!weapon)
 		best_value *= ordinary_power // 空手意图互相比招时只有伤害系数，和战技相比要带上拳力。
-	var/list/visible = view(player.view, fighter)
+	var/list/visible = view(combat_view(), fighter)
 	var/list/escape_exits = list()
 	var/turf/best_origin
 	for(var/turf/origin as anything in candidates)
@@ -699,7 +699,7 @@
 		var/turf/click_tile = special.use_clickloc ? origin : target
 		if((special.range && get_dist(caster_tile, click_tile) > special.range) || telegraph_path_blocked(caster_tile, click_tile))
 			continue
-		if(special.use_clickloc && (click_tile.density || !group_mindlink_visible(fighter, click_tile)))
+		if(special.use_clickloc && (click_tile.density || !sees(click_tile)))
 			continue
 		var/waves_value = special_target_value(origin, wave_offsets, special, opening, normal_plan, commit, escape_exits, visible)
 		var/value = (waves_value - exposure_cost) * value_multiplier

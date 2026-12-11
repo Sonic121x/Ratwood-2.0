@@ -57,7 +57,9 @@
 // 原生 ClickOn 可能先于 MouseUp，也可能从 MouseUp 内发起。空挥、点地和打物件都属于出手。
 /datum/z121_ai_fight/proc/ignore_released_windup()
 	SIGNAL_HANDLER
-	if(windup_controller?.charging)
+	if(enemy?.z121_combat_ai?.is_charging())
+		ignored_charge_start = enemy.z121_combat_ai.charge_started_at()
+	else if(windup_controller?.charging)
 		ignored_charge_start = windup_controller.charge_start_time
 	windup_seen_at = null
 
@@ -87,9 +89,10 @@
 /datum/z121_ai_fight/proc/observe_enemy_windup()
 	if(enemy.client != windup_controller)
 		set_windup_controller(enemy.client)
-	if(!windup_controller)
+	var/datum/z121_ai_fight/opposing = enemy.z121_combat_ai
+	if(!windup_controller && !opposing)
 		return
-	if(!windup_controller.charging)
+	if(!(opposing ? opposing.is_charging() : windup_controller.charging))
 		if(!isnull(windup_seen_at) && !enemy.atkswinging && !enemy.is_swinging() && world.time >= windup_seen_at + 0.3 SECONDS)
 			var/datum/intent/current = enemy_windup_intent(windup_button)
 			if(current && current == windup_intent?.resolve())
@@ -98,8 +101,9 @@
 				last_feint_at = world.time
 		windup_seen_at = null
 		return
-	if(windup_charge_start != windup_controller.charge_start_time)
-		windup_charge_start = windup_controller.charge_start_time
+	var/start = opposing ? opposing.charge_started_at() : windup_controller.charge_start_time
+	if(windup_charge_start != start)
+		windup_charge_start = start
 		windup_seen_at = null
 	if(enemy.is_swinging())
 		confirmed_enemy_attack()
@@ -150,7 +154,7 @@
 	else
 		// 玩家换武器或换握法会重建意图。反击和抢位都须重新判断新武器。
 		var/datum/intent/seen = recovery_intent?.resolve()
-		if(!ishuman(enemy) || !enemy.client || (seen && ((seen in enemy.possible_a_intents) || (seen in enemy.possible_offhand_intents))))
+		if(!ishuman(enemy) || !enemy_has_controls() || (seen && ((seen in enemy.possible_a_intents) || (seen in enemy.possible_offhand_intents))))
 			if(isnull(other_hand_ready))
 				other_hand_ready = enemy_hand_may_answer()
 			return other_hand_ready ? min(remaining, 0.5 SECONDS) : remaining
@@ -184,11 +188,11 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/can_observe_enemy()
-	return fighter && player?.mob == fighter && enemy && z121_fight_enemy_visible(fighter, enemy)
+	return fighter && fighter.z121_combat_ai == src && (duel || player?.mob == fighter) && enemy && enemy != fighter && isturf(enemy.loc) && fighter.z == enemy.z && sees(enemy)
 
 /datum/z121_ai_fight/proc/observe_unarmed_swing(mob/living/attacker, atom/victim, proximity)
 	SIGNAL_HANDLER
-	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !group_mindlink_visible(fighter, victim))
+	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !sees(victim))
 		return
 	confirmed_enemy_attack()
 	close_counter_window()
@@ -205,7 +209,7 @@
 	if(source != enemy || attacker != enemy || !can_observe_enemy())
 		return
 	var/datum/intent/intent = enemy.used_intent
-	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !group_mindlink_visible(fighter, victim))
+	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
 		return
 	close_counter_window()
 	guard_opening_effect = null
@@ -230,7 +234,7 @@
 	if(attacker != enemy || weapon != observed_weapon?.resolve() || victim != observed_victim?.resolve())
 		return
 	var/datum/intent/intent = observed_intent?.resolve()
-	if(intent && group_mindlink_visible(fighter, victim) && (weapon.wbalance == WBALANCE_HEAVY || intent.clickcd >= CLICK_CD_HEAVY || enemy_has_two_melee_weapons()))
+	if(intent && sees(victim) && (weapon.wbalance == WBALANCE_HEAVY || intent.clickcd >= CLICK_CD_HEAVY || enemy_has_two_melee_weapons()))
 		record_enemy_recovery(intent)
 	clear_observed_swing()
 
@@ -249,7 +253,7 @@
 		return
 	var/datum/intent/intent = observed_intent?.resolve()
 	if(intent && intent.swingdelay > 0 && (intent.swingdelay_type in list(SWINGDELAY_NORMAL, SWINGDELAY_PENALTY)) && world.time >= observed_swing_at + intent.swingdelay)
-		if(enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated() && victim.z == enemy.z && get_dist(enemy, victim) > intent.reach && group_mindlink_visible(fighter, victim))
+		if(enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated() && victim.z == enemy.z && get_dist(enemy, victim) > intent.reach && sees(victim))
 			record_enemy_recovery(intent)
 	clear_observed_swing()
 

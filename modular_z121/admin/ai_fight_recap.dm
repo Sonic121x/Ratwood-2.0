@@ -57,7 +57,7 @@
 	for(var/kind in recap_results)
 		results[result_names[kind]] = recap_results[kind]
 	var/list/lines = list(
-		"<b>AI代打复盘 · [html_encode(recap_target)]</b>　[html_encode(reason)]",
+		"<b>[duel ? "AI对练复盘" : "AI代打复盘"] · [html_encode(recap_target)]</b>　[html_encode(reason)]",
 		"普攻意图：[format_recap_counts(recap_intents)]",
 		"普攻右键意图：[format_recap_counts(recap_attack_modes)]",
 		"普攻结果：[format_recap_counts(results)]",
@@ -76,8 +76,8 @@
 /datum/special_intent/proc/z121_record_special_impact(mob/living/victim, zone)
 	if(!istype(iparent, /obj/item/rogueweapon))
 		return FALSE
-	victim.client?.z121_fight?.record_incoming_special_hit(src)
-	var/datum/z121_ai_fight/session = howner?.client?.z121_fight
+	victim?.z121_combat_ai?.record_incoming_special_hit(src)
+	var/datum/z121_ai_fight/session = howner?.z121_combat_ai
 	if(!session || session.fighter != howner || session.enemy != victim || session.started_special != src)
 		return FALSE
 	if(!ishuman(victim))
@@ -96,7 +96,7 @@
 
 /datum/special_intent/proc/z121_confirm_special_damage(mob/living/victim, damage, damagetype)
 	SIGNAL_HANDLER
-	var/datum/z121_ai_fight/session = howner?.client?.z121_fight
+	var/datum/z121_ai_fight/session = howner?.z121_combat_ai
 	var/obj/item/weapon = iparent
 	if(damage > 0 && damagetype == weapon?.damtype && session && session.fighter == howner && session.enemy == victim && session.started_special == src)
 		session.record_feint_followup(src)
@@ -109,7 +109,7 @@ path/apply_generic_weapon_damage(mob/living/target, dam, d_type, zone, bclass, n
 	. = ..(); \
 	if(watching) { \
 		UnregisterSignal(target, COMSIG_MOB_APPLY_DAMGE); \
-		var/datum/z121_ai_fight/session = howner?.client?.z121_fight; \
+		var/datum/z121_ai_fight/session = howner?.z121_combat_ai; \
 		if(session?.consuming_feint_special == src) session.consuming_feint_special = null; \
 	} \
 }

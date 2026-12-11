@@ -233,7 +233,7 @@
 		return FALSE
 	var/turf/marked = get_turf(victim)
 	user.visible_message(span_danger("[user]压低剑锋，直指[victim]！"))
-	var/datum/z121_ai_fight/session = victim.client?.z121_fight
+	var/datum/z121_ai_fight/session = victim?.z121_combat_ai
 	var/datum/z121_fight_wave/wave = new(name, user, world.time, 1)
 	if(!QDELETED(session) && session.fighter == victim && session.enemy == user && session.can_observe_enemy())
 		// 剑尖指向目标就是这招的可见预警。原生只会命中起手时的地格。

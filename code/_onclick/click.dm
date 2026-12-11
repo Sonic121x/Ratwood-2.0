@@ -162,7 +162,7 @@
 	if(modifiers["middle"] && atkswinging == "middle")
 		if(mmb_intent)
 			if(mmb_intent.get_chargetime())
-				if(mmb_intent.no_early_release && client?.chargedprog < 100)
+				if(mmb_intent.no_early_release && z121_melee_charge() < 100) // 自定义修改：中键攻击读取对练角色的蓄力进度。
 					changeNext_move(mmb_intent.clickcd)
 					stop_attack()
 					return
@@ -179,7 +179,7 @@
 			if(next_rmove > world.time)
 				return
 		if(used_intent.get_chargetime())
-			if(used_intent.no_early_release && client?.chargedprog < 100)
+			if(used_intent.no_early_release && z121_melee_charge() < 100) // 自定义修改：主手攻击读取对练角色的蓄力进度。
 				changeNext_move(get_rmb_clickcd(used_intent.clickcd), used_hand)
 				return
 	if(modifiers["right"] && oactive && atkswinging == "right")
@@ -192,7 +192,7 @@
 			if(next_lmove > world.time)
 				return
 		if(used_intent.get_chargetime())
-			if(used_intent.no_early_release && client?.chargedprog < 100)
+			if(used_intent.no_early_release && z121_melee_charge() < 100) // 自定义修改：副手攻击读取对练角色的蓄力进度。
 				changeNext_move(used_intent.clickcd,used_hand)
 				return
 

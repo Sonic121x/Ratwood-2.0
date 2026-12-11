@@ -55,8 +55,8 @@
 	var/hand = fighter.active_hand_index
 	var/ready_at = (hand == 1 ? fighter.next_lmove : fighter.next_rmove)
 	if(pressed_intent)
-		if(player.charging && player.chargedprog < 100)
-			ready_at = max(ready_at, player.charge_start_time + pressed_intent.get_chargetime())
+		if(is_charging() && charge_percent() < 100)
+			ready_at = max(ready_at, charge_started_at() + pressed_intent.get_chargetime())
 	else
 		if(!usable_melee_index(hand))
 			ready_at = INFINITY
