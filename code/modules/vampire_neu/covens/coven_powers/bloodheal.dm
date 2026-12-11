@@ -9,8 +9,8 @@
 	clan_restricted = TRUE
 
 /datum/coven_power/bloodheal
-	name = "Bloodheal power name"
-	desc = "Bloodheal power description"
+	name = "血愈"
+	desc = "消耗命髓，持续修复自身的伤势。"
 
 	level = 1
 	check_flags = COVEN_CHECK_TORPORED
@@ -115,5 +115,13 @@
 	owner.adjustCloneLoss(-4.5 * level, 0)
 
 	owner.heal_wounds(level * 5)
+
+/datum/coven/bloodheal/thinblood
+	max_level = 1
+	all_powers = list(/datum/coven_power/bloodheal/one/thinblood)
+
+/datum/coven_power/bloodheal/one/thinblood
+	vitae_cost = 2
+	coven_rank = FALSE
 
 #undef HEAL_MULTIPLIER

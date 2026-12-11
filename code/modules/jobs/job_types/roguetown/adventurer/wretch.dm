@@ -68,6 +68,8 @@
 
 // Proc for wretch to select a bounty
 /proc/wretch_select_bounty(mob/living/carbon/human/H)
+	if(!H.client)
+		return
 	var/bounty_poster = input(H, "是谁悬赏通缉了你？", "悬赏发布者") as anything in list("[SSmapping.map_adjustment.realm_name]司法庭", "格伦泽尔霍夫特 神圣教廷", "奥塔瓦 正教会")
 	// Felinid said we should gate it at 100 or so on at the lowest, so that wretch cannot ezmode it.
 	var/bounty_severity = input_wretch_bounty_severity(H)

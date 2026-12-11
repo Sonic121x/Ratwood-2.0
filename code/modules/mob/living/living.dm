@@ -851,6 +851,26 @@
 	update_rest_hud_icon()
 	update_mobility()
 
+/mob/living/proc/swap_lying_direction()
+	if(!lying)
+		to_chat(src, span_warning("我得先躺下。"))
+		return FALSE
+
+	if(lying >= 180)
+		lying -= 180
+	else
+		lying += 180
+	update_transform()
+	lying_prev = lying
+	visible_message(span_notice("[src]挪了挪身子，翻向另一侧。"), span_notice("我挪了挪身子，翻向另一侧。"))
+	return TRUE
+
+/mob/living/verb/swap_lying_direction_verb()
+	set name = "躺下时翻身"
+	set category = "IC"
+
+	swap_lying_direction()
+
 //Recursive function to find everything a mob is holding. Really shitty proc tbh.
 /mob/living/get_contents()
 	var/list/ret = list()

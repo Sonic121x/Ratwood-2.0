@@ -157,6 +157,7 @@
 #define TRAIT_WAGES_SUSPENDED "停发薪资" //Stops nerve master daily pay for this guy
 #define TRAIT_SCALEARMOR "风蚀鳞甲"//Mage armor, refluffed to scales.
 #define TRAIT_HEMOPHAGE "噬血者"//You can drink blood for heals, but normal food and water makes you ill. Shitty vampire.
+#define TRAIT_THINBLOOD "Thinblood"
 #define TRAIT_BAOTHA_FERTILITY_BOON "巴奥莎的塑孕印记" //Able to be impregnated, has permanent womb tattoo and stronger version of nympho vice
 // chastity traits are defined in chastity_core.dm since they're pretty specific and it's easier to keep them there, but here are the trait defines for them:
 #define TRAIT_CHASTITY_FULL "贞洁带" //Prevents most penetrative sexual activity. Given by chastity belt.
@@ -730,6 +731,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_BAOTHA_FERTILITY_BOON = span_info("巴奥莎已在我身上留下印记。我的腹股沟处烙着清晰可见的痕迹，使我无论处于何种通常会妨碍受孕的生理状态，都仍然能够受孕。"),
 	TRAIT_FUSILIER = span_suppradio("我受过安全使用烟火火药的训练。此外，这门技艺还能提升到<b><u>熟练工</u></b>之上。"),
 	TRAIT_HEMOPHAGE = span_bloody("唯有灵火之血才能让我继续活下去……"),
+	TRAIT_THINBLOOD = span_bloody("我血脉中的该隐诅咒已十分稀薄。唯有命髓能让我活下去，阳光与白银都是我的克星。"),
 	TRAIT_CHASTITY_FULL = span_info("我的贞洁装置使我无法进行大多数插入式性行为。"),
 	TRAIT_CHASTITY_CAGE = span_info("我的贞洁装置使我无法勃起，也无法进行插入式性行为。"),
 	TRAIT_CHASTITY_PENIS_BLOCKED = span_info("我的贞洁装置阻止他人接触我的阴茎。"),

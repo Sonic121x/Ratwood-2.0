@@ -180,8 +180,8 @@
 		var/armors = list(
 			"全身板甲"			= /obj/item/clothing/suit/roguetown/armor/plate/full,
 			"沟槽全身板甲"		= /obj/item/clothing/suit/roguetown/armor/plate/full/fluted,
-			"沟槽胸甲"	= /obj/item/clothing/suit/roguetown/armor/plate/cuirass/fluted,
-			"钢制胸甲"		= /obj/item/clothing/suit/roguetown/armor/plate/cuirass,
+			"Fluted Cuirass"	= /obj/item/clothing/suit/roguetown/armor/plate/half/fluted,
+			"Steel Cuirass"		= /obj/item/clothing/suit/roguetown/armor/plate/half,
 			"板甲衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine,
 			"板片外衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine/coatplates,
 			"半身板甲"		= /obj/item/clothing/suit/roguetown/armor/plate,
@@ -189,7 +189,7 @@
 			"韩心海胸甲"		= /obj/item/clothing/suit/roguetown/armor/brigandine/haraate,
 			"具装骑兵甲"	= /obj/item/clothing/suit/roguetown/armor/plate/cataphract,
 		)
-		var/armorchoice = input(H, "选择你的护甲。", "披挂甲胄") as anything in armors
+		var/armorchoice = input_translation_choice(H, "选择你的护甲。", "披挂甲胄", armors, null, TRUE)
 		armor = armors[armorchoice]
 		wretch_select_bounty(H)
 	gloves = /obj/item/clothing/gloves/roguetown/plate
@@ -268,7 +268,7 @@
 /datum/outfit/job/roguetown/wretch/deserter_maa/pre_equip(mob/living/carbon/human/H)
 	..()
 	if(H.mind)
-		var/weapons = list("Warhammer & Shield","Sabre & Shield","Axe & Shield","Billhook","Greataxe","Poleaxe","Halberd","Crossbow")
+		var/weapons = list("Warhammer & Shield","Sabre & Shield", "Shortsword & Shield", "Longsword & Shield", "Axe & Shield","Billhook","Greataxe","Poleaxe","Halberd","Crossbow")
 		var/weapon_choice = input_translation_choice(H, "选择你的武器。", "拿起武器", weapons, null, TRUE)
 		H.set_blindness(0)
 		switch(weapon_choice)
@@ -278,6 +278,14 @@
 			if("Sabre & Shield")
 				beltr = /obj/item/rogueweapon/scabbard/sword
 				r_hand = /obj/item/rogueweapon/sword/sabre
+				backl = /obj/item/rogueweapon/shield/heater
+			if("Shortsword & Shield")
+				beltr = /obj/item/rogueweapon/scabbard/sword
+				r_hand = /obj/item/rogueweapon/sword/short
+				backl = /obj/item/rogueweapon/shield/tower/metal
+			if("Longsword & Shield")
+				beltr = /obj/item/rogueweapon/scabbard/sword
+				r_hand = /obj/item/rogueweapon/sword/long
 				backl = /obj/item/rogueweapon/shield/heater
 			if("Axe & Shield")
 				beltr = /obj/item/rogueweapon/stoneaxe/woodcut/steel
@@ -326,13 +334,22 @@
 		head = helmets[helmchoice]
 
 		var/armors = list(
-			"胸甲"			= /obj/item/clothing/suit/roguetown/armor/plate/cuirass,
+			"Cuirass"			= /obj/item/clothing/suit/roguetown/armor/plate/half,
 			"板甲衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine,
 			"沟槽胸甲"		= /obj/item/clothing/suit/roguetown/armor/plate/half/fluted,
 			"鳞甲"			= /obj/item/clothing/suit/roguetown/armor/plate/scale,
+			"Stolen Half-Plate"		= /obj/item/clothing/suit/roguetown/armor/plate/iron/stolen,
 		)
-		var/armorchoice = input(H, "选择你的护甲。", "披甲执兵") as anything in armors
+		var/armorchoice = input_translation_choice(H, "选择你的护甲。", "披甲执兵", armors, null, TRUE)
 		armor = armors[armorchoice]
+
+		var/underarmors = list("Hauberk","Padded Gambeson")
+		var/underarmor_choice = input_translation_choice(H, "选择穿在甲胄下面的护具。", "选择内甲", underarmors, null, TRUE)
+		switch(underarmor_choice)
+			if("Hauberk")
+				shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk
+			if("Padded Gambeson")
+				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
 
 		var/cloaks = list("沼泽绿","黑色","棕色长风衣")
 		var/cloak_choice = input(H, "选择你的斗篷。", "为了沼泽") as anything in cloaks
@@ -349,14 +366,13 @@
 
 		wretch_select_bounty(H)
 
-	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk
 	pants = /obj/item/clothing/under/roguetown/chainlegs
 	neck = /obj/item/clothing/neck/roguetown/bevor
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
 	gloves = /obj/item/clothing/gloves/roguetown/chain
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
 	beltl = /obj/item/rogueweapon/mace/cudgel
-	belt = /obj/item/storage/belt/rogue/leather
+	belt = /obj/item/storage/belt/rogue/leather/steel/tasset
 	backr = /obj/item/storage/backpack/rogue/satchel
 
 	backpack_contents = list(/obj/item/natural/cloth = 1, /obj/item/rogueweapon/huntingknife/combat/messer = 1, /obj/item/rope/chain = 1, /obj/item/storage/belt/rogue/pouch/coins/poor = 1, /obj/item/flashlight/flare/torch/lantern/prelit = 1, /obj/item/rogueweapon/scabbard/sheath = 1)

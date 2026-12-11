@@ -258,7 +258,7 @@
 					if(vampholder)
 						L.mind.add_antag_datum(vampholder)
 					else
-						var/datum/antagonist/vampire/newvamp = new /datum/antagonist/vampire(generation = GENERATION_THINBLOOD)
+						var/datum/antagonist/vampire/newvamp = new /datum/antagonist/vampire(generation = GENERATION_FLEDGLING)
 						L.mind.add_antag_datum(newvamp)
 						vampholder = newvamp
 						if(newvamp)
@@ -923,7 +923,7 @@
 
 	// ---- Trait selection ----
 	if(effect_proc == "add trait" || effect_proc == "remove trait")
-		var/list/trait_choices = GLOB.roguetraits.Copy()
+		var/list/trait_choices = get_rogue_trait_options(GLOB.roguetraits)
 
 		var/action = (effect_proc == "add trait" ? "添加" : "移除")
 
@@ -936,7 +936,7 @@
 		if(!trait_id)
 			return
 
-		effect_args = list("trait" = trait_id)
+		effect_args = list("trait" = trait_choices[trait_id])
 
 	// ---- Buff / Debuff selection ----
 	if(effect_proc == "buff or debuff")

@@ -191,7 +191,7 @@
 			node_data["research_cost"] = node.research_cost
 
 		if(node.minimal_generation)
-			node_data["minimal_generation"] = GLOB.vamp_generation_to_text[node.minimal_generation]
+			node_data["minimal_generation"] = get_special_role_display(GLOB.vamp_generation_to_text[node.minimal_generation])
 
 		if(node.showcase_gif)
 			node_data["showcase_gif"] = node.showcase_gif
@@ -257,7 +257,7 @@
 		else if(parent_coven.level >= node.required_level)
 			// Check prerequisites
 			if(node.minimal_generation > user.get_vampire_generation())
-				to_chat(user, span_warning("只有[GLOB.vamp_generation_to_text[node.minimal_generation]]的血族才能解锁[node.name]。你是[GLOB.vamp_generation_to_text[user.get_vampire_generation()]]。"))
+				to_chat(user, span_warning("解锁[node.name]至少需要达到[get_special_role_display(GLOB.vamp_generation_to_text[node.minimal_generation])]阶位。你目前是[get_special_role_display(GLOB.vamp_generation_to_text[user.get_vampire_generation()])]。"))
 				return
 			var/prereqs_met = TRUE
 			var/missing_prereqs = list()

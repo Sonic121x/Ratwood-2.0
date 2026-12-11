@@ -221,6 +221,9 @@
 			user.playsound_local(user, 'sound/magic/PSY.ogg', 100, FALSE, -1)
 			return FALSE
 		if(user.patron?.undead_hater && (target.mob_biotypes & MOB_UNDEAD))
+			if(SEND_SIGNAL(target, COMSIG_LIVING_MIRACLE_SEAR, user) & COMPONENT_MIRACLE_SEAR_REFUSED)
+				target.visible_message(span_info("神力如潮水般拍打在[target]身上！"), span_notice("一股疗愈之力重重压在我身上！"))
+				return TRUE
 			target.visible_message(span_danger("[target] 被神圣重压碾中！"), span_userdanger("我被神圣重压压住了！"))
 			target.adjustBruteLoss(30)			
 			return TRUE

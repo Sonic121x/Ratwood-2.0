@@ -15,7 +15,7 @@
 	for(var/symbol in GLOB.all_traits)
 		traits[GLOB.all_traits[symbol]] = symbol
 	for(var/id in GLOB.roguetraits)
-		traits[id] = get_stat_display_name(id)
+		traits[id] = get_rogue_trait_display(id)
 	var/list/abilities = list()
 	var/list/kinds = list()
 	var/list/patrons = list()
@@ -295,7 +295,7 @@
 	if(devotion_floor)
 		if(!body.devotion || body.devotion.max_devotion < devotion_floor || body.devotion.devotion < devotion_floor)
 			notes += "补足虔诚至至少 [devotion_floor] 点[body.devotion ? "" : "并建立虔诚恢复机制"]"
-		if(!body.devotion || !body.hud_used?.bloodpool || (body.is_kindred() && !istype(body.hud_used.bloodpool, /atom/movable/screen/bloodpool/z121_devotion)))
+		if(!body.devotion || !body.hud_used?.bloodpool || (body.get_vampire_generation() && !istype(body.hud_used.bloodpool, /atom/movable/screen/bloodpool/z121_devotion)))
 			notes += "补上虔诚条，显示当前值和上限。"
 		if(apply)
 			body.z121_ensure_devotion(devotion_floor)

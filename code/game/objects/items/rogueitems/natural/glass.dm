@@ -184,6 +184,39 @@
 	AddComponent(/datum/component/caltrop, force)
 	AddComponent(/datum/component/butchering, 150, 65)
 
+// Aim at the mouth outside of combat mode to eat it. This is a terrible idea.
+/obj/item/natural/glass_shard/attack(mob/living/target, mob/living/user)
+	if(user.cmode || user.zone_selected != BODY_ZONE_PRECISE_MOUTH || !iscarbon(target))
+		return ..()
+	var/mob/living/carbon/eater = target
+	if(!eater.get_bodypart(BODY_ZONE_HEAD))
+		return ..()
+	if(eater.is_mouth_covered())
+		to_chat(user, span_warning("[eater == user ? "我" : eater]的嘴被遮住了。"))
+		return FALSE
+
+	if(eater == user)
+		user.visible_message(span_warning("[user]把[src]举到嘴边……"), \
+							span_warning("我把[src]举到嘴边。应该不会有事吧。"))
+		if(!do_after(user, 2 SECONDS, target = eater))
+			return FALSE
+	else
+		eater.visible_message(span_danger("[user]试图把[src]硬塞进[eater]喉咙里！"), \
+						span_userdanger("[user]试图把[src]硬塞进我的喉咙里！"))
+		if(!do_mob(user, eater, double_progress = TRUE, can_move = FALSE))
+			return FALSE
+		log_combat(user, eater, "强行喂食碎玻璃")
+
+	eater.visible_message(span_danger("[eater]一口咬碎了[src]，鲜血从齿缝间涌出。"), \
+					span_userdanger("我一口咬碎了[src]，嘴里顿时满是鲜血。"))
+	playsound(eater, 'sound/misc/eat.ogg', 60, TRUE)
+	playsound(eater, 'sound/foley/glass_step.ogg', 60, TRUE)
+	eater.apply_damage(8, BRUTE, BODY_ZONE_PRECISE_MOUTH)
+	eater.emote("painscream")
+	eater.apply_status_effect(/datum/status_effect/debuff/glass_gut)
+	qdel(src)
+	return TRUE
+
 /obj/item/natural/glass_shard/Crossed(mob/living/L)
 	if(istype(L))
 		playsound(loc, 'sound/foley/glass_step.ogg', HAS_TRAIT(L, TRAIT_LIGHT_STEP) ? 30 : 50, TRUE)

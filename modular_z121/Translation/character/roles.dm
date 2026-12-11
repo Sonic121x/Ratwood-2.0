@@ -26,6 +26,7 @@
 	var/static/list/names = list(
 		ROLE_VAMPIRE = "吸血鬼", ROLE_NBEAST = "吸血鬼领主",
 		"Thinblood" = "薄血吸血鬼", "Licker - Neonate" = "低阶吸血鬼",
+		"Fledgling" = "初生吸血鬼", "Thin Blood" = "薄血吸血鬼", "Neonate" = "低阶吸血鬼",
 		"Ancillae" = "资深吸血鬼", "Methuselah" = "血族始祖",
 		"Vampire Spawn" = "吸血鬼衍体", "Death Knight" = "死亡骑士",
 		ROLE_NECRO_SKELETON = "死灵法师骷髅", ROLE_LICH_SKELETON = "巫妖骷髅",
@@ -49,6 +50,43 @@
 		if("Roguetown")
 			return "罗格镇"
 	return get_special_role_display(category)
+
+/proc/confirm_vampire_siring(mob/user)
+	var/answer = alert(user, "要赐予对方初拥，让其成为你的血裔吗？", "该隐的诅咒", "赐予初拥", "作罢")
+	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
+
+/proc/get_rogue_trait_display(id)
+	return id == TRAIT_THINBLOOD ? "薄血之躯" : get_stat_display_name(id)
+
+/proc/get_rogue_trait_options(list/ids)
+	var/list/options = list()
+	var/list/counts = list()
+	for(var/id in ids)
+		var/base = get_rogue_trait_display(id)
+		var/label = avoid_assoc_duplicate_keys(base, counts)
+		while(label in options)
+			label = avoid_assoc_duplicate_keys(base, counts)
+		options[label] = id
+	return options
+
+/proc/select_admin_traits(mob/user, datum/target, list/ids, list/owned, list/descriptions)
+	var/list/options = get_rogue_trait_options(ids)
+	var/list/labels = list()
+	var/list/defaults = list()
+	var/list/help = list()
+	for(var/label in options)
+		var/id = options[label]
+		labels += label
+		help[label] = descriptions[id]
+		if(id in owned)
+			defaults += label
+	var/list/selected = tgui_input_checkboxes(user, "勾选的特质将成为 [target] 最终拥有的特质。", "修改 [target] 的特质", labels, min_checked = 0, max_checked = length(labels), default_checked = defaults, descriptions = help, strict_modern = TRUE, window_width = 600, window_height = 700)
+	if(isnull(selected))
+		return null
+	var/list/result = list()
+	for(var/label in selected)
+		result += options[label]
+	return result
 
 /datum/antagonist/proc/get_panel_display_name()
 	if(name != initial(name) || istype(src, /datum/antagonist/custom))

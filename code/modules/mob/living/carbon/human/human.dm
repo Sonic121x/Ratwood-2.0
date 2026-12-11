@@ -233,8 +233,8 @@
 
 /mob/living/carbon/human/get_stats_tab_items()
 	. = ..()
-	if(mind?.has_antag_datum(/datum/antagonist/vampire))
-		. += "血能：[bloodpool]"
+	if(get_vampire_generation())
+		. += "命髓：[bloodpool]"
 
 /mob/living/carbon/human/get_status_tab_items()
 	. = ..()

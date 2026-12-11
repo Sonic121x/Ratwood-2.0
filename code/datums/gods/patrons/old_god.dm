@@ -177,6 +177,9 @@
 		var/damtotal = brute + burn
 		var/zcross_trigger = FALSE
 		if(user.patron?.undead_hater && (target.mob_biotypes & MOB_UNDEAD)) // YOU ARE NO LONGER MORTAL. NO LONGER OF HIM. PSYDON WEEPS.
+			if(SEND_SIGNAL(target, COMSIG_LIVING_MIRACLE_SEAR, user) & COMPONENT_MIRACLE_SEAR_REFUSED)
+				target.visible_message(span_info("一阵难以言喻的悸动从[target]身上散开！"), span_info("温情的回忆驱散了我的痛楚……"))
+				return TRUE
 			target.visible_message(span_danger("[target] 因一股奇异悸动而颤抖！"), span_userdanger("好痛。你感觉自己想哭。"))
 			target.adjustBruteLoss(40)
 			return TRUE

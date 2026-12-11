@@ -961,7 +961,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		checked += trait
 	items = sortList(checked) + sortList(items - checked) //what it already has goes on top
 
-	var/list/chosen = tgui_input_checkboxes(usr, "勾选的特质将成为 [D] 最终拥有的特质。", "修改 [D] 的特质", items, min_checked = 0, max_checked = length(items), default_checked = checked, descriptions = descriptions, strict_modern = TRUE, window_width = 600, window_height = 700)
+	var/list/chosen = select_admin_traits(usr, D, items, checked, descriptions)
 	if(isnull(chosen) || QDELETED(D))
 		return
 

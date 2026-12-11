@@ -42,11 +42,15 @@
 		playsound(target, 'sound/magic/PSY.ogg', 100, FALSE, -1)
 		return FALSE
 
+	var/feign_heal = FALSE
 	if(user.patron?.undead_hater && (target.mob_biotypes & MOB_UNDEAD))
-		target.visible_message(span_danger("[target]被圣光灼伤！"), span_userdanger("我被圣光灼伤了！"))
-		target.adjustFireLoss(10)
-		target.fire_act(1, 10)
-		return TRUE
+		if(SEND_SIGNAL(target, COMSIG_LIVING_MIRACLE_SEAR, user) & COMPONENT_MIRACLE_SEAR_REFUSED)
+			feign_heal = TRUE
+		else
+			target.visible_message(span_danger("[target]被圣光灼伤！"), span_userdanger("我被圣光灼伤了！"))
+			target.adjustFireLoss(10)
+			target.fire_act(1, 10)
+			return TRUE
 
 	if(target.has_status_effect(/datum/status_effect/buff/healing))
 		to_chat(user, span_warning("目标已受到治疗光环的影响！"))
@@ -61,6 +65,10 @@
 	var/message_self = span_notice("我沐浴在疗愈的圣咏之中！")
 
 	user.patron.on_lesser_heal(user, target, &message_out, &message_self, &conditional_buff, &situational_bonus, &is_inhumen)
+
+	if(feign_heal)
+		target.visible_message(message_out, message_self)
+		return TRUE
 
 	var/healing = 2.5
 
@@ -130,6 +138,9 @@
 			playsound(target, 'sound/magic/PSY.ogg', 100, FALSE, -1)
 			return FALSE
 		if(user.patron?.undead_hater && (target.mob_biotypes & MOB_UNDEAD)) //positive energy harms the undead
+			if(SEND_SIGNAL(target, COMSIG_LIVING_MIRACLE_SEAR, user) & COMPONENT_MIRACLE_SEAR_REFUSED)
+				target.visible_message(span_info("一圈柔和的光辉拂过[target]！"), span_notice("我沐浴在圣光之中！"))
+				return TRUE
 			target.visible_message(span_danger("[target] 被圣光灼烧！"), span_userdanger("我被圣光灼烧了！"))
 			target.adjustFireLoss(25)
 			target.fire_act(1,10)

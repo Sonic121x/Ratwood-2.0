@@ -132,7 +132,7 @@
 			return
 
 	else if(Vamp)
-		if(Vamp.generation >= GENERATION_METHUSELAH || HAS_TRAIT(M, TRAIT_BLOODPOOL_BORN)) //Vampire Lords + their bloodpool summons cannot be deconverted.
+		if(M.get_vampire_generation() >= GENERATION_METHUSELAH || HAS_TRAIT(M, TRAIT_BLOODPOOL_BORN)) //Vampire Lords + their bloodpool summons cannot be deconverted.
 			to_chat(M, span_userdanger("这可憎的银沉甸甸地压在我额头上。这份羞辱，直到我死去也不会忘记。"))
 			user.visible_message(span_danger("速银敷膏毫不费力地从[M]的额头上沸散开来，本能般地抗拒着神圣施膏。"))
 			M.Stun(30)

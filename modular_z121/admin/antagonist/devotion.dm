@@ -51,7 +51,7 @@
 		return
 	if(body.devotion)
 		initialize_bloodpool()
-	else if(body.is_kindred() && !bloodpool)
+	else if(body.get_vampire_generation() && !bloodpool)
 		var/style = hud_version
 		initialize_bloodpool()
 		bloodpool.set_fill_color("#510000")
@@ -73,7 +73,7 @@
 	name = "虔诚：[pool.devotion]"
 	desc = "虔诚：[pool.devotion]/[pool.max_devotion]"
 	..(pool.devotion / max(1, pool.max_devotion), duration)
-	if(!body.is_kindred())
+	if(!body.get_vampire_generation())
 		screen_loc = rogueui_vitae
 		if(vitae)
 			hud.infodisplay -= vitae

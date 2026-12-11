@@ -9,7 +9,7 @@
 	set name = "设置临时人物描述"
 	set category = "IC"
 
-	var/new_temp_flavortext = input(usr, "输入新的临时人物描述（留空可移除当前内容）", "临时人物描述") as null|text
+	var/new_temp_flavortext = input(usr, "输入新的临时人物描述（留空可移除当前内容）", "临时人物描述") as message|null
 	if(isnull(new_temp_flavortext))
 		return
 	if(new_temp_flavortext == "")

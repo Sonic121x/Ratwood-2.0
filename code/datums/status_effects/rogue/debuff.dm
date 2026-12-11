@@ -1494,3 +1494,42 @@
 	if(eggs.quantity <= 0)
 		eggs.Remove(H)
 		qdel(eggs)
+
+// Swallowed glass. Shards stack, and the only way out is coughing them up in blood.
+/datum/status_effect/debuff/glass_gut
+	id = "glass_gut"
+	alert_type = /atom/movable/screen/alert/status_effect/debuff/glass_gut
+	duration = 3 MINUTES
+	tick_interval = 10 SECONDS
+	var/shards = 1
+
+/atom/movable/screen/alert/status_effect/debuff/glass_gut
+	name = "腹中碎玻璃"
+	desc = "我吞下了碎玻璃。碎片还卡在肚子里，划得肠胃生疼。"
+	icon_state = "bleed1"
+
+/datum/status_effect/debuff/glass_gut/refresh()
+	. = ..()
+	shards = min(shards + 1, 5)
+	to_chat(owner, span_userdanger("肚子里又多了一块碎玻璃，一阵剧痛袭来。"))
+
+/datum/status_effect/debuff/glass_gut/tick(wait, delta_time)
+	if(!iscarbon(owner) || owner.stat == DEAD)
+		return
+	var/mob/living/carbon/victim = owner
+	victim.apply_damage(3 * shards, BRUTE, BODY_ZONE_CHEST)
+	victim.bleed(5 * shards)
+	if(prob(35))
+		victim.vomit(0, TRUE)
+		// Sometimes a shard comes up with the blood
+		if(prob(30))
+			shards--
+			to_chat(victim, span_notice("一块尖锐的碎片随着血咳了出来。肚子里总算少了一块。"))
+			if(shards <= 0)
+				victim.remove_status_effect(/datum/status_effect/debuff/glass_gut)
+		return
+	to_chat(victim, span_danger(pick("有什么东西划破了我的肠胃。", \
+		"每一块碎片在肚子里挪动，我都感觉得到。", \
+		"我的胃里像是塞满了刀子。", \
+		"每喘一口气，碎玻璃就往肉里扎深一分。")))
+	victim.emote(pick("painmoan", "groan", "cough"))

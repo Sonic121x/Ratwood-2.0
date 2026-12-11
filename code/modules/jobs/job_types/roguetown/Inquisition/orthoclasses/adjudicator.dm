@@ -41,6 +41,7 @@
 	subclass_stashed_items = list(
 		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy
 	)
+	virtue_restrictions = list(/datum/virtue/thinblood)
 	vice_restrictions = list(/datum/charflaw/hemophage, /datum/charflaw/silverweakness)
 
 /datum/outfit/job/roguetown/psydoniantemplar

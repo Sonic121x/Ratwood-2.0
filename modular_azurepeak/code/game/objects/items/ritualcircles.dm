@@ -2472,7 +2472,7 @@
 			return
 
 	else if(Vamp)
-		if(Vamp.generation >= GENERATION_METHUSELAH || HAS_TRAIT(target, TRAIT_BLOODPOOL_BORN)) //Vampire Lords + their bloodpool summons cannot be deconverted.
+		if(target.get_vampire_generation() >= GENERATION_METHUSELAH || HAS_TRAIT(target, TRAIT_BLOODPOOL_BORN)) //Vampire Lords + their bloodpool summons cannot be deconverted.
 			to_chat(target, span_userdanger("这可憎的仪式重压着我的灵魂。只要我仍存于死世，便永不会忘记这份侮辱。"))
 			loc.visible_message(span_danger("[target]本能地排斥那位唯一者的告诫。[target.p_they(TRUE)]已无可救药。"))
 			target.Stun(30)
