@@ -11,16 +11,112 @@
 	var/datum/weakref/observed_weapon
 	var/datum/weakref/observed_victim
 	var/datum/weakref/observed_intent
+	var/client/windup_controller
+	var/windup_seen_at
+	var/windup_charge_start
+	var/windup_button
+	var/datum/weakref/windup_intent
+	var/ignored_charge_start
+	var/last_feint_at
+	var/repeated_feint_until = 0
 
 /datum/z121_ai_fight/proc/watch_enemy_openings()
 	RegisterSignal(enemy, COMSIG_Z121_MELEE_MISS, PROC_REF(observe_enemy_miss))
 	RegisterSignal(enemy, COMSIG_MOB_ITEM_ATTACK, PROC_REF(observe_enemy_swing))
 	RegisterSignal(enemy, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, PROC_REF(observe_unarmed_swing))
+	RegisterSignal(enemy, COMSIG_MOB_CLICKON, PROC_REF(ignore_released_windup))
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
 	if(enemy)
-		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
+		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, COMSIG_MOB_CLICKON))
+	set_windup_controller(null)
 	clear_observed_swing()
+
+/datum/z121_ai_fight/proc/set_windup_controller(client/controller)
+	if(windup_controller)
+		UnregisterSignal(windup_controller, COMSIG_CLIENT_MOUSEUP)
+	windup_controller = controller
+	windup_seen_at = null
+	windup_charge_start = null
+	windup_button = null
+	windup_intent = null
+	ignored_charge_start = null
+	last_feint_at = null
+	repeated_feint_until = 0
+	if(controller)
+		RegisterSignal(controller, COMSIG_CLIENT_MOUSEUP, PROC_REF(observe_enemy_release))
+
+// 原生 ClickOn 可能先于 MouseUp，也可能从 MouseUp 内发起。空挥、点地和打物件都属于出手。
+/datum/z121_ai_fight/proc/ignore_released_windup()
+	SIGNAL_HANDLER
+	if(windup_controller?.charging)
+		ignored_charge_start = windup_controller.charge_start_time
+	windup_seen_at = null
+
+/datum/z121_ai_fight/proc/observe_enemy_release(client/source)
+	SIGNAL_HANDLER
+	if(source.mob != enemy)
+		return
+	if(source.charging)
+		ignore_released_windup()
+	else if(!isnull(windup_seen_at) && can_observe_enemy())
+		observe_enemy_windup()
+
+// 起手与收招必须仍使用原手的同一件武器及意图；倒地、受控和换手引起的中断不参与学习。
+/datum/z121_ai_fight/proc/enemy_windup_intent(button)
+	if(!enemy.cmode || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || enemy.restrained())
+		return
+	var/datum/intent/intent = enemy.used_intent
+	var/obj/item/weapon
+	if(button == LEFT_CLICK && intent == enemy.a_intent)
+		weapon = enemy.get_active_held_item()
+	else if(button == RIGHT_CLICK && enemy.oactive && intent == enemy.o_intent)
+		weapon = enemy.get_inactive_held_item()
+	if(weapon && melee_intent(intent, weapon) && get_dist(enemy, fighter) <= intent.reach + 1 && (enemy.dir & get_dir(enemy, fighter)))
+		return intent
+
+// 仅观察朝向自己、在近战距离附近的持械蓄力。普通松键及实际出手已经由信号排除。
+/datum/z121_ai_fight/proc/observe_enemy_windup()
+	if(enemy.client != windup_controller)
+		set_windup_controller(enemy.client)
+	if(!windup_controller)
+		return
+	if(!windup_controller.charging)
+		if(!isnull(windup_seen_at) && !enemy.atkswinging && !enemy.is_swinging() && world.time >= windup_seen_at + 0.3 SECONDS)
+			var/datum/intent/current = enemy_windup_intent(windup_button)
+			if(current && current == windup_intent?.resolve())
+				if(!isnull(last_feint_at) && world.time < last_feint_at + 8 SECONDS)
+					repeated_feint_until = world.time + 8 SECONDS
+				last_feint_at = world.time
+		windup_seen_at = null
+		return
+	if(windup_charge_start != windup_controller.charge_start_time)
+		windup_charge_start = windup_controller.charge_start_time
+		windup_seen_at = null
+	if(enemy.is_swinging())
+		confirmed_enemy_attack()
+		return
+	if(windup_charge_start == ignored_charge_start)
+		return
+	var/datum/intent/intent = enemy_windup_intent(enemy.atkswinging)
+	if(!intent)
+		windup_seen_at = null
+		return
+	if(isnull(windup_seen_at) || windup_intent?.resolve() != intent || enemy.atkswinging != windup_button)
+		windup_intent = WEAKREF(intent)
+		windup_button = enemy.atkswinging
+		windup_seen_at = world.time
+
+/datum/z121_ai_fight/proc/discount_enemy_windup()
+	if(world.time >= repeated_feint_until || isnull(windup_seen_at) || enemy.is_swinging())
+		return FALSE
+	var/datum/intent/intent = windup_intent?.resolve()
+	return intent && world.time < windup_charge_start + min(0.6 SECONDS, intent.get_chargetime())
+
+/datum/z121_ai_fight/proc/confirmed_enemy_attack()
+	ignore_released_windup()
+	last_feint_at = null
+	repeated_feint_until = 0
 
 /datum/z121_ai_fight/proc/clear_observed_swing()
 	var/obj/item/weapon = observed_weapon?.resolve()
@@ -41,6 +137,7 @@
 	SIGNAL_HANDLER
 	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !group_mindlink_visible(fighter, victim))
 		return
+	confirmed_enemy_attack()
 	clear_observed_swing()
 	enemy_opening_until = 0
 	counter_ready = FALSE
@@ -55,6 +152,7 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !group_mindlink_visible(fighter, victim))
 		return
+	confirmed_enemy_attack()
 	observed_swing_at = world.time
 	observed_weapon = WEAKREF(weapon)
 	observed_victim = WEAKREF(victim)
@@ -74,6 +172,8 @@
 /datum/z121_ai_fight/proc/observe_enemy_miss(mob/living/attacker)
 	SIGNAL_HANDLER
 	if(attacker == enemy)
+		if(can_observe_enemy())
+			confirmed_enemy_attack()
 		record_enemy_recovery(attacker.used_intent)
 		clear_observed_swing()
 

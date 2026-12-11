@@ -35,6 +35,11 @@
 	var/list/stat_bonuses
 
 /datum/outfit/hawk/proc/train_recruit(mob/living/carbon/human/wearer)
+	// 正式到任时，以鹰之团的贵族身份覆盖自建角色可能带来的失势或枯竭血脉。
+	REMOVE_TRAIT(wearer, TRAIT_DISGRACED_NOBLE, null)
+	REMOVE_TRAIT(wearer, TRAIT_DEFILED_NOBLE, null)
+	wearer.social_rank = SOCIAL_RANK_NOBLE
+	ADD_TRAIT(wearer, TRAIT_NOBLE, TRAIT_GENERIC)
 	for(var/stat in stat_bonuses)
 		wearer.change_stat(stat, stat_bonuses[stat])
 	for(var/skill in training)

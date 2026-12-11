@@ -221,13 +221,26 @@
 	rank = 5
 	cooldown_time = 35 SECONDS
 
+/datum/z121_ai_fight
+	var/turf/qingyun_pierce_mark
+
 /datum/action/cooldown/qingyun/pierce/perform(datum/qingyun_covenant/contract, mob/living/carbon/human/user, atom/aim)
 	var/mob/living/victim = aim
 	if(!istype(victim) || victim.stat == DEAD || get_dist(user, victim) > 2)
 		return FALSE
 	var/turf/marked = get_turf(victim)
 	user.visible_message(span_danger("[user]压低剑锋，直指[victim]！"))
-	if(!do_after(user, 1 SECONDS, target = user) || !contract.holds_blade(user))
+	var/datum/z121_ai_fight/session = victim.client?.z121_fight
+	if(!QDELETED(session) && session.fighter == victim && session.enemy == user && session.can_observe_enemy())
+		// 剑尖指向目标就是这招的可见预警。原生只会命中起手时的地格。
+		session.qingyun_pierce_mark = marked
+		INVOKE_ASYNC(session, TYPE_PROC_REF(/datum/z121_ai_fight, react_to_enemy_telegraph))
+	else
+		session = null
+	var/completed = do_after(user, 1 SECONDS, target = user)
+	if(!QDELETED(session) && session.qingyun_pierce_mark == marked)
+		session.qingyun_pierce_mark = null
+	if(!completed || !contract.holds_blade(user))
 		return FALSE
 	if(!QDELETED(victim) && victim.loc == marked && user.z == marked.z && get_dist(user, marked) <= 2 && !telegraph_path_blocked(get_turf(user), marked))
 		contract.strike(user, victim, TRUE)

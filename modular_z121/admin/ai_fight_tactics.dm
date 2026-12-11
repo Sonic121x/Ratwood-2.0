@@ -4,6 +4,12 @@
 	var/ai_zone
 	var/previous_rmb
 	var/next_special_check = 0
+	var/observed_step_at
+	var/observed_step_dir
+	var/previous_step_dir
+	var/observed_step_interval
+	var/straight_steps = 0
+	var/alternating_steps = FALSE
 	var/special_recovery_until = 0
 	var/recovering_stamina = FALSE
 	var/last_attack_intent_type
@@ -61,10 +67,11 @@
 		cost += EXTRA_STAMDRAIN_SWIFSTRONG
 	return cost + intent.misscost + intent.chargedrain
 
-/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon)
+/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE)
 	var/cost = attack_cost(intent, weapon)
-	if(HAS_TRAIT(fighter, TRAIT_DUALWIELDER) && fighter.dualwield_attack_count >= 2 && world.time < fighter.dualwield_resets_in && fighter.o_intent)
-		cost += 3 + attack_cost(fighter.o_intent, fighter.get_inactive_held_item())
+	var/datum/intent/paired_intent = swapping ? fighter.a_intent : fighter.o_intent
+	if(HAS_TRAIT(fighter, TRAIT_DUALWIELDER) && fighter.dualwield_attack_count >= 2 && world.time < fighter.dualwield_resets_in && paired_intent)
+		cost += 3 + attack_cost(paired_intent, swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item())
 	return cost
 
 /datum/z121_ai_fight/proc/attack_windup(datum/intent/intent)
@@ -124,6 +131,12 @@
 			score *= 0.5
 		if(!opening && threatened)
 			score /= 1 + windup
+		if(!gap && windup && !isnull(observed_step_at))
+			var/turf/expected = forecast_enemy_tile(windup)
+			if(!expected || get_dist(fighter, expected) > candidate.reach)
+				score /= 1 + windup
+			else if(expected != enemy.loc)
+				score /= 1 + windup / CLICK_CD_MELEE
 		if(fighter.stamina > fighter.max_stamina * 0.45)
 			score /= max(1, cost)
 		if(candidate.type == last_attack_intent_type)
@@ -288,10 +301,83 @@
 		fighter.select_zone(zone)
 		fighter.update_zone_selector_hud()
 
-/datum/z121_ai_fight/proc/try_weapon_special(reserve, opening)
+// 只从连续可见、正常走过的格子估计移动节奏。传送、击退、断开视线都会清掉旧方向。
+/datum/z121_ai_fight/proc/observe_enemy_step(mob/living/source, atom/old_loc, direction, forced)
+	SIGNAL_HANDLER
+	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !can_observe_enemy() || !group_mindlink_visible(fighter, old_loc))
+		straight_steps = 0
+		observed_step_at = null
+		return
+	var/step_dir = get_dir(old_loc, source)
+	// 普通角色的斜向 Move 走一个正交步，外层有时会为同一次内层 step 再发 Moved。
+	if(direction && (direction & (direction - 1)) && step_dir != direction)
+		return
+	var/interval = world.time - observed_step_at
+	if(!isnull(observed_step_at) && interval > 0 && interval <= 2 SECONDS)
+		observed_step_interval = (straight_steps >= 2 || alternating_steps) ? (observed_step_interval + interval) / 2 : interval
+		alternating_steps = step_dir == previous_step_dir && (observed_step_dir == turn(step_dir, 90) || observed_step_dir == turn(step_dir, -90))
+		previous_step_dir = observed_step_dir
+		straight_steps = step_dir == observed_step_dir ? min(straight_steps + 1, 3) : 1
+	else
+		observed_step_interval = 0
+		previous_step_dir = null
+		alternating_steps = FALSE
+		straight_steps = 1
+	observed_step_at = world.time
+	observed_step_dir = step_dir
+
+/datum/z121_ai_fight/proc/forecast_enemy_tile(time_to_hit, list/wave_tiles)
+	var/turf/tile = get_turf(enemy)
+	if(!(enemy.mobility_flags & MOBILITY_MOVE) || isnull(observed_step_at))
+		return tile
+	var/since_step = world.time - observed_step_at
+	if(since_step > max(0.5 SECONDS, observed_step_interval * 1.5))
+		return tile
+	var/steps = FLOOR((since_step + time_to_hit) / (observed_step_interval || SSfastprocess.wait), 1)
+	if(!steps)
+		return tile
+	if(!observed_step_interval || (straight_steps < 2 && !alternating_steps))
+		// 刚换向，只有附近可走的格子均在本波范围内才采用慢招。
+		return exits_within_wave(tile, steps, wave_tiles) ? tile : null
+	for(var/i in 1 to min(3, steps))
+		var/direction = alternating_steps && (i % 2) ? previous_step_dir : observed_step_dir
+		var/turf/next = get_step(tile, direction)
+		if(next && !group_mindlink_visible(fighter, next))
+			return null
+		if(!next || !tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null))
+			return exits_within_wave(tile, steps - i + 1, wave_tiles) ? tile : null
+		tile = next
+	return steps <= 3 ? tile : null
+
+// 正前方受阻时，玩家仍可转向。按剩余步数检查侧路、回头路和斜向出口。
+/datum/z121_ai_fight/proc/exits_within_wave(turf/start, steps, list/wave_tiles)
+	if(!wave_tiles || !(start in wave_tiles))
+		return FALSE
+	var/list/frontier = list(start)
+	var/list/visited = list(start)
+	for(var/i in 1 to min(3, steps))
+		var/list/next_frontier = list()
+		for(var/turf/tile as anything in frontier)
+			for(var/direction in GLOB.alldirs)
+				var/turf/next = get_step(tile, direction)
+				if(!next || (next in visited))
+					continue
+				if(!group_mindlink_visible(fighter, next))
+					return FALSE
+				if(!tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null))
+					continue
+				if(!(next in wave_tiles))
+					return FALSE
+				visited += next
+				next_frontier += next
+		if(!length(next_frontier))
+			return TRUE
+		frontier = next_frontier
+	return steps <= 3
+
+/datum/z121_ai_fight/proc/try_weapon_special(reserve, opening, normal_in_reach)
 	if(world.time < next_special_check || HAS_TRAIT(fighter, TRAIT_PACIFISM) || !fighter.rmb_intent)
 		return FALSE
-	next_special_check = world.time + 1 SECONDS
 	if(!(/datum/rmb_intent/strong in fighter.possible_rmb_intents) || fighter.has_status_effect(/datum/status_effect/debuff/specialcd) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
@@ -306,16 +392,15 @@
 		special = fighter.unarmed_special
 	if(!special || (special.requires_wielding && !weapon?.wielded))
 		return FALSE
-	if(opening && special.delay >= opening)
-		return FALSE
 	var/skill = special.custom_skill || (weapon ? weapon.associated_skill : /datum/skill/combat/unarmed)
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
 		return FALSE
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
 	if(!can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15))
 		return FALSE
-	if(!special_fits(special))
+	if(!special_fits(special, opening, normal_in_reach))
 		return FALSE
+	next_special_check = world.time + 1 SECONDS
 	if(ishuman(enemy))
 		var/list/special_aim = list()
 		best_aim_weight(fighter.a_intent, list(), PEN_NONE, special.delay, opening, special_aim, special)
@@ -326,6 +411,7 @@
 	if(!istype(fighter.rmb_intent, /datum/rmb_intent/strong))
 		return FALSE
 	// 由玩家右键入口支付体力、部署招式并结算冷却。持续动作中仍可手动结束代打。
+	stop_short_chase()
 	started_special = special
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
@@ -339,28 +425,70 @@
 	counter_ready = FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/special_fits(datum/special_intent/special)
+// 面向及第三项的分波偏移与 _create_grid 一致。挥击的左右手版本在原生 process_attack 才选定。
+/datum/special_intent/proc/z121_forecast_offsets(mob/living/user)
+	return tile_coordinates
+
+/datum/special_intent/side_sweep/z121_forecast_offsets(mob/living/user)
+	var/side = user.used_hand == 1 ? -1 : 1
+	return list(list(0, 0), list(side, 0), list(side, -1))
+
+/datum/special_intent/axe_swing/z121_forecast_offsets(mob/living/user)
+	var/side = user.used_hand == 1 ? -1 : 1
+	return list(list(-side, 0), list(0, 0, 0.2 SECONDS), list(side, 0, 0.4 SECONDS))
+
+/datum/z121_ai_fight/proc/special_fits(datum/special_intent/special, opening, normal_in_reach)
 	var/turf/target = get_turf(enemy)
 	if(special.range && get_dist(fighter, enemy) > special.range)
 		return FALSE
 	var/backstep = istype(special, /datum/special_intent/polearm_backstep)
 	if(backstep && (!fighter.Adjacent(enemy) || !can_step(get_step(fighter, turn(fighter.dir, 180)))))
 		return FALSE
-	if(!length(special.tile_coordinates))
-		return fighter.Adjacent(enemy)
+	var/list/offsets = special.z121_forecast_offsets(fighter)
+	if(!length(offsets))
+		var/self_buff = istype(special, /datum/special_intent/limbguard) || istype(special, /datum/special_intent/dagger_dash)
+		return self_buff && fighter.Adjacent(enemy) && !(opening && normal_in_reach)
 	var/turf/origin = special.use_clickloc ? target : get_step(fighter, fighter.dir)
-	var/list/offsets = special.tile_coordinates
-	if(istype(special, /datum/special_intent/side_sweep))
-		var/side = fighter.used_hand == 1 ? -1 : 1
-		offsets = list(list(0, 0), list(side, 0), list(side, -1))
-	var/list/pattern = telegraph_resolve_turfs(origin, special.respect_dir ? fighter.dir : NORTH, offsets, FALSE)
-	if(!(target in pattern) || telegraph_path_blocked(get_turf(fighter), target))
+	if(!origin)
 		return FALSE
-	for(var/turf/tile as anything in pattern)
+	// 预测最多延伸三格。远处接近期间先检查图形边界，省去逐格扫描旁人和视线。
+	var/distance = get_dist(origin, target)
+	if(distance > 3)
+		var/within_pattern = FALSE
+		for(var/list/offset as anything in offsets)
+			if(distance <= max(abs(offset[1]), abs(offset[2])) + 3)
+				within_pattern = TRUE
+				break
+		if(!within_pattern)
+			return FALSE
+	if(telegraph_path_blocked(get_turf(fighter), target))
+		return FALSE
+	var/first_delay = special.use_doafter ? special.delay * fighter.do_after_coefficent() : special.delay
+	var/list/waves = alist()
+	for(var/list/offset as anything in offsets)
+		var/list/rotated = telegraph_rotate_offset(offset[1], offset[2], special.respect_dir ? fighter.dir : NORTH)
+		var/turf/tile = locate(origin.x + rotated[1], origin.y + rotated[2], origin.z)
+		if(!tile || tile.density)
+			continue
 		for(var/mob/living/bystander in tile)
 			if(bystander != enemy && bystander != fighter && bystander.stat != DEAD)
 				return FALSE
-	return TRUE
+		var/impact = first_delay
+		if(length(offset) >= 3 && offset[3])
+			// do_after 的首波会阻塞 _manage_grid；随后各波再按偏移和基础 delay 计时。
+			impact += offset[3] + (special.use_doafter ? special.delay : 0)
+		if(!waves[impact])
+			waves[impact] = list()
+		var/list/tiles = waves[impact]
+		tiles += tile
+	for(var/impact in waves)
+		if(opening && (impact >= opening || (normal_in_reach && opening <= 0.7 SECONDS && attack_windup(fighter.a_intent) < impact)))
+			continue
+		var/list/tiles = waves[impact]
+		var/turf/predicted = forecast_enemy_tile(impact, tiles)
+		if(predicted && (predicted in tiles))
+			return TRUE
+	return FALSE
 
 // 行动栏中的近战武技只使用角色已经学会的招式。枪械终结技与学习菜单不参与代打。
 /datum/z121_ai_fight/proc/prepare_melee_technique()

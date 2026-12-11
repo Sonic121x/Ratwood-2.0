@@ -459,7 +459,12 @@
 #include "rts/units.dm"
 #include "rts/structures.dm"
 #include "admin/ai_fight_picker.dm"
+#define COMSIG_Z121_WEAPON_TELEGRAPH "z121_weapon_telegraph"
 #include "admin/ai_fight.dm"
 #include "admin/ai_fight_openings.dm"
 #include "admin/ai_fight_tactics.dm"
+#include "admin/ai_fight_offhand.dm"
+#include "admin/ai_fight_chase.dm"
 #include "admin/ai_fight_evasion.dm"
+#include "admin/ai_fight_sweep.dm"
+#undef COMSIG_Z121_WEAPON_TELEGRAPH

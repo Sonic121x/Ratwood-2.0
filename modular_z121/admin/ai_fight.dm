@@ -14,6 +14,7 @@
 	var/counter_ready = FALSE
 	var/guard_until
 	var/next_footwork = 0
+	var/turf/last_footwork_origin
 	var/walked_for_combat = FALSE
 	var/busy = FALSE
 	var/releasing = FALSE
@@ -70,6 +71,8 @@
 		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
 		walked_for_combat = fighter.m_intent == MOVE_INTENT_WALK
 	watch_enemy_openings()
+	RegisterSignal(enemy, COMSIG_MOVABLE_MOVED, PROC_REF(observe_enemy_step))
+	RegisterSignal(enemy, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(enemy_telegraphed))
 	START_PROCESSING(SSfastprocess, src)
 	to_chat(player, span_notice("近战 AI 已锁定[enemy]。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，目标为 [key_name(enemy)]。")
@@ -181,12 +184,15 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	if(evasion_timer)
+		deltimer(evasion_timer)
+		evasion_timer = null
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
 	if(enemy)
 		unwatch_enemy_openings()
-		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED))
+		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
 	if(fighter)
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY))
 		cancel_press()
@@ -198,8 +204,13 @@
 				restore_hands()
 			if(fighter.d_intent == defense)
 				fighter.def_intent_change(original_defense)
-			if(walked_for_combat && fighter.m_intent == MOVE_INTENT_WALK && !fighter.buckled)
-				INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, toggle_rogmove_intent), MOVE_INTENT_RUN, TRUE)
+			var/restore_move_intent
+			if(walked_for_combat && fighter.m_intent == MOVE_INTENT_WALK)
+				restore_move_intent = MOVE_INTENT_RUN
+			else if(!walked_for_combat && fighter.m_intent == MOVE_INTENT_RUN)
+				restore_move_intent = pre_chase_intent
+			if(restore_move_intent && !fighter.buckled)
+				INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, toggle_rogmove_intent), restore_move_intent, TRUE)
 			if(opened_cmode && fighter.cmode)
 				// 原生切换先退出战斗模式，然后可能等待区域音乐淡入。
 				INVOKE_ASYNC(fighter, TYPE_VERB_REF(/mob, toggle_cmode))
@@ -207,6 +218,9 @@
 	path = null
 	path_intent = null
 	warned_turfs = null
+	warning_impacts = null
+	observed_wave_starts = null
+	qingyun_pierce_mark = null
 	enemy = null
 	fighter = null
 	player = null
@@ -218,18 +232,8 @@
 	if(!fighter.cmode)
 		finish("已退出战斗模式。")
 		return PROCESS_KILL
-	refresh_warnings()
-	if(warned_turfs[fighter.loc])
-		path = null
-		if(releasing)
-			swing_interrupted = TRUE
-			fighter.swing_state = FALSE
-		if(started_special?.howner == fighter && started_special.is_doing)
-			started_special.cancelled = TRUE
-		cancel_press()
-		if(!evading && !moving && world.time >= player.move_delay)
-			evading = TRUE
-			INVOKE_ASYNC(src, PROC_REF(evade_warning))
+	observe_enemy_windup()
+	if(react_to_warnings())
 		return
 	if(!busy && !evading)
 		busy = TRUE
@@ -257,15 +261,18 @@
 	fighter.face_atom(enemy)
 	var/distance = get_dist(fighter, enemy)
 	var/threatened = enemy.atkswinging || enemy.is_swinging()
+	var/give_ground = threatened && !discount_enemy_windup()
 	var/opening = opening_time_left()
 	if(!opening)
 		counter_ready = FALSE
 	var/reserve = defense_reserve(opening)
 	var/conserving = should_conserve_stamina(reserve)
+	update_defense(threatened, conserving)
+	if(!pressed_intent && opening && !conserving && try_offhand_counter(opening, reserve))
+		return
 	var/ready = world.time >= special_recovery_until && hand_ready()
 	var/list/attack_aim
 	var/attack_selected = FALSE
-	update_defense(threatened, conserving)
 	if(!pressed_intent && ready && !conserving)
 		attack_aim = list()
 		attack_selected = select_attack_intent(distance, threatened, opening, reserve, attack_aim)
@@ -278,6 +285,8 @@
 	if(conserving || (pressed_intent && !can_afford_attack()))
 		cancel_press()
 		blocked_since = null
+		if(enemy.client && distance <= 2 && (strafe_player(max(2, weapon_spacing()), give_ground) || QDELETED(src)))
+			return
 		if(distance < 2)
 			make_space(2)
 		return
@@ -287,17 +296,25 @@
 		if(approach(TRUE) || QDELETED(src) || world.time != decision_time)
 			return
 	// 只为同一轮起手短暂留出招架或侧移的时间，敌人一直蓄力也会重新进攻。
-	if(!threatened || distance > spacing)
+	if(!give_ground || distance > spacing)
 		guard_until = null
 	else if(isnull(guard_until))
 		guard_until = world.time + 1 SECONDS
 	var/guarding = !opening && !pressed_intent && world.time < guard_until
+	// 玩家可以点地格瞄准。在等待出手或观察敌人起手的时间里绕位，到反击时照常出招。
+	if(enemy.client && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
+		if(strafe_player(weapon_spacing(), give_ground && !opening) || QDELETED(src))
+			return
 	if(!pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
-		if(!threatened && in_reach)
+		if(!give_ground && in_reach)
 			return
 		if(distance < spacing && (make_space(spacing) || QDELETED(src)))
 			return
 		if(distance <= spacing && (!ready || (guarding && !in_reach)))
+			return
+	if(ready && !guarding && !pressed_intent)
+		var/normal_in_reach = in_reach && attack_selected
+		if(!(counter_ready && normal_in_reach) && try_weapon_special(reserve, opening, normal_in_reach))
 			return
 	if(!in_reach)
 		counter_ready = FALSE
@@ -307,8 +324,6 @@
 	blocked_since = null
 	path = null
 	if(!ready || guarding)
-		return
-	if(!counter_ready && !pressed_intent && (!opening || !attack_selected) && try_weapon_special(reserve, opening))
 		return
 	if(!pressed_intent && !attack_selected)
 		return
@@ -336,6 +351,7 @@
 
 /datum/z121_ai_fight/proc/attack(zone)
 	if(!pressed_intent)
+		stop_short_chase()
 		aim_at_zone(zone)
 		prepare_melee_technique()
 		if(QDELETED(src) || evading || warned_turfs[fighter.loc])
@@ -387,8 +403,19 @@
 	var/turf/origin = get_turf(fighter)
 	return destination && origin && get_dist(origin, destination) == 1 && origin.z121_fight_path_step(fighter, destination, null)
 
+/datum/z121_ai_fight/proc/can_walk_for_combat()
+	if(!(fighter.mobility_flags & MOBILITY_MOVE) || player.movement_blocked || player.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
+		return FALSE
+	if(HAS_TRAIT(fighter, TRAIT_IN_FRENZY) || HAS_TRAIT(fighter, TRAIT_MOVEMENT_BLOCKED))
+		return FALSE
+	// 互抓时，即使挣开了对方，自己仍拖不动站稳的战斗角色。
+	var/mob/living/held = fighter.pulling
+	if(isliving(held) && !issimple(held) && held.cmode && !held.resting && !held.compliance && fighter.grab_state <= GRAB_PASSIVE && !held.incapacitated())
+		return FALSE
+	return TRUE
+
 /datum/z121_ai_fight/proc/move_one(turf/destination)
-	if(moving || !(fighter.mobility_flags & MOBILITY_MOVE) || player.movement_blocked || player.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
+	if(moving || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
 		return FALSE
 	var/turf/origin = get_turf(fighter)
 	moving = TRUE
@@ -397,7 +424,10 @@
 	if(QDELETED(src))
 		return FALSE
 	fighter.face_atom(enemy)
-	return fighter.loc != origin
+	if(fighter.loc == origin)
+		return FALSE
+	last_footwork_origin = origin
+	return TRUE
 
 /datum/z121_ai_fight/proc/range_penalty(datum/intent/intent, distance)
 	if(!intent.effective_range || !(enemy.mobility_flags & MOBILITY_STAND))
@@ -490,6 +520,8 @@
 		return FALSE
 	if(world.time < player.move_delay)
 		return FALSE
+	if(try_chase_step() || QDELETED(src))
+		return TRUE
 	if(!already_in_reach && isnull(blocked_since))
 		blocked_since = world.time
 	var/turf/goal = get_turf(enemy)
