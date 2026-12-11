@@ -6,6 +6,7 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 	/datum/action/cooldown/spell/z121/invoked/adminheal,
 	/datum/action/cooldown/spell/blink/z121_admin,
 	/datum/action/cooldown/spell/z121/invoked/mimicry/copy,
+	/datum/action/cooldown/spell/z121/self/spatial_storage_admin,
 ))
 
 /proc/z121_custom_spell_tier(datum/mind/learner)

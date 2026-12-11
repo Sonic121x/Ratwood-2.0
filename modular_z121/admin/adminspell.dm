@@ -30,6 +30,7 @@
 		/datum/action/cooldown/spell/z121/invoked/adminheal,
 		/datum/action/cooldown/spell/blink/z121_admin,
 		/datum/action/cooldown/spell/z121/invoked/mimicry/copy,
+		/datum/action/cooldown/spell/z121/self/spatial_storage_admin,
 	)
 
 /client/proc/adminspell()

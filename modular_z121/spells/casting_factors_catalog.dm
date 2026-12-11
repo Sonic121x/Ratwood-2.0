@@ -182,6 +182,7 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/z121/self/projection_spell = TRUE,
 	/datum/action/cooldown/spell/z121/self/sensory_sharing = TRUE,
 	/datum/action/cooldown/spell/z121/self/spatial_storage = TRUE,
+	/datum/action/cooldown/spell/z121/self/spatial_storage_admin = TRUE,
 	/datum/action/cooldown/spell/z121/self/storage_spell = TRUE,
 	/datum/action/cooldown/spell/z121/self/void_clone = TRUE,
 	/datum/action/cooldown/spell/z121/self/void_clone_switch = TRUE,

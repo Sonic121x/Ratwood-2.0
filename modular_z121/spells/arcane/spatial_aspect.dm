@@ -317,6 +317,11 @@
 			return . | SPELL_CANCEL_CAST
 
 /datum/action/cooldown/spell/z121/self/spatial_storage
+	parent_type = /datum/action/cooldown/spell/z121/self/spatial_storage_base
+
+// 两个版本共用施法流程，但各自独立，解绑普通法相时不会移除管理员的空间。
+/datum/action/cooldown/spell/z121/self/spatial_storage_base
+	abstract_type = /datum/action/cooldown/spell/z121/self/spatial_storage_base
 	name = "存储空间"
 	point_cost = 1
 	desc = "打开一个随身的 5×5 背包空间。物品按实际大小占格，关闭后仍会保留。空间拒绝收纳任何生物的头颅，包括装在容器里的头颅。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
@@ -337,18 +342,19 @@
 	primary_resource_cost = 3
 	sound = 'sound/foley/equip/rummaging-01.ogg'
 	var/obj/effect/z121_spatial_pocket/pocket
+	var/storage_type = /datum/component/storage/concrete/roguetown/z121_spatial
 
-/datum/action/cooldown/spell/z121/self/spatial_storage/z121_apply(atom/cast_on)
+/datum/action/cooldown/spell/z121/self/spatial_storage_base/z121_apply(atom/cast_on)
 	var/mob/living/caster = owner
 	var/turf/caster_turf = get_turf(caster)
 	if(cast_on != caster || !caster?.client || caster.stat != CONSCIOUS || !caster_turf)
 		return FALSE
 	if(QDELETED(pocket))
-		pocket = new(caster)
+		pocket = new(caster, storage_type)
 	pocket.last_opened_at = caster_turf
 	return pocket.storage.show_to(caster)
 
-/datum/action/cooldown/spell/z121/self/spatial_storage/Remove(mob/living/remove_from)
+/datum/action/cooldown/spell/z121/self/spatial_storage_base/Remove(mob/living/remove_from)
 	QDEL_NULL(pocket)
 	return ..()
 
@@ -360,9 +366,9 @@
 	var/datum/component/storage/concrete/roguetown/z121_spatial/storage
 	var/turf/last_opened_at
 
-/obj/effect/z121_spatial_pocket/Initialize(mapload)
+/obj/effect/z121_spatial_pocket/Initialize(mapload, storage_type = /datum/component/storage/concrete/roguetown/z121_spatial)
 	. = ..()
-	storage = AddComponent(/datum/component/storage/concrete/roguetown/z121_spatial)
+	storage = AddComponent(storage_type)
 	if(isliving(loc))
 		RegisterSignal(loc, COMSIG_LIVING_DEATH, PROC_REF(spill_contents))
 

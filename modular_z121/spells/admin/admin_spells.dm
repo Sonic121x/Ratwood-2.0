@@ -1,3 +1,13 @@
+/datum/action/cooldown/spell/z121/self/spatial_storage_admin
+	parent_type = /datum/action/cooldown/spell/z121/self/spatial_storage_base
+	desc = "打开一个随身的 9×9 背包空间。物品按实际大小占格，关闭后仍会保留。空间拒绝收纳任何生物的头颅，包括装在容器里的头颅。你死亡或失去此法术时，存放的物品会立刻落在脚下。"
+	point_cost = 0
+	storage_type = /datum/component/storage/concrete/roguetown/z121_spatial/admin
+
+/datum/component/storage/concrete/roguetown/z121_spatial/admin
+	screen_max_rows = 9
+	screen_max_columns = 9
+
 /datum/action/cooldown/spell/z121/invoked/adminkill
 	name = "管理员处决"
 	desc = "以管理员之力立即杀死选中的目标。"
