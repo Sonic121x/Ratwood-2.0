@@ -67,6 +67,7 @@
 		lines += "普攻瞄准：[format_recap_counts(recap_aim)]"
 		lines += "普攻实际命中：[format_recap_counts(recap_hits)]"
 		lines += "武器战技实际命中：[format_recap_counts(recap_special_hits)]"
+	lines += "收招与破架：识别 [recap_counter_windows] 次机会，其中 [recap_counter_attacked] 次发起普攻反击，[recap_counter_wounded] 次确认造成伤害。"
 	lines += "佯攻：发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
 	lines += warning_recap_lines()
 	return jointext(lines, "<br>")

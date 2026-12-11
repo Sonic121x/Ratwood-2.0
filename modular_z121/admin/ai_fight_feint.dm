@@ -23,6 +23,8 @@
 	return !isnull(counter_plan(Z121_FEINT_FOLLOWUP_WINDOW, reserve, TRUE, ratings, start_after))
 
 /datum/z121_ai_fight/proc/track_feint_opening(datum/status_effect/opened)
+	close_counter_window()
+	guard_opening_effect = null
 	own_feint_effect = WEAKREF(opened)
 	feint_effect_until = opened.duration
 	feint_converted = FALSE
@@ -57,6 +59,17 @@
 		fighter.swap_rmb_intent(pre_feint_rmb)
 	pre_feint_rmb = null
 
+// 只辨认可见角色身上仍在显示的原生架势标记；盾牌收拢或举起过程中不能提前得知护位。
+/datum/z121_ai_fight/proc/visible_enemy_guard(guard_type)
+	var/datum/status_effect/buff/clash/guard = enemy.has_status_effect(guard_type)
+	var/atom/marker = guard?.mob_effect
+	if(marker?.alpha && marker.invisibility <= fighter.see_invisible && (marker in enemy.vis_contents) && can_observe_enemy())
+		return guard
+
+/datum/z121_ai_fight/proc/visible_shield_zone()
+	var/datum/status_effect/buff/clash/limbguard/guard = visible_enemy_guard(/datum/status_effect/buff/clash/limbguard)
+	return guard?.is_active ? guard.protected_zone : null
+
 /datum/z121_ai_fight/proc/try_offensive_feint()
 	if(!fighter.Adjacent(enemy) || !fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents))
 		return FALSE
@@ -67,7 +80,7 @@
 	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/buff/weapon_binded))
 		return FALSE
 	// 举架时可直接破架；其余时候等对手朝自己举起武器，或在首轮交手后扰乱正面防守。
-	if(!enemy.has_status_effect(/datum/status_effect/buff/clash))
+	if(!visible_enemy_guard(/datum/status_effect/buff/clash) && !visible_shield_zone())
 		var/defending = enemy.cmode || (!enemy.client && (enemy.mob_can_parry || enemy.mob_can_dodge))
 		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, fighter)))
 			return FALSE

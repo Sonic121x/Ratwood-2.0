@@ -4,6 +4,66 @@
 	var/chase_steps = 0
 	var/next_chase_at = 0
 	var/intercepted_step_at
+	var/charge_stepped = FALSE
+
+// 保留同一次左键蓄力，至多跟一个正交格。实际移动会应用招式的 charging_slowdown。
+/datum/z121_ai_fight/proc/follow_charged_attack(deadline)
+	var/datum/intent/intent = pressed_intent
+	var/obj/item/weapon = fighter.get_active_held_item()
+	if(!intent || charge_stepped || !player.charging || intent.movement_interrupt || intent != fighter.used_intent || intent != fighter.a_intent || intent.masteritem != weapon || fighter.atkswinging != LEFT_CLICK)
+		return FALSE
+	if(weapon?.obj_broken || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) || fighter.check_arm_grabbed(fighter.active_hand_index) || !hand_ready() || !can_afford_attack())
+		return FALSE
+	if(!can_walk_for_combat() || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.m_intent == MOVE_INTENT_RUN || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing || releasing || evading || warned_turfs[fighter.loc] || !isnull(interrupt_swing_at))
+		return FALSE
+	var/wait_for_move = max(0, player.move_delay - world.time)
+	if(wait_for_move > SSfastprocess.wait)
+		return FALSE
+	var/remaining = max(wait_for_move, remaining_press_windup())
+	if((deadline && world.time + remaining >= deadline) || (guard_counter_press && (!guard_reply_available() || remaining >= opening_time_left())) || (confirmed_strong_attack && remaining >= strong_reply_window()))
+		return FALSE
+	var/turf/target = enemy.loc
+	var/turf/expected = target
+	if(straight_steps >= 2 || alternating_steps)
+		expected = forecast_enemy_tile(remaining)
+		if(!expected)
+			return FALSE
+	var/turf/origin = fighter.loc
+	var/list/visible = view(player.view, fighter)
+	var/turf/best
+	var/best_score = -INFINITY
+	var/list/impacts = possible_weapon_impacts()
+	var/list/intents = list(intent)
+	var/datum/intent/paired = planned_paired_intent(weapon, FALSE)
+	for(var/direction in GLOB.cardinals)
+		var/turf/step = get_step(origin, direction)
+		if(!clear_chase_step(origin, step, visible) || !step.can_traverse_safely(fighter))
+			continue
+		var/ready_in = wait_for_move + evasion_step_interval(origin, direction)
+		if(!isnull(impacts?[step]) && impacts[step] <= ready_in)
+			continue
+		if(!counter_lane_clear(step, target, intents) || (expected != target && !counter_lane_clear(step, expected, intents)))
+			continue
+		if(paired && (!counter_lane_clear(step, target, list(paired)) || (expected != target && !counter_lane_clear(step, expected, list(paired)))))
+			continue
+		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - strafe_exposure(step, impacts, ready_in)
+		if(score > best_score)
+			best_score = score
+			best = step
+	if(!best)
+		return FALSE
+	if(wait_for_move)
+		return TRUE
+	charge_stepped = TRUE
+	if(!move_one(best))
+		return QDELETED(src)
+	if(!validate() || react_to_warnings())
+		return TRUE
+	if(pressed_intent != intent || !player.charging || fighter.loc != best || fighter.get_active_held_item() != weapon || !fighter.CanReach(enemy, weapon) || get_dist(fighter, enemy) > intent.reach || (deadline && world.time + remaining_press_windup() >= deadline))
+		cancel_press()
+	else if(hand_ready() && can_afford_attack())
+		attack()
+	return TRUE
 
 /datum/z121_ai_fight/proc/stop_short_chase()
 	if(isnull(pre_chase_intent))

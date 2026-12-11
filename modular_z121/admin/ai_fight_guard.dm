@@ -1,0 +1,274 @@
+/datum/z121_ai_fight
+	var/datum/weakref/reactive_guard_ref
+	var/reactive_guard_swing_at
+	var/reactive_guard_attempt_at
+	var/datum/weakref/guard_opening_effect
+	var/guard_counter_press = FALSE
+	var/interrupt_swing_at
+	var/datum/intent/kick/guard_kick
+	var/datum/weakref/last_kicked_guard
+	var/datum/intent/before_kick_middle
+	var/datum/intent/before_kick_used
+
+// 原生踢击可推移敌人；身后的落点被第三人占用时，改用佯攻或绕位。
+/datum/z121_ai_fight/proc/clear_guard_kick()
+	if(!fighter.can_kick(enemy, FALSE) || fighter.IsKnockdown() || fighter.legcuffed || fighter.check_leg_grabbed(1) || fighter.check_leg_grabbed(2) || get_dist(fighter, enemy) != 1)
+		return FALSE
+	if(fighter.pulledby || fighter.pulling || fighter.doing || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
+		return FALSE
+	var/direction = get_dir(fighter, enemy)
+	var/turf/tile = get_step(enemy, direction)
+	if(!tile || (locate(/mob/living) in tile))
+		return FALSE
+	if(HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL))
+		tile = get_step(tile, direction)
+		if(!tile || (locate(/mob/living) in tile))
+			return FALSE
+	return TRUE
+
+/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, reserve)
+	if(!ishuman(enemy) || !(INTENT_KICK in fighter.possible_mmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM) || guard == last_kicked_guard?.resolve())
+		return FALSE
+	var/datum/intent/kick/kick_type = INTENT_KICK
+	if(!hand_ready() || world.time < special_recovery_until || !can_spend_stamina(max(15, initial(kick_type.misscost)), reserve) || !clear_guard_kick())
+		return FALSE
+	if(enemy.atkswinging || enemy.is_swinging() || !safe_chase_surface(fighter.loc) || forecast_enemy_tile(initial(kick_type.swingdelay)) != enemy.loc)
+		return FALSE
+	aim_at_zone(BODY_ZONE_CHEST)
+	// try_kick 在前摇后检查意图是否仍存在，因此只传本会话的临时意图，接回或出现预警可立即撤销。
+	guard_kick = new(fighter)
+	last_kicked_guard = WEAKREF(guard)
+	before_kick_middle = fighter.mmb_intent
+	before_kick_used = fighter.used_intent
+	fighter.mmb_intent = guard_kick
+	pressed_intent = guard_kick
+	player.handle_middle_click(enemy, "middle=1", list(MIDDLE_CLICK = TRUE))
+	if(fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
+		fighter.ClickOn(enemy, "middle=1")
+	if(!QDELETED(src) && guard_kick)
+		cancel_press()
+	return TRUE
+
+/datum/z121_ai_fight/proc/cancel_guard_kick()
+	if(!guard_kick)
+		return
+	if(!QDELETED(fighter))
+		if(fighter.mmb_intent == guard_kick)
+			fighter.mmb_intent = QDELETED(before_kick_middle) ? null : before_kick_middle
+		if(fighter.used_intent == guard_kick)
+			fighter.used_intent = QDELETED(before_kick_used) ? fighter.a_intent : before_kick_used
+	before_kick_middle = null
+	before_kick_used = null
+	QDEL_NULL(guard_kick)
+
+// checkmiss 是原生踢击在前摇后、通知目标破架前的最后一次检查。
+/datum/z121_ai_fight/proc/guard_kick_still_valid()
+	if(!validate() || !fighter.cmode || evading || react_to_warnings() || !clear_guard_kick() || !can_spend_stamina(15, defense_reserve(0)))
+		return FALSE
+	var/datum/status_effect/buff/clash/guard = last_kicked_guard?.resolve()
+	return guard && visible_enemy_guard(/datum/status_effect/buff/clash) == guard
+
+// 普通架势真正接住这一击时，原生 process_clash 会消费架势并施加破绽。
+// 双方同时举架会走独立的拼刀流程，架空或管理员本来就有的架势也不登记。
+/mob/living/carbon/human/process_clash(mob/user, obj/item/IM, obj/item/IU, is_bite = FALSE)
+	var/datum/z121_ai_fight/session = client?.z121_fight
+	var/datum/status_effect/buff/clash/guard = session?.reactive_guard_ref?.resolve()
+	var/mob/living/carbon/human/opponent = user
+	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
+	if(observed)
+		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	. = ..()
+	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && client?.z121_fight == session && session.can_observe_enemy())
+		session.record_guard_opening(opponent)
+
+/datum/z121_ai_fight/proc/record_guard_opening(mob/living/carbon/human/opponent)
+	var/datum/status_effect/exposed = opponent.has_status_effect(/datum/status_effect/debuff/exposed)
+	var/datum/status_effect/cooldown = opponent.has_status_effect(/datum/status_effect/debuff/clickcd)
+	if(!exposed || !cooldown)
+		return
+	// 实际的共享冷却受状态修正；原先生效多久就留多久，也不能沿用更早的一次长破绽。
+	var/deadline = min(world.time + 3 SECONDS, exposed.duration, cooldown.duration, opponent.next_move)
+	if(deadline <= world.time)
+		return
+	guard_opening_effect = WEAKREF(exposed)
+	enemy_opening_until = deadline
+	recovery_intent = null
+	feint_opening_until = 0
+	counter_ready = TRUE
+	record_counter_window()
+
+/datum/z121_ai_fight/proc/guard_reply_available()
+	var/datum/status_effect/opened = guard_opening_effect?.resolve()
+	return opened && opened.owner == enemy && world.time < min(enemy_opening_until, opened.duration, enemy.next_move)
+
+/datum/z121_ai_fight/proc/remaining_press_windup()
+	var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
+	if(player.charging && player.chargedprog < 100)
+		remaining += max(world.tick_lag, pressed_intent.get_chargetime() - (world.time - player.charge_start_time))
+	return remaining
+
+/datum/z121_ai_fight/proc/guard_charge_still_fits()
+	if(!guard_counter_press)
+		return TRUE
+	if(!pressed_intent)
+		return FALSE
+	var/remaining = remaining_press_windup()
+	return guard_reply_available() && remaining < opening_time_left() && strong_reply_reaches(pressed_intent, remaining)
+
+// 观察到的定向挥击必须仍是原武器和原招式，且有原生可打断状态。
+/datum/z121_ai_fight/proc/interrupt_swing_active()
+	var/datum/intent/incoming = observed_intent?.resolve()
+	return interrupt_swing_at == observed_swing_at && incoming && enemy.swing_state && enemy.is_swinging(disrupt_only = TRUE) && enemy.a_intent == incoming && enemy.get_active_held_item() == incoming.masteritem && observed_victim?.resolve() == fighter
+
+/datum/z121_ai_fight/proc/try_interrupt_strike(deadline, reserve)
+	if(!hand_ready() || recovering_stamina || fighter.has_status_effect(/datum/status_effect/buff/clash))
+		return FALSE
+	var/started_at = observed_swing_at
+	var/obj/item/weapon = fighter.get_active_held_item()
+	if(weapon?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon))
+		return FALSE
+	var/list/plan
+	if(pressed_intent)
+		var/remaining = remaining_press_windup()
+		if(pressed_intent != fighter.a_intent || remaining >= deadline - world.time || !strong_reply_reaches(pressed_intent, remaining) || !can_afford_attack())
+			cancel_press()
+	if(!pressed_intent)
+		plan = counter_plan(deadline - world.time, reserve, require_contact = TRUE)
+		if(!plan || plan["start_delay"])
+			return FALSE
+		var/index = plan["index"]
+		if(fighter.a_intent != fighter.possible_a_intents[index] || fighter.used_intent != fighter.a_intent)
+			hands_changed = TRUE
+			fighter.rog_intent_change(index)
+	if(!validate() || evading || warned_turfs[fighter.loc])
+		return TRUE
+	if(fighter.get_active_held_item() != weapon || world.time + (pressed_intent ? remaining_press_windup() : plan["windup"]) >= deadline || !fighter.CanReach(enemy, weapon) || !can_afford_attack(plan?["mode"]))
+		return FALSE
+	interrupt_swing_at = started_at
+	if(!interrupt_swing_active())
+		cancel_press()
+		return FALSE
+	attack(plan?["zone"], plan?["mode"])
+	if(QDELETED(src) || pressed_intent || !enemy.swing_state)
+		return TRUE
+	// 原生攻击可以落空；只要敌方前摇仍在，立即把剩余时间留给走位。
+	return FALSE
+
+/datum/z121_ai_fight/proc/holding_reactive_guard()
+	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
+	if(!guard || guard.owner != fighter)
+		return FALSE
+	if(reactive_guard_swing_at == observed_swing_at && enemy.swing_state && enemy.is_swinging() && enemy.a_intent == observed_intent?.resolve() && enemy.get_active_held_item() == observed_weapon?.resolve())
+		return TRUE
+	release_reactive_guard()
+	return FALSE
+
+/datum/z121_ai_fight/proc/release_reactive_guard()
+	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
+	reactive_guard_ref = null
+	reactive_guard_swing_at = null
+	// 只撤下本次会话举起的架势。原生 on_remove 仍结算举架冷却。
+	if(guard && guard.owner == fighter && fighter.has_status_effect(/datum/status_effect/buff/clash) == guard)
+		qdel(guard)
+
+// 定向普攻会在前摇结束后重新检查目标的触及距离，单纯在武器范围内横移仍会被击中。
+/datum/z121_ai_fight/proc/step_out_of_strike(datum/intent/incoming, deadline)
+	if(!can_walk_for_combat() || fighter.pulledby || fighter.confused)
+		return null
+	var/cadence = max(world.tick_lag, SSfastprocess.wait)
+	var/start_at = world.time + CEILING(max(0, player.move_delay - world.time), cadence)
+	if(start_at > deadline)
+		return null
+	var/turf/origin = fighter.loc
+	var/datum/path_minheap/frontier = new
+	var/datum/PathNode/z121_evasion/start = new(origin, null, start_at, 0, 0)
+	frontier.Insert(start)
+	var/list/earliest = list()
+	earliest[origin] = start_at
+	var/list/enemy_sight = dview(player.view, enemy.loc)
+	while(length(frontier.L))
+		var/datum/PathNode/z121_evasion/node = frontier.Pop()
+		if(node.g != earliest[node.source])
+			continue
+		for(var/direction in GLOB.cardinals)
+			var/turf/step = get_step(node.source, direction)
+			if(!step || !(step in enemy_sight) || warned_turfs[step] || !evasion_passage(node.source, step) || !safe_chase_surface(step))
+				continue
+			var/turf/first = node.first_step || step
+			if(!attack_lane_clear(enemy.loc, step, incoming, enemy, fighter))
+				return first
+			var/ready_at = node.g + CEILING(evasion_step_interval(node.source, direction), cadence)
+			if(ready_at > deadline || (!isnull(earliest[step]) && earliest[step] <= ready_at))
+				continue
+			earliest[step] = ready_at
+			var/datum/PathNode/z121_evasion/next = new(step, null, ready_at, 0, 0)
+			next.first_step = first
+			frontier.Insert(next)
+	return null
+
+/datum/z121_ai_fight/proc/react_to_committed_strike(datum/intent/incoming, reserve)
+	if(!incoming || !ishuman(enemy) || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming || isnull(observed_swing_at))
+		return FALSE
+	var/obj/item/weapon = observed_weapon?.resolve()
+	if(!weapon || incoming.masteritem != weapon || enemy.get_active_held_item() != weapon || enemy.a_intent != incoming || !enemy.is_swinging() || !enemy.swing_state || enemy.incapacitated())
+		return FALSE
+	if(incoming.noaa || !incoming.swingdelay_type || incoming.swingdelay <= 0)
+		return FALSE
+	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
+	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
+	if(!rigid && !guardable)
+		return FALSE
+	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
+	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+		return FALSE
+	var/distance = get_dist(fighter, enemy)
+	if(distance > incoming.reach)
+		cancel_press()
+		return TRUE
+	if(distance && !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
+		cancel_press()
+		return TRUE
+	if(world.time > deadline)
+		if(rigid)
+			cancel_press()
+			step_before_unparriable(incoming)
+			return TRUE
+		return FALSE
+	if(rigid)
+		if(try_interrupt_strike(deadline, reserve))
+			return TRUE
+		cancel_press()
+		// 出招时目标和武器都可能变化。仅对同一记尚在前摇的攻击寻找退路。
+		if(!validate() || evading || warned_turfs[fighter.loc] || world.time > deadline || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_weapon?.resolve() != weapon)
+			return TRUE
+	var/turf/escape = step_out_of_strike(incoming, deadline)
+	if(escape)
+		cancel_press()
+		if(player.move_delay > world.time || move_one(escape) || QDELETED(src))
+			return TRUE
+		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
+			return FALSE
+	if(guardable && try_raise_guard(reserve))
+		return TRUE
+	if(rigid)
+		step_before_unparriable(incoming)
+		return TRUE
+	return FALSE
+
+/datum/z121_ai_fight/proc/try_raise_guard(reserve)
+	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
+	if(!fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
+		return FALSE
+	if(reactive_guard_attempt_at == observed_swing_at)
+		return FALSE
+	reactive_guard_attempt_at = observed_swing_at
+	if(!fighter.try_guard())
+		return FALSE
+	var/datum/status_effect/buff/clash/guard = fighter.has_status_effect(/datum/status_effect/buff/clash)
+	if(!guard)
+		return FALSE
+	reactive_guard_ref = WEAKREF(guard)
+	reactive_guard_swing_at = observed_swing_at
+	cancel_press()
+	stop_short_chase()
+	return TRUE

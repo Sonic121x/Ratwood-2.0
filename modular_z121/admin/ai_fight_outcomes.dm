@@ -13,6 +13,11 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/finish_attack_outcome()
+	// 致命反击可能在原生 apply_damage 返回前就结束代打。以此时已写入的真实损伤生成复盘。
+	if(enemy && releasing && length(recent_attack_intents))
+		var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
+		if(attempt.applying_damage && attempt.counter_window && !attempt.counter_window.wounded)
+			attempt.confirm_damage(enemy)
 	clear_armor_damage_watch()
 	if(outcome_intent && releasing)
 		note_attack_result(swing_interrupted ? "interrupted" : "unknown")
@@ -53,6 +58,8 @@
 	var/datum/intent/strike
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
 		strike = session.confirm_attack_outcome(src, "hit", def_zone)
+		if(strike)
+			session.record_hit_context(def_zone, session.armor_rating(src, def_zone, attack_flag))
 	. = ..()
 	if(strike && !QDELETED(session))
 		session.watch_armor_damage(strike, def_zone, armor_penetration, ., attack_flag, damage)
@@ -63,12 +70,17 @@
 	var/datum/intent/strike
 	if(session?.outcome_intent && isnum(damage) && used_weapon == session.outcome_weapon && isnull(def_zone) && attack_flag == (used_weapon ? session.outcome_intent.blade_class : session.outcome_intent.item_d_type))
 		strike = session.confirm_attack_outcome(src, "hit")
+		if(strike)
+			session.record_hit_context(null, session.animal_armor_rating(attack_flag))
 	. = ..()
 	if(strike && !QDELETED(session))
 		session.watch_armor_damage(strike, null, armor_penetration, ., attack_flag, damage)
 
 // aftermiss 也会由成功闪避调用，直接读取目标的失准判定才能区分这两个结果。
 /mob/living/carbon/checkmiss(mob/living/user)
+	var/datum/z121_ai_fight/session = user?.client?.z121_fight
+	if(session?.guard_kick && session.enemy == src && !session.guard_kick_still_valid())
+		return TRUE
 	. = ..()
 	if(.)
 		user.client?.z121_fight?.confirm_attack_outcome(src, "miss")

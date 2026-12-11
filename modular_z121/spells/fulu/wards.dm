@@ -87,6 +87,7 @@
 
 // 有些近战攻击通过物种直接结算，并以此处的返回值判断能否造成创伤。
 /datum/species/apply_damage(damage, damagetype = BRUTE, def_zone = null, blocked, mob/living/carbon/human/H, forced = FALSE, spread_damage = FALSE)
+	var/datum/z121_melee_attempt/attempt = H?.z121_begin_strike_damage(damage, damagetype, def_zone, blocked)
 	if(damage > 0 && damagetype != TOX && H?.z121_has_spatial_barrier())
 		return 0
 	if(H?.z121_fulu_ward && damage > blocked && !(H.status_flags & GODMODE) && (damagetype == BRUTE || damagetype == BURN))
@@ -100,7 +101,26 @@
 			if(absorbed >= effective)
 				return 0
 			blocked += absorbed / mult
-	return ..()
+	var/datum/z121_ai_fight/defender = H?.client?.z121_fight
+	var/obj/item/bodypart/hit_part
+	var/damage_before
+	var/damage_generation
+	if(defender && !spread_damage && def_zone && damage > blocked && (damagetype == BRUTE || damagetype == BURN))
+		hit_part = isbodypart(def_zone) ? def_zone : H.get_bodypart(def_zone)
+		if(hit_part?.owner == H)
+			damage_before = hit_part.brute_dam + hit_part.burn_dam
+			damage_generation = H.z121_damage_generation
+	if(attempt)
+		attempt.applying_damage = TRUE
+	. = ..()
+	if(attempt)
+		attempt.applying_damage = FALSE
+	if(. && attempt && !QDELETED(H))
+		attempt.confirm_damage(H)
+	if(. && !isnull(damage_before) && !QDELETED(hit_part) && hit_part.owner == H && H.client?.z121_fight == defender && H.z121_damage_generation == damage_generation && hit_part.brute_dam + hit_part.burn_dam > damage_before)
+		defender.shield_hit_part = WEAKREF(hit_part)
+		defender.shield_hit_generation = damage_generation
+		defender.shield_hit_time = world.time
 
 // 电击、坠落等也可直接损伤肢体，绕开物种的 apply_damage。
 /obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)

@@ -146,14 +146,13 @@
 /datum/z121_ai_fight/proc/prepare_hands()
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/obj/item/offhand = fighter.get_inactive_held_item()
-	var/index = intent_index(fighter.possible_a_intents, weapon, fighter.a_intent)
-	if((!index || (!weapon && offhand)) && intent_index(fighter.possible_offhand_intents, offhand, fighter.o_intent))
+	var/index = usable_melee_index(fighter.active_hand_index)
+	if((!index || (!weapon && offhand)) && usable_melee_index(fighter.get_inactive_hand_index()))
 		hands_changed = TRUE
 		if(fighter.swap_hand())
 			if(QDELETED(src))
 				return FALSE
-			weapon = fighter.get_active_held_item()
-			index = intent_index(fighter.possible_a_intents, weapon, fighter.a_intent)
+			index = usable_melee_index(fighter.active_hand_index)
 	if(!index)
 		return FALSE
 	if(fighter.a_intent != fighter.possible_a_intents[index] || fighter.used_intent != fighter.a_intent)
@@ -195,19 +194,21 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	forget_dropped_weapon()
 	if(evasion_timer)
 		deltimer(evasion_timer)
 		evasion_timer = null
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
+	unwatch_enemy_openings()
 	if(enemy)
-		unwatch_enemy_openings()
 		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
 	if(fighter)
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
+			release_reactive_guard()
 			restore_tactics()
 			restore_starting_grip()
 			if(releasing && fighter.is_swinging())
@@ -247,7 +248,7 @@
 	observe_enemy_windup()
 	if(react_to_warnings())
 		return
-	if(!busy && !evading)
+	if(!busy && !evading && last_counter_turn_at != world.time)
 		busy = TRUE
 		INVOKE_ASYNC(src, PROC_REF(take_turn))
 
@@ -255,13 +256,26 @@
 	if(!QDELETED(src))
 		world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
 	busy = FALSE
+	if(!QDELETED(src))
+		resume_counter_wake()
 
 /datum/z121_ai_fight/proc/hand_ready()
 	return fighter.next_move <= world.time && (fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove) <= world.time && fighter.next_click < world.time && !fighter.is_swinging()
 
 /datum/z121_ai_fight/proc/combat_step()
+	if(handle_offhand_shield())
+		return
+	if(!isnull(interrupt_swing_at) && !interrupt_swing_active())
+		cancel_press()
+	if(fighter.pulledby == enemy)
+		respond_to_grab()
+		return
+	if(holding_reactive_guard())
+		return
 	if(fighter.incapacitated() || fighter.restrained() || fighter.notransform)
 		cancel_press()
+		return
+	if(ready_disarmed_hand())
 		return
 	if(!melee_intent(fighter.a_intent, fighter.get_active_held_item()))
 		cancel_press()
@@ -275,6 +289,8 @@
 	var/threatened = enemy.atkswinging || enemy.is_swinging()
 	var/give_ground = threatened && !discount_enemy_windup()
 	var/opening = opening_time_left()
+	if(opening && counter_window && world.time < counter_window.deadline)
+		counter_window.evaluated_at = world.time
 	var/other_hand_ready = enemy_hand_may_answer()
 	if(!opening)
 		counter_ready = FALSE
@@ -286,7 +302,9 @@
 		visible_swing = observed_intent?.resolve()
 	else if(!isnull(windup_seen_at) && give_ground && world.time < windup_seen_at + 1 SECONDS)
 		visible_swing = windup_intent?.resolve()
-	update_defense(visible_swing || incoming)
+	update_defense(visible_swing || incoming, reserve)
+	if(react_to_committed_strike(visible_swing, reserve))
+		return
 	if(other_hand_ready && pressed_intent)
 		var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
 		if(player.charging)
@@ -300,7 +318,28 @@
 			return
 		if(step_before_unparriable(visible_swing) || QDELETED(src))
 			return
-	if((!opening || (!counter_ready && repeated_result("parry"))) && !pressed_intent && !conserving && try_offensive_feint())
+	var/datum/status_effect/buff/clash/enemy_guard = visible_enemy_guard(/datum/status_effect/buff/clash)
+	if(distance <= max(2, fighter.a_intent.reach) && enemy_guard)
+		cancel_press()
+		stop_short_chase()
+		if(!validate() || evading || warned_turfs[fighter.loc])
+			return
+		if(!conserving && try_guard_kick(enemy_guard, reserve))
+			return
+		if(!conserving && try_offensive_feint())
+			return
+		blocked_since = null
+		strafe_player(distance, FALSE, TRUE)
+		return
+	if(try_recover_weapon(opening))
+		return
+	if(try_offhand_shield(opening, reserve))
+		return
+	var/guard_followup = opening && guard_reply_available()
+	if(!guard_followup && try_combat_grip(distance, opening, other_hand_ready, threatened, conserving))
+		return
+	var/shield_zone = visible_shield_zone()
+	if(!shield_zone && !guard_followup && (!opening || (!counter_ready && repeated_result("parry"))) && !pressed_intent && !conserving && try_offensive_feint())
 		return
 	if(!pressed_intent && opening && !conserving && try_offhand_counter(opening, reserve))
 		return
@@ -313,6 +352,8 @@
 	var/in_reach = distance <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item())
 	if(in_reach)
 		blocked_since = null
+	if(pressed_intent && !in_reach && !conserving && !threatened && !other_hand_ready && follow_charged_attack())
+		return
 	if(pressed_intent && (!in_reach || pressed_intent != fighter.a_intent || fighter.atkswinging != LEFT_CLICK))
 		cancel_press()
 	// 普攻冷却或需要回气时只拉开一至两格。退路受阻则原地防守，继续锁定原敌人。
@@ -356,8 +397,8 @@
 	if(ready && !guarding && !pressed_intent && !other_hand_ready)
 		var/normal_in_reach = in_reach && attack_selected
 		var/feint_followup = world.time < feint_opening_until && !feint_converted && own_feint_active()
-		var/prefer_counter = normal_in_reach && (feint_followup || (counter_ready && !(fighter.a_intent.parriable_intent && repeated_result("parry"))))
-		if(!prefer_counter && try_weapon_special(reserve, opening, normal_in_reach))
+		var/prefer_counter = normal_in_reach && (guard_followup || feint_followup || attack_aim?["strong_reply"] || (counter_ready && !(fighter.a_intent.parriable_intent && repeated_result("parry"))))
+		if(!prefer_counter && try_weapon_special(reserve, opening, normal_in_reach ? attack_aim : null))
 			return
 	if(!in_reach)
 		counter_ready = FALSE
@@ -369,14 +410,19 @@
 	if(!ready || guarding)
 		return
 	if(!pressed_intent && !attack_selected)
+		if(shield_zone && !try_offensive_feint() && !QDELETED(src))
+			strafe_player(weapon_spacing(), FALSE, TRUE)
 		return
 	if(validate() && !evading && !warned_turfs[fighter.loc] && can_afford_attack(attack_aim?["mode"]) && get_dist(fighter, enemy) <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
-		attack(attack_aim?["zone"], attack_aim?["mode"])
+		attack(attack_aim?["zone"], attack_aim?["mode"], attack_aim?["strong_reply"])
 
-/datum/z121_ai_fight/proc/update_defense(datum/intent/incoming)
+/datum/z121_ai_fight/proc/update_defense(datum/intent/incoming, reserve)
 	var/desired = INTENT_PARRY
-	if((incoming || !fighter.mob_can_parry) && defense_available() && !can_parry_incoming(incoming) && can_dodge_incoming(incoming))
-		desired = INTENT_DODGE
+	var/distance = get_dist(fighter, enemy)
+	if(defense_available() && (incoming || !fighter.mob_can_parry || distance <= 1 || distance <= visible_enemy_reach()))
+		var/can_parry = can_parry_incoming(incoming)
+		if((!can_parry || prefer_light_dodge(reserve)) && can_dodge_incoming(incoming, can_parry))
+			desired = INTENT_DODGE
 	if(desired != defense)
 		defense = desired
 		fighter.def_intent_change(defense)
@@ -388,13 +434,24 @@
 	next_footwork = world.time + 1 SECONDS
 	return best_step && move_one(best_step)
 
-/datum/z121_ai_fight/proc/attack(zone, mode)
+/datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE)
+	if(visible_enemy_guard(/datum/status_effect/buff/clash) || (pressed_intent && (!strong_charge_still_fits() || !guard_charge_still_fits())))
+		cancel_press()
+		return
+	// 主副手都在松键前核对双方姿势、实际可打部位和可见盾护。
+	zone = review_attack_zone(pressed_intent ? fighter.zone_selected : zone, mode)
+	if(!zone)
+		cancel_press()
+		return
+	if(pressed_intent && zone != fighter.zone_selected)
+		aim_at_zone(zone)
 	if(!pressed_intent)
 		stop_short_chase()
 		aim_at_zone(zone)
-		if(QDELETED(src) || evading || warned_turfs[fighter.loc] || !apply_attack_mode(mode))
+		if(QDELETED(src) || evading || warned_turfs[fighter.loc] || !apply_attack_mode(mode, strong_reply))
 			return
 		pressed_intent = fighter.a_intent
+		guard_counter_press = guard_reply_available()
 		player.handle_left_click(enemy, get_turf(enemy), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
 		if(QDELETED(src) || !pressed_intent)
 			return
@@ -421,6 +478,10 @@
 	cancel_press()
 
 /datum/z121_ai_fight/proc/cancel_press()
+	charge_stepped = FALSE
+	cancel_guard_kick()
+	interrupt_swing_at = null
+	guard_counter_press = FALSE
 	restore_attack_mode()
 	if(!pressed_intent)
 		return
@@ -457,6 +518,8 @@
 	if(moving || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
 		return FALSE
 	var/turf/origin = get_turf(fighter)
+	if(!origin || !origin.z121_fight_path_step(fighter, destination, null, TRUE))
+		return FALSE
 	moving = TRUE
 	player.Move(destination, get_dir(origin, destination))
 	moving = FALSE
@@ -481,20 +544,20 @@
 	return 0
 
 // 从假想落点只读检查沿途的墙、窗和转角；实际出手仍由角色自己的 CanReach 决定。
-/datum/z121_ai_fight/proc/attack_lane_clear(turf/position, turf/target, datum/intent/intent)
+/datum/z121_ai_fight/proc/attack_lane_clear(turf/position, turf/target, datum/intent/intent, mob/living/attacker = fighter, mob/living/victim = enemy)
 	var/distance = get_dist(position, target)
 	if(position.z != target.z || !distance || distance > intent.reach || (distance > 1 && !intent.masteritem))
 		return FALSE
 	while(position != target)
 		var/direction = get_dir(position, target)
 		var/turf/next = get_step(position, direction)
-		if(!next || !position.Adjacent(next, enemy, fighter))
+		if(!next || !position.Adjacent(next, victim, attacker))
 			return FALSE
 		if(next != target)
-			if(next.density || !next.ClickCross(GLOB.reverse_dir[direction], FALSE, enemy) || !next.ClickCross(direction, FALSE, enemy))
+			if(next.density || !next.ClickCross(GLOB.reverse_dir[direction], FALSE, victim) || !next.ClickCross(direction, FALSE, victim))
 				return FALSE
 			for(var/mob/living/occupant in next)
-				if(occupant != fighter && occupant.density && !occupant.is_wallpressed() && (occupant.mobility_flags & MOBILITY_STAND))
+				if(occupant != attacker && occupant != victim && occupant.density && !occupant.is_wallpressed() && (occupant.mobility_flags & MOBILITY_STAND))
 					return FALSE
 		position = next
 	return TRUE

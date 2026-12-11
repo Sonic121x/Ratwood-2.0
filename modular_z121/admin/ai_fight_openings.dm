@@ -33,6 +33,8 @@
 	RegisterSignal(enemy, COMSIG_MOB_CLICKON, PROC_REF(ignore_released_windup))
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
+	close_counter_window()
+	counter_window = null
 	if(enemy)
 		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, COMSIG_MOB_CLICKON))
 	set_windup_controller(null)
@@ -133,18 +135,25 @@
 	observed_intent = null
 	observed_swing_at = null
 
-/datum/z121_ai_fight/proc/opening_time_left()
+/datum/z121_ai_fight/proc/opening_time_left(other_hand_ready)
 	var/remaining = max(0, enemy_opening_until - world.time)
 	if(!remaining)
+		guard_opening_effect = null
 		return 0
-	if(world.time < feint_opening_until)
+	if(guard_opening_effect)
+		if(guard_reply_available())
+			return min(remaining, enemy.next_move - world.time)
+		guard_opening_effect = null
+	else if(world.time < feint_opening_until)
 		if(own_feint_active())
 			return remaining
 	else
 		// 玩家换武器或换握法会重建意图。反击和抢位都须重新判断新武器。
 		var/datum/intent/seen = recovery_intent?.resolve()
 		if(!ishuman(enemy) || !enemy.client || (seen && ((seen in enemy.possible_a_intents) || (seen in enemy.possible_offhand_intents))))
-			return enemy_hand_may_answer() ? min(remaining, 0.5 SECONDS) : remaining
+			if(isnull(other_hand_ready))
+				other_hand_ready = enemy_hand_may_answer()
+			return other_hand_ready ? min(remaining, 0.5 SECONDS) : remaining
 	enemy_opening_until = 0
 	feint_opening_until = 0
 	return 0
@@ -164,7 +173,7 @@
 // 另一手未确认收招时，保留当前反击机会，但只敢投入很短的动作。
 // 换武器后不能沿用旧武器的观察，佯攻造成的确切破绽则对两手都有效。
 /datum/z121_ai_fight/proc/enemy_hand_may_answer()
-	if(world.time >= enemy_opening_until || world.time < feint_opening_until || !enemy_has_two_melee_weapons())
+	if(world.time >= enemy_opening_until || guard_reply_available() || world.time < feint_opening_until || !enemy_has_two_melee_weapons())
 		return FALSE
 	if(!both_hands_committed)
 		return TRUE
@@ -182,7 +191,9 @@
 	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !group_mindlink_visible(fighter, victim))
 		return
 	confirmed_enemy_attack()
+	close_counter_window()
 	clear_observed_swing()
+	guard_opening_effect = null
 	enemy_opening_until = 0
 	feint_opening_until = 0
 	both_hands_committed = FALSE
@@ -196,6 +207,8 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !group_mindlink_visible(fighter, victim))
 		return
+	close_counter_window()
+	guard_opening_effect = null
 	enemy_opening_until = 0
 	feint_opening_until = 0
 	counter_ready = FALSE
@@ -241,8 +254,9 @@
 	clear_observed_swing()
 
 /datum/z121_ai_fight/proc/record_enemy_recovery(datum/intent/intent)
-	if(!intent || intent.no_attack || intent.noaa || intent.tranged || intent.tshield || !can_observe_enemy())
+	if(!intent || intent.no_attack || intent.noaa || intent.tranged || intent.tshield || !can_observe_enemy() || guard_reply_available())
 		return
+	guard_opening_effect = null
 	recovery_intent = WEAKREF(intent)
 	feint_opening_until = 0
 	// 点击冷却从起手算起。只参照看见的招式和经过的前摇，估算可追击的时间。
@@ -255,6 +269,7 @@
 	var/recovery_end = started_at + enemy.get_rmb_clickcd(intent.clickcd)
 	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
 	both_hands_committed = FALSE
+	record_counter_window()
 	var/obj/item/weapon = intent.masteritem
 	var/hand = weapon ? enemy.get_held_index_of_item(weapon) : 0
 	if((hand != 1 && hand != 2) || !enemy_has_two_melee_weapons())

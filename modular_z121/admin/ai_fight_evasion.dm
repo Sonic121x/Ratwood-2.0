@@ -246,17 +246,32 @@
 			return
 	hits += deadline
 
-// A* 搜索和实际落脚共用判定；已处于预警区时则由撤离逻辑单独控制。
+// 夹子可以被踢走、合上或盖土。选点时只认当前身体看得清的明夹，不记住夹子所在的暗格。
+/datum/z121_ai_fight/proc/visible_trap_on(turf/tile)
+	for(var/obj/item/restraints/legcuffs/beartrap/trap in tile)
+		if(!trap.armed || trap.alpha < 255 || QDELETED(trap))
+			continue
+		// 原生 Crossed 让悬浮、飞行及被抛动的角色通过。封闭载具只会合上夹子。
+		var/obj/vehicle/vehicle = fighter.buckled
+		if(fighter.throwing || (fighter.movement_type & (FLYING|FLOATING)) || (istype(vehicle) && !vehicle.are_legs_exposed))
+			return FALSE
+		if(group_mindlink_visible(fighter, trap))
+			return TRUE
+	return FALSE
+
+// 穿越预警要按波次计时；已看见的明夹在普通寻路和预警撤离中均不可踏入。
 /turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE)
 	var/datum/z121_ai_fight/session = mover.client?.z121_fight
-	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]))
+	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in src
 	if(stairs && stairs.get_transit_destination(get_dir(src, destination)) != destination)
 		return FALSE
 	if(destination.x != x && destination.y != y)
-		// 原生斜移可能只迈出一个正交子步，因此两侧都不能是预警格。
-		if(session.warned_turfs[locate(destination.x, y, z)] || session.warned_turfs[locate(x, destination.y, z)])
+		// 原生斜移可能只迈出一个正交子步，因此两侧的预警和明夹也要检查。
+		var/turf/horizontal = locate(destination.x, y, z)
+		var/turf/vertical = locate(x, destination.y, z)
+		if(session.warned_turfs[horizontal] || session.warned_turfs[vertical] || session.visible_trap_on(horizontal) || session.visible_trap_on(vertical))
 			return FALSE
 	return reachableTurftest(mover, destination, id)
 
@@ -268,16 +283,6 @@
 	if(!QDELETED(src) && warned_turfs[fighter.loc])
 		schedule_evasion_step()
 
-/datum/z121_ai_fight/proc/can_resist_warning_grab(mob/living/puller)
-	if(!can_walk_for_combat() || fighter.surrendering || HAS_TRAIT(fighter, TRAIT_PARALYSIS) || !fighter.can_resist())
-		return FALSE
-	if(fighter.doing && ((fighter.handcuffed?.item_flags & BEING_REMOVED) || (fighter.legcuffed?.item_flags & BEING_REMOVED)))
-		return FALSE
-	// 与 execute_resist 的抓握分支一致，避免意外触发解铐等其他动作。
-	if(fighter.restrained(ignore_grab = TRUE) && !puller.compliance)
-		return FALSE
-	return can_spend_stamina(15, 0) // 原生 resist_grab 每次尝试消耗 5 至 15 点。
-
 /datum/z121_ai_fight/proc/step_out_of_warning()
 	var/turf/origin = fighter.loc
 	if(!warned_turfs[origin])
@@ -287,7 +292,7 @@
 	if(isliving(puller) && puller != fighter)
 		recap_evasion_step("正被抓住")
 		// Move 会被 Process_Grab 拦截。只有挣开后确实有退路时才花费防御预留的耐力。
-		if(can_resist_warning_grab(puller))
+		if(can_walk_for_combat() && can_resist_grab(puller, 0))
 			step = escape_step()
 			if(!step)
 				recap_blocked_exits(origin)
@@ -586,15 +591,71 @@
 	var/safe_until = INFINITY
 	var/time_to_spare = INFINITY
 
+// 人形原生 Move 收到斜向输入时可能只移到其中一个正交格。分别规划两个子步，
+// 每拍执行选定的一个方向，下一步从实际落点重新检查墙、角色和每一波预警。
+/datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination)
+	return destination && destination != enemy.loc && from.z121_fight_path_step(fighter, destination, null, TRUE) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
+
+/datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
+	var/delay = fighter.cached_multiplicative_slowdown
+	if(fighter.fixedeye || fighter.tempfixeye)
+		var/facing = fighter.dir
+		if(from != fighter.loc)
+			// move_one 每步后调用 face_atom，它按较长轴面敌，两轴等长时取东西。
+			var/axis = abs(enemy.x - from.x) < abs(enemy.y - from.y) ? (NORTH|SOUTH) : (EAST|WEST)
+			facing = get_dir(from, enemy) & axis
+		if(facing != direction)
+			delay += 2
+	return max(world.tick_lag, CEILING(delay, world.tick_lag))
+
+// 从第一步的落点看能否再横切一格。两条合法路线分别比较，不跨墙角，
+// 也不把第二步冷却结束前会被扫到的地格误作后续出口。
+/datum/z121_ai_fight/proc/has_evasion_turn(turf/middle, entry_dir, ready_at)
+	for(var/turn_angle in list(-90, 90))
+		var/second_dir = turn(entry_dir, turn_angle)
+		var/turf/landing = get_step(middle, second_dir)
+		if(!evasion_passage(middle, landing) || warned_turfs[landing] < 0)
+			continue
+		var/leave_at = ready_at + evasion_step_interval(middle, second_dir)
+		var/safe = TRUE
+		for(var/impact in warning_impacts[landing])
+			if(impact > ready_at - world.tick_lag && impact < leave_at + world.tick_lag)
+				safe = FALSE
+				break
+		if(safe)
+			return TRUE
+	return FALSE
+
+// 从候选格面向敌人，按顺势劈的原生偏移和旋转检查旁人。实际出手仍由原生攻击流程结算。
+/datum/z121_ai_fight/proc/counter_lane_clear(turf/position, turf/target, list/intents)
+	var/distance = get_dist(position, target)
+	for(var/datum/intent/intent as anything in intents)
+		if(range_penalty(intent, distance) || !attack_lane_clear(position, target, intent))
+			continue
+		var/datum/cleave_pattern/pattern = intent.cleave
+		if(!pattern)
+			return TRUE
+		var/direction = get_dir(position, target)
+		var/list/offsets = pattern.tile_offsets
+		if(ISDIAGONALDIR(direction) && pattern.diagonal_offsets)
+			offsets = pattern.diagonal_offsets
+			direction = turn(direction, 45) // 斜向图形以东北为原点，只需正交旋转。
+		var/turf/base = pattern.user_relative ? position : target
+		var/list/tiles = list()
+		for(var/list/offset as anything in offsets)
+			var/list/delta = pattern.respect_dir ? pattern.rotate_offset(offset[1], offset[2], direction) : offset
+			var/turf/tile = locate(base.x + delta[1], base.y + delta[2], base.z)
+			if(tile && !tile.density)
+				tiles += tile
+		if(!pattern.count_cleave_targets(fighter, enemy, tiles))
+			return TRUE
+	return FALSE
+
 // 每个节点是在某格两次命中之间停留的机会。较早就绪的路线可以安全等到该窗口内任意时刻。
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
 	var/const/search_radius = 8
 	var/start_at = max(world.time, player.move_delay)
-	var/move_delay = fighter.cached_multiplicative_slowdown
-	if(fighter.fixedeye || fighter.tempfixeye)
-		move_delay += 2 // 固定朝向侧移、后撤有额外延迟，按较慢方向预留。
-	var/step_interval = max(world.tick_lag, CEILING(move_delay, world.tick_lag))
 	var/margin = world.tick_lag
 	var/datum/path_minheap/frontier = new
 	// g 是到达后最早能继续起步的绝对时间；首步可在当前移动冷却结束时直接执行。
@@ -604,11 +665,23 @@
 	var/list/reached = list()
 	var/list/enemy_sight = dview(player.view, enemy.loc)
 	var/preferred_range = weapon_spacing()
+	var/turf/target = get_turf(enemy)
+	var/target_lit = !fighter.lighting_alpha || target.get_lumcount() > 0
+	var/list/counter_intents = list()
+	var/obj/item/weapon = fighter.get_active_held_item()
+	if(fighter.a_intent && !weapon?.obj_broken && !recovering_stamina && fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) && !fighter.check_arm_grabbed(fighter.active_hand_index))
+		var/reserve = defense_reserve(opening_time_left())
+		for(var/datum/intent/intent as anything in fighter.possible_a_intents)
+			if(usable_attack_intent(intent, weapon, check_cleave = FALSE) && can_spend_stamina(next_attack_cost(intent, weapon), reserve))
+				counter_intents += intent
 	var/best_arrival = INFINITY
 	var/best_spare = -INFINITY
 	var/best_score = -INFINITY
 	var/turf/best_step
-	var/later_than = max(warned_turfs[origin], start_at + step_interval + margin)
+	var/turf/counter_step
+	var/counter_spare = -INFINITY
+	var/counter_score = -INFINITY
+	var/best_fallback_margin = margin
 	var/turf/later_step
 	while(length(frontier.L))
 		var/datum/PathNode/z121_evasion/current = frontier.Pop()
@@ -616,12 +689,15 @@
 			break
 		for(var/direction in GLOB.cardinals)
 			var/turf/next = get_step(current.source, direction)
-			if(!next || next == enemy.loc || get_dist(origin, next) > search_radius || warned_turfs[next] < 0 || !current.source.z121_fight_path_step(fighter, next, null, TRUE))
+			if(!next || get_dist(origin, next) > search_radius || warned_turfs[next] < 0 || !evasion_passage(current.source, next))
 				continue
+			var/step_interval = evasion_step_interval(current.source, direction)
 			var/list/hits = warning_impacts[next]
-			if(current == start && length(hits) && hits[1] > later_than)
-				later_than = hits[1]
-				later_step = next
+			if(current == start && length(hits) && hits[1] > warned_turfs[origin])
+				var/fallback_margin = hits[1] - (start_at + step_interval)
+				if(fallback_margin > best_fallback_margin)
+					best_fallback_margin = fallback_margin
+					later_step = next
 			var/arrive_at = current.g
 			for(var/window in 1 to (length(hits) + 1))
 				if(arrive_at > current.safe_until || arrive_at > best_arrival)
@@ -631,11 +707,24 @@
 				if(window > length(hits))
 					// 最后一波已结束；不必穿到整套范围以外才能安全落脚。
 					var/score = footwork_score(next, current.source, enemy_sight, preferred_range)
-					if(arrive_at < best_arrival || spare > best_spare || (spare == best_spare && score > best_score))
+					if(has_evasion_turn(next, direction, arrive_at + step_interval))
+						score += 8
+					if(arrive_at < best_arrival)
 						best_arrival = arrive_at
+						best_spare = -INFINITY
+						counter_step = null
+						counter_spare = -INFINITY
+					if(spare > best_spare || (spare == best_spare && score > best_score))
 						best_spare = spare
 						best_score = score
 						best_step = first
+					// 只在同样早的安全终点中记录可反击的一侧。使用实际攻击线，石柱、窗或中间的角色均能挡住长兵。
+					if(length(counter_intents) && spare >= 2 * margin && (spare > counter_spare || (spare == counter_spare && score > counter_score)))
+						var/separation = get_dist(next, target)
+						if((next in enemy_sight) && (target_lit || separation <= fighter.see_in_dark) && counter_lane_clear(next, target, counter_intents))
+							counter_step = first
+							counter_spare = spare
+							counter_score = score
 					break
 				var/ready_at = arrive_at + step_interval
 				var/safe_until = hits[window] - margin
@@ -658,6 +747,9 @@
 						known.time_to_spare = spare
 				// 下一可进入时刻在本波结算之后，预留一个 tick 避开与命中同拍。
 				arrive_at = max(arrive_at, hits[window] + margin)
+	// 用本轮真正的最大余量作基准，避免逐格比较时累计牺牲时间。紧急撤离及无完整退路时照常处理。
+	if(counter_step && counter_spare + margin >= best_spare)
+		return counter_step
 	// 没有完整路线时，仍可先迈向确实有足够余量、能多争取时间的相邻格。
 	return best_step || later_step
 
@@ -683,14 +775,32 @@
 		return COOLDOWN_FINISHED(fighter, last_parry)
 	return fighter.dualwield_twoswing || world.time >= fighter.last_parry + fighter.parrydelay
 
-/datum/z121_ai_fight/proc/can_dodge_incoming(datum/intent/incoming)
+// 两种防御都可用时才比较自身装备。原生轻装检查含身甲、衬衣和裤子，预估不提前掷防御骰。
+/datum/z121_ai_fight/proc/prefer_light_dodge(reserve)
+	if(!(fighter.mobility_flags & MOBILITY_STAND) || fighter.STASPD < 10 || !fighter.check_dodge_skill(check_trait = FALSE))
+		return FALSE
+	if(recovering_stamina || !can_spend_stamina(8, reserve) || istype(fighter.rmb_intent, /datum/rmb_intent/riposte))
+		return FALSE
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
+		return FALSE
+	var/strong_parry = HAS_TRAIT(fighter, TRAIT_CIVILIZEDBARBARIAN) && fighter.get_skill_level(/datum/skill/combat/unarmed) >= SKILL_LEVEL_JOURNEYMAN
+	for(var/obj/item/weapon in fighter.held_items)
+		if(weapon.obj_broken || !weapon.can_parry)
+			continue
+		if(istype(weapon, /obj/item/rogueweapon/shield))
+			return FALSE
+		if(weapon.wdefense_dynamic >= 4 && weapon.associated_skill && fighter.get_skill_level(weapon.associated_skill) >= SKILL_LEVEL_JOURNEYMAN)
+			strong_parry = TRUE
+	return fighter.check_dodge_skill() || (fighter.max_dodge >= MAX_DODGE_START && (!strong_parry || fighter.STASPD >= 13))
+
+/datum/z121_ai_fight/proc/can_dodge_incoming(datum/intent/incoming, require_open_space = FALSE)
 	if(!fighter.mob_can_dodge || (incoming && !incoming.dodgeable_intent) || fighter.loc == enemy.loc || fighter.legcuffed || !fighter.check_armor_skill())
 		return FALSE
 	if(fighter.dodge_sanity || fighter.stamina >= fighter.max_stamina)
 		return FALSE
 	if(!enemy.dualwield_twoswing && world.time < fighter.last_dodge + fighter.dodgetime)
 		return FALSE
-	return !isnull(dodge_step())
+	return !isnull(dodge_step(require_open_space = require_open_space))
 
 // 不可架的可见起手允许提早走出武器距离。长柄武器内圈先向外挪一格。
 /datum/z121_ai_fight/proc/step_before_unparriable(datum/intent/incoming)
@@ -730,8 +840,8 @@
 	cancel_press()
 	return move_one(best)
 
-// 无默认落点时仅检查是否有出口。结算时再为所有原生可选落点评分，并保留默认落点作为同分首选。
-/datum/z121_ai_fight/proc/dodge_step(turf/native_step)
+// 主动选闪要求侧后方均安全；只能闪避时一个安全出口就够。实际结算仍保留原生合法方向。
+/datum/z121_ai_fight/proc/dodge_step(turf/native_step, require_open_space = FALSE)
 	var/turf/origin = fighter.loc
 	var/toward = get_dir(origin, enemy)
 	toward &= (abs(origin.x - enemy.x) < abs(origin.y - enemy.y)) ? (NORTH|SOUTH) : (EAST|WEST)
@@ -746,7 +856,7 @@
 		enemy_sight = dview(player.view, enemy.loc)
 		preferred_range = weapon_spacing()
 		best_score = footwork_score(best, origin, enemy_sight, preferred_range)
-	else if(fighter.fixedeye)
+	else if(fighter.fixedeye && !require_open_space)
 		var/turf/behind = get_step(origin, turn(fighter.dir, 180))
 		if(fighter.check_dodge_turf(behind))
 			return behind
@@ -754,10 +864,17 @@
 		if(direction == toward)
 			continue
 		var/turf/candidate = get_step(origin, direction)
-		if(candidate == best || !fighter.check_dodge_turf(candidate))
+		if(!fighter.check_dodge_turf(candidate))
+			if(require_open_space)
+				return null
+			continue
+		if(candidate == best)
 			continue
 		if(!native_step)
-			return candidate
+			if(!require_open_space)
+				return candidate
+			best = candidate
+			continue
 		var/score = footwork_score(candidate, origin, enemy_sight, preferred_range)
 		if(score > best_score)
 			best_score = score
@@ -768,4 +885,4 @@
 	if(!..())
 		return FALSE
 	var/datum/z121_ai_fight/session = client?.z121_fight
-	return !session || session.can_step(destination)
+	return !session || (session.can_step(destination) && session.safe_chase_surface(destination))
