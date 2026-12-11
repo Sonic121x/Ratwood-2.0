@@ -117,7 +117,6 @@
 	target.emote("breathgasp")
 	target.Jitter(100)
 	record_round_statistic(STATS_ASTRATA_REVIVALS)
-	target.update_body()
 	target.visible_message(span_notice("[target] 在圣光中复苏了！"), span_green("我自虚无之中醒来。"))
 	if(revive_pq && !HAS_TRAIT(target, TRAIT_IWASREVIVED) && user?.ckey)
 		adjust_playerquality(revive_pq, user.ckey)

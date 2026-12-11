@@ -459,7 +459,6 @@
 			return FALSE
 		target.emote("agony")
 		target.Jitter(100)
-		target.update_body()
 		target.visible_message(span_notice("[target]被渎圣魔法重新唤醒了！"), span_warning("我的灵魂被从内克拉手中硬生生拽了回来。诅咒仍在继续。"))
 		if(revive_pq && !HAS_TRAIT(target, TRAIT_IWASREVIVED) && user?.ckey)
 			adjust_playerquality(revive_pq, user.ckey)
@@ -805,7 +804,6 @@
 	target.fully_heal()
 	target.emote("breathgasp")
 	target.Jitter(100)
-	target.update_body()
 	target.visible_message(span_notice("[target]浑身一颤，那股饥渴终于消退了！"), span_green("饥渴消退了。是她召我回来的。"))
 	if(revive_pq && !HAS_TRAIT(target, TRAIT_IWASREVIVED) && user?.ckey)
 		adjust_playerquality(revive_pq, user.ckey)
@@ -829,7 +827,6 @@
 		return
 	var/obj/item/bodypart/claimed = pick(candidates)
 	claimed.skeletonize(FALSE)
-	target.update_body_parts()
 	playsound(target.loc, 'sound/misc/smelter_sound.ogg', 50, FALSE)
 	target.visible_message(
 		span_danger("[target]的[claimed.name]血肉剥落，只剩白骨！"),

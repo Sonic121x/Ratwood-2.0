@@ -86,11 +86,9 @@
 
 /datum/antagonist/lich/proc/skele_look()
 	var/mob/living/carbon/human/L = owner.current
-	L.hairstyle = "光头"
-	L.facial_hairstyle = "剃净"
-	L.update_body()
-	L.update_hair()
-	L.update_body_parts(redraw = TRUE)
+	L.hairstyle = "Bald"
+	L.facial_hairstyle = "Shaved"
+	L.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 /datum/antagonist/lich/proc/equip_lich()
 	owner.unknow_all_people()

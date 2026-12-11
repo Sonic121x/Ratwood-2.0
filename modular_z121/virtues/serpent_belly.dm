@@ -813,11 +813,10 @@
 			var/changed = FALSE
 			for(var/obj/item/bodypart/part in body.bodyparts)
 				if(part.is_organic_limb() && !part.skeletonized && !part.rotted)
-					part.rotted = TRUE
+					part.set_rotted(TRUE)
 					changed = TRUE
 			if(changed)
 				body.apply_status_effect(/datum/status_effect/debuff/rotted_zombie)
-				body.update_body()
 
 /obj/effect/z121_serpent_stomach/proc/is_tainted()
 	if(captive.mob_biotypes & MOB_UNDEAD)

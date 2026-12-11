@@ -1215,7 +1215,6 @@
 
 								head.remove_bodypart_feature(current_hair)
 								head.add_bodypart_feature(new_hair)
-								H.update_hair()
 								playsound(src, 'sound/items/flint.ogg', 50, TRUE)
 								user.visible_message(span_notice("[user]修整好了[H]的发型。"), span_notice("我修整好了[H == user ? "自己的" : "[H]的"]发型。"))
 								H.add_stress(/datum/stressevent/fresh_haircut)
@@ -1252,7 +1251,6 @@
 
 								head.remove_bodypart_feature(current_facial)
 								head.add_bodypart_feature(new_facial)
-								H.update_hair()
 								playsound(src, 'sound/items/flint.ogg', 50, TRUE)
 								user.visible_message(span_notice("[user]修整好了[H]的面部毛发。"), span_notice("我修整好了[H == user ? "自己的" : "[H]的"]面部毛发。"))
 								H.add_stress(/datum/stressevent/fresh_haircut)
@@ -1316,7 +1314,6 @@
 
 								head.remove_bodypart_feature(current_hair)
 								head.add_bodypart_feature(new_hair)
-								H.update_hair()
 								playsound(src, 'sound/items/flint.ogg', 50, TRUE)
 								user.visible_message(span_notice("[user]修整好了[H]的发型。"), span_notice("我修整好了[H == user ? "自己的" : "[H]的"]发型。"))
 								H.add_stress(/datum/stressevent/fresh_haircut)
@@ -1353,7 +1350,6 @@
 
 								head.remove_bodypart_feature(current_facial)
 								head.add_bodypart_feature(new_facial)
-								H.update_hair()
 								playsound(src, 'sound/items/flint.ogg', 50, TRUE)
 								user.visible_message(span_notice("[user]修整好了[H]的面部毛发。"), span_notice("我修整好了[H == user ? "自己的" : "[H]的"]面部毛发。"))
 								H.add_stress(/datum/stressevent/fresh_haircut)

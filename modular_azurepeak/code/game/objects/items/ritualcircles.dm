@@ -1174,7 +1174,6 @@
 	target.grab_ghost(force = TRUE)
 	target.emote("breathgasp")
 	target.Jitter(100)
-	target.update_body()
 	target.visible_message(span_notice("[target]猛然惊醒！幽魂们寻找着[target]身上的出口，几乎挣脱了束缚！"), span_green("我好不容易挤过其他绝望的幽魂，回到空荡的躯壳……好冷"))
 	if(revive_pq && !HAS_TRAIT(target, TRAIT_IWASREVIVED) && user?.ckey)
 		adjust_playerquality(revive_pq, user.ckey)
@@ -2688,7 +2687,6 @@
 		else
 			marking_overlay.pixel_y -= 4
 	target.add_overlay(marking_overlay)
-	target.update_body_parts()
 	playsound(target, 'sound/health/fastbeat.ogg', 60)
 	addtimer(CALLBACK(src, PROC_REF(baothablessing_stage3), target), 40)
 

@@ -63,7 +63,7 @@
 		var/mob/living/carbon/human/H = user
 		user.visible_message(span_warning("[user]用[src.name]洗了[target]的嘴巴！"), span_notice("我用[src.name]洗了[target]的嘴巴！"))
 		H.lip_style = null //removes lipstick
-		H.update_body()
+		H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 		decreaseUses(user)
 		return
 	else if(istype(target, /obj/structure/roguewindow))

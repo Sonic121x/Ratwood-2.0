@@ -1,3 +1,17 @@
+/proc/get_hair_dye_choices()
+	var/static/list/choices = list(
+		"头发颜色" = "hair color", "胡须颜色" = "facial hair color",
+		"自然渐变" = "natural gradient", "自然渐变颜色" = "natural gradient color",
+		"染色渐变" = "dye gradient", "染色渐变颜色" = "dye gradient color"
+	)
+	return choices
+
+/proc/add_hair_gradient_option(list/options, datum/hair_gradient/gradient_type)
+	var/label = initial(gradient_type.name) || "[gradient_type]"
+	if(label in options)
+		label = "[label] ([gradient_type])"
+	options[label] = gradient_type
+
 /proc/get_mirror_feature_display(feature)
 	var/static/list/names = list(
 		"Reset Appearance" = "重置外貌", "Accessory" = "饰物", "Breast Quantity" = "乳房数量", "Breast Size" = "乳房大小",

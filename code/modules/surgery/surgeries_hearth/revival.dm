@@ -73,7 +73,6 @@
 	target.emote("breathgasp")
 	target.Jitter(100)
 	record_round_statistic(STATS_LUX_REVIVALS)
-	target.update_body()
 	target.visible_message(span_notice("[target]被从内克拉的掌中拉回！"), span_green("我从虚无中醒来。"))
 	qdel(tool)
 	if(target.mind)

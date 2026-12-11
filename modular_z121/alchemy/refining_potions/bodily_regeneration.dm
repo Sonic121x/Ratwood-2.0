@@ -121,7 +121,7 @@
 	// 中文：只复制新生肢体及其附属部位的花纹，避免修改其他肢体或共享 DNA 中的列表。
 	limb.markings = H.dna.body_markings?[limb.body_zone]?.Copy()
 	limb.aux_markings = H.dna.body_markings?[limb.aux_zone]?.Copy()
-	limb.invalidate_limb_cache()
+	limb.set_render_dirty()
 	if(!limb.attach_limb(H, TRUE))
 		qdel(limb)
 		return FALSE

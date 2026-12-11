@@ -363,8 +363,7 @@
 
 	set_eyes_closed(TRUE)
 	if(regrew_head)
-		vampire.update_body()
-		vampire.update_hair()
+		vampire.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 		vampire.visible_message(span_danger("[vampire]颈上最后的血肉合拢，长成了一颗完整的新头颅！"))
 		to_chat(vampire, span_notice("我的新头颅已长成。我回到了身体里，能感到它正在恢复。"))
 	else

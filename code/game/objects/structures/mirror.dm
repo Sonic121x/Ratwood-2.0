@@ -166,7 +166,7 @@
 					return
 
 				if(new_s_tone)
-					H.skin_tone = new_s_tone
+					H.set_skin_tone(new_s_tone)
 					H.dna.update_ui_block(DNA_SKIN_TONE_BLOCK)
 
 			if(MUTCOLORS in H.dna.species.species_traits)
@@ -177,14 +177,12 @@
 					var/temp_hsv = RGBtoHSV(new_mutantcolor)
 
 					if(ReadHSV(temp_hsv)[3] >= ReadHSV("#7F7F7F")[3]) // mutantcolors must be bright
-						H.dna.features["mcolor"] = sanitize_hexcolor(new_mutantcolor)
+						H.set_mutant_color(sanitize_hexcolor(new_mutantcolor))
 
 					else
 						to_chat(H, span_notice("无效颜色。你选的颜色不够明亮。"))
 
-			H.update_body()
-			H.update_hair()
-			H.update_body_parts()
+			H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 		if("发型")
 			var/hairchoice = alert(H, "要改发型还是发色？", "更改头发", "样式", "颜色")
@@ -205,7 +203,7 @@
 					if(new_face_color)
 						H.facial_hair_color = sanitize_hexcolor(new_face_color)
 						H.dna.update_ui_block(DNA_FACIAL_HAIR_COLOR_BLOCK)
-				H.update_hair()
+				H.queue_icon_update(PENDING_UPDATE_BODY)
 
 		if("眼睛")
 			var/new_eye_color = color_pick_sanitized(user, "选择你的眼睛颜色", "眼睛颜色", H.eye_color)
@@ -219,7 +217,7 @@
 				H.eye_color = new_eye_color
 				H.dna.features["eye_color"] = new_eye_color
 				H.dna.update_ui_block(DNA_EYE_COLOR_BLOCK)
-				H.update_body_parts()
+				H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 				should_update = TRUE
 
 		if("配饰")
@@ -269,7 +267,7 @@
 					should_update = TRUE
 
 	if(should_update)
-		H.update_body()
+		H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 /obj/structure/mirror/magic/proc/curse(mob/living/user)
 	return

@@ -153,7 +153,7 @@
 		var/datum/species/dullahan/user_species = src.dna.species
 		if(user_species.headless)
 			user_species.soul_light_off()
-			update_body()
+			queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 	dizziness = 0
 	jitteriness = 0
@@ -165,7 +165,7 @@
 		var/datum/species/dullahan/user_species = src.dna.species
 		if(user_species.headless)
 			user_species.soul_light_off()
-			update_body()
+			queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 	if(SSticker.HasRoundStarted())
 		SSblackbox.ReportDeath(src)
@@ -189,6 +189,7 @@
 	. = ..()
 	if(!.)
 		return
+	queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 	if(needs_binding && mind?.player_card)
 		visible_message(span_danger("[src]体内的灵魂占据了这具躯壳，令其血肉涌动、重塑！"))
 		mind.player_card.apply_identity_to(src)

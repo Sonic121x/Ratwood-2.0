@@ -133,7 +133,7 @@
 	if(p_input)
 		src.pronouns = p_input
 	if(alert(src, "你想改变自己的体型吗？", "体型", "是", "否") == "是")
-		src.gender = (src.gender == MALE) ? FEMALE : MALE
+		set_gender((gender == MALE) ? FEMALE : MALE)
 	src.regenerate_icons()
 
 /obj/item/necro_relics/necro_crystal/proc/unbind_and_destroy()

@@ -72,7 +72,7 @@
 			)
 			H.lip_style = "lipstick"
 			H.lip_color = colour
-			H.update_body()
+			H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 		else
 			user.visible_message(
 				span_warning("[user]开始给[H]涂抹[src]。"),
@@ -85,7 +85,7 @@
 				)
 				H.lip_style = "lipstick"
 				H.lip_color = colour
-				H.update_body()
+				H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 	else
 		to_chat(user, span_warning("那东西的嘴唇在哪？"))
 
@@ -102,7 +102,7 @@
 			if(H == user)
 				to_chat(user, span_notice("我用[src]擦掉了口红。"))
 				H.lip_style = null
-				H.update_body()
+				H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 			else
 				user.visible_message(
 					span_warning("[user]开始用[src]擦掉[H]的口红。"),
@@ -114,7 +114,7 @@
 						span_notice("我擦掉了[H]的口红。")
 					)
 					H.lip_style = null
-					H.update_body()
+					H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 	else
 		..()
 

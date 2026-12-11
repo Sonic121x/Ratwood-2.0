@@ -9,9 +9,9 @@
 //
 //   机制落点：
 //     · 直接修改器官的 size 变量(breast_size / penis_size / ball_size)，仿 admin curse 的成熟模式。
-//     · 代谢开始：记录原始尺寸 → 直接拉满到 MAX → update_body()
+//     · 代谢开始：记录原始尺寸 → 直接拉满到 MAX → 刷新受影响的部位
 //     · 代谢期间：每隔约 16 秒轮换提示"胀大/饱胀感"文案
-//     · 代谢结束：恢复原始尺寸 → update_body()
+//     · 代谢结束：恢复原始尺寸并刷新受影响的部位
 //
 //   ★合意前提★：仅对【开启了 ERP(prefs.sexable) 的人类】生效；否则清空体积无效果。
 //
@@ -72,18 +72,19 @@
 	// 中文：各器官直接拉满到最大尺寸。
 	if(penis)
 		penis_gained = MAX_PENIS_SIZE - penis.penis_size
-		penis.penis_size = MAX_PENIS_SIZE
+		penis.set_penis_size(MAX_PENIS_SIZE)
 	if(testicles)
 		ball_gained = MAX_TESTICLES_SIZE - testicles.ball_size
 		testicles.ball_size = MAX_TESTICLES_SIZE
+		testicles.set_render_dirty()
 	if(breasts)
 		breast_gained = MAX_BREASTS_SIZE - breasts.breast_size
 		breasts.breast_size = MAX_BREASTS_SIZE
+		breasts.set_render_dirty()
 	// 中文：更新乳汁容量以匹配新的乳房尺寸。
 	if(breasts && breast_gained > 0)
 		breasts.milk_max = max(75, breasts.breast_size * 100)
 
-	H.update_body()
 	active = TRUE
 
 	// 中文：起效文案——针对不同器官变化给出描述。
@@ -142,14 +143,14 @@
 	var/obj/item/organ/breasts/breasts = H.getorganslot(ORGAN_SLOT_BREASTS)
 
 	if(penis && !isnull(old_penis_size))
-		penis.penis_size = old_penis_size
+		penis.set_penis_size(old_penis_size)
 	if(testicles && !isnull(old_ball_size))
 		testicles.ball_size = old_ball_size
+		testicles.set_render_dirty()
 	if(breasts && !isnull(old_breast_size))
 		breasts.breast_size = old_breast_size
+		breasts.set_render_dirty()
 		breasts.milk_max = max(75, breasts.breast_size * 100)
-
-	H.update_body()
 
 	to_chat(H, span_notice("那股暖流终于散去了。身体正缓缓缩回原本的模样——刚才的丰盈如同一场短暂而甜美的梦。"))
 	active = FALSE

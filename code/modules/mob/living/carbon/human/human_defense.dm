@@ -530,7 +530,6 @@
 		if(head_clothes)
 			if(!(head_clothes.resistance_flags & UNACIDABLE))
 				head_clothes.acid_act(acidpwr, acid_volume)
-				update_inv_glasses()
 				update_inv_wear_mask()
 				update_inv_neck()
 				update_inv_head()
@@ -553,7 +552,7 @@
 		if(chest_clothes)
 			if(!(chest_clothes.resistance_flags & UNACIDABLE))
 				chest_clothes.acid_act(acidpwr, acid_volume)
-				update_inv_w_uniform()
+				update_inv_pants()
 				update_inv_wear_suit()
 			else
 				to_chat(src, span_notice("我的[chest_clothes.name]保护了躯干，使其免受酸液侵蚀！"))
@@ -585,7 +584,7 @@
 			if(!(arm_clothes.resistance_flags & UNACIDABLE))
 				arm_clothes.acid_act(acidpwr, acid_volume)
 				update_inv_gloves()
-				update_inv_w_uniform()
+				update_inv_pants()
 				update_inv_wear_suit()
 			else
 				to_chat(src, span_notice("我的[arm_clothes.name]保护了双臂和双手，使其免受酸液侵蚀！"))
@@ -611,7 +610,7 @@
 			if(!(leg_clothes.resistance_flags & UNACIDABLE))
 				leg_clothes.acid_act(acidpwr, acid_volume)
 				update_inv_shoes()
-				update_inv_w_uniform()
+				update_inv_pants()
 				update_inv_wear_suit()
 			else
 				to_chat(src, span_notice("我的[leg_clothes.name]保护了双腿和双脚，使其免受酸液侵蚀！"))
@@ -634,7 +633,6 @@
 				emote("scream")
 				facial_hairstyle = "Shaved"
 				hairstyle = "Bald"
-				update_hair()
 				ADD_TRAIT(src, TRAIT_DISFIGURED, TRAIT_GENERIC)
 
 		update_damage_overlays()

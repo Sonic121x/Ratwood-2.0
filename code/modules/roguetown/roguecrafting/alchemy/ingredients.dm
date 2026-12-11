@@ -314,7 +314,7 @@
 	if(p_input)
 		user.pronouns = p_input
 	if(alert("你想改变体型吗？", "体型", "是", "否") == "是")
-		user.gender = "male" ? "female" : "male"
+		user.set_gender(user.gender == MALE ? FEMALE : MALE)
 
 	if(!do_after(user, 5 SECONDS))
 		return

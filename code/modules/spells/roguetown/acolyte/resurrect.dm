@@ -102,7 +102,6 @@
 			return FALSE
 		target.emote("breathgasp")
 		target.Jitter(100)
-		target.update_body()
 		target.visible_message(span_notice("[target] 被神圣魔法复活了！"), span_green("我自虚无中醒来。"))
 		if(revive_pq && !HAS_TRAIT(target, TRAIT_IWASREVIVED) && user?.ckey)
 			adjust_playerquality(revive_pq, user.ckey)

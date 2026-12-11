@@ -2906,7 +2906,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		// Set species to gnoll immediately so advclass check_requirements can read dna.species.type.
 		character.set_species(/datum/species/gnoll, icon_update = FALSE)
 		// Set gender to MALE as a neutral default. Gnoll pronouns override the displayed pronoun
-		character.gender = MALE
+		character.set_gender(MALE)
 		if(gnoll_prefs?.gnoll_pronouns)
 			character.pronouns = gnoll_prefs.gnoll_pronouns
 		var/gnoll_name = gnoll_prefs?.ensure_gnoll_name() || "Gnoll"
@@ -2956,7 +2956,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	character.age = age
 	character.dna.features = features.Copy()
-	character.gender = gender
+	character.set_gender(gender)
 	character.set_species(chosen_species, icon_update = FALSE, pref_load = src)
 	character.dna.update_body_size()
 
@@ -3009,8 +3009,8 @@ GLOBAL_LIST_EMPTY(chosen_names)
 			organ_eyes.eye_color = eye_color
 	character.hair_color = hair_color
 	character.facial_hair_color = facial_hair_color
-	character.skin_tone = skin_tone
-	character.mutant_skin = mutant_skin
+	character.set_skin_tone(skin_tone)
+	character.set_mutant_skin(mutant_skin)
 	character.hairstyle = hairstyle
 	character.facial_hairstyle = facial_hairstyle
 	character.detail = detail
@@ -3119,9 +3119,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		preview_penis?.set_massive(wants_massive_pintle())
 
 	if(icon_updates)
-		character.update_body()
-		character.update_hair()
-		character.update_body_parts(redraw = TRUE)
+		character.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 	if (char_accent in GLOB.character_accents) // KUKU：校验玩家选择的口音，避免预览人偶的旧值清空新选择。
 		character.char_accent = char_accent

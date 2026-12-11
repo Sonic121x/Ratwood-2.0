@@ -192,7 +192,7 @@
 		M.emote("breathgasp")
 		M.Jitter(100)
 		record_round_statistic(STATS_LUX_REVIVALS)
-		M.update_body()
+		M.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 		M.visible_message(span_notice("[M] 被强行从 内克拉 的掌握中拽了回来！"), span_green("我自虚无之中醒来。"))
 
 		M.remove_status_effect(/datum/status_effect/debuff/rotted_zombie)

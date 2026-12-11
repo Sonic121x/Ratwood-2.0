@@ -14,14 +14,14 @@
 		return
 	var/mob/living/carbon/human/H = M
 	
-	var/list/choices = list("头发颜色", "胡须颜色", "自然渐变", "自然渐变颜色", "染色渐变", "染色渐变颜色")
+	var/list/choices = get_hair_dye_choices()
 	var/chosen = input(user, "你想染哪里？", "染发") as null|anything in choices
 	
 	if(!chosen || !user.canUseTopic(src, BE_CLOSE, FALSE, NO_TK))
 		return
 		
-	switch(chosen)
-		if("头发颜色")
+	switch(choices[chosen])
+		if("hair color")
 			var/new_hair_color = color_pick_sanitized(user, "选择头发颜色", "头发颜色", H.hair_color)
 			if(new_hair_color)
 				if(!do_after(user, 30 SECONDS, target = H))
@@ -56,12 +56,10 @@
 						head.add_bodypart_feature(new_hair)
 						use_cream()
 						H.dna.species.handle_body(H)
-						H.update_body()
-						H.update_hair()
-						H.update_body_parts()
+						H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 						user.visible_message(span_notice("[user]给[H]染了头发。"), span_notice("你给[H == user ? "自己" : "[H]"]染了头发。"))
 
-		if("胡须颜色")
+		if("facial hair color")
 			var/new_facial_color = color_pick_sanitized(user, "选择胡须颜色", "胡须颜色", H.facial_hair_color)
 			if(new_facial_color)
 				if(!do_after(user, 30 SECONDS, target = H))
@@ -90,16 +88,14 @@
 						head.remove_bodypart_feature(current_facial)
 						head.add_bodypart_feature(new_facial)
 						use_cream()
-						H.update_body()
-						H.update_hair()
-						H.update_body_parts()
+						H.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 						user.visible_message(span_notice("[user]给[H]染了胡须。"), span_notice("你给[H == user ? "自己" : "[H]"]染了胡须。"))
 
-		if("自然渐变")
+		if("natural gradient")
 			var/datum/customizer_choice/bodypart_feature/hair/head/humanoid/hair_choice = CUSTOMIZER_CHOICE(/datum/customizer_choice/bodypart_feature/hair/head/humanoid)
 			var/list/valid_gradients = list()
 			for(var/gradient_type in GLOB.hair_gradients)
-				valid_gradients[gradient_type] = gradient_type
+				add_hair_gradient_option(valid_gradients, gradient_type)
 			
 			var/new_style = input(user, "选择自然渐变", "头发渐变") as null|anything in valid_gradients
 			if(new_style)
@@ -129,10 +125,9 @@
 						head.remove_bodypart_feature(current_hair)
 						head.add_bodypart_feature(new_hair)
 						use_cream()
-						H.update_hair()
 						user.visible_message(span_notice("[user]给[H]染了自然渐变。"), span_notice("你给[H == user ? "自己" : "[H]"]染了自然渐变。"))
 
-		if("自然渐变颜色")
+		if("natural gradient color")
 			var/new_gradient_color = color_pick_sanitized(user, "选择自然渐变颜色", "自然渐变颜色", H.hair_color)
 			if(new_gradient_color)
 				if(!do_after(user, 30 SECONDS, target = H))
@@ -164,14 +159,13 @@
 						head.remove_bodypart_feature(current_hair)
 						head.add_bodypart_feature(new_hair)
 						use_cream()
-						H.update_hair()
 						user.visible_message(span_notice("[user]给[H]染了自然渐变。"), span_notice("你给[H == user ? "自己" : "[H]"]染了自然渐变。"))
 
-		if("染色渐变")
+		if("dye gradient")
 			var/datum/customizer_choice/bodypart_feature/hair/head/humanoid/hair_choice = CUSTOMIZER_CHOICE(/datum/customizer_choice/bodypart_feature/hair/head/humanoid)
 			var/list/valid_gradients = list()
 			for(var/gradient_type in GLOB.hair_gradients)
-				valid_gradients[gradient_type] = gradient_type
+				add_hair_gradient_option(valid_gradients, gradient_type)
 			
 			var/new_style = input(user, "选择染色渐变", "头发渐变") as null|anything in valid_gradients
 			if(new_style)
@@ -201,10 +195,9 @@
 						head.remove_bodypart_feature(current_hair)
 						head.add_bodypart_feature(new_hair)
 						use_cream()
-						H.update_hair()
 						user.visible_message(span_notice("[user]给[H]染了渐变。"), span_notice("你给[H == user ? "自己" : "[H]"]染了渐变。"))
 
-		if("染色渐变颜色")
+		if("dye gradient color")
 			var/new_gradient_color = color_pick_sanitized(user, "选择染色渐变颜色", "染色渐变颜色", H.hair_color)
 			if(new_gradient_color)
 				if(!do_after(user, 30 SECONDS, target = H))
@@ -236,7 +229,6 @@
 						head.remove_bodypart_feature(current_hair)
 						head.add_bodypart_feature(new_hair)
 						use_cream()
-						H.update_hair()
 						user.visible_message(span_notice("[user]给[H]染了渐变。"), span_notice("你给[H == user ? "自己" : "[H]"]染了渐变。"))
 
 /obj/item/hair_dye_cream/proc/use_cream()
