@@ -309,6 +309,10 @@
 	body += "<A href='?_src_=holder;[HrefToken()];heal_refresh=[REF(M)]'>刷新</A>"
 	if(ishuman(M))
 		body += " | <A href='?_src_=holder;[HrefToken()];heal_modify_organs=[REF(M)]'>修改器官</A>"
+	//鼠木修改 治疗面板优化
+	body += " | <A href='?_src_=holder;[HrefToken()];inventory_panel=[REF(M)]'>物品栏面板</A>"
+	body += " | <A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=repair_all;inventory_from_heal=1'>全部修复</A>"
+	//鼠木修改 治疗面板优化结束
 	body += "<br><br>"
 	
 	if(ishuman(M))
@@ -481,6 +485,9 @@
 	body += "<b>物品栏面板：[M.name]</b><br><br>"
 	body += "<A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=repair_all'>全部修复</A> | "
 	body += "<A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=refresh'>刷新</A>"
+	//鼠木修改 治疗面板优化
+	body += " | <A href='?_src_=holder;[HrefToken()];heal_panel=[REF(M)]'>治疗面板</A>"
+	//鼠木修改 治疗面板优化结束
 	body += "<br><br>"
 	
 	var/list/all_items = list()
@@ -648,7 +655,12 @@
 			to_chat(target, span_notice("我的装备被魔法修复了！"))
 			message_admins("[key_name_admin(usr)] 修复了 [key_name_admin(target)] 的全部装备。")
 			log_admin("[key_name(usr)] repaired all equipment for [key_name(target)].")
-			show_inventory_panel(target)
+			//鼠木修改 治疗面板优化
+			if(href_list["inventory_from_heal"] == "1")
+				show_heal_panel(target)
+			else
+				show_inventory_panel(target)
+			//鼠木修改 治疗面板优化结束
 		
 		if("damage_all")
 			var/damaged_count = 0
