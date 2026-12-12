@@ -14,6 +14,9 @@
 	var/list/recap_slow_skips = list()
 	var/list/last_slow_skip_turn = list()
 	var/list/recap_attack_modes = list()
+	var/last_strike_mode
+	var/recap_mode_changes = 0
+	var/recap_parry_switches = 0
 	var/list/recap_aim = list()
 	var/list/recap_hits = list()
 	var/list/recap_special_hits = list()
@@ -33,10 +36,12 @@
 	var/recap_casts_stopped = 0
 	var/recap_casts_on_target = 0
 	var/list/recap_parry_responses = list()
+	var/list/recap_dodge_responses = list()
 	var/list/recap_special_skips = list()
 	var/list/special_evaluation
 	var/planned_special_skip
 	var/cast_after_parries = FALSE
+	var/cast_after_dodges = FALSE
 	var/recap_unsafe_attacks = 0
 	var/recap_intercepts = 0
 	var/recap_wave_turns = 0
@@ -60,6 +65,7 @@
 	var/side_hand = FALSE
 	var/paired_first_hit = FALSE
 	var/datum/z121_intent_recap/intent_recap
+	var/datum/z121_intent_recap/mode_recap
 	var/list/choice_row
 	var/list/choice_result
 
@@ -78,6 +84,19 @@
 		recap_by_intent[attempt.intent_type] = stats
 	stats.attempts++
 	attempt.intent_recap = stats
+	// 只比较普攻真正采用的姿态，右键动作和取消蓄力不制造切换记录。
+	var/datum/rmb_intent/mode = fighter.rmb_intent
+	if(mode)
+		var/datum/z121_intent_recap/stance = recap_attack_modes[mode.type]
+		if(!stance)
+			stance = new
+			stance.label = mode.name
+			recap_attack_modes[mode.type] = stance
+		stance.attempts++
+		attempt.mode_recap = stance
+		if(last_strike_mode && last_strike_mode != mode.type)
+			recap_mode_changes++
+		last_strike_mode = mode.type
 	if(attempt.choice_row)
 		// 一次决策可能对应两个原生出手，各自只写自己的回执，复盘不保留身体或装备引用。
 		attempt.choice_result = list("kind" = "unknown")
@@ -97,6 +116,8 @@
 /datum/z121_ai_fight/proc/record_pressure_damage(datum/z121_melee_attempt/attempt)
 	clear_slow_pause(attempt)
 	attempt.intent_recap.damaging_hits++
+	if(attempt.mode_recap)
+		attempt.mode_recap.damaging_hits++
 	if(attempt.choice_result)
 		attempt.choice_result["damage"] = TRUE
 	if(attempt.side_hand)
@@ -119,9 +140,11 @@
 		return "收招风险高"
 	return special_evaluation["reason"]
 
-/datum/z121_ai_fight/proc/record_parry_response(action)
-	if(frequent_parry_intent())
+/datum/z121_ai_fight/proc/record_defense_response(action)
+	if(frequent_defense_intent("parry"))
 		recap_parry_responses[action]++
+	if(frequent_defense_intent("dodge"))
+		recap_dodge_responses[action]++
 
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	clear_pressure_plan()
@@ -193,6 +216,7 @@
 	var/datum/special_intent/cast = chosen["special"]
 	var/list/first
 	var/list/second
+	var/list/other_stance
 	var/first_move
 	var/has_special = !!cast
 	for(var/list/option as anything in plans)
@@ -201,6 +225,9 @@
 		if(option["special"])
 			has_special = TRUE
 		var/move = option["intent"] || option["special"] || option["feint"]
+		if(strike && move == strike && option["mode"] && option["mode"] != chosen["mode"] && option["paired"] == chosen["paired"] && option["start_delay"] == chosen["start_delay"])
+			if(!other_stance || option["score"] > other_stance["score"])
+				other_stance = option
 		if(!move || move == strike || move == cast || (chosen["feint"] && option["feint"]))
 			continue
 		if(!first || option["score"] > first["score"])
@@ -211,6 +238,9 @@
 		else if(move != first_move && (!second || option["score"] > second["score"]))
 			second = option
 	var/summary = choice_label(chosen)
+	if(other_stance)
+		var/datum/rmb_intent/alternative = other_stance["mode"]
+		summary += "　同招[html_encode(initial(alternative.name))] [round(other_stance["score"], 0.01)]分"
 	if(first)
 		summary += "　备选 [alternative_label(chosen, first)]"
 	if(second)
@@ -218,7 +248,7 @@
 	if(!has_special && !chosen["offhand"] && !chosen["switch_hand"])
 		var/reason = current_special_skip()
 		if(reason)
-			summary += "　战技[html_encode(reason)]"
+			summary += "　未用战技（[html_encode(reason)]）"
 	var/ability = chosen["feint"] ? /datum/rmb_intent/feint : (cast ? cast.type : strike.type)
 	var/obj/item/weapon = cast ? chosen["weapon"] : strike?.masteritem
 	var/datum/intent/paired = chosen["paired"]
@@ -305,6 +335,8 @@
 			attempt.choice_result["zone"] = parse_zone(zone)
 	learn_swing_result(attempt, kind)
 	attempt.intent_recap.results[kind]++
+	if(attempt.mode_recap)
+		attempt.mode_recap.results[kind]++
 	recap_results[kind]++
 	if(kind == "hit")
 		if(attempt.paired_first_hit)
@@ -316,7 +348,7 @@
 
 /datum/z121_ai_fight/proc/attack_position_penalty(datum/intent/intent, distance)
 	var/penalty = 2 * range_penalty(intent, distance)
-	if(distance > 1 && distance == intent.reach && recent_resistance(intent.masteritem, distance) == "range")
+	if(distance > 1 && distance == intent.reach && recent_resistance(intent.masteritem) == "range")
 		penalty += 2
 	return penalty
 
@@ -340,10 +372,13 @@
 	var/list/lines = list(
 		"<b>[duel ? "AI对练复盘" : "AI代打复盘"] · [html_encode(recap_target)]</b>　[html_encode(reason)]",
 		"普攻意图：[format_recap_counts(recap_intents)]",
-		"普攻时的右键姿态（仅记录所选姿态）　[format_recap_counts(recap_attack_modes)]",
+		"普攻右键姿态　从开战姿态起变更 [recap_mode_changes] 次。应对来招切入防御 [recap_parry_switches] 次，单独发动的右键动作另计。",
 		"普攻结果：[format_recap_counts(results)]",
 		"普攻确认造成伤害 [recap_damaging_attacks] 次，按开战时的手位统计，主手 [recap_main_damage] 次，副手 [recap_side_damage] 次。",
 	)
+	for(var/mode in recap_attack_modes)
+		var/datum/z121_intent_recap/stance = recap_attack_modes[mode]
+		lines += "姿态·[html_encode(stance.label)]　出手 [stance.attempts]，命中 [stance.results["hit"] || 0]，实伤 [stance.damaging_hits]，被闪避 [stance.results["dodge"] || 0]，被招架 [stance.results["parry"] || 0]。"
 	for(var/intent_type in recap_by_intent)
 		var/datum/z121_intent_recap/stats = recap_by_intent[intent_type]
 		var/list/outcomes = stats.results
@@ -355,9 +390,12 @@
 		"进攻战技施放 [recap_offensive_casts] 次，其中 [recap_casts_on_target] 次命中锁定目标，因旁人进入范围中止后续结算 [recap_casts_stopped] 次。",
 		"普攻或佯攻出手时放弃当前手战技的原因　[format_recap_counts(recap_special_skips)]",
 		"频繁被招架后的实际出招　[format_recap_counts(recap_parry_responses)]",
+		"频繁被闪避后的实际出招　[format_recap_counts(recap_dodge_responses)]",
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	if(recap_baits || recap_baits_protected || ishuman(enemy))
+		lines += "遭遇诱招　识破 [recap_baits - recap_baits_taken] 次，中招 [recap_baits_taken] 次，保护期内挡下 [recap_baits_protected] 次。"
 	if(ishuman(enemy))
 		lines += "破架　踢击破架 [recap_guard_kicks] 次，佯攻破架 [recap_guard_feints] 次，破架后有效追击 [recap_guard_followups] 次。"
 		lines += "破盾　被盾牌招架 [recap_shield_parries] 次，主动耗盾 [recap_shield_pressure] 次，确认击坏盾牌 [recap_shields_broken] 面。"
@@ -381,7 +419,8 @@
 	cast_choice = take_attack_choice(special.type)
 	cast_row = null
 	unhit_cast = special
-	cast_after_parries = !!frequent_parry_intent()
+	cast_after_parries = !!frequent_defense_intent("parry")
+	cast_after_dodges = !!frequent_defense_intent("dodge")
 	recap_cast_started_at = world.time
 	cast_counter_window = pending_counter()
 	cast_pending = TRUE
@@ -395,6 +434,8 @@
 		recap_offensive_casts++
 		if(cast_after_parries)
 			recap_parry_responses["战技·[special.name]"]++
+		if(cast_after_dodges)
+			recap_dodge_responses["战技·[special.name]"]++
 		if(switched_cast)
 			recap_pressure_swaps++
 		record_counter_attack(cast_counter_window, "战技")

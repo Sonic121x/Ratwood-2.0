@@ -8,21 +8,31 @@
 
 /datum/z121_ai_fight/proc/normal_attack_modes()
 	var/current = fighter.rmb_intent?.type
-	var/list/modes = list(current)
-	var/can_switch = current && (current in fighter.possible_rmb_intents)
-	// 原姿态无法从菜单恢复时，沿用角色当前的特殊姿态。
-	if(can_switch)
-		if(/datum/rmb_intent/aimed in fighter.possible_rmb_intents)
-			modes |= /datum/rmb_intent/aimed
-		if(/datum/rmb_intent/swift in fighter.possible_rmb_intents)
-			modes |= /datum/rmb_intent/swift
-	// 同轮主手或副手的各个武器意图共用这次观察。原本就是强力时保留无窗口的兜底选项。
-	var/strong_mode = ispath(current, /datum/rmb_intent/strong) ? current : /datum/rmb_intent/strong
-	if(strong_mode == current || (can_switch && (strong_mode in fighter.possible_rmb_intents)))
+	if(!current || !(current in fighter.possible_rmb_intents))
+		return list(current)
+	// 防御与佯攻的普攻威力、选区精度及耗耐相同。保留原有防御，或在来招期间保留刚切入的招架姿态。
+	var/base = /datum/rmb_intent/feint
+	if(!(base in fighter.possible_rmb_intents) || pre_attack_mode == /datum/rmb_intent/riposte || (current == /datum/rmb_intent/riposte && (!applied_attack_mode || enemy_attack_pending())))
+		base = /datum/rmb_intent/riposte
+	var/list/modes = list(base, /datum/rmb_intent/aimed, /datum/rmb_intent/swift) & fighter.possible_rmb_intents
+	if(/datum/rmb_intent/strong in fighter.possible_rmb_intents)
 		var/opening = strong_reply_window()
 		if(opening > 0.7 SECONDS)
-			modes[strong_mode] = opening
-	return modes
+			modes[/datum/rmb_intent/strong] = opening
+	return length(modes) ? modes : list(current)
+
+// 已看见可招架的近身来招时，防御姿态可以在原生招架间隔内再作判定。切姿态不发动右键举架。
+/datum/z121_ai_fight/proc/prepare_parry_mode(datum/intent/incoming, distance, reserve)
+	if(!incoming?.parriable_intent || distance > incoming.reach || pressed_intent || releasing || cast_pending || world.time < special_recovery_until)
+		return
+	if(!fighter.mob_can_parry || !length(fighter.held_items) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(enemy))
+		return
+	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte) || !(/datum/rmb_intent/riposte in fighter.possible_rmb_intents))
+		return
+	if(prefer_light_dodge(reserve) && can_dodge_incoming(incoming, TRUE))
+		return
+	if(apply_attack_mode(/datum/rmb_intent/riposte))
+		recap_parry_switches++
 
 // changeNext_move 对普通攻击及佯攻的共享冷却使用相同的本体与状态修正。
 /datum/z121_ai_fight/proc/estimate_action_cooldown(base_cd)
@@ -87,6 +97,41 @@
 	var/weight = available / (available + cost)
 	if(fighter.stamina > fighter.max_stamina * 0.45)
 		weight /= max(1, cost)
+	return weight
+
+// 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
+/datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode)
+	if(ispath(mode, /datum/rmb_intent/aimed) && (intent.blade_class in GLOB.artery_bclasses))
+		return 1.1
+	if(ispath(mode, /datum/rmb_intent/strong) && ((intent.blade_class in GLOB.fracture_bclasses) || (intent.blade_class in GLOB.artery_strong_bclasses)))
+		return 1.1
+	return 1
+
+// 同一轮两手共用对手的实际防守记录。首击可利用已生效的破绽，追加击不能预支同一破绽。
+/datum/z121_ai_fight/proc/expect_dodge(list/cache, distance, impact, feint_setup = FALSE, followup = FALSE)
+	if(!distance || enemy.pulledby || enemy.pulling || !(enemy.mobility_flags & MOBILITY_STAND))
+		return FALSE
+	if(!impact && (!enemy.cmode || !(enemy.mobility_flags & MOBILITY_MOVE) || enemy.stat))
+		return FALSE
+	if(isnull(cache["frequent_dodge"]))
+		cache["frequent_dodge"] = !!frequent_defense_intent("dodge")
+	if(!cache["frequent_dodge"])
+		return FALSE
+	if(followup)
+		return TRUE
+	if(feint_setup)
+		return FALSE
+	for(var/effect_type in list(/datum/status_effect/debuff/exposed, /datum/status_effect/debuff/vulnerable))
+		var/datum/status_effect/effect = enemy.has_status_effect(effect_type)
+		if(effect && (effect.duration == -1 || effect.duration > world.time + impact))
+			return FALSE
+	return TRUE
+
+/datum/z121_ai_fight/proc/dodge_pressure_weight(datum/intent/intent, mode, windup)
+	var/weight = 0.35 / (1 + windup / CLICK_CD_FAST)
+	// 迅捷能加快下一次出手，非重型武器还可能增加对方的闪避耗耐。只估计后者，不查询对方闪避冷却。
+	if(ispath(mode, /datum/rmb_intent/swift) && intent.masteritem && intent.masteritem.wbalance != WBALANCE_HEAVY && fighter.mind && ishuman(enemy) && enemy.get_active_held_item())
+		weight *= 1.2
 	return weight
 
 // 主手和换手反击共用释放入口。蓄力期间若对手换武器、再次起手或走出预计落点，收起这次强力攻击。
@@ -193,6 +238,8 @@
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
 			return null
 	var/swing_weight = min(slow_swing_weight(intent), slow_swing_weight(paired))
+	var/dodge_first = intent.dodgeable_intent && expect_dodge(armor_by_type, distance, first_impact, feint_setup)
+	var/dodge_second = paired?.dodgeable_intent && expect_dodge(armor_by_type, distance, first_impact + follow_delay, feint_setup, TRUE)
 	var/obj/item/rogueweapon/shield/shield
 	if(!opening && !feint_setup && distance <= intent.reach && (intent.parriable_intent || paired?.parriable_intent) && !enemy.has_status_effect(/datum/status_effect/debuff/exposed) && !enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
 		if(isnull(armor_by_type["shield"]))
@@ -219,6 +266,9 @@
 			recovery = max(recovery, follow_delay + estimate_attack_clickcd(paired.clickcd, mode))
 		var/power = strike_power(intent, mode)
 		var/resource = attack_stamina_weight(cost, reserve)
+		// 已确认有足够长的反击窗口，且能再负担同等开销时，降低强力的耗耐折价。
+		if(strong && !fallback && fighter.stamina <= fighter.max_stamina * 0.45 && can_spend_stamina(cost * 2, reserve))
+			resource = (1 + resource) / 2
 		var/score = attack_timing_value(power, windup, recovery, opening) * resource
 		var/follow_score = 0
 		var/follow_power = 0
@@ -228,6 +278,10 @@
 				follow_power *= 0.5
 			follow_score = attack_timing_value(follow_power, windup + follow_delay, recovery - follow_delay, opening) * resource
 		var/base_score = score + follow_score
+		if(dodge_first)
+			score *= dodge_pressure_weight(intent, mode, windup)
+		if(dodge_second)
+			follow_score *= dodge_pressure_weight(paired, mode, windup + follow_delay)
 		// 只有可招架的那一击按连续被挡折价，另一击仍可正常穿过这道防守。
 		var/shield_score = 0
 		if(shield)
@@ -249,7 +303,7 @@
 				var/other_rating = animal_armor_rating(paired.masteritem ? paired.blade_class : paired.item_d_type)
 				score += follow_score * armor_feedback_weight(paired, null, paired.masteritem ? paired.masteritem.armor_penetration : paired.penfactor, other_rating)
 		else
-			score = base_score
+			score += follow_score
 		score += shield_score * resource * 0.35
 		score *= swing_weight
 		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
@@ -277,7 +331,8 @@
 	if(mode && fighter.rmb_intent?.type != mode)
 		if(!fighter.rmb_intent || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || !(mode in fighter.possible_rmb_intents))
 			return FALSE
-		var/previous = fighter.rmb_intent.type
+		// 原生切姿态会新建实例。若外部已接手切换，下一次以该姿态为新的恢复点。
+		var/previous = fighter.rmb_intent == applied_attack_mode ? pre_attack_mode : fighter.rmb_intent.type
 		fighter.swap_rmb_intent(mode)
 		if(fighter.rmb_intent?.type != mode)
 			return FALSE
@@ -288,7 +343,7 @@
 
 /datum/z121_ai_fight/proc/restore_attack_mode()
 	confirmed_strong_attack = FALSE
-	if(applied_attack_mode && !QDELETED(fighter) && fighter.rmb_intent == applied_attack_mode)
+	if(applied_attack_mode && !QDELETED(fighter) && fighter.rmb_intent == applied_attack_mode && fighter.rmb_intent.type != pre_attack_mode)
 		fighter.swap_rmb_intent(pre_attack_mode)
 	applied_attack_mode = null
 	pre_attack_mode = null

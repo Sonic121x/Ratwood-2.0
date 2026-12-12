@@ -2,6 +2,7 @@
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_railings.dm"
+#include "ai_fight_bait.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -59,6 +60,7 @@
 		player.z121_fight = src
 	original_zone = fighter.zone_selected
 	original_aimheight = fighter.aimheight
+	last_strike_mode = fighter.rmb_intent?.type
 	original_defense = fighter.d_intent
 	original_hand = fighter.active_hand_index
 	original_offhand_active = fighter.oactive
@@ -92,6 +94,8 @@
 		finish("当前身体无法进入战斗模式。")
 		return
 	fighter.def_intent_change(defense)
+	settle_combat_posture()
+	RegisterSignal(fighter, COMSIG_LIVING_STATUS_IMMOBILIZE, PROC_REF(observe_bait_result))
 	if(fighter.m_intent == MOVE_INTENT_RUN)
 		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
 		walked_for_combat = fighter.m_intent == MOVE_INTENT_WALK
@@ -247,7 +251,7 @@
 	if(fighter)
 		if(fighter.z121_combat_ai == src)
 			fighter.z121_combat_ai = null
-		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
+		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
 			release_reactive_guard()
@@ -313,6 +317,7 @@
 	world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
 	if(QDELETED(src))
 		return
+	settle_combat_posture()
 	end_turn()
 	busy = FALSE
 	resume_counter_wake()
@@ -637,6 +642,7 @@
 	var/desired = INTENT_PARRY
 	var/distance = get_dist(fighter, enemy)
 	if(defense_available() && (incoming || !fighter.mob_can_parry || distance <= 1 || distance <= visible_enemy_reach()))
+		prepare_parry_mode(incoming, distance, reserve)
 		var/can_parry = can_parry_incoming(incoming)
 		if((!can_parry || prefer_light_dodge(reserve)) && can_dodge_incoming(incoming, can_parry))
 			desired = INTENT_DODGE
@@ -722,12 +728,13 @@
 	cancel_guard_kick()
 	interrupt_swing_at = null
 	guard_counter_press = FALSE
-	restore_attack_mode()
+	confirmed_strong_attack = FALSE
 	if(!pressed_intent)
 		return
 	pressed_intent = null
 	if(!QDELETED(fighter) && fighter.client == player)
 		fighter.stop_attack()
+		settle_combat_posture()
 		return
 	// 身体被删除或客户端已换身时，旧身体的 stop_attack 无法清理原连接的蓄力。
 	if(player && (player.mob == fighter || !player.mob?.atkswinging))

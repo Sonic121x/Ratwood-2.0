@@ -1,7 +1,6 @@
 #define Z121_FEINT_FOLLOWUP_WINDOW (2 SECONDS)
 
 /datum/z121_ai_fight
-	var/pre_feint_rmb
 	var/datum/weakref/own_feint_effect
 	var/feint_effect_until
 	var/feint_converted = FALSE
@@ -14,7 +13,7 @@
 	if(!can_attempt_feint())
 		return
 	var/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
-	var/resistance = recent_resistance(fighter.get_active_held_item(), get_dist(fighter, enemy))
+	var/resistance = recent_resistance(fighter.get_active_held_item())
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
 	if(!guard && direct)
@@ -45,7 +44,7 @@
 		return
 	// 后招评分已扣除等待时间。只根据已观察到的防守调整，不读取对手属性或试掷成功率。
 	var/weight = defended ? 1.35 : 0.75
-	if(resistance == "parry")
+	if(resistance == "parry" || resistance == "dodge")
 		weight = 1.5
 	return list("feint" = TRUE, "score" = reply["score"] * weight, "start_delay" = reply["start_delay"], "windup" = reply["windup"], "cost" = reply["cost"])
 
@@ -83,11 +82,6 @@
 	if(session && session.started_special == src && session.fighter == howner && session.enemy == target && istype(iparent, /obj/item/rogueweapon))
 		session.consuming_feint_special = session.own_feint_active() ? src : null
 
-/datum/z121_ai_fight/proc/restore_feint_intent()
-	if(pre_feint_rmb && istype(fighter.rmb_intent, /datum/rmb_intent/feint))
-		fighter.swap_rmb_intent(pre_feint_rmb)
-	pre_feint_rmb = null
-
 // 只辨认可见角色身上仍在显示的原生架势标记；盾牌收拢或举起过程中不能提前得知护位。
 /datum/z121_ai_fight/proc/visible_enemy_guard(guard_type)
 	var/datum/status_effect/buff/clash/guard = enemy.has_status_effect(guard_type)
@@ -124,11 +118,7 @@
 /datum/z121_ai_fight/proc/try_offensive_feint()
 	if(!validate() || !can_attempt_feint())
 		return FALSE
-	if(!istype(fighter.rmb_intent, /datum/rmb_intent/feint))
-		pre_feint_rmb = fighter.rmb_intent.type
-		fighter.swap_rmb_intent(/datum/rmb_intent/feint)
-	if(!istype(fighter.rmb_intent, /datum/rmb_intent/feint))
-		restore_feint_intent()
+	if(!apply_attack_mode(/datum/rmb_intent/feint))
 		return FALSE
 	stop_short_chase()
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
@@ -136,11 +126,10 @@
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
-	restore_feint_intent()
 	if(!fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return FALSE
 	feints_attempted++
-	record_parry_response("佯攻")
+	record_defense_response("主动佯攻")
 	if(skip_reason)
 		recap_special_skips[skip_reason]++
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
