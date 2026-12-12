@@ -133,13 +133,29 @@
 	config = copy
 	notice = "已复制[body.real_name]的战斗配置，仍可调整。"
 
+// 确认框使用独立的窗口和原生选择校验，布局由 AIPractice 提供。
+/datum/z121_practice_panel/proc/confirm_challenge(mob/user, mob/living/carbon/human/target)
+	var/message = "确认挑战[z121_practice_label(target)]？\n\n三秒后开战，可能造成真实伤亡及装备损耗。\n结束时仅回收副本和生成的装备，不会恢复参战角色。"
+	var/list/buttons = list("确认挑战", "取消")
+	if(!user.client?.prefs.tgui_pref)
+		return tgui_alert(user, message, "AI对练", buttons) == buttons[1]
+	var/datum/tgui_alert/prompt = new(user, message, "AI对练", buttons, 0, TRUE, GLOB.tgui_always_state)
+	var/datum/tgui/ui = new(user, prompt, "AIPractice", prompt.title)
+	ui.close_on_mob_transfer = TRUE
+	ui.set_autoupdate(FALSE)
+	if(ui.open("无法打开对练确认框，请先关闭其他窗口。"))
+		prompt.wait()
+	else if(!QDELETED(ui))
+		ui.close()
+	. = prompt?.choice == buttons[1]
+	qdel(prompt)
+
 /datum/z121_practice_panel/proc/challenge(mob/user)
 	var/mob/living/carbon/human/target = selected?.resolve()
 	if(!z121_practice_target(target))
 		notice = "请先选择清醒的挑战目标。"
 		return
-	var/answer = tgui_alert(user, "确认挑战[z121_practice_label(target)]？三秒后开战，可能造成真实伤亡及装备损耗。结束时仅回收副本和生成的装备，不会恢复参战角色。", "AI对练", list("确认挑战", "取消"))
-	if(answer != "确认挑战" || !allowed(user) || current)
+	if(!confirm_challenge(user, target) || !allowed(user) || current)
 		return
 	if(selected?.resolve() != target || !z121_practice_target(target))
 		notice = "目标已离开或失去意识。"

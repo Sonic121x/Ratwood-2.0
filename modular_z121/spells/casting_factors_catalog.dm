@@ -167,6 +167,7 @@ GLOBAL_LIST_INIT(z121_arcane_spell_types, list(
 	/datum/action/cooldown/spell/z121/invoked/restore_pristine = TRUE,
 	/datum/action/cooldown/spell/z121/invoked/shrink = TRUE,
 	/datum/action/cooldown/spell/z121/invoked/small_bet = TRUE,
+	/datum/action/cooldown/spell/z121/invoked/thermal_balance = TRUE,
 	/datum/action/cooldown/spell/z121/invoked/thousand_arrows = TRUE,
 	/datum/action/cooldown/spell/z121/invoked/xray_vision = TRUE,
 	/datum/action/cooldown/spell/z121/invoked/xylix_laughter = TRUE,

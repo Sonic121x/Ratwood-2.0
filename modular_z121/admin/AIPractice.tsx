@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { type KeyboardEvent, useEffect, useState } from 'react';
 import {
+	Autofocus,
 	Box,
 	Button,
 	Input,
@@ -9,6 +10,7 @@ import {
 	Stack,
 	Tabs,
 } from 'tgui-core/components';
+import { isEscape, KEY } from 'tgui-core/keys';
 import { useBackend } from '../../tgui/packages/tgui/backend';
 import { Window } from '../../tgui/packages/tgui/layouts';
 
@@ -68,9 +70,78 @@ function Level(props: { id: string; stat?: boolean }) {
 	);
 }
 
+type ChallengePrompt = {
+	title: string;
+	message: string;
+	buttons: [string, string];
+};
+
+function ChallengeConfirm({ title, message, buttons }: ChallengePrompt) {
+	const { act } = useBackend<ChallengePrompt>();
+	const [selected, setSelected] = useState(0);
+	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		const { key } = event;
+		if (isEscape(key)) {
+			act('cancel');
+		} else if (key === KEY.Enter || key === KEY.Space) {
+			act('choose', { choice: buttons[selected] });
+		} else if (key === KEY.Left || key === KEY.Right || key === KEY.Tab) {
+			setSelected((index) => 1 - index);
+		} else {
+			return;
+		}
+		event.preventDefault();
+	};
+
+	return (
+		<Window title={title} width={560} height={280} fitWorkArea>
+			<Window.Content onKeyDown={handleKeyDown}>
+				<Stack fill vertical>
+					<Stack.Item grow minHeight={0}>
+						<Section fill scrollable>
+							<Box
+								m={1}
+								style={{
+									whiteSpace: 'pre-wrap',
+									overflowWrap: 'anywhere',
+								}}
+							>
+								{message}
+							</Box>
+						</Section>
+					</Stack.Item>
+					<Stack.Item shrink={0}>
+						<Autofocus />
+						<Stack reverse>
+							{buttons.map((choice, index) => (
+								<Stack.Item grow key={choice}>
+									<Button
+										fluid
+										py={1}
+										textAlign="center"
+										selected={selected === index}
+										onClick={() =>
+											act('choose', { choice })
+										}
+									>
+										{choice}
+									</Button>
+								</Stack.Item>
+							))}
+						</Stack>
+					</Stack.Item>
+				</Stack>
+			</Window.Content>
+		</Window>
+	);
+}
+
 export function AIPractice() {
-	const { data, act } = useBackend<Data>();
+	const { data, act } = useBackend<Data | ChallengePrompt>();
 	const [tab, setTab] = useState('装备');
+	if ('buttons' in data) {
+		return <ChallengeConfirm {...data} />;
+	}
 	const busy = !!data.active;
 	return (
 		<Window title="AI对练" width={900} height={680} fitWorkArea>

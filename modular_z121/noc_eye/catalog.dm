@@ -61,6 +61,7 @@
 	var/list/lessons = list(
 		list(/datum/action/cooldown/spell/conjure_instrument, /datum/action/cooldown/spell/z121/self/illusory_food,
 			/datum/action/cooldown/spell/z121/invoked/cleaning, /datum/action/cooldown/spell/light,
+			/datum/action/cooldown/spell/z121/invoked/thermal_balance,
 			/datum/action/cooldown/spell/z121/self/illusory_attire, /datum/action/cooldown/spell/z121/invoked/clearwater_spring),
 		list(/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll, /datum/action/cooldown/spell/create_campfire,
 			/datum/action/cooldown/spell/message, /datum/action/cooldown/spell/z121/self/storage_spell, /datum/action/cooldown/spell/z121/invoked/dash,

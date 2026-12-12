@@ -355,6 +355,7 @@
 		/datum/action/cooldown/spell/z121/self/spatial_storage_admin = "虚空，为吾展开衣袋。待吾归来，再将所藏之物交还吾手！",
 		/datum/action/cooldown/spell/z121/self/projection_spell = "记忆中那柄剑，从脊到锋一线不差。借魔力为骨，以此世为砧，投影成形！",
 		/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll = "野地今夜纵有千张冷面孔，吾也有一席好梦。行囊之床，展开！",
+		/datum/action/cooldown/spell/z121/invoked/thermal_balance = "凛冬啊，收起你的獠牙！盛夏啊，平息你的怒火！吾以这颗跳动的心为界，敕令四季，独留芳春！",
 		/datum/action/cooldown/spell/z121/invoked/thousand_arrows = "悬于天穹的诸兵，认清吾手所指。万锋同放，叫风也来不及让路！",
 		/datum/action/cooldown/spell/z121/self/void_clone = "虚空记得吾身边那一块空白。今以吾形填满它，分立为二！",
 		/datum/action/cooldown/spell/z121/self/weather_control = "云为吾旗，风作吾令。苍穹，换过今日的颜色！",
