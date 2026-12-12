@@ -82,17 +82,18 @@
 				armor = /obj/item/clothing/suit/roguetown/armor/plate/scale
 				shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/iron
 				wrists = /obj/item/clothing/wrists/roguetown/bracers
-				pants = /obj/item/clothing/under/roguetown/chainlegs
+				pants = /obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal
 
 		var/helmets = list(
-		"简易头盔" 	= /obj/item/clothing/head/roguetown/helmet,
-		"锅盔" 	= /obj/item/clothing/head/roguetown/helmet/kettle,
-		"盆盔"		= /obj/item/clothing/head/roguetown/helmet/bascinet,
-		"萨雷特盔"		= /obj/item/clothing/head/roguetown/helmet/sallet,
-		"翼饰帽" 	= /obj/item/clothing/head/roguetown/helmet/winged,
-		"骷髅帽"			= /obj/item/clothing/head/roguetown/helmet/skullcap,
-		"无"
+		"Simple Helmet" 	= /obj/item/clothing/head/roguetown/helmet,
+		"Kettle Helmet" 	= /obj/item/clothing/head/roguetown/helmet/kettle,
+		"Bascinet Helmet"		= /obj/item/clothing/head/roguetown/helmet/bascinet,
+		"Sallet Helmet"		= /obj/item/clothing/head/roguetown/helmet/sallet,
+		"Winged Helmet" 	= /obj/item/clothing/head/roguetown/helmet/winged,
+		"Skull Cap"			= /obj/item/clothing/head/roguetown/helmet/skullcap,
+		"Iron Aventailed Bascinet" = /obj/item/clothing/head/roguetown/helmet/bascinet/iron/aventail,
+		"None"
 		)
-		var/helmchoice = input(H, "选择你的头盔。", "执盔") as anything in helmets
-		if(helmchoice != "无")
+		var/helmchoice = input_armor_loadout_display(H, helmets, "选择你的头盔。", "执盔")
+		if(helmchoice && helmchoice != "None")
 			head = helmets[helmchoice]

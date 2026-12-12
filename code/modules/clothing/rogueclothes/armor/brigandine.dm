@@ -3,7 +3,7 @@
 	slot_flags = ITEM_SLOT_ARMOR
 	name = "板甲衣"
 	desc = "遵循伊特鲁斯卡传统制成的复合护甲。它是优质的弧形板片胸甲，以染色皮革缝合，并配有宽下摆以遮护腹股沟。"
-	icon_state = "brigandine"
+	icon_state = "brigandine2"
 	blocksound = SOFTHIT
 	body_parts_covered = COVERAGE_ALL_BUT_HANDLEGS
 	armor = ARMOR_BRIGANDINE
@@ -18,6 +18,7 @@
 	boobed_detail = FALSE
 	chunkcolor = "#7d9097"
 	material_category = ARMOR_MAT_PLATE
+	sleeved = 'icons/roguetown/clothing/onmob/helpers/sleeves_armor.dmi'
 
 /obj/item/clothing/suit/roguetown/armor/brigandine/Initialize(mapload)
 	. = ..()
@@ -122,6 +123,16 @@
 	smelt_bar_num = 2
 	armor_class = ARMOR_CLASS_HEAVY
 	max_integrity = ARMOR_INT_CHEST_PLATE_BRIGANDINE + ARMOR_INT_CHEST_PLATE_BRIGANDINE_WEIGHT_MODIFIER
+
+/obj/item/clothing/suit/roguetown/armor/brigandine/heavy/iron
+	name = "铁制板片外衣"
+	desc = "一件厚重的板片外衣，配有一对铁护臂和铁制裙甲。"
+	icon_state = "icoat_of_plates"
+	blocksound = PLATEHIT
+	smelt_bar_num = 2
+	armor_class = ARMOR_CLASS_HEAVY
+	max_integrity = ARMOR_INT_CHEST_PLATE_BRIGANDINE
+	smeltresult = /obj/item/ingot/iron
 
 /obj/item/clothing/suit/roguetown/armor/brigandine/retinue/coat
 	name = "指挥官外衣"
@@ -266,3 +277,27 @@
 		if(get_detail_color())
 			pic.color = get_detail_color()
 		add_overlay(pic)
+
+/obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry
+	name = "重型板甲衣"
+	desc = "一件胸前又覆了一层板甲的板甲衣。 </br><i>“亨利\
+	来看我们啦！”</i>"
+	icon_state = "heavybrig"
+
+/obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue/Initialize(mapload)
+	. = ..()
+	if(GLOB.lordprimary)
+		lordcolor(GLOB.lordprimary,GLOB.lordsecondary)
+	GLOB.lordcolor += src
+
+/obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue/lordcolor(primary,secondary)
+	detail_tag = "_det"
+	detail_color = primary
+	update_icon()
+	if(ismob(loc))
+		var/mob/L = loc
+		L.update_inv_armor()
+
+/obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue/Destroy()
+	GLOB.lordcolor -= src
+	return ..()

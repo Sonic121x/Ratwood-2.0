@@ -1,6 +1,5 @@
 /datum/job/roguetown/baron
 	title = "Baron"
-	display_title = "男爵"
 	f_title = "女男爵"
 	flag = BARON
 	department_flag = NOBLEMEN
@@ -110,7 +109,7 @@
 
 /datum/outfit/job/roguetown/baron/landed_knight/pre_equip(mob/living/carbon/human/H)
 	..()
-	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/royal
+	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/lord/heavy
 	beltl = /obj/item/rogueweapon/scabbard/sword/royal
 	r_hand = /obj/item/rogueweapon/sword/sabre/dec
 	backl = /obj/item/rogueweapon/shield/iron

@@ -658,7 +658,7 @@
 
 /obj/item/rogueweapon/sword/long/matthios/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "SWORD")
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "剑")
 
 /obj/item/rogueweapon/sword/long/oathbreaker_matthios
 	name = "「弑王者」"
@@ -683,7 +683,7 @@
 
 /obj/item/rogueweapon/sword/long/oathbreaker_matthios/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "SWORD")
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "剑")
 
 /obj/item/rogueweapon/sword/arming/zizo
 	name = "阿凡泰因单手剑"
@@ -1339,9 +1339,9 @@
 
 /obj/item/rogueweapon/sword/short/messer/iron
 	name = "猎剑"
-	desc = "一把基础单刃剑，通常用于了结猎获物。它擅长挥砍与劈斩 \
-	，由铁制成。 这是一件相当可靠且价格低廉的自卫武器。"
-	icon_state = "imesser"
+	desc = "一把朴素的铁制单刃剑，通常用来给猎物最后一击。它适合挥砍和劈斩，\
+	也是一件可靠又实惠的防身武器。"
+	icon_state = "ihunting"
 	minstr = 4
 	wdefense = 2
 	wlength = WLENGTH_NORMAL

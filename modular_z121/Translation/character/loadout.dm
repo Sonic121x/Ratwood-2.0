@@ -10,7 +10,10 @@
 		"Roundface Bascinet" = "圆面盆盔", "Snouted Roundface Bascinet" = "带吻部圆面盆盔", "None" = "无",
 		"Froggemund Helmet" = "蛙嘴盔", "Froggemund Helmet With Greatplume" = "巨羽饰蛙嘴盔",
 		"Visored Barbute" = "面甲巴尔布特盔", "Great Barbute" = "重型巴尔布特盔", "Beaked Helmet" = "鸟喙头盔",
-		"Decorated Bucket Helmet" = "华饰桶盔", "Old Astratan Helm" = "古旧阿斯特拉塔头盔", "Astratan Plumed Helm" = "阿斯特拉塔羽饰头盔",
+		"Owl Armet" = "鸱鸮闭盔", "Aventailed Bascinet" = "护颈帘盆盔", "Aventailed Hounskull" = "护颈帘犬面盔",
+		"Psydonic Barbute" = "普赛顿式巴尔布特盔", "Psydonic Sallet" = "普赛顿式萨雷特盔", "Psydonic Armet" = "普赛顿式阿米特盔",
+		"Psydonic Volfskulle Bascinet" = "普赛顿式沃尔夫头骨盆盔", "Psydonic Bucket Helm" = "普赛顿式桶盔",
+		"Decorated Bucket Helmet" = "华饰桶盔", "Old Astratan Helm" = "古旧阿斯特拉塔头盔", "Astratan Plumed Helm" = "羽饰阿斯特拉塔头盔",
 		"Old Necran Helm" = "古旧奈克拉头盔", "Old Eoran Sallet" = "古旧伊欧拉萨莱特盔", "Noc Helm" = "诺克头盔", "Ravox Helmet" = "拉沃克斯头盔",
 		"Tabard" = "罩袍", "Cloak" = "披风", "brown" = "棕色", "halo" = "环冠式", "knighty" = "骑士式",
 		"Blue Tabard" = "蓝色罩袍", "Pink Tabard" = "粉色罩袍",
@@ -19,14 +22,45 @@
 		"Blue Short Cloak" = "蓝色短披风", "Red Short Cloak" = "红色短披风",
 		"Blue Short Furcloak" = "蓝色毛皮短披风", "Red Short Furcloak" = "红色毛皮短披风"
 	)
-	var/list/options = list()
-	for(var/value in values)
-		options[names[value] || value] = value
-	var/choice = input(user, prompt, "选择装备") as anything in options
-	return options[choice]
+	return input_translation_choice(user, prompt, "选择装备", values, names, TRUE)
+
+/proc/input_armor_loadout_display(mob/user, list/values, prompt, title)
+	var/list/names = list("None" = "不戴头盔")
+	for(var/key in values)
+		var/obj/item/item_type = values[key]
+		if(!ispath(item_type, /obj/item))
+			continue
+		if(item_type == /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan)
+			names[key] = "伊特鲁斯卡盆盔"
+		else if(key == "Hounskull Bascinet, Aventailed")
+			names[key] = "犬首盆盔（带护颈帘）"
+		else
+			names[key] = initial(item_type.name) || key
+	return input_translation_choice(user, prompt, title, values, names, TRUE)
+
+/proc/input_church_loadout_display(mob/user, list/values, prompt, title)
+	var/static/list/names = list(
+		"Barbute" = "阿斯特拉塔巴尔布特盔", "Visored Barbute" = "羽饰阿斯特拉塔头盔", "Buckethelm" = "阿斯特拉塔桶盔",
+		"Holy Silver Bascinet" = "圣银尖盔", "Holy Silver Armet" = "圣银闭面盔", "Holy Silver Barbute" = "圣银巴尔布特盔",
+		"New Age" = "新式", "Classical" = "古典式",
+		"Longsword" = "圣座长剑", "Flail" = "铁连枷", "Mace" = "钢钉头锤", "Battle Axe" = "战斧",
+		"Spear" = "圣座长矛", "Crossbow + Shortsword" = "十字弩 + 钢短剑",
+		"Solar Judgement" = "“曜日审判”", "Eclipsum Longsword" = "蚀辉长剑", "Moonlight Khopesh" = "月辉寇派什弯剑",
+		"Swift End" = "“迅捷旅途”", "Respite" = "喘息", "Plaguebringer Sickles" = "双持瘟灾之镰",
+		"Kargrund Maul" = "卡尔格伦德巨槌", "Summer Scythe" = "盛夏镰戟", "Cackle Lash" = "咯笑之鞭", "Censure" = "箴罚",
+		"The Heartstring" = "心弦", "Close Caress" = "“贴身轻抚”", "Harp Bow (long)" = "伊欧拉长竖琴弓",
+		"Harp Bow (short)" = "伊欧拉短竖琴弓", "Tidecleaver" = "潮裂者", "Barotrauma" = "“气压创伤”"
+	)
+	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
 /proc/get_stashed_item_display(key, item_path)
 	switch(key)
+		if("The Verses and Acts of the Ten")
+			if(item_path == /obj/item/book/rogue/bibble)
+				return "十圣诗篇与圣行"
+		if("Tome of Psydon")
+			if(item_path == /obj/item/book/rogue/bibble/psy)
+				return "普赛顿圣典"
 		if("Tallow")
 			if(item_path == /obj/item/reagent_containers/food/snacks/tallow/soft)
 				return "软板油"

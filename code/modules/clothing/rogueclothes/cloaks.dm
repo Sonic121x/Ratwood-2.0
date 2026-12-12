@@ -2279,6 +2279,32 @@
 	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/cloaks.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/cloaks.dmi'
 
+/obj/item/clothing/cloak/sash/vanguard
+	name = "先锋绶带"
+	desc = "一条可斜披在胸前的宽绶带，采用下城区男爵的纹章配色，由先锋佩戴。"
+
+/obj/item/clothing/cloak/sash/vanguard/Initialize(mapload)
+	. = ..()
+	GLOB.lordcolor -= src
+	if(GLOB.baronprimary)
+		baronycolor(GLOB.baronprimary,GLOB.baronsecondary)
+	GLOB.baronycolor += src
+
+/obj/item/clothing/cloak/sash/vanguard/lordcolor(primary,secondary)
+	return //ignores the ducal scheme, only the barony one applies
+
+/obj/item/clothing/cloak/sash/vanguard/baronycolor(primary,secondary)
+	color = primary
+	detail_color = secondary
+	update_icon()
+	if(ismob(loc))
+		var/mob/L = loc
+		L.update_inv_cloak()
+
+/obj/item/clothing/cloak/sash/vanguard/Destroy()
+	GLOB.baronycolor -= src
+	return ..()
+
 /obj/item/clothing/cloak/sash/dupatta
 	name = "沙漠长披巾"
 	desc = "普通披巾的地方款式，宽松穿戴以抵御拉涅申的炎热。"

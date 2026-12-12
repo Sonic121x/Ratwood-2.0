@@ -101,6 +101,34 @@
 /datum/job/roguetown/monk
 	display_title = "侍僧"
 
+/datum/job/roguetown/martyr
+	display_title = "殉道者"
+
+/datum/job/roguetown/templar
+	display_title = "圣堂武士"
+
+/datum/job/roguetown/dungeoneer
+	display_title = "典狱官"
+
+/datum/job/roguetown/baron_retainer
+	display_title = "男爵家臣"
+
+/datum/job/roguetown/sergeant
+	display_title = "军士长"
+	f_title = "女军士长"
+
+/datum/job/roguetown/squire
+	display_title = "侍从"
+
+/datum/job/roguetown/vanguard
+	display_title = "先锋守卒"
+
+/datum/job/roguetown/marshal
+	display_title = "执法官"
+
+/datum/job/roguetown/baron
+	display_title = "男爵"
+
 /datum/job/roguetown/tribalshaman
 	display_title = "部落萨满"
 

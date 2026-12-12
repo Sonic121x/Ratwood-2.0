@@ -141,6 +141,9 @@
 		"Visored Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor,
 		"Great Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great,
 		"Beaked Helmet" = /obj/item/clothing/head/roguetown/helmet/heavy/beakhelm,
+		"Owl Armet" = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/owl,
+		"Aventailed Bascinet" = /obj/item/clothing/head/roguetown/helmet/bascinet/aventail,
+		"Aventailed Hounskull" = /obj/item/clothing/head/roguetown/helmet/heavy/aventail,
 		"None"
 		)
 
@@ -171,13 +174,13 @@
 			H.change_stat(STATKEY_STR, 2)
 		if(/datum/patron/divine/astrata)
 			H.equip_to_slot_or_del(new /obj/item/clothing/neck/roguetown/psicross/astrata, SLOT_RING, TRUE)
-			H.equip_to_slot_or_del(new /obj/item/clothing/cloak/templar/astratan, SLOT_CLOAK, TRUE)
+			H.equip_to_slot_or_del(new /obj/item/clothing/cloak/templar/astratancleric, SLOT_CLOAK, TRUE)
 			H.adjust_skillrank(/datum/skill/magic/holy, 1, TRUE)
 			H.change_stat(STATKEY_INT, 2)
 			H.change_stat(STATKEY_PER, 2)
 			helmets += list(
 				"Old Astratan Helm" = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm,
-				"Astratan Plumed Helm" = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/visor
+				"Astratan Plumed Helm" = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/cleric
 				)
 		if(/datum/patron/divine/abyssor)
 			H.equip_to_slot_or_del(new /obj/item/clothing/neck/roguetown/psicross/abyssor, SLOT_RING, TRUE)
@@ -242,7 +245,7 @@
 			H.equip_to_slot_or_del(new /obj/item/clothing/neck/roguetown/psicross/ravox, SLOT_RING, TRUE)
 			H.adjust_skillrank(/datum/skill/misc/athletics, 1, TRUE)
 			H.adjust_skillrank(/datum/skill/magic/holy, 1, TRUE)
-			helmets += list("Ravox Helmet" = /obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm)
+			helmets += list("Ravox Helmet" = /obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm/cleric)
 			if(H.mind)
 				var/cloaks = list("Tabard", "Cloak")
 				var/cloakchoice = input_updated_loadout_display(H, cloaks, "选择你的外搭。")
@@ -250,7 +253,7 @@
 					if("Tabard")
 						H.equip_to_slot_or_del(new /obj/item/clothing/cloak/templar/ravox, SLOT_CLOAK, TRUE)
 					if("Cloak")
-						H.equip_to_slot_or_del(new /obj/item/clothing/cloak/cleric/ravox, SLOT_CLOAK, TRUE)
+						H.equip_to_slot_or_del(new /obj/item/clothing/cloak/templar/ravoxcleric, SLOT_CLOAK, TRUE)
 		if(/datum/patron/divine/malum)
 			H.change_stat(STATKEY_INT, 2)
 			H.change_stat(STATKEY_PER, 2)
@@ -269,11 +272,11 @@
 				H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_sacrosanctity)//To get your blood back, m'lord.
 				H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/psydonic_retribution)//Rebuke, but blood cost and worse.
 				H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/psydon/enduring_blast) //99% rock chance, 1% boulder, hilarious.
-			helmets += list("普赛顿巴布特盔" = /obj/item/clothing/head/roguetown/helmet/heavy/psydonbarbute,
-				"普赛顿萨雷特盔" = /obj/item/clothing/head/roguetown/helmet/heavy/psysallet,
-				"普赛顿阿梅特盔" = /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm,
-				"普赛顿狼颅盆盔" = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/psydonic,
-				"普赛顿桶盔" = /obj/item/clothing/head/roguetown/helmet/heavy/psybucket)
+			helmets += list("Psydonic Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/psydonbarbute,
+				"Psydonic Sallet" = /obj/item/clothing/head/roguetown/helmet/heavy/psysallet,
+				"Psydonic Armet" = /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm,
+				"Psydonic Volfskulle Bascinet" = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/psydonic,
+				"Psydonic Bucket Helm" = /obj/item/clothing/head/roguetown/helmet/heavy/psybucket)
 			var/heavypsyfashion = list("传统派", "正统派", "改革派") //Only outfits differ.
 			var/heavypsyfashion_choice = input(H, "你对祂的信仰为何种模样？", "祂长存，祂忍受，祂死去") as anything in heavypsyfashion
 			switch(heavypsyfashion_choice)
@@ -302,7 +305,7 @@
 					H.equip_to_slot_or_del(new /obj/item/clothing/cloak/reformtabard, SLOT_CLOAK, TRUE)
 	if(H.mind)
 		var/helmchoice = input_updated_loadout_display(H, helmets, "选择你的头盔。")
-		if(helmchoice != "None")
+		if(helmchoice && helmchoice != "None")
 			var/helmet_path = helmets[helmchoice]
 			H.equip_to_slot_or_del(new helmet_path(H), SLOT_HEAD, TRUE)
 	H.equip_to_slot_or_del(new /obj/item/clothing/suit/roguetown/armor/plate/half, SLOT_ARMOR, TRUE)

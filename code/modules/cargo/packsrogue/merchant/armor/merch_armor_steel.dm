@@ -101,6 +101,11 @@
 	cost = 50 // 1 Steel
 	contains = list(/obj/item/clothing/under/roguetown/chainlegs)
 
+/datum/supply_pack/rogue/armor_steel/chainhose_steel
+	name = "钢制锁甲长袜裤"
+	cost = 50 // 1 Steel
+	contains = list(/obj/item/clothing/under/roguetown/chainlegs/hose)
+
 /datum/supply_pack/rogue/armor_steel/platelegs
 	name = "钢制板甲腿铠"
 	cost = 90 // 2 Steel
@@ -135,6 +140,11 @@
 	name = "头盔，简易头盔"
 	cost = 50 // 1 Steel
 	contains = list(/obj/item/clothing/head/roguetown/helmet)
+
+/datum/supply_pack/rogue/armor_steel/helmet_skullcap
+	name = "头盔，钢制骷髅帽"
+	cost = 50 // 1 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/skullcap/steel)
 
 /datum/supply_pack/rogue/armor_steel/helmet_winged
 	name = "头盔，翼饰帽"

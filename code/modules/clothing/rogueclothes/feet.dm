@@ -446,11 +446,11 @@
 
 /obj/item/clothing/shoes/roguetown/boots/armor/iron
 	name = "铁板靴"
-	desc = "古老的铁靴，贴合皮革靴面，并以多层铁链甲加固。虽然自定 \
-	制钢制铁靴问世以来，普赛顿的骑士们已大多弃用此物，  \
-	但它依然是那些不愿因膝盖中箭而断送前程之人的绝佳选择。"
+	desc = "老式足甲，装在用多层铁锁甲加固的皮靴上。自从有了量脚打造的钢制足甲，\
+	普赛多尼亚的骑士们大多不再穿这种靴子了。\
+	不过，对于不想因膝盖中箭而断送前程的人来说，这双靴子依然是上佳之选。"
 	body_parts_covered = FEET
-	icon_state = "soldierboots"
+	icon_state = "iplateboots"
 	item_state = "iplateboots"
 	color = null
 	blocksound = PLATEHIT

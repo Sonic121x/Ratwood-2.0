@@ -102,7 +102,7 @@
 	contains = list(/obj/item/clothing/shoes/roguetown/boots/maille/iron)
 
 /datum/supply_pack/rogue/armor_iron/skullcap_helmet
-	name = "头盔，骷髅帽"
+	name = "头盔，铁制骷髅帽"
 	cost = 25
 	contains = list(/obj/item/clothing/head/roguetown/helmet/skullcap)
 
@@ -130,3 +130,93 @@
 	name = "头盔，铁骑士头盔"
 	cost = 40
 	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/knight/iron)
+
+/datum/supply_pack/rogue/armor_iron/aventailbascinet
+	name = "头盔，铁制护颈帘盆盔"
+	cost = 45
+	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/iron/aventail)
+
+/datum/supply_pack/rogue/armor_iron/heavyaventailbascinet
+	name = "头盔，铁制护颈帘犬面盔"
+	cost = 70
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/aventail/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_nasal
+	name = "头盔，铁制护鼻盔"
+	cost = 50 // 1 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/nasal/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_winged
+	name = "头盔，铁制翼饰盔"
+	cost = 50 // 1 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/winged/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_bucket
+	name = "头盔，铁桶盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_barbute
+	name = "头盔，铁制巴尔布特盔"
+	cost = 50 // 1 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/barbute/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_barbute_visor
+	name = "头盔，铁制面甲巴尔布特盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_pigface
+	name = "头盔，铁制猪面盆盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/pigface/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_hounskull
+	name = "头盔，铁制犬首盆盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_roundface
+	name = "头盔，铁制圆面盆盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_etruscan_bascinet
+	name = "头盔，铁制伊特鲁斯卡盆盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_armet
+	name = "头盔，铁制阿米特盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_savoyard
+	name = "头盔，铁制萨伏依盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/guard/iron)
+
+/datum/supply_pack/rogue/armor_iron/helmet_barred
+	name = "头盔，铁制栅栏头盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/sheriff/iron)
+
+/datum/supply_pack/rogue/armor_iron/kettle_slitted
+	name = "头盔，铁制开缝锅盔"
+	cost = 90 // 2 Steel
+	contains = list(/obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle/iron)
+
+/datum/supply_pack/rogue/armor_iron/aventail_iron
+	name = "铁制锁甲护颈帘"
+	cost = 50
+	contains = list(/obj/item/clothing/neck/roguetown/gorget/aventail/iron)
+
+/datum/supply_pack/rogue/armor_iron/chaincoif_iron
+	name = "全覆式铁锁链护头巾"
+	cost = 25
+	contains = list(/obj/item/clothing/neck/roguetown/chaincoif/iron/full)
+
+/datum/supply_pack/rogue/armor_iron/chainhose_iron
+	name = "铁制锁甲长袜裤"
+	cost = 25
+	contains = list(/obj/item/clothing/under/roguetown/chainlegs/iron/hose)

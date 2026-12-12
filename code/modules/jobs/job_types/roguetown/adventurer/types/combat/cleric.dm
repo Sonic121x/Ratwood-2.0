@@ -29,8 +29,8 @@
 	// One of you is gonna look at me and act like I am stupid. It is a form of disguise
 	// Also because the alternative is not very clean codewise.
 	subclass_stashed_items = list(
-		"《十神箴行录》" = /obj/item/book/rogue/bibble,
-		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy,
+		"The Verses and Acts of the Ten" = /obj/item/book/rogue/bibble,
+		"Tome of Psydon" = /obj/item/book/rogue/bibble/psy,
 	)
 	extra_context = "该子职业可从多种修行路线中择一。\
 	不过，你所选的路线离徒手格斗越远，你在拳斗与摔跤上的本领也会衰退得越明显。\
@@ -220,8 +220,8 @@
 		/datum/skill/magic/holy = SKILL_LEVEL_APPRENTICE,
 	)
 	subclass_stashed_items = list(
-		"《十神箴行录》" = /obj/item/book/rogue/bibble,
-		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy
+		"The Verses and Acts of the Ten" = /obj/item/book/rogue/bibble,
+		"Tome of Psydon" = /obj/item/book/rogue/bibble/psy
 	)
 	extra_context = "该子职业可在两件圣物中择其一同行：一瓶命血药剂与医疗新手技艺，\
 	或一把白银长剑，使剑术提升至熟练。普赛顿信徒则改为在两种教派分支间作出选择。"
@@ -278,16 +278,16 @@
 			wrists = /obj/item/clothing/neck/roguetown/psicross/astrata
 			H.cmode_music = 'sound/music/cmode/church/combat_astrata.ogg'
 			cloak = /obj/item/clothing/cloak/templar/astrata
-			head = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/visor // Added for Sublass Prewiew.
+			head = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/cleric // Added for Sublass Prewiew.
 			if(H.mind)
-				var/helmets = list("阿斯特拉塔巴尔布特盔", "羽饰阿斯特拉塔头盔", "阿斯特拉塔桶盔")
-				var/helmet_choice = input(H, "选择你的头盔。", "行于她的光中。") as anything in helmets
+				var/helmets = list("Barbute", "Visored Barbute","Buckethelm")
+				var/helmet_choice = input_church_loadout_display(H, helmets, "选择你的头盔。", "行于她的光中。")
 				switch(helmet_choice)
-					if("阿斯特拉塔巴尔布特盔")
+					if("Barbute")
 						head = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm
-					if("羽饰阿斯特拉塔头盔")
-						head = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/visor
-					if("阿斯特拉塔桶盔")
+					if("Visored Barbute")
+						head = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/cleric
+					if("Buckethelm")
 						head = /obj/item/clothing/head/roguetown/helmet/heavy/astratan
 		if(/datum/patron/divine/noc)
 			wrists = /obj/item/clothing/neck/roguetown/psicross/noc
@@ -460,8 +460,8 @@
 		/datum/skill/misc/reading = SKILL_LEVEL_JOURNEYMAN,
 	)
 	subclass_stashed_items = list(
-		"十神诗篇与行传" = /obj/item/book/rogue/bibble,
-		"普赛顿之书" = /obj/item/book/rogue/bibble/psy
+		"The Verses and Acts of the Ten" = /obj/item/book/rogue/bibble,
+		"Tome of Psydon" = /obj/item/book/rogue/bibble/psy
 	)
 	extra_context = "该子职业拥有更高阶的神迹，并可使用吟游激励。"
 
@@ -621,8 +621,8 @@
 		/datum/skill/labor/lumberjacking = SKILL_LEVEL_NOVICE,
 	)
 	subclass_stashed_items = list(
-		"十神诗篇与行传" = /obj/item/book/rogue/bibble,
-		"普赛顿之书" = /obj/item/book/rogue/bibble/psy
+		"The Verses and Acts of the Ten" = /obj/item/book/rogue/bibble,
+		"Tome of Psydon" = /obj/item/book/rogue/bibble/psy
 	)
 	extra_context = "该子职业可使用费伦提亚诸地最强大的神迹，但代价是其余方面将有所吃亏。"
 
@@ -784,7 +784,7 @@
 		/datum/skill/magic/holy = SKILL_LEVEL_JOURNEYMAN,
 	)
 	subclass_stashed_items = list(
-		"普赛顿之书" = /obj/item/book/rogue/bibble/psy
+		"Tome of Psydon" = /obj/item/book/rogue/bibble/psy
 	)
 	extra_context = "这是 普赛顿 信徒专属的子职业；若你当前并非其信徒，它会强制将你改为该信仰。你将成为和平主义者，并能调用 普赛顿 赦罪者能力的较弱版本。"
 

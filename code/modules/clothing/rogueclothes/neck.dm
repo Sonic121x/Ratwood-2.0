@@ -245,6 +245,57 @@
 	smeltresult = /obj/item/ingot/iron
 	max_integrity = ARMOR_INT_SIDE_IRON
 
+/obj/item/clothing/neck/roguetown/chaincoif/iron/full
+	name = "全覆式铁锁链护头巾"
+	icon_state = "ifullchaincoif"
+	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDEFACIALHAIR|HIDESNOUT
+	resistance_flags = FIRE_PROOF
+	body_parts_covered = NECK|MOUTH|NOSE|HAIR|EARS|HEAD
+	adjustable = CAN_CADJUST
+	smeltresult = /obj/item/ingot/iron
+
+/obj/item/clothing/neck/roguetown/chaincoif/iron/full/ComponentInitialize() // 自定义修改：普通铁锁链护头巾继续使用父类的两档调节组件
+	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
+
+/obj/item/clothing/neck/roguetown/chaincoif/iron/full/AdjustClothes(mob/living/carbon/user) // 自定义修改：仅全覆式铁锁链护头巾使用三档调节
+	if(loc != user)
+		return
+	if(adjustable == CAN_CADJUST)
+		adjustable = CADJUSTED
+		if(toggle_icon_state)
+			icon_state = "ichaincoif"
+		flags_inv = HIDEEARS|HIDEHAIR
+		set_coif_coverage(NECK|HAIR|EARS|HEAD) // 自定义修改：露出面部时保留已有的护甲破损
+
+	else if(adjustable == CADJUSTED)
+		adjustable = CADJUSTED_MORE
+		if(toggle_icon_state)
+			icon_state = "ichaincoif_t"
+		flags_inv = null
+		set_coif_coverage(NECK) // 自定义修改：放下头巾时同步实际防护并保留破损
+
+	else if(adjustable == CADJUSTED_MORE)
+		ResetAdjust(user)
+
+	if(!istype(user))
+		return
+	user.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
+
+/obj/item/clothing/neck/roguetown/gorget/aventail/iron
+	name = "铁制锁甲护颈帘"
+	desc = "由厚实铁锁甲与衬垫制成的护具，传统上连接在盆盔下缘。没受过穿戴骑士甲胄训练的人，\
+	很难扛住这份压在肩上的重量。"
+	icon_state = "iaventailbase"
+	body_parts_covered = NECK|MOUTH
+	smeltresult = /obj/item/ingot/iron // 自定义修改：铁制锁甲护颈帘回炉时应产出铁锭，避免继承钢制护颈帘的回炉材料
+	max_integrity = ARMOR_INT_SIDE_IRON + ARMOR_INT_SIDE_COVERAGE_BONUS
+	flags_inv = HIDEFACE|HIDEFACIALHAIR|HIDESNOUT
+	armor_class = ARMOR_CLASS_MEDIUM
+
+/obj/item/clothing/neck/roguetown/gorget/aventail/iron/ComponentInitialize()
+	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
+	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
+
 /obj/item/clothing/neck/roguetown/chaincoif/bronze
 	name = "青铜锁链护头巾"
 	desc = "一顶由相互扣连的青铜环制成的锁子头巾。正如万神殿所宣扬的，这种锁子头巾最初是仿照最早一批祭司所穿之物制作的。"
@@ -345,7 +396,7 @@
 
 /obj/item/clothing/neck/roguetown/chaincoif/chainmantle/matthios/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "ARMOR")
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "护甲")
 /obj/item/clothing/neck/roguetown/gorget/steel/graggar
 	name = "凶暴护喉"
 	desc = "弯曲的甲片护住脖颈。它们曾是锁链，如今却让你挣脱束缚。"
@@ -356,7 +407,7 @@
 
 /obj/item/clothing/neck/roguetown/gorget/steel/graggar/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "ARMOR")
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "护甲")
 
 /obj/item/clothing/neck/roguetown/bevor/iron
 	name = "铁护颚"

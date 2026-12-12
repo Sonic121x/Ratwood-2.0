@@ -176,3 +176,22 @@
 /obj/item/clothing/gloves/roguetown/rosa/three
 	name = "银饰手套"
 	icon_state = "rosagloves3"
+
+
+/obj/item/clothing/gloves/roguetown/cloth
+	name = "衬垫连指手套"
+	desc = "一双用布绗缝而成的连指手套。朝圣者戴着暖手，劳工戴着安心，民兵戴着也能护住双手。"
+	icon_state = "paddedmitts"
+	armor = ARMOR_PADDED
+	max_integrity = ARMOR_INT_LEG_LEATHER
+	blocksound = SOFTUNDERHIT
+	break_sound = 'sound/foley/cloth_rip.ogg'
+	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
+	anvilrepair = null
+	sewrepair = TRUE
+	unarmed_bonus = 1
+	salvage_result = /obj/item/natural/cloth
+	cold_protection = 6
+
+/obj/item/clothing/gloves/roguetown/cloth/ComponentInitialize()
+	AddComponent(/datum/component/armour_filtering/positive, TRAIT_FENCERDEXTERITY)

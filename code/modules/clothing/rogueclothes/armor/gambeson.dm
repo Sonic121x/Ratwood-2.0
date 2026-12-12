@@ -26,16 +26,35 @@
 	AddComponent(/datum/component/armour_filtering/positive, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/positive, TRAIT_MAGEDEXTERITY)
 
-/obj/item/clothing/suit/roguetown/armor/gambeson/councillor
+/obj/item/clothing/suit/roguetown/armor/gambeson/lord/councillor
 	color = "#646464"
 
 /obj/item/clothing/suit/roguetown/armor/gambeson/lord
 	name = "武装短衣"
+	desc = "一件专为征战织就的有领短衣。外展的衣领与袖口让人活动自如，紧密的织法则能抵挡远处射来的致命箭矢。"
 	icon_state = "dgamb"
 	body_parts_covered = COVERAGE_ALL_BUT_HANDLEGS
+	color = null
+	chunkcolor = null
 	allowed_sex = list(MALE, FEMALE)
-	cold_protection = CHEST | GROIN | ARM_RIGHT | ARM_LEFT
-	min_cold_protection_temperature = BODYTEMP_COLD_LEVEL_ONE_MAX
+	max_integrity = ARMOR_INT_CHEST_LIGHT_MASTER //More integ than a gamberson, at the cost of leg protection
+
+/obj/item/clothing/suit/roguetown/armor/gambeson/lord/vanguard
+	color = "#7c6d5c"
+
+/obj/item/clothing/suit/roguetown/armor/gambeson/lord/light
+	name = "轻型武装短衣"
+	desc = "一件专为交战织就的轻便有领短衣。分量轻，剪裁利落，最适合穿在胸甲或精美的半身板甲下面。"
+	icon_state = "dgamb"
+	body_parts_covered = COVERAGE_ALL_BUT_HANDLEGS
+	max_integrity = ARMOR_INT_CHEST_LIGHT_MEDIUM //More integrity and superior protection vs a light gamberson, and cheaper than a proper gamberson with the same integrity.
+
+/obj/item/clothing/suit/roguetown/armor/gambeson/lord/heavy
+	name = "加厚武装短衣"
+	desc = "一件穿在板甲下的有领短衣。加厚的衬垫将甲片间的缝隙护得严严实实，免得一支冷箭恰巧穿过缝隙，撕开甲下的血肉。"
+	icon_state = "dgamb"
+	body_parts_covered = COVERAGE_ALL_BUT_HANDLEGS
+	max_integrity = ARMOR_INT_CHEST_LIGHT_ELITE //More integ than a padded gamberson, at the cost of leg protection
 
 /obj/item/clothing/suit/roguetown/armor/gambeson/shadowrobe
 	name = "潜猎者长袍"

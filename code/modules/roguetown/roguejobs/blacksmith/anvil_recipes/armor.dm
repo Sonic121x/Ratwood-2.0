@@ -461,9 +461,22 @@
 	created_item = /obj/item/clothing/neck/roguetown/chaincoif/iron
 	display_category = ITEM_CAT_ARMOR_NECK
 
+/datum/anvil_recipe/armor/iron/fullchaincoif
+	name = "全覆式铁锁链护头巾"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/neck/roguetown/chaincoif/iron/full
+	display_category = ITEM_CAT_ARMOR_NECK
+
 /datum/anvil_recipe/armor/iron/gorget
 	name = "护喉"
 	created_item = /obj/item/clothing/neck/roguetown/gorget
+	display_category = ITEM_CAT_ARMOR_NECK
+
+/datum/anvil_recipe/armor/iron/aventail
+	name = "铁制锁甲护颈帘，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/neck/roguetown/gorget/aventail/iron
 	display_category = ITEM_CAT_ARMOR_NECK
 
 /datum/anvil_recipe/armor/iron/bevor
@@ -510,6 +523,22 @@
 	created_item = /obj/item/clothing/suit/roguetown/armor/plate/full/iron
 	display_category = ITEM_CAT_ARMOR_CHESTPIECES
 
+/datum/anvil_recipe/armor/iron/scalemail
+	name = "铁制札甲，另需1块铁锭"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/suit/roguetown/armor/plate/scale/iron
+	display_category = ITEM_CAT_ARMOR_CHESTPIECES
+
+/datum/anvil_recipe/armor/iron/coatofplates
+	name = "铁制板片外衣，另需1块铁锭"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/iron
+	display_category = ITEM_CAT_ARMOR_CHESTPIECES
+
 /datum/anvil_recipe/armor/iron/chainglove
 	name = "铁制锁甲护手 ×2"
 	created_item = /obj/item/clothing/gloves/roguetown/chain/iron
@@ -531,6 +560,12 @@
 /datum/anvil_recipe/armor/iron/chainleg
 	name = "铁制锁甲腿铠"
 	created_item = /obj/item/clothing/under/roguetown/chainlegs/iron
+	display_category = ITEM_CAT_ARMOR_LEGS
+
+/datum/anvil_recipe/armor/iron/chainhose
+	name = "铁制锁甲长袜裤"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/under/roguetown/chainlegs/iron/hose
 	display_category = ITEM_CAT_ARMOR_LEGS
 
 /datum/anvil_recipe/armor/iron/chainleg/kilt
@@ -602,8 +637,14 @@
 	created_item = /obj/item/clothing/shoes/roguetown/boots/maille/iron
 	display_category = ITEM_CAT_ARMOR_BOOTS
 
+/datum/anvil_recipe/armor/iron/bascinet
+	name = "铁制盆盔"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
 /datum/anvil_recipe/armor/iron/skullcap
-	name = "骷髅帽"
+	name = "铁制骷髅帽"
 	created_item = /obj/item/clothing/head/roguetown/helmet/skullcap
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
@@ -665,11 +706,128 @@
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/iron
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
+/datum/anvil_recipe/armor/iron/knightarmetgreatplume
+	name = "铁制巨羽饰阿米特盔，另需1块铁锭"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/iron/greatplume
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/aventailbascinet
+	name = "铁制护颈帘盆盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/iron/aventail
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/heavyaventailbascinet
+	name = "铁制护颈帘犬面盔，另需2块铁锭、1张鞣制皮革"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron, /obj/item/ingot/iron, /obj/item/natural/hide/cured)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/aventail/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
 /datum/anvil_recipe/armor/iron/bucket
 	name = "铁桶盔，另需1块铁锭"
 	additional_items = list(/obj/item/ingot/iron)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron
 	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/helmetnasal
+	name = "铁制护鼻盔"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/head/roguetown/helmet/nasal/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/helmetwinged
+	name = "铁制翼饰盔"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/head/roguetown/helmet/winged/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+// 自定义修改：铁桶盔沿用上方 iron/bucket 配方，避免同材料、同产物在铁砧中重复列出。
+
+
+
+
+
+
+/datum/anvil_recipe/armor/iron/helmetpig
+	name = "铁制猪面盆盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/helmethounskull
+	name = "铁制犬首盆盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/etruscanbascinet
+	name = "铁制伊特鲁斯卡盆盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/slittedkettle
+	name = "铁制开缝锅盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/savoyard
+	name = "铁制萨伏依盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/guard/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/bogman
+	name = "铁制沼民头盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/guard/bogman/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/barredhelm
+	name = "铁制栅栏头盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/sheriff/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/beakhelm
+	name = "铁制鸟喙头盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/beakhelm/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/helmetbarbute
+	name = "铁制巴尔布特盔"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/iron/helmetbarbutevisor
+	name = "铁制面甲巴尔布特盔，另需1块铁锭"
+	req_bar = /obj/item/ingot/iron
+	additional_items = list(/obj/item/ingot/iron)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/iron
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+// 自定义修改：移除上游第二处重复定义的 iron/helmetbuc，铁桶盔统一由 iron/bucket 注册。
+
+
+
+
+
 
 /datum/anvil_recipe/armor/iron/studded
 	name = "铆钉皮甲，另需1件皮甲"
@@ -772,6 +930,12 @@
 	created_item = /obj/item/clothing/suit/roguetown/armor/brigandine
 	display_category = ITEM_CAT_ARMOR_CHESTPIECES
 
+/datum/anvil_recipe/armor/steel/brigandineheavy
+	name = "重型板甲衣，另需1件板甲衣"
+	additional_items = list(/obj/item/clothing/suit/roguetown/armor/brigandine)
+	created_item = /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry
+	display_category = ITEM_CAT_ARMOR_CHESTPIECES
+
 /datum/anvil_recipe/armor/steel/chaincoif
 	name = "锁链护头巾"
 	created_item = /obj/item/clothing/neck/roguetown/chaincoif
@@ -802,6 +966,12 @@
 /datum/anvil_recipe/armor/steel/chainlegs
 	name = "钢制锁甲腿铠"
 	created_item = /obj/item/clothing/under/roguetown/chainlegs
+	display_category = ITEM_CAT_ARMOR_LEGS
+
+/datum/anvil_recipe/armor/steel/chainhose
+	name = "钢制锁甲长袜裤"
+	req_bar = /obj/item/ingot/steel
+	created_item = /obj/item/clothing/under/roguetown/chainlegs/hose
 	display_category = ITEM_CAT_ARMOR_LEGS
 
 /datum/anvil_recipe/armor/steel/chainlegs/kilt
@@ -876,6 +1046,12 @@
 /datum/anvil_recipe/armor/steel/helmetnasal
 	name = "简易头盔"
 	created_item = /obj/item/clothing/head/roguetown/helmet
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/steel/skullcaps
+	name = "钢制骷髅帽"
+	req_bar = /obj/item/ingot/steel
+	created_item = /obj/item/clothing/head/roguetown/helmet/skullcap/steel
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/steel/helmetwinged
@@ -1188,6 +1364,12 @@
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/astratan
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
+/datum/anvil_recipe/armor/holysteel/astratahelmtemplar
+	name = "羽饰阿斯特拉塔头盔，另需1根羽毛"
+	additional_items = list(/obj/item/natural/feather)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/cleric
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
 /datum/anvil_recipe/armor/holysteel/malumhelmtemplar
 	name = "玛勒姆之盔，另需1张鞣制皮革"
 	additional_items = list(/obj/item/natural/hide/cured)
@@ -1252,6 +1434,12 @@
 	name = "正义之鹰盔，另需1张鞣制皮革"
 	additional_items = list(/obj/item/natural/hide/cured)
 	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm
+	display_category = ITEM_CAT_ARMOR_HELMETS
+
+/datum/anvil_recipe/armor/holysteel/ravoxhelmcleric
+	name = "拉沃克斯头盔，另需1张鞣制皮革"
+	additional_items = list(/obj/item/natural/hide/cured)
+	created_item = /obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm/cleric
 	display_category = ITEM_CAT_ARMOR_HELMETS
 
 /datum/anvil_recipe/armor/holysteel/xylixhelm

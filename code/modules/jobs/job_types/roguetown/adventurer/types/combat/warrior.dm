@@ -380,22 +380,30 @@
 	if(H.mind)
 		to_chat(H, span_warning("你将信赖寄托于坚实甲胄之上。最好的进攻，往往就是最好的防御。"))
 		var/helmets = list(
-			"铁萨勒盔"			= /obj/item/clothing/head/roguetown/helmet/sallet/iron,
-			"铁带面罩萨勒盔"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/iron,
-			"带吻部面罩铁制萨雷特盔"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/iron/snouted,
-			"铁制圆面盆盔"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/iron,
-			"带吻部铁制圆面盆盔"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/iron/snouted,
-			"铁锅盔"		= /obj/item/clothing/head/roguetown/helmet/kettle/iron,
-			"铁桶盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron,
-			"铁骑士头盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/iron,
-			"铁制阿米特盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/iron,
-			"带吻部铁制阿米特盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/iron/snouted,
-			"蛙嘴盔"	= /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth,
-			"Banded Iron Helmet"	= /obj/item/clothing/head/roguetown/helmet/sallet/iron/banded,
-			"无"
+			"Sallet"			= /obj/item/clothing/head/roguetown/helmet/sallet/iron,
+			"Visored Sallet"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/iron,
+			"Snouted Visored Sallet"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/iron/snouted,
+			"Kettle Helmet"		= /obj/item/clothing/head/roguetown/helmet/kettle/iron,
+			"Slitted Kettle Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle/iron,
+			"Barbute"		= /obj/item/clothing/head/roguetown/helmet/heavy/barbute/iron,
+			"Visored Barbute"		= /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/iron,
+			"Pigface Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/iron,
+			"Hounskull Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull/iron,
+			"Roundface Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/iron,
+			"Snouted Roundface Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/iron/snouted,
+			"Etruscan Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/iron,
+			"Aventailed Bascinet"		= /obj/item/clothing/head/roguetown/helmet/heavy/aventail/iron,
+			"Bucket Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron,
+			"Bucket Helmet, Sugarloafed"		= /obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron/classic,
+			"Sayovard"		= /obj/item/clothing/head/roguetown/helmet/heavy/guard/iron,
+			"Barred Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/sheriff/iron,
+			"Knight's Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight,
+			"Knight's Greatplumed Armet"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/iron/greatplume,
+			"Banded Iron Helmet"			=	/obj/item/clothing/head/roguetown/helmet/sallet/iron/banded,
+			"None"
 			)
-		var/helmchoice = input_translation_choice(H, "选择你的头盔。", "整盔披甲", helmets, list("Banded Iron Helmet" = "箍铁盔"), TRUE)
-		if(helmchoice != "无")
+		var/helmchoice = input_armor_loadout_display(H, helmets, "选择你的头盔。", "整盔披甲")
+		if(helmchoice && helmchoice != "None")
 			head = helmets[helmchoice]
 
 		var/armors = list(

@@ -1,6 +1,5 @@
 /datum/job/roguetown/baron_retainer
 	title = "Retainer"
-	display_title = "男爵家臣"
 	flag = RETAINER
 	department_flag = GARRISON
 	faction = "Station"
@@ -57,13 +56,13 @@
 
 /datum/outfit/job/roguetown/baron_retainer/henchman/pre_equip(mob/living/carbon/human/H)
 	..()
-	pants = /obj/item/clothing/under/roguetown/chainlegs
+	pants = /obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/barony
 	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk
 	cloak = /obj/item/clothing/cloak/tabard/retinue/baronycloak
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor
 	neck = /obj/item/clothing/neck/roguetown/bevor
 	head = /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan
-	armor = /obj/item/clothing/suit/roguetown/armor/plate/half
+	armor = /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue //Come on, KCD is Retainer: The Game.
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
 	gloves = /obj/item/clothing/gloves/roguetown/angle
 	backpack_contents = list(/obj/item/roguekey/baron = 1, /obj/item/storage/keyring/baronretainer = 1, /obj/item/flashlight/flare/torch/lantern = 1, /obj/item/rogueweapon/huntingknife/idagger/steel = 1, /obj/item/rogueweapon/scabbard/sheath = 1, /obj/item/reagent_containers/glass/bottle/rogue/healthpot = 1,)
@@ -103,8 +102,7 @@
 
 /datum/advclass/baron_retainer/duelist
 	name = "退役决斗家"
-	tutorial = "你曾挥剑、虚晃、旋身、出击——剑锋之上，尽显刀剑精熟。然而火器时代来临，一发致残的枪弹击碎膝盖，终结了你的生涯。\
-	男爵给了你一个在他麾下效力的位置——也许，假以时日，你还能重温昔日的荣光。"
+	tutorial = "你曾挥剑、虚晃、旋身、出击——剑锋之上，尽显刀剑精熟。然而火器时代来临，一发致残的枪弹击碎膝盖，终结了你的生涯。男爵给了你一个在他麾下效力的位置——也许，假以时日，你还能重温昔日的荣光。"
 	outfit = /datum/outfit/job/roguetown/baron_retainer/duelist
 	category_tags = list(CTAG_RETAINER)
 	traits_applied = list(TRAIT_DECEIVING_MEEKNESS, TRAIT_COMBAT_AWARE, TRAIT_INTELLECTUAL, TRAIT_STEELHEARTED) //That musket round really did a number on your dodging reflexes, but you can still strike true with the blade.
@@ -179,6 +177,7 @@
 			H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/gwstrap/nodachi, SLOT_BACK_R, TRUE)
 			H.equip_to_slot_or_del(new /obj/item/clothing/head/roguetown/mentorhat, SLOT_HEAD, TRUE)
 			H.equip_to_slot_or_del(new /obj/item/clothing/cloak/eastcloak2, SLOT_CLOAK, TRUE)
+
 /datum/advclass/baron_retainer/greyleaf
 	name = "灰叶"
 	tutorial = "你从守林人队伍中光荣退役，如今找到了新的使命——在暗处保护男爵，并作为曾为保护下城区流过血的人，就下城区事务向他提供建议。"

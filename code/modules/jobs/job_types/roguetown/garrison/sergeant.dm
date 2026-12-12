@@ -1,7 +1,5 @@
 /datum/job/roguetown/sergeant
 	title = "Sergeant"
-	display_title = "军士长"
-	f_title = "女军士长"
 	flag = SERGEANT
 	department_flag = GARRISON
 	faction = "Station"
@@ -39,7 +37,7 @@
 
 //All skills/traits are on the loadouts. All are identical. Welcome to the stupid way we have to make sub-classes...
 /datum/outfit/job/roguetown/sergeant
-	pants = /obj/item/clothing/under/roguetown/chainlegs
+	pants = /obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal
 	neck = /obj/item/clothing/neck/roguetown/chaincoif/chainmantle
 	shoes = /obj/item/clothing/shoes/roguetown/boots/leather/reinforced
 	belt = /obj/item/storage/belt/rogue/leather

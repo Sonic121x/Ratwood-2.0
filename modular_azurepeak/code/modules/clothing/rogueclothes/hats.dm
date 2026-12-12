@@ -1,6 +1,6 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/astratan
 	name = "阿斯特拉塔头盔"
-	desc = "鎏金与镀银的金属交相辉映，这顶受祝圣的头盔散发着属于阿斯特拉塔圣战士的明亮炽烈色彩。"
+	desc = "鎏金与镀银的金属交相辉映，令这顶受过祝圣的头盔焕发出阿斯特拉塔圣战士特有的灿烂光彩。"
 	icon_state = "astratanhelm"
 	item_state = "astratahnelm"
 	emote_environment = 3
@@ -8,6 +8,52 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+
+/obj/item/clothing/head/roguetown/helmet/heavy/astratan/attackby(obj/item/W, mob/living/user, params)
+	..()
+	if(istype(W, /obj/item/natural/cloth) && !detail_tag)
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
+		user.visible_message(span_warning("[user]将[W]装到了[src]上。"))
+		user.transferItemToLoc(W, src, FALSE, FALSE)
+		if(choice in GLOB.pridelist)
+			detail_color = GLOB.pridelist[choice]
+			detail_tag = "_detailp"
+		else
+			detail_color = GLOB.colorlist[choice]
+			detail_tag = "_detail"
+		update_icon()
+		if(loc == user && ishuman(user))
+			var/mob/living/carbon/H = user
+			H.update_inv_head()
+	if(istype(W, /obj/item/clothing/head/roguetown/veiled) && !altdetail_tag)
+		var/choicealt = input(user, "选择一种颜色。", "面纱") as anything in GLOB.colorlist
+		user.visible_message(span_warning("[user]将[W]装到了[src]上。"))
+		user.transferItemToLoc(W, src, FALSE, FALSE)
+		altdetail_color = GLOB.colorlist[choicealt]
+		altdetail_tag = "_detailalt"
+		update_icon()
+		if(loc == user && ishuman(user))
+			var/mob/living/carbon/H = user
+			H.update_inv_head()
+
+/obj/item/clothing/head/roguetown/helmet/heavy/astratan/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+	if(get_altdetail_tag())
+		var/mutable_appearance/pic2 = mutable_appearance(icon(icon, "[icon_state][altdetail_tag]"))
+		pic2.appearance_flags = RESET_COLOR
+		if(get_altdetail_color())
+			pic2.color = get_altdetail_color()
+		add_overlay(pic2)
+
+/obj/item/clothing/head/roguetown/helmet/heavy/astratan/get_mechanics_examine(mob/user)
+	. = ..()
+	. += span_info("桶盔、糖锥盔及其装饰款还可以用护士面纱装点。")
 
 
 /obj/item/clothing/head/roguetown/helmet/heavy/malum
@@ -63,3 +109,48 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+
+/// Unused for now - Undivided rewrite pending!!
+/obj/item/clothing/head/roguetown/helmet/heavy/silversallet
+	name = "圣堂武士镀银萨雷特盔"
+	desc = "合一派的费伦提亚支派将这顶镀银比武盔视为希望的象征。戴上它的人都曾立誓，为众生福祉甘愿献出生命。为捍卫诸神的意志，再大的代价也值得。"
+	icon_state = "silversallet"
+	item_state = "silversallet"
+
+/obj/item/clothing/head/roguetown/helmet/heavy/silversallet/attackby(obj/item/attacked_item, mob/living/user, params)
+	..()
+	if(istype(attacked_item, /obj/item/natural/cloth) && !detail_tag)
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
+		user.visible_message(span_warning("[user]将[attacked_item]装到了[src]上。"))
+		user.transferItemToLoc(attacked_item, src, FALSE, FALSE)
+		if(choice in GLOB.pridelist)
+			detail_color = GLOB.pridelist[choice]
+			detail_tag = "_detailp"
+		else
+			detail_color = GLOB.colorlist[choice]
+			detail_tag = "_detail"
+		update_icon()
+		if(loc == user && ishuman(user))
+			var/mob/living/carbon/H = user
+			H.update_inv_head()
+
+/obj/item/clothing/head/roguetown/helmet/heavy/silversallet/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+
+/obj/item/clothing/head/roguetown/helmet/heavy/see_alt
+	name = "圣堂武士桶盔"
+	desc = "这顶镀金桶盔饰有阿斯特拉塔的圣徽，曾在圣战中为人们点亮希望。\
+	舍身的英雄啊，莫惧眼前之敌，这才是第一轮交锋。"
+	worn_x_dimension = 64
+	worn_y_dimension = 64
+	icon_state = "crusader_bucket"//Edit of a Stonekeep sprite
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
+	bloody_icon = 'icons/effects/blood64.dmi'
+	unenchantable = TRUE
+	smeltresult = null

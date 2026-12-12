@@ -1,6 +1,5 @@
 /datum/job/roguetown/marshal // A somewhat ham-fisted merge between bailiff and the old town sheriff role. The latter was built like a modern day officer, but we medieval in this bitch!
 	title = "Marshal"
-	display_title = "执法官"
 	flag = MARSHAL
 	department_flag = NOBLEMEN
 	faction = "Station"
@@ -84,7 +83,7 @@
 	)
 
 /datum/outfit/job/roguetown/marshal/classic/pre_equip(mob/living/carbon/human/H)
-	armor = /obj/item/clothing/suit/roguetown/armor/brigandine/retinue
+	armor = /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue
 	cloak = /obj/item/clothing/cloak/stabard/surcoat/bailiff
 	backr = /obj/item/rogueweapon/mace/cudgel/justice
 	belt = /obj/item/storage/belt/rogue/leather/plaquegold

@@ -39,6 +39,16 @@
 	max_integrity = ARMOR_INT_CHEST_PLATE_IRON
 	smeltresult = /obj/item/ingot/iron
 
+/obj/item/clothing/suit/roguetown/armor/plate/iron/bikini
+	name = "铁制半身板甲胸衣"
+	desc = "一套铁制高胸甲与髋甲。穿着灵活，防护出色，唯独护不住肚子。"
+	body_parts_covered = CHEST|GROIN
+	icon_state = "ihalfplatekini"
+	item_state = "ihalfplatekini"
+	max_integrity = ARMOR_INT_CHEST_MEDIUM_IRON
+	armor_class = ARMOR_CLASS_MEDIUM // This is a cuirass' durability
+	smelt_bar_num = 2
+
 /obj/item/clothing/suit/roguetown/armor/plate/ancient
 	name = "远古半身板甲"
 	desc = "抛光的吉尔青铜层片经魔焊铸成板甲。不可让任何人阻碍野心的步伐，让她的勇士迫使未开悟的群众屈膝。"
@@ -209,7 +219,7 @@
 
 /obj/item/clothing/suit/roguetown/armor/plate/full/graggar/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "ARMOR", "RENDERED ASUNDER")
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "护甲", "撕裂")
 
 /obj/item/clothing/suit/roguetown/armor/plate/fluted/ornate
 	name = "普赛顿半身板甲"
@@ -243,6 +253,16 @@
 	desc = "全套铁制板甲。没有优秀侍从帮忙的话，穿脱都很慢。"
 	smeltresult = /obj/item/ingot/iron
 	max_integrity = ARMOR_INT_CHEST_PLATE_IRON
+
+/obj/item/clothing/suit/roguetown/armor/plate/full/iron/bikini
+	name = "铁制全板甲胸衣"
+	desc = "胸甲、肩甲、肘甲、腿甲……你是不是忘了点什么？"
+	icon_state = "iplatekini"
+	body_parts_covered = CHEST|GROIN|LEGS|ARMS
+	equip_delay_self = 8 SECONDS
+	unequip_delay_self = 8 SECONDS
+	equip_delay_other = 3 SECONDS
+	smelt_bar_num = 3
 
 /obj/item/clothing/suit/roguetown/armor/brigandine/samsibsa
 	name = "三十四鳞板甲"
@@ -618,6 +638,15 @@
 	armor_class = ARMOR_CLASS_MEDIUM
 	smelt_bar_num = 2
 
+/obj/item/clothing/suit/roguetown/armor/plate/scale/iron
+	name = "铁制札甲"
+	desc = "一件由小块铁片串连而成的甲衣，编法颇似锁子甲。这样编成的甲衣\
+	防护足以媲美坚硬的板甲，分量却轻得多。"
+	icon_state = "ilamellar"
+	max_integrity = ARMOR_INT_CHEST_MEDIUM_IRON
+	smeltresult = /obj/item/ingot/iron
+	armor_class = ARMOR_CLASS_MEDIUM
+
 /obj/item/clothing/suit/roguetown/armor/plate/scale/steppe
 	name = "钢制重札甲"
 	desc = "阿夫尼克风格的胸甲，由易于更换的细小矩形层钢片用金属丝成排串联而成。柔韧而有防护，最适合骑兵。"
@@ -885,3 +914,26 @@
 	drop_sound = 'sound/foley/dropsound/scrap_drop.ogg'
 	pickup_sound = 'sound/foley/equip/scrap_equip.ogg'
 	equip_sound = 'sound/foley/equip/scrap_equip.ogg'
+
+/obj/item/clothing/suit/roguetown/armor/plate/silver
+	slot_flags = ITEM_SLOT_ARMOR
+	name = "圣堂武士半身板甲"
+	desc = "一份诺克的圣银，三份钢，一份精选材料。此甲为圣堂武士所铸，\
+	他们守护十神的信众，也为信众而战。"
+	body_parts_covered = COVERAGE_TORSO
+	icon_state = "silverhalfplate"
+	item_state = "silverhalfplate"
+	armor = ARMOR_PLATE
+	max_integrity = ARMOR_INT_CHEST_PLATE_STEEL
+	allowed_sex = list(MALE, FEMALE)
+	anvilrepair = /datum/skill/craft/armorsmithing
+	smeltresult = /obj/item/ingot/steel
+	smelt_bar_num = 3
+
+/obj/item/clothing/suit/roguetown/armor/plate/half/fluted/holysee
+	name = "教廷胸甲"
+	desc = "一副受过祝福的钢制胸甲，配有垂甲以扩大防护范围。沟槽纹中交错镶嵌着诺克的圣银与阿斯特拉塔的黄金。\
+			当世界行将终结，长夜贪婪地吞噬一切时，每一位圣堂武士都记得这些受祝金属的光辉，\
+			也记得家中的温暖。十神从未忘记他们的信众，往后亦然。"
+	icon_state = "seecuirass"
+	item_state = "seecuirass"

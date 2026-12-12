@@ -16,6 +16,7 @@
 #include "character/roles.dm"
 
 #include "items/branding.dm"
+#include "items/shield_heraldry_display.dm"
 #include "items/spellbooks.dm"
 #include "items/tabletop_games.dm"
 #include "magic/zizo.dm"

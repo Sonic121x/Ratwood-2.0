@@ -146,51 +146,55 @@
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 
 		var/helmets = list(
-			"猪面盆盔"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface,
-			"护卫盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/guard,
-			"栅条盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/sheriff,
-			"桶盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/bucket,
-			"骑士阿梅特盔"	= /obj/item/clothing/head/roguetown/helmet/heavy/knight,
-			"带面罩萨雷特盔"			= /obj/item/clothing/head/roguetown/helmet/sallet/visored,
-			"带吻部面罩萨雷特盔"			= /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
-			"阿梅特盔"				= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet,
-			"带吻部阿梅特盔"				= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/snouted,
-			"犬首盆盔"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull,
-			"伊特鲁里亚盆盔"		= /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan,
-			"开缝锅盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle,
-			"库拉赫盔"	= /obj/item/clothing/head/roguetown/helmet/sallet/zyb,
-			"兜盔"	= /obj/item/clothing/head/roguetown/helmet/heavy/kabuto, //No mask, fuck you
-			"希沙克盔"	= /obj/item/clothing/head/roguetown/helmet/sallet/shishak,
-			"狼颅盆盔"		= /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
-			"圆面盆盔"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface,
-			"带吻部圆面盆盔"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/snouted,
-			"蛙口盔"	= /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth,
-			"带大羽饰蛙口盔" = /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth/greatplume,
-			"带面罩巴布特盔" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor,
-			"大巴布特盔" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great,
-			"奥塔瓦盔" = /obj/item/clothing/head/roguetown/helmet/otavan,
-			"具装骑兵盔" = /obj/item/clothing/head/roguetown/helmet/heavy/cataphract,
-			"喙盔" = /obj/item/clothing/head/roguetown/helmet/heavy/beakhelm,
-			"无"
+			"Pigface Bascinet"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface,
+			"Guard Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/guard,
+			"Barred Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/sheriff,
+			"Bucket Helmet"		= /obj/item/clothing/head/roguetown/helmet/heavy/bucket,
+			"Knight's Armet"	= /obj/item/clothing/head/roguetown/helmet/heavy/knight,
+			"Visored Sallet"			= /obj/item/clothing/head/roguetown/helmet/sallet/visored,
+			"Snouted Visored Sallet"			= /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
+			"Armet"				= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet,
+			"Snouted Armet"				= /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/snouted,
+			"Hounskull Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull,
+			"Etruscan Bascinet"		= /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan,
+			"Slitted Kettle"		= /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle,
+			"Kulah Khud"	= /obj/item/clothing/head/roguetown/helmet/sallet/zyb,
+			"Kabuto"	= /obj/item/clothing/head/roguetown/helmet/heavy/kabuto, //No mask, fuck you
+			"Shishak"	= /obj/item/clothing/head/roguetown/helmet/sallet/shishak,
+			"Volfskulle Bascinet"		= /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
+			"Roundface Bascinet"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface,
+			"Snouted Roundface Bascinet"	= /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/snouted,
+			"Froggemund Helmet"	= /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth,
+			"Froggemund Helmet With Greatplume" = /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth/greatplume,
+			"Visored Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor,
+			"Great Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great,
+			"Otavan Helmet" = /obj/item/clothing/head/roguetown/helmet/otavan,
+			"Cataphract Helmet" = /obj/item/clothing/head/roguetown/helmet/heavy/cataphract,
+			"Beaked Helmet" = /obj/item/clothing/head/roguetown/helmet/heavy/beakhelm,
+			"Owl Armet" = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/owl,
+			"Aventailed Bascinet" = /obj/item/clothing/head/roguetown/helmet/bascinet/aventail,
+			"Aventailed Hounskull" = /obj/item/clothing/head/roguetown/helmet/heavy/aventail,
+			"None"
 		)
-		var/helmchoice = input(H, "选择你的头盔。", "披挂头盔") as anything in helmets
-		if(helmchoice != "无")
+		var/helmchoice = input_armor_loadout_display(H, helmets, "选择你的头盔。", "披挂头盔")
+		if(helmchoice && helmchoice != "None")
 			head = helmets[helmchoice]
 
 		var/armors = list(
-			"全身板甲"			= /obj/item/clothing/suit/roguetown/armor/plate/full,
-			"沟槽全身板甲"		= /obj/item/clothing/suit/roguetown/armor/plate/full/fluted,
+			"Fullplate"			= /obj/item/clothing/suit/roguetown/armor/plate/full,
+			"Fluted Fullplate"		= /obj/item/clothing/suit/roguetown/armor/plate/full/fluted,
 			"Fluted Cuirass"	= /obj/item/clothing/suit/roguetown/armor/plate/half/fluted,
 			"Steel Cuirass"		= /obj/item/clothing/suit/roguetown/armor/plate/half,
-			"板甲衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine,
-			"板片外衣"		= /obj/item/clothing/suit/roguetown/armor/brigandine/coatplates,
-			"半身板甲"		= /obj/item/clothing/suit/roguetown/armor/plate,
-			"草原札甲鳞铠"		= /obj/item/clothing/suit/roguetown/armor/plate/scale/steppe,
-			"韩心海胸甲"		= /obj/item/clothing/suit/roguetown/armor/brigandine/haraate,
-			"具装骑兵甲"	= /obj/item/clothing/suit/roguetown/armor/plate/cataphract,
+			"Brigandine"		= /obj/item/clothing/suit/roguetown/armor/brigandine,
+			"Coat of Plates"		= /obj/item/clothing/suit/roguetown/armor/brigandine/coatplates,
+			"Half-Plate"		= /obj/item/clothing/suit/roguetown/armor/plate,
+			"Lamellar Scalemail"		= /obj/item/clothing/suit/roguetown/armor/plate/scale/steppe,
+			"Haraate Brigandine"		= /obj/item/clothing/suit/roguetown/armor/brigandine/haraate,
+			"Cataphract's Armor"	= /obj/item/clothing/suit/roguetown/armor/plate/cataphract,
+			"Heavy Brigandine"	= /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry,
 		)
-		var/armorchoice = input_translation_choice(H, "选择你的护甲。", "披挂甲胄", armors, null, TRUE)
-		armor = armors[armorchoice]
+		var/armorchoice = input_armor_loadout_display(H, armors, "选择你的护甲。", "披挂甲胄")
+		armor = armorchoice ? armors[armorchoice] : armor
 		wretch_select_bounty(H)
 	gloves = /obj/item/clothing/gloves/roguetown/plate
 	pants = /obj/item/clothing/under/roguetown/platelegs
@@ -366,7 +370,7 @@
 
 		wretch_select_bounty(H)
 
-	pants = /obj/item/clothing/under/roguetown/chainlegs
+	pants = /obj/item/clothing/under/roguetown/splintlegs
 	neck = /obj/item/clothing/neck/roguetown/bevor
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
 	gloves = /obj/item/clothing/gloves/roguetown/chain

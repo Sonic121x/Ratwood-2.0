@@ -132,3 +132,34 @@
 		if(get_altdetail_color())
 			pic2.color = get_altdetail_color()
 		add_overlay(pic2)
+
+
+/obj/item/clothing/under/roguetown/tights/clothlegs
+	name = "衬垫腿铠"
+	icon_state = "paddedchausses"
+	desc = "一条布制护腿裤，在厚实的绗缝短裤外套着一双加垫长袜。起初是为在崎岖地带劳作或朝圣的人所制，\
+	后来因价廉实用，也成了许多民兵的护腿。"
+	detail_tag = "_detail"
+	altdetail_tag = "_detailalt"
+	armor = ARMOR_PADDED
+	max_integrity = ARMOR_INT_LEG_LEATHER
+	blocksound = SOFTUNDERHIT
+	break_sound = 'sound/foley/cloth_rip.ogg'
+	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
+	sewrepair = TRUE
+	body_parts_covered = GROIN|LEGS
+	cold_protection = 10
+	detail_color = CLOTHING_WHITE
+
+/obj/item/clothing/under/roguetown/tights/clothlegs/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+
+/obj/item/clothing/under/roguetown/tights/clothlegs/vanguard
+	color = "#685542"
+	detail_color = "#685542"

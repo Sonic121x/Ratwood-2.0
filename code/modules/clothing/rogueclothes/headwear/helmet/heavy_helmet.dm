@@ -407,15 +407,13 @@
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/fluted
 	name = "凹槽纹闭盔"
-	desc = "一顶带面罩的华美钢制巨盔，可护住整个头部。\
-		虽显厚重，但这种凹槽纹设计极擅于拉长与同袍骑士之间的堂堂较量。\
-		插上一根羽毛，彰显你的家族或效忠对象的色彩。"
+	desc = "一顶配有面甲的华美钢制大盔，能护住整个头部。它虽笨重，凹槽纹却能让骑士在与同袍切磋时多撑几个回合。\
+	插上一根羽毛，用它的颜色表明你的家族或效忠对象。"
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/greatplume
 	name = "巨羽饰闭盔"
-	desc = "一顶带面罩的高贵钢制巨盔，可护住整个头部。\
-		若要在比武大会上于排场上压过其余所有骑士参赛者，舍它其谁。\
-		其护颈后部上方那更宽的羽座，可插上一支格外硕大的羽饰。"	
+	desc = "一顶配有面甲的贵族钢制大盔，能护住整个头部。若想在比武大会上抢尽其他骑士的风头，\
+	就得选它。护颈后方的加宽羽座能插上一支格外硕大的巨羽饰。"
 	worn_x_dimension = 64
 	worn_y_dimension = 64
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
@@ -424,7 +422,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/greatplume/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/feather) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "大羽饰") as anything in GLOB.colorlist
+		var/choice = input(user, "选择一种颜色。", "巨羽饰") as anything in GLOB.colorlist
 		detail_color = GLOB.colorlist[choice]
 		detail_tag = "_detail"
 		user.visible_message(span_warning("[user] 将 [W] 加到 [src] 上。"))
@@ -447,14 +445,14 @@
 	name = "鸱鸮闭盔"
 	desc = "一顶造型鲜明仿鸟、带突出鸟喙的闭盔。\
 		它恪守月神本人的教诲，遮蔽佩戴者那好奇的注视。\
-		这一顶曾由一位苍白精灵持有，顶部可加装大羽饰，用以承载纹章色彩。"
+		这一顶曾由一位苍白精灵持有，顶部可加装巨羽饰，用以承载纹章色彩。"
 	icon_state = "armetowl"
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/owl/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(!(istype(W, /obj/item/natural/feather) && !detail_tag))
 		return
-	var/choice = input(user, "选择一种颜色。", "大羽饰") as anything in GLOB.colorlist
+	var/choice = input(user, "选择一种颜色。", "巨羽饰") as anything in GLOB.colorlist
 	user.visible_message(span_warning("[user] 将 [W] 加到 [src] 上。"))
 	user.transferItemToLoc(W, src, FALSE, FALSE)
 	detail_color = GLOB.colorlist[choice]
@@ -494,7 +492,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/gold/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/feather) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "大羽饰") as anything in GLOB.colorlist
+		var/choice = input(user, "选择一种颜色。", "巨羽饰") as anything in GLOB.colorlist
 		detail_color = GLOB.colorlist[choice]
 		detail_tag = "_detail"
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
@@ -542,7 +540,7 @@
 			var/mob/living/carbon/H = user
 			H.update_inv_head()
 	if(istype(W, /obj/item/natural/cloth) && !altdetail_tag)
-		var/choicealt = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choicealt = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		altdetail_color = GLOB.colorlist[choicealt]
@@ -576,7 +574,7 @@
 			var/mob/living/carbon/H = user
 			H.update_inv_head()
 	if(istype(W, /obj/item/natural/cloth) && !altdetail_tag)
-		var/choicealt = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choicealt = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		altdetail_color = GLOB.colorlist[choicealt]
@@ -644,7 +642,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/bucket/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/cloth) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		detail_color = GLOB.colorlist[choice]
@@ -708,15 +706,11 @@
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
 
-/obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/visor
+/obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/cleric
 	name = "羽饰阿斯特拉塔头盔"
-	desc = "一顶饰有巨大黑色羽饰的头盔。秩序将引导你的手。出击要稳，落击要准。无人能够质疑你的意志。"
-	icon_state = "astratahelm_plume"
-	item_state = "astratahelm_plume"
-	adjustable = CAN_CADJUST
-
-/obj/item/clothing/head/roguetown/helmet/heavy/astratahelm/visor/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
+	desc = "盔顶的华美羽饰高高扬起，佩戴者所到之处，无不昭示着阿斯特拉塔的怒火。异教徒哪怕只在远处瞥见这醒目的轮廓，也会心生恐惧。"
+	icon_state = "astrataclerichelm"
+	item_state = "astrataclerichelm"
 
 /obj/item/clothing/head/roguetown/helmet/heavy/psydonbarbute
 	name = "普赛顿式巴尔布特盔"
@@ -759,7 +753,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/cloth) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		detail_color = GLOB.colorlist[choice]
@@ -813,10 +807,20 @@
 	bloody_icon = 'icons/effects/blood64.dmi'
 	smelt_bar_num = 1
 
+/obj/item/clothing/head/roguetown/helmet/heavy/knight/iron/greatplume
+	name = "铁制巨羽饰阿米特盔"
+	desc = "一顶式样古老的铁制大盔，配有面甲，能护住整个头部。真正值得敬重的，\
+	是身处危难仍选择披甲而上的勇士。护颈后方的加宽羽座\
+	可装上一支格外硕大的巨羽饰。"
+	worn_x_dimension = 64
+	worn_y_dimension = 64
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
+	bloody_icon = 'icons/effects/blood64.dmi'
+
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/iron/greatplume/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/feather) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "大羽饰") as anything in GLOB.colorlist
+		var/choice = input(user, "选择一种颜色。", "巨羽饰") as anything in GLOB.colorlist
 		detail_color = GLOB.colorlist[choice]
 		detail_tag = "_detail"
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
@@ -913,7 +917,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/psybucket/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/cloth) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		detail_color = GLOB.colorlist[choice]
@@ -1062,6 +1066,12 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/ravox_visor/ComponentInitialize()
 	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 
+/obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm/cleric
+	name = "拉沃克斯头盔"
+	desc = "粗壮的牛角与严丝合缝的蒙眼布，象征着拉沃克斯坚定不移的意志。隔绝尘世万象，方能裁决得公正而果断。"
+	icon_state = "ravoxclerichelmet"
+	item_state = "ravoxclerichelmet"
+
 /obj/item/clothing/head/roguetown/helmet/heavy/volfplate
 	name = "沃尔夫面甲头盔"
 	desc = "一顶带沃尔夫式面罩的钢制盆盔，可保护头部、耳朵、眼睛、鼻子与口部。"
@@ -1192,7 +1202,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth/attackby(obj/item/W, mob/living/user, params)
 	..()
 	if(istype(W, /obj/item/natural/cloth) && !detail_tag)
-		var/choice = input(user, "选择一种颜色。", "饰边") as anything in GLOB.colorlist + GLOB.pridelist
+		var/choice = input(user, "选择一种颜色。", "盔饰环") as anything in GLOB.colorlist + GLOB.pridelist
 		user.visible_message(span_warning("[user]把[W]加到了[src]上。"))
 		user.transferItemToLoc(W, src, FALSE, FALSE)
 		detail_color = GLOB.colorlist[choice]
@@ -1351,7 +1361,7 @@
 
 /obj/item/clothing/head/roguetown/helmet/heavy/graggar/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "HELM", "RENDERED ASUNDER")
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "头盔", "撕裂")
 
 /obj/item/clothing/head/roguetown/helmet/heavy/graggar/equipped(mob/living/user, slot)
 	. = ..()
@@ -1526,6 +1536,13 @@
 	desc = "一顶优雅的盆盔，装配着贵族风格的金边与抛光金属。其面罩收窄成口鼻状。"
 	icon_state = "capbascinet_s"
 
+/obj/item/clothing/head/roguetown/helmet/heavy/holyseebarbute
+	name = "教廷巴尔布特盔"
+	desc = "一面纯银护板垂在盔前，打磨得光洁如镜，映出十神在祂所造的世界中留下的功业。\
+			\n\n‘诸位强者，瞻仰祂们的功业，然后绝望吧。’"
+	icon_state = "seebascinet"
+	item_state = "seebascinet"
+
 /obj/item/clothing/head/roguetown/helmet/heavy/mimic
 	name = "贪婪之象征"
 	desc = "一颗形似藏宝箱的怪物头颅。据说普赛多尼亚的拟形怪顶着这副面容，作为贪婪之罪的羞耻象征。每一个时代似乎都被人类的贪欲所玷污。对毫无世俗欲求之人——比如我——而言，这纯属胡言！"
@@ -1583,6 +1600,82 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/jar/dropped(mob/living/user)
 	. = ..()
 	REMOVE_TRAIT(user, TRAIT_THROWINGARM, REF(src))
+
+/obj/item/clothing/head/roguetown/helmet/heavy/aventail/iron
+	name = "铁制护颈帘犬面盔"
+	desc = "一顶铁制犬面盆盔，内侧固定着厚实的锁甲护颈帘。骑士在比武场上宜戴蛙嘴盔，\
+	上了战场则当戴护颈帘盆盔。论防护范围、耐用程度和分量，都少有头盔能与它匹敌。"
+	icon_state = "iavenheavy"
+	item_state = "iavenheavy"
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON + ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY //Froggemunds, galore!
+	smeltresult = /obj/item/ingot/iron
+
+/obj/item/clothing/head/roguetown/helmet/heavy/beakhelm/iron
+	name = "铁制鸟喙头盔"
+	desc = "一心追寻至圣之梦的人，愿意付出任何代价。"
+	icon_state = "ibeakhelmet"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/sheriff/iron
+	name = "铁制栅栏头盔"
+	desc = "一顶能很好地护住面部、却会限制视野的头盔。"
+	icon_state = "igatehelm"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/guard/iron
+	name = "铁制萨伏依盔"
+	desc = "一顶面容狰狞的铁盔。"
+	icon_state = "isavoyard"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/guard/bogman/iron
+	name = "铁制沼民头盔"
+	desc = "一顶铁盔，面甲做成地精龇牙咆哮的模样。昔日沼民曾戴着它，如今它已成了古时苍蓝之地的遗物。"
+	icon_state = "iguardhelm"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle/iron
+	name = "铁制开缝锅盔"
+	desc = "一顶加固的铁锅盔，盔檐向下延伸，罩住整张脸。防护周全，却也限制了视野。与护颚搭配尤佳。"
+	icon_state = "iskettle"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron/classic
+	name = "经典铁桶盔"
+	desc = "这种铁制大盔能严密护住头部，连最脆弱的部位也遮得严严实实。\
+	戴上它就像把桶倒扣在头上，‘桶盔’也由此得名。它构造简单，结实耐用，\
+	因而流传至今，从游侠骑士到圣骑士，都有人戴着它。"
+	icon_state = "itopfhelm"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON
+
+/obj/item/clothing/head/roguetown/helmet/heavy/volfplate/iron
+	name = "铁制沃尔夫面甲头盔"
+	desc = "配有沃尔夫式面甲的铁制盆盔，能护住头部、双耳、眼睛、口鼻。"
+	icon_state = "ivolfplate"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
+
+/obj/item/clothing/head/roguetown/helmet/heavy/barbute/iron
+	name = "铁制巴尔布特盔"
+	desc = "一顶防护周全、又几乎不遮挡视野的铁盔。十字形的面部开口\
+	沿袭了普赛多尼亚最早的设计。盔后有一座特制的羽座，可安装巨羽饰。"
+	icon_state = "ibarbute"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
+
+/obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/iron
+	name = "铁制面甲巴尔布特盔"
+	desc = "一顶防护周全的铁制大盔，十字形的面部开口外又加了一层厚重的面甲。英勇的圣骑士、卑劣的壁垒、无知的蠕虫，\
+	他们很快就要到了。你会流尽泪水，还是直面恐惧？</br>盔后有一座特制的羽座，可安装巨羽饰。"
+	icon_state = "ibarbute_visor"
+	smeltresult = /obj/item/ingot/iron
+	max_integrity = ARMOR_INT_HELMET_HEAVY_IRON - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 
 /obj/item/clothing/head/roguetown/helmet/heavy/aventail/gronn
 	name = "蛮族蛙嘴盔"

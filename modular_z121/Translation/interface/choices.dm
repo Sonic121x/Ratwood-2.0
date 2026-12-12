@@ -1,3 +1,14 @@
+/proc/get_recipe_category_display_name(category)
+	var/static/list/labels = list(
+		"All" = "全部", "Transmutation" = "转化", "Rotational" = "传动",
+		"Ranged" = "远程", "Explosives" = "爆炸物", "Clothes" = "服装",
+		"Boots" = "靴类", "Misc" = "杂项", "Table" = "台面",
+		"Smithing" = "锻造", "Common" = "通用", "Steward" = "宫廷总管",
+		"Merchant" = "商人", "Underground" = "地下交易", "Iron" = "铁制",
+		"Pants" = "裤装", "Gambesons" = "绗缝护甲衣", "Gloves" = "手套"
+	)
+	return labels[category] || category
+
 /proc/get_update_choice_display(value)
 	var/static/list/weapons = list(
 		"The Land. (Thick Blood, Enchanted Inks)" = "大地（浓血、附魔刺青）",

@@ -1,6 +1,5 @@
 /datum/job/roguetown/dungeoneer
 	title = "Dungeoneer"
-	display_title = "典狱官"
 	flag = DUNGEONEER
 	department_flag = GARRISON
 	faction = "Station"
@@ -84,7 +83,7 @@
 	add_verb(H, /mob/living/carbon/human/proc/torture_victim)
 	pants = /obj/item/clothing/under/roguetown/trou/leather/mourning
 	shoes = /obj/item/clothing/shoes/roguetown/boots
-	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/councillor//Just so I don't have to make another subtype just for it to start black.
+	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/lord/councillor//Just so I don't have to make another subtype just for it to start black.
 	armor = /obj/item/clothing/suit/roguetown/armor/leather
 	wrists = /obj/item/clothing/wrists/roguetown/bracers/leather
 	gloves = /obj/item/clothing/gloves/roguetown/leather/black

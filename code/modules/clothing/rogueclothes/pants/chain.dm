@@ -1,9 +1,10 @@
 /obj/item/clothing/under/roguetown/chainlegs
 	name = "钢制锁甲腿铠"
-	desc = "由环环相扣的金属圆环构成的锁甲护腿。"
+	desc = "由环环相扣的钢环编成的一条锁甲裤。"
 	gender = PLURAL
 	icon_state = "chain_legs"
 	item_state = "chain_legs"
+	sleeved = 'icons/roguetown/clothing/onmob/helpers/sleeves_pants.dmi'
 	sewrepair = FALSE
 	armor = ARMOR_MAILLE
 	blocksound = CHAINHIT
@@ -79,9 +80,173 @@
 /obj/item/clothing/under/roguetown/chainlegs/iron
 	name = "铁制锁甲腿铠"
 	icon_state = "ichain_legs"
+	desc = "由环环相扣的铁环编成的一条锁甲裤。"
 	max_integrity = ARMOR_INT_LEG_IRON_CHAIN
 	anvilrepair = /datum/skill/craft/armorsmithing
 	smeltresult = /obj/item/ingot/iron
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose
+	name = "铁制锁甲长袜裤"
+	icon_state = "ichainhose"
+	desc = "一双铁环相扣编成的锁甲长袜裤，内衬薄垫，穿着舒适。与贴身短裤搭配可护住下身，\
+	脚上的锁甲袜正适合配轻便的靴子。想穿得更有贵族气派，\
+	还可以在外面套一双布制长袜裤。"
+	body_parts_covered = LEGS|FEET
+	flags_inv = null
+
+/obj/item/clothing/under/roguetown/chainlegs/hose
+	name = "钢制锁甲长袜裤"
+	icon_state = "chainhose"
+	desc = "一双钢环相扣编成的锁甲长袜裤，内衬薄垫，穿着舒适。与贴身短裤搭配可护住下身，\
+	脚上的锁甲袜正适合配量脚打造的足甲。想穿得更有贵族气派，\
+	还可以在外面套一双布制长袜裤。"
+	body_parts_covered = LEGS|FEET
+	flags_inv = null
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable
+	name = "覆布铁制锁甲长袜裤"
+	icon_state = "iupchainhose"
+	item_state = "iupchainhose"
+	desc = "一双铁环相扣编成的锁甲长袜裤，内衬薄垫，穿着舒适。与贴身短裤搭配可护住下身，\
+	脚上的锁甲袜正适合配轻便的靴子。锁甲外又缚了一双布制长袜裤，\
+	让穿戴者能搭配出自己的风格。"
+	detail_tag = "_detail"
+	altdetail_tag = "_detailalt"
+	color = null
+	detail_color = CLOTHING_WHITE
+	altdetail_color = CLOTHING_WHITE
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/Initialize(mapload)
+	. = ..()
+	update_icon()
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+	if(get_altdetail_tag())
+		var/mutable_appearance/pic2 = mutable_appearance(icon(icon, "[icon_state][altdetail_tag]"))
+		pic2.appearance_flags = RESET_COLOR
+		if(get_altdetail_color())
+			pic2.color = get_altdetail_color()
+		add_overlay(pic2)
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/ducal/Initialize(mapload)
+	. = ..()
+	if(GLOB.lordprimary)
+		lordcolor(GLOB.lordprimary, GLOB.lordsecondary)
+	GLOB.lordcolor += src
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/ducal/lordcolor(primary, secondary)
+	apply_hose_heraldry(primary, secondary)
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/ducal/Destroy()
+	GLOB.lordcolor -= src
+	return ..()
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/barony/Initialize(mapload)
+	. = ..()
+	if(GLOB.baronprimary)
+		baronycolor(GLOB.baronprimary, GLOB.baronsecondary)
+	GLOB.baronycolor += src
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/barony/baronycolor(primary, secondary)
+	apply_hose_heraldry(primary, secondary)
+
+/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable/barony/Destroy()
+	GLOB.baronycolor -= src
+	return ..()
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable
+	name = "覆布钢制锁甲长袜裤"
+	icon_state = "upchainhose"
+	item_state = "upchainhose"
+	desc = "一双钢环相扣编成的锁甲长袜裤，内衬薄垫，穿着舒适。与贴身短裤搭配可护住下身，\
+	脚上的锁甲袜正适合配量脚打造的足甲。锁甲外又缚了一双布制长袜裤，\
+	让穿戴者能搭配出自己的风格。"
+	detail_tag = "_detail"
+	altdetail_tag = "_detailalt"
+	color = null
+	detail_color = CLOTHING_WHITE
+	altdetail_color = CLOTHING_WHITE
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/Initialize(mapload)
+	. = ..()
+	update_icon()
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/update_icon()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+	if(get_altdetail_tag())
+		var/mutable_appearance/pic2 = mutable_appearance(icon(icon, "[icon_state][altdetail_tag]"))
+		pic2.appearance_flags = RESET_COLOR
+		if(get_altdetail_color())
+			pic2.color = get_altdetail_color()
+		add_overlay(pic2)
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal/Initialize(mapload)
+	. = ..()
+	if(GLOB.lordprimary)
+		lordcolor(GLOB.lordprimary, GLOB.lordsecondary)
+	GLOB.lordcolor += src
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal/lordcolor(primary, secondary)
+	apply_hose_heraldry(primary, secondary)
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal/Destroy()
+	GLOB.lordcolor -= src
+	return ..()
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/barony/Initialize(mapload)
+	. = ..()
+	if(GLOB.baronprimary)
+		baronycolor(GLOB.baronprimary, GLOB.baronsecondary)
+	GLOB.baronycolor += src
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/barony/baronycolor(primary, secondary)
+	apply_hose_heraldry(primary, secondary)
+
+/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/barony/Destroy()
+	GLOB.baronycolor -= src
+	return ..()
+
+/obj/item/clothing/under/roguetown/chainlegs/proc/apply_hose_heraldry(primary, secondary)
+	detail_color = primary
+	altdetail_color = secondary
+	update_icon()
+	if(ismob(loc))
+		var/mob/wearer = loc
+		wearer.update_inv_pants()
+
+///////// CRAFTING DATUMS FOR CHAIN / CLOTH HOSE COMBINATIONS /////////
+
+/datum/crafting_recipe/roguetown/survival/steelandclothhose
+	name = "覆布钢制锁甲长袜裤（外套布制长袜裤）"
+	result = list(/obj/item/clothing/under/roguetown/chainlegs/hose/dyeable)
+	reqs = list(/obj/item/clothing/under/roguetown/tights/hose = 1,
+				/obj/item/clothing/under/roguetown/chainlegs/hose = 1)
+	craftdiff = 0 //Straight-forward. Note that this is a copy of Draganfrukt's helmet-and-hat combination system, which also has the slight caveat..
+	req_table = TRUE //..of resetting the durability of both items, when crafted and uncrafted. This check helps to reduce a lot of potential cheese, but should be tweaked later.
+
+/datum/crafting_recipe/roguetown/survival/ironandclothhose
+	name = "覆布铁制锁甲长袜裤（外套布制长袜裤）"
+	result = list(/obj/item/clothing/under/roguetown/chainlegs/iron/hose/dyeable)
+	reqs = list(/obj/item/clothing/under/roguetown/tights/hose = 1,
+				/obj/item/clothing/under/roguetown/chainlegs/iron/hose = 1)
+	craftdiff = 0
+	req_table = TRUE
+
+//
+
 
 /obj/item/clothing/under/roguetown/chainlegs/skirt
 	name = "钢制锁甲裙"

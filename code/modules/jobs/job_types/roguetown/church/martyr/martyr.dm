@@ -5,13 +5,9 @@
 //You'll die for it, too.
 /datum/job/roguetown/martyr
 	title = "Martyr"
-	display_title = "殉道者"
 	department_flag = CHURCHMEN
 	faction = "Station"
-	tutorial = "祈祷。信念。意志。 \
-	这些词自你入教那一刻起，直到被指派为高阶主教的侍卫之前，始终被人一遍遍灌进你的脑海。 \
-	你的灵魂已覆上一层洗不掉的猩红鎏印。因为你是圣座的兵刃，仅此而已。 \
-	守护高阶主教。寸土不让。为十神而死。"
+	tutorial = "教廷从最虔诚的信徒中亲自挑选殉道者，命他们在主教麾下效力。教廷将珍藏的圣物赐予他们，用以守护教会。他们须以身作则，以仁慈与恩德点燃人们的希望，对不信十神者则绝不留情。谁若一时莽撞，偏离正道，庇佑你们的诸神便会亲自降罚。切莫轻看你的职责。殉道者在诸神面前立下誓言，纵然结局惨烈，也要践誓到底。"
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = RACES_NO_CONSTRUCT
 	allowed_patrons = ALL_DIVINE_PATRONS
@@ -52,9 +48,9 @@
 /datum/advclass/martyr
 	name = "殉道者"
 	tutorial = "祈祷。信念。意志。 \
-	这些词自你入教那一刻起，直到被指派为高阶主教的侍卫之前，始终被人一遍遍灌进你的脑海。 \
-	你的灵魂已覆上一层洗不掉的猩红鎏印。因为你是圣座的兵刃，仅此而已。 \
-	守护高阶主教。寸土不让。为十神而死。"
+	从入教的那一刻起，直到你被指派为主教的侍卫，这些词始终被人一遍遍灌进你的脑海。 \
+	你的灵魂上烙着洗不掉的猩红印记。你是教廷的兵刃，仅此而已。 \
+	守护主教。圣地寸土不让。为十神而死。"
 	outfit = /datum/outfit/job/roguetown/martyr/basic
 	subclass_languages = list(/datum/language/grenzelhoftian)
 	category_tags = list(CTAG_MARTYR)
@@ -86,7 +82,7 @@
 	)
 	pure_heart = TRUE
 	subclass_stashed_items = list(
-		"十神箴言与行传" = /obj/item/book/rogue/bibble,
+		"The Verses and Acts of the Ten" = /obj/item/book/rogue/bibble,
 	)
 	extra_context = "该职业允许玩家在出生时选择一项独特恩赐，以获取稀有特质。"
 
@@ -119,14 +115,16 @@
 		)
 	H.dna.species.soundpack_m = new /datum/voicepack/male/knight()
 	if(H.mind)
-		var/helmets = list("圣银尖盔","圣银闭面盔")
-		var/helmets_choice = input(H, "选择你的头盔。", "拿起武器") as anything in helmets
+		var/helmets = list("Holy Silver Bascinet","Holy Silver Armet", "Holy Silver Barbute")
+		var/helmets_choice = input_church_loadout_display(H, helmets, "选择你的头盔。", "拿起武器")
 		H.set_blindness(0)
 		switch(helmets_choice)
-			if("圣银尖盔")
+			if("Holy Silver Bascinet")
 				head = /obj/item/clothing/head/roguetown/helmet/heavy/holysee
-			if("圣银闭面盔")
+			if("Holy Silver Armet")
 				head = /obj/item/clothing/head/roguetown/helmet/heavy/holysee/alt
+			if("Holy Silver Barbute")
+				head = /obj/item/clothing/head/roguetown/helmet/heavy/holyseebarbute
 				
 	if(H.mind)
 		var/obj/effect/proc_holder/spell/targeted/martyr_select_weapon/sel = new

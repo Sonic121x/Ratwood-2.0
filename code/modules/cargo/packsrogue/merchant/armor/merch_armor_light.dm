@@ -11,6 +11,16 @@
 	cost = 40 // Base sellprice of 25
 	contains = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy)
 
+/datum/supply_pack/rogue/light_armor/paddedchausses
+	name = "衬垫腿铠"
+	cost = 18
+	contains = list(/obj/item/clothing/under/roguetown/tights/clothlegs)
+
+/datum/supply_pack/rogue/light_armor/paddedmittens
+	name = "衬垫连指手套"
+	cost = 15
+	contains = list(/obj/item/clothing/gloves/roguetown/cloth)
+
 /datum/supply_pack/rogue/light_armor/leather_gorget
 	name = "硬化皮革护喉"
 	cost = 20 // Base sellprice of 10

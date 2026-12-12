@@ -118,7 +118,7 @@
 
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/matthios/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "ARMOR")
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "护甲")
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/graggar
 	name = "凶暴长锁子甲"
 	desc = "在凶星的怒火面前，殉道者的祝福不值一提。"
@@ -130,7 +130,7 @@
 
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/graggar/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "ARMOR")
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "护甲")
 
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/ancient
 	name = "远古锁子甲"
@@ -189,6 +189,16 @@
 	armor_class = ARMOR_CLASS_HEAVY // Prevents slot-stoackage by those who aren't already specialzed in wearing plate armor.
 	max_integrity = ARMOR_INT_CHEST_PLATE_STEELLIGHT // To note, this is about 450 INT, or +150 over regular hauberk and -50 under regular plate.
 
+/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/iron/heavy
+	name = "铁制板锁复合甲"
+	desc = "铁制锁甲衬衣贴身穿在配套的胸甲下。最好再配一件绗缝护甲衣和一大杯冰镇麦酒。\
+	当然，也可以像大多数征召兵和冒险者那样，凑合穿上昨晚那身破衣裳。"
+	slot_flags = ITEM_SLOT_ARMOR
+	icon_state = "icuirasshauberk"
+	item_state = "icuirasshauberk"
+	armor_class = ARMOR_CLASS_HEAVY
+	max_integrity = ARMOR_INT_CHEST_PLATE_IRONLIGHT // Roughly 325 INT. +150 over regular hauberk, and -50 under regular plate.
+
 /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/heavy/ancient/decrepit
 	name = "破败板锁复合甲"
 	desc = "磨损的青铜环与腐烂皮革编成带袖锁甲衬衣，别扭地\
@@ -238,6 +248,14 @@
 				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)
 	craftdiff = 0 //Straight-forward. Note that this is a copy of Draganfrukt's helmet-and-hat combination system, which also has the slight caveat..
 	req_table = TRUE //..of resetting the durability of both items, when crafted and uncrafted. This check helps to reduce a lot of potential cheese, but should be tweaked later.
+
+/datum/crafting_recipe/roguetown/survival/ironmailledhauberk
+	name = "铁制板锁复合甲（叠加铁胸甲）"
+	result = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/iron/heavy)
+	reqs = list(/obj/item/clothing/suit/roguetown/armor/plate/half/iron = 1,
+				/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/iron = 1)
+	craftdiff = 0
+	req_table = TRUE
 
 /datum/crafting_recipe/roguetown/survival/ancientmailledhauberk
 	name = "远古板锁复合甲（叠加远古胸甲）"

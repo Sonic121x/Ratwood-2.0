@@ -213,6 +213,23 @@
 	salvage_result = /obj/item/natural/cloth
 	salvage_amount = 1
 
+/obj/item/clothing/head/roguetown/roguehood/astrata/stonekeep
+	name = "日铸圣容"
+	desc = "仪式用的兜帽环绕金色面具飘动，造型取意于阿斯特拉塔的神圣光辉。\
+	按传统，虔诚的侍僧和司祭会戴上它。\
+	其他将太阳奉为至高的信徒也常如此。"
+	color = null
+	armor = ARMOR_MAILLE
+	icon_state = "astratahoodmasked"
+	item_state = "astratahoodmasked"
+	adjustable = CAN_CADJUST
+	toggle_icon_state = TRUE
+	max_integrity = 180
+	worn_x_dimension = 64
+	worn_y_dimension = 64
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi' //Uses the new 'greatplume + orle' system. If this glitches out, I made sure to include a fully-prepared 32x32 version - with details - in head.dmi.
+	bloody_icon = 'icons/effects/blood64.dmi'
+
 /obj/item/clothing/head/roguetown/roguehood/abyssor
 	name = "深渊兜帽"
 	desc = "一顶由阿比索尔信徒佩戴的兜帽，带有独特的珊瑚状面具。他们到底是怎么看见外面的？"
@@ -402,7 +419,7 @@
 
 /obj/item/clothing/head/roguetown/roguehood/bishop/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_CHOSEN, "VISAGE")
+	AddComponent(/datum/component/cursed_item, TRAIT_CHOSEN, "面甲")
 
 /obj/item/clothing/head/roguetown/roguehood/burgerhood
 	name = "贵族兜帽"
