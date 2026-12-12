@@ -246,7 +246,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	body += "<b>职业配置管理：[H.name]</b> <A href='?_src_=holder;[HrefToken()];loadout_action=refresh;target=[REF(H)]'>刷新</A><br>"
 	body += get_loadout_current_job_row(H)
 	body += "<br>"
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 	
 	// Current job display
 	var/selected_job_path = GLOB.loadout_selected_jobs[REF(H)]
@@ -269,7 +269,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	body += "已选子职业：<b>[selected_advclass_name]</b><br>"
 	// 鼠木修改：自定义职业名称
 	body += get_loadout_role_title_rows(H)
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 	body += "<br>"
 	
 	// Job selection
@@ -316,7 +316,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		if("edit_role_title")
 			if(H.admin_edit_role_title(usr))
 				show_loadout_panel(H)
-		// 鼠木修改结束
+		// 鼠木修改：自定义职业名称结束
 		if("select_job")
 			// Build list of all jobs with their titles
 			var/list/job_list = list()
@@ -794,12 +794,21 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	else
 		to_chat(usr, span_warning("此[is_migrant ? "移民角色" : "职业"]没有可用的装备套装。"))
 	
-	// Use the selected job directly. Outfit paths may be shared or null.
 	// 鼠木修改：自定义职业名称
+	/* 原版代码：完整应用时按装备套装查找职业
+	// Find the corresponding job datum to apply stats/skills (only for regular jobs)
+	var/datum/job/job_datum = null
+	if(!is_migrant)
+		for(var/job_type in subtypesof(/datum/job))
+			var/datum/job/J = job_type
+			if(initial(J.outfit) == outfit_path || initial(J.outfit_female) == outfit_path)
+				job_datum = new job_type()
+				break
+	*/
 	var/datum/job/job_datum = null
 	if(!is_migrant)
 		job_datum = new job_type_path()
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 	
 	// Remove old job traits before applying new ones
 	if(H.status_traits)
@@ -904,7 +913,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	// 鼠木修改：自定义职业名称
 	if(is_migrant || job_datum)
 		H.set_applied_loadout_title(null)
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 
 	to_chat(H, span_notice("已应用完整职业配置！属性、技能和特质已设置完成。"))
 	message_admins("[key_name_admin(usr)] 为 [ADMIN_LOOKUPFLW(H)] 应用了完整职业配置 [actual_outfit]。")
@@ -1125,8 +1134,59 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		GLOB.outlawed_players -= H.real_name
 
 	// 鼠木修改：自定义职业名称
+	/* 原版：应用职业检视称号
+	// Determine if this is a migrant role or regular job
+	var/is_migrant = FALSE
+	if(ispath(job_type_path, /datum/migrant_role))
+		is_migrant = TRUE
+
+	if(is_migrant)
+		// For migrant roles, set the name directly
+		var/datum/migrant_role/migrant_datum = new job_type_path()
+		var/title = migrant_datum.name
+		H.job = title
+		H.advjob = null
+		to_chat(H, span_notice("查看称号已设为：[title]"))
+		message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(H)] 的查看称号设为 [title]。")
+		log_admin("[key_name(usr)] 将 [key_name(H)] 的查看称号设为 [title]。")
+		qdel(migrant_datum)
+	else
+		// Get the job datum directly from the path
+		var/datum/job/job_datum = new job_type_path()
+
+		var/advclass_path = GLOB.loadout_selected_advclasses[REF(H)]
+
+		if(!job_datum)
+			to_chat(usr, span_warning("找不到职业数据对象。"))
+			return
+
+		// Determine the appropriate title based on gender
+		var/title = job_datum.title
+		if(job_datum.f_title && (H.pronouns == SHE_HER || H.pronouns == THEY_THEM_F))
+			title = job_datum.f_title
+
+		// Set the job
+		H.job = title
+
+		// Set advclass if selected
+		if(advclass_path)
+			var/datum/advclass/advclass_datum = new advclass_path()
+			H.advjob = advclass_datum.name
+			to_chat(H, span_notice("查看称号已设为：[advclass_datum.examine_name || advclass_datum.class_selection_name()]"))
+			message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.class_selection_name()]。")
+			log_admin("[key_name(usr)] 将 [key_name(H)] 的查看称号设为 [advclass_datum.examine_name || advclass_datum.class_selection_name()]。")
+		else
+			// For jobs with advjob_examine = TRUE, set H.advjob to the appropriate title
+			if(job_datum.advjob_examine)
+				H.advjob = title
+			// Get display title if available
+			var/display_title = job_datum.display_title || title
+			to_chat(H, span_notice("查看称号已设为：[display_title]"))
+			message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(H)] 的查看称号设为 [display_title]。")
+			log_admin("[key_name(usr)] 将 [key_name(H)] 的查看称号设为 [display_title]。")
+	*/
 	apply_loadout_examine_title(H, job_type_path)
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 
 /client/proc/clean_slate_mob(mob/living/carbon/human/H)
 	if(!ishuman(H))
@@ -1174,7 +1234,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	H.advjob = null
 	// 鼠木修改：自定义职业名称
 	H.set_applied_loadout_title(null)
-	// 鼠木修改结束
+	// 鼠木修改：自定义职业名称结束
 	
 	// Don't clear selected job - let it persist for reapplication
 	

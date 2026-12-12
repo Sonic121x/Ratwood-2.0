@@ -1033,7 +1033,7 @@
 		var/override_title = title_examine || get_role_title_override()
 		if(override_title)
 			display1 = span_info("这是 <EM>[used_name]</EM>，[race_name][html_encode(override_title)]。")
-		// 鼠木修改结束
+		// 鼠木修改：自定义职业名称结束
 		else if(migrant_type)
 			used_title = MIGRANT_ROLE(migrant_type)
 			display1 += span_info("这是 <EM>[used_name]</EM>，游荡的[race_name][used_title]。")

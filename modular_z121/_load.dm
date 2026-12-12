@@ -488,4 +488,4 @@
 #undef COMSIG_Z121_WEAPON_TELEGRAPH
 // 鼠木修改：自定义职业名称
 #include "admin/custom_role_title.dm"
-// 鼠木修改结束
+// 鼠木修改：自定义职业名称结束
