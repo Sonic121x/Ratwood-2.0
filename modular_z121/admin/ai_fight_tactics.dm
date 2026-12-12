@@ -142,6 +142,7 @@
 		attempt.counter_window = pending_counter()
 		record_counter_attack(attempt.counter_window, offhand_reply_active ? "副手" : "主手")
 	attempt.intent_type = attacker.used_intent.type
+	attempt.mode_type = attacker.rmb_intent?.type
 	attempt.aimed_zone = attacker.zone_selected
 	attempt.weapon_ref = weapon ? WEAKREF(weapon) : null
 	attempt.distance = get_dist(fighter, victim)
@@ -151,7 +152,7 @@
 	if(length(recent_attack_intents) > 4)
 		recent_attack_intents.Cut(1, 2)
 
-// 先锁定最高分的一成以内，再按命中时刻、耐力和收益排序，避免逐对比较累积让分。
+// 先锁定最高分的一成以内。仅在主动进攻时用实战闪避反馈破同分，反击仍先比较时机。
 /datum/z121_ai_fight/proc/best_attack_plan(list/plans)
 	if(!length(plans))
 		return
@@ -159,10 +160,16 @@
 	for(var/list/plan as anything in plans)
 		peak = max(peak, plan["score"])
 	var/list/best
+	var/best_priority
 	for(var/list/plan as anything in plans)
 		if(plan["score"] <= 0 || plan["score"] < peak * 0.90)
 			continue
-		if(best)
+		var/priority = plan["dodge_priority"] || 0
+		if(plan["rhythm_risk"] || plan["armor_stops"] || plan["gap"])
+			priority = min(0, priority)
+		if(best && priority < best_priority)
+			continue
+		if(best && priority == best_priority)
 			var/delay = plan["windup"] + plan["start_delay"]
 			var/best_delay = best["windup"] + best["start_delay"]
 			if(delay > best_delay)
@@ -170,6 +177,7 @@
 			if(delay == best_delay && (plan["cost"] > best["cost"] || (plan["cost"] == best["cost"] && plan["score"] <= best["score"])))
 				continue
 		best = plan
+		best_priority = priority
 	return best
 
 /datum/z121_ai_fight/proc/apply_attack_intent(list/plan)
@@ -199,6 +207,24 @@
 			last_defended = last_defended || attempt.intent_type
 			if((i == count - 1 && defenses == 2) || defenses >= 3)
 				return last_defended
+
+// 换手会重建意图实例。按武器实例和意图类型回看该招最近两次，另一只手的出招不打断记录。
+/datum/z121_ai_fight/proc/failed_dodge_mode(datum/intent/intent)
+	if(!intent?.dodgeable_intent || !frequent_defense_intent("dodge"))
+		return
+	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
+	var/latest_mode
+	for(var/i = length(recent_attack_intents), i >= 1, i--)
+		var/datum/z121_melee_attempt/attempt = recent_attack_intents[i]
+		if(world.time >= attempt.started_at + 8 SECONDS)
+			break
+		if(attempt.weapon_ref != weapon_ref || attempt.intent_type != intent.type)
+			continue
+		if(attempt.result != "dodge" || !attempt.mode_type)
+			return
+		if(latest_mode)
+			return latest_mode == attempt.mode_type ? latest_mode : null
+		latest_mode = attempt.mode_type
 
 /datum/z121_ai_fight/proc/recent_resistance(obj/item/weapon)
 	var/count = length(recent_attack_intents)
@@ -284,12 +310,15 @@
 			choice["intent"] = candidate
 			choice["gap"] = gap
 			choice["score"] *= coverage
+			if(coverage < 1 && choice["dodge_priority"] > 0)
+				choice["dodge_priority"] = 0
 		plans += choices
 	return plans
 
 // 只记实际发动的近四击。遇到同一把武器的新失手、护甲变化或距离变化，旧成绩不再保护该招。
 /datum/z121_melee_attempt
 	var/intent_type
+	var/mode_type
 	var/started_at
 	var/result
 	var/datum/weakref/weapon_ref
@@ -609,6 +638,8 @@
 	// 至少一击有过半机会穿透，才用这次选择抢占防守和反击时机。
 	if(body[zone] && chance + (body[parent] ? parent_chance : 0) + (body[BODY_ZONE_CHEST] ? chest : 0) >= 50)
 		result["direct"] = TRUE
+		if(!special && !intent.dodgeable_intent)
+			result["undodgeable_hit"] = TRUE
 
 /datum/z121_ai_fight/proc/best_aim_weight(datum/intent/intent, list/armor_by_type, penetration, windup, opening, list/aim, datum/special_intent/special, mode, datum/intent/paired, feint_setup = FALSE, paired_scale = 1, distance)
 	if(special && !istype(special, /datum/special_intent/side_sweep) && !istype(special, /datum/special_intent/quarterstaff_sweep) && !istype(special, /datum/special_intent/arcyne_descent))
@@ -649,6 +680,7 @@
 		result["wear"] = 0
 		result["focus"] = 0
 		result["direct"] = FALSE
+		result["undodgeable_hit"] = FALSE
 		score_aim_zone(first, intent, special, zone, parent, avoid_chest, 1, result, mode, first_weight)
 		if(paired)
 			score_aim_zone(second, paired, null, zone, parent, avoid_chest, paired_scale, result, mode, second_weight)
@@ -669,6 +701,7 @@
 			best_score = score
 			aim["zone"] = zone
 			aim["focus"] = !direct && result["focus"] > 0
+			aim["undodgeable_hit"] = result["undodgeable_hit"]
 	aim["armor_stops"] = !direct
 	return best_score / 100
 
@@ -709,9 +742,9 @@
 		if(paired.get_chargetime())
 			paired_scale *= 0.5
 		if(intent.dodgeable_intent && expect_dodge(ratings, distance, remaining))
-			paired_scale /= dodge_pressure_weight(intent, mode, remaining)
+			paired_scale /= dodge_pressure_weight(intent, mode, remaining, failed_dodge_mode(intent))
 		if(paired.dodgeable_intent && expect_dodge(ratings, distance, follow, followup = TRUE))
-			paired_scale *= dodge_pressure_weight(paired, mode, follow)
+			paired_scale *= dodge_pressure_weight(paired, mode, follow, failed_dodge_mode(paired))
 	best_aim_weight(intent, ratings, penetration, remaining, opening_time_left(), aim, mode = mode, paired = paired, paired_scale = paired_scale, distance = distance)
 	if(pressed_intent && !aim["focus"] && istype(planned_pressure_gear?.resolve(), /obj/item/clothing))
 		planned_pressure_gear = null
@@ -1096,6 +1129,9 @@
 			continue
 		if(istype(special, /datum/special_intent/shin_swipe))
 			power += shin_control_value(weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, feint_setup)
+		// 破甲突刺走范围结算。仍按原生前摇估计走位，能覆盖所有预测位置才参与近分优先比较。
+		if(!opening && ishuman(enemy) && istype(special, /datum/special_intent/piercing_lunge) && !length(expected - tiles) && expect_dodge(turn_ratings(), get_dist(fighter, enemy), time_to_hit, feint_setup))
+			choice["dodge_priority"] = 1
 		if(isnull(choice["windup"]) || choice["windup"] > effect_at)
 			choice["windup"] = effect_at
 		var/recovery = max(SSfastprocess.wait, ready_after - effect_at)

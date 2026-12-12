@@ -1,16 +1,25 @@
+/datum/z121_weapon_drop
+	var/datum/weakref/weapon_ref
+	var/hand
+	var/stepped = FALSE
+	var/skipped_unsafe = FALSE
+	var/next_attempt = 0
+	var/attempted_opening
+
 /datum/z121_ai_fight
-	var/datum/weakref/dropped_weapon
-	var/dropped_from_active = FALSE
+	var/datum/z121_weapon_drop/lost_main
+	var/datum/z121_weapon_drop/lost_side
 	var/needs_backup_hand = FALSE
-	var/stepped_for_weapon = FALSE
-	var/pickup_attempt_opening
+	var/list/recap_weapon_drops = list(0, 0)
+	var/list/recap_weapon_pickups = list(0, 0)
+	var/list/recap_weapon_skips = list(0, 0)
 
 // 原生缴械会先从手中落地，再将同一件物品掷出。收进容器、放入装备槽不经过这个入口。
 /mob/living/carbon/human/dropItemToGround(obj/item/I, force = FALSE, silent = TRUE)
 	var/datum/z121_ai_fight/session = z121_combat_ai
 	var/hand
 	var/was_active
-	if(session && session.fighter == src && !QDELETED(I) && !I.obj_broken)
+	if(session && session.fighter == src && !QDELETED(I) && !I.obj_broken && (I in session.original_items))
 		hand = get_held_index_of_item(I)
 		was_active = hand == active_hand_index
 		if(hand && !session.intent_index(was_active ? possible_a_intents : possible_offhand_intents, I, null))
@@ -20,31 +29,51 @@
 		session.note_dropped_weapon(I, was_active)
 
 /datum/z121_ai_fight/proc/note_dropped_weapon(obj/item/weapon, was_active)
+	// 原生换手和再次拾取均可能改变当前手位。原武器始终按开战时所在的手登记。
+	var/hand = original_items.Find(weapon)
+	if(!hand || hand > 2 || (hand == original_hand ? lost_main : lost_side))
+		return
 	if(was_active)
 		needs_backup_hand = TRUE
-	else if(dropped_from_active && dropped_weapon?.resolve())
-		return
-	forget_dropped_weapon()
-	dropped_weapon = WEAKREF(weapon)
-	dropped_from_active = was_active
+	var/datum/z121_weapon_drop/loss = new
+	loss.weapon_ref = WEAKREF(weapon)
+	loss.hand = hand
+	if(hand == original_hand)
+		lost_main = loss
+	else
+		lost_side = loss
+	recap_weapon_drops[hand]++
 	RegisterSignal(weapon, COMSIG_MOVABLE_MOVED, PROC_REF(check_weapon_move))
-	RegisterSignal(weapon, COMSIG_ITEM_PICKUP, PROC_REF(forget_dropped_weapon))
+	RegisterSignal(weapon, list(COMSIG_ITEM_PICKUP, COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(forget_dropped_weapon))
 
 /datum/z121_ai_fight/proc/check_weapon_move(obj/item/weapon, atom/old_loc)
 	SIGNAL_HANDLER
 	// 只跟随原生缴械的抛投。若被拿走、拖走、移层或收进容器，之后再落地也不认领。
 	if(!weapon.throwing || !isturf(weapon.loc) || weapon.z != old_loc?.z)
-		forget_dropped_weapon()
+		forget_dropped_weapon(weapon)
 
-/datum/z121_ai_fight/proc/forget_dropped_weapon()
+/datum/z121_ai_fight/proc/forget_dropped_weapon(obj/item/weapon)
 	SIGNAL_HANDLER
-	var/obj/item/weapon = dropped_weapon?.resolve()
-	if(weapon)
-		UnregisterSignal(weapon, list(COMSIG_MOVABLE_MOVED, COMSIG_ITEM_PICKUP))
-	dropped_weapon = null
-	dropped_from_active = FALSE
-	stepped_for_weapon = FALSE
-	pickup_attempt_opening = null
+	// 单件物品的信号只清理自身。会话退出时无参调用，撤销两件武器的监听。
+	for(var/datum/z121_weapon_drop/loss in list(lost_main, lost_side))
+		var/obj/item/tracked = loss.weapon_ref.resolve()
+		if(weapon && tracked && tracked != weapon)
+			continue
+		if(tracked)
+			UnregisterSignal(tracked, list(COMSIG_MOVABLE_MOVED, COMSIG_ITEM_PICKUP, COMSIG_ITEM_BROKEN, COMSIG_QDELETING))
+		if(loss == lost_main)
+			lost_main = null
+		else
+			lost_side = null
+
+/datum/z121_ai_fight/proc/skip_unsafe_pickup(datum/z121_weapon_drop/loss)
+	if(!loss.skipped_unsafe)
+		loss.skipped_unsafe = TRUE
+		recap_weapon_skips[loss.hand]++
+
+/datum/z121_ai_fight/proc/weapon_recovery_recap()
+	var/side = 3 - original_hand
+	return "武器恢复　主手掉落 [recap_weapon_drops[original_hand]] 次，拾回 [recap_weapon_pickups[original_hand]] 次，安全放弃 [recap_weapon_skips[original_hand]] 次。副手掉落 [recap_weapon_drops[side]] 次，拾回 [recap_weapon_pickups[side]] 次，安全放弃 [recap_weapon_skips[side]] 次（每次掉落最多计一次放弃）。"
 
 /datum/z121_ai_fight/proc/usable_melee_index(hand)
 	var/obj/item/weapon = fighter.get_item_for_held_index(hand)
@@ -73,20 +102,18 @@
 	hands_changed = TRUE
 	return fighter.swap_hand(other)
 
-/datum/z121_ai_fight/proc/weapon_pickup_hand(obj/item/weapon)
-	var/hand = fighter.active_hand_index
-	var/obj/item/held = fighter.get_active_held_item()
-	if(held?.wielded)
+/datum/z121_ai_fight/proc/free_pickup_hand(hand)
+	return !fighter.get_item_for_held_index(hand) && fighter.has_hand_for_held_index(hand, TRUE) && !fighter.check_arm_grabbed(hand)
+
+/datum/z121_ai_fight/proc/weapon_pickup_hand(obj/item/weapon, preferred)
+	var/obj/item/active = fighter.get_active_held_item()
+	if(active?.wielded)
 		return
-	if(held || !fighter.has_hand_for_held_index(hand, TRUE) || fighter.check_arm_grabbed(hand))
-		hand = fighter.get_inactive_hand_index()
-	if(fighter.get_item_for_held_index(hand) || !fighter.has_hand_for_held_index(hand, TRUE) || fighter.check_arm_grabbed(hand))
-		return
-	if(weapon.twohands_required)
-		var/other = 3 - hand
-		if(fighter.get_item_for_held_index(other) || !fighter.has_hand_for_held_index(other, TRUE) || fighter.check_arm_grabbed(other))
-			return
-	return hand
+	for(var/hand in list(preferred, 3 - preferred))
+		if(!free_pickup_hand(hand) || counter_hand_ready_at(hand) > world.time)
+			continue
+		if(!weapon.twohands_required || free_pickup_hand(3 - hand))
+			return hand
 
 /datum/z121_ai_fight/proc/weapon_recovery_safe(obj/item/weapon)
 	if(QDELETED(weapon) || !isturf(weapon.loc) || weapon.throwing || weapon.pulledby || weapon.anchored || weapon.obj_broken)
@@ -103,78 +130,130 @@
 			return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/can_recover_during(opening)
-	// 佯攻只干扰防守，对方仍然可以直接出手。
-	if(opening <= SSfastprocess.wait || world.time < feint_opening_until || enemy.atkswinging || enemy.is_swinging() || enemy_hand_may_answer())
+/datum/z121_ai_fight/proc/can_prepare_pickup()
+	if(fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || !(fighter.mobility_flags & MOBILITY_PICKUP))
 		return FALSE
 	if(pressed_intent || releasing || fighter.atkswinging || fighter.is_swinging() || fighter.pulledby || fighter.pulling || fighter.doing || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
-	return !evading && !warned_turfs[fighter.loc] && world.time >= max(fighter.next_move, special_recovery_until) && fighter.next_click < world.time && (fighter.mobility_flags & MOBILITY_PICKUP)
+	return !evading && !warned_turfs[fighter.loc] && world.time >= max(fighter.next_move, special_recovery_until) && fighter.next_click < world.time
 
-/datum/z121_ai_fight/proc/try_recover_weapon(opening)
-	if(!dropped_weapon || pickup_attempt_opening == enemy_opening_until || !can_recover_during(opening))
+/datum/z121_ai_fight/proc/needs_first_weapon()
+	if(fighter.get_active_held_item() && usable_melee_index(fighter.active_hand_index))
 		return FALSE
-	var/obj/item/weapon = dropped_weapon.resolve()
-	if(!weapon || get_dist(fighter, weapon) > 2 || !weapon_recovery_safe(weapon))
-		return FALSE
-	var/hand = weapon_pickup_hand(weapon)
-	if(!hand || (hand == 1 ? fighter.next_lmove : fighter.next_rmove) > world.time)
-		return FALSE
-	if(!fighter.Adjacent(weapon))
-		if(stepped_for_weapon || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.m_intent == MOVE_INTENT_RUN)
-			return FALSE
-		var/turf/origin = fighter.loc
-		var/list/visible = turn_view()
-		var/turf/best
-		var/best_range = -1
-		var/turf/predicted = forecast_enemy_tile(SSfastprocess.wait)
-		if(predicted == weapon.loc)
-			return FALSE
-		// 只走一格可见的正交地面，避免斜移分步时擦过火面或停在障碍旁。
-		for(var/direction in GLOB.cardinals)
-			var/turf/step = get_step(origin, direction)
-			var/move_time = evasion_step_interval(origin, direction)
-			if(!step || step == predicted || opening <= max(SSfastprocess.wait, move_time) + SSfastprocess.wait)
-				continue
-			if(!step.Adjacent(weapon.loc, weapon, fighter) || !clear_chase_step(origin, step, visible) || !step.can_traverse_safely(fighter))
-				continue
-			var/enemy_range = get_dist(step, enemy)
-			if(enemy_range > best_range)
-				best_range = enemy_range
-				best = step
-		if(!best || !move_one(best))
-			return QDELETED(src)
-		stepped_for_weapon = TRUE
-		path = null
-		repath_at = 0
-		blocked_since = null
-		return TRUE
-	return pick_up_lost_weapon(weapon, hand)
+	return !fighter.get_inactive_held_item() || !usable_melee_index(fighter.get_inactive_hand_index())
 
-/datum/z121_ai_fight/proc/pick_up_lost_weapon(obj/item/weapon, hand)
+// 只有手边没有可用武器时才允许在普通空档伸手拾取。补步和补捡都需要真实的收招时间。
+/datum/z121_ai_fight/proc/pickup_window(opening, first_only)
+	if(enemy_attack_pending() || enemy_hand_may_answer())
+		return FALSE
+	return first_only || (opening > SSfastprocess.wait && world.time >= feint_opening_until)
+
+/datum/z121_ai_fight/proc/try_recover_weapon(opening, first_only = FALSE)
+	if((!lost_main && !lost_side) || !can_prepare_pickup() || first_only != needs_first_weapon())
+		return FALSE
+	var/datum/z121_weapon_drop/approach_loss
+	var/turf/landing
+	var/safe_window = pickup_window(opening, FALSE)
+	for(var/datum/z121_weapon_drop/loss in list(lost_main, lost_side))
+		var/obj/item/weapon = loss.weapon_ref.resolve()
+		if(!weapon)
+			continue
+		if(weapon.obj_broken || !isturf(weapon.loc) || weapon.z != fighter.z)
+			forget_dropped_weapon(weapon)
+			continue
+		if(weapon.throwing || get_dist(fighter, weapon) > 2 || world.time < loss.next_attempt)
+			continue
+		if(!first_only && !isnull(loss.attempted_opening) && loss.attempted_opening == enemy_opening_until)
+			continue
+		var/hand = weapon_pickup_hand(weapon, loss.hand)
+		if(!hand)
+			continue
+		var/adjacent = fighter.Adjacent(weapon)
+		if(!safe_window && !(first_only && adjacent && pickup_window(opening, TRUE)))
+			if(enemy_attack_pending() || enemy_hand_may_answer())
+				skip_unsafe_pickup(loss)
+			continue
+		if(!weapon_recovery_safe(weapon) || (adjacent && !fighter.CanReach(weapon)))
+			skip_unsafe_pickup(loss)
+			continue
+		// 先按开战手位比较所有可直接拾取的物品，不能为了原主手绕过脚下的另一件。
+		if(adjacent)
+			return pick_up_lost_weapon(loss, weapon, hand, first_only)
+		if(landing || loss.stepped || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.m_intent == MOVE_INTENT_RUN)
+			continue
+		landing = weapon_recovery_step(weapon, opening)
+		if(landing)
+			approach_loss = loss
+		else
+			skip_unsafe_pickup(loss)
+	if(!landing)
+		return FALSE
+	if(!move_one(landing))
+		return QDELETED(src)
+	approach_loss.stepped = TRUE
+	path = null
+	repath_at = 0
+	blocked_since = null
+	return TRUE
+
+/datum/z121_ai_fight/proc/weapon_recovery_step(obj/item/weapon, opening)
+	var/turf/origin = fighter.loc
+	var/list/visible = turn_view()
+	var/turf/best
+	var/best_range = -1
+	var/turf/predicted = forecast_enemy_tile(SSfastprocess.wait)
+	if(predicted == weapon.loc)
+		return
+	// 只走一格可见的正交地面，避免斜移分步时擦过火面或停在障碍旁。
+	for(var/direction in GLOB.cardinals)
+		var/turf/step = get_step(origin, direction)
+		var/move_time = evasion_step_interval(origin, direction)
+		if(!step || step == predicted || opening <= max(SSfastprocess.wait, move_time) + SSfastprocess.wait)
+			continue
+		if(!step.Adjacent(weapon.loc, weapon, fighter) || !clear_chase_step(origin, step, visible) || !step.can_traverse_safely(fighter))
+			continue
+		var/enemy_range = get_dist(step, enemy)
+		if(enemy_range > best_range)
+			best_range = enemy_range
+			best = step
+	return best
+
+/datum/z121_ai_fight/proc/pick_up_lost_weapon(datum/z121_weapon_drop/loss, obj/item/weapon, hand, first_only)
 	var/previous_hand = fighter.active_hand_index
 	var/obj/item/backup = fighter.get_active_held_item()
-	var/prefer_recovered = dropped_from_active
-	pickup_attempt_opening = enemy_opening_until
+	var/prefer_recovered = first_only || loss == lost_main
+	loss.next_attempt = world.time + 1 SECONDS
+	loss.attempted_opening = enemy_opening_until
 	hands_changed = TRUE
 	if(hand != previous_hand && !fighter.swap_hand(hand))
 		return FALSE
 	if(!validate())
 		return TRUE
-	if(!react_to_warnings() && can_recover_during(opening_time_left()) && weapon_recovery_safe(weapon) && dropped_weapon?.resolve() == weapon && fighter.active_hand_index == hand && weapon_pickup_hand(weapon) == hand && fighter.Adjacent(weapon) && fighter.CanReach(weapon) && hand_ready())
-		touch_dropped_weapon(weapon)
+	if(!react_to_warnings() && can_prepare_pickup() && fighter.active_hand_index == hand && first_only == needs_first_weapon() && still_can_pick_up(loss, weapon, hand, first_only))
+		touch_dropped_weapon(loss, weapon, first_only)
 	if(!validate())
 		return TRUE
 	var/obj/item/current = fighter.get_active_held_item()
-	if(prefer_recovered && !QDELETED(weapon) && current == weapon)
-		if(!gripped_weapon)
-			prepare_starting_grip()
-	else if(hand != previous_hand && fighter.get_inactive_held_item() == backup && !current?.wielded && !fighter.has_status_effect(/datum/status_effect/buff/clash))
+	if(!QDELETED(weapon) && current == weapon)
+		// 原生 pickup 信号早于放入手中，必须检查实际拾取结果后再记成功。
+		recap_weapon_pickups[loss.hand]++
+		if(prefer_recovered)
+			if(!gripped_weapon && !lost_main && !lost_side)
+				prepare_starting_grip()
+			return TRUE
+	if(hand != previous_hand && fighter.get_inactive_held_item() == backup && !current?.wielded && !fighter.has_status_effect(/datum/status_effect/buff/clash))
 		fighter.swap_hand(previous_hand)
 	return TRUE
 
+/datum/z121_ai_fight/proc/still_can_pick_up(datum/z121_weapon_drop/loss, obj/item/weapon, hand, first_only)
+	if(evading || warned_turfs[fighter.loc] || fighter.resting || fighter.active_hand_index != hand || (loss != lost_main && loss != lost_side))
+		return FALSE
+	if(loss.weapon_ref.resolve() != weapon || !weapon_recovery_safe(weapon))
+		return FALSE
+	return pickup_window(opening_time_left(), first_only) && weapon_pickup_hand(weapon, hand) == hand && fighter.Adjacent(weapon) && fighter.CanReach(weapon)
+
 // 战斗模式下用拳击点击物品会损坏它。走与玩家相同的触碰/抓取点击，保留拾取限制与原生冷却。
-/datum/z121_ai_fight/proc/touch_dropped_weapon(obj/item/weapon)
+/datum/z121_ai_fight/proc/touch_dropped_weapon(datum/z121_weapon_drop/loss, obj/item/weapon, first_only)
 	var/datum/intent/touch = locate(/datum/intent/unarmed/help) in fighter.possible_a_intents
 	if(!touch)
 		touch = locate(/datum/intent/unarmed/grab) in fighter.possible_a_intents
@@ -185,7 +264,7 @@
 	fighter.rog_intent_change(fighter.possible_a_intents.Find(touch))
 	pressed_intent = touch
 	press_attack(weapon)
-	if(validate() && pressed_intent == touch && fighter.atkswinging == LEFT_CLICK && fighter.used_intent == touch && dropped_weapon?.resolve() == weapon && weapon_recovery_safe(weapon))
+	if(validate() && pressed_intent == touch && fighter.atkswinging == LEFT_CLICK && fighter.used_intent == touch && still_can_pick_up(loss, weapon, hand, first_only))
 		fighter.ClickOn(weapon, "left=1")
 	if(!validate())
 		return

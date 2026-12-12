@@ -14,6 +14,9 @@
 		return
 	var/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	var/resistance = recent_resistance(fighter.get_active_held_item())
+	var/list/ratings = turn_ratings()
+	if(!guard && resistance == "dodge" && !expect_dodge(ratings, get_dist(fighter, enemy), 0))
+		return
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
 	if(!guard && direct)
@@ -24,7 +27,6 @@
 	if(start_after >= Z121_FEINT_FOLLOWUP_WINDOW)
 		return
 	// 佯攻能打乱普通举架；单独存在的盾牌护位仍会拦截后招。
-	var/list/ratings = turn_ratings()
 	var/list/options = list()
 	for(var/swapping in list(FALSE, TRUE))
 		var/list/replies = counter_plans(Z121_FEINT_FOLLOWUP_WINDOW, reserve, swapping, ratings, start_after, feint_setup = TRUE)
@@ -46,7 +48,7 @@
 	var/weight = defended ? 1.35 : 0.75
 	if(resistance == "parry" || resistance == "dodge")
 		weight = 1.5
-	return list("feint" = TRUE, "score" = reply["score"] * weight, "start_delay" = reply["start_delay"], "windup" = reply["windup"], "cost" = reply["cost"])
+	return list("feint" = TRUE, "score" = reply["score"] * weight, "start_delay" = reply["start_delay"], "windup" = reply["windup"], "cost" = reply["cost"], "dodge_priority" = resistance == "dodge" && !guard)
 
 /datum/z121_ai_fight/proc/track_feint_opening(datum/status_effect/opened)
 	close_counter_window()

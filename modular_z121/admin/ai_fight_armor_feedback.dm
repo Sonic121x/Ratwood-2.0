@@ -103,6 +103,8 @@
 	cast_impact = null
 	clear_equipment_watch()
 	if(enemy && enemy.z121_damage_generation == impact.damage_generation + 1 && impact.damage_amount(enemy) > impact.damage_before)
+		if(impact.started_at == recap_cast_started_at)
+			confirm_dodge_cast_damage()
 		record_breach_followup(impact)
 		record_guard_followup(impact.started_at)
 

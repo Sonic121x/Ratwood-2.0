@@ -3,6 +3,7 @@
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_railings.dm"
 #include "ai_fight_bait.dm"
+#include "ai_fight_recovery.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -73,10 +74,14 @@
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
 		return
+	var/starting_down = observe_ground_state()
+	if(starting_down)
+		// 双臂可能暂时都被抓住，起身后再检查哪只手能出招。
+		needs_backup_hand = TRUE
 	prepare_starting_grip()
 	if(!validate())
 		return
-	if(!prepare_hands())
+	if(!starting_down && !prepare_hands())
 		finish("手中没有可用的近战攻击。")
 		return
 	if(!validate())
@@ -300,8 +305,16 @@
 	if(last_combat_turn_at == world.time && !busy)
 		schedule_extra_turn()
 		return
+	observe_ground_state()
 	observe_enemy_windup()
 	if(react_to_warnings())
+		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
+		if(QDELETED(src) || isnull(grounded_at) || rise_blocker())
+			return
+	// 起身协程占用本轮，预警撤离和面对来招的防御仍可独立响应。
+	if(!isnull(rising_hand))
+		if(!moving && !evading && !fighter.pulledby)
+			world.PushUsr(fighter, CALLBACK(src, PROC_REF(ground_defense)))
 		return
 	if(!busy && !moving && !evading && last_combat_turn_at != world.time)
 		busy = TRUE
@@ -450,6 +463,9 @@
 		close_counter_window()
 	if(charged_reply && (charged_reply != counter_window || remaining_press_windup() >= opening_time_left()))
 		cancel_press()
+	if(observe_ground_state())
+		recover_on_ground()
+		return
 	if(handle_offhand_shield())
 		return
 	if(!isnull(interrupt_swing_at) && !interrupt_swing_active())
@@ -507,11 +523,11 @@
 			return
 		if(step_before_unparriable(visible_swing) || QDELETED(src))
 			return
+	if(try_recover_weapon(opening, first_only = TRUE))
+		return
 	var/datum/status_effect/buff/clash/enemy_guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	if(distance <= max(2, fighter.a_intent.reach) && enemy_guard)
 		handle_enemy_guard(enemy_guard, distance, reserve, conserving)
-		return
-	if(try_recover_weapon(opening))
 		return
 	// 预警、挣脱及已挥出的攻击先处理。可靠的反击不让位给普通换握、补盾或绕步。
 	var/list/attack_aim
@@ -520,10 +536,12 @@
 		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready)
 		if(attack_aim && prepare_counter_reply(attack_aim))
 			return
-		if(!attack_aim && !threatened && !other_hand_ready && give_up_counter_for_chase())
-			entry_wait_until = world.time
-			approach()
-			return
+	if(!attack_aim && !pressed_intent && try_recover_weapon(opening))
+		return
+	if(reply && !conserving && !pressed_intent && !attack_aim && !threatened && !other_hand_ready && give_up_counter_for_chase())
+		entry_wait_until = world.time
+		approach()
+		return
 	if(!attack_aim && !pressed_intent && !counter_window?.pursuing)
 		if(try_offhand_shield(opening, reserve))
 			return
@@ -657,7 +675,10 @@
 	next_footwork = world.time + 1 SECONDS
 	return best_step && move_one(best_step)
 
-/datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan)
+/datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE)
+	if(!ground_reply && (fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND)))
+		cancel_press()
+		return
 	if(charged_reply && (charged_reply != counter_window || remaining_press_windup() >= opening_time_left()))
 		cancel_press()
 		return

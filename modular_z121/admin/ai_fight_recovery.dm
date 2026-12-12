@@ -1,0 +1,163 @@
+// 起身沿用 stand_up 的移动读条和姿态更新。会话必须能在读条中途交还身体。
+/datum/z121_ai_fight
+	var/grounded_at
+	var/rising_hand
+	var/next_rise_at = 0
+	var/recap_falls = 0
+	var/recap_ground_time = 0
+	var/recap_rise_attempts = 0
+	var/recap_stood = 0
+	var/list/recap_rise_interruptions = list()
+	var/recap_ground_resists = 0
+	var/recap_ground_escapes = 0
+
+// 路径和撞停记录都依赖通行姿态。例如可匍匐穿过的护栏，站起来后要重新判断。
+/datum/z121_ai_fight/proc/observe_ground_state()
+	var/down = !!(fighter.resting || fighter.lying || !(fighter.mobility_flags & MOBILITY_STAND))
+	if(down == !isnull(grounded_at))
+		return down
+	path = null
+	path_goal = null
+	path_intent = null
+	repath_at = 0
+	failed_origin = null
+	failed_edges = null
+	failed_positions = null
+	stopped_edges = null
+	route_blocked_since = null
+	blocked_since = null
+	move_requested = FALSE
+	pending_move_at = null
+	guard_until = null
+	clear_turn_cache()
+	if(!down)
+		recap_ground_time += world.time - grounded_at
+		grounded_at = null
+		return FALSE
+	grounded_at = world.time
+	recap_falls++
+	next_rise_at = 0
+	stop_short_chase()
+	interrupt_counter_setup("倒地恢复")
+	if(releasing)
+		swing_interrupted = TRUE
+	else if(pressed_intent)
+		cancel_press()
+	return TRUE
+
+/datum/z121_ai_fight/proc/ground_defense()
+	fighter.face_atom(enemy)
+	update_defense(enemy_attack_pending() ? enemy.used_intent : null, defense_reserve(0))
+
+// MOBILITY_MOVE 和 MOBILITY_CANSTAND 相互独立。单纯定身时仍可起身。
+/datum/z121_ai_fight/proc/rise_blocker()
+	if(fighter.pulledby)
+		return "被抓住"
+	if(fighter.IsKnockdown())
+		return "再次击倒"
+	if(fighter.IsStun() || fighter.IsParalyzed())
+		return "眩晕或麻痹"
+	if(fighter.stat || fighter.buckled || fighter.notransform || !(fighter.mobility_flags & MOBILITY_CANSTAND))
+		return "无法站立"
+	if(!fighter.resting || (fighter.mobility_flags & MOBILITY_STAND))
+		return "已改变姿态"
+	if(!isnull(rising_hand) && fighter.active_hand_index != rising_hand)
+		return "换手"
+
+/datum/z121_ai_fight/proc/rise_still_valid()
+	// move_after 自己持有 doing，期间允许预警撤离，结束后再次完整核验会话。
+	return !isnull(rising_hand) && has_control() && fighter.cmode && z121_fight_enemy_awake(enemy) && !rise_blocker()
+
+/datum/z121_ai_fight/proc/interrupt_rise(reason)
+	if(isnull(rising_hand))
+		return
+	rising_hand = null
+	recap_rise_interruptions[reason]++
+
+/datum/z121_ai_fight/proc/rise_from_ground()
+	var/obj/item/held = fighter.get_active_held_item()
+	rising_hand = fighter.active_hand_index
+	recap_rise_attempts++
+	fighter.visible_message(span_info("[fighter]开始起身。"))
+	var/completed = move_after(fighter, 2 SECONDS, target = fighter, extra_checks = CALLBACK(src, PROC_REF(rise_still_valid)))
+	if(QDELETED(src) || isnull(rising_hand) || !validate())
+		return
+	var/reason = rise_blocker()
+	if(!reason && fighter.get_active_held_item() != held)
+		reason = "手持物变化"
+	if(!completed || reason || !fighter.cmode)
+		interrupt_rise(reason || "动作中断")
+		return
+	fighter.set_resting(FALSE, FALSE)
+	if(QDELETED(src))
+		return
+	if(observe_ground_state())
+		interrupt_rise("未能站稳")
+		next_rise_at = world.time + 0.5 SECONDS
+		return
+	rising_hand = null
+	recap_stood++
+	// 不沿用读条前的目标位置和出手方案，由下一次正常决策重新检查。
+	if(!evading && !warned_turfs[fighter.loc])
+		ground_defense()
+
+// 同一轮只处理一个动作。起身期间 take_turn 的 busy 阻止换握、拾取和新的攻击。
+/datum/z121_ai_fight/proc/recover_on_ground()
+	if(pressed_intent)
+		cancel_press()
+	if(!isnull(rising_hand) || fighter.doing || releasing || fighter.notransform || fighter.buckled || fighter.incapacitated(ignore_restraints = TRUE))
+		return
+	if(fighter.pulledby)
+		var/mob/living/puller = fighter.pulledby
+		if(isliving(puller) && can_resist_grab(puller, defense_reserve(0)))
+			resist_combat_grab()
+		return
+	ground_defense()
+	if(!rise_blocker())
+		if(world.time >= next_rise_at && !fighter.atkswinging && !(fighter.swing_state && fighter.is_swinging()))
+			rise_from_ground()
+		return
+	// 没有站立资格时只在原格还击。两击都须能立即结算，不能借自动追加打出慢招。
+	var/distance = get_dist(fighter, enemy)
+	if(distance > 1 || warned_turfs[fighter.loc] || !hand_ready() || world.time < special_recovery_until || fighter.restrained() || !(fighter.mobility_flags & MOBILITY_USE))
+		return
+	var/reserve = defense_reserve(0)
+	if(should_conserve_stamina(reserve) || enemy_attack_pending() || visible_enemy_guard(/datum/status_effect/buff/clash) || !usable_melee_index(fighter.active_hand_index))
+		return
+	var/obj/item/weapon = fighter.get_active_held_item()
+	if(!fighter.CanReach(enemy, weapon))
+		return
+	var/list/options = list()
+	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, weapon, distance, FALSE, 0, reserve, FALSE, turn_ratings(), require_contact = TRUE))
+		var/datum/intent/paired = plan["paired"]
+		if(!plan["windup"] && (!paired || !attack_windup(paired)) && counter_strike_reliable(plan))
+			options += list(plan)
+	var/list/reply = ranked_reaction_choice(options)
+	if(!reply || !apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
+		return
+	if(rise_blocker() && !fighter.pulledby && !enemy_attack_pending() && can_afford_attack(reply["mode"]))
+		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = TRUE)
+
+/datum/z121_ai_fight/proc/resist_combat_grab()
+	var/down = !(fighter.mobility_flags & MOBILITY_STAND)
+	if(down)
+		RegisterSignal(fighter, COMSIG_LIVING_RESIST, PROC_REF(count_ground_resist))
+	var/before = recap_ground_resists
+	fighter.execute_resist()
+	if(down && !QDELETED(src))
+		UnregisterSignal(fighter, COMSIG_LIVING_RESIST)
+		if(recap_ground_resists > before && !fighter.pulledby)
+			recap_ground_escapes++
+
+/datum/z121_ai_fight/proc/count_ground_resist(mob/living/source)
+	SIGNAL_HANDLER
+	if(isliving(source.pulledby))
+		recap_ground_resists++
+
+/datum/z121_ai_fight/proc/ground_recap()
+	interrupt_rise("会话结束")
+	var/duration = recap_ground_time + (isnull(grounded_at) ? 0 : world.time - grounded_at)
+	return list(
+		"倒地 [recap_falls] 次，累计 [round(duration / (1 SECONDS), 0.01)] 秒。倒地挣脱 [recap_ground_resists] 次，成功 [recap_ground_escapes] 次。",
+		"起身　尝试 [recap_rise_attempts] 次，成功 [recap_stood] 次，中断 [recap_rise_attempts - recap_stood] 次。中断原因　[format_recap_counts(recap_rise_interruptions)]",
+	)

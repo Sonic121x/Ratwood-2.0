@@ -37,11 +37,15 @@
 	var/recap_casts_on_target = 0
 	var/list/recap_parry_responses = list()
 	var/list/recap_dodge_responses = list()
+	var/datum/z121_intent_recap/dodge_strikes = new
+	var/datum/z121_intent_recap/dodge_mode_changes = new
+	var/datum/z121_intent_recap/dodge_casts = new
 	var/list/recap_special_skips = list()
 	var/list/special_evaluation
 	var/planned_special_skip
 	var/cast_after_parries = FALSE
 	var/cast_after_dodges = FALSE
+	var/cast_damage_confirmed = FALSE
 	var/recap_unsafe_attacks = 0
 	var/recap_intercepts = 0
 	var/recap_wave_turns = 0
@@ -66,6 +70,8 @@
 	var/paired_first_hit = FALSE
 	var/datum/z121_intent_recap/intent_recap
 	var/datum/z121_intent_recap/mode_recap
+	var/after_dodges = FALSE
+	var/changed_after_dodges = FALSE
 	var/list/choice_row
 	var/list/choice_result
 
@@ -84,6 +90,19 @@
 		recap_by_intent[attempt.intent_type] = stats
 	stats.attempts++
 	attempt.intent_recap = stats
+	// 追加击和首击来自同一选择。首击刚被闪避不能倒算为这次选择的依据。
+	if(fighter.dualwield_processing && length(recent_attack_intents))
+		var/datum/z121_melee_attempt/first = recent_attack_intents[length(recent_attack_intents)]
+		attempt.after_dodges = first.after_dodges
+	else
+		attempt.after_dodges = !!frequent_defense_intent("dodge")
+		if(attempt.after_dodges && attempt.mode_type)
+			var/failed_mode = failed_dodge_mode(intent)
+			if(failed_mode && failed_mode != attempt.mode_type)
+				attempt.changed_after_dodges = TRUE
+				dodge_mode_changes.attempts++
+	if(attempt.after_dodges)
+		dodge_strikes.attempts++
 	// 只比较普攻真正采用的姿态，右键动作和取消蓄力不制造切换记录。
 	var/datum/rmb_intent/mode = fighter.rmb_intent
 	if(mode)
@@ -118,6 +137,10 @@
 	attempt.intent_recap.damaging_hits++
 	if(attempt.mode_recap)
 		attempt.mode_recap.damaging_hits++
+	if(attempt.after_dodges)
+		dodge_strikes.damaging_hits++
+	if(attempt.changed_after_dodges)
+		dodge_mode_changes.damaging_hits++
 	if(attempt.choice_result)
 		attempt.choice_result["damage"] = TRUE
 	if(attempt.side_hand)
@@ -339,6 +362,10 @@
 		attempt.mode_recap.results[kind]++
 	recap_results[kind]++
 	if(kind == "hit")
+		if(attempt.after_dodges)
+			dodge_strikes.results["hit"]++
+		if(attempt.changed_after_dodges)
+			dodge_mode_changes.results["hit"]++
 		if(attempt.paired_first_hit)
 			recap_double_hits++
 		record_counter_hit(attempt.counter_window)
@@ -391,9 +418,13 @@
 		"普攻或佯攻出手时放弃当前手战技的原因　[format_recap_counts(recap_special_skips)]",
 		"频繁被招架后的实际出招　[format_recap_counts(recap_parry_responses)]",
 		"频繁被闪避后的实际出招　[format_recap_counts(recap_dodge_responses)]",
+		"反闪避　普攻 [dodge_strikes.attempts] 击，命中 [dodge_strikes.results["hit"] || 0]，实伤 [dodge_strikes.damaging_hits]。进攻战技 [dodge_casts.attempts] 次，命中 [dodge_casts.results["hit"] || 0]，确认实伤 [dodge_casts.damaging_hits]。",
+		"同武器同招连续被闪避后更换姿态 [dodge_mode_changes.attempts] 次，首击命中 [dodge_mode_changes.results["hit"] || 0] 次，实伤 [dodge_mode_changes.damaging_hits] 次。",
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	lines += ground_recap()
+	lines += weapon_recovery_recap()
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
 		lines += "遭遇诱招　识破 [recap_baits - recap_baits_taken] 次，中招 [recap_baits_taken] 次，保护期内挡下 [recap_baits_protected] 次。"
 	if(ishuman(enemy))
@@ -421,6 +452,7 @@
 	unhit_cast = special
 	cast_after_parries = !!frequent_defense_intent("parry")
 	cast_after_dodges = !!frequent_defense_intent("dodge")
+	cast_damage_confirmed = FALSE
 	recap_cast_started_at = world.time
 	cast_counter_window = pending_counter()
 	cast_pending = TRUE
@@ -436,6 +468,7 @@
 			recap_parry_responses["战技·[special.name]"]++
 		if(cast_after_dodges)
 			recap_dodge_responses["战技·[special.name]"]++
+			dodge_casts.attempts++
 		if(switched_cast)
 			recap_pressure_swaps++
 		record_counter_attack(cast_counter_window, "战技")
@@ -454,10 +487,18 @@
 	if(cast_row)
 		cast_row["outcome"] = "命中锁定目标"
 	recap_casts_on_target++
+	if(cast_after_dodges)
+		dodge_casts.results["hit"]++
 	reset_equipment_streak()
 	record_counter_hit(cast_counter_window)
 	cast_counter_window = null
 	unhit_cast = null
+
+// 复用实际受伤回执。即使同一战技有多波或多次命中，整次施放只登记一次实伤。
+/datum/z121_ai_fight/proc/confirm_dodge_cast_damage()
+	if(cast_after_dodges && !cast_damage_confirmed && !unhit_cast)
+		cast_damage_confirmed = TRUE
+		dodge_casts.damaging_hits++
 
 // 在原生战技已经选定受击人和部位时登记。重击的后续段、鞭缠的随机左右脚都按各自结算计数。
 /datum/special_intent/proc/z121_record_special_impact(mob/living/victim, zone, damage_flag)
@@ -503,6 +544,8 @@
 #define Z121_RECAP_WEAPON_HIT(path) \
 path/apply_generic_weapon_damage(mob/living/target, dam, d_type, zone, bclass, no_pen = FALSE, full_pen = FALSE) { \
 	var/watching = z121_record_special_impact(target, zone, d_type); \
+	var/animal_loss = (watching && isanimal(target)) ? target.getBruteLoss() : null; \
+	var/generation = watching ? target.z121_damage_generation : null; \
 	. = ..(); \
 	if(istype(watching, /datum/z121_ai_fight)) { \
 		var/datum/z121_ai_fight/observer = watching; \
@@ -510,6 +553,7 @@ path/apply_generic_weapon_damage(mob/living/target, dam, d_type, zone, bclass, n
 	} else if(watching) { \
 		UnregisterSignal(target, COMSIG_MOB_APPLY_DAMGE); \
 		var/datum/z121_ai_fight/session = howner?.z121_combat_ai; \
+		if(!isnull(animal_loss) && !QDELETED(target) && session?.started_special == src && session.enemy == target && target.z121_damage_generation == generation + 1 && target.getBruteLoss() > animal_loss) session.confirm_dodge_cast_damage(); \
 		if(session?.consuming_feint_special == src) session.consuming_feint_special = null; \
 	} \
 }

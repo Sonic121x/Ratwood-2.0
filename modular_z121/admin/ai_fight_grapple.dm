@@ -55,4 +55,4 @@
 				return
 	if(can_resist_grab(enemy, reserve))
 		stop_short_chase()
-		fighter.execute_resist()
+		resist_combat_grab()

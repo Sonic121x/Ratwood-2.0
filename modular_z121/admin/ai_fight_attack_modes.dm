@@ -113,6 +113,9 @@
 		return FALSE
 	if(!impact && (!enemy.cmode || !(enemy.mobility_flags & MOBILITY_MOVE) || enemy.stat))
 		return FALSE
+	// 只在亲手造成、仍在生效且预计能覆盖命中时刻的硬控中忽略闪避。
+	if(control_until > world.time + impact && !(enemy.mobility_flags & (MOBILITY_MOVE | MOBILITY_USE)) && enemy.incapacitated(ignore_restraints = TRUE))
+		return FALSE
 	if(isnull(cache["frequent_dodge"]))
 		cache["frequent_dodge"] = !!frequent_defense_intent("dodge")
 	if(!cache["frequent_dodge"])
@@ -127,11 +130,13 @@
 			return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/dodge_pressure_weight(datum/intent/intent, mode, windup)
+/datum/z121_ai_fight/proc/dodge_pressure_weight(datum/intent/intent, mode, windup, failed_mode)
 	var/weight = 0.35 / (1 + windup / CLICK_CD_FAST)
-	// 迅捷能加快下一次出手，非重型武器还可能增加对方的闪避耗耐。只估计后者，不查询对方闪避冷却。
-	if(ispath(mode, /datum/rmb_intent/swift) && intent.masteritem && intent.masteritem.wbalance != WBALANCE_HEAVY && fighter.mind && ishuman(enemy) && enemy.get_active_held_item())
-		weight *= 1.2
+	// 迅捷连续被闪避时仍计实际收招时间，但不再预支可能的额外耗耐收益。
+	if(mode != failed_mode && ispath(mode, /datum/rmb_intent/swift) && intent.masteritem && intent.masteritem.wbalance != WBALANCE_HEAVY && fighter.mind && ishuman(enemy))
+		var/obj/item/held = enemy.get_active_held_item()
+		if(held?.alpha && held.invisibility <= fighter.see_invisible)
+			weight *= 1.2
 	return weight
 
 // 主手和换手反击共用释放入口。蓄力期间若对手换武器、再次起手或走出预计落点，收起这次强力攻击。
@@ -238,8 +243,11 @@
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
 			return null
 	var/swing_weight = min(slow_swing_weight(intent), slow_swing_weight(paired))
-	var/dodge_first = intent.dodgeable_intent && expect_dodge(armor_by_type, distance, first_impact, feint_setup)
+	var/high_dodge = expect_dodge(armor_by_type, distance, first_impact, feint_setup)
+	var/dodge_first = intent.dodgeable_intent && high_dodge
 	var/dodge_second = paired?.dodgeable_intent && expect_dodge(armor_by_type, distance, first_impact + follow_delay, feint_setup, TRUE)
+	var/failed_first = dodge_first ? failed_dodge_mode(intent) : null
+	var/failed_second = dodge_second ? failed_dodge_mode(paired) : null
 	var/obj/item/rogueweapon/shield/shield
 	if(!opening && !feint_setup && distance <= intent.reach && (intent.parriable_intent || paired?.parriable_intent) && !enemy.has_status_effect(/datum/status_effect/debuff/exposed) && !enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
 		if(isnull(armor_by_type["shield"]))
@@ -264,6 +272,13 @@
 		var/recovery = estimate_attack_clickcd(intent.clickcd, mode)
 		if(paired)
 			recovery = max(recovery, follow_delay + estimate_attack_clickcd(paired.clickcd, mode))
+		// 追加击和冷却下限可能抵消迅捷的收益。两击合计至少提前一拍才主动采用。
+		if(ispath(mode, /datum/rmb_intent/swift) && length(modes) > 1)
+			var/ordinary = estimate_action_cooldown(intent.clickcd)
+			if(paired)
+				ordinary = max(ordinary, follow_delay + estimate_action_cooldown(paired.clickcd))
+			if(CEILING(recovery, world.tick_lag) >= CEILING(ordinary, world.tick_lag))
+				continue
 		var/power = strike_power(intent, mode)
 		var/resource = attack_stamina_weight(cost, reserve)
 		// 已确认有足够长的反击窗口，且能再负担同等开销时，降低强力的耗耐折价。
@@ -279,9 +294,9 @@
 			follow_score = attack_timing_value(follow_power, windup + follow_delay, recovery - follow_delay, opening) * resource
 		var/base_score = score + follow_score
 		if(dodge_first)
-			score *= dodge_pressure_weight(intent, mode, windup)
+			score *= dodge_pressure_weight(intent, mode, windup, failed_first)
 		if(dodge_second)
-			follow_score *= dodge_pressure_weight(paired, mode, windup + follow_delay)
+			follow_score *= dodge_pressure_weight(paired, mode, windup + follow_delay, failed_second)
 		// 只有可招架的那一击按连续被挡折价，另一击仍可正常穿过这道防守。
 		var/shield_score = 0
 		if(shield)
@@ -311,6 +326,12 @@
 		plan["armor_stops"] = aim["armor_stops"]
 		plan["focus"] = aim["focus"]
 		plan["shield_pressure"] = shield_score > 0
+		// 不可闪避的那一击本身也必须能穿透。两手各自的连续失效不累计扣分。
+		if(high_dodge && !opening && aiming && !aim["armor_stops"])
+			if(aim["undodgeable_hit"])
+				plan["dodge_priority"] = 1
+			else if(mode && (mode == failed_first || mode == failed_second))
+				plan["dodge_priority"] = -1
 		if(fallback)
 			fallback_plan = plan
 		else

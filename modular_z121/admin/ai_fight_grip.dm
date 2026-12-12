@@ -66,7 +66,7 @@
 	grip_distance_since = world.time
 	last_grip_sample = world.time
 	// 先按原本的优势为尚未准备的武器择握；已在近身交战时，等可证实的空当再调整。
-	if(original_grip != Z121_GRIP_SINGLE || enemy.atkswinging || enemy.is_swinging() || fighter.next_move > world.time || grip_distance <= 1)
+	if(!isnull(grounded_at) || original_grip != Z121_GRIP_SINGLE || enemy.atkswinging || enemy.is_swinging() || fighter.next_move > world.time || grip_distance <= 1)
 		return
 	if(enemy_has_controls())
 		var/reach = visible_enemy_reach()

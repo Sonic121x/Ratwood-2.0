@@ -398,7 +398,7 @@
 			if(!step)
 				recap_blocked_exits(origin)
 			if(step && step != origin)
-				fighter.execute_resist()
+				resist_combat_grab()
 				if(!validate() || fighter.loc != origin)
 					return
 				if(fighter.pulledby)
@@ -439,7 +439,7 @@
 		recap_blocked_exits(origin)
 	if(QDELETED(src))
 		return
-	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat())
+	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat() || !(fighter.mobility_flags & MOBILITY_STAND))
 		blocked_since = null
 		return
 	if(isnull(blocked_since))
