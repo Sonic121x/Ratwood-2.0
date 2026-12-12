@@ -764,6 +764,9 @@
 
 /mob/living/carbon/human/vv_do_topic(list/href_list)
 	. = ..()
+	// 鼠木修改：自定义职业名称
+	handle_role_title_vv_topic(href_list)
+	// 鼠木修改结束
 	if(href_list[VV_HK_PURGE_PARTOF_SLOT])
 		if(!check_rights(R_SPAWN))
 			return

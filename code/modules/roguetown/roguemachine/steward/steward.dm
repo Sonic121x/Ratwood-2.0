@@ -737,7 +737,7 @@
 				if(compact)
 					if(ishuman(A))
 						var/mob/living/carbon/human/tmp = A
-						contents += "[display_label] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]"
+						contents += "[display_label] ([get_bank_role_title(tmp, compact)]) - [balance]m[debt_tag]"
 					else
 						contents += "[display_label] - [balance]m[debt_tag]"
 					contents += " / <a href='?src=\ref[src];givemoney=\ref[A]'>\[发放\]</a>"
@@ -747,7 +747,7 @@
 				else
 					if(ishuman(A))
 						var/mob/living/carbon/human/tmp = A
-						contents += "[display_label] ([job_filter(tmp.advjob, tmp.job, compact)]) - [balance]m[debt_tag]<BR>"
+						contents += "[display_label] ([get_bank_role_title(tmp, compact)]) - [balance]m[debt_tag]<BR>"
 					else
 						contents += "[display_label] - [balance]m[debt_tag]<BR>"
 					contents += "<a href='?src=\ref[src];givemoney=\ref[A]'>\[发放资金\]</a>"

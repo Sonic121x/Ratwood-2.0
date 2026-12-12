@@ -2,7 +2,7 @@
 	if(!istype(user))
 		return
 	if(user.mind)
-		user.mind.i_know_person(src)
+		user.mind.i_know_person(src, get_examine_role_title() || "未知") // 鼠木修改：记下本次检视称号
 	if(user.has_flaw(/datum/charflaw/paranoid))	//We hate different species, that are stronger than us, and aren't racist themselves
 		if(dna.species.name != user.dna.species.name && (STASTR - user.STASTR) > 1 && !has_flaw(/datum/charflaw/paranoid))
 			user.add_stress(/datum/stressevent/parastr)
@@ -1029,7 +1029,12 @@
 			social_strata = "<a href='?src=[REF(src)];social_strata=1' style='color:[rank_color]'>⛯</a>"
 		var/display1
 		var/display2 = "[(!HAS_TRAIT(usr, TRAIT_OUTLANDER) && src.social_rank) ? "[social_strata]" : " "]"
-		if(migrant_type)
+		// 鼠木修改：自定义职业名称
+		var/override_title = title_examine || get_role_title_override()
+		if(override_title)
+			display1 = span_info("这是 <EM>[used_name]</EM>，[race_name][html_encode(override_title)]。")
+		// 鼠木修改结束
+		else if(migrant_type)
 			used_title = MIGRANT_ROLE(migrant_type)
 			display1 += span_info("这是 <EM>[used_name]</EM>，游荡的[race_name][used_title]。")
 		else if(display_as_wanderer)

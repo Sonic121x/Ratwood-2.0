@@ -70,7 +70,7 @@
 			GLOB.laws_of_the_land = clean_laws
 
 			var/mob/living/carbon/human/ruler = ui.user
-			var/ruler_title = ruler.get_role_title()
+			var/ruler_title = html_encode(ruler.get_display_role_title()) // 鼠木修改：发布时的署名
 			var/ruler_name = ruler.real_name
 
 			if(length(GLOB.laws_of_the_land))

@@ -423,7 +423,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 	priority_announce("领地先前颁布的所有政令均已清除！", "政令已清除", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain")
 
 /proc/become_regent(mob/living/carbon/human/H)
-	priority_announce("[H.real_name]（[H.get_role_title()]）现已担任领地摄政。", "新摄政就任", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain")
+	priority_announce("[H.real_name]（[html_encode(H.get_display_role_title())]）现已担任领地摄政。", "新摄政就任", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain")
 	SSticker.regentmob = H
 	SSticker.regentday = GLOB.dayspassed
 
