@@ -374,6 +374,7 @@
 	var/datum/fund/F = get_linked_fund()
 	if(F)
 		if(Adjacent(user))
+			refresh_patron_role_title(user) // 鼠木修改：成员近距离检视本机构金库时刷新称号
 			. += span_notice("[F.get_display_name()]目前存有[F.balance]玛门。")
 		else
 			. += span_notice("[F.get_display_name()]的余额在远处无法窥见。靠近些才能清点钱币。")
@@ -439,6 +440,7 @@
 		return
 	if(!SStreasury.burn(F, amount, "NERVELOCK withdrawal by [user.real_name]"))
 		return
+	refresh_patron_role_title(user) // 鼠木修改：本人交易成功后刷新所属机构称号
 	budget2change(amount, user)
 	playsound(src, 'sound/misc/coindispense.ogg', 60, FALSE, -1)
 	say("[amount]m 已由 [user.real_name] 提取。")
@@ -856,6 +858,7 @@
 		return
 	if(!SStreasury.burn(F, amount, "NERVELOCK withdrawal by [user.real_name]"))
 		return
+	refresh_patron_role_title(user) // 鼠木修改：本人交易成功后刷新所属机构称号
 	// Only count it against the cap once the coin has actually moved, and never for the
 	// Bathmaster - workers and agents each draw against their own group's cap.
 	if(!can_issue_loan(user))
@@ -891,6 +894,7 @@
 		return
 	if(!SStreasury.transfer(account, F, amount, "Bathhouse deposit by [user.real_name]"))
 		return
+	refresh_patron_role_title(user) // 鼠木修改：本人交易成功后刷新所属机构称号
 	playsound(src, 'sound/misc/coininsert.ogg', 60, FALSE, -1)
 	say("[user.real_name]已向澡堂缴入[amount]m。")
 	log_admin("DEPOSIT: [key_name(user)] deposited [amount]m into [F.name].")

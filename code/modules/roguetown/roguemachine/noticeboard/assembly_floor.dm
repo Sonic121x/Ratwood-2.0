@@ -76,8 +76,8 @@
 			var/mob/cand = wr.resolve()
 			if(!cand)
 				continue
-			var/cand_job = SSjob.GetJob(cand.job)?.display_title || cand.job || "无职业"
 			var/list/pledge_entry = S.candidates[wr]
+			var/cand_job = pledge_entry["role_title"] || SSjob.GetJob(cand.job)?.display_title || cand.job || "无职业" // 鼠木修改：显示登记时的称号
 			candidates += list(list(
 				"ref" = REF(wr),
 				"name" = pledge_entry["name"],

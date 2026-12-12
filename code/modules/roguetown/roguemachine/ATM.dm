@@ -55,6 +55,7 @@
 		if(!SStreasury.create_bank_account(H)) // 自定义修改：开户成功后才发放收入并播报
 			to_chat(H, span_warning("神经锁未能为你建立账户。"))
 			return
+		H.register_bank_role_title() // 鼠木修改：建立账户时记录称号
 		if(H.mind)
 			var/datum/job/target_job = SSjob.GetJob(H.mind.assigned_role)
 			if(target_job && target_job.noble_income)
@@ -64,6 +65,7 @@
 		addtimer(CALLBACK(src, PROC_REF(announce_new_account)), 5)
 		return
 	// Step 16: legacy input() withdrawal menu replaced by the MeisterPanel TGUI (atm_tgui.dm).
+	H.register_bank_role_title() // 鼠木修改：本人正常使用神经锁时刷新称号
 	open_meister_tgui(H)
 
 /obj/structure/roguemachine/atm/proc/announce_new_account()
@@ -95,6 +97,7 @@
 			if(!SStreasury.generate_money_account(amount, H)) // 自定义修改：仅在存款入账后收走硬币并处理欠税
 				to_chat(H, span_warning("神经锁未接受这笔存款。"))
 				return
+			H.register_bank_role_title() // 鼠木修改：本人存款成功后刷新称号
 			record_round_statistic(STATS_MAMMONS_DEPOSITED, amount)
 			qdel(P)
 			playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)

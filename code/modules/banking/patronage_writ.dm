@@ -60,7 +60,7 @@
 	ADD_TRAIT(user, granted_trait, TRAIT_GENERIC)
 	if(grants_residency())
 		ADD_TRAIT(user, TRAIT_RESIDENT, "patronage_[granted_trait]")
-	roster += user
+	roster[user] = user.get_interaction_role_title() || "未知" // 鼠木修改：入册时记录称号
 	user.visible_message(span_notice("[user]在名册上签了名。"), \
 		span_notice("我是[faction_label]的代理人了。"))
 	playsound(get_turf(user), 'sound/misc/gold_license.ogg', 60, FALSE, -1)

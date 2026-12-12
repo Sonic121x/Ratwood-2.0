@@ -35,7 +35,6 @@
 #include "ooc/examine_text.dm"
 //鼠木修改 LOOC气泡
 #include "ooc/looc_typing_indicator.dm"
-//鼠木修改 LOOC气泡结束
 #include "jobs/arcane_archer.dm"
 #include "jobs/battle_maid.dm"
 #define COMSIG_Z121_FULU_RANGED_HIT "z121_fulu_ranged_hit"
@@ -485,3 +484,6 @@
 #include "admin/ai_practice.dm"
 #include "admin/ai_practice_round.dm"
 #undef COMSIG_Z121_WEAPON_TELEGRAPH
+// 鼠木修改：自定义职业名称
+#include "admin/custom_role_title.dm"
+// 鼠木修改结束

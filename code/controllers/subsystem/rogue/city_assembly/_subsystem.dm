@@ -45,6 +45,7 @@ SUBSYSTEM_DEF(city_assembly)
 		current_session.candidates[WEAKREF(alderman)] = list(
 			"name" = alderman.real_name || "（现任）",
 			"job" = alderman.job || "无职业",
+			"role_title" = alderman.get_interaction_role_title() || "无职业", // 鼠木修改：记录登记称号
 			"pledge" = "（现任市政长老，自动列入候选名单）",
 		)
 	invalidate_tallies()
@@ -238,6 +239,7 @@ SUBSYSTEM_DEF(city_assembly)
 	current_session.candidates[WEAKREF(user)] = list(
 		"name" = user.real_name || "（未知）",
 		"job" = user.job || "无职业",
+		"role_title" = user.get_interaction_role_title() || "无职业", // 鼠木修改：记录登记称号
 		"pledge" = copytext(pledge_text || "", 1, 301),
 	)
 	invalidate_tallies()
