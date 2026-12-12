@@ -25,6 +25,9 @@
 	return player ? player.view : world.view
 
 /datum/z121_ai_fight/proc/sees(atom/subject)
+	// 落点预测反复询问同一批地格。只复用本轮 view，角色和物品的可见性仍实时核对。
+	if(isturf(subject) && turn_cache_valid())
+		return !QDELETED(subject) && subject.z == fighter.z && subject.alpha && subject.invisibility <= fighter.see_invisible && !is_blind(fighter) && chase_tile_visible(subject, turn_view())
 	return z121_visible_in_view(fighter, subject, combat_view())
 
 /datum/z121_ai_fight/proc/movement_ready_at()

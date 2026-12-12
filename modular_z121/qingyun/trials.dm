@@ -2,6 +2,9 @@
 	var/trial_kind
 	var/list/history = list()
 	var/obj/effect/landmark/quest_spawner/site
+	var/datum/weakref/first_resonance
+	var/site_failure
+	var/met_calamity = FALSE
 	var/turf/center
 	var/obj/item/roguegem/qingyun_relic/relic
 	var/mob/living/simple_animal/hostile/foe
@@ -49,28 +52,46 @@
 	release_site()
 	trial_kind = null
 	second_site = FALSE
+	first_resonance = null
+	site_failure = null
 
 /datum/qingyun_covenant/proc/has_trial_site()
-	return !QDELETED(site) && site.claimed_by?.resolve() == src && isopenturf(center) && !center.density
+	return !QDELETED(site) && site.claimed_by?.resolve() == src && isopenturf(center) && !center.density && site.z == center.z && get_area(site) == get_area(center) && get_dist(site, center) <= 7
+
+/datum/qingyun_covenant/proc/has_relic()
+	return !QDELETED(relic) && !!get_turf(relic)
 
 /datum/qingyun_covenant/proc/ensure_site(obj/effect/landmark/quest_spawner/exclude)
 	if(!trial_kind)
 		return FALSE
 	if(!has_trial_site())
 		release_site()
+		site_failure = null
+		var/obj/effect/landmark/quest_spawner/first = first_resonance?.resolve()
 		var/list/choices = list()
 		var/list/remote = list()
+		var/eligible = 0
 		for(var/obj/effect/landmark/quest_spawner/mark as anything in GLOB.quest_landmarks_list)
-			var/area/region = get_area(mark)
-			if(mark == exclude || !istype(region, /area/rogue/outdoors) || !region.threat_region || !mark.is_available_for_quest())
+			if(QDELETED(mark) || mark == first || mark == exclude)
 				continue
-			choices += mark
-			if(istype(mark, /obj/effect/landmark/quest_spawner/hard) || istype(mark, /obj/effect/landmark/quest_spawner/medium))
+			var/area/region = get_area(mark)
+			if(!istype(region, /area/rogue/outdoors) || !region.threat_region)
+				continue
+			eligible++
+			if(!mark.is_available_for_quest())
+				continue
+			if(stage >= 3 && (istype(mark, /obj/effect/landmark/quest_spawner/hard) || istype(mark, /obj/effect/landmark/quest_spawner/medium)))
 				remote += mark
-		if(stage >= 3 && length(remote))
-			choices = remote
-		while(length(choices))
-			var/obj/effect/landmark/quest_spawner/mark = pick_n_take(choices)
+			else
+				choices += mark
+		if(!eligible)
+			site_failure = exclude ? "原地标附近没有安全落脚点，暂时找不到其他地标。" : (second_site ? "这张地图缺少第二处可供共鸣的野外任务地标。" : "这张地图缺少试炼所需的野外任务地标。")
+			return FALSE
+		if(!length(choices) && !length(remote))
+			site_failure = "野外任务地标暂被占用或尚未恢复，稍后可再感应。"
+			return FALSE
+		while(length(remote) || length(choices))
+			var/obj/effect/landmark/quest_spawner/mark = length(remote) ? pick_n_take(remote) : pick_n_take(choices)
 			var/turf/point = mark.get_safe_spawn_turf()
 			if(!isopenturf(point) || point.is_blocked_turf(exclude_mobs = TRUE))
 				continue
@@ -78,9 +99,10 @@
 			center = point
 			mark.claimed_by = WEAKREF(src)
 			break
-	if(!center)
-		return FALSE
-	if(trial_kind == "寻回遗物" && (QDELETED(relic) || !get_turf(relic)))
+		if(!center)
+			site_failure = "地标附近没有安全落脚点，稍后可再感应。"
+			return FALSE
+	if(trial_kind == "寻回遗物" && !has_relic())
 		QDEL_NULL(relic)
 		relic = new(center)
 	return TRUE
@@ -89,49 +111,97 @@
 	var/turf/tile = get_turf(point)
 	return center && tile && tile.z == center.z && get_area(tile) == get_area(center) && get_dist(tile, center) <= 9
 
+/datum/qingyun_covenant/proc/trial_bearing(mob/living/user, turf/destination)
+	var/turf/origin = get_turf(user)
+	if(!origin || !destination)
+		return "暂无法辨明方位"
+	if(origin.z != destination.z)
+		return "[destination.z > origin.z ? "上方" : "下方"] [abs(destination.z - origin.z)] 层"
+	if(origin == destination)
+		return "就在脚下 · 0 格"
+	return "[get_direction_display(get_precise_direction_between(origin, destination))] · [get_dist(origin, destination)] 格"
+
 /datum/qingyun_covenant/proc/trial_data(mob/living/user)
-	if(!has_trial_site() || (trial_kind == "寻回遗物" && (QDELETED(relic) || !get_turf(relic))))
-		return list("name" = trial_kind, "hint" = "剑灵暂时失去了踪迹。持剑重新感应，即可再次寻找线索。", "action" = "重新感应", "lost" = TRUE)
-	var/area/place = get_area(center)
-	var/turf/destination = trial_kind == "寻回遗物" && !user.is_holding(relic) ? get_turf(relic) : center
-	var/bearing = "与你不在同一层"
-	if(destination && destination.z == user.z)
-		bearing = destination == get_turf(user) ? "就在脚下" : "在你的[get_direction_display(get_dir(user, destination))]方"
+	var/armed = !!holds_blade(user)
+	var/list/conditions = list(armed ? "已持青云剑" : "须手持青云剑")
+	var/list/data = list("name" = trial_kind, "ready" = FALSE, "near" = FALSE, "action" = null, "progress" = null)
+	if(trial_kind == "山河共鸣")
+		data["progress"] = "地脉 [second_site ? 1 : 0] / [stage >= 3 ? 2 : 1]"
+	var/valid = has_trial_site()
+	if(!valid || (trial_kind == "寻回遗物" && !has_relic()))
+		var/retry = valid || !!length(GLOB.quest_landmarks_list)
+		data["lost"] = TRUE
+		data["ready"] = retry && armed && !working
+		data["action"] = retry ? "重新感应" : null
+		if(valid)
+			data["location"] = "试炼地标 · [get_area_name(center)]"
+			data["bearing"] = trial_bearing(user, center)
+			data["near"] = near_site(user)
+			data["hint"] = "青云佩已遗失或失效。重新感应可让它在原地标重现。"
+		else if(!retry)
+			data["hint"] = "这张地图没有任务地标，暂时无法开始试炼。"
+		else
+			data["hint"] = site_failure || "原试炼地标已失效。重新感应可另寻地标。"
+		data["condition"] = "[conditions[1]] · 已保留材料和试炼进度"
+		return data
+	var/near = near_site(user)
+	var/turf/destination = center
+	var/target_name = "试炼地标"
+	var/can_act = near
+	var/needs_site = TRUE
 	var/hint
 	var/button
 	switch(trial_kind)
 		if("爪牙追杀")
-			button = foe ? null : "引出追兵"
-			hint = foe ? "巨兽的爪牙已循气息而来，在这片荒野击退它。" : "持剑接近地标三格内，循剑鸣引出追兵。"
+			button = QDELETED(foe) ? "引出追兵" : null
+			hint = button ? "持剑接近地标三格内，循剑鸣引出追兵。" : "巨兽的爪牙已循气息而来，留在这片荒野击退它。"
 		if("寻回遗物")
-			button = user.is_holding(relic) ? "辨认青云佩" : "感应青云佩"
-			hint = stage >= 3 ? "找到青云佩，持剑携佩返回地标，以六息解开封印。" : "寻回青云佩，一手持剑、一手执佩，交由剑灵辨认。"
+			var/holding_relic = user.is_holding(relic)
+			var/carrying_relic = get(relic, /mob) == user
+			conditions += holding_relic ? "已手执青云佩" : (carrying_relic ? "青云佩须拿在手中" : "尚未取得青云佩")
+			hint = stage >= 3 ? "一手持剑、一手执佩，回地标三格内静候六息解封。" : "一手持剑、一手执佩，原地即可辨认。"
+			button = "辨认青云佩"
+			needs_site = stage >= 3
+			can_act = holding_relic && (!needs_site || near)
+			if(!carrying_relic)
+				destination = get_turf(relic)
+				target_name = "青云佩"
+				if(!in_arena(relic))
+					button = "召回青云佩"
+					needs_site = TRUE
+					can_act = near
+					hint = "佩玉流落远方。也可持剑回到[get_area_name(center)]（[trial_bearing(user, center)]）的地标三格内召回。"
 		if("山河共鸣")
 			button = "与地脉共鸣"
-			hint = second_site ? "已记下第一道剑痕，持剑前往第二处共鸣。" : "到地标三格内，持剑静候地脉回应。"
+			target_name = second_site ? "第二处地脉" : "地脉"
+			hint = second_site ? "第一道剑痕已亮。持剑前往第二处地脉三格内共鸣。" : "到地标三格内，持剑静候地脉回应。"
 		if("重对灭宗之兽")
-			button = foe ? null : "向灭宗巨兽邀战"
-			hint = foe ? "巨兽已经降临。留在此地参战，同伴也能替你完成最后一击。" : "可邀同伴同行。准备好后，在地标三格内持剑邀战。"
-	return list("name" = trial_kind, "location" = place.name, "bearing" = bearing, "hint" = hint, "action" = button)
+			button = QDELETED(foe) ? "向灭宗巨兽邀战" : null
+			hint = button ? "可邀同伴同行。准备好后，在地标三格内持剑邀战。" : "巨兽已经降临。留在此地参战，同伴也能替你完成最后一击。"
+	if(!button)
+		conditions += in_arena(user) ? "身在战场" : "须回到战场"
+	else if(needs_site)
+		conditions += near ? "已到达地标" : "须进入地标所在区域三格内"
+	data["location"] = "[target_name] · [get_area_name(destination)]"
+	data["bearing"] = trial_bearing(user, destination)
+	data["hint"] = hint
+	data["condition"] = jointext(conditions, " · ")
+	var/turf/here = get_turf(user)
+	data["near"] = near || (destination != center && here?.z == destination.z && get_dist(here, destination) <= 3)
+	data["action"] = button
+	data["ready"] = !!button && armed && can_act && !working
+	return data
 
 /datum/qingyun_covenant/proc/near_site(mob/living/user)
-	return in_arena(user) && get_dist(user, center) <= 3
+	return in_arena(user) && get_dist(get_turf(user), center) <= 3
 
 /datum/qingyun_covenant/proc/attempt_trial(mob/living/carbon/human/user)
-	if(!holds_blade(user) || working || !ensure_site())
+	var/list/status = trial_data(user)
+	if(!status["ready"] || status["lost"])
 		return
 	if(trial_kind == "寻回遗物" && !user.is_holding(relic))
-		if(near_site(user) && !in_arena(relic))
-			var/mob/carrier = relic.loc
-			if(ismob(carrier))
-				carrier.dropItemToGround(relic, TRUE)
-			relic.forceMove(center)
-			to_chat(user, span_notice("你循地脉呼唤，远去的青云佩重新显现在剑痕旁。"))
-			return
-		to_chat(user, span_warning("还须把本次失落的青云佩握在手中。"))
-		return
-	if(!(trial_kind == "寻回遗物" && stage < 3) && !near_site(user))
-		to_chat(user, span_warning("剑鸣仍远，再走近些。"))
+		recall_item(relic, center)
+		to_chat(user, span_notice("你循地脉呼唤，远去的青云佩重新显现在剑痕旁。"))
 		return
 	if(trial_kind == "爪牙追杀" || trial_kind == "重对灭宗之兽")
 		if(QDELETED(foe))
@@ -139,18 +209,20 @@
 		return
 	working = TRUE
 	var/obj/effect/landmark/quest_spawner/original = site
+	var/obj/item/roguegem/qingyun_relic/original_relic = relic
 	var/completed = do_after(user, stage >= 3 ? 6 SECONDS : 2 SECONDS, target = user)
 	working = FALSE
-	if(!completed || !holds_blade(user) || QDELETED(original) || site != original)
+	if(!completed || !holds_blade(user) || !has_trial_site() || site != original)
 		return
 	if(trial_kind == "寻回遗物")
-		if(user.is_holding(relic) && (stage < 3 || near_site(user)))
+		if(has_relic() && relic == original_relic && user.is_holding(relic) && (stage < 3 || near_site(user)))
 			breakthrough()
 	else if(trial_kind == "山河共鸣" && near_site(user))
 		if(stage >= 3 && !second_site)
 			second_site = TRUE
+			first_resonance = WEAKREF(original)
 			release_site()
-			ensure_site(original)
+			ensure_site()
 			to_chat(user, span_notice("第一道剑痕亮起。循面板中的新线索寻找第二处地脉。"))
 		else
 			breakthrough()
@@ -169,6 +241,9 @@
 	var/turf/spawn_tile = pick(tiles)
 	if(trial_kind == "重对灭宗之兽")
 		foe = new /mob/living/simple_animal/hostile/retaliate/rogue/voiddragon/qingyun(spawn_tile)
+		if(!met_calamity)
+			met_calamity = TRUE
+			whisper("encounter", TRUE)
 	else
 		var/mob/living/simple_animal/hostile/retaliate/rogue/wolf/qingyun/hunter = new(spawn_tile)
 		if(stage >= 3)
@@ -197,21 +272,28 @@
 /datum/qingyun_covenant/proc/on_foe_death(mob/living/slain)
 	SIGNAL_HANDLER
 	var/mob/living/user = master.current
-	var/credit = user && user.stat != DEAD && in_arena(user) && in_arena(slain) && (participated || foe.target == user || trial_kind == "爪牙追杀")
+	var/credit = user && user.mind == master && user.stat != DEAD && in_arena(user) && in_arena(slain) && (participated || foe.target == user || trial_kind == "爪牙追杀")
 	// Let normal death and its loot finish before disposing of encounter actors.
 	addtimer(CALLBACK(src, PROC_REF(settle_encounter), slain, credit), 1)
 
 /datum/qingyun_covenant/proc/settle_encounter(mob/living/slain, credit)
 	if(foe != slain || !trial_kind)
 		return
+	if(!has_trial_site())
+		clear_encounter()
+		return
 	if(credit)
+		if(trial_kind == "重对灭宗之兽")
+			whisper("victory", TRUE)
 		breakthrough()
 	else
+		if(trial_kind == "重对灭宗之兽")
+			whisper("retreat", TRUE)
 		clear_encounter()
 		to_chat(master.current, span_notice("剑灵未能在战场上与你共鸣。持剑重返地标，可以再次邀战。"))
 
 /datum/qingyun_covenant/process()
-	if(QDELETED(foe) || QDELETED(site))
+	if(QDELETED(foe) || !has_trial_site())
 		clear_encounter()
 		return
 	var/mob/living/user = master.current
@@ -227,6 +309,8 @@
 	if(!retreat_since)
 		retreat_since = world.time
 	else if(world.time >= retreat_since + 30 SECONDS)
+		if(trial_kind == "重对灭宗之兽")
+			whisper("retreat", TRUE)
 		clear_encounter()
 		to_chat(user, span_notice("荒野重归寂静。准备好后仍可持剑再战。"))
 

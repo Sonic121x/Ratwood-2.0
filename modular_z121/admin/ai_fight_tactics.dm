@@ -135,10 +135,12 @@
 		attempt.paired_first_hit = first.result == "hit"
 		attempt.counter_window = first.counter_window
 	else
+		record_parry_response("普攻·[attacker.used_intent.name]")
 		record_pressure_strike()
 		attempt.counter_window = pending_counter()
 		record_counter_attack(attempt.counter_window, offhand_reply_active ? "副手" : "主手")
 	attempt.intent_type = attacker.used_intent.type
+	attempt.aimed_zone = attacker.zone_selected
 	attempt.weapon_ref = weapon ? WEAKREF(weapon) : null
 	attempt.distance = get_dist(fighter, victim)
 	attempt.started_at = world.time
@@ -177,11 +179,30 @@
 		fighter.rog_intent_change(index)
 	return fighter.a_intent == selected && fighter.used_intent == selected
 
-// 从本场实际发动的最后两击识别防守。换武器、拉开距离和新战果都会中断原有判断。
+// 只按本场最近四次真实攻击判断对手的防守，不把一次招架加一次闪避算成连续招架。
+// 返回最近被招架的意图。换手时对手的防守倾向仍在，但不会把旧手的命中成绩转给新手。
+/datum/z121_ai_fight/proc/frequent_parry_intent()
+	var/count = length(recent_attack_intents)
+	if(count < 2)
+		return
+	var/parries = 0
+	var/last_parried
+	for(var/i = count, i >= 1, i--)
+		var/datum/z121_melee_attempt/attempt = recent_attack_intents[i]
+		if(world.time >= attempt.started_at + 8 SECONDS)
+			break
+		if(attempt.result == "parry")
+			parries++
+			last_parried = last_parried || attempt.intent_type
+			if((i == count - 1 && parries == 2) || parries >= 3)
+				return last_parried
+
 /datum/z121_ai_fight/proc/recent_resistance(obj/item/weapon, distance)
 	var/count = length(recent_attack_intents)
 	if(count < 2)
 		return
+	if(frequent_parry_intent())
+		return "parry"
 	var/datum/z121_melee_attempt/latest = recent_attack_intents[count]
 	var/datum/z121_melee_attempt/prior = recent_attack_intents[count - 1]
 	if(world.time >= prior.started_at + 8 SECONDS || latest.weapon_ref != prior.weapon_ref || latest.weapon_ref != (weapon ? WEAKREF(weapon) : null))
@@ -190,8 +211,8 @@
 		return "range"
 	if(latest.distance != distance || prior.distance != distance)
 		return
-	if((latest.result == "parry" || latest.result == "dodge") && (prior.result == "parry" || prior.result == "dodge"))
-		return latest.result
+	if(latest.result == "dodge" && prior.result == "dodge")
+		return "dodge"
 
 // 预估主、副手时共用普攻的精度、距离、耐力和姿态评分，不临时换手或改变瞄准区。
 /datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0, require_contact = FALSE, feint_setup = FALSE, turf/position)
@@ -200,6 +221,7 @@
 	var/list/modes = normal_attack_modes()
 	require_contact = require_contact || guard_reply_available() || feint_setup || world.time < feint_opening_until
 	var/adapt_to = (feint_setup || world.time < feint_opening_until) ? null : recent_resistance(weapon, distance)
+	var/parried_intent = adapt_to == "parry" ? frequent_parry_intent() : null
 	for(var/index in 1 to length(intents))
 		var/datum/intent/candidate = intents[index]
 		if(!usable_attack_intent(candidate, weapon, swapping, check_cleave = !position))
@@ -222,7 +244,7 @@
 				coverage = 1 / (1 + start_after + windup)
 			if(!coverage)
 				continue
-		if(position && coverage < 1)
+		if((position || feint_setup) && coverage < 1)
 			continue
 		// 补步只为解决原格的射程或线路问题，原地已能覆盖时不重复计算同一击。
 		if(position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
@@ -233,8 +255,9 @@
 		if(!opening && threatened)
 			coverage /= 1 + windup
 		// 只有连续受到实际防守时才降低可被同类防守拦下的招式，不按使用次数叠加。
-		if(adapt_to == "parry" && candidate.parriable_intent && !armor_by_type["shield"])
-			coverage *= 0.35
+		if(parried_intent && !opening && candidate.parriable_intent && !armor_by_type["shield"])
+			// 同为可招架的意图，最近被挡的那招只在一成的收益差内让位。可靠反击不受此折价。
+			coverage *= candidate.type == parried_intent ? 0.315 : 0.35
 		if(adapt_to == "dodge")
 			coverage *= (candidate.dodgeable_intent ? 0.35 : 1) / (1 + windup / CLICK_CD_FAST)
 		if(adapt_to == "range")
@@ -259,6 +282,7 @@
 	var/started_at
 	var/result
 	var/datum/weakref/weapon_ref
+	var/aimed_zone
 	var/zone
 	var/distance
 	var/rating
@@ -275,12 +299,31 @@
 		var/datum/z121_melee_attempt/attempt = recent_attack_intents[i]
 		if(attempt.weapon_ref != weapon_ref || attempt.distance != distance || world.time >= attempt.started_at + 8 SECONDS)
 			break
-		if(attempt.intent_type != intent.type)
+		if(attempt.intent_type != intent.type || attempt.result == "parry" || attempt.result == "dodge")
 			continue
 		if(!isnull(attempt.damage_confirmed_at) && attempt.zone == zone && attempt.rating == rating)
 			return 1.15
 		break
 	return 1
+
+// 仅在期望收益相同时比较。四击内优先有实伤的瞄点，再看精确命中，最后比较使用次数。
+// 招架和闪避不参与命中判定。落在上级部位仍可贡献实际伤害，不算精确命中。
+/datum/z121_ai_fight/proc/aim_tiebreakers(datum/intent/intent, list/ratings)
+	var/list/priorities = list()
+	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
+	var/distance = get_dist(fighter, enemy)
+	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
+		if(!attempt.aimed_zone || world.time >= attempt.started_at + 8 SECONDS || attempt.weapon_ref != weapon_ref || attempt.distance != distance)
+			continue
+		var/aimed = attempt.aimed_zone
+		priorities[aimed]--
+		if(attempt.result != "hit" || attempt.intent_type != intent.type || !attempt.zone || attempt.rating != ratings[attempt.zone])
+			continue
+		if(aimed == attempt.zone)
+			priorities[aimed] += 5
+		if(!isnull(attempt.damage_confirmed_at) && check_zone(aimed) == check_zone(attempt.zone))
+			priorities[aimed] += 25
+	return priorities
 
 /datum/z121_ai_fight/proc/animal_armor_rating(damage_type)
 	var/mob/living/simple_animal/opponent = enemy
@@ -447,13 +490,14 @@
 		cache[key] = ratings
 	var/list/loss = cache["loss_[key]"]
 	var/list/focus = cache["focus_[key]"]
-	var/list/feedback = cache[intent]
+	var/list/feedback = special ? null : cache[intent]
 	if(!special && length(recent_attack_intents) && !feedback)
 		feedback = list()
 		var/distance = get_dist(fighter, enemy)
 		for(var/zone in ratings)
 			feedback[zone] = attack_feedback_weight(intent, zone, distance, ratings[zone])
 		cache[intent] = feedback
+		cache["ties_[REF(intent)]"] = aim_tiebreakers(intent, ratings)
 	var/skill = special?.custom_skill || (weapon ? weapon.associated_skill : /datum/skill/combat/unarmed)
 	var/level = skill ? fighter.get_skill_level(skill) : SKILL_LEVEL_NONE
 	var/bonus = aim_accuracy_bonus(level, weapon, special ? null : intent, opened, mode)
@@ -461,10 +505,12 @@
 	if(opened || opening > max(0.7 SECONDS, windup))
 		precision += 0.65
 	// 同一意图的快击、精瞄等只改变命中率，复用本轮各部位的伤害估值。
-	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]"
+	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[special?.type]"
 	var/list/profile = cache[profile_key]
 	if(profile)
-		profile["bonus"] = bonus
+		if(profile["bonus"] != bonus)
+			profile = profile.Copy()
+			profile["bonus"] = bonus
 		return profile
 	var/dull = weapon?.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD && !(damage_type in ARMOR_DR_TYPES)
 	var/factor = special ? 1 : intent.intent_intdamage_factor
@@ -538,7 +584,7 @@
 /datum/z121_ai_fight/proc/best_aim_weight(datum/intent/intent, list/armor_by_type, penetration, windup, opening, list/aim, datum/special_intent/special, mode, datum/intent/paired, feint_setup = FALSE, paired_scale = 1, distance)
 	if(special && !istype(special, /datum/special_intent/side_sweep) && !istype(special, /datum/special_intent/quarterstaff_sweep) && !istype(special, /datum/special_intent/arcyne_descent))
 		return 1
-	var/guarded_zone = armor_by_type["visible_shield_zone"]
+	var/guarded_zone = special ? FALSE : armor_by_type["visible_shield_zone"]
 	if(isnull(guarded_zone))
 		guarded_zone = visible_shield_zone() || FALSE
 		armor_by_type["visible_shield_zone"] = guarded_zone
@@ -552,6 +598,7 @@
 	var/avoid_chest = guarded_zone == BODY_ZONE_CHEST
 	var/best_score = 0
 	var/direct = FALSE
+	var/list/ties = special ? null : armor_by_type["ties_[REF(intent)]"]
 	var/list/result = list()
 	aim["zone"] = null
 	aim["focus"] = FALSE
@@ -574,7 +621,12 @@
 		var/score = result["body"]
 		if(!result["direct"])
 			score += (result["wear"] + 2 * result["focus"]) * 0.15
-		if((result["direct"] && !direct) || score > best_score || (score == best_score && zone == BODY_ZONE_CHEST))
+		var/prefer_tie = FALSE
+		if(score == best_score && aim["zone"])
+			var/current_priority = ties?[aim["zone"]] || 0
+			var/priority = ties?[zone] || 0
+			prefer_tie = priority > current_priority || (priority == current_priority && zone == BODY_ZONE_CHEST)
+		if((result["direct"] && !direct) || score > best_score || prefer_tie)
 			direct = result["direct"]
 			best_score = score
 			aim["zone"] = zone
@@ -657,6 +709,8 @@
 		straight_steps = 1
 	observed_step_at = world.time
 	observed_step_dir = step_dir
+	if(!busy && !extra_turn_timer)
+		schedule_extra_turn()
 
 // 出招与截步都考虑折返的两个落点。直线冲刺、踢击仍要求唯一可信的预测。
 /datum/z121_ai_fight/proc/impact_tiles(delay, list/wave_tiles, feint_setup = FALSE)
@@ -738,21 +792,30 @@
 	return steps <= 3
 
 /datum/z121_ai_fight/proc/ready_special_cost(datum/special_intent/special, obj/item/weapon, reserve, start_after = 0)
-	if(world.time + start_after < next_special_check || HAS_TRAIT(fighter, TRAIT_PACIFISM) || !fighter.rmb_intent || !(fighter.rmb_intent.type in fighter.possible_rmb_intents))
-		return null
+	var/result = special_cost_or_reason(special, weapon, reserve, start_after)
+	return isnum(result) ? result : null
+
+// 可用时返回原生耗费（包括零），否则返回本轮第一个阻塞条件。单独的预选不写入复盘。
+/datum/z121_ai_fight/proc/special_cost_or_reason(datum/special_intent/special, obj/item/weapon, reserve, start_after)
+	if(!special)
+		return "没有战技"
+	if(world.time + start_after < next_special_check)
+		return "尚未到重试时间"
+	if(HAS_TRAIT(fighter, TRAIT_PACIFISM) || !fighter.rmb_intent || !(fighter.rmb_intent.type in fighter.possible_rmb_intents))
+		return "无法发动战技"
 	var/datum/status_effect/cooldown = fighter.has_status_effect(/datum/status_effect/debuff/specialcd)
 	if(cooldown && (!start_after || cooldown.duration < 0 || cooldown.duration > world.time + start_after))
-		return null
+		return "战技共享冷却"
 	if(!(/datum/rmb_intent/strong in fighter.possible_rmb_intents) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
-		return null
-	if(!special || (special.requires_wielding && !weapon?.wielded))
-		return null
+		return "姿态受限"
+	if(special.requires_wielding && !weapon?.wielded)
+		return "握法不符"
 	var/skill = special.custom_skill || (weapon ? weapon.associated_skill : /datum/skill/combat/unarmed)
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
-		return null
+		return "熟练度不足"
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
 	if(!can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15))
-		return null
+		return "耐力储备不足"
 	return cost
 
 /datum/z121_ai_fight/proc/weapon_special_plans(reserve, opening, start_after = 0, feint_setup = FALSE, turf/counter_position, swapping = FALSE)
@@ -771,11 +834,17 @@
 		special = runelock.special
 	else if(!weapon)
 		special = fighter.unarmed_special
-	var/cost = ready_special_cost(special, weapon, reserve, start_after)
-	if(isnull(cost) || weapon?.obj_broken || fighter.check_arm_grabbed(hand))
+	var/cost = special_cost_or_reason(special, weapon, reserve, start_after)
+	var/list/evaluation
+	if(!swapping && !feint_setup && !start_after && (!counter_position || counter_position == fighter.loc))
+		evaluation = list("at" = world.time, "weapon" = REF(weapon), "unsafe" = recap_unsafe_attacks, "reason" = isnum(cost) ? "无法安全覆盖目标" : cost)
+		special_evaluation = evaluation
+	if(!isnum(cost) || weapon?.obj_broken || fighter.check_arm_grabbed(hand))
 		return
 	var/utility = istype(special, /datum/special_intent/limbguard) || istype(special, /datum/special_intent/dagger_dash)
 	if(utility)
+		if(evaluation)
+			evaluation["reason"] = "当前为辅助战技"
 		if(!swapping && !feint_setup && fighter.Adjacent(enemy))
 			return list(list("special" = special, "weapon" = weapon, "target" = enemy, "utility" = TRUE))
 		return
@@ -784,15 +853,19 @@
 	var/impact = start_after + (special.use_doafter ? special.delay * fighter.do_after_coefficent() : special.delay)
 	if(ishuman(enemy) && !(istype(special, /datum/special_intent/arcyne_descent) && special.z121_finisher_open(enemy, impact, feint_setup)))
 		// 对人形的战技直接调用 apply_generic_weapon_damage，不触发普攻的护位拦截。
-		aim_weight = best_aim_weight(intent, list("visible_shield_zone" = FALSE), PEN_NONE, special.delay, opening, special_aim, special, feint_setup = feint_setup)
+		aim_weight = best_aim_weight(intent, turn_ratings(), PEN_NONE, special.delay, opening, special_aim, special, feint_setup = feint_setup)
 		if(aim_weight <= 0)
 			return
 	var/armor_stops = counter_special_blocked(special, impact, special_aim, weapon, feint_setup)
+	if(armor_stops && evaluation)
+		evaluation["reason"] = "预计被护甲吸收"
 	if(counter_position && armor_stops)
 		return
-	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position)
+	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation)
 	if(!length(plans))
 		return
+	if(evaluation)
+		evaluation["reason"] = armor_stops ? "预计被护甲吸收" : "其他招式更合适"
 	for(var/list/plan as anything in plans)
 		plan["zone"] = special_aim["zone"]
 		plan["armor_stops"] = armor_stops
@@ -861,7 +934,7 @@
 	var/side = user.used_hand == 1 ? -1 : 1
 	return list(list(-side, 0), list(0, 0, 0.2 SECONDS), list(side, 0, 0.4 SECONDS))
 
-/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position)
+/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position, list/evaluation)
 	var/backstep = istype(special, /datum/special_intent/polearm_backstep)
 	if(backstep && counter_position && counter_position != fighter.loc)
 		return
@@ -919,7 +992,7 @@
 	var/exposure_cost = ordinary_power * 0.25 * max(0, commit - remaining) / CLICK_CD_MELEE
 	var/list/plans = list()
 
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	var/list/escape_exits = list()
 	for(var/turf/origin as anything in candidates)
 		if(!origin || get_dist(origin, target) > pattern_radius + 3)
@@ -930,14 +1003,14 @@
 		if(special.use_clickloc && (click_tile.density || !sees(click_tile)))
 			continue
 		var/list/choice = list("target" = special.use_clickloc ? origin : enemy, "cost" = cost, "start_delay" = start_after)
-		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position)
+		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve)
 		if(waves_value > exposure_cost)
 			choice["score"] = (waves_value - exposure_cost) * value_multiplier
 			choice["base_score"] = waves_value * resource_weight
 			plans += list(choice)
 	return plans
 
-/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position)
+/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve)
 	var/value = 0
 	var/wave_number = 0
 	var/needs_adjacent = initial(special.respect_adjacency)
@@ -950,6 +1023,8 @@
 				continue
 			for(var/mob/living/bystander in tile)
 				if(bystander != enemy && bystander != fighter && bystander.stat != DEAD)
+					if(evaluation)
+						evaluation["reason"] = "范围内有旁人"
 					return FALSE
 			if(needs_adjacent && (counter_position ? counter_position.Adjacent(tile, null, fighter) : fighter.Adjacent(tile)))
 				needs_adjacent = FALSE
@@ -959,7 +1034,7 @@
 			continue
 		var/time_to_hit = choice["start_delay"] + impact
 		var/list/expected = impact_tiles(time_to_hit, tiles, feint_setup)
-		if(counter_position && (impact >= opening || length(expected - tiles)))
+		if((counter_position || feint_setup) && (impact >= opening || length(expected - tiles)))
 			continue
 		var/coverage = 0
 		for(var/turf/predicted as anything in expected)
@@ -970,6 +1045,8 @@
 		var/power = special.z121_wave_power(fighter, enemy, weapon, wave_number, time_to_hit, feint_setup)
 		if(power <= 0)
 			continue
+		if(istype(special, /datum/special_intent/shin_swipe))
+			power += shin_control_value(weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, feint_setup)
 		if(isnull(choice["windup"]) || choice["windup"] > impact)
 			choice["windup"] = impact
 		var/recovery = max(SSfastprocess.wait, ready_after - impact)

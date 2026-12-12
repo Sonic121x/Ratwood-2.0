@@ -146,6 +146,7 @@
 	for(var/i in 1 to stage + 1)
 		memories += list(list("question" = questions[i], "reply" = replies[i]))
 	var/list/data = list("day" = dialogue_day, "completed" = scenes_today, "readCounts" = read_counts, "session" = null, "archive" = archive_rows, "memories" = memories, "review" = review)
+	add_chapter_data(data)
 	if(!current_scene)
 		return data
 	var/list/page = list("token" = "[scene_number]", "step" = scene_step, "title" = current_scene["title"], "stage" = current_scene["stage"], "speaker" = "青云", "face" = current_scene["face"], "text" = current_scene["line"])

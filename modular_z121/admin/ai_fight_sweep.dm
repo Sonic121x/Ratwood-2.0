@@ -1,5 +1,6 @@
 // _manage_grid 起手时锁定整套地格。每波实际结算后再过一拍，方可重入。
 /datum/z121_fight_wave
+	var/drawn_at
 	var/settled_at
 
 /datum/special_intent
@@ -7,6 +8,18 @@
 	var/z121_recap_started_at
 	var/list/z121_recap_waves
 	var/datum/z121_fight_wave/z121_resolving_wave
+
+// 首次辨认连段时后续格可能还没绘制。按施放、波次复用同一凭据，绘制和结算只补实测时间。
+/datum/special_intent/proc/z121_wave_for_offset(offset)
+	var/datum/z121_fight_wave/wave = z121_recap_waves[offset]
+	if(!wave)
+		var/ordinal = 1
+		for(var/earlier in affected_turfs)
+			if(earlier < offset && length(affected_turfs[earlier]))
+				ordinal++
+		wave = new(name, howner, z121_recap_started_at, ordinal)
+		z121_recap_waves[offset] = wave
+	return wave
 
 // 将本波凭据随原生回调传递。两波命中相同一格或计时器积压时仍可分辨。
 /datum/special_intent/_delay(list/turfs, newdelay)
@@ -17,9 +30,12 @@
 	if(use_doafter && !is_doing)
 		if(succeeded || _try_doafter())
 			z121_resolve_wave(turfs, wave, offset)
-		else if(wave)
-			wave.cancelled = TRUE
-			wave.resolved = TRUE
+		else
+			for(var/pending_offset in z121_recap_waves)
+				var/datum/z121_fight_wave/pending = z121_recap_waves[pending_offset]
+				if(!pending.resolved)
+					pending.cancelled = TRUE
+					pending.resolved = TRUE
 	else
 		addtimer(CALLBACK(src, PROC_REF(z121_resolve_wave), turfs, wave, offset), delay)
 
@@ -31,9 +47,9 @@
 	if(wave)
 		wave.cancelled = cancelled
 		wave.resolved = TRUE
-		if(!cancelled && length(affected_turfs) > 1 && z121_recap_waves?[offset] == wave)
+		if(!cancelled)
 			wave.settled_at = world.time
-			if(length(turfs))
+			if(length(affected_turfs) > 1 && length(turfs) && z121_recap_waves?[offset] == wave)
 				addtimer(CALLBACK(src, PROC_REF(z121_wave_elapsed), wave, offset), world.tick_lag)
 
 // 定时器只属于这次施放。原会话结束时已经解绑，下一场还需独立看到本次起手。
@@ -112,7 +128,7 @@
 // 已绘制的波以它自己的定时器为准。斧击等首波 do_after 会阻塞后续绘制，
 // 在动作真正完成以前，后续格仅标记有危险，不假定可以从两波之间穿过。
 /datum/special_intent/proc/z121_pending_impact(offset, datum/z121_fight_wave/wave)
-	if(wave)
+	if(!isnull(wave.drawn_at))
 		return !isnull(wave.expected_at) && world.time <= wave.expected_at ? wave.expected_at : -1
 	var/base_at = z121_wave_start
 	if(use_doafter)
@@ -132,11 +148,12 @@
 		var/pending = FALSE
 		if(special && !special.cancelled && special.howner == enemy && special.z121_wave_start == started_at && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
 			for(var/wave_delay in special.affected_turfs)
-				var/datum/z121_fight_wave/wave = special.z121_recap_waves?[wave_delay]
-				if(!length(special.affected_turfs[wave_delay]))
+				var/list/tiles = special.affected_turfs[wave_delay]
+				if(!length(tiles))
 					continue
-				if(!isnull(wave?.settled_at) && world.time > wave.settled_at)
-					// 无路时的一秒等待可能跨过下一波。地格重新开放后重算路线，保留连续受阻时长。
+				var/datum/z121_fight_wave/wave = special.z121_wave_for_offset(wave_delay)
+				if(!isnull(wave.settled_at) && world.time > wave.settled_at)
+					// 地格重新开放后立即重算路线，保留连续受阻时长。
 					if(isnull(last_wave_repath_at) || wave.settled_at > last_wave_repath_at)
 						last_wave_repath_at = wave.settled_at
 						path = null
@@ -146,10 +163,9 @@
 				var/impact_at = special.z121_pending_impact(wave_delay, wave)
 				pending = TRUE
 				// 复用施放时的地格，施招者后来移动或转身不会改变这次范围。
-				for(var/turf/tile as anything in special.affected_turfs[wave_delay])
+				for(var/turf/tile as anything in tiles)
 					record_warning(tile, impact_at)
-					if(tile == fighter.loc && wave && wave_history[wave])
-						waves_here |= wave
+				see_recap_wave(wave, impact_at, (fighter.loc in tiles), predicted = TRUE)
 		if(!pending)
 			LAZYREMOVE(observed_wave_starts, source_ref)
 
@@ -163,4 +179,4 @@
 		return
 	busy = TRUE
 	recap_wave_turns++
-	take_turn()
+	take_turn("wave")

@@ -35,7 +35,7 @@
 		if(length(tiles) > 1)
 			expected = tiles[2]
 	var/turf/origin = fighter.loc
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	var/turf/best
 	var/best_score = -INFINITY
 	var/list/impacts = possible_weapon_impacts()
@@ -56,6 +56,7 @@
 	if(!best)
 		return FALSE
 	if(wait_for_move)
+		move_requested = TRUE
 		return TRUE
 	charge_stepped = TRUE
 	if(!move_one(best))
@@ -92,11 +93,21 @@
 /datum/z121_ai_fight/proc/can_follow_footsteps(allow_return = FALSE)
 	if(!enemy_has_controls() || (straight_steps < 2 && !(allow_return && return_tile)) || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
 		return FALSE
-	if(!(observed_step_dir in GLOB.cardinals) || enemy.atkswinging || enemy.is_swinging() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+	return (observed_step_dir in GLOB.cardinals) && chase_available()
+
+/datum/z121_ai_fight/proc/chase_available()
+	if(enemy_attack_pending() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	if(!fighter.a_intent || !can_walk_for_combat() || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.incapacitated() || fighter.restrained() || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing)
 		return FALSE
 	return TRUE
+
+// 横移也可能连续同向两步。只有刚观察到的这一步确实拉远了距离，才跳过试探。
+/datum/z121_ai_fight/proc/retreating_enemy()
+	if(!can_follow_footsteps())
+		return FALSE
+	var/turf/previous = get_step(enemy, turn(observed_step_dir, 180))
+	return previous && get_dist(fighter, previous) < get_dist(fighter, enemy)
 
 /datum/z121_ai_fight/proc/chase_tile_visible(turf/tile, list/visible)
 	return (tile in visible) && z121_in_view_cone(fighter, tile) && (!fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0)
@@ -130,10 +141,16 @@
 	var/energy_cost = hot ? ceil((run_cost + cheapest) * 1.5) : run_cost + cheapest
 	return HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_ENERGY) || fighter.energy > energy_cost
 
-// 同一方向连续两步才算后撤。只沿正交直线追到能有效出手的位置，
-// 遇到拐弯、旁人或预警就交还普通寻路，不以奔跑碰撞触发冲撞。
+// 后撤按脚步方向追，确认收招则可向静止目标推进。不得根据旧脚步追向转弯前的位置。
 /datum/z121_ai_fight/proc/short_chase_destination()
-	if(!can_follow_footsteps() || fighter.dir != observed_step_dir || (chase_direction && chase_direction != observed_step_dir))
+	if(!enemy_has_controls() || !chase_available() || enemy_hand_may_answer())
+		return
+	var/direction
+	if(retreating_enemy())
+		direction = observed_step_dir
+	else if(opening_time_left(FALSE))
+		direction = fighter.dir
+	if(!(direction in GLOB.cardinals) || (chase_direction && chase_direction != direction))
 		return
 	if(HAS_TRAIT(fighter, TRAIT_NORUN) || fighter.legcuffed || !fighter.check_armor_skill() || recovering_stamina || fighter.energy <= 0)
 		return
@@ -145,9 +162,9 @@
 		return
 	var/steps = min(3 - chase_steps, distance - desired)
 	var/turf/first_step
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	while(distance > desired)
-		var/turf/next = get_step(tile, observed_step_dir)
+		var/turf/next = get_step(tile, direction)
 		if(!next || next == target || get_dist(next, target) != distance - 1)
 			return
 		if(!clear_chase_step(tile, next, visible))
@@ -188,7 +205,7 @@
 		// 长兵面对主动贴近的短兵也能提前横切。沿直线后撤的目标交给追击。
 		if(along_axis && !(keep_advantage && predicted_range < distance))
 			return FALSE
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.reachableTurftest(enemy, predicted, null))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in target
@@ -261,7 +278,7 @@
 		if(fighter.m_intent != MOVE_INTENT_RUN)
 			return FALSE
 		pre_chase_intent = previous
-		chase_direction = observed_step_dir
+		chase_direction = get_dir(fighter, step)
 	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step))
 		stop_short_chase()
 		return FALSE

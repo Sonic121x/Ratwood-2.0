@@ -77,6 +77,29 @@
 	var/power = z121_lunge_power(user, weapon)
 	return (z121_fixed_power(user, target, power, BODY_ZONE_L_LEG, "stab") + z121_fixed_power(user, target, power, BODY_ZONE_R_LEG, "stab")) / 2
 
+// 原生减速和三秒易伤独立于腿甲结算。仅给预计落在范围内的目标计收益，不当成已造成伤害。
+/datum/z121_ai_fight/proc/shin_control_value(obj/item/weapon, turf/position, list/expected, cost, reserve, time_to_hit, feint_setup)
+	if(!weapon || !ishuman(enemy) || !(enemy.mobility_flags & MOBILITY_STAND))
+		return 0
+	var/mobile_target = enemy.mobility_flags & MOBILITY_MOVE
+	var/value = mobile_target ? (retreating_enemy() ? 0.45 : 0.1) : 0
+	// 佯攻追击已有破绽，不能再算一份易伤。预计能贴住目标且付得起后招时才计入追击收益。
+	if(!feint_setup && !enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) && !enemy.has_status_effect(/datum/status_effect/debuff/exposed))
+		var/swapping = weapon != fighter.get_active_held_item()
+		var/datum/intent/follow = swapping ? fighter.o_intent : fighter.a_intent
+		if(follow?.masteritem == weapon && usable_attack_intent(follow, weapon, swapping, FALSE))
+			var/delay = attack_windup(follow)
+			var/total = cost + next_attack_cost(follow, weapon, swapping, delay = time_to_hit + delay)
+			if(delay < 3 SECONDS && can_spend_stamina(total, reserve))
+				var/in_reach = TRUE
+				for(var/turf/tile as anything in expected)
+					if(!counter_lane_clear(position, tile, list(follow)))
+						in_reach = FALSE
+						break
+				if(in_reach)
+					value += 0.25
+	return value * weapon.force_dynamic
+
 /datum/special_intent/piercing_lunge/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	if(!weapon || !(target.mobility_flags & MOBILITY_STAND))
 		return 0

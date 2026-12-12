@@ -87,6 +87,15 @@
 	var/datum/intent/intent = windup_intent?.resolve()
 	return intent && world.time < windup_seen_at + min(0.6 SECONDS, intent.get_chargetime())
 
+// 原生挥击标记会比实际前摇多留 0.2 秒。仅放行亲眼确认已结算的那一次，下一击重新防守。
+/datum/z121_ai_fight/proc/enemy_attack_pending()
+	if(enemy.atkswinging)
+		return TRUE
+	var/swing = enemy.is_swinging()
+	if(!swing)
+		return FALSE
+	return enemy.swing_state || !counter_window || world.time >= counter_window.deadline || counter_window.resolved_swing?.resolve() != swing
+
 /datum/z121_ai_fight/proc/confirmed_enemy_attack()
 	released_windup_intent = (enemy.atkswinging && enemy.used_intent) ? WEAKREF(enemy.used_intent) : null
 	windup_seen_at = null
@@ -254,7 +263,7 @@
 	var/recovery_end = started_at + min(intent.clickcd, max(round(intent.clickcd * CLICK_CD_MOD_SWIFT), CLICK_CD_INTENTCAP))
 	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
 	both_hands_committed = FALSE
-	record_counter_window()
+	record_counter_window(melee_resolved = TRUE)
 	var/obj/item/weapon = intent.masteritem
 	var/hand = weapon ? enemy.get_held_index_of_item(weapon) : 0
 	if((hand != 1 && hand != 2) || !enemy_has_two_melee_weapons())

@@ -27,6 +27,12 @@ type Review = {
   reply: string;
   replyFace: string;
 };
+type Chapter = {
+  rank: number;
+  title: string;
+  page: number;
+  total: number;
+};
 type Dialogue = {
   day: number;
   completed: number;
@@ -35,6 +41,8 @@ type Dialogue = {
   memories: { question: string; reply: string }[];
   archive: ArchiveEntry[];
   review: Review | null;
+  chapters: (Chapter & { read: number })[];
+  chapter: (Chapter & { speaker: string; text: string; face: string }) | null;
 };
 type Data = {
   stage: number;
@@ -144,10 +152,97 @@ function LiveScene({ scene }: { scene: Session }) {
   );
 }
 
-type Shelf = 'memories' | 'archive';
 type BookPage =
   | { shelf: 'memories'; index?: number; page: number }
-  | { shelf: 'archive'; id?: string; page: number };
+  | { shelf: 'archive'; id?: string; page: number }
+  | { shelf: 'chapters'; page: number };
+
+function ChapterBook({
+  setBook,
+}: {
+  setBook: (book: BookPage | null) => void;
+}) {
+  const { act, data } = useBackend<Data>();
+  const { chapters, chapter } = data.dialogue;
+  if (chapter) {
+    const { rank, page, total } = chapter;
+    const last = page === total;
+    return (
+      <>
+        <Portrait
+          face={chapter.face}
+          title={chapter.title}
+          stage={'剑心旧事 · ' + data.stages[rank]}
+        />
+        <DialogueBox
+          speaker={chapter.speaker}
+          text={chapter.text}
+          label={last ? '读完本篇' : '继续'}
+          advance={() => {
+            if (last) {
+              setBook({ shelf: 'chapters', page: 0 });
+            }
+            act('turn_chapter', { rank, page });
+          }}
+        />
+        <div className="qy-library-actions">
+          <small>
+            第 {page} / {total} 幕
+          </small>
+          <button
+            onClick={() => {
+              setBook({ shelf: 'chapters', page: 0 });
+              act('close_chapter');
+            }}
+          >
+            返回目录
+          </button>
+          <button
+            onClick={() => {
+              setBook(null);
+              act('close_chapter');
+            }}
+          >
+            回到交流
+          </button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <section className="qy-library">
+      <div className="qy-library-head">
+        <h2>剑心旧事</h2>
+        <button onClick={() => setBook(null)}>回到交流</button>
+      </div>
+      <p className="qy-note">
+        每次突破解锁一篇。可随时续读或重温，不占今日交谈次数。
+      </p>
+      <ol className="qy-shelf qy-chapters">
+        {chapters.map(({ rank, title, page, read, total }) => (
+          <li key={rank}>
+            <button onClick={() => act('open_chapter', { rank })}>
+              <span>{data.stages[rank]}</span>
+              <strong>{title}</strong>
+              <small className={read ? '' : 'qy-unread'}>
+                {page > 0
+                  ? '续读 ' + page + ' / ' + total
+                  : read
+                    ? '重温'
+                    : '未读'}
+              </small>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {data.stage < data.stages.length - 1 && (
+        <p className="qy-note">
+          修至「{data.stages[data.stage + 1]}」可读下一篇。
+        </p>
+      )}
+    </section>
+  );
+}
 
 function ReadingRoom({
   book,
@@ -290,12 +385,17 @@ function ReadingRoom({
 
 export function QingyunDialogue() {
   const { act, data } = useBackend<Data>();
-  const { session, day, completed, readCounts } = data.dialogue;
+  const { session, day, completed, readCounts, chapters, chapter } =
+    data.dialogue;
+  const unread = chapters.filter((entry) => !entry.read).length;
   const [book, setBook] = useLocalState<BookPage | null>('qingyunBook', null);
   const [chosenStage, setChosenStage] = useLocalState('qingyunStoryStage', -1);
   const stage =
     chosenStage < 0 || chosenStage > data.stage ? data.stage : chosenStage;
-  const openShelf = (shelf: Shelf) => setBook({ shelf, page: 0 });
+  const openShelf = (shelf: BookPage['shelf']) => setBook({ shelf, page: 0 });
+  if (chapter || book?.shelf === 'chapters') {
+    return <ChapterBook setBook={setBook} />;
+  }
   if (book) {
     return <ReadingRoom book={book} setBook={setBook} />;
   }
@@ -354,6 +454,10 @@ export function QingyunDialogue() {
         </>
       )}
       <div className="qy-library-actions">
+        <button onClick={() => openShelf('chapters')}>
+          剑心旧事
+          {unread > 0 && <span className="qy-unread">{unread} 篇未读</span>}
+        </button>
         <button onClick={() => openShelf('memories')}>山门回忆</button>
         <button onClick={() => openShelf('archive')}>日常回看</button>
       </div>

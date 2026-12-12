@@ -1,11 +1,22 @@
 /datum/action/cooldown/qingyun/formation
 	name = "万剑归宗"
-	desc = "九道剑影随身六十秒，轮流追击六格内的敌人。"
+	desc = "九道剑影随身六十秒。持剑时每秒派出一剑，追击六格内的敌人。"
 	button_icon_state = "formation"
 	rank = 6
 	cooldown_time = 180 SECONDS
 	var/datum/qingyun_formation/active
 	var/list/opponents = list()
+
+/datum/action/cooldown/qingyun/formation/art_data(datum/qingyun_covenant/contract, mob/living/carbon/human/user)
+	. = ..()
+	if(QDELETED(active) || world.time >= active.expires)
+		return
+	.["activeSeconds"] = (active.expires - world.time) / (1 SECONDS)
+	for(var/obj/effect/qingyun_shadow/shadow as anything in active.shadows)
+		if(shadow.circling)
+			.["orbiting"]++
+		else
+			.["deployed"]++
 
 /datum/action/cooldown/qingyun/formation/Grant(mob/grant_to)
 	if(owner == grant_to || !ishuman(grant_to))
@@ -91,9 +102,13 @@
 
 /datum/qingyun_formation/proc/follow()
 	SIGNAL_HANDLER
+	var/turf/here = get_turf(master)
+	if(!here)
+		qdel(src)
+		return
 	for(var/obj/effect/qingyun_shadow/shadow as anything in shadows)
 		if(shadow.circling)
-			shadow.forceMove(get_turf(master))
+			shadow.forceMove(here)
 
 /datum/qingyun_formation/proc/eligible(mob/living/foe)
 	return !QDELETED(foe) && isturf(foe.loc) && foe.z == master.z && get_dist(master, foe) <= 6 && (foe in view(6, master)) && z121_flying_weapon_enemy(master, foe, art.opponents) && !telegraph_path_blocked(get_turf(master), get_turf(foe))
@@ -115,7 +130,7 @@
 	return best
 
 /datum/qingyun_formation/process()
-	if(world.time >= expires || QDELETED(master) || master.stat == DEAD || master.mind != contract.master || QDELETED(contract.blade))
+	if(world.time >= expires || QDELETED(master) || master.stat == DEAD || QDELETED(contract) || master.mind != contract.master || QDELETED(contract.blade) || contract.affinity < contract.thresholds[art.rank])
 		qdel(src)
 		return
 	for(var/obj/effect/qingyun_shadow/shadow as anything in shadows)
@@ -137,16 +152,27 @@
 		else
 			if(eligible(shadow.quarry) && contract.holds_blade(master))
 				contract.strike(master, shadow.quarry)
+				if(QDELETED(src))
+					return
 			shadow.quarry = null
 	if(world.time < next_launch || !contract.holds_blade(master))
 		return
-	var/obj/effect/qingyun_shadow/launcher = shadows[cursor]
-	if(!launcher.circling)
+	// 按原顺序找一轮，略过还在追敌或折返的剑影。仅在出击后推进轮次。
+	var/obj/effect/qingyun_shadow/launcher
+	var/count = length(shadows)
+	var/index = cursor
+	for(var/i in 1 to count)
+		var/obj/effect/qingyun_shadow/candidate = shadows[index]
+		if(candidate.circling)
+			launcher = candidate
+			break
+		index = index % count + 1
+	if(!launcher)
 		return
 	var/mob/living/foe = choose_target()
 	next_launch = world.time + 1 SECONDS
 	if(foe)
-		cursor = cursor % 9 + 1
+		cursor = index % count + 1
 		launcher.launch(foe)
 
 /obj/effect/qingyun_shadow
@@ -167,10 +193,12 @@
 	quarry = null
 	circling = TRUE
 	animate(src)
-	pixel_x = round(27 * sin(phase))
-	pixel_y = 12 + round(18 * cos(phase))
+	// 环绕周期为 12 段 × 0.2 秒，回剑按当前相位归位，避免与别的剑影重叠。
+	var/current_phase = phase + 15 * (world.time % 24)
+	pixel_x = round(27 * sin(current_phase))
+	pixel_y = 12 + round(18 * cos(current_phase))
 	for(var/i in 1 to 12)
-		var/angle = phase + i * 30
+		var/angle = current_phase + i * 30
 		if(i == 1)
 			animate(src, pixel_x = round(27 * sin(angle)), pixel_y = 12 + round(18 * cos(angle)), time = 2, loop = -1)
 		else

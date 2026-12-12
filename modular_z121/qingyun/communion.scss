@@ -156,6 +156,17 @@
     margin-left: auto;
     text-align: right;
   }
+  .qy-arts .qy-count {
+    max-width: 44%;
+  }
+  .qy-active,
+  .qy-bearing,
+  .qy-near small {
+    color: var(--qy-jade);
+  }
+  .qy-sealed {
+    color: #f3b29f;
+  }
   .qy-trial {
     margin-top: 1rem;
     border-left: 3px solid #bda57a;
@@ -164,6 +175,25 @@
   }
   .qy-trial p {
     margin: 0.5rem 0;
+  }
+  .qy-trial .qy-lobby-head {
+    flex-wrap: wrap;
+    margin-bottom: 0.45rem;
+  }
+  .qy-trial button {
+    margin-top: 0.65rem;
+  }
+  .qy-trial.qy-near {
+    background: #223f34;
+    border-color: var(--qy-jade);
+  }
+  .qy-near button.qy-primary:enabled {
+    color: #14322a;
+    border-color: #c7efd5;
+    background: var(--qy-jade);
+  }
+  .qy-near button.qy-primary:hover:enabled {
+    background: #c7efd5;
   }
   .qy-record {
     background: linear-gradient(115deg, #223c33, #142821);
@@ -221,6 +251,29 @@
   }
   .qy-record .qy-stats {
     padding: 0.6rem 0 0.7rem 0.3rem;
+  }
+  .qy-cultivation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+    padding: 0.85rem 0 0.6rem 0.3rem;
+    border-top: 1px solid var(--qy-line);
+  }
+  .qy-cultivation h3 {
+    color: #ecd09c;
+  }
+  .qy-cultivation strong {
+    color: var(--qy-jade);
+    font-weight: normal;
+  }
+  .qy-bonuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-top: 0.25rem;
+  }
+  .qy-bonuses span {
+    white-space: nowrap;
   }
   .qy-portrait {
     position: relative;
@@ -436,6 +489,42 @@
   .qy-shelf small {
     grid-column: 2;
   }
+  .qy-chapters button {
+    grid-template-columns: auto 1fr auto;
+    row-gap: 0.25rem;
+    padding-block: 0.65rem;
+  }
+  .qy-chapters small {
+    grid-column: 3;
+  }
+  .qy-unread {
+    color: #f1d499;
+  }
+  .qy-library-actions .qy-unread {
+    margin-left: 0.45rem;
+    font-size: 0.85em;
+  }
+  @media (max-width: 600px) {
+    .qy-cultivation {
+      grid-template-columns: 1fr;
+    }
+    .qy-arts li {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      row-gap: 0.3rem;
+    }
+    .qy-arts .qy-count {
+      display: flex;
+      flex-wrap: wrap;
+      grid-column: 2;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0 0.5rem;
+      max-width: none;
+      margin: 0;
+      text-align: left;
+    }
+  }
   @media (max-width: 480px) {
     nav,
     section,
@@ -478,6 +567,12 @@
     }
     .qy-start button {
       width: 100%;
+    }
+    .qy-chapters button {
+      grid-template-columns: auto 1fr;
+    }
+    .qy-chapters small {
+      grid-column: 2;
     }
   }
   @media (max-height: 540px) {

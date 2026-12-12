@@ -1,3 +1,5 @@
+#include "ai_fight_timing.dm"
+
 /client/var/datum/z121_ai_fight/z121_fight
 
 // 在方向键进入原生移动循环之前交还控制，撞墙或尚在移动冷却中也能接回。
@@ -24,6 +26,12 @@
 	var/turf/path_goal
 	var/datum/intent/path_intent
 	var/repath_at = 0
+	var/turf/failed_origin
+	var/failed_reach
+	var/list/failed_edges
+	var/list/failed_positions
+	var/route_blocked_since
+	var/route_failed_this_turn = FALSE
 	var/blocked_since
 	var/opened_cmode = FALSE
 	var/original_defense
@@ -87,7 +95,10 @@
 	watch_enemy_openings()
 	RegisterSignal(enemy, COMSIG_MOVABLE_MOVED, PROC_REF(observe_enemy_step))
 	RegisterSignal(enemy, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(enemy_telegraphed))
+	watch_spell_warnings()
 	START_PROCESSING(SSfastprocess, src)
+	next_regular_at = world.time + SSfastprocess.wait
+	schedule_extra_turn()
 	recap_target = "[enemy]"
 	if(duel)
 		return
@@ -215,6 +226,9 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	unwatch_spell_warnings()
+	cancel_extra_turn()
+	clear_turn_cache()
 	clear_equipment_watch()
 	reset_equipment_streak()
 	forget_dropped_weapon()
@@ -267,34 +281,45 @@
 	return ..()
 
 /datum/z121_ai_fight/process()
+	next_regular_at = world.time + SSfastprocess.wait
+	return poll_fight("regular")
+
+/datum/z121_ai_fight/proc/poll_fight(reason)
 	if(!validate())
 		return PROCESS_KILL
 	if(!fighter.cmode)
 		finish("已退出战斗模式。")
 		return PROCESS_KILL
+	if(last_combat_turn_at == world.time && !busy)
+		schedule_extra_turn()
+		return
 	observe_enemy_windup()
 	if(react_to_warnings())
 		return
-	if(!busy && !evading && last_combat_turn_at != world.time)
+	if(!busy && !moving && !evading && last_combat_turn_at != world.time)
 		busy = TRUE
-		INVOKE_ASYNC(src, PROC_REF(take_turn))
+		INVOKE_ASYNC(src, PROC_REF(take_turn), reason)
 
-/datum/z121_ai_fight/proc/take_turn()
-	if(!QDELETED(src))
-		// 反击与波次回调可能发生在两次 fastprocess 之间。
-		observe_enemy_windup()
-		last_combat_turn_at = world.time
-		world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
+/datum/z121_ai_fight/proc/take_turn(reason)
+	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !validate() || !fighter.cmode)
+		busy = FALSE
+		return
+	cancel_extra_turn()
+	observe_enemy_windup()
+	begin_turn(reason)
+	world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
+	if(QDELETED(src))
+		return
+	end_turn()
 	busy = FALSE
-	if(!QDELETED(src))
-		resume_counter_wake()
+	resume_counter_wake()
 
 /datum/z121_ai_fight/proc/hand_ready()
 	return fighter.next_move <= world.time && (fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove) <= world.time && fighter.next_click < world.time && !fighter.is_swinging()
 
 // 主动换手只为本拍能出的招。未够到的主手普攻仍只决定接近距离。
 /datum/z121_ai_fight/proc/choose_offense(distance, threatened, opening, reserve, other_hand_ready, ready, side_ready)
-	var/list/ratings = list()
+	var/list/ratings = turn_ratings()
 	var/list/plans = list()
 	var/list/approach_plan
 	if(ready)
@@ -324,10 +349,11 @@
 				utility = special
 			else
 				plans += list(special)
-		if(!opening)
-			var/list/feint = feint_plan(pressure_choice(plans), reserve)
-			if(feint)
-				plans += list(feint)
+	// 右键佯攻只受共享冷却限制。左右手自己的冷却由后招预选核对。
+	if(!opening && !other_hand_ready)
+		var/list/feint = feint_plan(pressure_choice(plans), reserve)
+		if(feint)
+			plans += list(feint)
 	return choose_safe_attack(plans, approach_plan) || utility || approach_plan
 
 // 先找能伤及本体的招式。两手收益接近时不为抢几拍反复换手；同手内仍按速度、耐力决胜。
@@ -437,7 +463,7 @@
 			return
 	fighter.face_atom(enemy)
 	var/distance = get_dist(fighter, enemy)
-	var/threatened = enemy.atkswinging || enemy.is_swinging()
+	var/threatened = enemy_attack_pending()
 	var/give_ground = threatened && !discount_enemy_windup()
 	var/opening = opening_time_left()
 	var/other_hand_ready = enemy_hand_may_answer()
@@ -482,14 +508,18 @@
 		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready)
 		if(attack_aim && prepare_counter_reply(attack_aim))
 			return
-	if(!attack_aim && !pressed_intent)
+		if(!attack_aim && !threatened && !other_hand_ready && give_up_counter_for_chase())
+			entry_wait_until = world.time
+			approach()
+			return
+	if(!attack_aim && !pressed_intent && !counter_window?.pursuing)
 		if(try_offhand_shield(opening, reserve))
 			return
 		var/followup = opening && (counter_ready || guard_reply_available() || world.time < feint_opening_until || counter_wake_timer)
 		if(!followup && try_combat_grip(distance, opening, other_hand_ready, threatened, conserving))
 			return
 		if(reply && !conserving)
-			// 未能及时打到时原地防守，避免普通寻路在同一破绽里连续追步。
+			// 仍在等合法出手或需要防守，不能把它当成普通追击。
 			return
 	var/spacing = clamp(fighter.a_intent.reach, 2, 3)
 	// 只为同一轮起手短暂留出招架或侧移的时间，敌人一直蓄力也会重新进攻。
@@ -500,10 +530,11 @@
 	var/guarding = !opening && !pressed_intent && world.time < guard_until
 	var/ready = world.time >= special_recovery_until && hand_ready()
 	var/attack_selected = FALSE
-	var/side_ready = !opening && !pressed_intent && !guarding && !conserving && !other_hand_ready && pressure_hand_ready()
-	if(!pressed_intent && !guarding && !conserving && (ready || opening || side_ready))
+	var/attack_window = counter_window?.pursuing ? 0 : opening
+	var/side_ready = !attack_window && !pressed_intent && !guarding && !conserving && !other_hand_ready && pressure_hand_ready()
+	if(!pressed_intent && !guarding && !conserving && (ready || attack_window || side_ready || (!other_hand_ready && can_attempt_feint())))
 		if(!attack_aim)
-			attack_aim = choose_offense(distance, threatened, opening, reserve, other_hand_ready, ready, side_ready)
+			attack_aim = choose_offense(distance, threatened, attack_window, reserve, other_hand_ready, ready, side_ready)
 		if(attack_aim && (!validate() || evading || warned_turfs[fighter.loc]))
 			return
 		if(attack_aim?["try_sidestep"])
@@ -524,7 +555,7 @@
 				try_offensive_feint()
 				return
 			if(attack_aim["special"])
-				try_weapon_special(reserve, opening, attack_aim)
+				try_weapon_special(reserve, attack_window, attack_aim)
 				return
 			if(!apply_attack_intent(attack_aim))
 				return
@@ -569,9 +600,10 @@
 	if(!pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
 		if(!give_ground && in_reach)
 			return
-		if(distance < spacing && (make_space(spacing) || QDELETED(src)))
+		// 短兵还差一格时，可在本手攻击冷却中贴近，不能被两格防守间距卡住。
+		if((in_reach || give_ground) && distance < spacing && (make_space(spacing) || QDELETED(src)))
 			return
-		if(distance <= spacing && (!ready || (guarding && !in_reach)))
+		if(distance <= spacing && (in_reach || give_ground) && (!ready || (guarding && !in_reach)))
 			return
 
 	if(!in_reach)
@@ -721,6 +753,15 @@
 	fighter.face_atom(enemy)
 	if(fighter.loc == origin)
 		return FALSE
+	if(fighter.loc == destination)
+		if(fighter.m_intent == MOVE_INTENT_RUN)
+			ran_steps++
+		else
+			walked_steps++
+		if(!evading && get_dist(fighter, enemy) > fighter.a_intent?.reach)
+			move_requested = TRUE
+	route_blocked_since = null
+	clear_turn_cache()
 	last_footwork_origin = origin
 	return TRUE
 
@@ -768,7 +809,7 @@
 	if(best_cost <= (second ? 8 : 0))
 		return
 	var/allowed_penalty = range_penalty(intent, get_dist(second || first, target))
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	var/list/best
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
@@ -801,18 +842,37 @@
 /datum/z121_ai_fight/proc/prefer_another_approach(turf/first_step, datum/intent/intent)
 	var/turf/second
 	if(!attack_lane_clear(first_step, enemy.loc, intent))
-		second = get_step(first_step, observed_step_dir)
+		second = get_step(first_step, get_dir(fighter, first_step))
 		if(!second || !attack_lane_clear(second, enemy.loc, intent))
 			return FALSE
 	var/list/route = safer_entry_route(first_step, second, intent)
 	return length(route) && route[1] != first_step
 
-// 一次搜索全部可出手的落点，共用原生优先队列、地形移动代价及本会话的安全通行规则。
-/datum/z121_ai_fight/proc/path_to_attack_position(turf/origin, turf/target, datum/intent/intent, already_in_reach)
+/datum/z121_ai_fight/proc/attack_positions(turf/origin, turf/target, datum/intent/intent)
 	var/list/positions = list()
 	for(var/turf/position in RANGE_TURFS(intent.reach, target))
 		if(position != origin && !warned_turfs[position] && !position.density && position.can_traverse_safely(fighter) && attack_lane_clear(position, target, intent))
 			positions[position] = attack_position_penalty(intent, get_dist(position, target))
+	return positions
+
+// 失败时只复查上次搜索遇到的阻挡边及可攻击落点，不重复展开整个搜索区域。
+/datum/z121_ai_fight/proc/route_still_blocked(turf/origin, turf/target, datum/intent/intent, list/positions)
+	if(world.time >= repath_at || failed_origin != origin || path_goal != target || path_intent != intent || failed_reach != intent.reach)
+		return FALSE
+	if(!isnull(route_blocked_since) && world.time >= route_blocked_since + 3 SECONDS)
+		return FALSE
+	for(var/turf/position as anything in positions)
+		if(isnull(failed_positions?[position]))
+			return FALSE
+	for(var/turf/from as anything in failed_edges)
+		var/directions = failed_edges[from]
+		for(var/direction in GLOB.cardinals)
+			if((directions & direction) && from.z121_fight_path_step(fighter, get_step(from, direction), null))
+				return FALSE
+	return TRUE
+
+// 一次搜索全部可出手的落点，共用原生优先队列、地形移动代价及本会话的安全通行规则。
+/datum/z121_ai_fight/proc/path_to_attack_position(turf/origin, turf/target, datum/intent/intent, already_in_reach, list/positions, list/blocked)
 	if(!length(positions))
 		return
 	var/datum/path_minheap/frontier = new()
@@ -827,8 +887,6 @@
 			stoplag()
 			if(!validate() || fighter.loc != origin || enemy.loc != target || fighter.a_intent != intent || evading || warned_turfs[origin])
 				return
-			if(!already_in_reach && !isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
-				break
 		var/datum/PathNode/node = frontier.Pop()
 		if(node.f >= best_score)
 			break
@@ -847,7 +905,10 @@
 			if(!next || next == target)
 				continue
 			var/cost = node.g + max(1, tile.Heuristic_cardinal_3d(next, fighter))
-			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]) || !tile.z121_fight_path_step(fighter, next, null))
+			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]))
+				continue
+			if(!tile.z121_fight_path_step(fighter, next, null))
+				blocked[tile] |= direction
 				continue
 			// 到射程方框边缘的最少正交步数，允许门边、斜向等所有合法终点。
 			var/remaining = max(0, abs(next.x - target.x) - intent.reach) + max(0, abs(next.y - target.y) - intent.reach)
@@ -862,33 +923,65 @@
 	return reverseRange(route)
 
 /datum/z121_ai_fight/proc/approach(already_in_reach = FALSE)
-	if(!already_in_reach && !isnull(blocked_since) && world.time >= blocked_since + 3 SECONDS)
-		finish("已连续三秒无法接近目标。")
+	if(!can_walk_for_combat() || evading || moving || fighter.pulledby || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
+	move_requested = TRUE
 	if(world.time < movement_ready_at())
 		return FALSE
 	if(try_chase_step() || QDELETED(src))
 		return TRUE
-	if(!already_in_reach && isnull(blocked_since))
-		blocked_since = world.time
 	var/turf/goal = get_turf(enemy)
 	var/turf/origin = get_turf(fighter)
 	var/datum/intent/intent = fighter.a_intent
 	var/turf/destination = length(path) ? path[length(path)] : null
-	if(!destination || path_goal != goal || path_intent != intent || !can_step(path[1]) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent))
-		if(world.time < repath_at)
+	if(!destination || !can_step(path[1]) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
+		var/list/positions = attack_positions(origin, goal, intent)
+		if(route_still_blocked(origin, goal, intent, positions))
+			route_failed_this_turn = !already_in_reach
 			return FALSE
-		repath_at = world.time + 4
+		var/list/route
+		// 目标每换一格都可立即跟进。先看安全相邻格，再复用仍通向攻击位置的路径前段。
+		if(!already_in_reach)
+			for(var/direction in GLOB.cardinals)
+				var/turf/step = get_step(origin, direction)
+				if(step && !isnull(positions[step]) && !positions[step] && safe_footwork_step(origin, step))
+					route = list(step)
+					break
+			if(!route && destination && can_step(path[1]))
+				for(var/index in 1 to length(path))
+					var/turf/step = path[index]
+					if(warned_turfs[step] || step == goal)
+						break
+					if(!isnull(positions[step]) && !positions[step])
+						route = path.Copy(1, index + 1)
+						break
 		var/route_wave_at = last_wave_repath_at
-		var/list/route = path_to_attack_position(origin, goal, intent, already_in_reach)
+		var/list/blocked = list()
+		if(!route)
+			route = path_to_attack_position(origin, goal, intent, already_in_reach, positions, blocked)
 		// 寻路可能让出执行权。接管、位移或波次结算后不再写回旧路线及其等待时间。
 		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != intent || warned_turfs[origin] || evading || route_wave_at != last_wave_repath_at)
 			return FALSE
 		path = route
 		path_goal = goal
 		path_intent = intent
+		failed_positions = null
+		failed_edges = null
+		repath_at = 0
 		if(!length(route))
-			repath_at = world.time + 1 SECONDS
+			failed_origin = origin
+			failed_reach = intent.reach
+			failed_positions = positions
+			failed_edges = blocked
+			repath_at = world.time + 0.5 SECONDS
+			if(!already_in_reach)
+				failed_routes++
+				route_failed_this_turn = TRUE
+				if(isnull(route_blocked_since))
+					route_blocked_since = world.time
+				else if(world.time >= route_blocked_since + 3 SECONDS)
+					finish("已连续三秒无法接近目标。")
+			return FALSE
 	if(length(path) && length(path) <= 2)
 		// 路径缓存期间敌人可能转身或换武器；每一步都重看前方，不复用旧威胁图。
 		var/list/alternative = safer_entry_route(path[1], length(path) == 2 ? path[2] : null, intent)

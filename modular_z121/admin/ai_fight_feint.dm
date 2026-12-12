@@ -18,14 +18,14 @@
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
 	if(!guard && direct)
-		// 同一面盾连续招架后，即使同时有护位也比较佯攻，后招仍须能绕开护位。
-		if((visible_shield_zone() && !shield_parries) || (!defended && direct["score"] >= direct["base_score"] * 0.65))
+		// 频繁招架时也比较佯攻，后招仍须能绕开护位。
+		if(!defended && (visible_shield_zone() || direct["score"] >= direct["base_score"] * 0.65))
 			return
 	var/start_after = max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
 	if(start_after >= Z121_FEINT_FOLLOWUP_WINDOW)
 		return
 	// 佯攻能打乱普通举架；单独存在的盾牌护位仍会拦截后招。
-	var/list/ratings = list()
+	var/list/ratings = turn_ratings()
 	var/list/options = list()
 	for(var/swapping in list(FALSE, TRUE))
 		var/list/replies = counter_plans(Z121_FEINT_FOLLOWUP_WINDOW, reserve, swapping, ratings, start_after, feint_setup = TRUE)
@@ -45,6 +45,8 @@
 		return
 	// 后招评分已扣除等待时间。只根据已观察到的防守调整，不读取对手属性或试掷成功率。
 	var/weight = defended ? 1.35 : 0.75
+	if(resistance == "parry")
+		weight = 1.5
 	return list("feint" = TRUE, "score" = reply["score"] * weight, "start_delay" = reply["start_delay"], "windup" = reply["windup"], "cost" = reply["cost"])
 
 /datum/z121_ai_fight/proc/track_feint_opening(datum/status_effect/opened)
@@ -130,6 +132,7 @@
 		return FALSE
 	stop_short_chase()
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
+	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
@@ -137,6 +140,9 @@
 	if(!fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return FALSE
 	feints_attempted++
+	record_parry_response("佯攻")
+	if(skip_reason)
+		recap_special_skips[skip_reason]++
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
 	if(opened)
 		feints_succeeded++

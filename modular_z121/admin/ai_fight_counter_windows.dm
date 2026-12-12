@@ -1,3 +1,5 @@
+#define Z121_COUNTER_WAIT_LIMIT (0.2 SECONDS)
+
 // 一次可见收招只记一次转化。前摇及多段命中可以跨过窗口结束，出手时保存所属窗口。
 /datum/z121_counter_window
 	var/opened_at
@@ -5,6 +7,10 @@
 	var/is_feint = FALSE
 	var/attacked = FALSE
 	var/wounded = FALSE
+	var/feasible = FALSE
+	var/needs_approach = FALSE
+	var/pursuing = FALSE
+	var/datum/weakref/resolved_swing
 	var/method = "立即"
 	var/miss_reason = "未找到可靠攻击"
 	// 补步和主动等待共用一次机会，不保存选中的招式或攻击目标。
@@ -26,6 +32,8 @@
 	/// 常规轮次、反击和战技结算唤醒共用，同一拍只进入一次战斗决策。
 	var/last_combat_turn_at
 	var/recap_counter_windows = 0
+	var/recap_counter_feasible = 0
+	var/recap_counter_chases = 0
 	var/recap_counter_attacked = 0
 	var/recap_counter_wounded = 0
 
@@ -35,8 +43,24 @@
 
 // 只把窗口内实际开始的首个动作归为反击，后续命中沿用出手时的凭据。
 /datum/z121_ai_fight/proc/pending_counter()
-	if(counter_window && !counter_window.attacked && world.time < counter_window.deadline && opening_time_left())
+	if(counter_window && !counter_window.attacked && !counter_window.pursuing && world.time < counter_window.deadline && opening_time_left())
 		return counter_window
+
+/datum/z121_ai_fight/proc/mark_counter_feasible(datum/z121_counter_window/window)
+	if(window && !window.feasible)
+		window.feasible = TRUE
+		recap_counter_feasible++
+
+// 保留可见收招的截止时间给普通追击。换回普通选招后，原窗口不能再补步、唤醒或认领攻击。
+/datum/z121_ai_fight/proc/give_up_counter_for_chase()
+	var/datum/z121_counter_window/window = pending_counter()
+	if(!window?.needs_approach)
+		return FALSE
+	interrupt_counter_setup()
+	window.pursuing = TRUE
+	counter_ready = FALSE
+	recap_counter_chases++
+	return TRUE
 
 /datum/z121_ai_fight/proc/cancel_counter_wake()
 	counter_wake_revision++
@@ -48,7 +72,7 @@
 
 /datum/z121_ai_fight/proc/interrupt_counter_setup(reason)
 	cancel_counter_wake()
-	if(counter_window && !counter_window.attacked)
+	if(counter_window && !counter_window.attacked && !counter_window.pursuing)
 		counter_window.wait_until = null
 		if(reason && world.time < counter_window.deadline)
 			counter_window.miss_reason = reason
@@ -69,7 +93,7 @@
 	if(counter_window?.is_feint)
 		close_counter_window("破绽消失")
 
-/datum/z121_ai_fight/proc/record_counter_window(is_feint = FALSE)
+/datum/z121_ai_fight/proc/record_counter_window(is_feint = FALSE, melee_resolved = FALSE)
 	if(enemy_opening_until <= world.time)
 		return
 	// 同一击的多个原生通知和同拍双持动作只刷新截止时间，不重置准备次数。
@@ -81,11 +105,15 @@
 		counter_window.opened_at = world.time
 		recap_counter_windows++
 	counter_window.deadline = enemy_opening_until
+	if(melee_resolved || guard_reply_available())
+		var/datum/status_effect/swingdelay/swing = enemy.is_swinging()
+		if(istype(swing) && !enemy.swing_state)
+			counter_window.resolved_swing = WEAKREF(swing)
 	request_counter_turn()
 
 // 先等当前攻击调用栈结算。若移动可先于攻击就绪，允许在冷却期间利用这次决策补步。
 /datum/z121_ai_fight/proc/request_counter_turn()
-	if(!counter_window || counter_window.attacked || world.time >= counter_window.deadline)
+	if(!counter_window || counter_window.attacked || counter_window.pursuing || world.time >= counter_window.deadline)
 		return
 	cancel_counter_wake()
 	INVOKE_ASYNC(src, PROC_REF(check_counter_wake), counter_wake_revision, TRUE)
@@ -96,7 +124,7 @@
 		request_counter_turn()
 
 /datum/z121_ai_fight/proc/schedule_counter_wake(ready_at)
-	if(!counter_window || counter_window.attacked)
+	if(!counter_window || counter_window.attacked || counter_window.pursuing)
 		return
 	var/delay = max(world.tick_lag, CEILING(ready_at - world.time, world.tick_lag))
 	var/next_at = world.time + delay
@@ -113,7 +141,7 @@
 		return
 	counter_wake_timer = null
 	counter_wake_at = null
-	if(!counter_window || counter_window.attacked || !validate() || !fighter.cmode)
+	if(!counter_window || counter_window.attacked || counter_window.pursuing || !validate() || !fighter.cmode)
 		return
 	if(world.time >= counter_window.deadline || !opening_time_left())
 		close_counter_window()
@@ -131,7 +159,7 @@
 	if(QDELETED(src) || revision != counter_wake_revision || busy || moving || evading || last_combat_turn_at == world.time || !validate() || !fighter.cmode)
 		return
 	busy = TRUE
-	take_turn()
+	take_turn("counter")
 
 // 移动冷却限制下一步，不阻止已经能打到的手。原生 ClickOn 要求严格晚于 next_click。
 /datum/z121_ai_fight/proc/counter_hand_ready_at(hand)
@@ -168,9 +196,9 @@
 	if(distance <= 1 && origin.Adjacent(target, enemy, fighter) && isnull(observed_step_at))
 		return
 	var/list/impacts = possible_weapon_impacts()
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	var/list/options = list()
-	var/list/ratings = list()
+	var/list/ratings = turn_ratings()
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
 		if(!step || get_dist(step, target) > distance || !clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
@@ -210,7 +238,7 @@
 	return best_attack_plan(options)
 
 // 无合法选项时按能观察到的阻碍记录原因。真正就绪前允许再唤醒，不预支任何一次出手。
-/datum/z121_ai_fight/proc/counter_obstacle(opening, reserve)
+/datum/z121_ai_fight/proc/counter_obstacle(opening, reserve, datum/z121_counter_window/window)
 	var/in_range = FALSE
 	var/clear = FALSE
 	var/affordable = FALSE
@@ -231,15 +259,16 @@
 				affordable = TRUE
 				if(attack_windup(intent) < opening)
 					return "无法可靠命中"
-	if(!in_range)
-		return "距离不足"
 	if(!clear)
-		return "攻击线受阻"
+		if(window)
+			window.needs_approach = TRUE
+		return in_range ? "攻击线受阻" : "距离不足"
 	return affordable ? "破绽时间不足" : "耐力不足"
 
-// 预选只保存本轮可用的方案。主动等待不能跨过下一轮，也不能为了同一破绽再等一次。
+// 预选只保存本轮可用的方案。主动等待最多 0.2 秒，期间的高频决策不会重置额度。
 /datum/z121_ai_fight/proc/choose_counter_reply(opening, reserve, other_hand_ready)
 	var/datum/z121_counter_window/window = counter_window
+	window.needs_approach = FALSE
 	if(window.wait_until)
 		if(!counter_setup_valid())
 			interrupt_counter_setup("位置或装备变化")
@@ -250,7 +279,7 @@
 	cancel_counter_wake()
 	var/list/now = list()
 	var/list/later = list()
-	var/list/ratings = list()
+	var/list/ratings = turn_ratings()
 	var/next_ready = INFINITY
 	var/step_special_delay = INFINITY
 	var/blocked_by_armor = FALSE
@@ -269,7 +298,7 @@
 				now += list(option)
 			else
 				next_ready = min(next_ready, world.time + delay)
-				if(can_prepare && delay <= SSfastprocess.wait)
+				if(can_prepare && delay <= Z121_COUNTER_WAIT_LIMIT)
 					later += list(option)
 	if(!other_hand_ready && !fighter.doing && !fighter.is_swinging())
 		var/datum/status_effect/cooldown = fighter.has_status_effect(/datum/status_effect/debuff/specialcd)
@@ -287,7 +316,7 @@
 					now += list(option)
 				else
 					next_ready = min(next_ready, world.time + delay)
-					if(can_prepare && delay <= SSfastprocess.wait)
+					if(can_prepare && delay <= Z121_COUNTER_WAIT_LIMIT)
 						later += list(option)
 	var/list/direct = choose_safe_attack(now)
 	var/list/immediate = direct?["try_sidestep"] ? direct["fallback"] : direct
@@ -297,11 +326,13 @@
 	// 已有当拍出手时，等待方案必须在扣除时间代价后仍明显胜出。
 	if(deferred && immediate && immediate["score"] < deferred["score"] * 0.9)
 		immediate = deferred
-	if(can_prepare && world.time >= movement_ready_at() && !enemy.atkswinging && !enemy.is_swinging())
+	if(can_prepare && world.time >= movement_ready_at() && !enemy_attack_pending())
 		var/list/step_plan = counter_step_plan(opening, reserve, step_special_delay)
-		if(step_plan && (!immediate || (step_plan["start_delay"] <= SSfastprocess.wait && best_attack_plan(list(immediate, step_plan)) == step_plan)))
+		if(step_plan && (!immediate || (step_plan["start_delay"] <= Z121_COUNTER_WAIT_LIMIT && best_attack_plan(list(immediate, step_plan)) == step_plan)))
+			mark_counter_feasible(window)
 			return step_plan
 	if(immediate)
+		mark_counter_feasible(window)
 		return immediate
 	if(direct?["try_sidestep"])
 		return direct
@@ -310,14 +341,14 @@
 		schedule_counter_wake(next_ready)
 	else if(blocked_by_armor)
 		window.miss_reason = "预计护甲吸收"
-	else if(counter_hand_ready_at(fighter.active_hand_index) >= world.time + opening)
-		window.miss_reason = "冷却未结束"
 	else
-		window.miss_reason = counter_obstacle(opening, reserve)
-	if(can_prepare && movement_ready_at() > world.time)
+		window.miss_reason = counter_obstacle(opening, reserve, window)
+		if(!window.needs_approach && counter_hand_ready_at(fighter.active_hand_index) >= world.time + opening)
+			window.miss_reason = "冷却未结束"
+	if(can_prepare && movement_ready_at() > world.time && movement_ready_at() + world.tick_lag < world.time + opening)
 		schedule_counter_wake(movement_ready_at())
 	// 双手都在冷却时没有放弃任何出手机会，不消耗本窗口主动等待或补步的额度。
-	if(next_ready < INFINITY && counter_wake_timer)
+	if((next_ready < INFINITY || window.needs_approach) && counter_wake_timer)
 		return list("preparing" = TRUE)
 	return null
 
@@ -346,3 +377,5 @@
 		prepare_counter_turn("等待", world.time + plan["start_delay"])
 		return TRUE
 	return FALSE
+
+#undef Z121_COUNTER_WAIT_LIMIT

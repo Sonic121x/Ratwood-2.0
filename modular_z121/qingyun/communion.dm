@@ -61,7 +61,7 @@
 /datum/qingyun_covenant/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui && ui_status(user) == UI_INTERACTIVE)
-		if(trial_kind)
+		if(trial_kind && !working && holds_blade(user) && !has_trial_site())
 			ensure_site()
 		ui = new(user, src, "QingyunCommunion", "与青云剑交流")
 		ui.open()
@@ -84,6 +84,7 @@
 		"twoHand" = 17 + 4 * stage,
 		"sword" = null,
 		"holding" = !!holds_blade(user),
+		"cultivation" = cultivation_data(),
 		"dialogue" = dialogue_data(),
 		"trial" = trial_kind ? trial_data(user) : null,
 		"busy" = working,
@@ -103,7 +104,7 @@
 	data["materials"] = materials
 	var/list/art_rows = list()
 	for(var/datum/action/cooldown/qingyun/art as anything in arts)
-		art_rows += list(list("id" = art.button_icon_state, "name" = art.name, "description" = art.desc, "rank" = art.rank, "affinity" = art.rank ? thresholds[art.rank] : 0, "cooldown" = art.cast_delay(src) / 10))
+		art_rows += list(art.art_data(src, user))
 	data["arts"] = art_rows
 	return data
 
@@ -113,6 +114,8 @@
 	switch(action)
 		if("begin_scene", "advance_scene", "answer_scene", "review_scene")
 			return dialogue_action(action, params)
+		if("open_chapter", "turn_chapter", "close_chapter")
+			return chapter_action(action, params)
 		if("offer")
 			if(params["stage"] == stage)
 				return offer(ui.user, params["ref"])

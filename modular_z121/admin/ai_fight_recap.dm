@@ -28,6 +28,11 @@
 	var/datum/weakref/planned_pressure_gear
 	var/recap_offensive_casts = 0
 	var/recap_casts_on_target = 0
+	var/list/recap_parry_responses = list()
+	var/list/recap_special_skips = list()
+	var/list/special_evaluation
+	var/planned_special_skip
+	var/cast_after_parries = FALSE
 	var/recap_unsafe_attacks = 0
 	var/recap_intercepts = 0
 	var/recap_wave_turns = 0
@@ -57,9 +62,23 @@
 /datum/z121_ai_fight/proc/clear_pressure_plan()
 	switched_strike = FALSE
 	planned_pressure_gear = null
+	planned_special_skip = null
+
+// 只读取同一拍、同一件武器的即时评估。候选地格、佯攻后招、蓄力取消均不累计。
+/datum/z121_ai_fight/proc/current_special_skip()
+	if(!special_evaluation || special_evaluation["at"] != world.time || special_evaluation["weapon"] != REF(fighter.get_active_held_item()))
+		return
+	if(recap_unsafe_attacks > special_evaluation["unsafe"])
+		return "收招风险高"
+	return special_evaluation["reason"]
+
+/datum/z121_ai_fight/proc/record_parry_response(action)
+	if(frequent_parry_intent())
+		recap_parry_responses[action]++
 
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	clear_pressure_plan()
+	planned_special_skip = current_special_skip()
 	switched_strike = plan?["switch_hand"]
 	var/obj/item/gear
 	if(plan?["shield_pressure"])
@@ -71,6 +90,8 @@
 
 // 只在真实出手信号里登记，取消蓄力、选招或主动换手失败都不算一次攻击。
 /datum/z121_ai_fight/proc/record_pressure_strike()
+	if(planned_special_skip)
+		recap_special_skips[planned_special_skip]++
 	if(switched_strike)
 		recap_pressure_swaps++
 	var/obj/item/gear = planned_pressure_gear?.resolve()
@@ -89,6 +110,7 @@
 	if(!window || window.attacked || window.missed)
 		return
 	window.attacked = TRUE
+	mark_counter_feasible(window)
 	recap_counter_attacked++
 	recap_counter_methods[window.method]++
 	recap_counter_actions[action]++
@@ -147,14 +169,17 @@
 	var/list/lines = list(
 		"<b>[duel ? "AI对练复盘" : "AI代打复盘"] · [html_encode(recap_target)]</b>　[html_encode(reason)]",
 		"普攻意图：[format_recap_counts(recap_intents)]",
-		"普攻右键意图：[format_recap_counts(recap_attack_modes)]",
+		"普攻时的右键姿态（仅记录所选姿态）　[format_recap_counts(recap_attack_modes)]",
 		"普攻结果：[format_recap_counts(results)]",
 		"普攻确认造成伤害 [recap_damaging_attacks] 次，按开战时的手位统计，主手 [recap_main_damage] 次，副手 [recap_side_damage] 次。",
 		"双持　主动换手出招 [recap_pressure_swaps] 次，双重打击 [recap_paired_attacks] 次，两击均命中 [recap_double_hits] 次。",
 		"护甲完全吸收（已计入命中）：[format_recap_counts(recap_armor_blocks)]",
 		"进攻战技施放 [recap_offensive_casts] 次，其中 [recap_casts_on_target] 次命中锁定目标。",
+		"普攻或佯攻出手时放弃当前手战技的原因　[format_recap_counts(recap_special_skips)]",
+		"频繁被招架后的实际出招　[format_recap_counts(recap_parry_responses)]",
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
+	lines += timing_recap_lines()
 	if(ishuman(enemy))
 		lines += "破架　踢击破架 [recap_guard_kicks] 次，佯攻破架 [recap_guard_feints] 次，破架后有效追击 [recap_guard_followups] 次。"
 		lines += "破盾　被盾牌招架 [recap_shield_parries] 次，主动耗盾 [recap_shield_pressure] 次，确认击坏盾牌 [recap_shields_broken] 面。"
@@ -162,16 +187,17 @@
 		lines += "普攻瞄准：[format_recap_counts(recap_aim)]"
 		lines += "普攻实际命中：[format_recap_counts(recap_hits)]"
 		lines += "武器战技实际命中：[format_recap_counts(recap_special_hits)]"
-	lines += "<b>反击</b>　识别 [recap_counter_windows] 次机会，出手 [recap_counter_attacked] 次，命中锁定目标 [recap_counter_hits] 次，其中普攻确认造成伤害 [recap_counter_wounded] 次。"
+	lines += "<b>反击</b>　识别 [recap_counter_windows] 次收招或破绽，出手 [recap_counter_attacked] 次，命中锁定目标 [recap_counter_hits] 次，其中普攻确认造成伤害 [recap_counter_wounded] 次。"
 	lines += "出手时机：[format_recap_counts(recap_counter_methods)]。反击方式：[format_recap_counts(recap_counter_actions)]。"
-	lines += "错失反击 [recap_counter_windows - recap_counter_attacked] 次，原因：[format_recap_counts(recap_counter_misses)]。"
-	lines += "佯攻：发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
+	lines += "未出手 [recap_counter_windows - recap_counter_attacked] 次，原因包括 [format_recap_counts(recap_counter_misses)]。"
+	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
 	lines += warning_recap_lines()
 	return jointext(lines, "<br>")
 
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
 	unhit_cast = special
+	cast_after_parries = !!frequent_parry_intent()
 	recap_cast_started_at = world.time
 	cast_counter_window = pending_counter()
 	cast_pending = TRUE
@@ -182,6 +208,8 @@
 	cast_pending = FALSE
 	if(succeeded)
 		recap_offensive_casts++
+		if(cast_after_parries)
+			recap_parry_responses["战技·[special.name]"]++
 		if(switched_cast)
 			recap_pressure_swaps++
 		record_counter_attack(cast_counter_window, "战技")

@@ -32,9 +32,10 @@
 
 /datum/z121_wave_observation
 	var/seen_at
+	var/predicted_at
 	var/lead_ticks
 	var/move_ticks
-	var/hit = FALSE
+	var/hit_at
 	var/list/decisions
 
 /datum/z121_ai_fight
@@ -53,19 +54,22 @@
 		wave_history[wave] = record
 	return record
 
-/datum/z121_ai_fight/proc/see_recap_wave(datum/z121_fight_wave/wave, impact_at, at_fighter)
+/datum/z121_ai_fight/proc/see_recap_wave(datum/z121_fight_wave/wave, impact_at, at_fighter, predicted = FALSE)
 	if(!wave || wave.resolved || (wave.caster && wave.caster.resolve() != enemy))
 		return
 	var/datum/z121_wave_observation/record = wave_observation(wave)
-	if(record.hit && isnull(record.seen_at))
+	if(!isnull(record.hit_at))
 		return
-	if(isnull(record.seen_at))
-		record.seen_at = world.time
+	if(isnull(record.seen_at) && isnull(record.predicted_at))
+		if(predicted)
+			record.predicted_at = world.time
 		if(isnull(impact_at) || impact_at < 0)
 			impact_at = wave.expected_at
 		if(!isnull(impact_at) && impact_at >= world.time)
 			record.lead_ticks = CEILING((impact_at - world.time) / world.tick_lag, 1)
 		record.move_ticks = CEILING(max(0, movement_ready_at() - world.time) / world.tick_lag, 1)
+	if(!predicted && isnull(record.seen_at))
+		record.seen_at = world.time
 	if(at_fighter)
 		waves_here |= wave
 
@@ -73,7 +77,13 @@
 	if(!wave || !enemy || wave.caster?.resolve() != enemy)
 		return
 	var/datum/z121_wave_observation/record = wave_observation(wave)
-	record.hit = TRUE
+	if(isnull(record.hit_at))
+		record.hit_at = world.time
+		if(!length(record.decisions) && (!isnull(record.seen_at) || !isnull(record.predicted_at)))
+			if(world.time < movement_ready_at())
+				record.decisions = list("受击时仍在移动冷却")
+			else if(!can_walk_for_combat())
+				record.decisions = list("受击时身体无法移动")
 
 /datum/z121_ai_fight/proc/record_incoming_special_hit(datum/special_intent/special)
 	if(special.howner == enemy)
@@ -82,7 +92,7 @@
 /datum/z121_ai_fight/proc/recap_evasion_step(action, list/affected = waves_here)
 	for(var/datum/z121_fight_wave/wave as anything in affected)
 		var/datum/z121_wave_observation/record = wave_history[wave]
-		if(!record || isnull(record.seen_at))
+		if(!record || !isnull(record.hit_at) || (isnull(record.seen_at) && isnull(record.predicted_at)))
 			continue
 		var/list/decisions = record.decisions
 		if(!decisions)
@@ -100,11 +110,15 @@
 	var/open = 0
 	var/warned = 0
 	var/occupied = 0
+	var/unsafe = 0
 	for(var/direction in GLOB.cardinals)
 		var/turf/tile = get_step(origin, direction)
 		if(!tile)
 			continue
-		if(tile != enemy.loc && origin.z121_fight_path_step(fighter, tile, null, TRUE))
+		if(evasion_passage(origin, tile))
+			if(!safe_chase_surface(tile))
+				unsafe++
+				continue
 			open++
 			if(warned_turfs[tile])
 				warned++
@@ -117,8 +131,14 @@
 		recap_evasion_step("相邻可走格均在预警范围")
 	else if(!open && occupied)
 		recap_evasion_step("四向均无可走格，其中 [occupied] 格有可见角色阻挡")
+	else if(!open && unsafe)
+		recap_evasion_step("仅有出口通向危险地面")
 	else
 		recap_evasion_step(open ? "未找到能及时离开的路线" : "四向均无可走格")
+
+/datum/z121_ai_fight/proc/wave_recap_time(timestamp)
+	var/elapsed = round((timestamp - recap_clock_start) / (1 SECONDS), 0.01)
+	return "[elapsed >= 0 ? "+" : ""][elapsed]秒"
 
 /datum/z121_ai_fight/proc/warning_recap_lines()
 	var/list/lines = list()
@@ -127,16 +147,26 @@
 	lines += "<b>范围技规避（最近 12 波）</b>"
 	for(var/datum/z121_fight_wave/wave as anything in wave_history)
 		var/datum/z121_wave_observation/record = wave_history[wave]
-		var/title = "+[round(max(0, wave.cast_at - recap_clock_start) / (1 SECONDS), 0.1)]秒 [html_encode(wave.label)]"
+		var/title = html_encode(wave.label)
 		if(!isnull(wave.ordinal))
 			title += " 第[wave.ordinal]波"
-		var/sight = "受击前未记录到可见预警"
-		if(!isnull(record.seen_at))
-			var/lead = isnull(record.lead_ticks) ? "落点结算时间未知" : "预计 [record.lead_ticks] 拍后结算"
-			sight = "首次观察时[lead]，[record.move_ticks ? "[record.move_ticks] 拍后可移动" : "可立即移动"]"
-		var/movement = length(record.decisions) ? jointext(record.decisions, " → ") : "无规避动作记录"
-		var/outcome = record.hit ? "确认命中本体" : (wave.resolved ? "已结算，未记录到命中" : "命中未确认")
-		if(!record.hit && wave.cancelled)
+		title += "　[wave_recap_time(wave.cast_at)] [wave.caster ? "起手" : "记录标记"]"
+		if(!isnull(wave.settled_at))
+			title += "，[wave_recap_time(wave.settled_at)] 结算"
+		var/sight = "受击前未记录到可见预警或预测"
+		if(!isnull(record.predicted_at) || !isnull(record.seen_at))
+			var/list/sources = list()
+			if(!isnull(record.predicted_at))
+				sources += "[wave_recap_time(record.predicted_at)] 据已见连段预测"
+			if(!isnull(record.seen_at))
+				sources += "[wave_recap_time(record.seen_at)] 看到本波预警"
+			var/lead = isnull(record.lead_ticks) ? "结算时间未知" : "预计还剩 [record.lead_ticks] 拍"
+			sight = "[jointext(sources, "，")]（首次判断时[lead]，[record.move_ticks ? "[record.move_ticks] 拍后可移动" : "可立即移动"]）"
+		var/movement = length(record.decisions) ? jointext(record.decisions, " → ") : "未记录到规避动作"
+		var/outcome = wave.resolved ? "未记录到命中" : "命中未确认"
+		if(!isnull(record.hit_at))
+			outcome = "[wave_recap_time(record.hit_at)] 确认命中本体"
+		else if(wave.cancelled)
 			outcome = "施放中断"
-		lines += "[title]　[sight]；[movement]；[outcome]"
+		lines += "[title]　[sight]　[movement]　[outcome]"
 	return lines

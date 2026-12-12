@@ -42,7 +42,7 @@
 	var/turf/expected = forecast_enemy_tile(world.tick_lag)
 	if(!expected)
 		return FALSE
-	var/list/visible = view(combat_view(), fighter)
+	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
 	var/turf/best_step
 	var/best_risk = INFINITY
@@ -73,8 +73,8 @@
 		recap_guard_feints++
 	guard_broken_at = world.time
 	if(!opened)
-		// 下一拍走常规决策，仍须验证控制权、预警及原生冷却，并与正常轮次去重。
-		addtimer(CALLBACK(src, PROC_REF(process)), world.tick_lag)
+		// 额外唤醒不能重置 fastprocess 的下一轮时间。
+		addtimer(CALLBACK(src, PROC_REF(poll_fight), "counter"), world.tick_lag)
 
 /datum/z121_ai_fight/proc/record_guard_followup(attack_started_at)
 	if(isnull(guard_broken_at) || isnull(attack_started_at) || attack_started_at < guard_broken_at || world.time >= guard_broken_at + 2 SECONDS)
@@ -281,8 +281,8 @@
 /datum/z121_ai_fight/proc/step_out_of_strike(datum/intent/incoming, deadline)
 	if(!can_walk_for_combat() || fighter.pulledby || fighter.confused)
 		return null
-	var/cadence = max(world.tick_lag, SSfastprocess.wait)
-	var/start_at = world.time + CEILING(max(0, movement_ready_at() - world.time), cadence)
+	// 有明确落点时按移动就绪拍唤醒，不把每一步都向上取整到常规决策间隔。
+	var/start_at = world.time + CEILING(max(0, movement_ready_at() - world.time), world.tick_lag)
 	if(start_at > deadline)
 		return null
 	var/turf/origin = fighter.loc
@@ -303,7 +303,7 @@
 			var/turf/first = node.first_step || step
 			if(!attack_lane_clear(enemy.loc, step, incoming, enemy, fighter))
 				return first
-			var/ready_at = node.g + CEILING(evasion_step_interval(node.source, direction), cadence)
+			var/ready_at = node.g + evasion_step_interval(node.source, direction)
 			if(ready_at > deadline || (!isnull(earliest[step]) && earliest[step] <= ready_at))
 				continue
 			earliest[step] = ready_at
@@ -350,6 +350,7 @@
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	if(escape)
 		cancel_press()
+		move_requested = TRUE
 		if(movement_ready_at() > world.time || move_one(escape) || QDELETED(src))
 			return TRUE
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)

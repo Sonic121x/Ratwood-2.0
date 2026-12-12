@@ -183,6 +183,43 @@
 	)
 	return fallback_titles[job_title] || job_title
 
+/proc/get_loadout_job_display(datum/job/job_type)
+	var/datum/job/current_job = SSjob.GetJobType(job_type)
+	var/base_title = initial(job_type.display_title) || get_job_title_display(initial(job_type.title))
+	// 地图可能把不同职业改成同一个称号，保留原职业名供管理员区分。
+	if(current_job?.display_title && current_job.display_title != base_title)
+		return "[current_job.display_title]（[base_title]）"
+	return base_title
+
+/proc/get_loadout_migrant_display(datum/migrant_role/role_type)
+	var/role_name = initial(role_type.name)
+	// 同名移民只在管理员的配置界面区分来源和隐藏身份。
+	switch(role_type)
+		if(/datum/migrant_role/grenzel/envoy)
+			role_name = "格伦泽尔霍夫特[role_name]"
+		if(/datum/migrant_role/otavan/envoy)
+			role_name = "奥塔万[role_name]"
+		if(/datum/migrant_role/werewolf)
+			role_name = /datum/migrant_wave/werewolf::name
+		if(/datum/migrant_role/vampire)
+			role_name = /datum/migrant_wave/vampire::name
+	return "[role_name]（移民）"
+
+/proc/add_loadout_job_option(list/options, job_type)
+	var/base_label = ispath(job_type, /datum/migrant_role) ? get_loadout_migrant_display(job_type) : get_loadout_job_display(job_type)
+	var/label = base_label
+	var/index = 1
+	while(label in options)
+		index++
+		label = "[base_label]（[index]）"
+	options[label] = job_type
+
+/proc/get_loadout_role_key(job_type)
+	if(ispath(job_type, /datum/migrant_role))
+		return /datum/job/roguetown/migrant::title
+	var/datum/job/job = job_type
+	return initial(job.title)
+
 /proc/get_playtime_category_display(category)
 	var/static/list/names = list(
 		EXP_TYPE_LIVING = "生存", EXP_TYPE_GHOST = "幽灵", EXP_TYPE_ADMIN = "管理员",

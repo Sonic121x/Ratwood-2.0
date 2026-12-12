@@ -124,7 +124,7 @@
 		if(stepped_for_weapon || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.m_intent == MOVE_INTENT_RUN)
 			return FALSE
 		var/turf/origin = fighter.loc
-		var/list/visible = view(combat_view(), fighter)
+		var/list/visible = turn_view()
 		var/turf/best
 		var/best_range = -1
 		var/turf/predicted = forecast_enemy_tile(SSfastprocess.wait)

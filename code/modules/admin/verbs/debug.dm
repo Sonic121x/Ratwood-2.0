@@ -251,10 +251,10 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 		// Check if it's a migrant role or regular job
 		if(ispath(selected_job_path, /datum/migrant_role))
 			var/datum/migrant_role/MR = selected_job_path
-			selected_job_title = initial(MR.name)
+			selected_job_title = get_loadout_migrant_display(MR)
 		else
 			var/datum/job/J = selected_job_path
-			selected_job_title = initial(J.title)
+			selected_job_title = get_loadout_job_display(J)
 	var/selected_advclass_path = GLOB.loadout_selected_advclasses[REF(H)]
 	var/selected_advclass_name = "无"
 	if(selected_advclass_path)
@@ -313,7 +313,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				var/list/job_subclasses = initial(J.job_subclasses)
 				// Include jobs with outfit OR jobs with advclass system
 				if(job_title && (job_outfit || job_subclasses))
-					job_list[job_title] = job_type
+					add_loadout_job_option(job_list, job_type)
 			
 			// Add all migrant roles
 			for(var/migrant_type in subtypesof(/datum/migrant_role))
@@ -323,7 +323,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				var/migrant_advclass = initial(MR.advclass_cat_rolls)
 				// Include migrant roles with outfit OR advclass system
 				if(migrant_name && (migrant_outfit || migrant_advclass) && migrant_name != "MIGRANT ROLE")
-					job_list["[migrant_name]（移民）"] = migrant_type
+					add_loadout_job_option(job_list, migrant_type)
 			
 			// Sort jobs, then add Search at the top
 			var/list/all_jobs = list("搜索……" = "search") + sortList(job_list)
@@ -334,7 +334,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 			
 			// If "Search..." was selected, show search dialog
 			if(all_jobs[selected_title] == "search")
-				var/search_term = input("输入职业名称或搜索词：", "职业搜索") as text|null
+				var/search_term = input("输入职业名称或关键词（支持中英文）：", "职业搜索") as text|null
 				if(!search_term)
 					show_loadout_panel(H)
 					return TRUE
@@ -348,7 +348,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 					var/list/job_subclasses = initial(J.job_subclasses)
 					// Include jobs with outfit OR jobs with advclass system
 					if(job_title && (job_outfit || job_subclasses))
-						searchable_jobs[job_title] = job_type
+						add_loadout_job_option(searchable_jobs, job_type)
 				
 				// Add all migrant roles
 				for(var/migrant_type in subtypesof(/datum/migrant_role))
@@ -358,12 +358,12 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 					var/migrant_advclass = initial(MR.advclass_cat_rolls)
 					// Include migrant roles with outfit OR advclass system
 					if(migrant_name && (migrant_outfit || migrant_advclass) && migrant_name != "MIGRANT ROLE")
-						searchable_jobs["[migrant_name]（移民）"] = migrant_type
+						add_loadout_job_option(searchable_jobs, migrant_type)
 				
 				// Filter by search term
 				var/list/matching_jobs = list()
 				for(var/job_title in searchable_jobs)
-					if(findtext(LOWER_TEXT(job_title), LOWER_TEXT(search_term)))
+					if(findtext(job_title, search_term) || findtext(get_loadout_role_key(searchable_jobs[job_title]), search_term)) // 自定义修改：同时匹配中文显示名和原始职业键
 						matching_jobs[job_title] = searchable_jobs[job_title]
 				
 				if(!matching_jobs.len)
@@ -384,7 +384,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				// Also set the assigned role
 				if(!H.mind)
 					H.mind_initialize()
-				H.mind.assigned_role = selected_title
+				H.mind.assigned_role = get_loadout_role_key(job_type_path) // 自定义修改：搜索选定后只写入原始职业键
 				
 				// Auto-select advclass if job has only one, or open selection if multiple
 				// Check if it's a migrant role with advclass_cat_rolls
@@ -440,7 +440,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				// Also set the assigned role
 				if(!H.mind)
 					H.mind_initialize()
-				H.mind.assigned_role = selected_title
+				H.mind.assigned_role = get_loadout_role_key(job_type_path) // 自定义修改：直接选定后只写入原始职业键
 				
 				// Auto-select advclass if job has only one, or open selection if multiple
 				// Check if it's a migrant role with advclass_cat_rolls

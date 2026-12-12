@@ -21,6 +21,7 @@ type Data = {
   twoHand: number;
   reduction: number;
   affinity: number;
+  cultivation: { bonuses: string[]; points: number; next: string[] };
   dialogue: { session: { step: string } | null };
   materials: { name: string; given: number; need: number; source: string }[];
   material: { name: string; ref: string } | null;
@@ -31,6 +32,10 @@ type Data = {
     hint: string;
     action: string | null;
     lost?: number;
+    near: number;
+    ready: number;
+    condition: string;
+    progress: string | null;
   } | null;
   busy: number;
   arts: {
@@ -40,12 +45,20 @@ type Data = {
     rank: number;
     affinity: number;
     cooldown: number;
+    remaining: number;
+    casting: number;
+    aiming: number;
+    available: number;
+    activeSeconds: number;
+    orbiting: number;
+    deployed: number;
+    sealed: number;
   }[];
 };
 
 function SwordRecord() {
   const { data } = useBackend<Data>();
-  const { sword } = data;
+  const { sword, stage, stages, cultivation } = data;
   let condition = data.holding ? '持剑在手' : '剑在别处';
   if (!sword) {
     condition = '剑身已散，可召剑重凝';
@@ -100,6 +113,29 @@ function SwordRecord() {
           <dd>{sword ? sword.integrity + ' / ' + sword.integrityMax : '—'}</dd>
         </div>
       </dl>
+      <div className="qy-cultivation">
+        <div>
+          <h3>人剑共修 · {stages[stage]}</h3>
+          <strong>已获修为 {cultivation.points} / 9</strong>
+          <div className="qy-bonuses">
+            {cultivation.bonuses.map((bonus) => (
+              <span key={bonus}>{bonus}</span>
+            ))}
+          </div>
+          {!stage && <small>剑灵沉寂，本源枯竭。</small>}
+        </div>
+        {stages[stage + 1] ? (
+          <div>
+            <h3>下一境界 · {stages[stage + 1]}</h3>
+            <strong>剑主　{cultivation.next.join('、')}</strong>
+            <small>青云剑　单手威力 +3、双手威力 +4</small>
+            <small>锋利上限 +50、耐久上限 +50</small>
+            <small>剑招冷却缩减再增 5 个百分点</small>
+          </div>
+        ) : (
+          <h3>人剑合一，本源归复。</h3>
+        )}
+      </div>
     </details>
   );
 }
@@ -145,27 +181,28 @@ function Restoration() {
             ))}
           </ul>
           {trial ? (
-            <div className="qy-trial">
-              <h3>{trial.name}</h3>
-              {trial.location && (
-                <strong>
-                  {trial.location} · {trial.bearing}
+            <div className={'qy-trial' + (trial.near ? ' qy-near' : '')}>
+              <div className="qy-lobby-head">
+                <h3>{trial.name}</h3>
+                {trial.progress && <span>{trial.progress}</span>}
+              </div>
+              {(trial.location || trial.bearing) && (
+                <strong className="qy-bearing">
+                  {[trial.location, trial.bearing].filter(Boolean).join(' · ')}
                 </strong>
               )}
               <p>{trial.hint}</p>
+              {trial.condition && <small>{trial.condition}</small>}
               {trial.action && (
                 <button
                   className="qy-primary"
-                  disabled={!data.holding || !!data.busy}
+                  disabled={!trial.ready || !!data.busy}
                   onClick={() =>
                     act(trial.lost ? 'locate' : 'trial', { stage })
                   }
                 >
-                  {data.busy ? '共鸣中…' : trial.action}
+                  {data.busy ? '感应中…' : trial.action}
                 </button>
-              )}
-              {!!trial.action && !data.holding && (
-                <small>持青云剑可感应试炼。</small>
               )}
             </div>
           ) : (
@@ -190,20 +227,53 @@ function Restoration() {
   );
 }
 
+function artState(art: Data['arts'][number], data: Data) {
+  if (art.casting) {
+    return art.id === 'flying'
+      ? '飞剑在途'
+      : art.id === 'pierce'
+        ? '蓄势中'
+        : '施展中';
+  }
+  const gap = art.affinity - data.affinity;
+  const needsStage = art.rank > data.stage;
+  if (needsStage || gap > 0) {
+    const gapText =
+      data.dialogue.session?.step === 'reply' ? '' : '（还差 ' + gap + '）';
+    return [
+      !!art.sealed && '封招',
+      needsStage && '修至「' + data.stages[art.rank] + '」',
+      gap > 0 ? '好感 ' + art.affinity + gapText : '已领悟',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (art.id === 'recall' && data.holding) {
+    return '剑已在手';
+  }
+  if (art.rank && !data.holding) {
+    return '未持青云剑';
+  }
+  if (art.aiming) {
+    return '中键选定目标';
+  }
+  if (art.remaining > 0) {
+    return '调息中';
+  }
+  return art.available ? '可施展' : '暂不可施展';
+}
+
 function SwordArts() {
   const { data } = useBackend<Data>();
   return (
     <section>
-      <ul className="qy-rows">
+      <ul className="qy-rows qy-arts">
         {data.arts.map((art) => {
-          const needsStage = art.rank > data.stage;
-          const needsAffinity = art.affinity > data.affinity;
-          const requirements = [
-            needsStage && '修至「' + data.stages[art.rank] + '」',
-            needsAffinity && '好感 ' + art.affinity,
-          ]
-            .filter(Boolean)
-            .join(' · ');
+          const stateClass = art.sealed
+            ? 'qy-sealed'
+            : art.casting || art.aiming || art.available
+              ? 'qy-active'
+              : '';
           return (
             <li key={art.id}>
               <img
@@ -214,13 +284,19 @@ function SwordArts() {
               <div className="qy-detail">
                 <strong>{art.name}</strong>
                 <small>{art.description}</small>
+                {art.activeSeconds > 0 && (
+                  <small className="qy-active">
+                    {art.id === 'formation'
+                      ? `剑阵余 ${art.activeSeconds} 秒 · 环绕 ${art.orbiting} 道 · 出击 ${art.deployed} 道`
+                      : `剑罡护体余 ${art.activeSeconds} 秒`}
+                  </small>
+                )}
               </div>
               <div className="qy-count">
-                冷却 {art.cooldown} 秒
-                <small>
-                  {requirements || '已解锁'}
-                  {needsStage && !needsAffinity ? ' · 已领悟' : ''}
-                </small>
+                {art.remaining > 0
+                  ? `冷却余 ${art.remaining} 秒 · 下次 ${art.cooldown} 秒`
+                  : `冷却 ${art.cooldown} 秒`}
+                <small className={stateClass}>{artState(art, data)}</small>
               </div>
             </li>
           );
