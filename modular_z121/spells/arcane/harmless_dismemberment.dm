@@ -346,6 +346,7 @@
 /obj/item/bodypart/head
 	var/harmless_live_head = FALSE
 	var/mob/living/carbon/human/harmless_live_owner
+	var/datum/harmless_head_link/harmless_link
 
 /obj/item/bodypart/head/GetVoice()
 	if(harmless_live_head && harmless_live_owner)
@@ -360,8 +361,9 @@
 		. += span_notice("这颗头颅似乎属于王国司法机关通缉的对象，可以卖给商人或食颅者。")
 	if(harmless_live_head && harmless_live_owner)
 		. += span_notice("这颗头还活着。它的眼神并未熄灭，仿佛正隔着自己的眼窝向外张望。")
-		if(harmless_live_owner.client?.eye == src)
-			. += span_notice("你有一种怪异的感觉: 它此刻正借由这颗头注视着你。")
+		if(harmless_link?.watching_head() && !harmless_link.is_covered())
+			. += span_notice("你有一种怪异的感觉，仿佛它正借这颗头注视着你。")
+		. += span_notice("手持这颗头或与它站在同一格时，将它拖到自己身上便可查看头饰和面具。")
 
 /obj/item/bodypart/head/Destroy()
 	disable_harmless_live_head()
@@ -429,7 +431,8 @@
 	// 复刻核心 /obj/item/bodypart/head/attackby（_bodyparts.dm）的“用锋利物切开头颅取出器官”
 	// 逻辑：本覆盖取代了核心同名过程，而 ..() 只会落到父级 /obj/item/bodypart/attackby，
 	// 会丢失头颅特有的开颅取器官交互。若不补回，所有头颅都无法再被切开取器官。
-	if(length(contents) && I.get_sharpness() && !user.cmode)
+	// 收在活头内的头饰不是可剖取的器官。
+	if(length(contents) && !harmless_link?.has_stored_equipment() && I.get_sharpness() && !user.cmode)
 		add_fingerprint(user)
 		playsound(loc, 'sound/combat/hits/bladed/genstab (1).ogg', 60, vary = FALSE)
 		user.visible_message(span_warning("[user]开始剖开[get_limb_display_name()]。"),\
@@ -465,28 +468,20 @@
 	become_hearing_sensitive(HARMLESS_HEAD_HEARING_SOURCE)
 	if(HAS_TRAIT(head_owner, TRAIT_KEENEARS))
 		ADD_TRAIT(src, TRAIT_KEENEARS, HARMLESS_HEAD_HEARING_SOURCE)
-	RegisterSignal(head_owner, COMSIG_MOB_CLIENT_LOGIN, PROC_REF(restore_harmless_head_view))
 	desc = "这颗头被一层不肯散去的古怪魔力维系着。它仍在呼吸，仍在倾听，也仍在看。"
-	head_owner.reset_perspective(src)
-	to_chat(head_owner, span_notice("我的视野猛然一沉，随后竟从自己被捧起的头颅里重新睁开了眼。"))
-
-/obj/item/bodypart/head/proc/restore_harmless_head_view(mob/living/carbon/human/head_owner)
-	SIGNAL_HANDLER
-	if(!QDELETED(head_owner) && head_owner.get_harmless_live_head_source() == src)
-		head_owner.reset_perspective(src)
+	harmless_link = new
+	harmless_link.start(src, head_owner)
+	to_chat(head_owner, span_notice("我正透过离体的双眼看着四周。使用「切换头身视角」也能看清身体附近的景象。"))
 
 /obj/item/bodypart/head/proc/disable_harmless_live_head()
 	if(!harmless_live_head)
 		return
+	harmless_live_head = FALSE
 	lose_hearing_sensitivity(HARMLESS_HEAD_HEARING_SOURCE)
 	REMOVE_TRAIT(src, TRAIT_KEENEARS, HARMLESS_HEAD_HEARING_SOURCE)
-	if(harmless_live_owner)
-		UnregisterSignal(harmless_live_owner, COMSIG_MOB_CLIENT_LOGIN)
-	if(!QDELETED(harmless_live_owner) && harmless_live_owner.client?.eye == src)
-		harmless_live_owner.reset_perspective()
 	if(harmless_live_owner?.harmless_live_head_source == src)
 		harmless_live_owner.harmless_live_head_source = null
-	harmless_live_head = FALSE
+	QDEL_NULL(harmless_link)
 	harmless_live_owner = null
 	desc = initial(desc)
 
@@ -499,6 +494,9 @@
 	var/list/monitored_bodyparts = list()
 	/// 仅自动接回本效果实际拆下的肢体；续时保留此清单。
 	var/list/detached_bodyparts = list()
+	/// 仅为本法术分离的头监听移动，防止在两次轮询之间拿起又放下仍沿用旧计时。
+	var/obj/item/bodypart/head/tracked_head
+	var/head_wait_timer
 	/// 分离的头颅被删除后仍保留缺头记录，接入替代头时清除。
 	var/head_separated = FALSE
 	var/resources_cleaned = FALSE
@@ -712,8 +710,68 @@
 	disable_reattach_glow(limb)
 	if(istype(limb, /obj/item/bodypart/head))
 		var/obj/item/bodypart/head/head = limb
+		if(head == tracked_head)
+			cancel_head_wait()
+			UnregisterSignal(head, COMSIG_MOVABLE_MOVED)
+			if(owner)
+				UnregisterSignal(owner, COMSIG_MOVABLE_MOVED)
+			tracked_head = null
 		if(head.harmless_live_owner == owner)
 			head.disable_harmless_live_head()
+
+/datum/status_effect/buff/harmless_dismemberment/proc/update_head_wait()
+	SIGNAL_HANDLER
+	if(!tracked_head || resources_cleaned)
+		return
+	if(can_reattach_bodypart(owner, tracked_head))
+		if(!isnum(reattach_candidate_since[tracked_head]))
+			reattach_candidate_since[tracked_head] = world.time
+			head_wait_timer = addtimer(CALLBACK(src, PROC_REF(check_head_wait)), 3 SECONDS, TIMER_STOPPABLE)
+		return
+	cancel_head_wait()
+	reattach_candidate_since -= tracked_head
+	reattach_glow_announced -= tracked_head
+	disable_reattach_glow(tracked_head)
+
+/datum/status_effect/buff/harmless_dismemberment/proc/cancel_head_wait()
+	if(head_wait_timer)
+		deltimer(head_wait_timer)
+		head_wait_timer = null
+
+// 按落地时刻触发蓝光和接回，避免两个时间点被每秒轮询推迟。
+/datum/status_effect/buff/harmless_dismemberment/proc/check_head_wait()
+	head_wait_timer = null
+	if(resources_cleaned || !tracked_head || world.time > duration || !can_reattach_bodypart(owner, tracked_head))
+		return
+	var/start = reattach_candidate_since[tracked_head]
+	if(!isnum(start))
+		return
+	var/remaining = start + 5 SECONDS - world.time
+	if(remaining > 0)
+		head_wait_timer = addtimer(CALLBACK(src, PROC_REF(check_head_wait)), remaining, TIMER_STOPPABLE)
+	try_reattach_nearby_bodyparts(TRUE)
+
+// 还魂者的主动摘装在种族交互里切换视觉器官。法术直接调用肢体接口，需同步这一步。
+/datum/status_effect/buff/harmless_dismemberment/proc/sync_native_head_view(obj/item/bodypart/head/dullahan/head, detached)
+	var/mob/living/carbon/human/human = owner
+	if(!istype(human) || !isdullahan(human) || !istype(head))
+		return
+	var/datum/species/dullahan/species = human.dna.species
+	if(species.my_head != head)
+		return
+	var/obj/item/organ/dullahan_vision/vision = human.getorganslot(ORGAN_SLOT_HUD)
+	if(!istype(vision))
+		return
+	vision.viewing_head = detached
+	if(human.stat == DEAD || human.sensory_borrowed_eye_partner())
+		return
+	if(detached)
+		human.reset_perspective(head)
+	else
+		human.reset_perspective()
+	human.update_tint()
+	human.update_cone_show()
+	human.update_vision_cone()
 
 /datum/status_effect/buff/harmless_dismemberment/proc/handle_detached_bodypart_deleted(obj/item/bodypart/limb)
 	SIGNAL_HANDLER
@@ -801,16 +859,23 @@
 	RegisterSignal(bodypart, COMSIG_QDELETING, PROC_REF(handle_detached_bodypart_deleted))
 	refresh_monitored_bodyparts()
 
-	if(drop_spot)
+	// 原生还魂者可能已将头颅交给抓住它的人，保留该位置。
+	if(drop_spot && !is_head)
 		bodypart.forceMove(drop_spot)
 	reattach_candidate_since -= bodypart
 	disable_reattach_glow(bodypart)
 	reattach_glow_announced -= bodypart
-	if(get_dist(bodypart, carbon_owner) <= 1)
+	if(!is_head && get_dist(bodypart, carbon_owner) <= 1)
 		reattach_candidate_since[bodypart] = world.time
 
 	if(is_head)
-		if(ishuman(carbon_owner) && !native_head)
+		tracked_head = bodypart
+		RegisterSignal(bodypart, COMSIG_MOVABLE_MOVED, PROC_REF(update_head_wait))
+		RegisterSignal(carbon_owner, COMSIG_MOVABLE_MOVED, PROC_REF(update_head_wait))
+		update_head_wait()
+		if(native_head)
+			sync_native_head_view(bodypart, TRUE)
+		else if(ishuman(carbon_owner))
 			var/mob/living/carbon/human/human_owner = carbon_owner
 			var/obj/item/bodypart/head/head = bodypart
 			head.enable_harmless_live_head(human_owner)
@@ -826,13 +891,16 @@
 
 	return TRUE
 
-/datum/status_effect/buff/harmless_dismemberment/proc/try_reattach_nearby_bodyparts()
+/datum/status_effect/buff/harmless_dismemberment/proc/try_reattach_nearby_bodyparts(only_head = FALSE)
 	if(!ishuman(owner))
 		return
 
 	var/mob/living/carbon/human/human_owner = owner
 	var/list/current_candidates = list()
-	for(var/obj/item/bodypart/limb as anything in detached_bodyparts.Copy())
+	var/list/checking = only_head ? list(tracked_head) : detached_bodyparts.Copy()
+	for(var/obj/item/bodypart/limb as anything in checking)
+		if(limb == tracked_head && world.time > duration)
+			continue
 		if(!can_reattach_bodypart(human_owner, limb))
 			continue
 		current_candidates += limb
@@ -851,6 +919,8 @@
 			continue
 		if(!limb.attach_limb(human_owner, TRUE))
 			continue
+		if(istype(limb, /obj/item/bodypart/head/dullahan))
+			sync_native_head_view(limb, FALSE)
 		forget_detached_bodypart(limb)
 		// 接回后立即恢复肢解保护，避免等到下一次轮询前再次被砍断。
 		refresh_monitored_bodyparts()
@@ -861,6 +931,8 @@
 			span_notice("[limb.get_limb_display_name()]在我的断口附近落地停留片刻后，终于在那股古怪而温柔的牵引下愈合接回。")
 		)
 
+	if(only_head)
+		return
 	for(var/obj/item/bodypart/limb as anything in reattach_candidate_since)
 		if(QDELETED(limb) || !(limb in current_candidates))
 			reattach_candidate_since -= limb
@@ -919,7 +991,7 @@
 /datum/action/cooldown/spell/z121/self/harmless_dismemberment_select
 	name = "指定脱落"
 	desc = "在无害肢解持续期间，无论相隔多远，都可仅对锁定目标再次指定要无伤脱落的部位。"
-	button_icon_state = "blink"
+	button_icon_state = "limb_attach"
 	primary_resource_cost = 0
 	hold_drain = 0
 	charge_time = 0
@@ -1084,8 +1156,8 @@
 /datum/action/cooldown/spell/z121/invoked/harmless_dismemberment
 	parent_type = /datum/action/cooldown/spell/z121/self
 	name = "无害肢解"
-	desc = "用 10 秒的诡异引导挑选 3 格内一名自愿者，让其在两分钟里化作一具可被平整拆开的活体圣匣。肢体与头颅会在无痛、无血、无死的温柔里分离，并在靠近断口时自行归位；待时限耗尽，仍未归位之物便不再回来。"
-	point_cost = 4
+	desc = "引导 10 秒，挑选 3 格内一名自愿者，在两分钟内无痛、无血地分离其肢体与头颅。头身分离时可切换视角，头饰和面具随头颅移动。将分离的部位放在躯体 1 格内的地面上，5 秒后会自行接回。法术结束时，除还魂者外，仍然缺头的人会死亡。"
+	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 40
 	hold_drain = 1
@@ -1202,7 +1274,8 @@
 		var/datum/mind/consenting_mind = spelltarget.mind
 		var/client/consenting_client = spelltarget.client
 		log_combat(human_user, spelltarget, "请求对方同意无害肢解", log_seen = FALSE)
-		var/consent = alert(spelltarget, "[human_user] 想对你施放“无害肢解”。接下来的两分钟里，你的肢体与头颅会在不流血、不呼痛、不立刻死去的情况下被平整分离，并在靠近断口时自行归位。若时限结束仍未归位，分离便会成为永久。要接受吗？", "无害肢解", "同意", "拒绝")
+		var/head_warning = isdullahan(spelltarget) ? "" : "结束时若仍缺头，你会死亡。"
+		var/consent = alert(spelltarget, "[human_user] 想对你施放“无害肢解”。接下来的两分钟内，施法者可以无痛、无血地分离你的肢体和头颅。离体后可切换视角，旁人也能更换头上的装备。分离的部位需在躯体 1 格内落地 5 秒才能自行接回，法术结束后不再自动归位。[head_warning]要接受吗？", "无害肢解", "同意", "拒绝")
 		if(QDELETED(spelltarget) || !can_continue_harmless_cast(human_user, casting_mind, casting_client))
 			return revert_harmless_cast(human_user)
 		if(spelltarget.mind != consenting_mind || spelltarget.client != consenting_client || !(spelltarget in get_selectable_spell_targets(human_user)))
