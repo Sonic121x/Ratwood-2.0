@@ -84,6 +84,7 @@
 	if(!user.transferItemToLoc(contract.blade, flight))
 		qdel(flight)
 		return FALSE
+	contract.end_duel_protection(user)
 	INVOKE_ASYNC(flight, TYPE_PROC_REF(/obj/effect/qingyun_flight, fly), contract, user, get_turf(aim), launch_hand)
 	return TRUE
 
@@ -291,6 +292,7 @@
 				break
 			if(!launched)
 				launched = TRUE
+				contract.end_duel_protection(user)
 				playsound(start, 'sound/combat/wooshes/bladed/wooshlarge (1).ogg', 55, TRUE)
 			new /obj/effect/temp_visual/qingyun_glint(next, direction)
 			for(var/mob/living/victim in next)
@@ -355,6 +357,7 @@
 	if(telegraph_path_blocked(get_turf(user), marked))
 		to_chat(user, span_warning("你与目标之间有阻隔，无法出剑。"))
 		return FALSE
+	contract.end_duel_protection(user)
 	var/direction = get_dir(user, marked) || user.dir
 	var/obj/effect/temp_visual/qingyun_glint/charge = new(get_turf(user), direction, TRUE)
 	playsound(user, 'sound/magic/scrapeblade.ogg', 45, FALSE)

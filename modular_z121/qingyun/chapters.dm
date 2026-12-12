@@ -89,9 +89,9 @@
 			list("……再叫我一声。方才那声，我没听清。", "我刚才同你说了好些话。没听见就算了。……回来就好。"),
 		),
 		"encounter" = list(
-			list("我认得它。剑主，这回握紧了。", "看清了。闯上青云山、踏碎山门的，就是这一头。"),
-			list("那晚只来得及看它一眼。够了，我不会认错。", "它左爪上那道痕还在。上回只来得及还它这一剑。"),
-			list("我有点怕。嗯，说出来好多了。咱们上。", "这一次，我不送你走。你也不许丢下我。"),
+			list("剑主。仔细看，它左爪上那道伤，是我留下的。", "它还记得这道剑气。剑主，留心。"),
+			list("上回只来得及还它一剑。这笔账，我可一直记着。", "上回吃过的亏，这回可记住了？"),
+			list("……我还是有点怕。」停了一会儿，她又开口。「不过，这回我不送你走了。握紧我。", "别攥得这么紧。我在呢。"),
 		),
 		"retreat" = list(
 			list("好生休整。它的行踪，我记得。", "宗里只剩这一条命，犯不着拿去换它一身伤。"),
@@ -109,5 +109,6 @@
 		return FALSE
 	var/tone = affinity < 30 ? 1 : (affinity < 70 ? 2 : 3)
 	COOLDOWN_START(src, whisper_cooldown, 60 SECONDS)
-	to_chat(master.current, span_notice("<b>青云</b>「[pick(tones[tone])]」"))
+	var/line = event == "encounter" ? tones[tone][met_calamity ? 2 : 1] : pick(tones[tone])
+	to_chat(master.current, span_notice("<b>青云</b>「[line]」"))
 	return TRUE

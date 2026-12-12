@@ -206,7 +206,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	if(!(id in catalog))
 		return FALSE
 	var/datum/mind/learner = owner.mind
-	if(!learner || learner.current != owner || owner.is_void_clone())
+	if(!learner || learner.current != owner)
 		to_chat(owner, span_warning("当前身体无法学习法术。"))
 		return FALSE
 	if(id in known_arcane_spells())

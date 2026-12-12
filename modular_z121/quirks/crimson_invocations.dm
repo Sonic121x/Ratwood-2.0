@@ -357,7 +357,6 @@
 		/datum/action/cooldown/spell/z121/targeted/conjure_item/summon_magic_bedroll = "野地今夜纵有千张冷面孔，吾也有一席好梦。行囊之床，展开！",
 		/datum/action/cooldown/spell/z121/invoked/thermal_balance = "凛冬啊，收起你的獠牙！盛夏啊，平息你的怒火！吾以这颗跳动的心为界，敕令四季，独留芳春！",
 		/datum/action/cooldown/spell/z121/invoked/thousand_arrows = "悬于天穹的诸兵，认清吾手所指。万锋同放，叫风也来不及让路！",
-		/datum/action/cooldown/spell/z121/self/void_clone = "虚空记得吾身边那一块空白。今以吾形填满它，分立为二！",
 		/datum/action/cooldown/spell/z121/self/weather_control = "云为吾旗，风作吾令。苍穹，换过今日的颜色！",
 		/datum/action/cooldown/spell/z121/invoked/xylix_laughter = "赛利克斯，把这颗心里最荒诞的那根弦拨响。让笑声接管他的呼吸！",
 		/datum/action/cooldown/spell/z121/invoked/xray_vision = "墙知道另一面的秘密，吾眼也当知道。让砖石交还所遮之景！",

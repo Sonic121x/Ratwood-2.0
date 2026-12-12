@@ -47,7 +47,10 @@
 #include "qingyun/arts.dm"
 #include "qingyun/formation.dm"
 #include "qingyun/trials.dm"
+#include "qingyun/prologue.dm"
 #include "qingyun/calamity.dm"
+#include "qingyun/recovery.dm"
+#include "qingyun/dragon_attacks.dm"
 #include "jobs/musketeer.dm"
 #include "jobs/otavan_musketeer.dm"
 #include "jobs/war_shaman.dm"
@@ -121,7 +124,6 @@
 #include "spells/arcane/summon_magic_bedroll.dm"
 #include "spells/arcane/thermal_balance.dm"
 #include "spells/arcane/thousand_arrows.dm"
-#include "spells/arcane/void_clone.dm"
 // 自定义 T3 法术：掌控天时（晴 / 雨 / 雾 / 雪），仅调用主线 SSParticleWeather 接口
 #include "spells/arcane/weather_control.dm"
 #include "spells/arcane/xylix_laughter.dm"

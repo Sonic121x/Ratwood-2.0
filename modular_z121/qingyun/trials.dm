@@ -5,6 +5,7 @@
 	var/datum/weakref/first_resonance
 	var/site_failure
 	var/met_calamity = FALSE
+	var/datum/qingyun_prologue/prologue
 	var/turf/center
 	var/obj/item/roguegem/qingyun_relic/relic
 	var/mob/living/simple_animal/hostile/foe
@@ -31,6 +32,7 @@
 	to_chat(master.current, span_notice("材料融入剑身，剑灵唤你完成「[trial_kind]」。打开交流面板可查看线索。"))
 
 /datum/qingyun_covenant/proc/clear_encounter()
+	QDEL_NULL(prologue)
 	if(foe)
 		UnregisterSignal(foe, list(COMSIG_LIVING_DEATH, COMSIG_ATOM_WAS_ATTACKED))
 		foe.release_attack_relay()
@@ -176,8 +178,11 @@
 			target_name = second_site ? "第二处地脉" : "地脉"
 			hint = second_site ? "第一道剑痕已亮。持剑前往第二处地脉三格内共鸣。" : "到地标三格内，持剑静候地脉回应。"
 		if("重对灭宗之兽")
-			button = QDELETED(foe) ? "向灭宗巨兽邀战" : null
-			hint = button ? "可邀同伴同行。准备好后，在地标三格内持剑邀战。" : "巨兽已经降临。留在此地参战，同伴也能替你完成最后一击。"
+			if(prologue)
+				hint = "剑鸣已经传入云中。可在战场内调整站位，离开将中止邀战。"
+			else
+				button = QDELETED(foe) ? "向灭宗巨兽邀战" : null
+				hint = button ? "可邀同伴同行。准备好后，在地标三格内持剑邀战。" : "巨兽已经降临。留在此地参战，同伴也能替你完成最后一击。"
 	if(!button)
 		conditions += in_arena(user) ? "身在战场" : "须回到战场"
 	else if(needs_site)
@@ -228,6 +233,8 @@
 			breakthrough()
 
 /datum/qingyun_covenant/proc/begin_encounter(mob/living/carbon/human/user)
+	if(working || prologue || !QDELETED(foe))
+		return
 	var/list/tiles = list()
 	for(var/turf/open/floor/tile in view(6, center))
 		if(in_arena(tile) && get_dist(tile, user) >= 3 && !tile.is_blocked_turf())
@@ -240,31 +247,39 @@
 		return
 	var/turf/spawn_tile = pick(tiles)
 	if(trial_kind == "重对灭宗之兽")
-		foe = new /mob/living/simple_animal/hostile/retaliate/rogue/voiddragon/qingyun(spawn_tile)
-		if(!met_calamity)
-			met_calamity = TRUE
-			whisper("encounter", TRUE)
-	else
-		var/mob/living/simple_animal/hostile/retaliate/rogue/wolf/qingyun/hunter = new(spawn_tile)
-		if(stage >= 3)
-			hunter.maxHealth *= 2
-			hunter.health = hunter.maxHealth
-			hunter.melee_damage_lower += 6
-			hunter.melee_damage_upper += 6
-		hunter.ai_controller?.set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, user)
-		foe = hunter
+		working = TRUE
+		prologue = new
+		SStgui.close_uis(src)
+		prologue.begin(src, user, spawn_tile)
+		return
+	var/mob/living/simple_animal/hostile/retaliate/rogue/wolf/qingyun/hunter = new(spawn_tile)
+	if(stage >= 3)
+		hunter.maxHealth *= 2
+		hunter.health = hunter.maxHealth
+		hunter.melee_damage_lower += 6
+		hunter.melee_damage_upper += 6
+	hunter.ai_controller?.set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, user)
+	engage_foe(user, hunter)
+	user.visible_message(span_danger("[user]拔剑长鸣，[foe]循声现身！"))
+
+/datum/qingyun_covenant/proc/engage_foe(mob/living/carbon/human/user, mob/living/simple_animal/hostile/enemy)
+	foe = enemy
 	foe.GiveTarget(user)
 	combatants |= user
 	foe.request_attack_relay()
 	RegisterSignal(foe, COMSIG_LIVING_DEATH, PROC_REF(on_foe_death))
 	RegisterSignal(foe, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(on_strike))
 	START_PROCESSING(SSobj, src)
-	user.visible_message(span_danger("[user]拔剑长鸣，[foe]循声现身！"))
+	var/mob/living/simple_animal/hostile/retaliate/rogue/voiddragon/qingyun/dragon = foe
+	if(istype(dragon))
+		met_calamity = TRUE
+		dragon.start_duel(src)
 
 /datum/qingyun_covenant/proc/on_strike(datum/source, mob/living/attacker)
 	SIGNAL_HANDLER
 	if(!isliving(attacker) || !attacker.client || !in_arena(attacker))
 		return
+	end_duel_protection(attacker)
 	combatants |= attacker
 	if(attacker == master.current)
 		participated = TRUE

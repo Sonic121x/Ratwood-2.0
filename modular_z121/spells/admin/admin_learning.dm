@@ -40,11 +40,6 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 /datum/aspect_picker/ui_act(action, list/params)
 	if(!z121_valid_learner() || z121_learner.z121_confirming_picker == src)
 		return TRUE
-	if(ishuman(owner))
-		var/mob/living/carbon/human/H = owner
-		if(H.is_void_clone())
-			to_chat(H, span_warning("虚空分身无法学习或调整法术。"))
-			return TRUE
 	var/requested_aspect = action == "attune" ? params["path"] : params["aspect_path"]
 	if(action == "pointbuy_toggle" && requested_aspect == "[/datum/magic_aspect/z121_spatial]" && owner.mind.has_aspect(/datum/magic_aspect/z121_spatial))
 		to_chat(owner, span_warning("这六道空间法术已铭刻。解除空间法相的绑定后可以重选。"))
@@ -71,10 +66,6 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 		return
 	if(!owner?.mind)
 		return
-	if(ishuman(owner))
-		var/mob/living/carbon/human/H = owner
-		if(H.is_void_clone())
-			return
 	if((/datum/magic_aspect/z121_fulu in staged_majors) || length(pointbuy_selections["[/datum/magic_aspect/z121_fulu]"]))
 		if(!owner.mind.z121_can_learn_fulu())
 			to_chat(owner, span_warning("我没有修习信义符法的资格。"))
@@ -133,10 +124,6 @@ GLOBAL_LIST_INIT(z121_admin_learnable_spells, list(
 /datum/aspect_picker/proc/z121_valid_learner()
 	if(!owner || owner.mind != z121_learner || z121_learner.current != owner || z121_learner.mage_aspect_config != z121_config)
 		return FALSE
-	if(ishuman(owner))
-		var/mob/living/carbon/human/H = owner
-		if(H.is_void_clone())
-			return FALSE
 	return TRUE
 
 /datum/mind
