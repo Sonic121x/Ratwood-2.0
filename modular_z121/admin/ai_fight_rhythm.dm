@@ -88,7 +88,7 @@
 	var/turf/target = enemy.loc
 	var/other_reach = visible_enemy_reach()
 	var/datum/intent/ours = spacing_attack_intent(other_reach)
-	if(!other_reach || interruptible_swing(ours) || !attack_lane_clear(origin, target, ours))
+	if(!other_reach || protected_swing(ours) || !attack_lane_clear(origin, target, ours))
 		return FALSE
 	var/ready_at = counter_hand_ready_at(fighter.active_hand_index)
 	var/list/visible = turn_view()
@@ -153,7 +153,7 @@
 // 在普攻冷却将尽时，侧移也要兼顾下一击。一次预测供所有候选格复用，实际就绪时重新选招。
 /datum/z121_ai_fight/proc/followup_tiles(datum/intent/intent)
 	var/due = followup_ready_at()
-	if(!due || due > world.time + 0.5 SECONDS || due < counter_hand_ready_at(fighter.active_hand_index) || interruptible_swing(intent))
+	if(!due || due > world.time + 0.5 SECONDS || due < counter_hand_ready_at(fighter.active_hand_index) || protected_swing(intent))
 		return
 	var/delay = due - world.time + attack_windup(intent)
 	var/obj/item/weapon = fighter.get_active_held_item()

@@ -67,6 +67,10 @@
 
 // 只认已观察到的收招或已经生效的佯攻。预选佯攻、挣脱时传入的时间预算不能制造破绽。
 /datum/z121_ai_fight/proc/strong_reply_window()
+	if(!fighter.pulledby && !enemy_attack_pending() && !enemy_hand_may_answer() && is_fatigue_pursuit())
+		var/steady = stable_target_time()
+		if(steady)
+			return max(steady, opening_time_left(FALSE))
 	// 架反命中后的挥击状态会多留两拍，原生 swing_state 已清零，实际破绽已生效。
 	if(!fighter.pulledby && !enemy.swing_state && guard_reply_available())
 		return opening_time_left(FALSE)
@@ -215,12 +219,12 @@
 		return null
 	var/datum/intent/paired = planned_paired_intent(intent.masteritem, swapping, first_impact)
 	var/list/plans = score_attack_pair(intent, paired, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
-	if(length(plans) || distance > intent.reach || !paired?.masteritem || !interruptible_swing(paired))
+	if(length(plans) || distance > intent.reach || !paired?.masteritem || !has_swing_delay(paired))
 		return plans
 	var/list/alternatives = swapping ? fighter.possible_a_intents : fighter.possible_offhand_intents
 	plans = list()
 	for(var/datum/intent/other as anything in alternatives)
-		if(other == paired || !melee_intent(other, paired.masteritem) || other.noaa || interruptible_swing(other))
+		if(other == paired || !melee_intent(other, paired.masteritem) || other.noaa || protected_swing(other))
 			continue
 		if(other.get_chargetime() || (other.swingdelay_type && other.swingdelay > 0.5 SECONDS))
 			continue
@@ -233,11 +237,13 @@
 /datum/z121_ai_fight/proc/score_attack_pair(datum/intent/intent, datum/intent/paired, distance, windup, opening, reserve, list/modes, list/armor_by_type, other_hand_ready, swapping, start_after, feint_setup, turf/position)
 	var/obj/item/weapon = intent.masteritem
 	var/aiming = distance <= intent.reach && ishuman(enemy)
-	var/penetration = range_penalty(intent, distance) ? PEN_NONE : intent.penfactor
+	var/penalized = range_penalty(intent, distance)
+	var/penetration = penalized ? PEN_NONE : intent.penfactor
 	var/list/aim = list()
 	var/list/plans = list()
 	var/list/fallback_plan
 	var/first_impact = start_after + windup
+	var/swing = intent.swingdelay_type ? intent.swingdelay : 0
 	var/follow_delay = paired?.swingdelay_type ? paired.swingdelay : 0
 	if(paired && distance <= intent.reach)
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
@@ -262,24 +268,30 @@
 		var/strong = ispath(mode, /datum/rmb_intent/strong)
 		var/fallback = FALSE
 		if(strong)
-			var/real_window = min(opening, modes[mode] - start_after)
+			var/real_window = min(opening || stable_target_time(), modes[mode] - start_after)
 			var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
 			if(other_hand_ready || real_window <= 0.7 SECONDS || distance > intent.reach || weapon?.obj_broken || fighter.check_arm_grabbed(hand) || !fighter.has_hand_for_held_index(hand, !!weapon) || !strong_reply_fits(intent, paired, windup, real_window, start_after, position))
 				if(mode != fighter.rmb_intent?.type)
 					continue
 				// 若角色原本就是强力且没有可用替代，仍可沿用原姿态。
 				fallback = TRUE
-		var/recovery = estimate_attack_clickcd(intent.clickcd, mode)
+		// 原生 attackby 在挥击前就设置冷却。追加击从第一击落下时独立计算。
+		var/recovery = max(swing ? 2 : 0, estimate_attack_clickcd(intent.clickcd, mode) - swing)
 		if(paired)
-			recovery = max(recovery, follow_delay + estimate_attack_clickcd(paired.clickcd, mode))
+			recovery = max(recovery, follow_delay ? follow_delay + 2 : 0, estimate_attack_clickcd(paired.clickcd, mode))
+		var/swift_gain = 0
 		// 追加击和冷却下限可能抵消迅捷的收益。两击合计至少提前一拍才主动采用。
 		if(ispath(mode, /datum/rmb_intent/swift) && length(modes) > 1)
-			var/ordinary = estimate_action_cooldown(intent.clickcd)
+			var/ordinary = max(swing ? 2 : 0, estimate_action_cooldown(intent.clickcd) - swing)
 			if(paired)
-				ordinary = max(ordinary, follow_delay + estimate_action_cooldown(paired.clickcd))
+				ordinary = max(ordinary, follow_delay ? follow_delay + 2 : 0, estimate_action_cooldown(paired.clickcd))
 			if(CEILING(recovery, world.tick_lag) >= CEILING(ordinary, world.tick_lag))
 				continue
+			if(!penalized && !feint_setup && !paired && !other_hand_ready && !enemy_attack_pending())
+				swift_gain = swift_followup_gain(intent, cost, reserve, first_impact, recovery, ordinary, position)
 		var/power = strike_power(intent, mode)
+		if(aiming && penalized)
+			power *= 0.5
 		var/resource = attack_stamina_weight(cost, reserve)
 		// 已确认有足够长的反击窗口，且能再负担同等开销时，降低强力的耗耐折价。
 		if(strong && !fallback && fighter.stamina <= fighter.max_stamina * 0.45 && can_spend_stamina(cost * 2, reserve))
@@ -324,6 +336,10 @@
 		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
 		plan["paired"] = paired
 		plan["armor_stops"] = aim["armor_stops"]
+		plan["swift_gain"] = swift_gain
+		plan["quick_wear"] = aiming && aim["armor_stops"] && aim["wear"] > 0 && !windup && !follow_delay
+		if(istype(intent, /datum/intent/mace/smash) && aiming)
+			plan["score"] *= smash_spacing_weight(distance)
 		plan["focus"] = aim["focus"]
 		plan["shield_pressure"] = shield_score > 0
 		// 不可闪避的那一击本身也必须能穿透。两手各自的连续失效不累计扣分。

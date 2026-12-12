@@ -509,14 +509,14 @@
 	if(!opponent_reach || recovering_stamina || pressed_intent)
 		return best
 	// 上一击可能是在长破绽里才获准使用的慢招，平时不能按它的射程留距离。
-	if(interruptible_swing(best))
+	if(protected_swing(best))
 		best = null
-	else if(best.reach > opponent_reach)
+	else if(best.reach > opponent_reach && !istype(best.masteritem, /obj/item/rogueweapon/whip))
 		return best
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/reserve = defense_reserve(opening_time_left())
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
-		if(interruptible_swing(candidate) || (best && candidate.reach <= best.reach))
+		if(protected_swing(candidate) || (best && candidate.reach <= best.reach))
 			continue
 		var/desired = max(min(opponent_reach + 1, candidate.reach), weapon_spacing(candidate))
 		if(range_penalty(candidate, desired) || !usable_attack_intent(candidate, weapon) || !can_spend_stamina(next_attack_cost(candidate, weapon), reserve))
@@ -684,12 +684,21 @@
 	var/own_reach = footwork_intent.reach
 	if(footwork_intent != fighter.a_intent)
 		preferred_range = max(min(other_reach + 1, own_reach), weapon_spacing(footwork_intent))
-	var/incoming_reach = threatened && !enemy.used_intent?.tranged ? (enemy.used_intent?.reach || 1) : 0
+	var/datum/intent/incoming = threatened && !enemy.used_intent?.tranged ? enemy.used_intent : null
+	var/incoming_reach = incoming?.reach || 0
 	var/list/impacts = possible_weapon_impacts()
 	var/in_pattern = !isnull(impacts?[origin])
 	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
+	// 对手够得到的最外圈仍有危险。只在当前手冷却足以走回时，允许暂时再退一格。
+	var/matched = other_reach && other_reach == own_reach
+	var/return_by = 0
+	if(matched && !threatened && !safer_only && distance == own_reach && world.time >= duel_retreat_until && !recovering_stamina && !enemy_attack_pending())
+		if(!pressure_hand_ready() && enemy.cmode && (enemy.mobility_flags & MOBILITY_MOVE) && !opening_time_left() && !pursuit_time_left() && safe_chase_surface(origin))
+			return_by = counter_hand_ready_at(fighter.active_hand_index)
+			if(return_by > world.time + SSfastprocess.wait)
+				max_distance = own_reach + 1
 	var/current_exposure = step_exposure(origin, origin, impacts)
 	var/list/expected = (threatened || hold_range || safer_only) ? null : followup_tiles(footwork_intent)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
@@ -699,6 +708,8 @@
 		best_score += 24
 	if(incoming_reach && distance > incoming_reach)
 		best_score += 20
+	if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == distance && (fighter.mobility_flags & MOBILITY_STAND))
+		best_score -= 12
 	var/turf/best_step
 	for(var/direction in shuffle(GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
@@ -713,6 +724,15 @@
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
+		if(return_by && separation > own_reach)
+			var/back_at = world.time + evasion_step_interval(origin, direction)
+			if(back_at + SSfastprocess.wait > return_by || exposure >= 12 || exposure > current_exposure || !safe_footwork_step(step, origin))
+				continue
+			if(forecast_enemy_tile(back_at - world.time) != target || !counter_lane_clear(origin, target, list(footwork_intent)))
+				continue
+			score += 18
+		if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == separation && (fighter.mobility_flags & MOBILITY_STAND))
+			score -= 12
 		if(exposure <= current_exposure && covers_followup(step, expected, footwork_intent))
 			score += 14
 		if(exposure <= current_exposure && has_reach_advantage(separation, other_reach, footwork_intent))
@@ -721,6 +741,9 @@
 			score += 8
 			if(get_dir(target, step) != enemy.dir)
 				score += 2
+		else if(matched && separation == distance && exposure <= current_exposure)
+			// 斜角同一象限内平移也能换线，不能仅凭八方向朝向认定仍在原位。
+			score += 4
 		if(incoming_reach && separation > incoming_reach)
 			score += 20
 		if(step == last_footwork_origin)
@@ -732,7 +755,10 @@
 		return FALSE
 	next_footwork = world.time + SSfastprocess.wait
 	if(best_step)
-		return move_one(best_step) || QDELETED(src)
+		var/moved = move_one(best_step)
+		if(moved && return_by && !QDELETED(src) && fighter.loc == best_step && get_dist(fighter, enemy) > own_reach)
+			duel_retreat_until = return_by
+		return moved || QDELETED(src)
 	// 选中原地留步时，本拍也不能让通用拉开距离逻辑重新选一个危险落点。
 	return in_pattern
 

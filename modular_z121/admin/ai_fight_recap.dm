@@ -83,6 +83,7 @@
 
 // 按原生出手时的意图归类。双持追加击和延迟返回的伤害回执都沿用各自的出手记录。
 /datum/z121_ai_fight/proc/record_intent_attempt(datum/z121_melee_attempt/attempt, datum/intent/intent)
+	record_strike_context(attempt, intent)
 	var/datum/z121_intent_recap/stats = recap_by_intent[attempt.intent_type]
 	if(!stats)
 		stats = new
@@ -134,6 +135,8 @@
 // 换手后按接管时的左右手归类，原生第三击不会把两次伤害都记给主手。
 /datum/z121_ai_fight/proc/record_pressure_damage(datum/z121_melee_attempt/attempt)
 	clear_slow_pause(attempt)
+	for(var/datum/z121_intent_recap/entry as anything in attempt.strike_context)
+		entry.damaging_hits++
 	attempt.intent_recap.damaging_hits++
 	if(attempt.mode_recap)
 		attempt.mode_recap.damaging_hits++
@@ -151,6 +154,8 @@
 
 /datum/z121_ai_fight/proc/clear_pressure_plan()
 	pressed_choice = null
+	planned_quick_wear = FALSE
+	planned_swift_gain = 0
 	switched_strike = FALSE
 	planned_pressure_gear = null
 	planned_special_skip = null
@@ -171,6 +176,8 @@
 
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	clear_pressure_plan()
+	planned_quick_wear = plan?["quick_wear"]
+	planned_swift_gain = plan?["swift_gain"]
 	pressed_choice = take_attack_choice(fighter.a_intent.type, fighter.rmb_intent?.type)
 	planned_special_skip = current_special_skip()
 	switched_strike = plan?["switch_hand"]
@@ -357,11 +364,15 @@
 		if(zone && ishuman(enemy))
 			attempt.choice_result["zone"] = parse_zone(zone)
 	learn_swing_result(attempt, kind)
+	for(var/datum/z121_intent_recap/entry as anything in attempt.strike_context)
+		entry.results[kind]++
 	attempt.intent_recap.results[kind]++
 	if(attempt.mode_recap)
 		attempt.mode_recap.results[kind]++
 	recap_results[kind]++
 	if(kind == "hit")
+		if(ishuman(enemy) && outcome_intent && range_penalty(outcome_intent, get_dist(fighter, enemy)))
+			recap_range_penalties++
 		if(attempt.after_dodges)
 			dodge_strikes.results["hit"]++
 		if(attempt.changed_after_dodges)
@@ -423,6 +434,7 @@
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	lines += pressure_recap()
 	lines += ground_recap()
 	lines += weapon_recovery_recap()
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
@@ -447,6 +459,7 @@
 
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
+	cast_context = pursuit_context()
 	cast_choice = take_attack_choice(special.type)
 	cast_row = null
 	unhit_cast = special
@@ -464,6 +477,9 @@
 	if(succeeded)
 		cast_row = log_actual_choice(cast_choice, recap_cast_started_at, "未确认命中锁定目标")
 		recap_offensive_casts++
+		note_duel_strike(null)
+		for(var/datum/z121_intent_recap/entry as anything in cast_context)
+			entry.attempts++
 		if(cast_after_parries)
 			recap_parry_responses["战技·[special.name]"]++
 		if(cast_after_dodges)
@@ -487,6 +503,9 @@
 	if(cast_row)
 		cast_row["outcome"] = "命中锁定目标"
 	recap_casts_on_target++
+	note_control_impact(special)
+	for(var/datum/z121_intent_recap/entry as anything in cast_context)
+		entry.results["hit"]++
 	if(cast_after_dodges)
 		dodge_casts.results["hit"]++
 	reset_equipment_streak()
@@ -496,8 +515,12 @@
 
 // 复用实际受伤回执。即使同一战技有多波或多次命中，整次施放只登记一次实伤。
 /datum/z121_ai_fight/proc/confirm_dodge_cast_damage()
-	if(cast_after_dodges && !cast_damage_confirmed && !unhit_cast)
-		cast_damage_confirmed = TRUE
+	if(cast_damage_confirmed || unhit_cast)
+		return
+	cast_damage_confirmed = TRUE
+	for(var/datum/z121_intent_recap/entry as anything in cast_context)
+		entry.damaging_hits++
+	if(cast_after_dodges)
 		dodge_casts.damaging_hits++
 
 // 在原生战技已经选定受击人和部位时登记。重击的后续段、鞭缠的随机左右脚都按各自结算计数。

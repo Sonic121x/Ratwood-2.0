@@ -1,4 +1,12 @@
 #define COMSIG_Z121_MELEE_MISS "z121_melee_miss"
+#define COMSIG_Z121_EXHAUSTED "z121_exhausted"
+
+// 人形的耐力修正已在子类处理。只有原生耗尽分支发出公开提示并推迟回气，
+// 饥渴导致心脏病的提前返回不算。观察者只收到事件，不接收耐力或点击冷却。
+/mob/living/carbon/stamina_add(added as num, emote_override, force_emote = TRUE)
+	. = ..()
+	if(!. && ishuman(src) && last_fatigued == world.time + 3 SECONDS)
+		SEND_SIGNAL(src, COMSIG_Z121_EXHAUSTED)
 
 // 原生空挥、失准和成功闪避都经由 aftermiss 结算。
 /mob/living/aftermiss()
@@ -26,6 +34,8 @@
 
 /datum/z121_ai_fight/proc/watch_enemy_openings()
 	watch_shield_attacks()
+	RegisterSignal(enemy, COMSIG_Z121_EXHAUSTED, PROC_REF(observe_exhaustion))
+	RegisterSignal(enemy, COMSIG_LIVING_STATUS_IMMOBILIZE, PROC_REF(observe_root_attempt))
 	RegisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE), PROC_REF(observe_hard_control))
 	RegisterSignal(enemy, COMSIG_Z121_MELEE_MISS, PROC_REF(observe_enemy_miss))
 	RegisterSignal(enemy, COMSIG_MOB_ITEM_ATTACK, PROC_REF(observe_enemy_swing))
@@ -33,10 +43,12 @@
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
 	unwatch_shield_attacks()
+	clear_pursuit()
 	close_counter_window()
 	counter_window = null
 	clear_special_reply()
 	if(enemy)
+		UnregisterSignal(enemy, list(COMSIG_Z121_EXHAUSTED, COMSIG_LIVING_STATUS_IMMOBILIZE))
 		UnregisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE))
 		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 	clear_observed_swing()
@@ -56,6 +68,7 @@
 
 // 以亲眼看见起手的时刻计时。玩家与对练角色均只观察身体动作，实际出手由攻击信号确认。
 /datum/z121_ai_fight/proc/observe_enemy_windup()
+	refresh_pursuit()
 	if(!enemy_has_controls())
 		windup_seen_at = null
 		return
@@ -79,6 +92,7 @@
 		return
 	released_windup_intent = null
 	if(isnull(windup_seen_at) || windup_intent?.resolve() != intent || enemy.atkswinging != windup_button)
+		clear_pursuit()
 		if((counter_window && counter_window.opened_at < world.time) || (pending_special_until && special_reply_wave.cast_at < world.time))
 			discard_enemy_opening()
 		windup_intent = WEAKREF(intent)
@@ -97,6 +111,8 @@
 		return TRUE
 	var/swing = enemy.is_swinging()
 	if(!swing)
+		return FALSE
+	if(!enemy.swing_state && duel_resolved_swing?.resolve() == swing)
 		return FALSE
 	return enemy.swing_state || !counter_window || world.time >= counter_window.deadline || counter_window.resolved_swing?.resolve() != swing
 
@@ -182,6 +198,8 @@
 
 // 看见对手再次出手时，先撤销上一次收招的估计及其待执行反击。
 /datum/z121_ai_fight/proc/observe_new_attack()
+	reset_duel_exchange()
+	clear_pursuit()
 	confirmed_enemy_attack()
 	discard_enemy_opening()
 
@@ -240,7 +258,8 @@
 			if(!observed_intent && (pending_special_until || (counter_window && counter_window.opened_at < world.time)))
 				discard_enemy_opening()
 			confirmed_enemy_attack()
-		record_enemy_recovery(attacker.used_intent)
+			record_enemy_recovery(attacker.used_intent)
+			note_duel_miss(attacker.used_intent)
 		clear_observed_swing()
 
 // 目标在不可打断的挥击前摇中走出射程时，原生攻击链直接返回，不会调用 aftermiss。
@@ -250,8 +269,10 @@
 		return
 	var/datum/intent/intent = observed_intent?.resolve()
 	if(intent && intent.swingdelay > 0 && (intent.swingdelay_type in list(SWINGDELAY_NORMAL, SWINGDELAY_PENALTY)) && world.time >= observed_swing_at + intent.swingdelay)
-		if(enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated() && victim.z == enemy.z && get_dist(enemy, victim) > intent.reach && sees(victim))
-			record_enemy_recovery(intent)
+		if(enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated() && victim.z == enemy.z && isturf(victim.loc) && isturf(enemy.loc) && sees(victim) && can_observe_enemy())
+			if(get_dist(enemy, victim) > intent.reach || (victim == fighter && victim.loc != enemy.loc && !attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
+				record_enemy_recovery(intent)
+				note_duel_miss(intent)
 	clear_observed_swing()
 
 /datum/z121_ai_fight/proc/record_enemy_recovery(datum/intent/intent)
@@ -285,3 +306,4 @@
 	enemy_hand_ready_at[hand] = recovery_end
 
 #undef COMSIG_Z121_MELEE_MISS
+#undef COMSIG_Z121_EXHAUSTED

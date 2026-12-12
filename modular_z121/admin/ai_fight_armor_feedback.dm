@@ -159,6 +159,8 @@
 	var/datum/z121_melee_attempt/attempt = equipment_attempt
 	if(!attempt.damaged_armor)
 		recap_armor_damaged++
+		if(attempt.quick_wear)
+			recap_worn_hits++
 	// 多层钝击按一次命中统计，选择实际承伤且防护最高的层。同级优先沿用原目标。
 	var/rating = watched_equipment[gear]
 	if(rating > attempt.damaged_rating || (rating == attempt.damaged_rating && gear == resisting_gear?.resolve()))
@@ -181,12 +183,17 @@
 
 /datum/z121_ai_fight/proc/record_breach_followup(datum/z121_melee_attempt/strike)
 	var/followed_up = FALSE
+	var/quick_breach = FALSE
 	for(var/datum/z121_melee_attempt/breach as anything in armor_breaches)
 		if(world.time >= armor_breaches[breach])
 			armor_breaches -= breach
 		else if(breach != strike && zone2covered(strike.zone, breach.broken_coverage))
+			if(breach.quick_wear)
+				quick_breach = TRUE
 			armor_breaches -= breach
 			followed_up = TRUE
+	if(quick_breach)
+		recap_worn_followups++
 	if(followed_up)
 		recap_after_break_damage++
 

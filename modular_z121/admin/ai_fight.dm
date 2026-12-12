@@ -4,6 +4,9 @@
 #include "ai_fight_railings.dm"
 #include "ai_fight_bait.dm"
 #include "ai_fight_recovery.dm"
+#include "ai_fight_pursuit.dm"
+#include "ai_fight_duel_range.dm"
+#include "ai_fight_pressure.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -373,7 +376,7 @@
 	if(!opening && !other_hand_ready && !threatened)
 		weigh_attack_rhythm(plans)
 	// 右键佯攻只受共享冷却限制。左右手自己的冷却由后招预选核对。
-	if(!opening && !other_hand_ready)
+	if(!opening && !other_hand_ready && !pursuit_time_left())
 		var/list/feint = feint_plan(pressure_choice(plans), reserve)
 		if(feint)
 			plans += list(feint)
@@ -381,12 +384,29 @@
 
 // 先找能伤及本体的招式。两手收益接近时不为抢几拍反复换手；同手内仍按速度、耐力决胜。
 /datum/z121_ai_fight/proc/pressure_choice(list/plans)
-	var/list/direct = list()
+	var/list/reliable = list()
+	var/list/timely = list()
+	var/waiting = pursuit_waiting_for_root()
+	var/stable = stable_target_time()
 	for(var/list/plan as anything in plans)
-		if(!plan["armor_stops"] && plan["score"] > 0)
-			direct += list(plan)
-	if(length(direct))
-		plans = direct
+		if(plan["score"] <= 0 || plan["uncertain"] || plan["gap"])
+			continue
+		reliable += list(plan)
+		if((!waiting && !stable) || (plan["armor_stops"] && !plan["quick_wear"] && !plan["control_followup"]))
+			continue
+		// 飘字阶段优先立即命中。定身末尾优先能在恢复移动前落下的整组攻击。
+		var/datum/intent/second = plan["paired"]
+		var/impact = plan["start_delay"] + plan["windup"] + (has_swing_delay(second) ? second.swingdelay : 0)
+		if((waiting && !impact) || impact + world.tick_lag <= stable)
+			timely += list(plan)
+	if(length(reliable))
+		plans = length(timely) ? timely : reliable
+		var/list/direct = list()
+		for(var/list/plan as anything in plans)
+			if(!plan["armor_stops"] || plan["control_followup"])
+				direct += list(plan)
+		if(length(direct))
+			plans = direct
 	var/main_peak = 0
 	var/side_peak = 0
 	for(var/list/plan as anything in plans)
@@ -491,6 +511,10 @@
 	var/distance = get_dist(fighter, enemy)
 	var/threatened = enemy_attack_pending()
 	var/give_ground = threatened && !discount_enemy_windup()
+	var/pressing = !threatened && pursuit_time_left() > 0
+	if(pressing)
+		entry_wait_until = world.time
+		guard_until = null
 	var/opening = opening_time_left()
 	var/other_hand_ready = enemy_hand_may_answer()
 	if(!opening)
@@ -508,7 +532,7 @@
 	update_defense(visible_swing || incoming, reserve)
 	if(react_to_committed_strike(visible_swing, reserve))
 		return
-	if(interruptible_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
+	if(protected_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
 		cancel_press()
 	if(other_hand_ready && pressed_intent)
 		var/remaining = pressed_intent.swingdelay_type ? pressed_intent.swingdelay : 0
@@ -533,16 +557,21 @@
 	var/list/attack_aim
 	var/datum/z121_counter_window/reply = pending_counter()
 	if(reply && !conserving && !pressed_intent)
-		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready)
+		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready, pressing)
+		// 已有控制可持续追击时，不因先前的短窗口等待手部冷却或取消新的蓄力。
+		if(pressing && !other_hand_ready && (!attack_aim || attack_aim["preparing"]))
+			give_up_counter_for_chase(TRUE)
+			reply = null
+			attack_aim = null
 		if(attack_aim && prepare_counter_reply(attack_aim))
 			return
-	if(!attack_aim && !pressed_intent && try_recover_weapon(opening))
+	if(!pressing && !attack_aim && !pressed_intent && try_recover_weapon(opening))
 		return
 	if(reply && !conserving && !pressed_intent && !attack_aim && !threatened && !other_hand_ready && give_up_counter_for_chase())
 		entry_wait_until = world.time
 		approach()
 		return
-	if(!attack_aim && !pressed_intent && !counter_window?.pursuing)
+	if(!pressing && !attack_aim && !pressed_intent && !counter_window?.pursuing)
 		if(try_offhand_shield(opening, reserve))
 			return
 		var/followup = opening && (counter_ready || guard_reply_available() || world.time < feint_opening_until || counter_wake_timer)
@@ -560,7 +589,7 @@
 	var/guarding = !opening && !pressed_intent && world.time < guard_until
 	var/ready = world.time >= special_recovery_until && hand_ready()
 	var/attack_selected = FALSE
-	var/attack_window = counter_window?.pursuing ? 0 : opening
+	var/attack_window = (counter_window?.pursuing || (pressing && !attack_aim)) ? 0 : opening
 	var/side_ready = !attack_window && !pressed_intent && !guarding && !conserving && !other_hand_ready && pressure_hand_ready()
 	if(!pressed_intent && !guarding && !conserving && (ready || attack_window || side_ready || (!other_hand_ready && can_attempt_feint())))
 		if(!attack_aim)
@@ -579,7 +608,7 @@
 				return
 			if(attack_aim["offhand"])
 				last_offhand_opening = counter_window
-				use_offhand_counter(attack_aim["index"])
+				use_offhand_counter(attack_aim["index"], allow_wear = attack_aim["quick_wear"])
 				return
 			if(attack_aim["feint"])
 				try_offensive_feint()
@@ -598,8 +627,14 @@
 		in_reach = travel_intent == fighter.a_intent ? fighter.CanReach(enemy, fighter.get_active_held_item()) : attack_lane_clear(fighter.loc, enemy.loc, travel_intent)
 	if(in_reach)
 		blocked_since = null
-	if(pressed_intent && !in_reach && !conserving && !threatened && !other_hand_ready && follow_charged_attack(charged_reply?.deadline))
-		return
+	if(pressed_intent && !conserving && !threatened && !other_hand_ready)
+		var/adjust_range = in_reach && range_penalty(pressed_intent, distance)
+		if((!in_reach || adjust_range) && follow_charged_attack(charged_reply?.deadline, adjust_range))
+			return
+		if(adjust_range && should_replace_charge(distance, reserve))
+			recap_range_cancels++
+			cancel_press()
+			return
 	if(pressed_intent && (!in_reach || pressed_intent != fighter.a_intent || fighter.atkswinging != LEFT_CLICK))
 		cancel_press()
 		if(reply)
@@ -618,20 +653,20 @@
 	if(other_hand_ready && !pressed_intent && (!ready || !attack_selected || !in_reach))
 		strafe_player(weapon_spacing(), TRUE)
 		return
-	if(!pressed_intent && try_matchup_step(distance, opening, other_hand_ready, in_reach, ready && attack_selected, threatened))
+	if(!pressing && !pressed_intent && try_matchup_step(distance, opening, other_hand_ready, in_reach, ready && attack_selected, threatened))
 		return
 	if(in_reach && !pressed_intent && !opening && ready && !guarding && !threatened && !other_hand_ready)
 		if(try_contact_step(attack_aim, distance, reserve))
 			return
 
-	if(!ready && !opening && !threatened && !pressed_intent)
+	if(!pressing && !ready && !opening && !threatened && !pressed_intent)
 		if(try_intercept_step() || (in_reach && try_rhythm_step()))
 			return
 	// 玩家可以点地格瞄准。在等待出手或观察敌人起手的时间里绕位，到反击时照常出招。
-	if(enemy_has_controls() && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
+	if(!pressing && enemy_has_controls() && !pressed_intent && (!ready || guarding) && (in_reach || (give_ground && distance <= spacing)))
 		if(strafe_player(weapon_spacing(), give_ground && !opening) || QDELETED(src))
 			return
-	if(!pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
+	if(!pressing && !pressed_intent && !opening && (!ready || (guarding && defense == INTENT_DODGE)))
 		if(!give_ground && in_reach)
 			return
 		// 短兵还差一格时，可在本手攻击冷却中贴近，不能被两格防守间距卡住。
@@ -714,7 +749,7 @@
 			return
 		if(charge_percent() < 100)
 			// 副手反击在自己的蓄力循环里等待，期间也要响应对方重新起手。
-			if(interruptible_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
+			if(protected_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
 				cancel_press()
 				return
 			if(charged_reply && !offhand_reply_active)

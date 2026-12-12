@@ -73,7 +73,7 @@
 	return TRUE
 
 // 保留同一次左键蓄力，至多跟一个正交格。实际移动会应用招式的 charging_slowdown。
-/datum/z121_ai_fight/proc/follow_charged_attack(deadline)
+/datum/z121_ai_fight/proc/follow_charged_attack(deadline, correcting = FALSE)
 	if(charged_reply?.setup_spent)
 		return FALSE
 	var/datum/intent/intent = pressed_intent
@@ -115,7 +115,10 @@
 			continue
 		if(paired && (!counter_lane_clear(step, target, list(paired)) || (expected != target && !counter_lane_clear(step, expected, list(paired)))))
 			continue
-		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - step_exposure(origin, step, impacts)
+		var/risk = step_exposure(origin, step, impacts)
+		if(correcting && (risk >= 12 || !step.can_traverse_safely(fighter) || strike_coverage(intent, remaining, position = step) != 1))
+			continue
+		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - risk
 		if(score > best_score)
 			best_score = score
 			best = step
@@ -127,6 +130,8 @@
 	charge_stepped = TRUE
 	if(!move_one(best))
 		return QDELETED(src)
+	if(correcting && fighter.loc == best && !range_penalty(intent, get_dist(fighter, enemy)))
+		recap_range_steps++
 	if(charged_reply && charged_reply == counter_window && fighter.loc == best)
 		charged_reply.setup_spent = TRUE
 		charged_reply.method = "补步"
@@ -199,7 +204,7 @@
 	var/cheapest = INFINITY
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
 		// 冲刺时尚未确认抵达后的安全窗口，不能靠只在长破绽中才可用的慢招凑足进攻预算。
-		if(interruptible_swing(candidate) || !usable_attack_intent(candidate, weapon, check_cleave = FALSE) || !counter_lane_clear(landing, target, list(candidate)))
+		if(protected_swing(candidate) || !usable_attack_intent(candidate, weapon, check_cleave = FALSE) || !counter_lane_clear(landing, target, list(candidate)))
 			continue
 		for(var/mode in modes)
 			cheapest = min(cheapest, next_attack_cost(candidate, weapon, mode = mode))
@@ -215,7 +220,7 @@
 	var/direction
 	if(retreating_enemy())
 		direction = observed_step_dir
-	else if(opening_time_left(FALSE))
+	else if(opening_time_left(FALSE) || pursuit_time_left())
 		direction = fighter.dir
 	if(!(direction in GLOB.cardinals) || (chase_direction && chase_direction != direction))
 		return

@@ -101,7 +101,7 @@
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/cheapest = INFINITY
 	for(var/datum/intent/intent as anything in fighter.possible_a_intents)
-		if(!interruptible_swing(intent) && usable_attack_intent(intent, weapon, check_cleave = FALSE))
+		if(!protected_swing(intent) && usable_attack_intent(intent, weapon, check_cleave = FALSE))
 			cheapest = min(cheapest, next_attack_cost(intent, weapon))
 	if(cheapest == INFINITY || !can_spend_stamina(jump_cost + cheapest, defense_reserve(0)))
 		return FALSE

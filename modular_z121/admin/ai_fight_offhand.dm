@@ -13,7 +13,7 @@
 		return FALSE
 	var/impact = attack_windup(first)
 	var/datum/intent/current = planned_paired_intent(first.masteritem, FALSE, impact)
-	if(!interruptible_swing(current) || current.masteritem != second.masteritem || !pair_fits(first, second, FALSE, impact))
+	if(!has_swing_delay(current) || current.masteritem != second.masteritem || !pair_fits(first, second, FALSE, impact))
 		return FALSE
 	hands_changed = TRUE
 	fighter.rog_intent_change(index, TRUE)
@@ -38,7 +38,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/perform_pressure_switch(list/plan)
-	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || opening_time_left() || visible_enemy_guard(/datum/status_effect/buff/clash))
+	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && (!pursuit_time_left() || pending_counter())) || visible_enemy_guard(/datum/status_effect/buff/clash))
 		return
 	var/hand = fighter.get_inactive_hand_index()
 	var/obj/item/weapon = fighter.get_inactive_held_item()
@@ -134,7 +134,7 @@
 	return counter_plans(opening, reserve, TRUE, ratings, other_hand_ready = other_hand_ready, require_contact = TRUE)
 
 
-/datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline)
+/datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline, allow_wear = FALSE)
 	var/main_hand = fighter.active_hand_index
 	var/other_hand = fighter.get_inactive_hand_index()
 	var/obj/item/main_weapon = fighter.get_active_held_item()
@@ -157,7 +157,7 @@
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
 		offhand_reply_active = TRUE
-		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline)
+		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline, allow_wear)
 		offhand_reply_active = FALSE
 	if(!validate())
 		return TRUE
@@ -189,13 +189,18 @@
 		fighter.hud_used?.action_intent?.switch_intent(fighter.r_index, fighter.l_index, fighter.oactive)
 	return !grab_deadline || attempted
 
-/datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline)
+/datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline, allow_wear)
 	var/opening = opening_time_left()
 	if(!grab_deadline && (!opening || !last_offhand_opening || last_offhand_opening != counter_window))
 		return
 	var/list/modes = score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), enemy_hand_may_answer(), position = grab_deadline ? null : fighter.loc)
-	var/list/aim = best_attack_plan(modes)
-	if(!aim || !apply_paired_intent(aim, intent))
+	// 换手后按新的武器意图重算。只有预选明确选择了快攻磨甲时，才允许用它兜底。
+	var/list/aim = pressure_choice(modes)
+	if(!aim || (!grab_deadline && !counter_strike_reliable(aim) && !(allow_wear && aim["quick_wear"])))
+		return
+	aim["intent"] = intent
+	aim["offhand"] = TRUE
+	if(!apply_paired_intent(aim, intent))
 		return
 	while(validate() && !evading && !react_to_warnings())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
@@ -216,13 +221,17 @@
 			return
 		if(enemy_hand_may_answer() && !quick_reply_fits(intent, aim["mode"], remaining, opening_time_left()))
 			return
-		if(get_dist(fighter, enemy) > intent.reach || !fighter.CanReach(enemy, weapon))
-			if(grab_deadline || enemy.atkswinging || enemy.is_swinging() || enemy_hand_may_answer() || !follow_charged_attack(world.time + time_left))
+		var/distance = get_dist(fighter, enemy)
+		var/correcting = !grab_deadline && pressed_intent && distance <= intent.reach && range_penalty(intent, distance)
+		if(correcting || distance > intent.reach || !fighter.CanReach(enemy, weapon))
+			if(grab_deadline || enemy_attack_pending() || enemy_hand_may_answer() || !follow_charged_attack(world.time + time_left, correcting))
+				if(correcting)
+					recap_range_cancels++
 				return
 		else
-			if(!grab_deadline && (!counter_strike_reliable(aim) || strike_coverage(intent, remaining, position = fighter.loc) != 1))
+			if(!grab_deadline && strike_coverage(intent, remaining, position = fighter.loc) != 1)
 				return
-			attack(aim["zone"], aim["mode"], aim["strong_reply"])
+			attack(aim["zone"], aim["mode"], aim["strong_reply"], aim)
 		if(QDELETED(src) || !pressed_intent)
 			return TRUE
 		sleep(min(SSfastprocess.wait, max(world.tick_lag, time_left)))

@@ -138,6 +138,8 @@
 		attempt.counter_window = first.counter_window
 	else
 		record_defense_response("普攻·[attacker.used_intent.name]（[attacker.rmb_intent?.name || "无姿态"]）")
+		attempt.quick_wear = planned_quick_wear
+		attempt.swift_gain = planned_swift_gain
 		attempt.choice_row = record_pressure_strike()
 		attempt.counter_window = pending_counter()
 		record_counter_attack(attempt.counter_window, offhand_reply_active ? "副手" : "主手")
@@ -165,6 +167,8 @@
 		if(plan["score"] <= 0 || plan["score"] < peak * 0.90)
 			continue
 		var/priority = plan["dodge_priority"] || 0
+		if(plan["swift_gain"] && !plan["uncertain"] && !plan["rhythm_risk"])
+			priority += 0.5
 		if(plan["rhythm_risk"] || plan["armor_stops"] || plan["gap"])
 			priority = min(0, priority)
 		if(best && priority < best_priority)
@@ -254,7 +258,7 @@
 		if(!usable_attack_intent(candidate, weapon, swapping, check_cleave = !position))
 			continue
 		var/gap = max(0, distance - candidate.reach)
-		var/slow = interruptible_swing(candidate)
+		var/slow = protected_swing(candidate)
 		// 远处只为追击选距离，不把尚未进入射程的慢招记成一次放弃。
 		if(gap && slow)
 			continue
@@ -271,9 +275,9 @@
 				note_slow_skip("安全时间不足")
 			continue
 		var/coverage = 1
-		// 可打断前摇在 score_attack_modes 中严格核对全部落点，不能套用快攻试探的折价。
+		// 长挥击在 score_attack_modes 中严格核对全部落点，不能套用快攻试探的折价。
 		if(!gap && !slow)
-			coverage = strike_coverage(candidate, start_after + windup, feint_setup, position)
+			coverage = strike_coverage(candidate, start_after + windup, feint_setup, position, ignore_penalty = !!range_penalty(candidate, distance))
 			if(isnull(coverage))
 				// 刚变向时允许快攻试探，不能以不确定的落点预支一次佯攻。
 				if(require_contact)
@@ -283,6 +287,7 @@
 				continue
 		if((position || feint_setup) && coverage < 1)
 			continue
+		var/uncertain = coverage < 1
 		// 反击补步只解决原格的射程或线路问题。首击能命中时仍需核对追加击。
 		if(opening && position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
 			var/datum/intent/second = planned_paired_intent(weapon, swapping, start_after + windup)
@@ -309,6 +314,7 @@
 			choice["index"] = index
 			choice["intent"] = candidate
 			choice["gap"] = gap
+			choice["uncertain"] = uncertain
 			choice["score"] *= coverage
 			if(coverage < 1 && choice["dodge_priority"] > 0)
 				choice["dodge_priority"] = 0
@@ -701,6 +707,7 @@
 			best_score = score
 			aim["zone"] = zone
 			aim["focus"] = !direct && result["focus"] > 0
+			aim["wear"] = result["wear"]
 			aim["undodgeable_hit"] = result["undodgeable_hit"]
 	aim["armor_stops"] = !direct
 	return best_score / 100
@@ -811,7 +818,7 @@
 	var/turf/predicted = forecast_enemy_tile(delay, wave_tiles)
 	return predicted ? list(predicted) : list()
 
-/datum/z121_ai_fight/proc/strike_coverage(datum/intent/intent, delay, feint_setup = FALSE, turf/position)
+/datum/z121_ai_fight/proc/strike_coverage(datum/intent/intent, delay, feint_setup = FALSE, turf/position, ignore_penalty = FALSE)
 	var/list/tiles = impact_tiles(delay, feint_setup = feint_setup)
 	if(!length(tiles))
 		return null
@@ -822,7 +829,7 @@
 			if((tile == fighter.loc && tile == position && !intent.cleave) || counter_lane_clear(position, tile, list(intent)))
 				coverage++
 		else if(tile == fighter.loc || attack_lane_clear(fighter.loc, tile, intent))
-			coverage += range_penalty(intent, get_dist(fighter, tile)) ? 0.5 : 1
+			coverage += !ignore_penalty && range_penalty(intent, get_dist(fighter, tile)) ? 0.5 : 1
 	return coverage / length(tiles)
 
 /datum/z121_ai_fight/proc/forecast_enemy_tile(time_to_hit, list/wave_tiles)
@@ -942,7 +949,8 @@
 	var/armor_stops = counter_special_blocked(special, impact, special_aim, weapon, feint_setup)
 	if(armor_stops && evaluation)
 		evaluation["reason"] = "预计被护甲吸收"
-	if(counter_position && armor_stops)
+	var/controls = istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)
+	if(counter_position && armor_stops && !controls)
 		return
 	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation)
 	if(!length(plans))
@@ -951,6 +959,8 @@
 		evaluation["reason"] = armor_stops ? "预计被护甲吸收" : "其他招式更合适"
 	for(var/list/plan as anything in plans)
 		plan["zone"] = special_aim["zone"]
+		if(plan["control_followup"] && evaluation)
+			evaluation["reason"] = "控制后招收益较低"
 		plan["armor_stops"] = armor_stops
 		plan["switch_hand"] = swapping
 		plan["special"] = special
@@ -1129,6 +1139,11 @@
 			continue
 		if(istype(special, /datum/special_intent/shin_swipe))
 			power += shin_control_value(weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, feint_setup)
+		else if(!choice["control_followup"] && !feint_setup && length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
+			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected[1], choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after)
+			if(bonus > 0)
+				power += bonus
+				choice["control_followup"] = TRUE
 		// 破甲突刺走范围结算。仍按原生前摇估计走位，能覆盖所有预测位置才参与近分优先比较。
 		if(!opening && ishuman(enemy) && istype(special, /datum/special_intent/piercing_lunge) && !length(expected - tiles) && expect_dodge(turn_ratings(), get_dist(fighter, enemy), time_to_hit, feint_setup))
 			choice["dodge_priority"] = 1

@@ -108,6 +108,85 @@
 		return ..()
 	return z121_lunge_power(user, weapon)
 
+// 控制效果与护甲伤害独立。只估计本手能安全接上的普通攻击，不递归预选战技。
+/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, turf/target, cost, reserve, impact, ready_after)
+	if(!weapon || !ishuman(enemy) || !target || !origin || enemy_attack_pending() || stable_target_time() > impact)
+		return 0
+	var/coil = istype(special, /datum/special_intent/whip_coil)
+	var/window = 2.5 SECONDS
+	var/control = 0
+	if(coil)
+		var/datum/special_intent/whip_coil/snare = special
+		if(!(enemy.mobility_flags & MOBILITY_MOVE))
+			return 0
+		window = snare.immob_dur
+	else
+		// 撼地重击只会把目标抛向垂直于来向的两侧。越容易被抛出近战范围，后招折价越大。
+		var/datum/status_effect/balance = enemy.has_status_effect(STATUS_EFFECT_OFFBALANCED)
+		var/atom/marker = balance?.mob_effect
+		var/topple = marker?.alpha && marker.invisibility <= fighter.see_invisible && (marker in enemy.vis_contents)
+		control = weapon.force_dynamic * (topple ? 0.6 : 0.25)
+	var/swapping = weapon != fighter.get_active_held_item()
+	var/list/intents = swapping ? fighter.possible_offhand_intents : fighter.possible_a_intents
+	var/best = 0
+	var/list/ratings = turn_ratings()
+	for(var/datum/intent/follow as anything in intents)
+		if(protected_swing(follow) || !usable_attack_intent(follow, weapon, swapping, FALSE))
+			continue
+		var/delay = max(world.tick_lag, ready_after - impact)
+		var/turf/from = origin
+		if(!counter_lane_clear(origin, target, list(follow)))
+			if(!can_walk_for_combat() || fighter.pulledby || fighter.pulling || get_dist(origin, target) > follow.reach + 1)
+				continue
+			var/step_delay = INFINITY
+			for(var/direction in GLOB.cardinals)
+				var/turf/step = get_step(origin, direction)
+				if(!clear_chase_step(origin, step, turn_view()) || !counter_lane_clear(step, target, list(follow)))
+					continue
+				var/interval = evasion_step_interval(origin, direction)
+				if(interval < step_delay)
+					from = step
+					step_delay = interval
+			if(step_delay == INFINITY)
+				continue
+			delay = max(delay, movement_ready_at() - world.time - impact) + step_delay
+		var/first = delay + attack_windup(follow)
+		var/cost_each = next_attack_cost(follow, weapon, swapping, /datum/rmb_intent/feint, impact + first)
+		if(first + world.tick_lag > window || !can_spend_stamina(cost + cost_each, reserve))
+			continue
+		var/list/aim = list()
+		var/weight = best_aim_weight(follow, ratings, follow.penfactor, first, 0, aim, mode = /datum/rmb_intent/feint, distance = get_dist(from, target))
+		if(weight <= 0)
+			continue
+		var/cycle = attack_windup(follow) + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
+		var/hits = 1
+		while(coil && hits < 3 && first + hits * cycle + world.tick_lag <= window && can_spend_stamina(cost + (hits + 1) * cost_each, reserve))
+			hits++
+		// 缠足前两秒另有易伤。后续每击都需再选招，不能预支整套攻击的实伤。
+		var/value = strike_power(follow, /datum/rmb_intent/feint) * weight * (1 + (hits - 1) * 0.5)
+		if(coil)
+			value *= first < 2 SECONDS ? 0.75 : 0.5
+		else
+			value *= smash_followup_coverage(from, target, follow)
+		best = max(best, value / (1 + delay / CLICK_CD_MELEE))
+	return best > 0 ? best + control : 0
+
+/datum/z121_ai_fight/proc/smash_followup_coverage(turf/from, turf/target, datum/intent/follow)
+	var/covered = 0
+	var/axis = get_dir(target, from)
+	for(var/angle in list(-90, 90))
+		var/turf/landing = target
+		for(var/i in 1 to 3)
+			var/turf/next = get_step(landing, turn(axis, angle))
+			if(!next || !chase_tile_visible(next, turn_view()))
+				break
+			if(!next.density && landing.Adjacent(next, null, enemy) && !next.is_blocked_turf(source_atom = enemy))
+				landing = next
+			if(counter_lane_clear(from, landing, list(follow)))
+				covered++
+	// 即使抛出射程，减速期间仍可能重新贴近。
+	return 0.15 + 0.6 * covered / 6
+
 /datum/special_intent/ground_smash/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	return ishuman(target) ? z121_fixed_power(user, target, dam, BODY_ZONE_CHEST, "blunt") : ..()
 

@@ -52,14 +52,15 @@
 		recap_counter_feasible++
 
 // 保留可见收招的截止时间给普通追击。换回普通选招后，原窗口不能再补步、唤醒或认领攻击。
-/datum/z121_ai_fight/proc/give_up_counter_for_chase()
+/datum/z121_ai_fight/proc/give_up_counter_for_chase(pressing = FALSE)
 	var/datum/z121_counter_window/window = pending_counter()
-	if(!window?.needs_approach)
+	if(!window || (!pressing && !window.needs_approach))
 		return FALSE
 	interrupt_counter_setup()
 	window.pursuing = TRUE
 	counter_ready = FALSE
-	recap_counter_chases++
+	if(window.needs_approach)
+		recap_counter_chases++
 	return TRUE
 
 /datum/z121_ai_fight/proc/cancel_counter_wake()
@@ -103,6 +104,8 @@
 		counter_window = new
 		counter_window.is_feint = is_feint
 		counter_window.opened_at = world.time
+		if(releasing && fighter.swing_state && fighter.is_swinging())
+			counter_window.miss_reason = "已有挥击未结算"
 		recap_counter_windows++
 	counter_window.deadline = enemy_opening_until
 	if(melee_resolved || guard_reply_available())
@@ -169,7 +172,7 @@
 	return world.time + CEILING(ready_at - world.time, world.tick_lag)
 
 /datum/z121_ai_fight/proc/counter_strike_reliable(list/plan)
-	return plan && !plan["gap"] && !plan["utility"] && !plan["armor_stops"] && plan["score"] > 0
+	return plan && !plan["gap"] && !plan["utility"] && !plan["uncertain"] && !plan["armor_stops"] && plan["score"] > 0
 
 /datum/z121_ai_fight/proc/counter_setup_valid()
 	var/datum/z121_counter_window/window = counter_window
@@ -226,7 +229,7 @@
 				step_options += list(plan)
 		if(special_delay < opening)
 			for(var/list/plan as anything in weapon_special_plans(reserve, opening, max(world.tick_lag, special_delay), counter_position = step))
-				if(counter_strike_reliable(plan))
+				if(counter_strike_reliable(plan) || plan["control_followup"])
 					step_options += list(plan)
 		var/list/choice = choose_safe_attack(step_options, preview = TRUE, position = step)
 		if(choice?["try_sidestep"])
@@ -242,6 +245,9 @@
 	var/in_range = FALSE
 	var/clear = FALSE
 	var/affordable = FALSE
+	var/poor_range = FALSE
+	var/short_control = FALSE
+	var/stable = stable_target_time()
 	var/distance = get_dist(fighter, enemy)
 	for(var/swapping in list(FALSE, TRUE))
 		var/obj/item/weapon = swapping ? fighter.get_inactive_held_item() : fighter.get_active_held_item()
@@ -255,20 +261,32 @@
 			if(distance && !attack_lane_clear(fighter.loc, enemy.loc, intent))
 				continue
 			clear = TRUE
+			if(range_penalty(intent, distance))
+				poor_range = TRUE
+				continue
 			if(can_spend_stamina(next_attack_cost(intent, weapon, swapping), reserve))
 				affordable = TRUE
+				if(stable && protected_swing(intent) && attack_windup(intent) + world.tick_lag > stable)
+					short_control = TRUE
+					continue
 				if(attack_windup(intent) < opening)
-					return "无法可靠命中"
+					return protected_swing(intent) ? "无法确认挥击落点" : "无法可靠命中"
 	if(!clear)
 		if(window)
 			window.needs_approach = TRUE
 		return in_range ? "攻击线受阻" : "距离不足"
+	if(short_control)
+		return "控制剩余时间不足"
+	if(poor_range && !affordable)
+		return "不在有效距离"
 	return affordable ? "破绽时间不足" : "耐力不足"
 
 // 预选只保存本轮可用的方案。主动等待最多 0.2 秒，期间的高频决策不会重置额度。
-/datum/z121_ai_fight/proc/choose_counter_reply(opening, reserve, other_hand_ready)
+/datum/z121_ai_fight/proc/choose_counter_reply(opening, reserve, other_hand_ready, pressing = FALSE)
 	var/datum/z121_counter_window/window = counter_window
 	window.needs_approach = FALSE
+	if(pressing && window.wait_until)
+		interrupt_counter_setup()
 	if(window.wait_until)
 		if(!counter_setup_valid())
 			interrupt_counter_setup("位置或装备变化")
@@ -279,11 +297,12 @@
 	cancel_counter_wake()
 	var/list/now = list()
 	var/list/later = list()
+	var/list/wear = list()
 	var/list/ratings = turn_ratings()
 	var/next_ready = INFINITY
 	var/step_special_delay = INFINITY
 	var/blocked_by_armor = FALSE
-	var/can_prepare = !window.setup_spent && !other_hand_ready && !fighter.doing && !fighter.pulledby && !fighter.is_swinging()
+	var/can_prepare = !pressing && !window.setup_spent && !other_hand_ready && !fighter.doing && !fighter.pulledby && !fighter.is_swinging()
 	for(var/swapping in list(FALSE, TRUE))
 		if(swapping && last_offhand_opening == counter_window)
 			continue
@@ -292,6 +311,8 @@
 			if(!counter_strike_reliable(option))
 				if(option["armor_stops"])
 					blocked_by_armor = TRUE
+					if(option["quick_wear"] && !option["start_delay"] && !option["uncertain"] && !enemy_attack_pending())
+						wear += list(option)
 				continue
 			var/delay = option["start_delay"]
 			if(!delay)
@@ -309,7 +330,7 @@
 		if(delay < opening)
 			step_special_delay = delay
 			for(var/list/option as anything in weapon_special_plans(reserve, opening, delay, counter_position = fighter.loc))
-				if(!counter_strike_reliable(option) || delay + option["windup"] >= opening)
+				if((!counter_strike_reliable(option) && !option["control_followup"]) || delay + option["windup"] >= opening)
 					continue
 				step_special_delay = INFINITY
 				if(!delay)
@@ -336,6 +357,12 @@
 		return remember_attack_choice(immediate, now)
 	if(direct?["try_sidestep"])
 		return direct
+	// 确认没有当前、短等或补步直伤时才磨甲，不为磨甲单独等手或追步。
+	if(!deferred && length(wear))
+		var/list/quick = pressure_choice(wear)
+		if(quick)
+			mark_counter_feasible(window)
+			return remember_attack_choice(quick, wear)
 	if(next_ready < INFINITY)
 		window.miss_reason = "冷却未结束"
 		schedule_counter_wake(next_ready)

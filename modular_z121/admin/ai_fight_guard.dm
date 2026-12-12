@@ -318,7 +318,8 @@
 		return FALSE
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
 	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
-	if(!rigid && !guardable)
+	var/matched = equal_combat_reach()
+	if(!rigid && !guardable && !matched)
 		return FALSE
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
 	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
@@ -336,7 +337,7 @@
 			step_before_unparriable(incoming)
 			return TRUE
 		return FALSE
-	if(rigid)
+	if(rigid && !matched)
 		if(try_interrupt_strike(deadline, reserve))
 			return TRUE
 		cancel_press()
@@ -344,19 +345,36 @@
 		if(!validate() || evading || warned_turfs[fighter.loc] || world.time > deadline || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_weapon?.resolve() != weapon)
 			return TRUE
 	var/turf/escape = step_out_of_strike(incoming, deadline)
+	if(matched && escape)
+		var/rushed = try_duel_rush(incoming, escape, deadline, reserve)
+		if(QDELETED(src))
+			return TRUE
+		if(rushed)
+			// 出手可能引发原生反制、换位和预警。旧落点只作预选，不沿用到攻击之后。
+			if(!validate() || evading || react_to_warnings() || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_victim?.resolve() != fighter || enemy.get_active_held_item() != weapon)
+				return TRUE
+			if(fighter.incapacitated() || fighter.resting || fighter.doing || fighter.loc == enemy.loc || !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
+				return TRUE
+			escape = step_out_of_strike(incoming, deadline)
 	if(escape)
 		cancel_press()
 		move_requested = TRUE
-		if(movement_ready_at() > world.time || move_one(escape) || QDELETED(src))
+		if(movement_ready_at() > world.time)
+			return TRUE
+		if(move_one(escape) || QDELETED(src))
+			if(matched && !QDELETED(src) && observed_intent?.resolve() == incoming && fighter.loc == escape)
+				duel_stepped = TRUE
 			return TRUE
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE
+	if(matched && rigid && !duel_struck && try_interrupt_strike(deadline, reserve))
+		return TRUE
 	if(guardable && try_raise_guard(reserve))
 		return TRUE
 	if(rigid)
 		step_before_unparriable(incoming)
 		return TRUE
-	return FALSE
+	return matched
 
 /datum/z121_ai_fight/proc/try_raise_guard(reserve)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。

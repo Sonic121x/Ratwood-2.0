@@ -2,11 +2,19 @@
 /datum/z121_ai_fight/proc/interruptible_swing(datum/intent/intent)
 	return intent?.swingdelay > 0 && (intent.swingdelay_type == SWINGDELAY_CANCEL || intent.swingdelay_type == SWINGDELAY_CANCELSLOW)
 
+// 蓄力松键前可以跟步和取消。挥击开始后原生会等到结算才重新检查 CanReach。
+/datum/z121_ai_fight/proc/has_swing_delay(datum/intent/intent)
+	return intent?.swingdelay > 0 && !!intent.swingdelay_type
+
+/datum/z121_ai_fight/proc/protected_swing(datum/intent/intent)
+	return has_swing_delay(intent) && (interruptible_swing(intent) || intent.swingdelay >= 0.8 SECONDS)
+
 /datum/z121_melee_attempt
 	var/slow_failed_at
 
 /datum/z121_ai_fight
 	var/list/paused_swings
+	var/recap_swing_pauses = 0
 	var/control_seen_at
 	var/control_until = 0
 
@@ -26,7 +34,8 @@
 /datum/z121_ai_fight/proc/last_swing_failed(datum/weakref/weapon_ref, intent_type, datum/z121_melee_attempt/current)
 	for(var/i = length(recent_attack_intents), i >= 1, i--)
 		var/datum/z121_melee_attempt/attempt = recent_attack_intents[i]
-		if(world.time >= attempt.started_at + 8 SECONDS)
+		// 按脱距或打断实际发生的时刻计时，长前摇本身不缩短学习期限。
+		if(world.time >= (attempt.slow_failed_at || attempt.started_at) + 8 SECONDS)
 			break
 		if(attempt == current || attempt.weapon_ref != weapon_ref || attempt.intent_type != intent_type)
 			continue
@@ -43,52 +52,81 @@
 			paused_swings -= prior
 
 /datum/z121_ai_fight/proc/learn_swing_result(datum/z121_melee_attempt/attempt, kind)
-	if(!interruptible_swing(outcome_intent) || (kind != "disrupted" && kind != "range" && kind != "blocked"))
+	if(!has_swing_delay(outcome_intent) || (kind != "disrupted" && kind != "range" && kind != "blocked"))
 		return
 	attempt.slow_failed_at = world.time
 	if(last_swing_failed(attempt.weapon_ref, attempt.intent_type, attempt))
 		clear_slow_pause(attempt)
 		LAZYADD(paused_swings, attempt)
+		recap_swing_pauses++
 
 /datum/z121_ai_fight/proc/slow_swing_weight(datum/intent/intent)
-	if(!interruptible_swing(intent))
+	if(!has_swing_delay(intent))
 		return 1
 	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
 	return last_swing_failed(weapon_ref, intent.type) ? 0.7 : 1
 
+// 玩家即使刚刚停步，也可能在挥击落下前走开。沿用战技的可见出口搜索，
+// 只有所有能抵达的格子都能以完整威力命中且不误伤时，才允许在没有定身时挥出慢招。
+/datum/z121_ai_fight/proc/swing_covers_exits(datum/intent/intent, turf/origin, needed)
+	var/interval = SSfastprocess.wait
+	if(!isnull(observed_step_at) && observed_step_interval && world.time - observed_step_at <= max(0.5 SECONDS, observed_step_interval * 1.5))
+		interval = min(0.5 SECONDS, observed_step_interval)
+	var/steps = 1 + FLOOR(needed / max(interval, world.tick_lag), 1)
+	var/list/visible = turn_view()
+	var/list/covered = list()
+	var/list/intents = list(intent)
+	for(var/turf/tile in RANGE_TURFS(intent.reach, origin))
+		if(!chase_tile_visible(tile, visible) || tile.density)
+			continue
+		if((tile == fighter.loc && tile == origin && !intent.cleave) || counter_lane_clear(origin, tile, intents))
+			covered += tile
+	return exits_within_wave(enemy.loc, steps, covered)
+
 // delay 从当前拍算到本击命中，已包括等手、补步、蓄力及前摇。双持第二击还包括首击耗时。
 // 不使用选招调用方的假设窗口。抢断、被抓时传入的时限并不能阻止对方还击。
 /datum/z121_ai_fight/proc/slow_swing_fits(datum/intent/intent, delay, feint_setup = FALSE, turf/position)
-	if(!interruptible_swing(intent))
+	if(!has_swing_delay(intent))
+		return TRUE
+	var/protected = protected_swing(intent)
+	if(!protected && !length(paused_swings))
+		return TRUE
+	var/needed = CEILING(delay, world.tick_lag) + world.tick_lag
+	var/stable_for = stable_target_time()
+	var/observed_at = stable_target_since
+	// 缠足能定住落点，但敌人依旧可以还击。分别计算不能走动和不能还手的时长。
+	var/safe_for = stable_from_skill ? 0 : stable_for
+	if(control_until > world.time && !(enemy.mobility_flags & (MOBILITY_MOVE | MOBILITY_USE)) && enemy.incapacitated(ignore_restraints = TRUE))
+		safe_for = max(safe_for, control_until - world.time)
+		if(control_until - world.time > stable_for)
+			stable_for = control_until - world.time
+			observed_at = control_seen_at
+	for(var/datum/z121_melee_attempt/prior as anything in paused_swings)
+		if(world.time >= prior.slow_failed_at + 4 SECONDS || prior.intent_type != intent.type || prior.weapon_ref != (intent.masteritem ? WEAKREF(intent.masteritem) : null))
+			continue
+		// 只有失败之后新确认的稳定控制才能提前解除暂停。
+		if(isnull(observed_at) || observed_at <= prior.slow_failed_at || stable_for < needed + 0.2 SECONDS)
+			note_slow_skip("连续失败暂停")
+			return FALSE
+	if(!protected)
 		return TRUE
 	var/turf/origin = position || fighter.loc
 	if(evading || warned_turfs[fighter.loc] || warned_turfs[origin] || fighter.pulledby || enemy_attack_pending() || enemy_hand_may_answer())
 		note_slow_skip("反击或预警风险")
 		return FALSE
-	var/needed = CEILING(delay, world.tick_lag) + world.tick_lag
-	var/safe_for = 0
-	var/observed_at
-	if(!feint_setup && counter_window && world.time < counter_window.deadline)
-		// 架反和亲眼确认的战技带有原生点击锁定。普通易伤、倒地或仅仅静止均不能提供这个窗口。
-		observed_at = counter_window.opened_at
-		// 佯攻的两秒追击期间只能依赖最初半秒的原生定身。
-		if(counter_window.is_feint)
-			safe_for = min(opening_time_left(FALSE), max(0, counter_window.opened_at + 0.5 SECONDS - world.time))
-		else if(guard_reply_available() || (special_reply_wave && !pending_special_until) || recovery_intent?.resolve())
-			safe_for = opening_time_left(FALSE)
-	if(control_until > world.time + safe_for && !(enemy.mobility_flags & (MOBILITY_MOVE | MOBILITY_USE)) && enemy.incapacitated(ignore_restraints = TRUE))
-		safe_for = control_until - world.time
-		observed_at = control_seen_at
-	for(var/datum/z121_melee_attempt/prior as anything in paused_swings)
-		if(world.time >= prior.slow_failed_at + 4 SECONDS || prior.intent_type != intent.type || prior.weapon_ref?.resolve() != intent.masteritem)
-			continue
-		// 失败后新观察到的长破绽可以提前重评，旧窗口和勉强赶上的出手不能解除暂停。
-		if(isnull(observed_at) || observed_at <= prior.slow_failed_at || safe_for < needed + 0.2 SECONDS)
-			note_slow_skip("连续失败暂停")
-			return FALSE
-	if(safe_for < needed)
-		note_slow_skip("安全时间不足")
+	if(stable_for > 0 && stable_for < needed)
+		note_slow_skip("控制剩余时间不足")
 		return FALSE
+	if(interruptible_swing(intent) || intent.swingdelay_type == SWINGDELAY_PENALTY)
+		// 已确认的收招最多保证不受反击，不能当作禁止对方移动。
+		if(!feint_setup && counter_window && world.time < counter_window.deadline)
+			if(counter_window.is_feint)
+				safe_for = max(safe_for, min(opening_time_left(FALSE), max(0, counter_window.opened_at + 0.5 SECONDS - world.time)))
+			else if(guard_reply_available() || (special_reply_wave && !pending_special_until) || recovery_intent?.resolve())
+				safe_for = max(safe_for, opening_time_left(FALSE))
+		if(safe_for < needed)
+			note_slow_skip("安全时间不足")
+			return FALSE
 	var/list/tiles = impact_tiles(delay, feint_setup = feint_setup)
 	if(!length(tiles))
 		note_slow_skip("落点不可靠")
@@ -103,4 +141,7 @@
 		if(!counter_lane_clear(origin, tile, list(intent)))
 			note_slow_skip("攻击线受阻")
 			return FALSE
+	if(stable_for < needed && enemy_has_controls() && !swing_covers_exits(intent, origin, needed))
+		note_slow_skip("对手有时间脱离射程")
+		return FALSE
 	return TRUE

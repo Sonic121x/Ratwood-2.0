@@ -30,7 +30,7 @@
 		extra_turn_timer = null
 
 /datum/z121_ai_fight/proc/fast_fight()
-	if(!isnull(pre_chase_intent) || (move_requested && can_follow_footsteps(TRUE)))
+	if(!isnull(pre_chase_intent) || pursuit_time_left() || (move_requested && can_follow_footsteps(TRUE)))
 		return TRUE
 	var/reach = max(1, fighter.a_intent?.reach, visible_enemy_reach())
 	for(var/hand in 1 to 2)
@@ -41,10 +41,13 @@
 				reach = intent.reach
 	return get_dist(fighter, enemy) <= reach + 2
 
-/datum/z121_ai_fight/proc/schedule_extra_turn()
+/datum/z121_ai_fight/proc/schedule_extra_turn(urgent = FALSE)
+	// 先让原生攻击、耗尽和控制效果完成结算，再用同一个补充计时器复查。
+	if(urgent)
+		cancel_extra_turn()
 	if(extra_turn_timer || evading || moving || QDELETED(src) || QDELETED(fighter) || QDELETED(enemy) || warned_turfs[fighter.loc])
 		return
-	var/due = next_regular_at
+	var/due = urgent ? world.time + world.tick_lag : next_regular_at
 	var/reason = "extra"
 	// 敌人可能在两轮之间进入近战。以最后一次决策为准，不能从每个新脚步重新计时。
 	var/last_turn = isnull(last_combat_turn_at) ? world.time : last_combat_turn_at
@@ -53,6 +56,12 @@
 		due = fast_due
 	// 同一个计时器取就绪时间的最小值。仅比下轮更早时才补一拍，不另开轮询。
 	if(due > world.time + world.tick_lag)
+		// 耗尽或控制已经提供了追击依据，无需等上一击造成实伤。
+		if(pursuit_time_left() && !pressed_intent && !releasing && !fighter.doing)
+			for(var/hand in 1 to 2)
+				var/ready = counter_hand_ready_at(hand)
+				if(ready > world.time && ready < due && (hand == fighter.active_hand_index || fighter.get_item_for_held_index(hand)))
+					due = ready
 		var/follow_at = followup_ready_at()
 		if(follow_at && follow_at < due)
 			due = follow_at
