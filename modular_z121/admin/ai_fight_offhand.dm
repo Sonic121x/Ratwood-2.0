@@ -52,7 +52,8 @@
 		return
 	// swap_hand 会重建意图列表。只在换手成功后重取同一武器的候选，不沿用旧意图实例。
 	hands_changed = TRUE
-	if(!fighter.swap_hand(hand) || !validate() || evading || react_to_warnings())
+	var/revision = vision_revision
+	if(!fighter.swap_hand(hand) || !validate() || revision != vision_revision || evading || react_to_warnings())
 		return
 	if(fighter.active_hand_index != hand || fighter.get_active_held_item() != weapon || fighter.get_inactive_held_item() != other || !usable_melee_index(hand) || !hand_ready())
 		return
@@ -145,21 +146,23 @@
 	var/side_index = other_hand == 1 ? fighter.l_index : fighter.r_index
 	var/side_unarmed_index = other_hand == 1 ? fighter.l_ua_index : fighter.r_ua_index
 	var/previous_offhand_active = fighter.oactive
+	var/revision = vision_revision
 	hands_changed = TRUE
 	if(!fighter.swap_hand(other_hand))
 		return !grab_deadline
-	if(!validate())
+	if(!session_valid())
 		return TRUE
 	// 换手会重建两个意图列表。重新取得新主手的招式再走普通攻击入口。
 	candidate = length(fighter.possible_a_intents) >= index ? fighter.possible_a_intents[index] : null
 	var/attempted = FALSE
-	if(fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
+	if(revision == vision_revision && validate() && fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
 		offhand_reply_active = TRUE
 		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline, allow_wear)
 		offhand_reply_active = FALSE
-	if(!validate())
+	// 反击失效后仍可收回临时副手。手动接管、换身时不能再改动装备。
+	if(!session_valid())
 		return TRUE
 	if(pressed_intent)
 		cancel_press()
@@ -167,7 +170,7 @@
 	var/obj/item/held = fighter.get_active_held_item()
 	if(fighter.active_hand_index == other_hand && !held?.wielded && !fighter.has_status_effect(/datum/status_effect/buff/clash))
 		fighter.swap_hand(main_hand)
-	if(!validate() || fighter.active_hand_index != main_hand)
+	if(!session_valid() || fighter.active_hand_index != main_hand)
 		return TRUE
 	// update_a_intents 会把当前武器意图写入空手意图。追加击可能已替换了原来的慢招。
 	if(fighter.get_active_held_item() == main_weapon && (main_hand == 1 ? fighter.l_ua_index == fighter.l_index : fighter.r_ua_index == fighter.r_index))
@@ -190,6 +193,7 @@
 	return !grab_deadline || attempted
 
 /datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline, allow_wear)
+	var/revision = vision_revision
 	var/opening = opening_time_left()
 	if(!grab_deadline && (!opening || !last_offhand_opening || last_offhand_opening != counter_window))
 		return
@@ -202,7 +206,7 @@
 	aim["offhand"] = TRUE
 	if(!apply_paired_intent(aim, intent))
 		return
-	while(validate() && !evading && !react_to_warnings())
+	while(revision == vision_revision && validate() && !evading && !react_to_warnings())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
 			return
 		if(world.time < special_recovery_until || !hand_ready() || !can_afford_attack(pressed_intent ? fighter.rmb_intent?.type : aim["mode"]))

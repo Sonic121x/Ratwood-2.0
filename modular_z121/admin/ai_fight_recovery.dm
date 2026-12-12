@@ -16,20 +16,11 @@
 	var/down = !!(fighter.resting || fighter.lying || !(fighter.mobility_flags & MOBILITY_STAND))
 	if(down == !isnull(grounded_at))
 		return down
-	path = null
-	path_goal = null
-	path_intent = null
-	repath_at = 0
-	failed_origin = null
-	failed_edges = null
-	failed_positions = null
+	forget_route()
+	search_path = null
 	stopped_edges = null
-	route_blocked_since = null
 	blocked_since = null
-	move_requested = FALSE
-	pending_move_at = null
 	guard_until = null
-	clear_turn_cache()
 	if(!down)
 		recap_ground_time += world.time - grounded_at
 		grounded_at = null
@@ -46,6 +37,9 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/ground_defense()
+	// 起身读条可以跨过失联和重新目击，失联期间保持原来的防御和朝向。
+	if(is_searching() || !can_observe_enemy())
+		return
 	fighter.face_atom(enemy)
 	update_defense(enemy_attack_pending() ? enemy.used_intent : null, defense_reserve(0))
 
@@ -80,7 +74,7 @@
 	recap_rise_attempts++
 	fighter.visible_message(span_info("[fighter]开始起身。"))
 	var/completed = move_after(fighter, 2 SECONDS, target = fighter, extra_checks = CALLBACK(src, PROC_REF(rise_still_valid)))
-	if(QDELETED(src) || isnull(rising_hand) || !validate())
+	if(QDELETED(src) || isnull(rising_hand) || !session_valid())
 		return
 	var/reason = rise_blocker()
 	if(!reason && fighter.get_active_held_item() != held)
@@ -118,6 +112,8 @@
 			rise_from_ground()
 		return
 	// 没有站立资格时只在原格还击。两击都须能立即结算，不能借自动追加打出慢招。
+	if(!validate())
+		return
 	var/distance = get_dist(fighter, enemy)
 	if(distance > 1 || warned_turfs[fighter.loc] || !hand_ready() || world.time < special_recovery_until || fighter.restrained() || !(fighter.mobility_flags & MOBILITY_USE))
 		return

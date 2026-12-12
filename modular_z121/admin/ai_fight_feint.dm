@@ -134,6 +134,9 @@
 	record_defense_response("主动佯攻")
 	if(skip_reason)
 		recap_special_skips[skip_reason]++
+	// 佯攻已经发出，但失去目击后不能再根据目标状态创建新的反击唤醒。
+	if(!validate())
+		return TRUE
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
 	log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
 	if(opened)
@@ -141,7 +144,6 @@
 		track_feint_opening(opened)
 	if(guard && QDELETED(guard))
 		record_guard_break(FALSE, opened)
-	validate()
 	return TRUE
 
 #undef Z121_FEINT_FOLLOWUP_WINDOW

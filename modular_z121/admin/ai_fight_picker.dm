@@ -29,12 +29,13 @@
 	START_PROCESSING(SSprocessing, picker)
 	to_chat(src, span_notice("左键点选敌人，或按住左键拖框。框内有多人时锁定离你最近的一人。再次使用「AI代打」可取消。"))
 
-/proc/z121_can_pilot(client/player, mob/living/carbon/human/fighter)
+/proc/z121_can_pilot(client/player, mob/living/carbon/human/fighter, in_fight = FALSE)
 	if(!ishuman(fighter) || QDELETED(fighter) || !player || player.mob != fighter || fighter.client != player || !check_rights_for(player, R_ADMIN))
 		return FALSE
 	if(player.eye != fighter || fighter.focus != fighter || fighter.control_object || fighter.remote_control || fighter.buckled)
 		return FALSE
-	return isturf(fighter.loc) && fighter.stat == CONSCIOUS && z121_fight_enemy_awake(fighter)
+	// 选敌仍须完全清醒。战中的 SOFT_CRIT 会使本体倒地，但原生仍按有意识处理。
+	return isturf(fighter.loc) && (in_fight || fighter.stat == CONSCIOUS) && z121_fight_enemy_awake(fighter)
 
 /proc/z121_fight_enemy_awake(mob/living/enemy)
 	return isliving(enemy) && !QDELETED(enemy) && enemy.stat < UNCONSCIOUS && !enemy.IsUnconscious() && !enemy.IsSleeping() && !HAS_TRAIT(enemy, TRAIT_DEATHCOMA)

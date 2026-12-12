@@ -23,6 +23,7 @@
 
 /datum/z121_practice_round
 	var/datum/z121_practice_panel/panel
+	var/datum/weakref/admin_body
 	var/mob/living/carbon/human/species/z121_practice/pawn
 	var/mob/living/carbon/human/target
 	var/datum/z121_ai_fight/fight
@@ -36,11 +37,19 @@
 /datum/z121_practice_round/New(datum/z121_practice_panel/owner, mob/living/carbon/human/opponent)
 	..()
 	panel = owner
+	admin_body = WEAKREF(owner.admin.mob)
 	target = opponent
 	log_label = "[key_name(panel.admin)] 的 AI 对练，目标 [key_name(target)]"
 
 /datum/z121_practice_round/proc/valid()
-	return !ending && panel?.current == src && panel.allowed(panel.admin?.mob) && !QDELETED(pawn) && !pawn.client && !pawn.key && !pawn.mind?.key && pawn.stat == CONSCIOUS && z121_fight_enemy_awake(pawn) && isturf(pawn.loc) && z121_practice_target(target) && target.z == pawn.z
+	if(ending || panel?.current != src || !panel.allowed(admin_body?.resolve()))
+		return FALSE
+	if(!z121_fight_enemy_awake(pawn) || pawn.client || pawn.key || pawn.mind?.key || !isturf(pawn.loc))
+		return FALSE
+	// 开战后只跟踪原参战者。目标进入容器或离开本层时由战斗会话搜索。
+	if(fight)
+		return z121_practice_participant(target)
+	return pawn.stat == CONSCIOUS && z121_practice_target(target) && target.z == pawn.z
 
 // 从目标向外沿可通行的地面找空位。优先三格，狭窄场地再退到两格或一格。
 /datum/z121_practice_round/proc/find_position()
@@ -97,7 +106,9 @@
 	if(!z121_visible_in_view(pawn, target, world.view))
 		finish("副本无法看见目标或双方状态不适合战斗。")
 		return
-	RegisterSignal(target, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
+	if(panel.admin.mob != target)
+		RegisterSignal(panel.admin.mob, COMSIG_MOB_LOGOUT, PROC_REF(participant_lost))
+	RegisterSignal(target, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
 	RegisterSignal(pawn, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
 	log_admin("[log_label]，于 [AREACOORD(origin)] 生成对练副本，种族 [config.species_id]，复制来源 [config.copied_from || "手动配置"]，装备 [json_encode(config.equipment)]。")
 	panel.notice = "对练副本已生成，倒计时结束后开战。"
@@ -128,6 +139,9 @@
 	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/proc/begin_fight()
+	// 仅倒计时期间禁止换层。移除本场倒计时的监听，保留死亡和控制权变化监听。
+	UnregisterSignal(target, COMSIG_MOVABLE_Z_CHANGED)
+	UnregisterSignal(pawn, COMSIG_MOVABLE_Z_CHANGED)
 	try
 		new /datum/z121_ai_fight(null, pawn, target, src)
 	catch(var/exception/error)

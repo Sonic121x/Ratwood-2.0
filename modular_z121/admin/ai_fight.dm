@@ -7,6 +7,7 @@
 #include "ai_fight_pursuit.dm"
 #include "ai_fight_duel_range.dm"
 #include "ai_fight_pressure.dm"
+#include "ai_fight_search.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -38,8 +39,7 @@
 	var/failed_reach
 	var/list/failed_edges
 	var/list/failed_positions
-	var/route_blocked_since
-	var/route_failed_this_turn = FALSE
+	var/route_obstructed = FALSE
 	var/blocked_since
 	var/opened_cmode = FALSE
 	var/original_defense
@@ -72,7 +72,7 @@
 	original_indices = list(fighter.l_index, fighter.r_index)
 	original_unarmed_indices = list(fighter.l_ua_index, fighter.r_ua_index)
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
-	RegisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(enemy_lost))
+	RegisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(enemy_lost))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
@@ -107,17 +107,22 @@
 	if(fighter.m_intent == MOVE_INTENT_RUN)
 		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
 		walked_for_combat = fighter.m_intent == MOVE_INTENT_WALK
+	if(!validate())
+		return
+	remember_contact()
+	recap_target = "[enemy]"
 	watch_enemy_openings()
 	RegisterSignal(enemy, COMSIG_MOVABLE_MOVED, PROC_REF(observe_enemy_step))
+	RegisterSignal(enemy, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(level_changed))
+	RegisterSignal(fighter, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(level_changed))
 	RegisterSignal(enemy, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(enemy_telegraphed))
 	watch_spell_warnings()
 	START_PROCESSING(SSfastprocess, src)
 	next_regular_at = world.time + SSfastprocess.wait
 	schedule_extra_turn()
-	recap_target = "[enemy]"
 	if(duel)
 		return
-	to_chat(player, span_notice("近战 AI 已锁定[enemy]。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
+	to_chat(player, span_notice("近战 AI 已锁定[enemy]。失去视野后会搜索并持续警戒。移动、点击地图进行战斗或再次使用「AI代打」可接回身体。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，目标为 [key_name(enemy)]。")
 
 /datum/z121_ai_fight/proc/body_lost()
@@ -149,17 +154,21 @@
 		swing_interrupted = TRUE
 		return COMPONENT_ITEM_NO_ATTACK
 
-/datum/z121_ai_fight/proc/validate()
+// 起身、撤离与持续锁定只依赖会话本身。所有需要锁定目标的操作仍须通过 validate。
+/datum/z121_ai_fight/proc/session_valid()
 	if(QDELETED(src))
 		return FALSE
-	if(!has_control())
-		finish("当前身体或管理员权限已失效。")
+	if(!QDELETED(fighter) && !z121_fight_enemy_awake(fighter))
+		finish("自身已失去意识或死亡。")
 		return FALSE
 	if(!z121_fight_enemy_awake(enemy))
 		finish("目标已失去意识或死亡。")
 		return FALSE
-	if(!can_observe_enemy())
-		finish("目标已离开视野。")
+	if(!has_control())
+		finish("当前身体或管理员权限已失效。")
+		return FALSE
+	if(!isnull(last_seen_at) && !fighter.cmode)
+		finish("已退出战斗模式。")
 		return FALSE
 	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player?.click_intercept)
 		finish("其他操作已接管身体。")
@@ -171,6 +180,17 @@
 		finish("已接回手动移动。")
 		return FALSE
 	return TRUE
+
+/datum/z121_ai_fight/proc/validate()
+	if(!session_valid() || is_searching())
+		return FALSE
+	if(can_observe_enemy())
+		return TRUE
+	if(isnull(last_seen_at))
+		finish("开战前已看不见目标。")
+	else
+		lose_contact()
+	return FALSE
 
 /datum/z121_ai_fight/proc/melee_intent(datum/intent/intent, obj/item/weapon)
 	if(!intent || intent.no_attack || intent.tranged || intent.tshield)
@@ -259,7 +279,7 @@
 	if(fighter)
 		if(fighter.z121_combat_ai == src)
 			fighter.z121_combat_ai = null
-		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
+		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
 			release_reactive_guard()
@@ -300,16 +320,17 @@
 	return poll_fight("regular")
 
 /datum/z121_ai_fight/proc/poll_fight(reason)
-	if(!validate())
+	if(!session_valid())
 		return PROCESS_KILL
-	if(!fighter.cmode)
-		finish("已退出战斗模式。")
+	refresh_contact()
+	if(QDELETED(src))
 		return PROCESS_KILL
 	if(last_combat_turn_at == world.time && !busy)
 		schedule_extra_turn()
 		return
 	observe_ground_state()
-	observe_enemy_windup()
+	if(!is_searching())
+		observe_enemy_windup()
 	if(react_to_warnings())
 		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
 		if(QDELETED(src) || isnull(grounded_at) || rise_blocker())
@@ -324,16 +345,20 @@
 		INVOKE_ASYNC(src, PROC_REF(take_turn), reason)
 
 /datum/z121_ai_fight/proc/take_turn(reason)
-	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !validate() || !fighter.cmode)
+	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !session_valid())
 		busy = FALSE
 		return
 	cancel_extra_turn()
-	observe_enemy_windup()
 	begin_turn(reason)
-	world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
+	if(is_searching())
+		world.PushUsr(fighter, CALLBACK(src, PROC_REF(search_step)))
+	else if(validate())
+		observe_enemy_windup()
+		world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
 	if(QDELETED(src))
 		return
-	settle_combat_posture()
+	if(!is_searching())
+		settle_combat_posture()
 	end_turn()
 	busy = FALSE
 	resume_counter_wake()
@@ -503,7 +528,7 @@
 	if(!melee_intent(fighter.a_intent, fighter.get_active_held_item()))
 		cancel_press()
 		if(!prepare_hands())
-			finish("当前双手无法发起近战。")
+			needs_backup_hand = TRUE
 			return
 		if(!validate() || evading || warned_turfs[fighter.loc])
 			return
@@ -627,6 +652,8 @@
 		in_reach = travel_intent == fighter.a_intent ? fighter.CanReach(enemy, fighter.get_active_held_item()) : attack_lane_clear(fighter.loc, enemy.loc, travel_intent)
 	if(in_reach)
 		blocked_since = null
+		if(!evading)
+			resume_approach()
 	if(pressed_intent && !conserving && !threatened && !other_hand_ready)
 		var/adjust_range = in_reach && range_penalty(pressed_intent, distance)
 		if((!in_reach || adjust_range) && follow_charged_attack(charged_reply?.deadline, adjust_range))
@@ -828,7 +855,7 @@
 	moving = FALSE
 	if(QDELETED(src))
 		return FALSE
-	fighter.face_atom(enemy)
+	face_last_contact()
 	if(fighter.loc == origin)
 		if(!fighter.incapacitated() && can_walk_for_combat() && !fighter.pulledby)
 			remember_stopped_step(origin, destination)
@@ -838,9 +865,8 @@
 			ran_steps++
 		else
 			walked_steps++
-		if(!evading && get_dist(fighter, enemy) > fighter.a_intent?.reach)
+		if(!evading && !is_searching() && get_dist(fighter, last_seen_tile) > fighter.a_intent?.reach)
 			move_requested = TRUE
-	route_blocked_since = null
 	clear_turn_cache()
 	last_footwork_origin = origin
 	return TRUE
@@ -939,15 +965,19 @@
 /datum/z121_ai_fight/proc/route_still_blocked(turf/origin, turf/target, datum/intent/intent, list/positions)
 	if(world.time >= repath_at || failed_origin != origin || path_goal != target || path_intent != intent || failed_reach != intent.reach)
 		return FALSE
-	if(!isnull(route_blocked_since) && world.time >= route_blocked_since + 3 SECONDS)
-		return FALSE
 	for(var/turf/position as anything in positions)
 		if(isnull(failed_positions?[position]))
 			return FALSE
+	var/list/visible = turn_view()
 	for(var/turf/from as anything in failed_edges)
+		if(!chase_tile_visible(from, visible))
+			continue
 		var/directions = failed_edges[from]
 		for(var/direction in GLOB.cardinals)
-			if((directions & direction) && from.z121_fight_path_step(fighter, get_step(from, direction), null))
+			if(!(directions & direction))
+				continue
+			var/turf/next = get_step(from, direction)
+			if(next && chase_tile_visible(next, visible) && from.z121_fight_path_step(fighter, next, null))
 				return FALSE
 	return TRUE
 
@@ -1050,7 +1080,6 @@
 	if(!destination || !can_step(path[1]) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
 		var/list/positions = attack_positions(origin, goal, intent)
 		if(route_still_blocked(origin, goal, intent, positions))
-			route_failed_this_turn = TRUE
 			return FALSE
 		var/list/route
 		// 目标每换一格都可立即跟进。先看安全相邻格，再复用仍通向攻击位置的路径前段。
@@ -1087,7 +1116,6 @@
 			failed_reach = intent.reach
 			failed_positions = positions
 			failed_edges = blocked
-			repath_at = world.time + 0.5 SECONDS
 			failed_routes++
 			approach_stalled()
 			return FALSE
@@ -1101,6 +1129,7 @@
 			path = alternative
 	if(length(path) && can_step(path[1]) && move_one(path[1]))
 		path?.Cut(1, 2)
+		resume_approach()
 		blocked_since = null
 		return TRUE
 	path = null

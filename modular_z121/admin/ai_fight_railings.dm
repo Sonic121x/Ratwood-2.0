@@ -73,15 +73,15 @@
 	// 重甲角色撞停同样会支付完整移动冷却。恢复移动后再保留一秒，确保有机会改道。
 	exits[destination] = max(world.time, movement_ready_at()) + 1 SECONDS
 
-// 无路与确实撞停共用原有三秒保护。移动冷却期间不重试，也不累计卡住时长。
+// 同一处阻挡每秒重试。目标、可见障碍或预警变化仍能让路线提前失效。
 /datum/z121_ai_fight/proc/approach_stalled()
-	route_failed_this_turn = TRUE
-	if(isnull(route_blocked_since))
-		route_blocked_since = world.time
-	else if(world.time >= route_blocked_since + 3 SECONDS)
-		finish("已连续三秒无法接近目标。")
-		return
-	route_blocked_since += max(0, movement_ready_at() - world.time)
+	route_obstructed = TRUE
+	repath_at = world.time + 1 SECONDS
+
+/datum/z121_ai_fight/proc/resume_approach()
+	if(route_obstructed)
+		recap_routes_resumed++
+		route_obstructed = FALSE
 
 // 只有普通接近的路线可以包含一次翻越。分开保存已翻越和仍可翻越的路径代价。
 /datum/PathNode/z121_fight
@@ -153,13 +153,13 @@
 	moving = FALSE
 	clear_turn_cache()
 	// 原生跳跃会面向落点。侧向翻越后先恢复面敌，再按视锥复核目标。
-	if(has_control() && !QDELETED(enemy) && fighter.z == enemy.z)
-		fighter.face_atom(enemy)
+	if(has_control())
+		face_last_contact()
 	if(!validate())
 		return TRUE
 	if(fighter.loc == landing)
 		recap_vaults++
-		route_blocked_since = null
+		resume_approach()
 		last_footwork_origin = origin
 	else if(fighter.loc == origin && launched)
 		remember_stopped_step(origin, landing)

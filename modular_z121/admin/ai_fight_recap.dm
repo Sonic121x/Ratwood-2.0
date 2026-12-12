@@ -434,6 +434,7 @@
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	lines += search_recap()
 	lines += pressure_recap()
 	lines += ground_recap()
 	lines += weapon_recovery_recap()

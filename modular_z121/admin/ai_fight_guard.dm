@@ -73,8 +73,8 @@
 		recap_guard_feints++
 	guard_broken_at = world.time
 	if(!opened)
-		// 额外唤醒不能重置 fastprocess 的下一轮时间。
-		addtimer(CALLBACK(src, PROC_REF(poll_fight), "counter"), world.tick_lag)
+		// 与移动共用可撤销的唤醒，失去目击后不再单独唤醒旧的破架反击。
+		schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/record_guard_followup(attack_started_at)
 	if(isnull(guard_broken_at) || isnull(attack_started_at) || attack_started_at < guard_broken_at || world.time >= guard_broken_at + 2 SECONDS)
@@ -179,13 +179,14 @@
 // 双方同时举架会走独立的拼刀流程，架空或管理员本来就有的架势也不登记。
 /mob/living/carbon/human/process_clash(mob/user, obj/item/IM, obj/item/IU, is_bite = FALSE)
 	var/datum/z121_ai_fight/session = z121_combat_ai
+	var/revision = session?.vision_revision
 	var/datum/status_effect/buff/clash/guard = session?.reactive_guard_ref?.resolve()
 	var/mob/living/carbon/human/opponent = user
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
 	if(observed)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	. = ..()
-	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && session.can_observe_enemy())
+	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
 		session.record_guard_opening(opponent)
 
 /datum/z121_ai_fight/proc/record_guard_opening(mob/living/carbon/human/opponent)

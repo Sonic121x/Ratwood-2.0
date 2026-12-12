@@ -330,6 +330,7 @@
 		return QDELETED(src)
 	if(fighter.loc == best)
 		recap_intercepts++
+		resume_approach()
 	path = null
 	repath_at = 0
 	blocked_since = null
@@ -349,16 +350,23 @@
 			return FALSE
 		var/previous = fighter.m_intent
 		fighter.toggle_rogmove_intent(MOVE_INTENT_RUN, TRUE)
-		if(fighter.m_intent != MOVE_INTENT_RUN)
+		if(QDELETED(src) || fighter.m_intent != MOVE_INTENT_RUN)
 			return FALSE
 		pre_chase_intent = previous
 		chase_direction = get_dir(fighter, step)
+		if(!validate())
+			stop_short_chase()
+			return TRUE
 	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step))
 		stop_short_chase()
-		return FALSE
+		return is_searching()
 	path = null
 	repath_at = 0
 	blocked_since = null
+	if(fighter.loc == step)
+		resume_approach()
+	if(is_searching())
+		return TRUE
 	if(++chase_steps >= 3 || fighter.loc != step)
 		stop_short_chase()
 	else

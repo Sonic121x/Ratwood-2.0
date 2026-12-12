@@ -45,7 +45,7 @@
 	// 先让原生攻击、耗尽和控制效果完成结算，再用同一个补充计时器复查。
 	if(urgent)
 		cancel_extra_turn()
-	if(extra_turn_timer || evading || moving || QDELETED(src) || QDELETED(fighter) || QDELETED(enemy) || warned_turfs[fighter.loc])
+	if(extra_turn_timer || evading || moving || QDELETED(src) || QDELETED(fighter) || QDELETED(enemy) || warned_turfs[fighter.loc] || (is_searching() && !urgent))
 		return
 	var/due = urgent ? world.time + world.tick_lag : next_regular_at
 	var/reason = "extra"
@@ -91,7 +91,7 @@
 		first_turn_at = world.time
 	last_combat_turn_at = world.time
 	turn_origin = fighter.loc
-	turn_goal = enemy.loc
+	turn_goal = is_searching() ? last_seen_tile : enemy.loc
 	switch(reason)
 		if("regular")
 			regular_turns++
@@ -108,19 +108,16 @@
 		move_wait += max(0, world.time - max(pending_move_at, movement_ready_at()))
 	pending_move_at = null
 	move_requested = FALSE
-	route_failed_this_turn = FALSE
 
 /datum/z121_ai_fight/proc/end_turn()
-	if(!route_failed_this_turn && !(move_requested && world.time < movement_ready_at()))
-		route_blocked_since = null
-	if(move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
+	if(!is_searching() && move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
 		pending_move_at = world.time + CEILING(movement_ready_at() - world.time, world.tick_lag)
 	schedule_extra_turn()
 	clear_turn_cache()
 
 // 只在这次选招和走位的同步计算中复用。移动、寻路让出执行权和预警回调都可能改变战况。
 /datum/z121_ai_fight/proc/turn_cache_valid()
-	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_goal == enemy.loc
+	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_goal == (is_searching() ? last_seen_tile : enemy.loc)
 
 /datum/z121_ai_fight/proc/clear_turn_cache()
 	turn_origin = null

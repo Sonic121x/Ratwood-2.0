@@ -3,6 +3,8 @@
 	var/drawn_at
 	var/settled_at
 	var/datum/weakref/pilot
+	var/pilot_vision_revision
+	var/pending_impact = FALSE
 
 /datum/special_intent
 	var/z121_wave_start
@@ -22,10 +24,12 @@
 		if(offset)
 			var/datum/z121_fight_wave/first = z121_recap_waves[0]
 			wave.pilot = first?.pilot
+			wave.pilot_vision_revision = first?.pilot_vision_revision
 		else
 			var/datum/z121_ai_fight/session = howner?.z121_combat_ai
 			if(session && session.started_special == src && session.cast_pending && session.unhit_cast == src)
 				wave.pilot = WEAKREF(session)
+				wave.pilot_vision_revision = session.vision_revision
 		z121_recap_waves[offset] = wave
 	return wave
 
@@ -50,10 +54,30 @@
 			pending.cancelled = TRUE
 			pending.resolved = TRUE
 
+// 只撤销本会话亲自发动且尚有攻击待结算的战技。后续波可能还没有画预警，
+// 普通链枷和藤蔓则先在地格圈定受击者，稍后才真正打出第二阶段的效果。
+/datum/z121_ai_fight/proc/cancel_unseen_cast()
+	var/datum/special_intent/special = started_special
+	if(!special || special.cancelled || special.howner != fighter)
+		return FALSE
+	var/datum/z121_fight_wave/first = special.z121_recap_waves?[0]
+	if(first?.pilot?.resolve() != src)
+		return FALSE
+	for(var/offset in special.affected_turfs)
+		var/datum/z121_fight_wave/wave = special.z121_recap_waves[offset]
+		if(!length(special.affected_turfs[offset]))
+			continue
+		if(wave && (wave.resolved || wave == special.z121_resolving_wave) && !wave.pending_impact)
+			continue
+		special.cancelled = TRUE
+		special.z121_cancel_pending_waves()
+		return TRUE
+	return FALSE
+
 // 弱引用随本次施放建立。换身、换会话或同一件装备再次发动时，旧回调不能认领新目标。
 /datum/special_intent/proc/z121_cast_session(datum/z121_fight_wave/wave)
 	var/datum/z121_ai_fight/session = wave.pilot.resolve()
-	if(!cancelled && session && session.started_special == src && session.fighter == howner && wave.caster?.resolve() == howner && session.validate())
+	if(!cancelled && session && session.started_special == src && session.fighter == howner && wave.caster?.resolve() == howner && session.vision_revision == wave.pilot_vision_revision && session.validate())
 		return session
 
 /datum/special_intent/proc/z121_resolve_wave(list/turfs, datum/z121_fight_wave/wave, offset)
@@ -72,6 +96,10 @@
 		sweep.z121_queue_flail_hit(turfs, wave)
 	else
 		post_delay(turfs)
+		if(wave?.pilot && istype(src, /datum/special_intent/martyr_dendor_vine_reap))
+			var/datum/special_intent/martyr_dendor_vine_reap/vines = src
+			var/datum/z121_ai_fight/pilot = wave.pilot.resolve()
+			wave.pending_impact = pilot && (pilot.enemy in vines.entangled_targets)
 	z121_resolving_wave = previous
 	if(wave)
 		wave.cancelled = cancelled
@@ -100,17 +128,29 @@
 		for(var/mob/living/victim in get_hearers_in_view(0, tile))
 			if(victim != howner && victim.stat != DEAD && (victim.mobility_flags & MOBILITY_STAND))
 				victim_count++
+				wave.pending_impact = TRUE
 				addtimer(CALLBACK(src, PROC_REF(z121_finish_flail_hit), victim, wave), 0.1 SECONDS)
 
 /datum/special_intent/flail_sweep/proc/z121_finish_flail_hit(mob/living/victim, datum/z121_fight_wave/wave)
 	if(z121_recap_waves?[0] != wave || QDELETED(victim))
 		return
 	var/datum/z121_ai_fight/session = z121_cast_session(wave)
+	wave.pending_impact = FALSE
 	if(!session || session.enemy != victim)
 		return
 	z121_resolving_wave = wave
 	apply_effect(victim)
 	z121_resolving_wave = null
+
+// 原生藤蔓延迟 1.5 秒后直接对受击者施加控制和伤害，不再经过地格结算。
+/datum/special_intent/martyr_dendor_vine_reap/begin_entangle(mob/living/L)
+	var/datum/z121_fight_wave/wave = z121_recap_waves?[0]
+	if(wave?.pilot)
+		var/datum/z121_ai_fight/session = z121_cast_session(wave)
+		if(!session || session.enemy != L || !wave.pending_impact)
+			return
+		wave.pending_impact = FALSE
+	return ..()
 
 // 定时器只属于这次施放。原会话结束时已经解绑，下一场还需独立看到本次起手。
 /datum/special_intent/proc/z121_wave_elapsed(datum/z121_fight_wave/wave, offset)
@@ -244,7 +284,10 @@
 /datum/z121_ai_fight/proc/check_sweep_wake(datum/special_intent/special, datum/z121_fight_wave/wave)
 	if(QDELETED(src) || QDELETED(special) || special.cancelled || !special.howner || wave.caster?.resolve() != special.howner || special.z121_wave_start != wave.cast_at || observed_wave_starts?[WEAKREF(special)] != special.z121_recap_waves?[0])
 		return
-	if(!validate() || !fighter.cmode || is_blind(fighter) || react_to_warnings())
+	if(!session_valid() || !fighter.cmode)
+		return
+	observe_displacement()
+	if(QDELETED(src) || is_blind(fighter) || react_to_warnings())
 		return
 	if(QDELETED(src) || busy || evading || moving || last_combat_turn_at == world.time || !validate() || !fighter.cmode)
 		return

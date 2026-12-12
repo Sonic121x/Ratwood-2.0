@@ -134,6 +134,10 @@
 	var/evasion_timer
 	var/turf/warning_tile
 	var/spell_scan_pending = FALSE
+	var/turf/blocked_warning_tile
+	var/blocked_warning_deadline
+	var/blocked_warning_exits
+	var/next_escape_retry = 0
 
 // 普通地面预警只监听脚下这一格。只画中心的陨石另按距离筛选正在代打、对练的会话。
 /datum/z121_ai_fight/proc/watch_spell_warnings()
@@ -166,6 +170,8 @@
 	if(warning_tile)
 		RegisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(ground_warning_created))
 		RegisterSignal(warning_tile, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(ground_weapon_warning))
+	if(!moving && !evading && source == fighter && !isnull(last_seen_at))
+		INVOKE_ASYNC(src, PROC_REF(observe_displacement))
 
 /datum/z121_ai_fight/proc/ground_weapon_warning(turf/source, datum/special_intent/special, list/markers)
 	SIGNAL_HANDLER
@@ -205,7 +211,12 @@
 		INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special, markers)
 
 /datum/z121_ai_fight/proc/react_to_enemy_telegraph(datum/special_intent/special, list/markers)
-	if(validate() && fighter.cmode)
+	if(!session_valid() || !fighter.cmode)
+		return
+	// 原生横移会先转身，等 move_one 完成后再检查最终视锥。
+	if(!moving)
+		observe_displacement()
+	if(!QDELETED(src))
 		react_to_warnings(special, markers)
 
 /datum/z121_ai_fight/proc/schedule_evasion_step(recheck_at)
@@ -230,14 +241,14 @@
 		if(evasion_timer)
 			deltimer(evasion_timer)
 			evasion_timer = null
-		check_short_chase()
+		if(!is_searching())
+			check_short_chase()
 		return FALSE
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
 	cancel_extra_turn()
 	clear_turn_cache()
 	pending_move_at = null
 	move_requested = FALSE
-	route_blocked_since = null
 	interrupt_counter_setup("预警打断")
 	stop_short_chase()
 	path = null
@@ -252,6 +263,8 @@
 			blocked_since = null
 			recap_evasion_step("等待移动冷却")
 			schedule_evasion_step(world.time + world.tick_lag)
+		else if(retry_escape_later())
+			schedule_evasion_step(next_escape_retry)
 		else
 			evading = TRUE
 			INVOKE_ASYNC(src, PROC_REF(evade_warning))
@@ -292,7 +305,7 @@
 				continue
 		if(warning.plane != ABOVE_LIGHTING_PLANE && fighter.lighting_alpha && get_dist(fighter, center) > fighter.see_in_dark && center.get_lumcount() <= 0)
 			continue
-		if(new_special && istype(warning, /obj/effect/temp_visual/special_intent))
+		if(!is_searching() && new_special && istype(warning, /obj/effect/temp_visual/special_intent))
 			var/obj/effect/temp_visual/special_intent/mark = warning
 			if(mark.z121_special_ref?.resolve() == new_special && mark.z121_recap_wave == new_special.z121_recap_waves?[0])
 				observe_special_start(new_special, mark.z121_recap_wave)
@@ -317,7 +330,8 @@
 	if(qingyun_pierce_mark)
 		warned_turfs[qingyun_pierce_mark] = -1
 		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
-	try_observed_special_reply()
+	if(!is_searching())
+		try_observed_special_reply()
 
 /datum/z121_ai_fight/proc/record_warning(turf/tile, deadline)
 	var/first_hit = warned_turfs[tile]
@@ -367,7 +381,10 @@
 	return z121_walk_edge(mover, destination, id)
 
 /datum/z121_ai_fight/proc/evade_warning()
-	if(!validate())
+	if(!session_valid())
+		return
+	if(!fighter.cmode)
+		evading = FALSE
 		return
 	world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_warning)))
 	if(QDELETED(src))
@@ -376,10 +393,11 @@
 	if(warned_turfs[fighter.loc])
 		// 穿越下一波范围后按实际移动冷却继续撤离；受阻时也要复查临时挡路的角色。
 		var/ready_at = movement_ready_at()
-		schedule_evasion_step(world.time < ready_at ? ready_at : world.time + 0.1 SECONDS)
+		var/recheck_at = world.time < ready_at ? ready_at : world.time + 0.1 SECONDS
+		schedule_evasion_step(retry_escape_later() ? next_escape_retry : recheck_at)
 		return
 	blocked_since = null
-	if(!try_observed_special_reply())
+	if(!is_searching() && !try_observed_special_reply())
 		request_counter_turn()
 	if(!busy && !QDELETED(src))
 		schedule_extra_turn()
@@ -397,12 +415,13 @@
 			step = escape_step()
 			if(!step)
 				recap_blocked_exits(origin)
-			if(step && step != origin)
-				resist_combat_grab()
-				if(!validate() || fighter.loc != origin)
-					return
-				if(fighter.pulledby)
-					step = null
+		// 搜索期间即使暂时无路，也可以用防御储备以外的耐力摆脱抓握。
+		if((step && step != origin) || (is_searching() && can_resist_grab(puller, defense_reserve(0))))
+			resist_combat_grab()
+			if(!session_valid() || fighter.loc != origin)
+				return
+			if(fighter.pulledby)
+				step = null
 	else if(can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
 		step = escape_step()
 	if(step)
@@ -439,23 +458,50 @@
 		recap_blocked_exits(origin)
 	if(QDELETED(src))
 		return
-	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat() || !(fighter.mobility_flags & MOBILITY_STAND))
+	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat())
 		blocked_since = null
 		return
 	if(isnull(blocked_since))
 		blocked_since = world.time
 	else if(world.time >= blocked_since + 3 SECONDS)
-		finish("已连续三秒无法离开预警区。")
+		blocked_warning_tile = origin
+		blocked_warning_deadline = warned_turfs[origin]
+		blocked_warning_exits = warning_exit_mask(origin)
+		next_escape_retry = world.time + 1 SECONDS
+
+// 长时间被困时只复查四个相邻出口。能通行、预警覆盖或脚下波次改变时立即重新寻路。
+/datum/z121_ai_fight/proc/warning_exit_mask(turf/origin)
+	var/mask = 0
+	for(var/direction in GLOB.cardinals)
+		var/turf/step = get_step(origin, direction)
+		if(!evasion_passage(origin, step) || !safe_chase_surface(step))
+			continue
+		mask |= direction
+		if(!warned_turfs[step])
+			mask |= direction << 4
+		else if(warned_turfs[step] > 0)
+			mask |= direction << 8
+	return mask
+
+/datum/z121_ai_fight/proc/retry_escape_later()
+	if(isnull(blocked_since) || world.time < blocked_since + 3 SECONDS || world.time >= next_escape_retry || fighter.loc != blocked_warning_tile || fighter.pulledby)
+		return FALSE
+	if(warned_turfs[fighter.loc] != blocked_warning_deadline || (blocked_warning_deadline > 0 && blocked_warning_deadline <= next_escape_retry))
+		return FALSE
+	return warning_exit_mask(blocked_warning_tile) == blocked_warning_exits
 
 // 每次评估都在同一批可走的地格中比较。死角、失去视线的格子只作为后备。
 /datum/z121_ai_fight/proc/footwork_score(turf/tile, turf/entered_from, list/enemy_sight, preferred_range)
 	var/exits = 0
+	var/turf/target = enemy_sight ? enemy.loc : null
 	for(var/direction in GLOB.cardinals)
 		var/turf/onward = get_step(tile, direction)
-		if(onward && onward != entered_from && onward != enemy.loc && tile.z121_fight_path_step(fighter, onward, null))
+		if(onward && onward != entered_from && onward != target && tile.z121_fight_path_step(fighter, onward, null))
 			exits++
-	var/distance = get_dist(tile, enemy)
-	var/turf/target = enemy.loc
+	// 搜索时只看退路和预警，不能借移动评分反推隐藏目标的位置。
+	if(!target)
+		return (exits ? 64 : 0) + min(exits, 3)
+	var/distance = get_dist(tile, target)
 	var/in_sight = (tile in enemy_sight) && (!fighter.lighting_alpha || distance <= fighter.see_in_dark || target.get_lumcount() > 0)
 	// 先保证仍有下一步，再保留视线；其余条件相同时选能发挥武器距离的落点。
 	return (exits ? 64 : 0) + (in_sight ? 32 : 0) - 4 * min(7, abs(distance - preferred_range)) + min(exits, 3)
@@ -790,13 +836,13 @@
 // 人形原生 Move 收到斜向输入时可能只移到其中一个正交格。分别规划两个子步，
 // 每拍执行选定的一个方向，下一步从实际落点重新检查墙、角色和每一波预警。
 /datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination)
-	return destination && destination != enemy.loc && from.z121_fight_path_step(fighter, destination, null, TRUE) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
+	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
 
 /datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
 	var/delay = fighter.cached_multiplicative_slowdown
 	if(fighter.fixedeye || fighter.tempfixeye)
 		var/facing = fighter.dir
-		if(from != fighter.loc)
+		if(from != fighter.loc && !is_searching())
 			// move_one 每步后调用 face_atom，它按较长轴面敌，两轴等长时取东西。
 			var/axis = abs(enemy.x - from.x) < abs(enemy.y - from.y) ? (NORTH|SOUTH) : (EAST|WEST)
 			facing = get_dir(from, enemy) & axis
@@ -859,13 +905,13 @@
 	start.safe_until = max(start_at, warned_turfs[origin] - margin)
 	frontier.Insert(start)
 	var/list/reached = list()
-	var/list/enemy_sight = dview(combat_view(), enemy.loc)
-	var/preferred_range = weapon_spacing()
-	var/turf/target = get_turf(enemy)
-	var/target_lit = !fighter.lighting_alpha || target.get_lumcount() > 0
+	var/turf/target = is_searching() ? null : get_turf(enemy)
+	var/list/enemy_sight = target ? dview(combat_view(), target) : null
+	var/preferred_range = target ? weapon_spacing() : 0
+	var/target_lit = target && (!fighter.lighting_alpha || target.get_lumcount() > 0)
 	var/list/counter_intents = list()
 	var/obj/item/weapon = fighter.get_active_held_item()
-	if(fighter.a_intent && !weapon?.obj_broken && !recovering_stamina && fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) && !fighter.check_arm_grabbed(fighter.active_hand_index))
+	if(target && fighter.a_intent && !weapon?.obj_broken && !recovering_stamina && fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) && !fighter.check_arm_grabbed(fighter.active_hand_index))
 		var/reserve = defense_reserve(opening_time_left())
 		for(var/datum/intent/intent as anything in fighter.possible_a_intents)
 			if(usable_attack_intent(intent, weapon, check_cleave = FALSE) && can_spend_stamina(next_attack_cost(intent, weapon), reserve))
@@ -1038,6 +1084,8 @@
 
 // 主动选闪要求侧后方均安全；只能闪避时一个安全出口就够。实际结算仍保留原生合法方向。
 /datum/z121_ai_fight/proc/dodge_step(turf/native_step, require_open_space = FALSE)
+	if(is_searching() || (native_step && !can_observe_enemy()))
+		return native_step
 	var/turf/origin = fighter.loc
 	var/toward = get_dir(origin, enemy)
 	toward &= (abs(origin.x - enemy.x) < abs(origin.y - enemy.y)) ? (NORTH|SOUTH) : (EAST|WEST)

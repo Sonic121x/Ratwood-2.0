@@ -16,7 +16,7 @@
 		return FALSE
 	if(duel)
 		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid()
-	return z121_can_pilot(player, fighter) && player.z121_fight == src
+	return z121_can_pilot(player, fighter, in_fight = TRUE) && player.z121_fight == src
 
 /datum/z121_ai_fight/proc/enemy_has_controls()
 	return enemy.client || enemy.z121_combat_ai
@@ -70,6 +70,8 @@
 	return player ? player.chargedprog : npc_charge?.percent
 
 /datum/z121_ai_fight/proc/press_attack(atom/target, button = LEFT_CLICK)
+	if(target == enemy && (is_searching() || !can_observe_enemy()))
+		return
 	if(player)
 		if(button == MIDDLE_CLICK)
 			return player.handle_middle_click(target, "middle=1", list(MIDDLE_CLICK = TRUE))
@@ -106,6 +108,9 @@
 
 /datum/z121_practice_charge/process()
 	if(QDELETED(pawn) || QDELETED(intent) || !pawn.atkswinging || pawn.used_intent != intent || pawn.z121_combat_ai?.npc_charge != src || pawn.z121_combat_ai.releasing)
+		return PROCESS_KILL
+	// 鼠标蓄力处理可能先于常规战斗轮次。失去视野后不再推进蓄力或继续扣耐力。
+	if(!pawn.z121_combat_ai.validate())
 		return PROCESS_KILL
 	if(percent < 100)
 		percent = min(100, 100 * (world.time - started) / duration)

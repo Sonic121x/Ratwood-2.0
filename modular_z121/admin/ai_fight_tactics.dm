@@ -22,8 +22,8 @@
 /datum/z121_ai_fight/proc/defense_reserve(opening)
 	var/minimum = fighter.max_stamina * 0.25
 	var/allowance = BASE_PARRY_STAMINA_DRAIN
-	var/datum/intent/incoming = enemy.used_intent
-	var/winding_up = enemy.atkswinging || enemy.is_swinging()
+	var/datum/intent/incoming = is_searching() ? null : enemy.used_intent
+	var/winding_up = incoming && (enemy.atkswinging || enemy.is_swinging())
 	if(opening && fighter.mob_can_parry && !fighter.pulledby && !fighter.pulling && !HAS_TRAIT(fighter, TRAIT_NODEF) && !HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS))
 		for(var/obj/item/rogueweapon/shield/shield in fighter.held_items)
 			if(!shield.obj_broken && shield.can_parry)
@@ -767,7 +767,15 @@
 // 只从连续可见、正常走过的格子估计移动节奏。传送、击退、断开视线都会清掉旧方向。
 /datum/z121_ai_fight/proc/observe_enemy_step(mob/living/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
-	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !can_observe_enemy() || !sees(old_loc))
+	if(is_searching())
+		// 失联时由常规轮次观察，不用看不见的移动信号推断脚步。
+		return
+	if(!can_observe_enemy())
+		INVOKE_ASYNC(src, PROC_REF(lose_contact))
+		return
+	remember_contact()
+	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !sees(old_loc))
+		last_seen_direction = null
 		reset_attack_rhythm()
 		straight_steps = 0
 		observed_step_at = null
@@ -799,6 +807,7 @@
 		straight_steps = 1
 	observed_step_at = world.time
 	observed_step_dir = step_dir
+	last_seen_direction = step_dir
 	if(!busy && !extra_turn_timer)
 		schedule_extra_turn()
 

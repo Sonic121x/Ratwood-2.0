@@ -90,15 +90,21 @@
 		cancel_press()
 	if(fighter.doing || fighter.is_swinging() || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
-	needs_backup_hand = FALSE
 	var/other = fighter.get_inactive_hand_index()
+	var/obj/item/active = fighter.get_active_held_item()
 	if(!usable_melee_index(other))
+		// 控手期间先保留恢复需求，手臂重新可用后再选择武器。
+		needs_backup_hand = !usable_melee_index(fighter.active_hand_index) || (!active && fighter.get_inactive_held_item() && fighter.check_arm_grabbed(other))
 		return FALSE
+	needs_backup_hand = FALSE
 	if(usable_melee_index(fighter.active_hand_index))
-		if(fighter.get_active_held_item())
+		if(active)
 			return FALSE
 		if(!fighter.get_inactive_held_item() && (fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) || !fighter.has_hand_for_held_index(other, TRUE)))
 			return FALSE
+	if(active?.wielded)
+		needs_backup_hand = TRUE
+		return FALSE
 	hands_changed = TRUE
 	return fighter.swap_hand(other)
 
@@ -149,7 +155,7 @@
 	return first_only || (opening > SSfastprocess.wait && world.time >= feint_opening_until)
 
 /datum/z121_ai_fight/proc/try_recover_weapon(opening, first_only = FALSE)
-	if((!lost_main && !lost_side) || !can_prepare_pickup() || first_only != needs_first_weapon())
+	if((!lost_main && !lost_side) || is_searching() || !can_prepare_pickup() || first_only != needs_first_weapon())
 		return FALSE
 	var/datum/z121_weapon_drop/approach_loss
 	var/turf/landing

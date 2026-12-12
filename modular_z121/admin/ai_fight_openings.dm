@@ -203,14 +203,14 @@
 	confirmed_enemy_attack()
 	discard_enemy_opening()
 
-/datum/z121_ai_fight/proc/discard_enemy_opening()
-	last_incoming_at = world.time
+/datum/z121_ai_fight/proc/discard_enemy_opening(lost = FALSE)
+	last_incoming_at = lost ? null : world.time
 	control_until = 0
 	// 原生双重打击在第一击的同一拍出副手。先废弃旧计划，结算后仍由同一个窗口记录这轮机会。
-	if(enemy.dualwield_twoswing && counter_window && !counter_window.is_feint && counter_window.opened_at == world.time)
+	if(!lost && enemy.dualwield_twoswing && counter_window && !counter_window.is_feint && counter_window.opened_at == world.time)
 		interrupt_counter_setup("敌人重新起手")
 	else
-		close_counter_window("敌人重新起手")
+		close_counter_window(lost ? "目标离开视野" : "敌人重新起手")
 	clear_observed_swing()
 	clear_special_reply()
 	recovery_intent = null

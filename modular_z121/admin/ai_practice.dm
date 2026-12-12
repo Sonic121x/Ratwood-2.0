@@ -94,7 +94,10 @@
 	return ishuman(body) && !QDELETED(body) && isturf(body.loc) && !istype(body, /mob/living/carbon/human/dummy) && !istype(body, /mob/living/carbon/human/species/z121_practice)
 
 /proc/z121_practice_target(mob/living/carbon/human/body)
-	if(!z121_practice_candidate(body) || body.stat != CONSCIOUS || !z121_fight_enemy_awake(body))
+	return z121_practice_candidate(body) && body.stat == CONSCIOUS && z121_practice_participant(body)
+
+/proc/z121_practice_participant(mob/living/carbon/human/body)
+	if(!z121_fight_enemy_awake(body))
 		return FALSE
 	return !!body.client || (!body.world_cleanup_had_player && !body.key && !body.mind?.key && !body.lastKnownIP)
 
