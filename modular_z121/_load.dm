@@ -455,6 +455,7 @@
 #include "noc_eye/circle.dm"
 #include "noc_eye/learning.dm"
 #include "noc_eye/waterskins.dm"
+#include "spells/arcane/star_creation/_star.dm"
 #include "rts/commander.dm"
 #include "rts/input.dm"
 #include "rts/units.dm"

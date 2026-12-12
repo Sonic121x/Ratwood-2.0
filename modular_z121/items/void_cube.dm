@@ -137,6 +137,9 @@
 	return null
 
 /obj/item/void_cube/proc/should_seal(obj/item/I)
+	// 天穹仪与本局唯一的新星相连，封存原物才能保留星门和冷却。
+	if(istype(I, /obj/item/celestial_orrery))
+		return TRUE
 	// Learning scrolls keep their type after use; used/oneuse, names and icons
 	// are instance state. Recreating the type would grant a fresh use. Preserve
 	// the whole family, including unused scrolls and spell-point/skill books.

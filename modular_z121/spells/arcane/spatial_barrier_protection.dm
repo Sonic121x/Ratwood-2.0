@@ -13,7 +13,7 @@
 // 按到期时间判定，使伤害结算无需等待状态子系统的下一次处理。
 /mob/living/proc/z121_has_spatial_barrier()
 	var/datum/status_effect/barrier = has_status_effect(/datum/status_effect/buff/z121_spatial_barrier)
-	return barrier && world.time < barrier.duration
+	return (barrier && world.time < barrier.duration) || z121_in_star_ward()
 
 // 直接设置伤害的效果也要区分新增损伤和治疗。
 /mob/living/carbon/human/setOxyLoss(amount, updating_health = TRUE, forced = FALSE)
