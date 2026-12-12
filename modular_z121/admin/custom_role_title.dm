@@ -192,4 +192,4 @@
 	if(roster && (patron in roster) && patron_trait && HAS_TRAIT(patron, patron_trait))
 		roster[patron] = patron.get_interaction_role_title() || "未知"
 
-// 鼠木修改结束
+// 鼠木修改：自定义职业名称结束

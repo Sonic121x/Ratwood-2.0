@@ -208,7 +208,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		var/list/record = known_people[H.real_name]
 		if(observed_role_title || record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
 			record["FJOB"] = observed_role_title || H.get_interaction_role_title() || "未知"
-		// 鼠木修改结束
+		// 鼠木修改：称号按最近一次实际检视记录结束
 		var/referred_gender
 		switch(H.pronouns)
 			if(HE_HIM)
@@ -251,7 +251,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 				var/list/record = M.known_people[H.real_name]
 				if(record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
 					record["FJOB"] = H.get_interaction_role_title() || "未知"
-				// 鼠木修改结束
+				// 鼠木修改：自动认识时保留已有的检视称号结束
 				var/referred_gender
 				switch(H.pronouns)
 					if(HE_HIM)
