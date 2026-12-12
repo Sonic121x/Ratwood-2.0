@@ -22,6 +22,7 @@
 
 /obj/structure/composter/examine(mob/user)
 	. = ..()
+	. += span_notice("中键点击自动收集腐熟的堆肥。")
 	var/show_dry = (unflipped_compost > flipped_compost)
 	if(ready_compost > COMPOST_PER_PRODUCED_ITEM)
 		. += span_info("里面有一些已经腐熟的堆肥。")
@@ -98,15 +99,22 @@
 		return TRUE
 	return FALSE
 
-/obj/structure/composter/proc/try_handle_removing_compost(obj/item/attacking_item, mob/living/user)
+/obj/structure/composter/proc/try_handle_removing_compost(obj/item/attacking_item, mob/living/user, drop_at_feet = FALSE)
 	if(ready_compost < COMPOST_PER_PRODUCED_ITEM)
 		to_chat(user, span_warning("腐熟的堆肥还不够！"))
+		return TRUE
+	if(!drop_at_feet && !user.get_empty_held_indexes())
+		to_chat(user, span_warning("My hands are full!"))
 		return TRUE
 	apply_farming_fatigue(user, 5)
 	to_chat(user, span_notice("我取出了一些腐熟的堆肥。"))
 	var/obj/item/compost/compost = take_out_compost()
 	if(compost)
-		user.put_in_active_hand(compost)
+		if(drop_at_feet)
+			compost.forceMove(get_turf(user))
+			playsound(user, 'sound/foley/dropsound/gen_drop.ogg', 100, TRUE)
+		else
+			user.put_in_hands(compost)
 	return TRUE
 
 /obj/structure/composter/proc/take_out_compost()
@@ -145,6 +153,18 @@
 	if(try_handle_removing_compost(null, user, null))
 		return
 	. = ..()
+
+/obj/structure/composter/MiddleClick(mob/user, params)
+	. = ..()
+	if(!isliving(user) || !user.Adjacent(src))
+		return
+	var/mob/living/living_user = user
+	if(living_user.stat != CONSCIOUS)
+		return
+	while(ready_compost >= COMPOST_PER_PRODUCED_ITEM)
+		if(!do_after(living_user, 1 SECONDS, target = src))
+			return
+		try_handle_removing_compost(null, living_user, TRUE)
 
 /obj/structure/composter/attack_right(mob/user)
 	user.changeNext_move(CLICK_CD_FAST)

@@ -68,14 +68,13 @@
 		// If the vampire failed badly
 		var/knowledgable = (willroll - bloodroll) >= 3
 
-		if(!powerful)
-			for(var/obj/item/clothing/neck/roguetown/psicross/silver/I in target.contents) //Subpath fix.
-				var/extra = "！"
-				if(knowledgable)
-					extra = ",我感知到施法者是[user]!"
-				to_chat(target, span_silver("银十字闪耀，保护我免受邪秽魔法侵袭[extra]"))
-				to_chat(user, span_silver("[target]持有我的“克星”!它使我无法俘获他们的心智!"))
-				break
+		if(!powerful && HAS_TRAIT(target, TRAIT_WORN_SILVER_PSICROSS))
+			var/extra = "！"
+			if(knowledgable)
+				extra = ",我感知到施法者是[user]!"
+			to_chat(target, span_silver("银十字闪耀，保护我免受邪秽魔法侵袭[extra]"))
+			to_chat(user, span_silver("[target]持有我的“克星”!它使我无法俘获他们的心智!"))
+			continue
 
 		if(bloodroll >= willroll)
 			target.drowsyness = min(target.drowsyness + 50, 150)
@@ -110,3 +109,4 @@
 
 		to_chat(user, span_userdanger("我没能俘获[target]的心智！"))
 		to_chat(target, span_userdanger("这个地方有些不对劲。"))
+
