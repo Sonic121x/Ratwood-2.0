@@ -210,7 +210,7 @@
 			mousecolor = "#[voice_color]"
 
 	if(viewer?.client?.prefs?.show_mouseover_role && get_face_name(""))
-		var/role_text = get_mouseover_role_title()
+		var/role_text = html_encode(get_mouseover_role_title()) // 鼠木修改：按文本显示自定义职业名称
 		if(role_text)
 			return list(
 				"height" = 44,
@@ -227,6 +227,11 @@
 	return used_title || mind?.assigned_role || job
 
 /mob/living/carbon/human/get_mouseover_role_title()
+	// 鼠木修改：自定义职业名称
+	var/override_title = get_role_title_override()
+	if(override_title)
+		return override_title
+	// 鼠木修改结束
 	if(!migrant_type && job)
 		var/datum/job/J = SSjob.GetJob(job)
 		if(!J || J.wanderer_examine)

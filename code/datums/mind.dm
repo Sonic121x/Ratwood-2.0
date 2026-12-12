@@ -191,7 +191,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		if(is_role)
 			. += M
 
-/datum/mind/proc/i_know_person(person) //they are added to ours
+/datum/mind/proc/i_know_person(person, observed_role_title) //they are added to ours
 	if(!person)
 		return
 	if(person == src || person == src.current)
@@ -204,10 +204,11 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		if(!known_people[H.real_name])
 			known_people[H.real_name] = list()
 		known_people[H.real_name]["VCOLOR"] = H.voice_color
-		var/used_title = H.get_role_title()
-		if(!used_title)
-			used_title = "未知"
-		known_people[H.real_name]["FJOB"] = used_title
+		// 鼠木修改：称号按最近一次实际检视记录
+		var/list/record = known_people[H.real_name]
+		if(observed_role_title || record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
+			record["FJOB"] = observed_role_title || H.get_interaction_role_title() || "未知"
+		// 鼠木修改结束
 		var/referred_gender
 		switch(H.pronouns)
 			if(HE_HIM)
@@ -246,10 +247,11 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 				if(!M.known_people[H.real_name])
 					M.known_people[H.real_name] = list()
 				M.known_people[H.real_name]["VCOLOR"] = H.voice_color
-				var/used_title = H.get_role_title()
-				if(!used_title)
-					used_title = "未知"
-				M.known_people[H.real_name]["FJOB"] = used_title
+				// 鼠木修改：自动认识时保留已有的检视称号
+				var/list/record = M.known_people[H.real_name]
+				if(record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
+					record["FJOB"] = H.get_interaction_role_title() || "未知"
+				// 鼠木修改结束
 				var/referred_gender
 				switch(H.pronouns)
 					if(HE_HIM)
@@ -311,7 +313,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		var/fcolor = known_people[P]["VCOLOR"]
 		if(!fcolor)
 			continue
-		var/fjob = known_people[P]["FJOB"]
+		var/fjob = html_encode(known_people[P]["FJOB"]) // 鼠木修改：按文本显示自定义职业名称
 		var/fgender = known_people[P]["FGENDER"]
 		var/fspecies = get_species_display_name(known_people[P]["FSPECIES"])
 		var/fage = get_character_identity_display(known_people[P]["FAGE"])

@@ -223,7 +223,7 @@
 				var/list/choices = SStreasury.fiscal_choices(roster) // 自定义修改：同名恩主分别显示，撤销时仍使用各自的角色引用
 				for(var/label in choices)
 					var/mob/living/carbon/human/HP = choices[label]
-					roster_data += list(list("ref" = REF(HP), "name" = label, "job" = SSjob.GetJob(HP.job)?.display_title || HP.job || ""))
+					roster_data += list(list("ref" = REF(HP), "name" = label, "job" = roster[HP] || SSjob.GetJob(HP.job)?.display_title || HP.job || ""))
 			patron_rosters[fid] = list(
 				"label" = V.get_patron_label(),
 				"cap" = V.get_patron_cap(),

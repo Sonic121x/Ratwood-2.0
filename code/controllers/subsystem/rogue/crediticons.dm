@@ -125,7 +125,7 @@ SUBSYSTEM_DEF(crediticons)
 		entries[M] = entry
 	entry.mind = M
 	entry.name = H.real_name
-	entry.title = H.get_role_title()
+	entry.title = H.get_display_role_title() // 鼠木修改：记录自定义职业名称
 	entry.voice_color = H.voice_color
 	entry.set_portrait(build_portrait(H))
 	return entry
