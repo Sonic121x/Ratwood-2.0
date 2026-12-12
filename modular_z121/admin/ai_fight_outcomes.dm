@@ -16,8 +16,10 @@
 	// 致命反击可能在原生 apply_damage 返回前就结束代打。以此时已写入的真实损伤生成复盘。
 	if(enemy && releasing && length(recent_attack_intents))
 		var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
-		if(attempt.applying_damage && attempt.counter_window && !attempt.counter_window.wounded)
+		if(attempt.applying_damage)
 			attempt.confirm_damage(enemy)
+	finish_cast_impact()
+	clear_equipment_watch()
 	clear_armor_damage_watch()
 	if(outcome_intent && releasing)
 		note_attack_result(swing_interrupted ? "interrupted" : "unknown")
@@ -30,6 +32,7 @@
 /datum/z121_ai_fight/proc/confirm_attack_outcome(atom/victim, kind, zone)
 	if(!observing_attack(victim))
 		return
+	clear_equipment_watch()
 	note_attack_result(kind, zone)
 	. = outcome_intent
 	outcome_intent = null
@@ -59,9 +62,11 @@
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
 		strike = session.confirm_attack_outcome(src, "hit", def_zone)
 		if(strike)
-			session.record_hit_context(def_zone, session.armor_rating(src, def_zone, attack_flag))
+			var/rating = session.watch_armor_layers(def_zone, attack_flag, session.recent_attack_intents[length(session.recent_attack_intents)], strike)
+			session.record_hit_context(def_zone, rating)
 	. = ..()
 	if(strike && !QDELETED(session))
+		session.clear_equipment_watch()
 		session.watch_armor_damage(strike, def_zone, armor_penetration, ., attack_flag, damage)
 
 // 怪物的查询使用物种自有部位表，人形部位的命中统计不适用。
@@ -95,6 +100,18 @@
 	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
 	if(!. && session && weapon == session.outcome_weapon)
 		session.confirm_attack_outcome(src, "miss")
+
+// 普通招架与本地加成招架都会在选定防具并支付耐力后返回这里。
+// 后续耗盾由 attempt_parry 原生结算，仍由其现有回执记录一次被招架。
+/mob/living/carbon/human/do_parry(obj/item/weapon, parrydrain, mob/living/attacker)
+	. = ..()
+	if(!. || !istype(weapon, /obj/item/rogueweapon/shield))
+		return
+	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
+	if(session?.observing_attack(src) && session.can_observe_enemy())
+		session.recap_shield_parries++
+		session.record_equipment_resistance(weapon)
+		session.watch_equipment(weapon, session.outcome_intent)
 
 /mob/living/simple_animal/attempt_parry(datum/intent/intenty, mob/living/attacker)
 	. = ..()

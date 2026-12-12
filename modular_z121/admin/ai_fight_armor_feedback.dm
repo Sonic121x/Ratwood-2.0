@@ -1,9 +1,27 @@
 /datum/z121_ai_fight
 	var/armor_attempt_number = 0
 	var/last_absorbed_attempt
+	var/last_absorbed_at
 	var/last_absorbed_key
 	var/list/armor_avoid_until = list()
 	var/list/recap_armor_blocks = list()
+	var/recap_shield_parries = 0
+	var/recap_shields_broken = 0
+	var/recap_armor_damaged = 0
+	var/recap_armor_broken = 0
+	var/recap_after_break_damage = 0
+
+	var/datum/weakref/resisting_gear
+	var/resisted_attempt
+	var/resisted_at
+	var/pressure_until = 0
+	var/list/watched_equipment
+	var/list/damaged_equipment
+	var/datum/intent/equipment_strike
+	var/datum/z121_melee_attempt/equipment_attempt
+	var/datum/z121_melee_attempt/cast_impact
+	var/equipment_damage_flag
+	var/list/armor_breaches
 
 	var/datum/intent/armor_damage_intent
 	var/armor_damage_zone
@@ -11,6 +29,164 @@
 	var/armor_damage_blocked
 	var/armor_damage_type
 	var/armor_damage_expected
+
+/datum/z121_melee_attempt
+	var/datum/weakref/damaged_armor
+	var/damaged_rating = -1
+	var/broken_coverage = NONE
+
+// 只跟踪最近一次实际挡住普攻的装备。更换攻击手不会中断连续记录。
+/datum/z121_ai_fight/proc/reset_equipment_streak(obj/item/source)
+	SIGNAL_HANDLER
+	if(istype(source, /obj/item/clothing))
+		// 更换相同防护等级的装备也会使旧的全吸收记录过时。
+		armor_avoid_until.Cut()
+		last_absorbed_key = null
+	var/obj/item/gear = resisting_gear?.resolve()
+	if(gear)
+		UnregisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
+	resisting_gear = null
+	resisted_attempt = null
+	pressure_until = 0
+
+/datum/z121_ai_fight/proc/record_equipment_resistance(obj/item/gear)
+	var/obj/item/previous = resisting_gear?.resolve()
+	var/consecutive = previous && !previous.obj_broken && resisted_attempt == armor_attempt_number - 1 && world.time < resisted_at + 8 SECONDS
+	if(previous != gear)
+		// 连续两击可落在不同护甲上，集中消耗最近一次真正承伤的那件。盾牌必须是同一面。
+		consecutive = consecutive && istype(previous, /obj/item/clothing) && istype(gear, /obj/item/clothing)
+		reset_equipment_streak()
+	if(QDELETED(gear) || gear.obj_broken || !gear.max_integrity || (gear.resistance_flags & INDESTRUCTIBLE) || gear.loc != enemy)
+		return
+	if(!resisting_gear)
+		resisting_gear = WEAKREF(gear)
+		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_equipment_streak))
+	pressure_until = consecutive ? resisted_at + 8 SECONDS : 0
+	resisted_attempt = armor_attempt_number
+	resisted_at = world.time
+
+/datum/z121_ai_fight/proc/pressure_shield()
+	if(world.time >= pressure_until || resisted_attempt != armor_attempt_number)
+		return
+	var/obj/item/rogueweapon/shield/shield = resisting_gear?.resolve()
+	if(istype(shield) && !shield.obj_broken && shield.alpha && shield.invisibility <= fighter.see_invisible && (shield in enemy.held_items) && can_observe_enemy())
+		return shield
+
+/datum/z121_ai_fight/proc/focus_armor()
+	if(world.time >= pressure_until || resisted_attempt != armor_attempt_number)
+		return
+	var/obj/item/clothing/armor = resisting_gear?.resolve()
+	if(istype(armor) && !armor.obj_broken && armor.loc == enemy && !(armor in enemy.held_items))
+		return armor
+
+// 战技可能在普通攻击的前摇中异步命中，单独采样这一波的实际部位，不占用近四击普攻历史。
+/datum/z121_ai_fight/proc/begin_cast_impact(obj/item/weapon, zone, damage_flag)
+	if(equipment_attempt || cast_impact || !zone || zone == BODY_ZONE_TAUR || !ishuman(enemy))
+		return
+	var/obj/item/bodypart/part = enemy.get_bodypart(zone)
+	if(!part)
+		return
+	cast_impact = new
+	cast_impact.zone = zone
+	cast_impact.started_at = recap_cast_started_at
+	cast_impact.part_ref = WEAKREF(part)
+	cast_impact.damage_type = weapon.damtype
+	cast_impact.damage_before = cast_impact.damage_amount(enemy)
+	cast_impact.damage_generation = enemy.z121_damage_generation
+	watch_armor_layers(zone, damage_flag, cast_impact)
+	return src
+
+/datum/z121_ai_fight/proc/finish_cast_impact()
+	var/datum/z121_melee_attempt/impact = cast_impact
+	if(!impact)
+		return
+	cast_impact = null
+	clear_equipment_watch()
+	if(enemy && enemy.z121_damage_generation == impact.damage_generation + 1 && impact.damage_amount(enemy) > impact.damage_before)
+		record_breach_followup(impact)
+		record_guard_followup(impact.started_at)
+
+/datum/z121_ai_fight/proc/watch_armor_layers(zone, damage_flag, datum/z121_melee_attempt/attempt, datum/intent/strike)
+	// 兽形下身的护甲查询会随机选腿，不能额外掷一次。
+	if(zone == BODY_ZONE_TAUR)
+		return
+	var/list/coverage = list()
+	var/rating = armor_rating(enemy, zone, damage_flag, coverage)
+	for(var/obj/item/clothing/layer as anything in coverage)
+		watch_equipment(layer, strike, damage_flag, layer.armor.getRating(damage_flag), attempt)
+	return rating
+
+// 观察范围只覆盖这一次原生护甲查询或招架的同步结算，不采样任何装备的剩余耐久。
+/datum/z121_ai_fight/proc/watch_equipment(obj/item/gear, datum/intent/strike, damage_flag, rating = 0, datum/z121_melee_attempt/attempt)
+	if(gear.obj_broken || !gear.max_integrity || gear.loc != enemy)
+		return
+	if(damage_flag && !rating && !gear.has_armor_value())
+		return
+	equipment_strike = strike
+	equipment_attempt = attempt || recent_attack_intents[length(recent_attack_intents)]
+	equipment_damage_flag = damage_flag
+	LAZYSET(watched_equipment, gear, rating)
+	RegisterSignal(gear, COMSIG_OBJ_TAKE_DAMAGE, PROC_REF(observe_equipment_damage))
+	RegisterSignal(gear, COMSIG_ITEM_BROKEN, PROC_REF(observe_equipment_break))
+
+/datum/z121_ai_fight/proc/clear_equipment_watch()
+	for(var/obj/item/gear as anything in watched_equipment)
+		if(!QDELETED(gear))
+			UnregisterSignal(gear, list(COMSIG_OBJ_TAKE_DAMAGE, COMSIG_ITEM_BROKEN))
+	watched_equipment = null
+	damaged_equipment = null
+	equipment_strike = null
+	equipment_attempt = null
+	equipment_damage_flag = null
+
+/datum/z121_ai_fight/proc/observing_equipment(obj/item/gear)
+	if(!equipment_attempt || fighter?.z121_combat_ai != src || !(gear in watched_equipment))
+		return FALSE
+	return equipment_attempt == cast_impact || (releasing && !swing_interrupted && usr == fighter && equipment_strike && fighter.used_intent == equipment_strike)
+
+/datum/z121_ai_fight/proc/observe_equipment_damage(obj/item/gear, amount, damage_type, damage_flag, sound_effect, attack_dir, armor_penetration)
+	SIGNAL_HANDLER
+	// 原生信号在减免后、精度门槛前发出。只有护甲查询使用无声、100 穿透的物品伤害。
+	if(!observing_equipment(gear) || amount < DAMAGE_PRECISION || damage_type != BRUTE || gear.loc != enemy)
+		return
+	if(equipment_damage_flag && (damage_flag != equipment_damage_flag || sound_effect || armor_penetration != 100))
+		return
+	LAZYOR(damaged_equipment, gear)
+	if(!istype(gear, /obj/item/clothing))
+		return
+	var/datum/z121_melee_attempt/attempt = equipment_attempt
+	if(!attempt.damaged_armor)
+		recap_armor_damaged++
+	// 多层钝击按一次命中统计，选择实际承伤且防护最高的层。同级优先沿用原目标。
+	var/rating = watched_equipment[gear]
+	if(rating > attempt.damaged_rating || (rating == attempt.damaged_rating && gear == resisting_gear?.resolve()))
+		attempt.damaged_rating = rating
+		attempt.damaged_armor = WEAKREF(gear)
+
+/datum/z121_ai_fight/proc/observe_equipment_break(obj/item/gear)
+	SIGNAL_HANDLER
+	if(!observing_equipment(gear) || !(gear in damaged_equipment))
+		return
+	reset_equipment_streak(gear)
+	if(istype(gear, /obj/item/rogueweapon/shield))
+		recap_shields_broken++
+		return
+	var/obj/item/clothing/armor = gear
+	var/datum/z121_melee_attempt/attempt = equipment_attempt
+	recap_armor_broken++
+	attempt.broken_coverage |= armor.body_parts_covered_dynamic
+	LAZYSET(armor_breaches, attempt, world.time + 8 SECONDS)
+
+/datum/z121_ai_fight/proc/record_breach_followup(datum/z121_melee_attempt/strike)
+	var/followed_up = FALSE
+	for(var/datum/z121_melee_attempt/breach as anything in armor_breaches)
+		if(world.time >= armor_breaches[breach])
+			armor_breaches -= breach
+		else if(breach != strike && zone2covered(strike.zone, breach.broken_coverage))
+			armor_breaches -= breach
+			followed_up = TRUE
+	if(followed_up)
+		recap_after_break_damage++
 
 // 递归施伤（包括其他来源）改变序号，外层攻击便不能将内层的伤害记作自己的成果。
 /mob/living/var/tmp/z121_damage_generation = 0
@@ -21,16 +197,16 @@
 	attempt.distance = get_dist(fighter, enemy)
 	attempt.rating = rating
 
-/datum/z121_ai_fight/proc/armor_feedback_key(datum/intent/intent, zone, penetration)
+/datum/z121_ai_fight/proc/armor_feedback_key(datum/intent/intent, zone, penetration, rating)
 	// 人形目标的原生拳击固定按 PEN_NONE 查询；怪物用拳击意图自身的穿甲。
 	if(!intent.masteritem && zone)
 		penetration = PEN_NONE
-	return "[intent.masteritem?.type]|[intent.type]|[zone]|[penetration]"
+	return "[REF(intent.masteritem)]|[intent.type]|[zone]|[penetration]|[rating]|[get_dist(fighter, enemy)]"
 
-/datum/z121_ai_fight/proc/armor_feedback_weight(datum/intent/intent, zone, penetration)
+/datum/z121_ai_fight/proc/armor_feedback_weight(datum/intent/intent, zone, penetration, rating)
 	if(!length(armor_avoid_until))
 		return 1
-	var/key = armor_feedback_key(intent, zone, penetration)
+	var/key = armor_feedback_key(intent, zone, penetration, rating)
 	if(armor_avoid_until[key] > world.time)
 		return 0.3
 	armor_avoid_until -= key
@@ -92,17 +268,22 @@
 		var/mob/living/simple_animal/opponent = victim
 		if(opponent.damage_coeff[damagetype] <= 0)
 			return
-	var/key = armor_feedback_key(armor_damage_intent, armor_damage_zone, armor_damage_penetration)
+	var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
+	var/key = armor_feedback_key(armor_damage_intent, armor_damage_zone, armor_damage_penetration, attempt.rating)
 	if(armor_damage_blocked >= damage)
 		var/area_name = armor_damage_zone ? parse_zone(armor_damage_zone) : "全身"
 		recap_armor_blocks["[armor_damage_intent.name]·[area_name]"]++
-		if(last_absorbed_attempt == armor_attempt_number - 1 && last_absorbed_key == key)
+		if(attempt.broken_coverage)
+			clear_armor_damage_watch()
+			return
+		record_equipment_resistance(attempt.damaged_armor?.resolve())
+		if(last_absorbed_attempt == armor_attempt_number - 1 && last_absorbed_key == key && world.time < last_absorbed_at + 8 SECONDS)
 			armor_avoid_until[key] = world.time + 8 SECONDS
+		last_absorbed_at = world.time
 		last_absorbed_attempt = armor_attempt_number
 		last_absorbed_key = key
 		clear_armor_damage_watch()
 		return
-	var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
 	attempt.damage_generation = victim.z121_damage_generation
 	attempt.damage_type = damagetype
 	attempt.armor_key = key
@@ -124,9 +305,13 @@
 	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
 	if(!session?.releasing || session.swing_interrupted || session.fighter != usr || session.enemy != victim || session.recent_attack_intents[length(session.recent_attack_intents)] != src)
 		return
-	if(damage_generation == victim.z121_damage_generation && damage_amount(victim) > damage_before)
+	if(isnull(damage_confirmed_at) && damage_generation == victim.z121_damage_generation && damage_amount(victim) > damage_before)
 		damage_confirmed_at = world.time
+		session.recap_damaging_attacks++
 		session.armor_avoid_until -= armor_key
+		session.reset_equipment_streak()
+		session.record_breach_followup(src)
+		session.record_pressure_damage(src)
 		if(counter_window && !counter_window.wounded)
 			counter_window.wounded = TRUE
 			session.recap_counter_wounded++

@@ -5,7 +5,7 @@
 	var/shield_hit_time
 	var/datum/weakref/weapon_before_shield
 	var/datum/weakref/raised_offhand_shield
-	var/shield_opening_end = 0
+	var/datum/z121_counter_window/shield_opening
 	var/shield_wait_until = 0
 
 // 物种伤害结算提供实际损伤，随后的近战肢体回调提供攻击者；两个出口必须属于同一击。
@@ -80,12 +80,37 @@
 	weapon_before_shield = WEAKREF(weapon)
 	raised_offhand_shield = WEAKREF(shield)
 	if(fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon && shield_opening_safe(opening_time_left(), shield_hand))
-		shield_opening_end = enemy_opening_until
-		shield_wait_until = shield_opening_end + CLICK_CD_MELEE
+		shield_opening = counter_window
+		shield_wait_until = enemy_opening_until + CLICK_CD_MELEE
 		try_weapon_special(reserve, opening_time_left())
 	if(!QDELETED(src))
 		handle_offhand_shield()
 	return TRUE
+
+// 盾势的撤下会触发原生战技冷却。只为新的可靠普攻收盾，不用截止时间的长短区分两次机会。
+/datum/z121_ai_fight/proc/can_lower_shield_for_counter(opening, reserve)
+	if(!opening || !counter_window || counter_window == shield_opening || counter_window.attacked || world.time >= counter_window.deadline)
+		return FALSE
+	if(pressed_intent || fighter.atkswinging || fighter.pulling || moving || evading || warned_turfs[fighter.loc])
+		return FALSE
+	if(enemy_hand_may_answer() || visible_enemy_guard(/datum/status_effect/buff/clash))
+		return FALSE
+	if((enemy.atkswinging || enemy.is_swinging()) && (enemy.swing_state || !guard_reply_available()))
+		return FALSE
+	// 原主手现在是非活动手。冷却中继续持盾，到了可操作的那一拍再检查距离和护甲。
+	var/ready_at = max(fighter.toggle_timer, counter_hand_ready_at(fighter.get_inactive_hand_index()))
+	if(ready_at > world.time)
+		counter_window.miss_reason = "冷却未结束"
+		if(ready_at < world.time + opening)
+			schedule_counter_wake(ready_at)
+		return FALSE
+	// 传入实际站位，让反击评分同时核对所有预计落点及顺势劈误伤。
+	var/list/plans = counter_plans(opening, reserve, swapping = TRUE, require_contact = TRUE, position = fighter.loc, lowering_shield = TRUE)
+	for(var/list/plan as anything in plans)
+		if(!plan["start_delay"] && plan["windup"] < opening && counter_strike_reliable(plan) && counter_lane_clear(fighter.loc, enemy.loc, list(plan["intent"])))
+			return TRUE
+	counter_window.miss_reason = counter_obstacle(opening, reserve)
+	return FALSE
 
 // 只维持到对手有机会回一击。超过等候时限时只等已经挥出的那一击，不被反复假蓄力拖住。
 /datum/z121_ai_fight/proc/handle_offhand_shield()
@@ -101,12 +126,17 @@
 		if(!has_time && swing && observed_victim?.resolve() == fighter && enemy.is_swinging() && !isnull(observed_swing_at) && observed_swing_at <= shield_wait_until)
 			has_time = world.time <= observed_swing_at + swing.swingdelay + world.tick_lag
 		var/can_hold = !fighter.pulledby && !fighter.restrained() && !fighter.incapacitated() && fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) && !fighter.check_arm_grabbed(fighter.active_hand_index)
-		if(has_time && can_hold && fighter.Adjacent(enemy) && enemy_opening_until <= shield_opening_end && !should_conserve_stamina(defense_reserve(opening_time_left())))
+		if(has_time && can_hold && fighter.Adjacent(enemy))
 			fighter.face_atom(enemy)
-			return TRUE
+			var/opening = opening_time_left()
+			var/reserve = defense_reserve(opening)
+			if(!should_conserve_stamina(reserve) && !can_lower_shield_for_counter(opening, reserve))
+				return TRUE
 	// 已失效的原盾势不能清除后来补上的同类效果。remove_self 走原生 on_remove 并施加冷却。
 	if(ours)
 		lower_prepared_guard()
+		if(!validate())
+			return TRUE
 	var/obj/item/current = fighter.get_active_held_item()
 	if(weapon && fighter.get_inactive_held_item() == weapon && (!current || current == shield))
 		// 松盾后若正在挣脱抓握或另一架势刚建立，先交给相应流程；装备未变才择机换回。
@@ -114,11 +144,14 @@
 			return FALSE
 		if(fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
 			return FALSE
-		if(usable_melee_index(fighter.get_inactive_hand_index()))
-			fighter.swap_hand(fighter.get_inactive_hand_index())
+		if(!current?.wielded && usable_melee_index(fighter.get_inactive_hand_index()))
+			if(!fighter.swap_hand(fighter.get_inactive_hand_index()) || !validate() || fighter.get_active_held_item() != weapon)
+				return TRUE
 	weapon_before_shield = null
 	raised_offhand_shield = null
-	return !validate()
+	shield_opening = null
+	// 换手重建了意图，原生动作也可能让出执行权。安全时由同一轮 combat_step 重新选招。
+	return !validate() || react_to_warnings()
 
 /datum/z121_ai_fight/proc/lower_prepared_guard()
 	var/datum/status_effect/buff/clash/limbguard/guard = prepared_guard

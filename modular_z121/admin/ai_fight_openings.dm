@@ -17,12 +17,10 @@
 	var/datum/weakref/observed_weapon
 	var/datum/weakref/observed_victim
 	var/datum/weakref/observed_intent
-	var/client/windup_controller
 	var/windup_seen_at
-	var/windup_charge_start
 	var/windup_button
 	var/datum/weakref/windup_intent
-	var/ignored_charge_start
+	var/datum/weakref/released_windup_intent
 	var/last_feint_at
 	var/repeated_feint_until = 0
 
@@ -30,47 +28,14 @@
 	RegisterSignal(enemy, COMSIG_Z121_MELEE_MISS, PROC_REF(observe_enemy_miss))
 	RegisterSignal(enemy, COMSIG_MOB_ITEM_ATTACK, PROC_REF(observe_enemy_swing))
 	RegisterSignal(enemy, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, PROC_REF(observe_unarmed_swing))
-	RegisterSignal(enemy, COMSIG_MOB_CLICKON, PROC_REF(ignore_released_windup))
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
 	close_counter_window()
 	counter_window = null
+	clear_special_reply()
 	if(enemy)
-		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, COMSIG_MOB_CLICKON))
-	set_windup_controller(null)
+		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 	clear_observed_swing()
-
-/datum/z121_ai_fight/proc/set_windup_controller(client/controller)
-	if(windup_controller)
-		UnregisterSignal(windup_controller, COMSIG_CLIENT_MOUSEUP)
-	windup_controller = controller
-	windup_seen_at = null
-	windup_charge_start = null
-	windup_button = null
-	windup_intent = null
-	ignored_charge_start = null
-	last_feint_at = null
-	repeated_feint_until = 0
-	if(controller)
-		RegisterSignal(controller, COMSIG_CLIENT_MOUSEUP, PROC_REF(observe_enemy_release))
-
-// 原生 ClickOn 可能先于 MouseUp，也可能从 MouseUp 内发起。空挥、点地和打物件都属于出手。
-/datum/z121_ai_fight/proc/ignore_released_windup()
-	SIGNAL_HANDLER
-	if(enemy?.z121_combat_ai?.is_charging())
-		ignored_charge_start = enemy.z121_combat_ai.charge_started_at()
-	else if(windup_controller?.charging)
-		ignored_charge_start = windup_controller.charge_start_time
-	windup_seen_at = null
-
-/datum/z121_ai_fight/proc/observe_enemy_release(client/source)
-	SIGNAL_HANDLER
-	if(source.mob != enemy)
-		return
-	if(source.charging)
-		ignore_released_windup()
-	else if(!isnull(windup_seen_at) && can_observe_enemy())
-		observe_enemy_windup()
 
 // 起手与收招必须仍使用原手的同一件武器及意图；倒地、受控和换手引起的中断不参与学习。
 /datum/z121_ai_fight/proc/enemy_windup_intent(button)
@@ -85,15 +50,17 @@
 	if(weapon && melee_intent(intent, weapon) && get_dist(enemy, fighter) <= intent.reach + 1 && (enemy.dir & get_dir(enemy, fighter)))
 		return intent
 
-// 仅观察朝向自己、在近战距离附近的持械蓄力。普通松键及实际出手已经由信号排除。
+// 以亲眼看见起手的时刻计时。玩家与对练角色均只观察身体动作，实际出手由攻击信号确认。
 /datum/z121_ai_fight/proc/observe_enemy_windup()
-	if(enemy.client != windup_controller)
-		set_windup_controller(enemy.client)
-	var/datum/z121_ai_fight/opposing = enemy.z121_combat_ai
-	if(!windup_controller && !opposing)
+	if(!enemy_has_controls())
+		windup_seen_at = null
 		return
-	if(!(opposing ? opposing.is_charging() : windup_controller.charging))
-		if(!isnull(windup_seen_at) && !enemy.atkswinging && !enemy.is_swinging() && world.time >= windup_seen_at + 0.3 SECONDS)
+	if(enemy.is_swinging())
+		confirmed_enemy_attack()
+		return
+	if(!enemy.atkswinging)
+		released_windup_intent = null
+		if(!isnull(windup_seen_at) && world.time >= windup_seen_at + 0.3 SECONDS)
 			var/datum/intent/current = enemy_windup_intent(windup_button)
 			if(current && current == windup_intent?.resolve())
 				if(!isnull(last_feint_at) && world.time < last_feint_at + 8 SECONDS)
@@ -101,20 +68,15 @@
 				last_feint_at = world.time
 		windup_seen_at = null
 		return
-	var/start = opposing ? opposing.charge_started_at() : windup_controller.charge_start_time
-	if(windup_charge_start != start)
-		windup_charge_start = start
-		windup_seen_at = null
-	if(enemy.is_swinging())
-		confirmed_enemy_attack()
-		return
-	if(windup_charge_start == ignored_charge_start)
-		return
 	var/datum/intent/intent = enemy_windup_intent(enemy.atkswinging)
-	if(!intent)
+	// 命中回调后身体可能还留着刚释放的蓄力标记，不能用它撤销这一击刚刚留下的破绽。
+	if(!intent?.get_chargetime() || released_windup_intent?.resolve() == intent)
 		windup_seen_at = null
 		return
+	released_windup_intent = null
 	if(isnull(windup_seen_at) || windup_intent?.resolve() != intent || enemy.atkswinging != windup_button)
+		if((counter_window && counter_window.opened_at < world.time) || (pending_special_until && special_reply_wave.cast_at < world.time))
+			discard_enemy_opening()
 		windup_intent = WEAKREF(intent)
 		windup_button = enemy.atkswinging
 		windup_seen_at = world.time
@@ -123,10 +85,11 @@
 	if(world.time >= repeated_feint_until || isnull(windup_seen_at) || enemy.is_swinging())
 		return FALSE
 	var/datum/intent/intent = windup_intent?.resolve()
-	return intent && world.time < windup_charge_start + min(0.6 SECONDS, intent.get_chargetime())
+	return intent && world.time < windup_seen_at + min(0.6 SECONDS, intent.get_chargetime())
 
 /datum/z121_ai_fight/proc/confirmed_enemy_attack()
-	ignore_released_windup()
+	released_windup_intent = (enemy.atkswinging && enemy.used_intent) ? WEAKREF(enemy.used_intent) : null
+	windup_seen_at = null
 	last_feint_at = null
 	repeated_feint_until = 0
 
@@ -143,14 +106,21 @@
 	var/remaining = max(0, enemy_opening_until - world.time)
 	if(!remaining)
 		guard_opening_effect = null
+		if(special_reply_wave && !pending_special_until)
+			clear_special_reply()
 		return 0
 	if(guard_opening_effect)
 		if(guard_reply_available())
-			return min(remaining, enemy.next_move - world.time)
+			return remaining
 		guard_opening_effect = null
 	else if(world.time < feint_opening_until)
 		if(own_feint_active())
 			return remaining
+	else if(special_reply_wave && !pending_special_until)
+		if(special_reply_valid())
+			return remaining
+		clear_special_reply()
+		close_counter_window("战技中断或装备变化")
 	else
 		// 玩家换武器或换握法会重建意图。反击和抢位都须重新判断新武器。
 		var/datum/intent/seen = recovery_intent?.resolve()
@@ -177,7 +147,7 @@
 // 另一手未确认收招时，保留当前反击机会，但只敢投入很短的动作。
 // 换武器后不能沿用旧武器的观察，佯攻造成的确切破绽则对两手都有效。
 /datum/z121_ai_fight/proc/enemy_hand_may_answer()
-	if(world.time >= enemy_opening_until || guard_reply_available() || world.time < feint_opening_until || !enemy_has_two_melee_weapons())
+	if(world.time >= enemy_opening_until || guard_reply_available() || world.time < feint_opening_until || (special_reply_wave && !pending_special_until) || !enemy_has_two_melee_weapons())
 		return FALSE
 	if(!both_hands_committed)
 		return TRUE
@@ -194,9 +164,22 @@
 	SIGNAL_HANDLER
 	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !sees(victim))
 		return
+	observe_new_attack()
+
+// 看见对手再次出手时，先撤销上一次收招的估计及其待执行反击。
+/datum/z121_ai_fight/proc/observe_new_attack()
 	confirmed_enemy_attack()
-	close_counter_window()
+	discard_enemy_opening()
+
+/datum/z121_ai_fight/proc/discard_enemy_opening()
+	// 原生双重打击在第一击的同一拍出副手。先废弃旧计划，结算后仍由同一个窗口记录这轮机会。
+	if(enemy.dualwield_twoswing && counter_window && !counter_window.is_feint && counter_window.opened_at == world.time)
+		interrupt_counter_setup("敌人重新起手")
+	else
+		close_counter_window("敌人重新起手")
 	clear_observed_swing()
+	clear_special_reply()
+	recovery_intent = null
 	guard_opening_effect = null
 	enemy_opening_until = 0
 	feint_opening_until = 0
@@ -211,17 +194,11 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
 		return
-	close_counter_window()
-	guard_opening_effect = null
-	enemy_opening_until = 0
-	feint_opening_until = 0
-	counter_ready = FALSE
-	both_hands_committed = FALSE
+	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)
 	if(hand == 1 || hand == 2)
 		enemy_hand_weapons[hand] = null
 		enemy_hand_ready_at[hand] = 0
-	confirmed_enemy_attack()
 	observed_swing_at = world.time
 	observed_weapon = WEAKREF(weapon)
 	observed_victim = WEAKREF(victim)
@@ -242,6 +219,9 @@
 	SIGNAL_HANDLER
 	if(attacker == enemy)
 		if(can_observe_enemy())
+			// 对地挥空没有起手信号。重复的同拍 aftermiss 仍只确认同一次收招。
+			if(!observed_intent && (pending_special_until || (counter_window && counter_window.opened_at < world.time)))
+				discard_enemy_opening()
 			confirmed_enemy_attack()
 		record_enemy_recovery(attacker.used_intent)
 		clear_observed_swing()
@@ -270,7 +250,8 @@
 		started_at = observed_swing_at
 	else if(!intent.masteritem && intent.swingdelay_type)
 		started_at -= intent.swingdelay
-	var/recovery_end = started_at + enemy.get_rmb_clickcd(intent.clickcd)
+	// 按同一招式采用快攻时的最短基础收招估算，不读取对方的右键姿态。
+	var/recovery_end = started_at + min(intent.clickcd, max(round(intent.clickcd * CLICK_CD_MOD_SWIFT), CLICK_CD_INTENTCAP))
 	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
 	both_hands_committed = FALSE
 	record_counter_window()

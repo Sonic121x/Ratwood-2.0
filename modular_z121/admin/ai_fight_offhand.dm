@@ -1,8 +1,73 @@
 /datum/z121_ai_fight
-	var/last_offhand_opening = 0
+	var/datum/z121_counter_window/last_offhand_opening
+
+// 主动换手与一次性副手反击分开。没有双持特质也可以操作另一只手，额外攻击完全由原生判断。
+/datum/z121_ai_fight/proc/pressure_hand_ready()
+	if(pressed_intent || releasing || fighter.doing || fighter.is_swinging() || !fighter.cmode || fighter.pulledby || fighter.restrained() || fighter.incapacitated() || fighter.notransform)
+		return FALSE
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
+		return FALSE
+	var/hand = fighter.get_inactive_hand_index()
+	if(counter_hand_ready_at(hand) > world.time || !usable_melee_index(hand) || !usable_melee_index(fighter.active_hand_index))
+		return FALSE
+	if(HAS_TRAIT(fighter, TRAIT_PACIFISM) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || HAS_TRAIT(fighter, TRAIT_WEAPONLESS))
+		return FALSE
+	for(var/obj/item/weapon as anything in list(fighter.get_active_held_item(), fighter.get_inactive_held_item()))
+		if(!weapon || weapon.wielded || istype(weapon, /obj/item/rogueweapon/shield))
+			return FALSE
+		if(HAS_TRAIT(fighter, TRAIT_GNARLYDIGITS) && !istype(weapon, /obj/item/rogueweapon/werewolf_claw) && !istype(weapon, /obj/item/rogueweapon/surgery/cautery/branding))
+			return FALSE
+	return TRUE
+
+/datum/z121_ai_fight/proc/perform_pressure_switch(list/plan)
+	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || opening_time_left() || visible_enemy_guard(/datum/status_effect/buff/clash))
+		return
+	var/hand = fighter.get_inactive_hand_index()
+	var/obj/item/weapon = fighter.get_inactive_held_item()
+	var/obj/item/other = fighter.get_active_held_item()
+	var/datum/intent/selected = plan["intent"]
+	var/selected_type = selected?.type
+	var/index = plan["index"]
+	if(weapon != (selected ? selected.masteritem : plan["weapon"]))
+		return
+	// swap_hand 会重建意图列表。只在换手成功后重取同一武器的候选，不沿用旧意图实例。
+	hands_changed = TRUE
+	if(!fighter.swap_hand(hand) || !validate() || evading || react_to_warnings())
+		return
+	if(fighter.active_hand_index != hand || fighter.get_active_held_item() != weapon || fighter.get_inactive_held_item() != other || !usable_melee_index(hand) || !hand_ready())
+		return
+	if(!fighter.cmode || fighter.doing || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.pulledby || fighter.has_status_effect(/datum/status_effect/buff/clash) || visible_enemy_guard(/datum/status_effect/buff/clash))
+		return
+	var/reserve = defense_reserve(0)
+	if(plan["special"])
+		var/list/rechecked = weapon_special_plans(reserve, 0)
+		var/list/cast = choose_safe_attack(rechecked, preview = TRUE)
+		if(cast?["special"] != plan["special"] || cast["weapon"] != weapon)
+			return
+		switched_cast = TRUE
+		try_weapon_special(reserve, 0, cast)
+		if(!QDELETED(src))
+			switched_cast = FALSE
+		return
+	var/datum/intent/current = length(fighter.possible_a_intents) >= index ? fighter.possible_a_intents[index] : null
+	if(!current || current.type != selected_type || !usable_attack_intent(current, weapon))
+		return
+	var/distance = get_dist(fighter, enemy)
+	if(distance > current.reach || (distance && !attack_lane_clear(fighter.loc, enemy.loc, current)) || !strike_coverage(current, attack_windup(current)))
+		return
+	var/list/options = score_attack_modes(current, distance, attack_windup(current), 0, reserve, normal_attack_modes(), list(), FALSE)
+	for(var/list/option as anything in options)
+		if(option["mode"] != plan["mode"])
+			continue
+		option["intent"] = current
+		option["index"] = index
+		option["switch_hand"] = TRUE
+		if(apply_attack_intent(option) && validate() && !evading && !react_to_warnings() && fighter.CanReach(enemy, weapon) && can_afford_attack(option["mode"]))
+			attack(option["zone"], option["mode"], option["strong_reply"], option)
+		return
 
 // opening 与 start_after 均从现在算起。分手冷却、共享冷却和前摇必须都能放进同一个窗口。
-/datum/z121_ai_fight/proc/counter_plan(opening, reserve, swapping = FALSE, list/armor_by_type, start_after = 0, other_hand_ready = FALSE, grabbed = FALSE, require_contact = FALSE)
+/datum/z121_ai_fight/proc/counter_plans(opening, reserve, swapping = FALSE, list/armor_by_type, start_after = 0, other_hand_ready = FALSE, grabbed = FALSE, require_contact = FALSE, feint_setup = FALSE, turf/position, lowering_shield = FALSE)
 	if(!opening || fighter.doing || releasing || fighter.is_swinging() || fighter.incapacitated() || fighter.restrained() || fighter.notransform || HAS_TRAIT(fighter, TRAIT_PACIFISM))
 		return
 	var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
@@ -23,43 +88,30 @@
 		var/obj/item/current = fighter.get_active_held_item()
 		if(weapon?.wielded || current?.wielded || guarding || istype(weapon, /obj/item/rogueweapon/shield))
 			return
-		if(!grabbed && (!weapon || !current || istype(current, /obj/item/rogueweapon/shield)))
+		if(!grabbed && (!weapon || !current || (!lowering_shield && istype(current, /obj/item/rogueweapon/shield))))
 			return
-	var/hand_ready_at = hand == 1 ? fighter.next_lmove : fighter.next_rmove
-	var/start_delay = max(0, start_after, max(hand_ready_at, fighter.next_move, special_recovery_until) - world.time)
-	if(fighter.next_click >= world.time)
-		start_delay = max(start_delay, FLOOR(fighter.next_click - world.time, world.tick_lag) + world.tick_lag)
+	var/start_delay = max(start_after, counter_hand_ready_at(hand) - world.time)
 	if(start_delay >= opening)
 		return
 	if(!armor_by_type)
 		armor_by_type = list()
-	var/list/choice = list()
 	var/list/intents = swapping ? fighter.possible_offhand_intents : fighter.possible_a_intents
-	var/index = rank_attack_intents(intents, weapon, get_dist(fighter, enemy), FALSE, opening - start_delay, reserve, choice, other_hand_ready, armor_by_type, swapping, start_delay, require_contact)
-	if(!index)
-		return
-	choice["index"] = index
-	choice["start_delay"] = start_delay
-	choice["score"] *= (opening - start_delay) / opening
-	return choice
+	var/list/choices = rank_attack_intents(intents, weapon, get_dist(position || fighter, enemy), FALSE, opening - start_delay, reserve, other_hand_ready, armor_by_type, swapping, start_delay, require_contact, feint_setup, position)
+	for(var/list/choice as anything in choices)
+		choice["offhand"] = swapping
+		choice["start_delay"] = start_delay
+		choice["score"] *= (opening - start_delay) / opening
+	return choices
 
-// 原生 swap_hand 在正常持械时可立即完成；双手握持禁止换手，架势中换手会触发 bad_guard。
-/datum/z121_ai_fight/proc/try_offhand_counter(opening, reserve)
-	if(!opening || last_offhand_opening == enemy_opening_until || releasing || fighter.is_swinging() || fighter.doing)
-		return FALSE
-	if(fighter.next_move > world.time || fighter.next_click >= world.time || special_recovery_until > world.time || fighter.has_status_effect(/datum/status_effect/buff/clash))
-		return FALSE
-	var/list/armor_by_type = list()
-	var/other_hand_ready = enemy_hand_may_answer()
-	var/list/side_plan = counter_plan(opening, reserve, TRUE, armor_by_type, other_hand_ready = other_hand_ready)
-	if(!side_plan || side_plan["start_delay"])
-		return FALSE
-	var/list/main_plan = counter_plan(opening, reserve, FALSE, armor_by_type, other_hand_ready = other_hand_ready)
-	// 两手都有机会时，副手至少胜出一成才换手。
-	if(main_plan && !main_plan["start_delay"] && side_plan["score"] <= main_plan["score"] * 1.10)
-		return FALSE
-	last_offhand_opening = enemy_opening_until
-	return use_offhand_counter(side_plan["index"])
+// 副手只在反击窗口参与，并与主手的普攻、战技共同比较。换手留到获选后。
+/datum/z121_ai_fight/proc/offhand_counter_plans(opening, reserve, other_hand_ready, list/ratings)
+	if(!opening || !counter_window || last_offhand_opening == counter_window || releasing || fighter.is_swinging() || fighter.doing)
+		return
+	var/hand_ready_at = fighter.active_hand_index == 1 ? fighter.next_rmove : fighter.next_lmove
+	if(world.time < max(hand_ready_at, fighter.next_move, special_recovery_until) || fighter.next_click >= world.time)
+		return
+	return counter_plans(opening, reserve, TRUE, ratings, other_hand_ready = other_hand_ready, require_contact = TRUE)
+
 
 /datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline)
 	var/main_hand = fighter.active_hand_index
@@ -84,7 +136,9 @@
 	if(fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
+		offhand_reply_active = TRUE
 		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline)
+		offhand_reply_active = FALSE
 	if(!validate())
 		return TRUE
 	if(pressed_intent)
@@ -116,9 +170,12 @@
 	return !grab_deadline || attempted
 
 /datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline)
-	var/list/aim = list()
 	var/opening = opening_time_left()
-	if(isnull(score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), aim, enemy_hand_may_answer())))
+	if(!grab_deadline && (!opening || !last_offhand_opening || last_offhand_opening != counter_window))
+		return
+	var/list/modes = score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), enemy_hand_may_answer(), position = grab_deadline ? null : fighter.loc)
+	var/list/aim = best_attack_plan(modes)
+	if(!aim)
 		return
 	while(validate() && !evading && !react_to_warnings())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
@@ -133,7 +190,7 @@
 		else
 			remaining = attack_windup(intent)
 		var/time_left = grab_deadline ? grab_deadline - world.time : opening_time_left()
-		if(grab_deadline ? (fighter.pulledby != enemy || grab_threatens_breathing()) : enemy_opening_until != last_offhand_opening)
+		if(grab_deadline ? (fighter.pulledby != enemy || grab_threatens_breathing()) : counter_window != last_offhand_opening)
 			return
 		if(remaining >= time_left)
 			return
@@ -143,6 +200,8 @@
 			if(grab_deadline || enemy.atkswinging || enemy.is_swinging() || enemy_hand_may_answer() || !follow_charged_attack(world.time + time_left))
 				return
 		else
+			if(!grab_deadline && (!counter_strike_reliable(aim) || strike_coverage(intent, remaining, position = fighter.loc) != 1))
+				return
 			attack(aim["zone"], aim["mode"], aim["strong_reply"])
 		if(QDELETED(src) || !pressed_intent)
 			return TRUE

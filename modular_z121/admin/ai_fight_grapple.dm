@@ -40,7 +40,7 @@
 	if(!guarded && !bound && !choking && !should_conserve_stamina(reserve))
 		var/can_wait = !arm_unavailable && enemy.grab_state == GRAB_PASSIVE
 		var/window = can_wait ? CLICK_CD_RESIST : CLICK_CD_MELEE
-		var/list/reply = counter_plan(window, reserve, swapping = arm_unavailable, other_hand_ready = enemy_hand_may_answer(), grabbed = TRUE)
+		var/list/reply = best_attack_plan(counter_plans(window, reserve, swapping = arm_unavailable, other_hand_ready = enemy_hand_may_answer(), grabbed = TRUE))
 		if(can_wait && reply && reply["start_delay"])
 			return
 		if(reply && !reply["start_delay"] && arm_unavailable)

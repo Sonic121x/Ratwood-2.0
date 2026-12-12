@@ -54,20 +54,15 @@
 		z121_recap_waves = alist()
 		z121_recap_started_at = world.time
 		z121_wave_start = (use_doafter || length(affected_turfs) > 1) ? world.time : null
-		z121_drawn_impacts = !use_doafter && length(affected_turfs) > 1 ? alist() : null
 	var/timed_wave = !use_doafter || is_doing
 	var/ordinal = 1
 	for(var/offset in affected_turfs)
 		if(offset < newdelay && length(affected_turfs[offset]))
 			ordinal++
-	var/datum/z121_fight_wave/recap_wave = new(name, howner, z121_recap_started_at, ordinal)
+	// 预计时间只供规划。真正结算前，定时器积压不能使这一波提前放行。
+	var/impact_at = timed_wave ? world.time + max(world.tick_lag, CEILING(delay, world.tick_lag)) : null
+	var/datum/z121_fight_wave/recap_wave = new(name, howner, z121_recap_started_at, ordinal, impact_at)
 	z121_recap_waves[newdelay || 0] = recap_wave
-	var/impact_at = world.time + max(world.tick_lag, CEILING(delay, world.tick_lag))
-	if(z121_drawn_impacts)
-		var/wave = newdelay || 0
-		z121_drawn_impacts[wave] = impact_at
-		// 下一计时桶才解除封锁。定时子系统有积压时必须等命中回调派发后才能重入。
-		addtimer(CALLBACK(src, PROC_REF(z121_wave_elapsed), z121_wave_start, wave), impact_at - world.time + world.tick_lag)
 	for(var/turf/tile in turfs)
 		var/obj/effect/temp_visual/special_intent/warning = new(tile, delay)
 		warning.icon = _icon
@@ -85,6 +80,8 @@
 
 /obj/effect/temp_visual/special_intent/z121_get_warning_radius(mob/living/viewer)
 	var/datum/special_intent/special = z121_special_ref?.resolve()
+	if(!isnull(z121_recap_wave?.settled_at) && world.time > z121_recap_wave.settled_at)
+		return null
 	if(special && !special.cancelled && special.howner != viewer && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
 		return 0
 	return null
@@ -129,8 +126,12 @@
 	var/moving = FALSE
 	var/evasion_timer
 
-/datum/z121_ai_fight/proc/enemy_telegraphed(mob/living/source, datum/special_intent/special)
+/datum/z121_ai_fight/proc/enemy_telegraphed(mob/living/source, datum/special_intent/special, datum/z121_fight_wave/settled)
 	SIGNAL_HANDLER
+	if(settled)
+		if(source == enemy && observed_wave_starts?[WEAKREF(special)] == settled.cast_at)
+			INVOKE_ASYNC(src, PROC_REF(check_sweep_wake), special, settled)
+		return
 	INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special)
 
 /datum/z121_ai_fight/proc/react_to_enemy_telegraph(datum/special_intent/special)
@@ -157,6 +158,7 @@
 	if(!warned_turfs[fighter.loc])
 		check_short_chase()
 		return FALSE
+	interrupt_counter_setup("预警打断")
 	stop_short_chase()
 	path = null
 	if(releasing)
@@ -205,8 +207,8 @@
 			continue
 		if(new_special && istype(warning, /obj/effect/temp_visual/special_intent))
 			var/obj/effect/temp_visual/special_intent/mark = warning
-			if(mark.z121_special_ref?.resolve() == new_special)
-				confirmed_enemy_attack()
+			if(mark.z121_special_ref?.resolve() == new_special && mark.z121_recap_wave == new_special.z121_recap_waves?[0])
+				observe_special_start(new_special, mark.z121_recap_wave)
 				new_special = null
 		observe_sweep_warning(warning)
 		// 超过预定时刻仍能看到前摇时，结算定时器可能滞后，等标记消失再穿越。
@@ -228,6 +230,7 @@
 	if(qingyun_pierce_mark)
 		warned_turfs[qingyun_pierce_mark] = -1
 		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
+	try_observed_special_reply()
 
 /datum/z121_ai_fight/proc/record_warning(turf/tile, deadline)
 	var/first_hit = warned_turfs[tile]
@@ -282,6 +285,8 @@
 	evading = FALSE
 	if(!QDELETED(src) && warned_turfs[fighter.loc])
 		schedule_evasion_step()
+	else if(!QDELETED(src) && !try_observed_special_reply())
+		request_counter_turn()
 
 /datum/z121_ai_fight/proc/step_out_of_warning()
 	var/turf/origin = fighter.loc
@@ -413,12 +418,15 @@
 /datum/z121_ai_fight/proc/try_matchup_step(distance, opening, other_hand_ready, in_reach, attack_ready, threatened)
 	var/other_reach = visible_enemy_reach()
 	var/datum/intent/available = spacing_attack_intent(other_reach)
-	if(distance > other_reach + 1 || distance <= 1 || available.reach >= other_reach)
+	// 进入自己的攻击距离或对方换成短兵才算本轮接近结束；跨出长兵外缘不会重置等待。
+	if(distance <= 1 || (in_reach && attack_ready) || available.reach >= other_reach)
 		entry_wait_until = null
 		return FALSE
+	if(distance > other_reach + 1)
+		return FALSE
 	if(opening && !other_hand_ready)
-		entry_wait_until = null
-		if((in_reach && attack_ready) || world.time < max(movement_ready_at(), special_recovery_until) || evading || releasing || fighter.doing || fighter.pulledby || fighter.pulling || warned_turfs[fighter.loc])
+		entry_wait_until = world.time
+		if(world.time < max(movement_ready_at(), special_recovery_until) || evading || releasing || fighter.doing || fighter.pulledby || fighter.pulling || warned_turfs[fighter.loc])
 			return FALSE
 		// 只走能保住攻击线的内圈格。若还需走多步或有障碍，交回普通接近寻路。
 		var/turf/origin = fighter.loc
@@ -426,14 +434,15 @@
 		var/turf/best
 		var/best_score = -INFINITY
 		var/list/sight = dview(combat_view(), target)
+		var/list/impacts = possible_weapon_impacts()
 		for(var/direction in GLOB.cardinals)
 			var/turf/step = get_step(origin, direction)
-			if(!step || step == target || !can_step(step) || step.is_blocked_turf(source_atom = fighter) || !(step in sight))
+			if(!safe_footwork_step(origin, step) || !(step in sight))
 				continue
 			var/separation = get_dist(step, target)
 			if(separation >= distance || range_penalty(fighter.a_intent, separation) || !attack_lane_clear(step, target, fighter.a_intent))
 				continue
-			var/score = footwork_score(step, origin, sight, 1)
+			var/score = footwork_score(step, origin, sight, 1) - step_exposure(origin, step, impacts)
 			if(score > best_score)
 				best_score = score
 				best = step
@@ -454,6 +463,8 @@
 
 // 只按对手手中武器和当前朝向估算可能的落点。鼠标选点技等真正出现预警后再处理。
 /datum/z121_ai_fight/proc/possible_weapon_impacts()
+	if(!can_observe_enemy())
+		return
 	// 玩家已经朝本角色挥出的普通攻击会在前摇结束时再核对触及距离。
 	var/datum/intent/swing = observed_intent?.resolve()
 	if(swing?.swingdelay && enemy.is_swinging() && observed_victim?.resolve() == fighter)
@@ -464,52 +475,81 @@
 				reach_zone[tile] = remaining
 		return reach_zone
 	var/obj/item/rogueweapon/weapon = enemy.get_active_held_item()
-	if(!istype(weapon) || !enemy.cmode || !weapon.alpha || weapon.invisibility > fighter.see_invisible)
+	if(!istype(weapon) || !enemy.cmode || !weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))
 		return
 	var/datum/special_intent/special = weapon.special
 	if(!special || special.use_clickloc || (special.requires_wielding && !weapon.wielded))
+		return
+	// 已观察到的连招按施放时的地格分波处理，不随敌人转身平移或额外假设一次新起手。
+	if(!isnull(observed_wave_starts?[WEAKREF(special)]))
 		return
 	var/list/offsets = special.z121_forecast_offsets(enemy)
 	var/turf/center = get_step(enemy, enemy.dir)
 	if(!length(offsets) || !center)
 		return
 	var/facing = special.respect_dir ? enemy.dir : NORTH
+	var/start_in = enemy_hand_may_answer() ? 0 : opening_time_left(FALSE)
 	var/list/impacts = list()
 	for(var/list/offset as anything in offsets)
 		var/list/rotated = telegraph_rotate_offset(offset[1], offset[2], facing)
 		var/turf/tile = locate(center.x + rotated[1], center.y + rotated[2], center.z)
 		if(!tile || tile.density)
 			continue
-		var/impact = special.delay + (length(offset) >= 3 ? offset[3] : 0)
+		var/impact = start_in + special.delay + (length(offset) >= 3 ? offset[3] : 0)
 		if(isnull(impacts[tile]) || impact < impacts[tile])
 			impacts[tile] = impact
 	return impacts
 
-// 假设对方刚好在这步走完时出招。优先留一条当拍可用的安全出口，其次才是穿过后续波次。
-/datum/z121_ai_fight/proc/strafe_exposure(turf/tile, list/impacts, ready_in)
+// 自主走位不能穿越实际预警。紧急撤离另由 escape_step 按每波真实命中时间判断。
+/datum/z121_ai_fight/proc/safe_footwork_step(turf/from, turf/destination)
+	return destination && !warned_turfs[destination] && evasion_passage(from, destination) && safe_chase_surface(destination)
+
+// 假设对手此时起手，最多向外看两步。内圈经外圈撤离时，必须能在外圈命中前再走一步。
+/datum/z121_ai_fight/proc/forecast_exit_steps(turf/tile, list/impacts, ready_in)
 	var/first_hit = impacts?[tile]
 	if(isnull(first_hit))
 		return 0
-	var/penalty = 6
-	if(ready_in >= first_hit)
-		penalty += 30
-	var/escape_penalty = 36
+	if(ready_in + world.tick_lag > first_hit)
+		return INFINITY
+	var/best = INFINITY
 	for(var/direction in GLOB.cardinals)
 		var/turf/exit_tile = get_step(tile, direction)
-		if(!exit_tile || exit_tile == enemy.loc || !tile.z121_fight_path_step(fighter, exit_tile, null))
+		if(!safe_footwork_step(tile, exit_tile))
 			continue
 		var/next_hit = impacts[exit_tile]
 		if(isnull(next_hit))
-			return penalty
-		var/escape_delay = fighter.cached_multiplicative_slowdown
-		if((fighter.fixedeye || fighter.tempfixeye) && direction != get_dir(tile, enemy))
-			escape_delay += 2
-		if(next_hit > first_hit && next_hit > ready_in + max(world.tick_lag, CEILING(escape_delay, world.tick_lag)))
-			escape_penalty = 18
-	return penalty + escape_penalty
+			return 1
+		if(best == 2 || next_hit <= first_hit || ready_in + evasion_step_interval(tile, direction) + world.tick_lag > next_hit)
+			continue
+		for(var/turn_dir in GLOB.cardinals)
+			var/turf/beyond = get_step(exit_tile, turn_dir)
+			if(beyond && isnull(impacts[beyond]) && safe_footwork_step(exit_tile, beyond))
+				best = 2
+				break
+	return best
+
+/datum/z121_ai_fight/proc/strafe_exposure(turf/tile, list/impacts, ready_in)
+	switch(forecast_exit_steps(tile, impacts, ready_in))
+		if(0)
+			return 0
+		if(1)
+			return 6
+		if(2)
+			return 24
+	return ready_in + world.tick_lag > impacts[tile] ? 72 : 42
+
+// 使用移动后真正可再起步的时间；没有其它出口的死角仍可作为唯一通路。
+/datum/z121_ai_fight/proc/step_exposure(turf/from, turf/destination, list/impacts)
+	var/ready_in = from == destination ? max(0, movement_ready_at() - world.time) : evasion_step_interval(from, get_dir(from, destination))
+	var/risk = strafe_exposure(destination, impacts, ready_in)
+	for(var/direction in GLOB.cardinals)
+		var/turf/onward = get_step(destination, direction)
+		if(onward != from && safe_footwork_step(destination, onward))
+			return risk
+	return risk + 12
 
 // 保持能出招的距离，沿敌人两侧移动。若已看见近战起手，允许暂时退出一格。
-/datum/z121_ai_fight/proc/strafe_player(preferred_range, threatened, hold_range = FALSE)
+/datum/z121_ai_fight/proc/strafe_player(preferred_range, threatened, hold_range = FALSE, safer_only = FALSE)
 	if(world.time < max(movement_ready_at(), next_footwork, special_recovery_until) || !(fighter.mobility_flags & MOBILITY_MOVE) || fighter.pulledby || fighter.pulling)
 		return FALSE
 	var/turf/origin = fighter.loc
@@ -526,7 +566,7 @@
 	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
-	var/current_exposure = strafe_exposure(origin, impacts, 0)
+	var/current_exposure = step_exposure(origin, origin, impacts)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
 	if(has_reach_advantage(distance, other_reach, footwork_intent) && attack_lane_clear(origin, target, footwork_intent))
 		best_score += 24
@@ -535,18 +575,16 @@
 	var/turf/best_step
 	for(var/direction in shuffle(GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
-		if(!can_step(step) || step == target || !(step in enemy_sight) || step.is_blocked_turf(source_atom = fighter))
+		if(!safe_footwork_step(origin, step) || !(step in enemy_sight))
 			continue
 		var/separation = get_dist(step, target)
-		if(separation > max_distance || (hold_range && separation != distance) || telegraph_path_blocked(step, target))
+		if(separation > max_distance || (hold_range && separation != distance) || (recovering_stamina && separation < distance) || telegraph_path_blocked(step, target))
 			continue
 		if(separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
-		var/move_delay = fighter.cached_multiplicative_slowdown
-		if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
-			move_delay += 2
-		var/ready_in = max(world.tick_lag, CEILING(move_delay, world.tick_lag))
-		var/exposure = strafe_exposure(step, impacts, ready_in)
+		var/exposure = step_exposure(origin, step, impacts)
+		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
+			continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
 		if(exposure <= current_exposure && has_reach_advantage(separation, other_reach, footwork_intent))
 			score += 24
@@ -561,9 +599,11 @@
 		if(score > best_score)
 			best_score = score
 			best_step = step
+	if(safer_only && !best_step)
+		return FALSE
 	next_footwork = world.time + SSfastprocess.wait
 	if(best_step)
-		return move_one(best_step)
+		return move_one(best_step) || QDELETED(src)
 	// 选中原地留步时，本拍也不能让通用拉开距离逻辑重新选一个危险落点。
 	return in_pattern
 
@@ -571,16 +611,17 @@
 	var/turf/origin = fighter.loc
 	var/distance = get_dist(origin, enemy)
 	var/list/enemy_sight = dview(combat_view(), enemy.loc)
-	var/best_score = telegraph_path_blocked(origin, enemy.loc) ? -INFINITY : footwork_score(origin, null, enemy_sight, limit)
+	var/list/impacts = possible_weapon_impacts()
+	var/best_score = telegraph_path_blocked(origin, enemy.loc) ? -INFINITY : footwork_score(origin, null, enemy_sight, limit) - step_exposure(origin, origin, impacts)
 	var/turf/best_step
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!can_step(step) || step == enemy.loc || telegraph_path_blocked(step, enemy.loc))
+		if(!safe_footwork_step(origin, step) || telegraph_path_blocked(step, enemy.loc))
 			continue
 		var/separation = get_dist(step, enemy)
 		if(separation > limit || separation < distance)
 			continue
-		var/score = footwork_score(step, origin, enemy_sight, limit)
+		var/score = footwork_score(step, origin, enemy_sight, limit) - step_exposure(origin, step, impacts)
 		if(score > best_score)
 			best_score = score
 			best_step = step
