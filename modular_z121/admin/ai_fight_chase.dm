@@ -275,7 +275,7 @@
 		if(along_axis && !(keep_advantage && predicted_range < distance))
 			return FALSE
 	var/list/visible = turn_view()
-	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.reachableTurftest(enemy, predicted, null))
+	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.z121_walk_edge(enemy, predicted))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in target
 	if(stairs && stairs.get_transit_destination(get_dir(target, predicted)) != predicted)

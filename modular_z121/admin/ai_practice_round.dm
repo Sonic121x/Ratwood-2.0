@@ -57,7 +57,7 @@
 				var/turf/tile = get_step(from, direction)
 				if(!isfloorturf(tile) || (tile in visited) || !(tile in visible) || tile.is_blocked_turf() || (locate(/mob/living) in tile))
 					continue
-				if(!tile.can_traverse_safely(target) || !from.reachableTurftest(target, tile, null) || tile.GetComponent(/datum/component/wet_floor) || (locate(/obj/item/restraints/legcuffs/beartrap) in tile))
+				if(!from.z121_walk_edge(target, tile) || tile.GetComponent(/datum/component/wet_floor) || (locate(/obj/item/restraints/legcuffs/beartrap) in tile))
 					continue
 				visited += tile
 				next += tile

@@ -111,6 +111,7 @@
 	var/warned = 0
 	var/occupied = 0
 	var/unsafe = 0
+	var/rails = 0
 	for(var/direction in GLOB.cardinals)
 		var/turf/tile = get_step(origin, direction)
 		if(!tile)
@@ -123,12 +124,17 @@
 			if(warned_turfs[tile])
 				warned++
 			continue
+		var/obj/structure/fluff/railing/rail = origin.z121_rail_blocker(tile, fighter)
+		if(rail && sees(rail))
+			rails++
 		for(var/mob/living/body in tile)
 			if(sees(body) && !body.CanPass(fighter, origin))
 				occupied++
 				break
 	if(open && warned == open)
 		recap_evasion_step("相邻可走格均在预警范围")
+	else if(!open && rails)
+		recap_evasion_step("四向均无可走格，其中 [rails] 个方向有护栏阻挡")
 	else if(!open && occupied)
 		recap_evasion_step("四向均无可走格，其中 [occupied] 格有可见角色阻挡")
 	else if(!open && unsafe)

@@ -95,7 +95,7 @@
 		var/turf/tile = get_step(landing, direction)
 		if(!tile || !sees(tile) || (locate(/mob/living) in tile))
 			return
-		if(!landing.Adjacent(tile, null, enemy) || tile.is_blocked_turf(source_atom = enemy))
+		if(!landing.Adjacent(tile, null, enemy) || landing.z121_rail_blocker(tile, enemy) || tile.is_blocked_turf(source_atom = enemy))
 			break
 		landing = tile
 	return landing

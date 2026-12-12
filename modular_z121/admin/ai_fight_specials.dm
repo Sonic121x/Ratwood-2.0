@@ -11,7 +11,7 @@
 				continue
 			if(!step.alpha || step.invisibility > fighter.see_invisible || !chase_tile_visible(step, visible))
 				exits[step] = FALSE // 未见地格按可能脱离处理，不探查障碍。
-			else if(predicted.Adjacent(step, null, enemy) && predicted.reachableTurftest(enemy, step, null) && !step.is_blocked_turf(source_atom = enemy))
+			else if(predicted.Adjacent(step, null, enemy) && predicted.z121_walk_edge(enemy, step) && !step.is_blocked_turf(source_atom = enemy))
 				exits[step] = TRUE
 		escape_exits[predicted] = exits
 	var/covered = 0

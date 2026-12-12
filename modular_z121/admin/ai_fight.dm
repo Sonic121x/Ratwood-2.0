@@ -1,6 +1,7 @@
 #include "ai_fight_timing.dm"
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
+#include "ai_fight_railings.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -754,7 +755,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/move_one(turf/destination)
-	if(moving || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
+	if(moving || last_stop_at == world.time || world.time < movement_ready_at() || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
 		return FALSE
 	var/turf/origin = get_turf(fighter)
 	if(!origin || !origin.z121_fight_path_step(fighter, destination, null, TRUE))
@@ -766,6 +767,8 @@
 		return FALSE
 	fighter.face_atom(enemy)
 	if(fighter.loc == origin)
+		if(!fighter.incapacitated() && can_walk_for_combat() && !fighter.pulledby)
+			remember_stopped_step(origin, destination)
 		return FALSE
 	if(fighter.loc == destination)
 		if(fighter.m_intent == MOVE_INTENT_RUN)
@@ -891,10 +894,12 @@
 		return
 	var/datum/path_minheap/frontier = new()
 	var/list/best_cost = list()
-	var/datum/PathNode/start = new(origin, null, 0, 0, 0)
+	var/datum/PathNode/z121_fight/start = new(origin, null, 0, 0, 0)
 	frontier.Insert(start)
 	best_cost[origin] = 0
-	var/datum/PathNode/best
+	var/datum/PathNode/z121_fight/best
+	var/list/vault_cost = list()
+	var/can_vault
 	var/best_score = INFINITY
 	var/datum/intent/active = fighter.a_intent
 	while(length(frontier.L))
@@ -902,11 +907,11 @@
 			stoplag()
 			if(!validate() || fighter.loc != origin || enemy.loc != target || fighter.a_intent != active || !(intent in fighter.possible_a_intents) || evading || warned_turfs[origin])
 				return
-		var/datum/PathNode/node = frontier.Pop()
+		var/datum/PathNode/z121_fight/node = frontier.Pop()
 		if(node.f >= best_score)
 			break
 		var/turf/tile = node.source
-		if(node.g > best_cost[tile])
+		if(node.g > (node.past_rail ? vault_cost[tile] : best_cost[tile]))
 			continue
 		if(!isnull(positions[tile]))
 			var/score = node.g + positions[tile]
@@ -922,13 +927,33 @@
 			var/cost = node.g + max(1, tile.Heuristic_cardinal_3d(next, fighter))
 			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]))
 				continue
+			var/past_rail = node.past_rail
 			if(!tile.z121_fight_path_step(fighter, next, null))
 				blocked[tile] |= direction
+				// 跨栏额外计五步代价，近处有缺口就走过去。普通移动及撤离始终不认这条边。
+				if(past_rail || cost + 5 >= best_score)
+					continue
+				var/obj/structure/fluff/railing/rail = tile.z121_rail_blocker(next, fighter)
+				if(!rail?.climbable)
+					continue
+				if(isnull(can_vault))
+					can_vault = rail_vault_ready()
+				if(!can_vault || !rail_vault_clear(tile, next, rail))
+					continue
+				cost += 5
+				past_rail = TRUE
+			if(past_rail && !isnull(vault_cost[next]) && vault_cost[next] <= cost)
 				continue
 			// 到射程方框边缘的最少正交步数，允许门边、斜向等所有合法终点。
 			var/remaining = max(0, abs(next.x - target.x) - intent.reach) + max(0, abs(next.y - target.y) - intent.reach)
-			best_cost[next] = cost
-			frontier.Insert(new /datum/PathNode(next, node, cost, remaining, node.nodes_traversed + 1))
+			if(past_rail)
+				vault_cost[next] = cost
+			else
+				best_cost[next] = cost
+			var/datum/PathNode/z121_fight/child = new(next, node, cost, remaining, node.nodes_traversed + 1)
+			child.past_rail = past_rail
+			frontier.Insert(child)
+	recheck_vault = !isnull(can_vault) && !can_vault
 	if(!best)
 		return
 	var/list/route = list()
@@ -941,15 +966,23 @@
 	if(!can_walk_for_combat() || evading || moving || fighter.pulledby || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	move_requested = TRUE
-	if(world.time < movement_ready_at())
+	if(last_stop_at == world.time || world.time < movement_ready_at())
 		return FALSE
 	var/datum/intent/active = fighter.a_intent
 	if(!intent)
 		intent = active
 	if(try_chase_step(intent) || QDELETED(src))
 		return TRUE
+	if(last_stop_at == world.time)
+		approach_stalled()
+		return FALSE
 	var/turf/goal = get_turf(enemy)
 	var/turf/origin = get_turf(fighter)
+	// 上次因冷却或失衡放弃翻越时，恢复后仅重算一次长绕路或无路结果。
+	if(recheck_vault && (!length(path) || length(path) > 6) && rail_vault_ready())
+		recheck_vault = FALSE
+		path = null
+		repath_at = 0
 	var/turf/destination = length(path) ? path[length(path)] : null
 	if(!destination || !can_step(path[1]) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
 		var/list/positions = attack_positions(origin, goal, intent)
@@ -964,10 +997,12 @@
 				route = list(step)
 				break
 		if(!route && destination && can_step(path[1]))
+			var/turf/previous = origin
 			for(var/index in 1 to length(path))
 				var/turf/step = path[index]
-				if(warned_turfs[step] || step == goal)
+				if(step == goal || !previous.z121_fight_path_step(fighter, step, null))
 					break
+				previous = step
 				if(!isnull(positions[step]) && !positions[step])
 					route = path.Copy(1, index + 1)
 					break
@@ -991,12 +1026,11 @@
 			failed_edges = blocked
 			repath_at = world.time + 0.5 SECONDS
 			failed_routes++
-			route_failed_this_turn = TRUE
-			if(isnull(route_blocked_since))
-				route_blocked_since = world.time
-			else if(world.time >= route_blocked_since + 3 SECONDS)
-				finish("已连续三秒无法接近目标。")
+			approach_stalled()
 			return FALSE
+		// 走到栏边时重新搜路，只有当前最优路线仍以翻越开头才实际起跳。
+		if(origin.z121_rail_blocker(route[1], fighter))
+			return try_rail_vault(route[1])
 	if(length(path) && length(path) <= 2)
 		// 路径缓存期间敌人可能转身或换武器；每一步都重看前方，不复用旧威胁图。
 		var/list/alternative = safer_entry_route(path[1], length(path) == 2 ? path[2] : null, intent)
@@ -1007,4 +1041,6 @@
 		blocked_since = null
 		return TRUE
 	path = null
+	if(!QDELETED(src) && last_stop_at == world.time)
+		approach_stalled()
 	return FALSE

@@ -739,7 +739,7 @@
 		var/since_step = world.time - observed_step_at
 		if(since_step <= max(0.5 SECONDS, observed_step_interval * 1.5) && since_step + delay >= observed_step_interval && sees(return_tile))
 			var/turf/current = get_turf(enemy)
-			if(current.Adjacent(return_tile, null, enemy) && current.reachableTurftest(enemy, return_tile, null) && !return_tile.is_blocked_turf(source_atom = enemy))
+			if(current.Adjacent(return_tile, null, enemy) && current.z121_walk_edge(enemy, return_tile) && !return_tile.is_blocked_turf(source_atom = enemy))
 				return list(current, return_tile)
 	var/turf/predicted = forecast_enemy_tile(delay, wave_tiles)
 	return predicted ? list(predicted) : list()
@@ -776,7 +776,7 @@
 		var/turf/next = get_step(tile, direction)
 		if(next && !sees(next))
 			return null
-		if(!next || !tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null) || next.is_blocked_turf(source_atom = enemy))
+		if(!next || !tile.Adjacent(next, null, enemy) || !tile.z121_walk_edge(enemy, next) || next.is_blocked_turf(source_atom = enemy))
 			return exits_within_wave(tile, steps - i + 1, wave_tiles) ? tile : null
 		tile = next
 	return steps <= 3 ? tile : null
@@ -796,7 +796,7 @@
 					continue
 				if(!sees(next))
 					return FALSE
-				if(!tile.Adjacent(next, null, enemy) || !tile.reachableTurftest(enemy, next, null))
+				if(!tile.Adjacent(next, null, enemy) || !tile.z121_walk_edge(enemy, next))
 					continue
 				if(!(next in wave_tiles))
 					return FALSE

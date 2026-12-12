@@ -1,0 +1,169 @@
+// 护栏挡的是两格之间的一条边。起点的 on_exit 会触发 Bump，只读复现它的方向判断；
+// 终点沿用实际 Cross 调用的 CanPass，包括木质转角、飞行和匍匐的例外。
+/turf/proc/z121_rail_blocker(turf/destination, mob/living/walker)
+	if(destination.x != x && destination.y != y)
+		var/turf/across = locate(destination.x, y, z)
+		var/turf/along = locate(x, destination.y, z)
+		return z121_rail_blocker(across, walker) || across.z121_rail_blocker(destination, walker) || z121_rail_blocker(along, walker) || along.z121_rail_blocker(destination, walker)
+	var/direction = get_dir(src, destination)
+	for(var/obj/structure/fluff/railing/rail in src)
+		if(rail.dir != direction || (rail.dir in CORNERDIRS))
+			continue
+		if((rail.pass_throwing && walker.throwing) || (rail.pass_crawl && !(walker.mobility_flags & MOBILITY_STAND)))
+			continue
+		return rail
+	for(var/obj/structure/fluff/railing/rail in destination)
+		if(!rail.CanPass(walker, src))
+			return rail
+
+// 路线、对手落点预测、对练出生选点共用。目标格的密实木栅按方向通行，其余物件和
+// 同格角色仍逐个执行 LinkBlockedWithAccess 中的检查，不能因为沿栏走就穿过门或墙。
+/turf/proc/z121_walk_edge(mob/living/walker, turf/destination, id)
+	if(!destination || destination.z != z || get_dist(src, destination) != 1)
+		return FALSE
+	if(destination.x != x && destination.y != y)
+		// 斜移实际可能只走一个正交子步。两种次序都要通，不能斜穿栏角。
+		var/turf/across = locate(destination.x, y, z)
+		var/turf/along = locate(x, destination.y, z)
+		return z121_walk_edge(walker, across, id) && across.z121_walk_edge(walker, destination, id) && z121_walk_edge(walker, along, id) && along.z121_walk_edge(walker, destination, id)
+	if(z121_rail_blocker(destination, walker))
+		return FALSE
+	if(!(locate(/obj/structure/fluff/railing/fence) in destination))
+		return reachableTurftest(walker, destination, id)
+	if(destination.density || !destination.can_traverse_safely(walker))
+		return FALSE
+	var/back = get_dir(destination, src)
+	for(var/obj/obstacle in destination)
+		if(!istype(obstacle, /obj/structure/fluff/railing/fence) && !obstacle.CanAStarPass(id, back, walker))
+			return FALSE
+	for(var/mob/living/occupant in destination)
+		if(!occupant.CanPass(walker, src))
+			return FALSE
+	return TRUE
+
+/datum/z121_ai_fight
+	var/list/stopped_edges
+	var/last_stop_at
+	var/recap_stopped_steps = 0
+	var/recap_vaults = 0
+	var/recap_vault_attempts = 0
+	var/recheck_vault = FALSE
+
+// 只记本场实际撞停的有向边，不封整格或反方向。下一次撞停时回收过期记录。
+/datum/z121_ai_fight/proc/step_recently_stopped(turf/origin, turf/destination)
+	var/list/exits = stopped_edges?[origin]
+	return exits && world.time < exits[destination]
+
+/datum/z121_ai_fight/proc/remember_stopped_step(turf/origin, turf/destination)
+	last_stop_at = world.time
+	recap_stopped_steps++
+	path = null
+	repath_at = 0
+	for(var/turf/tile as anything in stopped_edges)
+		var/list/old = stopped_edges[tile]
+		for(var/turf/exit_tile as anything in old)
+			if(world.time >= old[exit_tile])
+				old -= exit_tile
+		if(!length(old))
+			stopped_edges -= tile
+	var/list/exits = stopped_edges?[origin]
+	if(!exits)
+		exits = list()
+		LAZYSET(stopped_edges, origin, exits)
+	// 重甲角色撞停同样会支付完整移动冷却。恢复移动后再保留一秒，确保有机会改道。
+	exits[destination] = max(world.time, movement_ready_at()) + 1 SECONDS
+
+// 无路与确实撞停共用原有三秒保护。移动冷却期间不重试，也不累计卡住时长。
+/datum/z121_ai_fight/proc/approach_stalled()
+	route_failed_this_turn = TRUE
+	if(isnull(route_blocked_since))
+		route_blocked_since = world.time
+	else if(world.time >= route_blocked_since + 3 SECONDS)
+		finish("已连续三秒无法接近目标。")
+		return
+	route_blocked_since += max(0, movement_ready_at() - world.time)
+
+// 只有普通接近的路线可以包含一次翻越。分开保存已翻越和仍可翻越的路径代价。
+/datum/PathNode/z121_fight
+	var/past_rail = FALSE
+
+// 结构的 do_climb 只会向结构所在格走一步，还会把非密实的护栏改成密实。
+// 改走玩家原生的步行跳跃，限制在相邻一格；跑跳会多落一格，不能用于这里。
+/datum/z121_ai_fight/proc/rail_vault_ready()
+	if(!chase_available() || fighter.m_intent != MOVE_INTENT_WALK || !(INTENT_JUMP in fighter.possible_mmb_intents) || !hand_ready())
+		return FALSE
+	if(recovering_stamina || fighter.buckled || fighter.has_buckled_mobs() || fighter.get_num_legs() < 2 || fighter.IsOffBalanced() || fighter.legcuffed || fighter.check_leg_grabbed(1) || fighter.check_leg_grabbed(2))
+		return FALSE
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard) || fighter.has_status_effect(/datum/status_effect/debuff/exposed))
+		return FALSE
+	// jump_action 的步行消耗是 20，get_jump_stam_cost 的估值偏低。留下一次快攻和防御储备。
+	var/jump_cost = min(100, 20 + fighter.get_complex_pain() / 50 + (fighter.check_armor_skill() ? 0 : 50))
+	var/obj/item/weapon = fighter.get_active_held_item()
+	var/cheapest = INFINITY
+	for(var/datum/intent/intent as anything in fighter.possible_a_intents)
+		if(!interruptible_swing(intent) && usable_attack_intent(intent, weapon, check_cleave = FALSE))
+			cheapest = min(cheapest, next_attack_cost(intent, weapon))
+	if(cheapest == INFINITY || !can_spend_stamina(jump_cost + cheapest, defense_reserve(0)))
+		return FALSE
+	var/total = jump_cost + cheapest
+	if(fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
+		total = ceil(total * 1.5)
+	return HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_ENERGY) || fighter.energy > total
+
+/datum/z121_ai_fight/proc/rail_vault_clear(turf/from, turf/landing, obj/structure/fluff/railing/rail)
+	if(!from || !landing || from.z != landing.z || get_dist(from, landing) != 1 || !(get_dir(from, landing) in GLOB.cardinals))
+		return FALSE
+	if(!rail)
+		rail = from.z121_rail_blocker(landing, fighter)
+	if(!rail?.climbable || !rail.pass_throwing || rail.density || step_recently_stopped(from, landing))
+		return FALSE
+	if(!isfloorturf(landing) || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || !sees(landing) || !sees(rail) || visible_trap_on(landing))
+		return FALSE
+	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || !from.reachableTurftest(fighter, landing, null) || (locate(/obj/structure/stairs) in from))
+		return FALSE
+	// 同格可能叠放多段护栏；木栅和其他密实障碍不可借跳跃穿过。
+	for(var/obj/structure/fluff/railing/edge in from)
+		if(edge.dir == get_dir(from, landing) && (!edge.climbable || !edge.pass_throwing || edge.density))
+			return FALSE
+	for(var/atom/movable/obstacle as anything in landing)
+		if(obstacle.density || isliving(obstacle) || istype(obstacle, /obj/structure/stairs))
+			return FALSE
+		var/obj/structure/fluff/railing/edge = obstacle
+		if(istype(edge) && !edge.CanPass(fighter, from) && (!edge.climbable || !edge.pass_throwing))
+			return FALSE
+	var/reach = max(1, visible_enemy_reach())
+	if(get_dist(from, enemy) <= reach || get_dist(landing, enemy) <= reach)
+		return FALSE
+	var/list/impacts = possible_weapon_impacts()
+	return isnull(impacts?[landing]) && step_exposure(from, landing, impacts) < 12
+
+/datum/z121_ai_fight/proc/try_rail_vault(turf/landing)
+	if(!validate() || moving || evading || world.time < movement_ready_at() || react_to_warnings())
+		return FALSE
+	var/turf/origin = fighter.loc
+	if(!rail_vault_ready() || !rail_vault_clear(origin, landing))
+		return FALSE
+	path = null
+	repath_at = 0
+	moving = TRUE
+	recap_vault_attempts++
+	var/launched = fighter.jump_action(landing)
+	if(QDELETED(src))
+		return TRUE
+	moving = FALSE
+	clear_turn_cache()
+	// 原生跳跃会面向落点。侧向翻越后先恢复面敌，再按视锥复核目标。
+	if(has_control() && !QDELETED(enemy) && fighter.z == enemy.z)
+		fighter.face_atom(enemy)
+	if(!validate())
+		return TRUE
+	if(fighter.loc == landing)
+		recap_vaults++
+		route_blocked_since = null
+		last_footwork_origin = origin
+	else if(fighter.loc == origin && launched)
+		remember_stopped_step(origin, landing)
+		approach_stalled()
+	if(!QDELETED(src))
+		react_to_warnings()
+	return TRUE

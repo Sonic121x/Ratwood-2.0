@@ -352,7 +352,7 @@
 // 穿越预警要按波次计时；已看见的明夹在普通寻路和预警撤离中均不可踏入。
 /turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE)
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
-	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination))
+	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination) || session.step_recently_stopped(src, destination))
 		return FALSE
 	var/obj/structure/stairs/stairs = locate() in src
 	if(stairs && stairs.get_transit_destination(get_dir(src, destination)) != destination)
@@ -361,9 +361,10 @@
 		// 原生斜移可能只迈出一个正交子步，因此两侧的预警和明夹也要检查。
 		var/turf/horizontal = locate(destination.x, y, z)
 		var/turf/vertical = locate(x, destination.y, z)
-		if(session.warned_turfs[horizontal] || session.warned_turfs[vertical] || session.visible_trap_on(horizontal) || session.visible_trap_on(vertical))
+		if(!z121_fight_path_step(mover, horizontal, id) || !z121_fight_path_step(mover, vertical, id))
 			return FALSE
-	return reachableTurftest(mover, destination, id)
+		return horizontal.z121_fight_path_step(mover, destination, id, crossing_warning) && vertical.z121_fight_path_step(mover, destination, id, crossing_warning)
+	return z121_walk_edge(mover, destination, id)
 
 /datum/z121_ai_fight/proc/evade_warning()
 	if(!validate())
