@@ -1,3 +1,4 @@
+#define HARMLESS_DISMEMBERMENT_DURATION (5 MINUTES)
 #define HARMLESS_REATTACH_GLOW_FILTER "harmless_reattach_glow"
 #define HARMLESS_HEAD_HEARING_SOURCE "harmless_live_head"
 
@@ -347,6 +348,8 @@
 	var/harmless_live_head = FALSE
 	var/mob/living/carbon/human/harmless_live_owner
 	var/datum/harmless_head_link/harmless_link
+	/// 仅在法术断联且头颅仍离体时保留。空列表表示断联时器官齐全，null 表示无记录。
+	var/list/harmless_missing_slots
 
 /obj/item/bodypart/head/GetVoice()
 	if(harmless_live_head && harmless_live_owner)
@@ -354,16 +357,51 @@
 	return ..()
 
 /obj/item/bodypart/head/examine(mob/user)
+	if(!owner && (harmless_link?.is_active() || !isnull(harmless_missing_slots)))
+		return examine_harmless_head(user)
 	. = ..()
 	// 复刻核心 head/examine（head.dm，即当前生效的核心版本）的悬赏售卖提示：
 	// 本覆盖取代了核心同名过程，若不补回，所有头颅都会丢失这条提示。
 	if(sellprice && !no_head_bounty)
 		. += span_notice("这颗头颅似乎属于王国司法机关通缉的对象，可以卖给商人或食颅者。")
-	if(harmless_live_head && harmless_live_owner)
-		. += span_notice("这颗头还活着。它的眼神并未熄灭，仿佛正隔着自己的眼窝向外张望。")
-		if(harmless_link?.watching_head() && !harmless_link.is_covered())
-			. += span_notice("你有一种怪异的感觉，仿佛它正借这颗头注视着你。")
-		. += span_notice("手持这颗头或与它站在同一格时，将它拖到自己身上便可查看头饰和面具。")
+
+// 普通物品检查会估价，普通断头检查又只读头内的实物器官。法术头单独组装检查结果，
+// 保留名称、检查按钮、组件信号和原生伤势链接，不改写器官或肢体归属。
+/obj/item/bodypart/head/proc/examine_harmless_head(mob/user)
+	. = list("[get_examine_string(user, TRUE)].[get_inspect_button()]", span_info("<i>[desc]</i>"))
+	SEND_SIGNAL(src, COMSIG_PARENT_EXAMINE, user, .)
+	for(var/datum/examine_effect/effect in examine_effects)
+		effect.trigger(user)
+
+	var/list/missing_slots = harmless_missing_slots
+	if(harmless_link)
+		. += harmless_link.visible_equipment()
+		missing_slots = harmless_link.missing_organ_slots()
+
+	var/list/condition = inspect_limb(user)
+	condition[1] = "<b>头部状况</b>"
+	if(condition[2] == "[parse_zone(body_zone, src)]状况良好。")
+		condition[2] = "没有明显的伤势。"
+	. += condition
+	if(length(missing_slots))
+		. += "<b>器官状况</b>"
+		for(var/slot in missing_slots)
+			switch(slot)
+				if(ORGAN_SLOT_BRAIN)
+					. += span_dead("大脑缺失。")
+				if(ORGAN_SLOT_EYES)
+					. += span_warning("双眼缺失。")
+				if(ORGAN_SLOT_EARS)
+					. += span_warning("耳朵缺失。")
+				if(ORGAN_SLOT_TONGUE)
+					. += span_warning("舌头缺失。")
+
+	if(!harmless_link)
+		return
+	if(get_filter(HARMLESS_REATTACH_GLOW_FILTER))
+		. += span_notice("断口正泛着柔和的蓝光，头颅即将接回原身。")
+	. += span_info("将头颅放在原身一格以内的地面上，静置三秒后断口会泛起蓝光，五秒后便会自行接回。")
+	. += span_info("手持头颅或与它处于同一格时，将它拖到自己身上即可查看和更换装备。")
 
 /obj/item/bodypart/head/Destroy()
 	disable_harmless_live_head()
@@ -414,6 +452,10 @@
 	var/success = ..()
 	if(success)
 		disable_harmless_live_head()
+		// 断联后经其他方式装回的头颅，下次普通断头时不再使用法术检查。
+		if(!isnull(harmless_missing_slots))
+			harmless_missing_slots = null
+			desc = initial(desc)
 		if(ishuman(C))
 			var/mob/living/carbon/human/H = C
 			H.harmless_live_head_source?.disable_harmless_live_head()
@@ -462,20 +504,26 @@
 	if(QDELETED(head_owner) || !istype(head_owner) || isdullahan(head_owner))
 		return
 	head_owner.harmless_live_head_source?.disable_harmless_live_head()
+	harmless_missing_slots = null
 	harmless_live_head = TRUE
 	harmless_live_owner = head_owner
 	head_owner.harmless_live_head_source = src
 	become_hearing_sensitive(HARMLESS_HEAD_HEARING_SOURCE)
 	if(HAS_TRAIT(head_owner, TRAIT_KEENEARS))
 		ADD_TRAIT(src, TRAIT_KEENEARS, HARMLESS_HEAD_HEARING_SOURCE)
-	desc = "这颗头被一层不肯散去的古怪魔力维系着。它仍在呼吸，仍在倾听，也仍在看。"
+	desc = "断颈处萦绕着一层柔和的魔法微光，维系着这颗头颅与原身之间的联系。"
 	harmless_link = new
 	harmless_link.start(src, head_owner)
-	to_chat(head_owner, span_notice("我正透过离体的双眼看着四周。使用「切换头身视角」也能看清身体附近的景象。"))
+	to_chat(head_owner, span_notice("我的视角已移到离体的头颅上。使用「切换头身视角」可切换至身体视角。"))
 
 /obj/item/bodypart/head/proc/disable_harmless_live_head()
 	if(!harmless_live_head)
 		return
+	if(!owner && !QDELETED(src))
+		harmless_missing_slots = harmless_link?.missing_organ_slots() || list()
+		desc = "断颈处的魔法微光已经消散，这颗头颅与原身之间的联系已然断绝。"
+	else
+		desc = initial(desc)
 	harmless_live_head = FALSE
 	lose_hearing_sensitivity(HARMLESS_HEAD_HEARING_SOURCE)
 	REMOVE_TRAIT(src, TRAIT_KEENEARS, HARMLESS_HEAD_HEARING_SOURCE)
@@ -483,12 +531,11 @@
 		harmless_live_owner.harmless_live_head_source = null
 	QDEL_NULL(harmless_link)
 	harmless_live_owner = null
-	desc = initial(desc)
 
 /datum/status_effect/buff/harmless_dismemberment
 	id = "harmless_dismemberment"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/harmless_dismemberment
-	duration = 2 MINUTES
+	duration = HARMLESS_DISMEMBERMENT_DURATION
 	tick_interval = 1 SECONDS
 	status_type = STATUS_EFFECT_REFRESH
 	var/list/monitored_bodyparts = list()
@@ -517,7 +564,9 @@
 	if(ishuman(new_controller))
 		controller = new_controller
 		controller_mind = new_controller.mind
-	return ..()
+	. = ..()
+	if(.)
+		schedule_expiry_warning()
 
 /datum/status_effect/buff/harmless_dismemberment/on_apply()
 	. = ..()
@@ -536,9 +585,26 @@
 	to_chat(owner, span_notice("一道潮湿而温柔得令人不安的魔力覆上了我的身体。现在，只要切口平整迅速，我的血肉便会像本就该分开那样安静裂离。"))
 	return TRUE
 
+/datum/status_effect/buff/harmless_dismemberment/proc/headless_death_pending()
+	return !QDELETED(owner) && head_separated && !isdullahan(owner) && !owner.get_bodypart(BODY_ZONE_HEAD) && owner.stat != DEAD
+
+// on_creation 完成后 duration 才是绝对到期时间。续时覆盖同一效果的旧提醒，效果销毁时计时器随之清除。
+/datum/status_effect/buff/harmless_dismemberment/proc/schedule_expiry_warning()
+	var/delay = max(0, duration - world.time - 30 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(warn_expiry)), delay, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
+
+/datum/status_effect/buff/harmless_dismemberment/proc/warn_expiry()
+	if(resources_cleaned || QDELETED(owner) || owner.stat == DEAD || duration <= world.time || duration - world.time > 30 SECONDS)
+		return
+	var/seconds_left = CEILING((duration - world.time) / (1 SECONDS), 1)
+	if(headless_death_pending())
+		to_chat(owner, span_userdanger("「无害肢解」只剩 [seconds_left] 秒！法术结束时若仍缺头，我会死亡！必须尽快将头颅放在躯体 1 格内的地面上，静置 5 秒才能接回。"))
+	else
+		to_chat(owner, span_warning("「无害肢解」将在 [seconds_left] 秒后失效。失效后，离体的部位将无法自行接回。"))
+
 /datum/status_effect/buff/harmless_dismemberment/on_remove()
 	var/mob/living/carbon/carbon_owner = owner
-	var/kill_headless_owner = !QDELETED(carbon_owner) && head_separated && !isdullahan(carbon_owner) && !carbon_owner.get_bodypart(BODY_ZONE_HEAD) && carbon_owner.stat != DEAD
+	var/kill_headless_owner = headless_death_pending()
 	if(kill_headless_owner)
 		log_combat(controller, carbon_owner, "失去了对目标的无害肢解头部维持效果", addition = "效果结束时头部仍然缺失", log_seen = FALSE)
 	cleanup_resources()
@@ -596,6 +662,7 @@
 		duration = world.time + new_duration
 	else
 		..()
+	schedule_expiry_warning()
 	if(ishuman(new_controller))
 		set_controller(new_controller)
 	else if(controller)
@@ -1156,7 +1223,7 @@
 /datum/action/cooldown/spell/z121/invoked/harmless_dismemberment
 	parent_type = /datum/action/cooldown/spell/z121/self
 	name = "无害肢解"
-	desc = "引导 10 秒，挑选 3 格内一名自愿者，在两分钟内无痛、无血地分离其肢体与头颅。头身分离时可切换视角，头饰和面具随头颅移动。将分离的部位放在躯体 1 格内的地面上，5 秒后会自行接回。法术结束时，除还魂者外，仍然缺头的人会死亡。"
+	desc = "引导 10 秒，挑选 3 格内一名自愿者，在五分钟内无痛、无血地分离其肢体与头颅。头身分离时可切换视角，头饰和面具随头颅移动。将分离的部位放在躯体 1 格内的地面上，5 秒后会自行接回。法术结束时，除还魂者外，仍然缺头的人会死亡。"
 	point_cost = 1
 	xp_gain = TRUE
 	primary_resource_cost = 40
@@ -1275,7 +1342,7 @@
 		var/client/consenting_client = spelltarget.client
 		log_combat(human_user, spelltarget, "请求对方同意无害肢解", log_seen = FALSE)
 		var/head_warning = isdullahan(spelltarget) ? "" : "结束时若仍缺头，你会死亡。"
-		var/consent = alert(spelltarget, "[human_user] 想对你施放“无害肢解”。接下来的两分钟内，施法者可以无痛、无血地分离你的肢体和头颅。离体后可切换视角，旁人也能更换头上的装备。分离的部位需在躯体 1 格内落地 5 秒才能自行接回，法术结束后不再自动归位。[head_warning]要接受吗？", "无害肢解", "同意", "拒绝")
+		var/consent = alert(spelltarget, "[human_user] 想对你施放“无害肢解”。接下来的五分钟内，施法者可以无痛、无血地分离你的肢体和头颅。离体后可切换视角，旁人也能更换头上的装备。分离的部位需在躯体 1 格内落地 5 秒才能自行接回，法术结束后不再自动归位。[head_warning]要接受吗？", "无害肢解", "同意", "拒绝")
 		if(QDELETED(spelltarget) || !can_continue_harmless_cast(human_user, casting_mind, casting_client))
 			return revert_harmless_cast(human_user)
 		if(spelltarget.mind != consenting_mind || spelltarget.client != consenting_client || !(spelltarget in get_selectable_spell_targets(human_user)))
@@ -1296,7 +1363,7 @@
 			return revert_harmless_cast(human_user)
 
 	var/already_enchanted = spelltarget.has_status_effect(/datum/status_effect/buff/harmless_dismemberment)
-	spelltarget.apply_status_effect(/datum/status_effect/buff/harmless_dismemberment, 2 MINUTES, human_user)
+	spelltarget.apply_status_effect(/datum/status_effect/buff/harmless_dismemberment, HARMLESS_DISMEMBERMENT_DURATION, human_user)
 	var/datum/status_effect/buff/harmless_dismemberment/effect = spelltarget.has_status_effect(/datum/status_effect/buff/harmless_dismemberment)
 	if(QDELETED(effect))
 		return revert_harmless_cast(human_user)
@@ -1310,7 +1377,7 @@
 			to_chat(human_user, span_notice("我重新续上了自己身上的无害肢解。"))
 		else
 			human_user.visible_message(span_notice("[human_user] 以魔力轻抚自己的四肢与颈项，肉身随之浮现出一层柔和却令人不安的缝合辉光。"))
-			to_chat(human_user, span_notice("我的血肉被这道法术轻轻托住了。接下来的两分钟里，即便分离，它们也不会立刻把我弃下。"))
+			to_chat(human_user, span_notice("我的血肉被这道法术轻轻托住了。接下来的五分钟里，即便分离，它们也不会立刻把我弃下。"))
 	else
 		if(already_enchanted)
 			human_user.visible_message(span_notice("[human_user] 重新续接了 [spelltarget] 身上的无害肢解。"))
@@ -1318,8 +1385,8 @@
 			to_chat(spelltarget, span_notice("那道维系我断口的古怪柔力重新充盈了起来。"))
 		else
 			human_user.visible_message(span_notice("[human_user] 贴近 [spelltarget]，以低缓咒语将一层柔和而诡异的魔力缝进了 [spelltarget.p_their()] 血肉。"))
-			to_chat(human_user, span_notice("我把无害肢解缝进了 [spelltarget] 的血肉里。接下来的两分钟里，[spelltarget.p_their()] 的身体会像一件还能活着的器皿那样被拆开。"))
-			to_chat(spelltarget, span_notice("[human_user] 的魔法轻柔地覆上了我的身体。接下来的两分钟里，只要切口平整迅速，我的肢体与头颅就能在不死不伤的古怪温柔中分离，并在归位时重新接回。"))
+			to_chat(human_user, span_notice("我把无害肢解缝进了 [spelltarget] 的血肉里。接下来的五分钟里，[spelltarget.p_their()] 的身体会像一件还能活着的器皿那样被拆开。"))
+			to_chat(spelltarget, span_notice("[human_user] 的魔法轻柔地覆上了我的身体。接下来的五分钟里，只要切口平整迅速，我的肢体与头颅就能在不死不伤的古怪温柔中分离，并在归位时重新接回。"))
 			to_chat(human_user, span_notice("在法术维持期间，我还可以继续点按“指定脱落”来反复选择新的部位。"))
 
 	// 先完成实际施法，再异步等待肢体选择，避免消耗、冷却和咒语
@@ -1328,5 +1395,6 @@
 
 	return TRUE
 
+#undef HARMLESS_DISMEMBERMENT_DURATION
 #undef HARMLESS_REATTACH_GLOW_FILTER
 #undef HARMLESS_HEAD_HEARING_SOURCE

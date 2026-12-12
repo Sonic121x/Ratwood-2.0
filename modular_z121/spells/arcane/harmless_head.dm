@@ -14,6 +14,34 @@
 		return FALSE
 	return head.harmless_link == src && head.harmless_live_owner == wearer && wearer.harmless_live_head_source == head && !head.owner && !wearer.get_bodypart(BODY_ZONE_HEAD) && !isdullahan(wearer)
 
+// 与 get_missing_organs() 的种族及自定义器官规则一致。断联时只保存槽名，不保存器官或宿主引用。
+/datum/harmless_head_link/proc/missing_organ_slots()
+	. = list()
+	if(QDELETED(wearer) || !wearer.dna?.species)
+		return
+	var/datum/species/species = wearer.dna.species
+	for(var/slot in list(ORGAN_SLOT_BRAIN, ORGAN_SLOT_EYES, ORGAN_SLOT_EARS, ORGAN_SLOT_TONGUE))
+		if(wearer.getorganslot(slot) || !species.is_organ_slot_allowed(wearer, slot))
+			continue
+		var/datum/organ_dna/custom = wearer.dna.organ_dna[slot]
+		if(custom ? (custom.can_create_organ() && custom.organ_type) : species.organs[slot])
+			. += slot
+
+/datum/harmless_head_link/proc/visible_equipment()
+	. = list()
+	var/obj/item/hat = worn_item(SLOT_HEAD)
+	var/obj/item/mask = worn_item(SLOT_WEAR_MASK)
+	// 透明护具可能阻挡换装，但只有外观遮挡才会隐藏面具。
+	if((hat?.flags_inv | mask?.flags_inv) & HIDEMASK)
+		mask = null
+	if(!hat && !mask)
+		return
+	. += "<b>穿戴物品</b>"
+	if(hat)
+		. += "头部：[html_encode(hat.name)]"
+	if(mask)
+		. += "面部：[html_encode(mask.name)]"
+
 /datum/harmless_head_link/proc/start(obj/item/bodypart/head/source, mob/living/carbon/human/human)
 	head = source
 	wearer = human
