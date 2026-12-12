@@ -82,9 +82,10 @@
 		return
 	return swapping ? fighter.a_intent : fighter.o_intent
 
-/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0)
+/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0, datum/intent/paired_intent)
 	var/cost = attack_cost(intent, weapon, mode)
-	var/datum/intent/paired_intent = planned_paired_intent(weapon, swapping, delay)
+	if(!paired_intent)
+		paired_intent = planned_paired_intent(weapon, swapping, delay)
 	if(paired_intent)
 		cost += 3 + attack_cost(paired_intent, paired_intent.masteritem, mode) - paired_intent.chargedrain
 	return cost
@@ -133,10 +134,11 @@
 		var/datum/z121_melee_attempt/first = recent_attack_intents[length(recent_attack_intents)]
 		recap_paired_attacks++
 		attempt.paired_first_hit = first.result == "hit"
+		attempt.choice_row = first.choice_row
 		attempt.counter_window = first.counter_window
 	else
 		record_parry_response("普攻·[attacker.used_intent.name]")
-		record_pressure_strike()
+		attempt.choice_row = record_pressure_strike()
 		attempt.counter_window = pending_counter()
 		record_counter_attack(attempt.counter_window, offhand_reply_active ? "副手" : "主手")
 	attempt.intent_type = attacker.used_intent.type
@@ -144,6 +146,7 @@
 	attempt.weapon_ref = weapon ? WEAKREF(weapon) : null
 	attempt.distance = get_dist(fighter, victim)
 	attempt.started_at = world.time
+	record_intent_attempt(attempt, attacker.used_intent)
 	recent_attack_intents += attempt
 	if(length(recent_attack_intents) > 4)
 		recent_attack_intents.Cut(1, 2)
@@ -177,7 +180,7 @@
 	if(fighter.a_intent != selected || fighter.used_intent != selected)
 		hands_changed = TRUE
 		fighter.rog_intent_change(index)
-	return fighter.a_intent == selected && fighter.used_intent == selected
+	return fighter.a_intent == selected && fighter.used_intent == selected && apply_paired_intent(plan, selected)
 
 // 只按本场最近四次真实攻击判断对手的防守，不把一次招架加一次闪避算成连续招架。
 // 返回最近被招架的意图。换手时对手的防守倾向仍在，但不会把旧手的命中成绩转给新手。
@@ -227,15 +230,25 @@
 		if(!usable_attack_intent(candidate, weapon, swapping, check_cleave = !position))
 			continue
 		var/gap = max(0, distance - candidate.reach)
+		var/slow = interruptible_swing(candidate)
+		// 远处只为追击选距离，不把尚未进入射程的慢招记成一次放弃。
+		if(gap && slow)
+			continue
 		if(!gap && distance && !attack_lane_clear(position || fighter.loc, enemy.loc, candidate))
+			if(slow)
+				note_slow_skip("攻击线受阻")
+				continue
 			gap = 1
-		if((opening && gap) || gap > best_gap)
+		if(((opening || position) && gap) || gap > best_gap)
 			continue
 		var/windup = attack_windup(candidate)
 		if(opening && windup >= opening)
+			if(slow)
+				note_slow_skip("安全时间不足")
 			continue
 		var/coverage = 1
-		if(!gap)
+		// 可打断前摇在 score_attack_modes 中严格核对全部落点，不能套用快攻试探的折价。
+		if(!gap && !slow)
 			coverage = strike_coverage(candidate, start_after + windup, feint_setup, position)
 			if(isnull(coverage))
 				// 刚变向时允许快攻试探，不能以不确定的落点预支一次佯攻。
@@ -246,9 +259,11 @@
 				continue
 		if((position || feint_setup) && coverage < 1)
 			continue
-		// 补步只为解决原格的射程或线路问题，原地已能覆盖时不重复计算同一击。
-		if(position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
-			continue
+		// 反击补步只解决原格的射程或线路问题。首击能命中时仍需核对追加击。
+		if(opening && position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
+			var/datum/intent/second = planned_paired_intent(weapon, swapping, start_after + windup)
+			if(!second || pair_fits(candidate, second, swapping, start_after + windup, feint_setup, fighter.loc))
+				continue
 		var/list/choices = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
 		if(!length(choices))
 			continue
@@ -679,6 +694,7 @@
 /datum/z121_ai_fight/proc/observe_enemy_step(mob/living/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
 	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !can_observe_enemy() || !sees(old_loc))
+		reset_attack_rhythm()
 		straight_steps = 0
 		observed_step_at = null
 		return_tile = null
@@ -1014,6 +1030,8 @@
 	var/value = 0
 	var/wave_number = 0
 	var/needs_adjacent = initial(special.respect_adjacency)
+	// 普通链枷在范围结算时锁定受击者，随后才施加效果。走位预测用前者，反击期限用后者。
+	var/effect_delay = istype(special, /datum/special_intent/flail_sweep) ? max(world.tick_lag, CEILING(0.1 SECONDS, world.tick_lag)) : 0
 	for(var/impact in wave_offsets)
 		wave_number++
 		var/list/tiles = list()
@@ -1030,11 +1048,12 @@
 				needs_adjacent = FALSE
 			tiles += tile
 		// 后续落空的波次仍要检查旁人。已知的反击窗口只给能在窗口内落下的波次计收益。
-		if(needs_adjacent || (opening && (impact > opening || (impact == opening && !feint_setup && world.time >= feint_opening_until))))
+		var/effect_at = impact + effect_delay
+		if(needs_adjacent || (opening && (effect_at > opening || (effect_at == opening && !feint_setup && world.time >= feint_opening_until))))
 			continue
 		var/time_to_hit = choice["start_delay"] + impact
 		var/list/expected = impact_tiles(time_to_hit, tiles, feint_setup)
-		if((counter_position || feint_setup) && (impact >= opening || length(expected - tiles)))
+		if((counter_position || feint_setup) && (effect_at >= opening || length(expected - tiles)))
 			continue
 		var/coverage = 0
 		for(var/turf/predicted as anything in expected)
@@ -1047,10 +1066,10 @@
 			continue
 		if(istype(special, /datum/special_intent/shin_swipe))
 			power += shin_control_value(weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, feint_setup)
-		if(isnull(choice["windup"]) || choice["windup"] > impact)
-			choice["windup"] = impact
-		var/recovery = max(SSfastprocess.wait, ready_after - impact)
-		value += attack_timing_value(power, impact, recovery, opening) * coverage
+		if(isnull(choice["windup"]) || choice["windup"] > effect_at)
+			choice["windup"] = effect_at
+		var/recovery = max(SSfastprocess.wait, ready_after - effect_at)
+		value += attack_timing_value(power, effect_at, recovery, opening) * coverage
 
 	return value
 

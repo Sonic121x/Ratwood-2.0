@@ -25,15 +25,19 @@
 	var/repeated_feint_until = 0
 
 /datum/z121_ai_fight/proc/watch_enemy_openings()
+	watch_shield_attacks()
+	RegisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE), PROC_REF(observe_hard_control))
 	RegisterSignal(enemy, COMSIG_Z121_MELEE_MISS, PROC_REF(observe_enemy_miss))
 	RegisterSignal(enemy, COMSIG_MOB_ITEM_ATTACK, PROC_REF(observe_enemy_swing))
 	RegisterSignal(enemy, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, PROC_REF(observe_unarmed_swing))
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
+	unwatch_shield_attacks()
 	close_counter_window()
 	counter_window = null
 	clear_special_reply()
 	if(enemy)
+		UnregisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE))
 		UnregisterSignal(enemy, list(COMSIG_Z121_MELEE_MISS, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 	clear_observed_swing()
 
@@ -173,6 +177,7 @@
 	SIGNAL_HANDLER
 	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !sees(victim))
 		return
+	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 
 // 看见对手再次出手时，先撤销上一次收招的估计及其待执行反击。
@@ -181,6 +186,8 @@
 	discard_enemy_opening()
 
 /datum/z121_ai_fight/proc/discard_enemy_opening()
+	last_incoming_at = world.time
+	control_until = 0
 	// 原生双重打击在第一击的同一拍出副手。先废弃旧计划，结算后仍由同一个窗口记录这轮机会。
 	if(enemy.dualwield_twoswing && counter_window && !counter_window.is_feint && counter_window.opened_at == world.time)
 		interrupt_counter_setup("敌人重新起手")
@@ -203,6 +210,7 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
 		return
+	observe_attack_rhythm(victim, intent)
 	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)
 	if(hand == 1 || hand == 2)

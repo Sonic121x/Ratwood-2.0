@@ -1,5 +1,17 @@
+/datum/z121_shield_hit
+	var/datum/weakref/weapon_ref
+	var/datum/weakref/part_ref
+	var/zone
+	var/precise
+	var/at
+	var/generation
+
 /datum/z121_ai_fight
 	var/list/recent_shield_hits = list()
+	var/datum/z121_shield_hit/pending_shield_hit
+	var/list/recap_shield_zones = list()
+	var/recap_shield_samples = 0
+	var/recap_shield_releases = 0
 	var/datum/weakref/shield_hit_part
 	var/shield_hit_generation
 	var/shield_hit_time
@@ -8,45 +20,119 @@
 	var/datum/z121_counter_window/shield_opening
 	var/shield_wait_until = 0
 
-// 物种伤害结算提供实际损伤，随后的近战肢体回调提供攻击者；两个出口必须属于同一击。
+// 战技和踢击同样会触发肢体损伤，但不会触发普通盾护。只将原生普攻回执与实伤配对。
+/datum/z121_ai_fight/proc/watch_shield_attacks()
+	if(ishuman(enemy))
+		RegisterSignal(fighter, COMSIG_ITEM_ATTACKED_SUCCESS, PROC_REF(shield_weapon_contact))
+		RegisterSignal(fighter, COMSIG_ATOM_ATTACK_HAND, PROC_REF(shield_hand_contact))
+
+/datum/z121_ai_fight/proc/unwatch_shield_attacks()
+	if(fighter)
+		UnregisterSignal(fighter, list(COMSIG_ITEM_ATTACKED_SUCCESS, COMSIG_ATOM_ATTACK_HAND))
+	pending_shield_hit = null
+
+// 持械命中先经过防御判定，再进入物种伤害；同拍多段伤害也必须是下一次实际结算。
+/datum/z121_ai_fight/proc/shield_weapon_contact(mob/living/source, obj/item/weapon, mob/living/attacker)
+	SIGNAL_HANDLER
+	if(attacker != enemy || !weapon || !melee_intent(attacker.used_intent, weapon))
+		return
+	pending_shield_hit = new
+	pending_shield_hit.weapon_ref = WEAKREF(weapon)
+	pending_shield_hit.at = world.time
+	pending_shield_hit.generation = source.z121_damage_generation + 1
+
+// 徒手的顺序相反，肢体损伤之后才发命中信号。未匹配的伤害不猜测攻击意图。
+/datum/z121_ai_fight/proc/shield_hand_contact(mob/living/source, mob/living/attacker)
+	SIGNAL_HANDLER
+	if(attacker != enemy || !pending_shield_hit || pending_shield_hit.weapon_ref)
+		return
+	var/datum/z121_shield_hit/hit = pending_shield_hit
+	pending_shield_hit = null
+	if(hit.at == world.time && hit.generation == source.z121_damage_generation && melee_intent(attacker.used_intent, null))
+		remember_shield_hit(hit)
+
 /datum/z121_ai_fight/proc/observe_shield_contact(obj/item/bodypart/part, mob/living/attacker, precise_zone, obj/item/weapon)
 	if(!shield_hit_part)
 		return
 	var/confirmed = shield_hit_time == world.time && shield_hit_generation == fighter?.z121_damage_generation && shield_hit_part.resolve() == part
 	shield_hit_part = null
-	if(!confirmed || part.owner != fighter || attacker != enemy || (weapon && weapon.loc != attacker))
+	if(!confirmed || part.owner != fighter || attacker != enemy || !ishuman(attacker) || (weapon && weapon.loc != attacker))
 		return
 	var/zone = part.body_zone
 	if(zone == BODY_ZONE_TAUR)
 		zone = check_zone(precise_zone)
 	if(!(zone in list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)) || fighter.get_bodypart(zone) != part)
 		return
-	recent_shield_hits += list(list(zone, world.time))
+	var/datum/z121_shield_hit/hit = pending_shield_hit
+	pending_shield_hit = null
+	if(!weapon || istype(weapon, /obj/item/clothing/gloves))
+		if(!melee_intent(attacker.used_intent, null))
+			return
+		hit = new
+		hit.at = world.time
+		hit.generation = shield_hit_generation
+		pending_shield_hit = hit
+	else if(!hit || hit.weapon_ref?.resolve() != weapon || hit.at != world.time || hit.generation != shield_hit_generation)
+		return
+	hit.part_ref = WEAKREF(part)
+	hit.zone = zone
+	hit.precise = precise_zone && check_zone(precise_zone) == zone && precise_zone != zone
+	if(hit.weapon_ref)
+		remember_shield_hit(hit)
+
+/datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
+	if(!can_observe_enemy())
+		return
+	// 同一拍双持两击共享瞄准，不能凭一次出手就认定对手反复攻击同一部位。
+	if(length(recent_shield_hits))
+		var/datum/z121_shield_hit/last = recent_shield_hits[length(recent_shield_hits)]
+		if(last.at == hit.at)
+			recent_shield_hits[length(recent_shield_hits)] = hit
+			return
+	recap_shield_samples++
+	recent_shield_hits += hit
 	if(length(recent_shield_hits) > 4)
 		recent_shield_hits.Cut(1, 2)
 
 /datum/z121_ai_fight/proc/preferred_shield_zone(require_repeat = FALSE)
+	var/obj/item/active = enemy.get_active_held_item()
+	if(active && (!active.alpha || active.invisibility > fighter.see_invisible))
+		return require_repeat ? null : BODY_ZONE_CHEST
+	var/datum/weakref/weapon_ref = active ? WEAKREF(active) : null
 	var/list/scores = list()
 	var/list/counts = list()
+	var/list/latest = list()
 	for(var/index in length(recent_shield_hits) to 1 step -1)
-		var/list/hit = recent_shield_hits[index]
-		var/weight = (12 SECONDS) - (world.time - hit[2])
+		var/datum/z121_shield_hit/hit = recent_shield_hits[index]
+		var/weight = (12 SECONDS) - (world.time - hit.at)
 		if(weight <= 0)
 			break
-		scores[hit[1]] += weight
-		counts[hit[1]]++
+		if(hit.weapon_ref != weapon_ref)
+			continue
+		var/obj/item/bodypart/part = hit.part_ref.resolve()
+		if(!part || part != fighter.get_bodypart(hit.zone))
+			continue
+		// 眼、手、足等精确命中归入对应大部位。只用自己能感受到的损伤，不读取对方瞄准输入。
+		var/injury = clamp((part.brute_dam + part.burn_dam) / max(1, part.max_damage), 0, 1)
+		scores[hit.zone] += weight * (1 + 0.35 * injury + 0.25 * hit.precise)
+		counts[hit.zone]++
+		if(isnull(latest[hit.zone]))
+			latest[hit.zone] = hit.at
 	var/best_zone = BODY_ZONE_CHEST
 	var/best_score = 0
 	for(var/zone in scores)
-		if(scores[zone] > best_score && fighter.get_bodypart(zone))
+		if(scores[zone] > best_score)
 			best_zone = zone
 			best_score = scores[zone]
-	return (!require_repeat || counts[best_zone] >= 2) ? best_zone : null
+	// 盾势结束后战技进入长冷却，旧的两次命中不足以为当前武器换手。
+	if(require_repeat && (counts[best_zone] < 2 || world.time >= latest[best_zone] + 6 SECONDS))
+		return
+	return best_zone
 
 // 收招必须足够让半透明盾势真正生效；自己佯攻制造的暴露不能保证换手安全。
 /datum/z121_ai_fight/proc/shield_opening_safe(opening, shield_hand)
 	var/datum/status_effect/buff/clash/limbguard/guard_type = /datum/status_effect/buff/clash/limbguard
-	if(opening < initial(guard_type.start_delay) + world.tick_lag || world.time < feint_opening_until || enemy_hand_may_answer() || enemy.atkswinging || enemy.is_swinging())
+	if(opening < initial(guard_type.start_delay) + world.tick_lag || world.time < feint_opening_until || enemy_hand_may_answer() || enemy_attack_pending())
 		return FALSE
 	if(pressed_intent || releasing || fighter.atkswinging || fighter.is_swinging() || fighter.doing || fighter.pulledby || fighter.pulling || fighter.incapacitated() || fighter.restrained() || fighter.notransform)
 		return FALSE
@@ -67,6 +153,11 @@
 		return FALSE
 	if(!shield_opening_safe(opening, shield_hand) || isnull(ready_special_cost(shield.special, shield, reserve)) || !preferred_shield_zone(TRUE))
 		return FALSE
+	// 同一收招内第二次出手不再走首次反击选择，仍须给赶得上的主手追击让路。
+	if(counter_window?.attacked && counter_hand_ready_at(fighter.active_hand_index) < world.time + opening)
+		for(var/list/plan as anything in counter_plans(opening, reserve, armor_by_type = turn_ratings(), require_contact = TRUE, position = fighter.loc))
+			if(counter_strike_reliable(plan))
+				return FALSE
 	stop_short_chase()
 	if(!validate() || react_to_warnings())
 		return TRUE
@@ -79,10 +170,11 @@
 		return TRUE
 	weapon_before_shield = WEAKREF(weapon)
 	raised_offhand_shield = WEAKREF(shield)
-	if(fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon && shield_opening_safe(opening_time_left(), shield_hand))
+	if(fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon && shield_opening_safe(opening_time_left(), shield_hand) && preferred_shield_zone(TRUE))
 		shield_opening = counter_window
 		shield_wait_until = enemy_opening_until + CLICK_CD_MELEE
-		try_weapon_special(reserve, opening_time_left())
+		if(try_weapon_special(reserve, opening_time_left()) && !QDELETED(src) && !QDELETED(prepared_guard) && prepared_guard.shield_origin == shield)
+			recap_shield_zones[parse_zone(prepared_guard.protected_zone)]++
 	if(!QDELETED(src))
 		handle_offhand_shield()
 	return TRUE
@@ -95,7 +187,7 @@
 		return FALSE
 	if(enemy_hand_may_answer() || visible_enemy_guard(/datum/status_effect/buff/clash))
 		return FALSE
-	if((enemy.atkswinging || enemy.is_swinging()) && (enemy.swing_state || !guard_reply_available()))
+	if(enemy_attack_pending())
 		return FALSE
 	// 原主手现在是非活动手。冷却中继续持盾，到了可操作的那一拍再检查距离和护甲。
 	var/ready_at = max(fighter.toggle_timer, counter_hand_ready_at(fighter.get_inactive_hand_index()))
@@ -123,8 +215,13 @@
 	if(ours && weapon && shield && !shield.obj_broken && fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon)
 		var/has_time = world.time < shield_wait_until
 		var/datum/intent/swing = observed_intent?.resolve()
-		if(!has_time && swing && observed_victim?.resolve() == fighter && enemy.is_swinging() && !isnull(observed_swing_at) && observed_swing_at <= shield_wait_until)
-			has_time = world.time <= observed_swing_at + swing.swingdelay + world.tick_lag
+		if(swing && observed_victim?.resolve() == fighter && enemy.swing_state && enemy.is_swinging() && !isnull(observed_swing_at))
+			// 原生护位在对手进入持械前摇之前就检查瞄准区。已经挥出的不可招架攻击交回抢断和闪避。
+			if(!swing.parriable_intent || interruptible_swing(swing))
+				has_time = FALSE
+				recap_shield_releases++
+			else if(!has_time && observed_swing_at <= shield_wait_until)
+				has_time = world.time <= observed_swing_at + swing.swingdelay + world.tick_lag
 		var/can_hold = !fighter.pulledby && !fighter.restrained() && !fighter.incapacitated() && fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) && !fighter.check_arm_grabbed(fighter.active_hand_index)
 		if(has_time && can_hold && fighter.Adjacent(enemy))
 			fighter.face_atom(enemy)
@@ -158,3 +255,8 @@
 	prepared_guard = null
 	if(!QDELETED(guard) && guard.owner == fighter && fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard) == guard)
 		guard.remove_self()
+
+/datum/z121_ai_fight/proc/shield_recap_line()
+	if(!length(recap_shield_zones) && !istype(fighter?.get_inactive_held_item(), /obj/item/rogueweapon/shield))
+		return
+	return "副手盾护　确认对方普攻造成实伤 [recap_shield_samples] 轮，实际举盾部位 [format_recap_counts(recap_shield_zones)]，为应对已挥出的攻击提前收盾 [recap_shield_releases] 次。"

@@ -45,8 +45,9 @@
 	return estimate_action_cooldown(base_cd)
 
 // 一手收招、另一手可能还击时，只允许能赶上窗口、收势不慢于常规近战的出手。
-/datum/z121_ai_fight/proc/quick_reply_fits(datum/intent/intent, mode, windup, opening, swapping = FALSE, start_after = 0)
-	var/datum/intent/paired = planned_paired_intent(intent.masteritem, swapping, start_after + windup)
+/datum/z121_ai_fight/proc/quick_reply_fits(datum/intent/intent, mode, windup, opening, swapping = FALSE, start_after = 0, datum/intent/paired)
+	if(!paired)
+		paired = planned_paired_intent(intent.masteritem, swapping, start_after + windup)
 	if(paired)
 		if(paired.swingdelay_type)
 			windup += paired.swingdelay
@@ -151,10 +152,35 @@
 		return FALSE
 	var/turf/origin = position || fighter.loc
 	var/follow = delay + (second.swingdelay_type ? second.swingdelay : 0)
+	if(!slow_swing_fits(second, follow, feint_setup, origin))
+		return FALSE
 	return strike_coverage(first, delay, feint_setup, origin) == 1 && strike_coverage(second, follow, feint_setup, origin) == 1
 
-// 一起比较本招的姿态、恢复、实际可负担的双手耗费和最佳瞄准部位。预选时不操作 HUD。
+// 原生第三击会直接沿用另一只手的意图。仅在原来的慢招无法接上时，重算另一手的快招。
+// 预选不操作 HUD，换手会重建意图，因此实际换手后要重新选择。
 /datum/z121_ai_fight/proc/score_attack_modes(datum/intent/intent, distance, windup, opening, reserve, list/modes, list/armor_by_type, other_hand_ready, swapping = FALSE, start_after = 0, feint_setup = FALSE, turf/position)
+	var/first_impact = start_after + windup
+	// 先排除不可靠的慢招，避免仅它能穿甲时 pressure_choice 提前剔除全部快攻。
+	if(!slow_swing_fits(intent, first_impact, feint_setup, position))
+		return null
+	var/datum/intent/paired = planned_paired_intent(intent.masteritem, swapping, first_impact)
+	var/list/plans = score_attack_pair(intent, paired, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
+	if(length(plans) || distance > intent.reach || !paired?.masteritem || !interruptible_swing(paired))
+		return plans
+	var/list/alternatives = swapping ? fighter.possible_a_intents : fighter.possible_offhand_intents
+	plans = list()
+	for(var/datum/intent/other as anything in alternatives)
+		if(other == paired || !melee_intent(other, paired.masteritem) || other.noaa || interruptible_swing(other))
+			continue
+		if(other.get_chargetime() || (other.swingdelay_type && other.swingdelay > 0.5 SECONDS))
+			continue
+		var/list/choices = score_attack_pair(intent, other, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
+		if(length(choices))
+			plans += choices
+	return plans
+
+// 两击共用姿态和瞄点。副手换招后按新组合重查耐力、攻击线、护位和误伤。
+/datum/z121_ai_fight/proc/score_attack_pair(datum/intent/intent, datum/intent/paired, distance, windup, opening, reserve, list/modes, list/armor_by_type, other_hand_ready, swapping, start_after, feint_setup, turf/position)
 	var/obj/item/weapon = intent.masteritem
 	var/aiming = distance <= intent.reach && ishuman(enemy)
 	var/penetration = range_penalty(intent, distance) ? PEN_NONE : intent.penfactor
@@ -162,20 +188,20 @@
 	var/list/plans = list()
 	var/list/fallback_plan
 	var/first_impact = start_after + windup
-	var/datum/intent/paired = planned_paired_intent(weapon, swapping, first_impact)
 	var/follow_delay = paired?.swingdelay_type ? paired.swingdelay : 0
 	if(paired && distance <= intent.reach)
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
 			return null
+	var/swing_weight = min(slow_swing_weight(intent), slow_swing_weight(paired))
 	var/obj/item/rogueweapon/shield/shield
 	if(!opening && !feint_setup && distance <= intent.reach && (intent.parriable_intent || paired?.parriable_intent) && !enemy.has_status_effect(/datum/status_effect/debuff/exposed) && !enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
 		if(isnull(armor_by_type["shield"]))
 			armor_by_type["shield"] = pressure_shield() || FALSE
 		shield = armor_by_type["shield"]
 	for(var/mode in modes)
-		if(other_hand_ready && !quick_reply_fits(intent, mode, windup, opening, swapping, start_after))
+		if(other_hand_ready && !quick_reply_fits(intent, mode, windup, opening, swapping, start_after, paired))
 			continue
-		var/cost = next_attack_cost(intent, weapon, swapping, mode, first_impact)
+		var/cost = next_attack_cost(intent, weapon, swapping, mode, first_impact, paired)
 		if(!can_spend_stamina(cost, reserve))
 			continue
 		var/strong = ispath(mode, /datum/rmb_intent/strong)
@@ -225,7 +251,9 @@
 		else
 			score = base_score
 		score += shield_score * resource * 0.35
+		score *= swing_weight
 		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
+		plan["paired"] = paired
 		plan["armor_stops"] = aim["armor_stops"]
 		plan["focus"] = aim["focus"]
 		plan["shield_pressure"] = shield_score > 0

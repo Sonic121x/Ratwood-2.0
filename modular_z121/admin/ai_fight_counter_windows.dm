@@ -333,7 +333,7 @@
 			return step_plan
 	if(immediate)
 		mark_counter_feasible(window)
-		return immediate
+		return remember_attack_choice(immediate, now)
 	if(direct?["try_sidestep"])
 		return direct
 	if(next_ready < INFINITY)

@@ -75,7 +75,10 @@
 		if(timed_wave)
 			warning.z121_impact_at = impact_at
 	if(howner && length(markers))
-		SEND_SIGNAL(howner, COMSIG_Z121_WEAPON_TELEGRAPH, src, null, markers)
+		SEND_SIGNAL(howner, COMSIG_Z121_WEAPON_TELEGRAPH, src, markers)
+		// 标记初始化时还没有施放者信息。整波写完再通知脚下的会话，命中特效不走这里。
+		for(var/turf/tile in turfs)
+			SEND_SIGNAL(tile, COMSIG_Z121_WEAPON_TELEGRAPH, src, markers)
 
 /obj/effect/temp_visual/special_intent
 	var/datum/weakref/z121_special_ref
@@ -84,7 +87,7 @@
 	var/datum/special_intent/special = z121_special_ref?.resolve()
 	if(!isnull(z121_recap_wave?.settled_at) && world.time > z121_recap_wave.settled_at)
 		return null
-	if(special && !special.cancelled && special.howner != viewer && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
+	if(special && !special.cancelled && !z121_recap_wave?.cancelled && z121_recap_wave?.caster?.resolve() == special.howner && special.howner != viewer && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
 		return 0
 	return null
 
@@ -144,8 +147,12 @@
 		UnregisterSignal(fighter, COMSIG_MOVABLE_MOVED)
 	UnregisterSignal(SSdcs, COMSIG_Z121_SPLASH_WARNING)
 	if(warning_tile)
-		UnregisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON)
+		UnregisterSignal(warning_tile, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, COMSIG_Z121_WEAPON_TELEGRAPH))
 		warning_tile = null
+	for(var/datum/weakref/source_ref as anything in observed_wave_starts)
+		var/datum/special_intent/special = source_ref.resolve()
+		if(special)
+			UnregisterSignal(special, COMSIG_Z121_WEAPON_TELEGRAPH)
 
 #undef COMSIG_Z121_SPLASH_WARNING
 
@@ -154,10 +161,16 @@
 	if(warning_tile == source.loc)
 		return
 	if(warning_tile)
-		UnregisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON)
+		UnregisterSignal(warning_tile, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, COMSIG_Z121_WEAPON_TELEGRAPH))
 	warning_tile = isturf(source.loc) ? source.loc : null
 	if(warning_tile)
 		RegisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(ground_warning_created))
+		RegisterSignal(warning_tile, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(ground_weapon_warning))
+
+/datum/z121_ai_fight/proc/ground_weapon_warning(turf/source, datum/special_intent/special, list/markers)
+	SIGNAL_HANDLER
+	if(source == fighter?.loc && special.howner != fighter && special.howner != enemy)
+		INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special, markers)
 
 /datum/z121_ai_fight/proc/ground_warning_created(turf/source, atom/effect)
 	SIGNAL_HANDLER
@@ -186,15 +199,10 @@
 	spell_scan_pending = FALSE
 	react_to_enemy_telegraph()
 
-/datum/z121_ai_fight/proc/enemy_telegraphed(mob/living/source, datum/special_intent/special, datum/z121_fight_wave/settled, list/markers)
+/datum/z121_ai_fight/proc/enemy_telegraphed(mob/living/source, datum/special_intent/special, list/markers)
 	SIGNAL_HANDLER
-	if(source != enemy)
-		return
-	if(settled)
-		if(observed_wave_starts?[WEAKREF(special)] == settled.cast_at)
-			INVOKE_ASYNC(src, PROC_REF(check_sweep_wake), special, settled)
-		return
-	INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special, markers)
+	if(source == enemy)
+		INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special, markers)
 
 /datum/z121_ai_fight/proc/react_to_enemy_telegraph(datum/special_intent/special, list/markers)
 	if(validate() && fighter.cmode)
@@ -497,18 +505,23 @@
 // 刚在近处用过短招时，冷却中的绕步也考虑同一武器仍能负担的长招。真正出手时重新选招。
 /datum/z121_ai_fight/proc/spacing_attack_intent(opponent_reach)
 	var/datum/intent/best = fighter.a_intent
-	if(!opponent_reach || best.reach > opponent_reach || recovering_stamina || pressed_intent)
+	if(!opponent_reach || recovering_stamina || pressed_intent)
+		return best
+	// 上一击可能是在长破绽里才获准使用的慢招，平时不能按它的射程留距离。
+	if(interruptible_swing(best))
+		best = null
+	else if(best.reach > opponent_reach)
 		return best
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/reserve = defense_reserve(opening_time_left())
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
-		if(candidate.reach <= best.reach || candidate.reach < opponent_reach)
+		if(interruptible_swing(candidate) || (best && candidate.reach <= best.reach))
 			continue
 		var/desired = max(min(opponent_reach + 1, candidate.reach), weapon_spacing(candidate))
 		if(range_penalty(candidate, desired) || !usable_attack_intent(candidate, weapon) || !can_spend_stamina(next_attack_cost(candidate, weapon), reserve))
 			continue
 		best = candidate
-	return best
+	return best || fighter.a_intent
 
 /datum/z121_ai_fight
 	var/entry_wait_until
@@ -677,7 +690,10 @@
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
 	var/current_exposure = step_exposure(origin, origin, impacts)
+	var/list/expected = (threatened || hold_range || safer_only) ? null : followup_tiles(footwork_intent)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
+	if(covers_followup(origin, expected, footwork_intent))
+		best_score += 14
 	if(has_reach_advantage(distance, other_reach, footwork_intent) && attack_lane_clear(origin, target, footwork_intent))
 		best_score += 24
 	if(incoming_reach && distance > incoming_reach)
@@ -696,6 +712,8 @@
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
+		if(exposure <= current_exposure && covers_followup(step, expected, footwork_intent))
+			score += 14
 		if(exposure <= current_exposure && has_reach_advantage(separation, other_reach, footwork_intent))
 			score += 24
 		if(get_dir(target, step) != bearing)

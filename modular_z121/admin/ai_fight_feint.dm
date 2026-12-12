@@ -144,6 +144,7 @@
 	if(skip_reason)
 		recap_special_skips[skip_reason]++
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
+	log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
 	if(opened)
 		feints_succeeded++
 		track_feint_opening(opened)

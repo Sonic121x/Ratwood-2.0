@@ -26,7 +26,7 @@
 		if(distance == 2 && step_to_break_guard(guard))
 			return
 		if(fighter.Adjacent(enemy))
-			var/list/feint = feint_plan(null, reserve)
+			var/list/feint = remember_attack_choice(feint_plan(null, reserve))
 			if(try_guard_kick(guard, reserve, feint) || (feint && try_offensive_feint()))
 				return
 	strafe_player(distance, FALSE, TRUE)
@@ -113,7 +113,7 @@
 			var/datum/intent/intent = choice["intent"]
 			if(!counter_lane_clear(fighter.loc, landing, list(intent)))
 				continue
-			var/datum/intent/paired = planned_paired_intent(intent.masteritem, swapping, choice["start_delay"] + choice["windup"])
+			var/datum/intent/paired = choice["paired"]
 			if(paired && !counter_lane_clear(fighter.loc, landing, list(paired)))
 				continue
 			options += list(choice)
@@ -239,13 +239,9 @@
 		if(pressed_intent != fighter.a_intent || remaining >= deadline - world.time || !strong_reply_reaches(pressed_intent, remaining) || !can_afford_attack())
 			cancel_press()
 	if(!pressed_intent)
-		plan = best_attack_plan(counter_plans(deadline - world.time, reserve, require_contact = TRUE))
-		if(!plan || plan["start_delay"])
+		plan = ranked_reaction_choice(counter_plans(deadline - world.time, reserve, require_contact = TRUE))
+		if(!plan || plan["start_delay"] || !apply_attack_intent(plan))
 			return FALSE
-		var/index = plan["index"]
-		if(fighter.a_intent != fighter.possible_a_intents[index] || fighter.used_intent != fighter.a_intent)
-			hands_changed = TRUE
-			fighter.rog_intent_change(index)
 	if(!validate() || evading || warned_turfs[fighter.loc])
 		return TRUE
 	if(fighter.get_active_held_item() != weapon || world.time + (pressed_intent ? remaining_press_windup() : plan["windup"]) >= deadline || !fighter.CanReach(enemy, weapon) || !can_afford_attack(plan?["mode"]))

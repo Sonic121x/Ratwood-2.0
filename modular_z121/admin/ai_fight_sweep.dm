@@ -2,6 +2,7 @@
 /datum/z121_fight_wave
 	var/drawn_at
 	var/settled_at
+	var/datum/weakref/pilot
 
 /datum/special_intent
 	var/z121_wave_start
@@ -18,6 +19,13 @@
 			if(earlier < offset && length(affected_turfs[earlier]))
 				ordinal++
 		wave = new(name, howner, z121_recap_started_at, ordinal)
+		if(offset)
+			var/datum/z121_fight_wave/first = z121_recap_waves[0]
+			wave.pilot = first?.pilot
+		else
+			var/datum/z121_ai_fight/session = howner?.z121_combat_ai
+			if(session && session.started_special == src && session.cast_pending && session.unhit_cast == src)
+				wave.pilot = WEAKREF(session)
 		z121_recap_waves[offset] = wave
 	return wave
 
@@ -31,18 +39,39 @@
 		if(succeeded || _try_doafter())
 			z121_resolve_wave(turfs, wave, offset)
 		else
-			for(var/pending_offset in z121_recap_waves)
-				var/datum/z121_fight_wave/pending = z121_recap_waves[pending_offset]
-				if(!pending.resolved)
-					pending.cancelled = TRUE
-					pending.resolved = TRUE
+			z121_cancel_pending_waves()
 	else
 		addtimer(CALLBACK(src, PROC_REF(z121_resolve_wave), turfs, wave, offset), delay)
 
+/datum/special_intent/proc/z121_cancel_pending_waves()
+	for(var/pending_offset in z121_recap_waves)
+		var/datum/z121_fight_wave/pending = z121_recap_waves[pending_offset]
+		if(!pending.resolved)
+			pending.cancelled = TRUE
+			pending.resolved = TRUE
+
+// 弱引用随本次施放建立。换身、换会话或同一件装备再次发动时，旧回调不能认领新目标。
+/datum/special_intent/proc/z121_cast_session(datum/z121_fight_wave/wave)
+	var/datum/z121_ai_fight/session = wave.pilot.resolve()
+	if(!cancelled && session && session.started_special == src && session.fighter == howner && wave.caster?.resolve() == howner && session.validate())
+		return session
+
 /datum/special_intent/proc/z121_resolve_wave(list/turfs, datum/z121_fight_wave/wave, offset)
+	if(wave?.pilot)
+		if(z121_recap_waves?[offset] != wave || wave.resolved)
+			return
+		var/datum/z121_ai_fight/session = z121_cast_session(wave)
+		if(!session || !session.cast_area_clear(turfs))
+			cancelled = TRUE
+			z121_cancel_pending_waves()
+			return
 	var/datum/z121_fight_wave/previous = z121_resolving_wave
 	z121_resolving_wave = wave
-	post_delay(turfs)
+	if(wave?.pilot && istype(src, /datum/special_intent/flail_sweep))
+		var/datum/special_intent/flail_sweep/sweep = src
+		sweep.z121_queue_flail_hit(turfs, wave)
+	else
+		post_delay(turfs)
 	z121_resolving_wave = previous
 	if(wave)
 		wave.cancelled = cancelled
@@ -52,10 +81,41 @@
 			if(length(affected_turfs) > 1 && length(turfs) && z121_recap_waves?[offset] == wave)
 				addtimer(CALLBACK(src, PROC_REF(z121_wave_elapsed), wave, offset), world.tick_lag)
 
+// 与原生 apply_hit 使用相同的受击者集合，包括格内载具中的角色。只撤销余波，不返还资源。
+/datum/z121_ai_fight/proc/cast_area_clear(list/turfs)
+	for(var/turf/tile in turfs)
+		for(var/mob/living/other in get_hearers_in_view(0, tile))
+			if(other != fighter && other != enemy && other.stat != DEAD)
+				recap_casts_stopped++
+				return FALSE
+	return TRUE
+
+// 普通链枷先在本波圈定目标，0.1 秒后才调用 apply_effect。只给代打的延迟回调附带原波次，
+// 沿用原生命中格、站姿、计数和效果；玩家手动施放仍完整经过 post_delay。
+/datum/special_intent/flail_sweep/proc/z121_queue_flail_hit(list/turfs, datum/z121_fight_wave/wave)
+	for(var/turf/tile in turfs)
+		var/obj/effect/temp_visual/special_intent/fx = new(tile, fade_delay)
+		fx.icon = _icon
+		fx.icon_state = post_icon_state
+		for(var/mob/living/victim in get_hearers_in_view(0, tile))
+			if(victim != howner && victim.stat != DEAD && (victim.mobility_flags & MOBILITY_STAND))
+				victim_count++
+				addtimer(CALLBACK(src, PROC_REF(z121_finish_flail_hit), victim, wave), 0.1 SECONDS)
+
+/datum/special_intent/flail_sweep/proc/z121_finish_flail_hit(mob/living/victim, datum/z121_fight_wave/wave)
+	if(z121_recap_waves?[0] != wave || QDELETED(victim))
+		return
+	var/datum/z121_ai_fight/session = z121_cast_session(wave)
+	if(!session || session.enemy != victim)
+		return
+	z121_resolving_wave = wave
+	apply_effect(victim)
+	z121_resolving_wave = null
+
 // 定时器只属于这次施放。原会话结束时已经解绑，下一场还需独立看到本次起手。
 /datum/special_intent/proc/z121_wave_elapsed(datum/z121_fight_wave/wave, offset)
 	if(!cancelled && z121_wave_start == wave.cast_at && z121_recap_waves?[offset] == wave && howner && wave.caster?.resolve() == howner)
-		SEND_SIGNAL(howner, COMSIG_Z121_WEAPON_TELEGRAPH, src, wave)
+		SEND_SIGNAL(src, COMSIG_Z121_WEAPON_TELEGRAPH, wave)
 
 /datum/z121_ai_fight
 	var/list/observed_wave_starts
@@ -68,6 +128,7 @@
 /datum/z121_ai_fight/proc/observe_special_start(datum/special_intent/special, datum/z121_fight_wave/wave)
 	if(!wave || wave == special_reply_wave || wave.cast_at != world.time || special.howner != enemy || !can_observe_enemy())
 		return
+	reset_attack_rhythm()
 	observe_new_attack()
 	var/click_lock = special.z121_click_lock()
 	if(click_lock <= world.tick_lag || !ishuman(enemy))
@@ -109,21 +170,29 @@
 	record_counter_window()
 	return TRUE
 
-// 真正看到锁定敌人的武器前摇后才辨认本次连招。换手发动第二个战技时保留第一套尚未落下的波次。
+// 同时看到标记和施放者才跟踪连招。第三方只提供危险格，不为锁定目标增加反击窗口。
 /datum/z121_ai_fight/proc/observe_sweep_warning(obj/effect/temp_visual/warning)
 	var/obj/effect/temp_visual/special_intent/mark = warning
 	if(!istype(mark))
 		return
 	var/datum/special_intent/special = mark.z121_special_ref?.resolve()
-	if(!special || special.howner != enemy || special.cancelled || isnull(special.z121_wave_start))
+	if(!special || !special.howner || special.howner == fighter || special.cancelled || isnull(special.z121_wave_start))
 		return
-	if(mark.z121_recap_wave?.cast_at != special.z121_wave_start)
+	var/datum/z121_fight_wave/first = special.z121_recap_waves?[0]
+	if(!first || mark.z121_recap_wave?.cast_at != special.z121_wave_start || first.caster?.resolve() != special.howner)
 		return
-	if(observed_wave_starts?[mark.z121_special_ref] == special.z121_wave_start)
+	if(observed_wave_starts?[mark.z121_special_ref] == first)
 		return
-	if(!can_observe_enemy())
+	if(!isturf(special.howner.loc) || !sees(special.howner))
 		return
-	LAZYSET(observed_wave_starts, mark.z121_special_ref, special.z121_wave_start)
+	if(!observed_wave_starts?[mark.z121_special_ref])
+		RegisterSignal(special, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(observed_wave_settled))
+	LAZYSET(observed_wave_starts, mark.z121_special_ref, first)
+
+/datum/z121_ai_fight/proc/observed_wave_settled(datum/special_intent/special, datum/z121_fight_wave/wave)
+	SIGNAL_HANDLER
+	if(observed_wave_starts?[WEAKREF(special)] == special.z121_recap_waves?[0])
+		INVOKE_ASYNC(src, PROC_REF(check_sweep_wake), special, wave)
 
 // 已绘制的波以它自己的定时器为准。斧击等首波 do_after 会阻塞后续绘制，
 // 在动作真正完成以前，后续格仅标记有危险，不假定可以从两波之间穿过。
@@ -144,9 +213,9 @@
 /datum/z121_ai_fight/proc/mark_remaining_sweep()
 	for(var/datum/weakref/source_ref as anything in observed_wave_starts)
 		var/datum/special_intent/special = source_ref.resolve()
-		var/started_at = observed_wave_starts[source_ref]
+		var/datum/z121_fight_wave/first = observed_wave_starts[source_ref]
 		var/pending = FALSE
-		if(special && !special.cancelled && special.howner == enemy && special.z121_wave_start == started_at && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
+		if(special && !special.cancelled && special.howner && first.caster?.resolve() == special.howner && special.z121_recap_waves?[0] == first && special.z121_wave_start == first.cast_at && !(special.use_doafter && special.succeeded && length(special.affected_turfs) == 1))
 			for(var/wave_delay in special.affected_turfs)
 				var/list/tiles = special.affected_turfs[wave_delay]
 				if(!length(tiles))
@@ -167,11 +236,13 @@
 					record_warning(tile, impact_at)
 				see_recap_wave(wave, impact_at, (fighter.loc in tiles), predicted = TRUE)
 		if(!pending)
+			if(special)
+				UnregisterSignal(special, COMSIG_Z121_WEAPON_TELEGRAPH)
 			LAZYREMOVE(observed_wave_starts, source_ref)
 
 // 结算只唤醒一次正常决策，不重置起手时观察到的反击时限。剩余波次、重叠法术及移动冷却照常生效。
 /datum/z121_ai_fight/proc/check_sweep_wake(datum/special_intent/special, datum/z121_fight_wave/wave)
-	if(QDELETED(src) || QDELETED(special) || special.cancelled || special.howner != enemy || special.z121_wave_start != wave.cast_at || observed_wave_starts?[WEAKREF(special)] != wave.cast_at)
+	if(QDELETED(src) || QDELETED(special) || special.cancelled || !special.howner || wave.caster?.resolve() != special.howner || special.z121_wave_start != wave.cast_at || observed_wave_starts?[WEAKREF(special)] != special.z121_recap_waves?[0])
 		return
 	if(!validate() || !fighter.cmode || is_blind(fighter) || react_to_warnings())
 		return

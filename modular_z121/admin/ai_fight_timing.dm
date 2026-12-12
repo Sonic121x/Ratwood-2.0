@@ -51,6 +51,12 @@
 	var/fast_due = max(world.time + world.tick_lag, last_turn + 0.1 SECONDS)
 	if(fast_due < due && fast_fight())
 		due = fast_due
+	// 同一个计时器取就绪时间的最小值。仅比下轮更早时才补一拍，不另开轮询。
+	if(due > world.time + world.tick_lag)
+		var/follow_at = followup_ready_at()
+		if(follow_at && follow_at < due)
+			due = follow_at
+			reason = "followup"
 	if(!isnull(pending_move_at) && pending_move_at <= due)
 		due = pending_move_at
 		reason = "move"
@@ -80,10 +86,12 @@
 	switch(reason)
 		if("regular")
 			regular_turns++
-		if("extra", "move")
+		if("extra", "move", "followup")
 			extra_turns++
 			if(reason == "move")
 				move_wakes++
+			if(reason == "followup")
+				followup_wakes++
 		else
 			reaction_turns++
 	// 统计上一轮有移动需求时，原生移动恢复到本轮获得决策机会之间的延迟。
@@ -131,8 +139,14 @@
 /datum/z121_ai_fight/proc/timing_recap_lines()
 	var/turns = regular_turns + extra_turns + reaction_turns
 	var/average = turns > 1 ? "[round((last_combat_turn_at - first_turn_at) / (turns - 1) / (1 SECONDS), 0.001)] 秒" : "样本不足"
-	return list(
+	var/list/lines = list(
 		"决策　常规 [regular_turns] 次，补充 [extra_turns] 次，反击或波次唤醒 [reaction_turns] 次，平均间隔 [average]，负载降频 [load_skips] 次。",
-		"移动　步行 [walked_steps] 格，短跑 [ran_steps] 格，移动就绪提前唤醒 [move_wakes] 次，就绪后累计等待 [round(move_wait / (1 SECONDS), 0.01)] 秒，寻路失败 [failed_routes] 次。",
+		"移动　步行 [walked_steps] 格，短跑 [ran_steps] 格，调整出手距离 [contact_steps] 次，移动就绪提前唤醒 [move_wakes] 次，就绪后累计等待 [round(move_wait / (1 SECONDS), 0.01)] 秒，寻路失败 [failed_routes] 次。",
 		"反击可行性　观察 [recap_counter_windows] 次，找到可行攻击 [recap_counter_feasible] 次，转入普通追击 [recap_counter_chases] 次。",
 	)
+	if(rhythm_forecasts || followup_wakes)
+		lines += "交手节奏　预测下次出手 [rhythm_forecasts] 次，观察到按时出招 [rhythm_matches] 次，诱招走位 [rhythm_steps] 次，连攻就绪提前唤醒 [followup_wakes] 次。"
+	var/shield_line = shield_recap_line()
+	if(shield_line)
+		lines += shield_line
+	return lines

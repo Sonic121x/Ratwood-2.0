@@ -5,6 +5,72 @@
 	var/next_chase_at = 0
 	var/intercepted_step_at
 	var/charge_stepped = FALSE
+	var/contact_steps = 0
+
+// 敌人还在当前射程内，但预计命中时已离开，或双持第二击够不到。只用相邻格找回攻击线；
+// 有现成普攻时仅为改善实际距离惩罚挪一步，找不到更好的格子就直接出手。
+/datum/z121_ai_fight/proc/try_contact_step(list/attack_aim, distance, reserve)
+	var/datum/intent/current = fighter.a_intent
+	var/penalty = attack_aim ? attack_position_penalty(current, distance) : 0
+	if(attack_aim && !penalty)
+		return FALSE
+	var/obj/item/weapon = fighter.get_active_held_item()
+	var/following = can_follow_footsteps(TRUE) && intercepted_step_at != observed_step_at
+	var/closing_pair = !attack_aim && !following
+	if(closing_pair)
+		// 没有新脚步时只为确实差一格的副手贴近，不因连段即将过期在原地来回换边。
+		var/datum/intent/second = planned_paired_intent(weapon, FALSE)
+		if(!second || distance != second.reach + 1)
+			return FALSE
+	if(!chase_available() || fighter.m_intent == MOVE_INTENT_RUN || enemy_hand_may_answer() || !safe_chase_surface(fighter.loc))
+		return FALSE
+	if(world.time < movement_ready_at())
+		if(!attack_aim)
+			move_requested = TRUE
+		return FALSE
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/list/visible = turn_view()
+	var/list/impacts = possible_weapon_impacts()
+	var/list/ratings = turn_ratings()
+	var/list/intents = attack_aim ? list(current) : fighter.possible_a_intents
+	var/best_score = 0
+	var/turf/best
+	var/delay = max(world.tick_lag, 0.1 SECONDS)
+	for(var/direction in GLOB.cardinals)
+		if(TICK_CHECK)
+			break
+		var/turf/step = get_step(origin, direction)
+		if(!clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
+			continue
+		var/separation = get_dist(step, target)
+		if(attack_aim)
+			if(attack_position_penalty(current, separation) >= penalty || !counter_lane_clear(step, target, list(current)))
+				continue
+		else if(separation > distance || (closing_pair && separation == distance))
+			continue
+		var/risk = step_exposure(origin, step, impacts)
+		// 这一步是可选的，不进死角或来不及脱身的范围。
+		if(risk >= 12)
+			continue
+		var/list/options = rank_attack_intents(intents, weapon, separation, FALSE, 0, reserve, FALSE, ratings, start_after = delay, require_contact = TRUE, position = step)
+		var/list/choice = pressure_choice(options)
+		if(!choice || choice["gap"] || (closing_pair && !choice["paired"]) || (attack_aim && !attack_aim["armor_stops"] && choice["armor_stops"]))
+			continue
+		var/score = choice["score"] / (1 + risk / 24)
+		if(score > best_score)
+			best = step
+			best_score = score
+	if(!best || !move_one(best))
+		return QDELETED(src)
+	if(fighter.loc == best)
+		contact_steps++
+		if(following)
+			intercepted_step_at = observed_step_at
+	path = null
+	repath_at = 0
+	blocked_since = null
+	return TRUE
 
 // 保留同一次左键蓄力，至多跟一个正交格。实际移动会应用招式的 charging_slowdown。
 /datum/z121_ai_fight/proc/follow_charged_attack(deadline)
@@ -132,7 +198,8 @@
 	var/list/modes = normal_attack_modes()
 	var/cheapest = INFINITY
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
-		if(!usable_attack_intent(candidate, weapon, check_cleave = FALSE) || !counter_lane_clear(landing, target, list(candidate)))
+		// 冲刺时尚未确认抵达后的安全窗口，不能靠只在长破绽中才可用的慢招凑足进攻预算。
+		if(interruptible_swing(candidate) || !usable_attack_intent(candidate, weapon, check_cleave = FALSE) || !counter_lane_clear(landing, target, list(candidate)))
 			continue
 		for(var/mode in modes)
 			cheapest = min(cheapest, next_attack_cost(candidate, weapon, mode = mode))
@@ -142,7 +209,7 @@
 	return HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_ENERGY) || fighter.energy > energy_cost
 
 // 后撤按脚步方向追，确认收招则可向静止目标推进。不得根据旧脚步追向转弯前的位置。
-/datum/z121_ai_fight/proc/short_chase_destination()
+/datum/z121_ai_fight/proc/short_chase_destination(datum/intent/intent)
 	if(!enemy_has_controls() || !chase_available() || enemy_hand_may_answer())
 		return
 	var/direction
@@ -157,7 +224,9 @@
 	var/turf/tile = get_turf(fighter)
 	var/turf/target = get_turf(enemy)
 	var/distance = get_dist(tile, target)
-	var/desired = fighter.a_intent.effective_range_type == EFF_RANGE_ABOVE ? fighter.a_intent.reach : weapon_spacing()
+	if(!intent)
+		intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
+	var/desired = intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)
 	if(distance <= desired || !safe_chase_surface(tile))
 		return
 	var/steps = min(3 - chase_steps, distance - desired)
@@ -173,9 +242,9 @@
 			first_step = next
 		tile = next
 		distance--
-	if(!attack_lane_clear(tile, target, fighter.a_intent) || !can_afford_chase(tile, target, steps))
+	if(!attack_lane_clear(tile, target, intent) || !can_afford_chase(tile, target, steps))
 		return
-	if(!prefer_another_approach(first_step, fighter.a_intent))
+	if(!prefer_another_approach(first_step, intent))
 		return first_step
 
 /datum/z121_ai_fight/proc/check_short_chase()
@@ -261,12 +330,12 @@
 	blocked_since = null
 	return TRUE
 
-/datum/z121_ai_fight/proc/try_chase_step()
+/datum/z121_ai_fight/proc/try_chase_step(datum/intent/intent)
 	if(world.time < movement_ready_at())
 		return FALSE
 	if(world.time < next_chase_at)
 		return try_intercept_step()
-	var/turf/step = short_chase_destination()
+	var/turf/step = short_chase_destination(intent)
 	if(!step)
 		stop_short_chase()
 		return try_intercept_step()

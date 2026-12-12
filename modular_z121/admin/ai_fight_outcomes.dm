@@ -2,6 +2,8 @@
 /datum/z121_ai_fight
 	var/datum/intent/outcome_intent
 	var/obj/item/outcome_weapon
+	var/datum/weakref/outcome_swing
+	var/outcome_disrupted = FALSE
 
 /datum/z121_ai_fight/proc/begin_attack_outcome(datum/intent/intent, obj/item/weapon)
 	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
@@ -22,9 +24,15 @@
 	clear_equipment_watch()
 	clear_armor_damage_watch()
 	if(outcome_intent && releasing)
-		note_attack_result(swing_interrupted ? "interrupted" : "unknown")
+		// 受击已经打断了本次挥击时，随后出现的撤离预警不能改写原因。
+		note_attack_result(outcome_disrupted ? "disrupted" : (swing_interrupted ? "interrupted" : "unknown"))
+	clear_attack_outcome()
+
+/datum/z121_ai_fight/proc/clear_attack_outcome()
 	outcome_intent = null
 	outcome_weapon = null
+	outcome_swing = null
+	outcome_disrupted = FALSE
 
 /datum/z121_ai_fight/proc/observing_attack(atom/victim)
 	return outcome_intent && releasing && !swing_interrupted && victim == enemy && usr == fighter && fighter.z121_combat_ai == src && fighter.used_intent == outcome_intent
@@ -35,16 +43,41 @@
 	clear_equipment_watch()
 	note_attack_result(kind, zone)
 	. = outcome_intent
-	outcome_intent = null
-	outcome_weapon = null
+	clear_attack_outcome()
+
+// 只绑定本次原生出手新建的可打断前摇。上一击的状态会在出手后短暂保留。
+/datum/status_effect/swingdelay/disrupt/on_apply()
+	. = ..()
+	var/datum/z121_ai_fight/session = owner?.z121_combat_ai
+	if(!. || !session?.outcome_weapon || !session.observing_attack(session.enemy))
+		return
+	if(session.interruptible_swing(session.outcome_intent))
+		session.outcome_swing = WEAKREF(src)
+
+// 在原生防御判定把前摇打断的当拍记下结果，避免攻击协程恢复时状态已过期。
+/mob/living/carbon/human/checkdefense(datum/intent/intenty, mob/living/attacker)
+	var/datum/z121_ai_fight/session = z121_combat_ai
+	if(!swing_state || !session?.outcome_swing || session.swing_interrupted)
+		return ..()
+	var/datum/status_effect/swingdelay/disrupt/swing = session.outcome_swing.resolve()
+	if(!swing || swing.is_disrupted())
+		return ..()
+	. = ..()
+	if(z121_combat_ai == session && session.outcome_swing?.resolve() == swing && swing.is_disrupted())
+		session.outcome_disrupted = TRUE
 
 // 原生武器在挥击前摇后重新调用 CanReach，拳击则由被打的人检查 Adjacent。
 // 必须实际走到失败分支，换手、打断或其他原因提前返回都不算距离失误。
 /mob/living/carbon/human/CanReach(atom/ultimate_target, obj/item/tool, view_only = FALSE)
 	. = ..()
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	if(!. && tool && !view_only && session?.outcome_weapon == tool && src == usr && z == ultimate_target?.z && get_dist(src, ultimate_target) > session.outcome_intent.reach)
+	if(. || !tool || view_only || session?.outcome_weapon != tool || z != ultimate_target?.z || !session.observing_attack(ultimate_target))
+		return
+	var/distance = get_dist(src, ultimate_target)
+	if(distance > session.outcome_intent.reach)
 		session.confirm_attack_outcome(ultimate_target, "range")
+	else if(distance > 0 && isturf(loc) && isturf(ultimate_target.loc) && !session.attack_lane_clear(loc, ultimate_target.loc, session.outcome_intent))
+		session.confirm_attack_outcome(ultimate_target, "blocked")
 
 /mob/living/carbon/human/Adjacent(atom/neighbor)
 	. = ..()

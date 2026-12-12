@@ -1,6 +1,24 @@
 /datum/z121_ai_fight
 	var/datum/z121_counter_window/last_offhand_opening
 
+// rog_intent_change 会停止当前攻击，必须在按键前落实第二击。实际追加与自动换手仍由原生处理。
+/datum/z121_ai_fight/proc/apply_paired_intent(list/plan, datum/intent/first)
+	var/datum/intent/second = plan["paired"]
+	if(!second || second == fighter.o_intent)
+		return TRUE
+	if(pressed_intent || releasing || !validate() || evading || warned_turfs[fighter.loc] || fighter.a_intent != first || QDELETED(second))
+		return FALSE
+	var/index = fighter.possible_offhand_intents.Find(second)
+	if(!index)
+		return FALSE
+	var/impact = attack_windup(first)
+	var/datum/intent/current = planned_paired_intent(first.masteritem, FALSE, impact)
+	if(!interruptible_swing(current) || current.masteritem != second.masteritem || !pair_fits(first, second, FALSE, impact))
+		return FALSE
+	hands_changed = TRUE
+	fighter.rog_intent_change(index, TRUE)
+	return validate() && !evading && !warned_turfs[fighter.loc] && fighter.o_intent == second && fighter.a_intent == first && fighter.used_intent == first
+
 // 主动换手与一次性副手反击分开。没有双持特质也可以操作另一只手，额外攻击完全由原生判断。
 /datum/z121_ai_fight/proc/pressure_hand_ready()
 	if(pressed_intent || releasing || fighter.doing || fighter.is_swinging() || !fighter.cmode || fighter.pulledby || fighter.restrained() || fighter.incapacitated() || fighter.notransform)
@@ -27,6 +45,8 @@
 	var/obj/item/other = fighter.get_active_held_item()
 	var/datum/intent/selected = plan["intent"]
 	var/selected_type = selected?.type
+	var/datum/intent/paired = plan["paired"]
+	var/paired_type = paired?.type
 	var/index = plan["index"]
 	if(weapon != (selected ? selected.masteritem : plan["weapon"]))
 		return
@@ -57,7 +77,8 @@
 		return
 	var/list/options = score_attack_modes(current, distance, attack_windup(current), 0, reserve, normal_attack_modes(), list(), FALSE)
 	for(var/list/option as anything in options)
-		if(option["mode"] != plan["mode"])
+		var/datum/intent/follow = option["paired"]
+		if(option["mode"] != plan["mode"] || follow?.type != paired_type)
 			continue
 		option["intent"] = current
 		option["index"] = index
@@ -120,7 +141,6 @@
 	var/obj/item/side_weapon = fighter.get_inactive_held_item()
 	var/datum/intent/candidate = fighter.possible_offhand_intents[index]
 	var/chosen_type = candidate.type
-	var/main_index = main_hand == 1 ? fighter.l_index : fighter.r_index
 	var/main_unarmed_index = main_hand == 1 ? fighter.l_ua_index : fighter.r_ua_index
 	var/side_index = other_hand == 1 ? fighter.l_index : fighter.r_index
 	var/side_unarmed_index = other_hand == 1 ? fighter.l_ua_index : fighter.r_ua_index
@@ -149,8 +169,8 @@
 		fighter.swap_hand(main_hand)
 	if(!validate() || fighter.active_hand_index != main_hand)
 		return TRUE
-	// update_a_intents 会在切换时把新主手的武器意图编号写入空手意图。
-	if(fighter.get_active_held_item() == main_weapon && (main_hand == 1 ? fighter.l_ua_index : fighter.r_ua_index) == main_index)
+	// update_a_intents 会把当前武器意图写入空手意图。追加击可能已替换了原来的慢招。
+	if(fighter.get_active_held_item() == main_weapon && (main_hand == 1 ? fighter.l_ua_index == fighter.l_index : fighter.r_ua_index == fighter.r_index))
 		if(main_hand == 1)
 			fighter.l_ua_index = main_unarmed_index
 		else
@@ -175,7 +195,7 @@
 		return
 	var/list/modes = score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), enemy_hand_may_answer(), position = grab_deadline ? null : fighter.loc)
 	var/list/aim = best_attack_plan(modes)
-	if(!aim)
+	if(!aim || !apply_paired_intent(aim, intent))
 		return
 	while(validate() && !evading && !react_to_warnings())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
