@@ -35,6 +35,8 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	register_z121_metamagic()
 	var/datum/quirk/z121_casting_circle/casting_circle = GLOB.quirks[/datum/quirk/z121_casting_circle]
 	casting_circle.register_trait()
+	var/datum/quirk/z121_jekyll_hyde/jekyll_hyde = GLOB.quirks[/datum/quirk/z121_jekyll_hyde]
+	jekyll_hyde.register_trait()
 	register_z121_fortress()
 	if(GLOB.custom_learnable_spells?.len)
 		GLOB.utility_spells |= GLOB.custom_learnable_spells
@@ -50,7 +52,6 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	//   晚于全局列表（GLOBAL_LIST_INIT）的初始化，此刻向"可选恶习列表"追加是安全的；
 	//   登记逻辑本身定义在 modular_z121/vices/yandere.dm 内，这里只做一次调用。
 	register_yandere_vice()
-	register_z121_jekyll_hyde_vice()
 
 	// 登记自定义恶习"脸盲症"到可选恶习列表（GLOB.character_flaws）。
 	// 为什么放在这里：与上面的"洁癖""病娇"登记同理——custom_bootstrap 的 Initialize 执行时机

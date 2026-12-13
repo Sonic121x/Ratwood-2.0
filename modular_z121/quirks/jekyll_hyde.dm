@@ -1,74 +1,61 @@
-/proc/register_z121_jekyll_hyde_vice()
-	GLOB.character_flaws["化身博士"] = /datum/charflaw/z121_jekyll_hyde
+#define TRAIT_Z121_JEKYLL_HYDE "化身博士"
 
-/datum/charflaw/z121_jekyll_hyde
-	name = "化身博士"
+/datum/quirk/z121_jekyll_hyde
+	name = TRAIT_Z121_JEKYLL_HYDE
 	desc = "我的体内还住着另一个人。每当他的意识苏醒，我的骨骼便开始伸展，毛发褪去颜色，双眼染上暗红。即使我仍能看见他所看见的一切，却只能眼睁睁地看着他使用我的身体，做出属于他的选择……"
-	point_value = 0
-	var/datum/weakref/body_ref
+	custom_text = "使用「唤醒另一个我」邀请或招募幽灵，共享一具身体，每 6 分钟轮换控制权。副人格掌控时，力量和意志各提高 2 点，智力和感知各降低 2 点。"
+	point_cost = 0
+	triumph_cost = 0
+	added_traits = list(TRAIT_Z121_JEKYLL_HYDE)
+
+/datum/quirk/z121_jekyll_hyde/proc/register_trait()
+	GLOB.roguetraits[TRAIT_Z121_JEKYLL_HYDE] = custom_text
+	RegisterSignal(SSdcs, COMSIG_ATOM_ADD_TRAIT, PROC_REF(on_trait_added))
+
+/datum/quirk/z121_jekyll_hyde/proc/on_trait_added(datum/source, mob/living/carbon/human/holder, trait)
+	SIGNAL_HANDLER
+	if(trait == TRAIT_Z121_JEKYLL_HYDE && ishuman(holder) && !istype(holder, /mob/living/carbon/human/dummy))
+		holder.AddComponent(/datum/component/z121_jekyll_hyde)
+
+// 创角偏好中的怪癖会复用，征召和共生状态只随当前身体存在。
+/datum/component/z121_jekyll_hyde
+	dupe_mode = COMPONENT_DUPE_UNIQUE
 	var/datum/action/z121_awaken_hyde/awaken
 	var/recruiting = FALSE
 	var/request_id = 0
 	var/next_poll = 0
 
-// 原菜单从总分扣去最低分（最多 1 点）。化身博士不能让其他恶习免扣这 1 点。
-/datum/preferences/get_quirk_points_earned()
-	. = ..()
-	if(!.)
-		return
-	var/has_hyde = FALSE
-	for(var/i in 1 to VICE_SLOTS)
-		var/datum/charflaw/vice = vars["vice[i]"]
-		if(istype(vice, /datum/charflaw/z121_jekyll_hyde))
-			has_hyde = TRUE
-		else if(vice && !vice.point_value && vice.fits_preferences(src))
-			return
-	if(has_hyde)
-		.--
+/datum/component/z121_jekyll_hyde/Initialize()
+	if(!ishuman(parent))
+		return COMPONENT_INCOMPATIBLE
 
-// 旧装备点数按槽位计数，也要排除这一项。
-/datum/preferences/get_vice_points()
-	. = ..()
-	for(var/i in 1 to VICE_SLOTS)
-		if(istype(vars["vice[i]"], /datum/charflaw/z121_jekyll_hyde))
-			.--
-
-/datum/charflaw/z121_jekyll_hyde/on_mob_creation(mob/user)
-	. = ..()
-	if(!ishuman(user) || istype(user, /mob/living/carbon/human/dummy) || body_ref)
-		return
-	body_ref = WEAKREF(user)
+/datum/component/z121_jekyll_hyde/RegisterWithParent()
+	var/mob/living/carbon/human/body = parent
 	awaken = new(src)
-	awaken.Grant(user)
-	RegisterSignal(user, list(COMSIG_MOB_LOGOUT, COMSIG_LIVING_DEATH, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(cancel_request))
-	RegisterSignal(user, COMSIG_PARENT_QDELETING, PROC_REF(body_deleted))
+	awaken.Grant(body)
+	RegisterSignal(body, list(COMSIG_MOB_LOGOUT, COMSIG_LIVING_DEATH, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(cancel_request))
+	RegisterSignal(body, SIGNAL_REMOVETRAIT(TRAIT_Z121_JEKYLL_HYDE), PROC_REF(on_trait_removed))
 
-/datum/charflaw/z121_jekyll_hyde/proc/cancel_request()
+/datum/component/z121_jekyll_hyde/proc/cancel_request()
 	SIGNAL_HANDLER
 	request_id++
 
-/datum/charflaw/z121_jekyll_hyde/proc/body_deleted()
+/datum/component/z121_jekyll_hyde/proc/on_trait_removed()
 	SIGNAL_HANDLER
 	qdel(src)
 
-/datum/charflaw/z121_jekyll_hyde/on_removal(mob/user)
-	. = ..()
-	if(body_ref?.resolve() == user)
-		detach()
-
-/datum/charflaw/z121_jekyll_hyde/Destroy()
-	detach()
-	return ..()
-
-/datum/charflaw/z121_jekyll_hyde/proc/detach()
-	var/mob/living/carbon/human/body = body_ref?.resolve()
-	body_ref = null
+/datum/component/z121_jekyll_hyde/UnregisterFromParent()
+	var/mob/living/carbon/human/body = parent
+	UnregisterSignal(body, list(COMSIG_MOB_LOGOUT, COMSIG_LIVING_DEATH, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, SIGNAL_REMOVETRAIT(TRAIT_Z121_JEKYLL_HYDE)))
 	request_id++
-	QDEL_NULL(awaken)
-	if(body)
-		UnregisterSignal(body, list(COMSIG_MOB_LOGOUT, COMSIG_LIVING_DEATH, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_PARENT_QDELETING))
-		if(body.hyde_session?.vice == src)
-			qdel(body.hyde_session)
+	if(!QDELETED(awaken))
+		qdel(awaken)
+	awaken = null
+	if(body.hyde_session?.bond == src)
+		body.hyde_session.finish("怪癖已移除")
+
+/datum/component/z121_jekyll_hyde/proc/active_for(mob/living/carbon/human/body)
+	return !QDELETED(src) && !QDELETED(body) && parent == body && HAS_TRAIT(body, TRAIT_Z121_JEKYLL_HYDE)
 
 /datum/action/z121_awaken_hyde
 	name = "唤醒另一个我"
@@ -82,29 +69,28 @@
 	if(!..() || !ishuman(owner) || QDELETED(target))
 		return FALSE
 	var/mob/living/carbon/human/body = owner
-	var/datum/charflaw/z121_jekyll_hyde/vice = target
-	return !vice.ephemeral && !vice.recruiting && !body.hyde_session && body.get_flaw(vice.type) == vice
+	var/datum/component/z121_jekyll_hyde/bond = target
+	return !bond.recruiting && !body.hyde_session && bond.active_for(body)
 
 /datum/action/z121_awaken_hyde/Trigger(trigger_flags)
 	if(!..())
 		return FALSE
 	var/mob/living/carbon/human/body = owner
-	var/datum/charflaw/z121_jekyll_hyde/vice = target
-	if(!vice.can_recruit(body, body.client, vice.request_id))
+	var/datum/component/z121_jekyll_hyde/bond = target
+	if(!bond.can_recruit(body, body.client, bond.request_id))
 		to_chat(body, span_warning("此时还无法唤醒另一个我。"))
 		return FALSE
-	if(world.time < vice.next_poll)
-		to_chat(body, span_warning("还要等 [ceil((vice.next_poll - world.time) / (1 SECONDS))] 秒才能再次发出邀请。"))
+	if(world.time < bond.next_poll)
+		to_chat(body, span_warning("还要等 [ceil((bond.next_poll - world.time) / (1 SECONDS))] 秒才能再次发出邀请。"))
 		return FALSE
-	vice.recruiting = TRUE
+	bond.recruiting = TRUE
 	build_all_button_icons()
-	INVOKE_ASYNC(vice, TYPE_PROC_REF(/datum/charflaw/z121_jekyll_hyde, run_recruitment), body, body.client, vice.request_id)
+	INVOKE_ASYNC(bond, TYPE_PROC_REF(/datum/component/z121_jekyll_hyde, run_recruitment), body, body.client, bond.request_id)
 	return TRUE
 
-/datum/charflaw/z121_jekyll_hyde/proc/can_recruit(mob/living/carbon/human/body, client/player, id)
-	return !QDELETED(src) && !ephemeral && id == request_id && !QDELETED(body) && body_ref?.resolve() == body \
-		&& body.get_flaw(type) == src && player && player.mob == body && body.client == player && body.mind?.current == body \
-		&& !body.advsetup && body.stat == CONSCIOUS && SSticker.IsRoundInProgress() && body.z121_hyde_available()
+/datum/component/z121_jekyll_hyde/proc/can_recruit(mob/living/carbon/human/body, client/player, id)
+	return active_for(body) && id == request_id && player && player.mob == body && body.client == player \
+		&& SSticker.IsRoundInProgress() && body.z121_hyde_available()
 
 // 同一名幽灵可以报名多场公开征召，但不能同时为两场征召取名。
 /mob/dead/observer/var/tmp/z121_hyde_naming = FALSE
@@ -178,12 +164,12 @@
 		. = dialog.entry
 		qdel(dialog)
 
-/datum/charflaw/z121_jekyll_hyde/proc/run_recruitment(mob/living/carbon/human/body, client/host, id)
+/datum/component/z121_jekyll_hyde/proc/run_recruitment(mob/living/carbon/human/body, client/host, id)
 	recruit(body, host, id)
 	recruiting = FALSE
 	awaken?.build_all_button_icons()
 
-/datum/charflaw/z121_jekyll_hyde/proc/recruit(mob/living/carbon/human/body, client/host, id)
+/datum/component/z121_jekyll_hyde/proc/recruit(mob/living/carbon/human/body, client/host, id)
 	if(!can_recruit(body, host, id))
 		return
 	var/notice = "两人共用一具身体，每 6 分钟轮换。掌控满 1 分钟后可经双方同意提前交接。你们将共享角色记忆，也可能获知秘密阵营及其目标。"
@@ -237,7 +223,7 @@
 	if(can_recruit(body, host, id))
 		to_chat(body, span_notice("这次没能唤醒另一个我。我仍能自由行动，稍后可以再试。"))
 
-/datum/charflaw/z121_jekyll_hyde/proc/choose_alias(mob/dead/observer/partner, client/player, mob/living/carbon/human/body, client/host, id)
+/datum/component/z121_jekyll_hyde/proc/choose_alias(mob/dead/observer/partner, client/player, mob/living/carbon/human/body, client/host, id)
 	var/deadline = world.time + 30 SECONDS
 	while(world.time + 1 SECONDS < deadline && can_recruit(body, host, id) && z121_hyde_ghost_available(partner, player, body))
 		var/input_name = z121_hyde_input(partner, "为你扮演的副人格取一个化名。关闭窗口将放弃本次配对。", MAX_NAME_LEN, deadline - world.time)
@@ -251,3 +237,5 @@
 			to_chat(partner, span_warning("这个名字已经有人使用了，请换一个化名。"))
 			continue
 		return alias
+
+#undef TRAIT_Z121_JEKYLL_HYDE

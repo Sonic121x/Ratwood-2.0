@@ -31,7 +31,7 @@
 		return
 	return ..()
 
-// 原版脑伤会自行交换心智，开始交换前先撤销本恶习的控制关系。
+// 原版脑伤会自行交换心智，开始交换前先结束共生。
 /datum/brain_trauma/severe/split_personality/switch_personalities()
 	if(ishuman(owner))
 		var/mob/living/carbon/human/host = owner
@@ -41,7 +41,7 @@
 /datum/z121_hyde_session
 	var/mob/living/carbon/human/body
 	var/datum/mind/soul
-	var/datum/charflaw/z121_jekyll_hyde/vice
+	var/datum/component/z121_jekyll_hyde/bond
 	var/mob/camera/z121_hyde_seat/owner_seat
 	var/mob/camera/z121_hyde_seat/guest_seat
 	var/datum/z121_hyde_form/form
@@ -56,17 +56,17 @@
 	var/offer_until = 0
 	var/role_snapshot
 	var/next_check = 0
-	var/end_reason = "恶习已移除"
+	var/end_reason = "共生已解除"
 	var/static/list/controls = list(/mob/proc/z121_hyde_handoff, /mob/proc/z121_hyde_communicate, /mob/proc/z121_hyde_status, /mob/proc/z121_hyde_leave)
 
-/datum/z121_hyde_session/proc/start(mob/living/carbon/human/body, mob/dead/observer/partner, alias, datum/charflaw/z121_jekyll_hyde/vice)
-	if(src.body || QDELETED(body) || !body.z121_hyde_available() || QDELETED(vice) || vice.ephemeral || body.get_flaw(vice.type) != vice)
+/datum/z121_hyde_session/proc/start(mob/living/carbon/human/body, mob/dead/observer/partner, alias, datum/component/z121_jekyll_hyde/bond)
+	if(src.body || !bond?.active_for(body) || !body.z121_hyde_available())
 		return FALSE
 	if(!z121_hyde_ghost_available(partner, partner?.client, body) || !z121_hyde_name_available(alias, body))
 		return FALSE
 	src.body = body
 	soul = body.mind
-	src.vice = vice
+	src.bond = bond
 	src.alias = alias
 	owner_id = body.ckey
 	guest_id = partner.ckey
@@ -104,7 +104,7 @@
 /datum/z121_hyde_session/proc/intact()
 	if(QDELETED(src) || QDELETED(body) || body.hyde_session != src || body.stat == DEAD || QDELETED(soul) || body.mind != soul || soul.current != body || ckey(soul.key) != owner_id)
 		return FALSE
-	if(QDELETED(vice) || vice.ephemeral || body.get_flaw(vice.type) != vice || QDELETED(owner_seat) || QDELETED(guest_seat))
+	if(!bond?.active_for(body) || QDELETED(owner_seat) || QDELETED(guest_seat))
 		return FALSE
 	if(owner_seat.loc != body || guest_seat.loc != body || body.legilimency_session || soul.legilimency_session || body.has_trauma_type(/datum/brain_trauma/severe/split_personality, TRAUMA_RESILIENCE_ABSOLUTE))
 		return FALSE
@@ -295,8 +295,8 @@
 			if(original && !QDELETED(soul))
 				original.mind = soul
 		body.hyde_session = null
-		if(!QDELETED(body) && !QDELETED(vice))
-			vice.awaken?.build_all_button_icons()
+		if(!QDELETED(body) && !QDELETED(bond))
+			bond.awaken?.build_all_button_icons()
 	// 可能由席位的 COMSIG_QDELETING 触发，不能递归销毁正在退出的席位。
 	if(!QDELETED(owner_seat))
 		qdel(owner_seat)
@@ -306,7 +306,7 @@
 	guest_seat = null
 	body = null
 	soul = null
-	vice = null
+	bond = null
 	return ..()
 
 // 动作属于席位，弹窗属于特定连接。轮换、掉线或重新配对后，旧回应不能再影响当前操作者。

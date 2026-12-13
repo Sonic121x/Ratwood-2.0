@@ -304,6 +304,11 @@
 #include "quirks/crimson_rites.dm"
 #include "quirks/crimson_code.dm"
 #include "quirks/casting_circle.dm"
+// 化身博士：怪癖与征召、体征变化、旁观人格和交接。
+#include "quirks/jekyll_hyde.dm"
+#include "quirks/jekyll_hyde_form.dm"
+#include "quirks/jekyll_hyde_seat.dm"
+#include "quirks/jekyll_hyde_session.dm"
 // 自定义美德：魅魔血脉（限女性身体、消耗 24 凯旋点；获得 魅魔血脉/美貌/传奇情人 三特性。
 // 每当被内射：随机获得 12 分钟"餍足"（对应属性 +1）+ 随餍足数量递增的心情；对方获得 4 分钟
 // "魅魔之吻"（心情'与魅魔交合' + 力量-1/耐力-1）；对方处于该状态时再次内射不会餍足。
@@ -336,11 +341,6 @@
 // 看见暗恋对象时心情达到顶峰，看不见时心情持续变差，超过 5 分钟看不见则不断嘶喊其名
 // 专属寻人术只定位最初的爱慕对象，无需同意，且不受其生死或在线状态限制。
 #include "vices/yandere.dm"
-// 化身博士：恶习与征召、体征变化、旁观人格和交接。
-#include "vices/jekyll_hyde.dm"
-#include "vices/jekyll_hyde_form.dm"
-#include "vices/jekyll_hyde_seat.dm"
-#include "vices/jekyll_hyde_session.dm"
 // 自定义恶习：脸盲症（被动）；授予【面孔失认 TRAIT_PROSOPAGNOSIA】特性，使患者查看任何人时
 // 其姓名都被打码为"陌生人"（看谁都是陌生人）；并周期性清空 mind.known_people（面孔记忆库），
 // 使其无论见过多少次都记不住别人的脸/认不出人。移除恶习时收回该特性。
