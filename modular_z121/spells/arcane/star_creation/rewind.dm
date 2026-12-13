@@ -1,5 +1,11 @@
 #define Z121_STAR_REPLY_TIME (15 SECONDS)
 
+// 圣所与其他预留空间可能处于同一层，星影不能越过圣所边界。
+/proc/in_star_echo_range(turf/center, turf/position, radius)
+	if(!center || !position || position.z != center.z || get_dist(position, center) > radius)
+		return FALSE
+	return center.loc == position.loc || (!istype(center.loc, /area/rogue/star_sanctuary) && !istype(position.loc, /area/rogue/star_sanctuary))
+
 /obj/effect/temp_visual/z121_star_field/rewind
 	name = "昨日重现"
 	glyph = "rewind"
@@ -13,8 +19,10 @@
 	for(var/mob/living/carbon/human/actor in range(radius, src))
 		if(QDELETED(actor) || actor.stat == DEAD || !isturf(actor.loc) || actor.is_shapeshift_shell())
 			continue
+		if(!in_star_echo_range(loc, actor.loc, radius))
+			continue
 		echoes += new /datum/z121_star_echo(actor, src)
-		to_chat(actor, span_notice("星光在脚下留下了我的影子。三十秒后，若我还在星域里，就会回到此刻的位置。"))
+		to_chat(actor, span_notice("星光在脚下留下了我的影子。三十秒后，若我还在星域里，新伤便会消退。若归途无阻，我也会回到这里。"))
 	if(!length(echoes))
 		to_chat(caster, span_warning("星域中没有可以留下星影的活人。"))
 		return INITIALIZE_HINT_QDEL
@@ -23,7 +31,7 @@
 /obj/effect/temp_visual/z121_star_field/rewind/proc/warn_return()
 	for(var/datum/z121_star_echo/echo as anything in echoes)
 		var/mob/living/carbon/human/actor = echo.body_ref.resolve()
-		if(actor && actor.stat != DEAD && covers(actor))
+		if(actor && actor.stat != DEAD && echo.still_bound(actor))
 			to_chat(actor, span_notice("还有五秒。星影正伸手迎接我……"))
 		if(echo.shadow)
 			animate(echo.shadow, alpha = 190, pixel_y = 6, time = 5 SECONDS, easing = SINE_EASING)
@@ -115,14 +123,16 @@
 	return ..()
 
 /datum/z121_star_echo/proc/still_bound(mob/living/carbon/human/actor)
-	if(QDELETED(actor) || actor.is_shapeshift_shell() || !isturf(actor.loc) || !center || !origin || actor.z != center.z || get_dist(actor, center) > radius)
-		return FALSE
-	if(actor.anchored || actor.buckled || actor.has_buckled_mobs() || HAS_TRAIT(actor, TRAIT_NO_TELEPORT))
+	if(QDELETED(actor) || actor.is_shapeshift_shell() || !isturf(actor.loc) || !origin || !in_star_echo_range(center, actor.loc, radius))
 		return FALSE
 	var/datum/mind/original_mind = mind_ref?.resolve()
 	if(mind_ref && (!original_mind || original_mind.current != actor))
 		return FALSE
-	if(actor.mind != original_mind || (actor.client && actor.ckey != owner_key))
+	return actor.mind == original_mind && (!actor.client || actor.ckey == owner_key)
+
+// 禁止传送只限制位移。星影仍能在原身所在的位置回溯伤势。
+/datum/z121_star_echo/proc/can_relocate(mob/living/carbon/human/actor)
+	if(actor.anchored || actor.buckled || actor.has_buckled_mobs() || HAS_TRAIT(actor, TRAIT_NO_TELEPORT))
 		return FALSE
 	var/turf/current = actor.loc
 	var/area/start_area = get_area(actor)
@@ -138,9 +148,12 @@
 		qdel(src)
 		return
 	if(actor.stat != DEAD)
-		if(return_body(actor) && actor.stat != DEAD)
+		if(resolve_position(actor) && actor.stat != DEAD)
 			rewind_damage(actor)
-			to_chat(actor, span_notice("脚步倒转，鲜血回流。我与那道星影重合了。"))
+			if(actor.loc == origin)
+				to_chat(actor, span_notice("鲜血回流，我与那道星影重合了。"))
+			else
+				to_chat(actor, span_notice("归途受阻，星影却循着我的脚步赶来，抚平了新伤。"))
 		qdel(src)
 		return
 
@@ -151,7 +164,7 @@
 		return
 	respondent = soul.client
 	reply_deadline = world.time + Z121_STAR_REPLY_TIME
-	tgui_alert_async(soul, "星影还记得你活着的模样。愿意回到原先的身体与位置，承受复生后的虚弱吗？十五秒内若不回应，星影便会消散。", "昨日重现", list("愿意归返", "不愿归返"), CALLBACK(src, PROC_REF(answer)), Z121_STAR_REPLY_TIME, FALSE)
+	tgui_alert_async(soul, "星影还记得你活着的模样。愿意回到原身，承受复生后的虚弱吗？若无法传送，你将在遗体所在处醒来。十五秒内若不回应，星影便会消散。", "昨日重现", list("愿意归返", "不愿归返"), CALLBACK(src, PROC_REF(answer)), Z121_STAR_REPLY_TIME, FALSE)
 	QDEL_IN(src, Z121_STAR_REPLY_TIME)
 
 // 先复查所有不依赖心智在线状态的条件。冥界游魂、其他身体和无权返身的观察者不能借此转移。
@@ -192,7 +205,7 @@
 	var/mob/living/carbon/human/caster = caster_ref.resolve()
 	if(!caster || !still_bound(actor) || actor.client != respondent || !actor.check_revive(caster))
 		return
-	if(!return_body(actor) || actor.stat != DEAD || actor.timeofdeath != death_time || actor.client != respondent || !actor.check_revive(caster))
+	if(!resolve_position(actor) || actor.stat != DEAD || actor.timeofdeath != death_time || actor.client != respondent || !actor.check_revive(caster))
 		return
 	rewind_damage(actor)
 	if(!actor.revive(full_heal = FALSE, admin_revive = FALSE))
@@ -205,15 +218,16 @@
 	log_game("[key_name(caster)]通过昨日重现让[key_name(actor)]自愿归返。")
 	qdel(src)
 
-/datum/z121_star_echo/proc/return_body(mob/living/carbon/human/actor)
+/datum/z121_star_echo/proc/resolve_position(mob/living/carbon/human/actor)
 	var/turf/start = actor.loc
-	if(start != origin && !do_teleport(actor, origin, channel = TELEPORT_CHANNEL_MAGIC, forced = FALSE))
+	if(start != origin && can_relocate(actor))
+		do_teleport(actor, origin, channel = TELEPORT_CHANNEL_MAGIC, forced = FALSE)
+	// 传送可能被拦截。只接受留在原地或抵达星影，重新核对范围和灵魂归属。
+	if(!still_bound(actor) || (actor.loc != start && actor.loc != origin))
 		return FALSE
-	if(QDELETED(actor) || actor.loc != origin || !still_bound(actor))
-		return FALSE
-	if(start != origin)
+	if(actor.loc != start)
 		new /obj/effect/temp_visual/star_fx(start, "spark", 8, "#95ffe6")
-	new /obj/effect/temp_visual/star_fx(origin, "rewind", 12, "#d4fff2", 1.6)
+	new /obj/effect/temp_visual/star_fx(actor.loc, "rewind", 12, "#d4fff2", 1.6)
 	return TRUE
 
 // 按原肢体而非总伤害恢复。已经治好的旧伤不重开，断肢和移植件不重造。
