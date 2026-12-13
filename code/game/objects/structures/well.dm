@@ -27,7 +27,7 @@
 			playsound(user, pick('sound/foley/waterwash (1).ogg','sound/foley/waterwash (2).ogg'), 80, FALSE)
 			return
 	else if(istype(I, /obj/item/reagent_containers/glass))
-		to_chat(user, span_warning("I need a bucket."))
+		to_chat(user, span_warning("我需要一个提桶。"))
 	else ..()
 
 /obj/structure/well/poisoned
@@ -57,7 +57,7 @@
 			playsound(user, pick('sound/foley/waterwash (1).ogg','sound/foley/waterwash (2).ogg'), 80, FALSE)
 			return
 	else if(istype(I, /obj/item/reagent_containers/glass))
-		to_chat(user, span_warning("I need a bucket."))
+		to_chat(user, span_warning("我需要一个提桶。"))
 	else ..()
 
 /obj/structure/well/fountain

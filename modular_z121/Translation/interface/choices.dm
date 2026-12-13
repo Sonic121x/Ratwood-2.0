@@ -80,6 +80,7 @@
 		"MIND - Keen Ears & Cicerone" = "心智：敏锐听觉与向导才能",
 		"MATTER - Extra Coinage & Financial Acumen" = "财富：额外钱币与鉴价本领",
 		"Chosen of Matthios" = "马西奥斯的神选者",
+		"Quarterstaff" = "木杖",
 		"Golden Serpent" = "金蛇",
 		"Dropkick - Pushback + Extra Damage" = "飞踢（击退并造成额外伤害）",
 		"Chokeslam - Stamina Damage" = "扼喉摔（损耗体力）",
@@ -95,7 +96,7 @@
 	var/static/list/labels = list("None" = "无", "Elvish Saber" = "精灵军刀", "Elvish Dagger" = "精灵匕首", "Holy See" = "格伦泽尔霍夫特教廷", "Orthodoxy" = "奥塔瓦正教会", "Misdeed" = "轻罪")
 	return labels[value] || value
 
-/proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names, required = FALSE)
+/proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names, required = FALSE, timeout = 0)
 	var/list/options = list()
 	for(var/value in values)
 		var/label = display_names ? (display_names[value] || value) : get_update_choice_display(value)
@@ -106,7 +107,7 @@
 	if(required)
 		choice = input(user, prompt, title) as anything in options
 	else
-		choice = tgui_input_list(user, prompt, title, options)
+		choice = tgui_input_list(user, prompt, title, options, timeout = timeout)
 	return choice ? options[choice] : null
 
 /proc/translation_button_alert(mob/user, prompt, title, list/values_by_label)

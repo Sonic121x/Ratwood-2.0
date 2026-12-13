@@ -233,7 +233,7 @@
 		if("buy")
 			var/path = text2path(params["ref"])
 			if(!ispath(path, /datum/supply_pack))
-				message_admins("silly MOTHERFUCKER [usr.key] IS TRYING TO BUY A [path] WITH THE BRASSFACE")
+				message_admins("[usr.key]试图通过黄铜面购买无效货包 [path]。")
 				return TRUE
 			var/datum/supply_pack/PA = SSmerchant.supply_packs[path]
 			if(!PA)
@@ -271,7 +271,7 @@
 				tariff_collected_here += tax_amt
 			var/shoplength = PA.contains.len
 			for(var/l in 1 to shoplength)
-				var/pathi = pick(PA.contains)
+				var/pathi = istype(PA, /datum/supply_pack/rogue/bath_clothes/horsey) ? PA.contains[l] : pick(PA.contains) // 自定义修改：马具套装按清单逐件发放，避免重复或缺件。
 				new pathi(get_turf(H))
 			return TRUE
 

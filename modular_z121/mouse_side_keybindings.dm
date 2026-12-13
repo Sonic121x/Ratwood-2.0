@@ -1,5 +1,21 @@
 /client/var/list/held_mouse_side_keys = list()
 
+/proc/mouse_side_key_buttons()
+	return {"
+	<p><button type="button" onclick="captureKey(event, 'MOUSE4')">鼠标侧键 4</button> <button type="button" onclick="captureKey(event, 'MOUSE5')">鼠标侧键 5</button></p>
+	"}
+
+/proc/mouse_side_key_handlers()
+	return {"
+	document.onkeyup = function(e) { captureKey(e, e.key); };
+	document.onmousedown = function(e) {
+		if (e.button === 3 || e.button === 4) {
+			e.preventDefault();
+			captureKey(e, e.button === 3 ? 'MOUSE4' : 'MOUSE5');
+		}
+	};
+	"}
+
 /// MouseDown/Up identify the changed button. Click and drag events can carry only button flags.
 /proc/mouse_side_key(list/modifiers)
 	var/button = modifiers[BUTTON_CHANGED] || modifiers[BUTTON_DRAGGED]

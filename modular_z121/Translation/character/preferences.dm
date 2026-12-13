@@ -10,6 +10,7 @@
 		return value
 	var/static/list/labels = list(
 		"Relationships" = "人际关系",
+		"Branding" = "烙印",
 		"Identity" = "身份", "Origin" = "出身", "Customization" = "个性定制", "Character Settings" = "角色设置", "Voice" = "声音", "Body" = "身体", "Flavor Text" = "角色描述",
 		"Name" = "姓名", "Nickname" = "昵称", "Nickname Color" = "昵称颜色", "Pronouns" = "代词", "Age" = "年龄", "Race" = "种族", "Race Title" = "种族称谓", "Race Bonus" = "种族加成",
 		"Body Type" = "体型", "Dominance" = "惯用手", "Family" = "家族", "Preferred Spouse" = "期望配偶", "Preferred Parent" = "期望父母", "Preferred Gender" = "期望性别", "Restrict Species" = "种族限制",

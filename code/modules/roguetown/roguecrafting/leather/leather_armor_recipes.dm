@@ -188,3 +188,34 @@
 		/obj/item/natural/fibers = 1)
 	craftdiff = 5
 	display_category = ITEM_CAT_ARMOR_LIGHT
+
+//lewd stuff
+/datum/supply_pack/rogue/bath_clothes/corslet
+	name = "皮胸衣"
+	cost = 25
+	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/bikini)
+
+/datum/supply_pack/rogue/bath_clothes/corslet/studded
+	name = "铆钉皮胸衣"
+	cost = 35
+	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/studded/bikini)
+
+/datum/supply_pack/rogue/bath_clothes/corslet/hide
+	name = "兽皮胸衣"
+	cost = 25
+	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/hide/bikini)
+
+/datum/supply_pack/rogue/bath_clothes/corslet/chain
+	name = "锁子甲胸衣"
+	cost = 40
+	contains = list(/obj/item/clothing/suit/roguetown/armor/chainmail/bikini)
+
+/datum/supply_pack/rogue/bath_clothes/corslet/platehalf
+	name = "半身板甲胸衣"
+	cost = 60
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/bikini)
+
+/datum/supply_pack/rogue/bath_clothes/corslet/plate
+	name = "全板甲胸衣"
+	cost = 80
+	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/full/bikini)

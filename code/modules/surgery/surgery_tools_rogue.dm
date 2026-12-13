@@ -267,10 +267,10 @@
 		if(heated)
 			to_chat(user, span_warning("太烫了，无法更换符号！"))
 			return
-		var/list/options = list("设置符号", "切换永久奴隶标记", "切换移除现有烙印", "取消")
-		var/choice = tgui_input_list(user, "你想对这个烙印铁做些什么？", "烙印铁", options, null, 10 SECONDS)
+		var/list/options = list("Set symbol", "Toggle permanent slave mark", "Toggle remove existing brand", "Cancel")
+		var/choice = input_translation_choice(user, "你想对这个烙印铁做些什么？", "烙印铁", options, GLOB.branding_action_display_names, timeout = 10 SECONDS)
 		switch(choice)
-			if("设置符号")
+			if("Set symbol")
 				var/inputty = stripped_input(user, "你想设置什么烙印？\n例如：一幅小小的大鼠头像", "输入烙印描述", null, 64)
 				if(inputty)
 					setbranding = inputty
@@ -278,13 +278,13 @@
 				else
 					to_chat(user, span_info("我清除了当前的烙印符号。"))
 					setbranding = null
-			if("切换永久奴隶标记")
+			if("Toggle permanent slave mark")
 				enslave = !enslave
 				if(enslave)
 					to_chat(user, span_warning("我将铁烙设置为留下永久的奴隶标记。"))
 				else
 					to_chat(user, span_info("我将铁烙设置为只留下简单的烙印。"))
-			if("切换移除现有烙印")
+			if("Toggle remove existing brand")
 				remove_existing_brand = !remove_existing_brand
 				if(remove_existing_brand)
 					to_chat(user, span_warning("我将铁烙设置为烧去现有的烙印。"))
@@ -307,44 +307,7 @@
 		return
 	target.update_owned_slave_trait()
 
-// Maps a chosen button label to the backing bodypart/organ and brand text var
-/obj/item/rogueweapon/surgery/cautery/branding/proc/get_brand_target_data(selection, obj/item/bodypart/branding_part, obj/item/organ/penis/penis, obj/item/organ/vagina/vagina, obj/item/organ/testicles/testes, obj/item/organ/breasts/tits)
-	if(!selection)
-		return null
-	switch(selection)
-		if("Head", "Chest", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Tauric Half")
-			return list("holder" = branding_part, "text_var" = "branded_writing")
-		if("Hind")
-			if(!istype(branding_part, /obj/item/bodypart/chest))
-				return null
-			return list("holder" = branding_part, "text_var" = "branded_writing_on_buttocks")
-		if("Stomach")
-			if(!istype(branding_part, /obj/item/bodypart/chest))
-				return null
-			return list("holder" = branding_part, "text_var" = "branded_writing_on_stomach")
-		if("Neck")
-			if(!istype(branding_part, /obj/item/bodypart/head))
-				return null
-			return list("holder" = branding_part, "text_var" = "branded_writing_on_neck")
-		if("Breasts")
-			if(QDELETED(tits))
-				return null
-			return list("holder" = tits, "text_var" = "branded_writing")
-		if("Dick")
-			if(QDELETED(penis))
-				return null
-			return list("holder" = penis, "text_var" = "branded_writing")
-		if("Vagina")
-			if(QDELETED(vagina))
-				return null
-			return list("holder" = vagina, "text_var" = "branded_writing")
-		if("Testes")
-			if(QDELETED(testes))
-				return null
-			return list("holder" = testes, "text_var" = "branded_writing")
-	return null
-
-// Builds available zone choices and caches any visible organs needed later
+// Builds the zone choices offered for the targeted zone
 /obj/item/rogueweapon/surgery/cautery/branding/proc/build_branding_zone_data(mob/living/carbon/human/target, precise_zone, body_zone, obj/item/bodypart/branding_part)
 	var/list/zone_options = list()
 	var/covered = FALSE
@@ -416,19 +379,15 @@
 	return list(
 		"options" = zone_options,
 		"covered" = covered,
-		"penis" = penis,
-		"vagina" = vagina,
-		"testes" = testes,
-		"tits" = tits,
 	)
 
 // Remove mode cannot act on mouth burns, so keep those out of the prompt
-/obj/item/rogueweapon/surgery/cautery/branding/proc/filter_zone_options_for_brand_removal(list/zone_options, obj/item/bodypart/branding_part, obj/item/organ/penis/penis, obj/item/organ/vagina/vagina, obj/item/organ/testicles/testes, obj/item/organ/breasts/tits)
+/obj/item/rogueweapon/surgery/cautery/branding/proc/filter_zone_options_for_brand_removal(list/zone_options, mob/living/carbon/human/target)
 	var/list/removable_options = list()
 	for(var/zone_option in zone_options)
 		if(zone_option == "Mouth")
 			continue
-		if(has_removable_brand_at_selection(zone_option, branding_part, penis, vagina, testes, tits))
+		if(has_removable_brand_at_selection(zone_option, target))
 			removable_options += zone_option
 	return removable_options
 
@@ -472,8 +431,8 @@
 			organ_holder.brand_owner_name = ""
 			organ_holder.brand_owner = null
 
-/obj/item/rogueweapon/surgery/cautery/branding/proc/has_removable_brand_at_selection(selection, obj/item/bodypart/branding_part, obj/item/organ/penis/penis, obj/item/organ/vagina/vagina, obj/item/organ/testicles/testes, obj/item/organ/breasts/tits)
-	var/list/target_data = get_brand_target_data(selection, branding_part, penis, vagina, testes, tits)
+/obj/item/rogueweapon/surgery/cautery/branding/proc/has_removable_brand_at_selection(selection, mob/living/carbon/human/target)
+	var/list/target_data = target.get_brand_slot_data(selection)
 	if(!length(target_data))
 		return FALSE
 	var/obj/item/holder = target_data["holder"]
@@ -524,24 +483,8 @@
 /obj/item/rogueweapon/surgery/cautery/branding/proc/target_has_any_branding(mob/living/carbon/human/target)
 	if(!istype(target))
 		return FALSE
-	for(var/obj/item/bodypart/bodypart as anything in target.bodyparts)
-		if(length(bodypart.branded_writing) || bodypart.enslavement_mark)
-			return TRUE
-		if(istype(bodypart, /obj/item/bodypart/chest))
-			var/obj/item/bodypart/chest/chest = bodypart
-			if(length(chest.branded_writing_on_buttocks) || length(chest.branded_writing_on_stomach))
-				return TRUE
-		else if(istype(bodypart, /obj/item/bodypart/head))
-			var/obj/item/bodypart/head/head = bodypart
-			if(length(head.branded_writing_on_neck))
-				return TRUE
-	for(var/obj/item/organ/organ as anything in target.internal_organs)
-		if(organ.enslavement_mark)
-			return TRUE
-		if("branded_writing" in organ.vars && length(organ.vars["branded_writing"]))
-			return TRUE
-	return FALSE
-GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = "胸部", "Left Arm" = "左臂", "Right Arm" = "右臂", "Left Leg" = "左腿", "Right Leg" = "右腿", "Tauric Half" = "兽形下身", "Hind" = "臀部", "Stomach" = "腹部", "Neck" = "颈部", "Breasts" = "乳房", "Dick" = "阴茎", "Vagina" = "阴道", "Testes" = "睾丸", "Mouth" = "嘴部"))
+	return target.has_any_branding()
+
 // Keeps the do_after announcement text centralized for both modes
 /obj/item/rogueweapon/surgery/cautery/branding/proc/send_branding_attempt_messages(mob/living/user, mob/living/carbon/human/target, final_answer, branding_self)
 	if(!branding_self)
@@ -617,14 +560,10 @@ GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = 
 	var/list/zone_data = build_branding_zone_data(target, precise_zone, body_zone, branding_part)
 	var/list/zone_options = zone_data["options"]
 	var/covered = zone_data["covered"]
-	var/obj/item/organ/penis/penis = zone_data["penis"]
-	var/obj/item/organ/vagina/vagina = zone_data["vagina"]
-	var/obj/item/organ/testicles/testes = zone_data["testes"]
-	var/obj/item/organ/breasts/tits = zone_data["tits"]
 
 	if(length(zone_options))
 		zone_options = zone_options.Copy()
-		zone_options += "取消"
+		zone_options += "Cancel"
 	else // failsafe
 		if(covered)
 			to_chat(user, span_warning("那个部位被遮挡了！"))
@@ -633,11 +572,11 @@ GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = 
 		return TRUE
 
 	if(remove_existing_brand)
-		var/list/removable_options = filter_zone_options_for_brand_removal(zone_data["options"], branding_part, penis, vagina, testes, tits)
+		var/list/removable_options = filter_zone_options_for_brand_removal(zone_data["options"], target)
 		if(!length(removable_options))
 			to_chat(user, span_warning("所有可触及的身体部位上都没有可移除的烙印。"))
 			return TRUE
-		removable_options += "取消"
+		removable_options += "Cancel"
 		zone_options = removable_options
 
 	var/branding_text = remove_existing_brand ? null : setbranding // No switcheroos partway through.
@@ -646,7 +585,7 @@ GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = 
 	// Prompt before do_after
 	final_answer = input_branding_zone(user, remove_existing_brand ? "要去除哪个部位的烙印？" : "要在哪个部位烙印？", zone_options, 10 SECONDS)
 
-	if(!final_answer || final_answer == "取消")
+	if(!final_answer || final_answer == "Cancel")
 		return TRUE
 
 	// Reject branding if disallowed by prefs. Doing it here hides less away from the user.
@@ -711,13 +650,9 @@ GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = 
 		to_chat(user, span_warning("对方已没有那个部位了。"))
 		return TRUE
 	branding_part = live_zone_data["branding_part"]
-	penis = live_zone_data["penis"]
-	vagina = live_zone_data["vagina"]
-	testes = live_zone_data["testes"]
-	tits = live_zone_data["tits"]
 	zone_options = live_zone_data["options"]
 	if(remove_existing_brand)
-		zone_options = filter_zone_options_for_brand_removal(zone_options, branding_part, penis, vagina, testes, tits)
+		zone_options = filter_zone_options_for_brand_removal(zone_options, target)
 	if(!(final_answer in zone_options))
 		to_chat(user, span_warning("那个身体部位已无法进行[remove_existing_brand ? "烙印移除" : "烙印"]。"))
 		return TRUE
@@ -726,7 +661,7 @@ GLOBAL_LIST_INIT(branding_zone_display_names, list("Head" = "头部", "Chest" = 
 	var/description_recoil = target.stat < UNCONSCIOUS ? pick("抽搐", "扭动", "挣扎", "颤抖") : "一动不动"
 	var/apply_knockdown = selection_applies_knockdown(final_answer)
 	var/apply_message = TRUE
-	var/list/selected_target_data = get_brand_target_data(final_answer, branding_part, penis, vagina, testes, tits)
+	var/list/selected_target_data = target.get_brand_slot_data(final_answer)
 	if(remove_existing_brand)
 		if(final_answer == "Mouth")
 			to_chat(user, span_warning("那处灼伤无法通过这种方式移除。"))

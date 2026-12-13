@@ -499,6 +499,9 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	/// Assoc list of culinary preferences, where the key is the type of the culinary preference, and value is food/drink typepath
 	var/list/culinary_preferences = list()
 
+	/// Assoc list of brand slot label to html-encoded brand text, applied as healed brands on spawn
+	var/list/pref_brands = list()
+
 	var/datum/advclass/preview_subclass
 
 	var/preview_erect_state = ERECT_STATE_NONE//toggle pintle floppy, half-chubbed, or full mast on preview dummy.
@@ -909,8 +912,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 /datum/preferences/proc/CaptureKeybinding(mob/user, datum/keybinding/kb, old_key)
 	var/HTML = {"
-	<div id='focus' style="outline: 0;" tabindex=0>按键绑定: [kb.full_name]<br>[kb.description]<br><br><b>请按键盘按键或鼠标侧键 4 / 5<br>按 Esc 清除当前绑定</b></div>
-	<p><button type="button" onclick="captureKey(event, 'MOUSE4')">鼠标侧键 4</button> <button type="button" onclick="captureKey(event, 'MOUSE5')">鼠标侧键 5</button></p><!-- 自定义修改：浏览器拦截侧键时也能直接点选键位。 -->
+	<div id='focus' style="outline: 0;" tabindex=0>按键绑定: [kb.full_name]<br>[kb.description]<br><br><b>请按键盘按键或鼠标侧键 4 / 5<br>按 Esc 清除当前绑定</b></div>[mouse_side_key_buttons()]<!-- 自定义修改：浏览器拦截侧键时也能直接点选键位。 -->
 	<script>
 	var deedDone = false;
 	function captureKey(e, main_key) { // 自定义修改：键盘与鼠标侧键共用绑定保存逻辑。
@@ -932,14 +934,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		var url = 'byond://?_src_=prefs;preference=keybinds;task=keybindings_set;keybinding=[kb.name];old_key=[old_key];clear_key='+escPressed+';key='+main_key+';alt='+alt+';ctrl='+ctrl+';shift='+shift+';numpad='+numpad+';key_code='+keyCode;
 		window.location=url;
 		deedDone = true;
-	}
-	document.onkeyup = function(e) { captureKey(e, e.key); };
-	document.onmousedown = function(e) {
-		if (e.button === 3 || e.button === 4) {
-			e.preventDefault();
-			captureKey(e, e.button === 3 ? 'MOUSE4' : 'MOUSE5');
-		}
-	}; // 自定义修改：直接录入两个鼠标侧键，并保留同时按下的修饰键。
+	} [mouse_side_key_handlers()] // 自定义修改：从本地模块载入键盘和鼠标侧键的绑定事件。
 	document.getElementById('focus').focus();
 	</script>
 	"}
@@ -1514,6 +1509,9 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	else if(href_list["preference"] == "culinary")
 		show_culinary_ui(user)
 		return
+	else if(href_list["preference"] == "branding")
+		show_branding_ui(user)
+		return
 	else if(href_list["preference"] == "markings")
 		ShowMarkings(user)
 		return
@@ -1634,6 +1632,10 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		if("change_culinary_preferences")
 			handle_culinary_topic(user, href_list)
 			show_culinary_ui(user)
+			return
+		if("change_branding")
+			handle_branding_topic(user, href_list)
+			show_branding_ui(user)
 			return
 		if("random")
 			switch(href_list["preference"])
@@ -3135,6 +3137,11 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	if(culinary_preferences)
 		apply_culinary_preferences(character)
+
+	// Not on the preview mannequin or Pestra fleshcraft (character_setup), nor on gnolls (skip_normal_prefs),
+	// nor on pooled dummies (get_flat_human_icon passes character_setup FALSE, and fill-empty would carry brands to the next user)
+	if(!character_setup && !skip_normal_prefs && !istype(character, /mob/living/carbon/human/dummy))
+		apply_pref_brands(character)
 
 /datum/preferences/proc/get_default_name(name_id)
 	switch(name_id)

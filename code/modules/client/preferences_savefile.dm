@@ -273,8 +273,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["no_language_icon"]	>> no_language_icon
 	S["hide_unavailable_emotes"] >> hide_unavailable_emotes
 	S["hide_tongue_noise_warnings"] >> hide_tongue_noise_warnings
-	S["z121_hide_guide_button"] >> z121_hide_guide_button //鼠木编辑 - 指南
-	S["hide_rts_button"] >> hide_rts_button // 自定义修改：读取账号的怪物指挥按钮显示偏好。
+	S["z121_hide_guide_button"] >> z121_hide_guide_button; S["hide_rts_button"] >> hide_rts_button // 自定义修改：读取指南和怪物指挥按钮的显示偏好。
 	S["crt"]				>> crt
 	S["grain"]				>> grain
 	S["sexable"]			>> sexable
@@ -363,8 +362,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	tgui_theme		= sanitize_text(tgui_theme, initial(tgui_theme))
 	parchment_skin	= sanitize_parchment_skin(parchment_skin)
 	buttons_locked	= sanitize_integer(buttons_locked, 0, 1, initial(buttons_locked))
-	z121_hide_guide_button = z121_hide_guide_button == TRUE //鼠木编辑 - 指南
-	hide_rts_button = hide_rts_button == TRUE // 自定义修改：旧存档默认显示怪物指挥按钮。
+	z121_hide_guide_button = z121_hide_guide_button == TRUE; hide_rts_button = hide_rts_button == TRUE // 自定义修改：旧存档默认显示指南和怪物指挥按钮。
 	windowflashing	= sanitize_integer(windowflashing, 0, 1, initial(windowflashing))
 	default_slot	= sanitize_integer(default_slot, 1, max_save_slots, initial(default_slot))
 	toggles			= sanitize_integer(toggles, 0, INFINITY, initial(toggles))
@@ -493,8 +491,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["no_language_icon"], no_language_icon)
 	WRITE_FILE(S["hide_unavailable_emotes"], hide_unavailable_emotes)
 	WRITE_FILE(S["hide_tongue_noise_warnings"], hide_tongue_noise_warnings)
-	WRITE_FILE(S["z121_hide_guide_button"], z121_hide_guide_button) //鼠木编辑 - 指南
-	WRITE_FILE(S["hide_rts_button"], hide_rts_button) // 自定义修改：跨重连保存怪物指挥按钮的收起状态。
+	WRITE_FILE(S["z121_hide_guide_button"], z121_hide_guide_button); WRITE_FILE(S["hide_rts_button"], hide_rts_button) // 自定义修改：跨重连保存指南和怪物指挥按钮的收起状态。
 	WRITE_FILE(S["crt"], crt)
 	WRITE_FILE(S["sexable"], sexable)
 	WRITE_FILE(S["erp_visuals"], erp_visuals)
@@ -936,7 +933,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	if(slot != default_slot)
 		default_slot = slot
 		WRITE_FILE(S["default_slot"] , slot)
-
+		pref_brands = list() // 自定义修改：切到空栏位时不把上一角色的烙印存入新角色。
 	S.cd = "/character[slot]"
 	var/needs_update = savefile_needs_update(S)
 	if(needs_update == -2)		//fatal, can't load any data
@@ -953,6 +950,10 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	be_special = SANITIZE_LIST(be_special)
 
 	_load_culinary_preferences(S)
+
+	var/list/loaded_pref_brands
+	S["pref_brands"] >> loaded_pref_brands
+	pref_brands = sanitize_pref_brands(loaded_pref_brands)
 
 	// LETHALSTONE edit: jank-ass load our statpack choice
 	_load_statpack(S)
@@ -1069,11 +1070,9 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	if(needs_update >= 0)
 		update_character(needs_update, S)		//needs_update == savefile_version if we need an update (positive integer)
 
-	//Sanitize
-
-	real_name = reject_bad_name(real_name)
 	if(nickname)
 		nickname = reject_bad_name(nickname) || initial(nickname) // 自定义修改：读档时按创建角色的规则校验昵称，保留合法中文昵称。
+	real_name = reject_bad_name(real_name)
 	gender = sanitize_gender(gender)
 	if(!real_name)
 		real_name = random_unique_name(gender)
@@ -1265,6 +1264,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["taur_markings"]		, taur_markings)
 	WRITE_FILE(S["taur_tertiary"]		, taur_tertiary)
 	WRITE_FILE(S["culinary_preferences"], culinary_preferences)
+	WRITE_FILE(S["pref_brands"], pref_brands)
 
 	//Custom names
 	for(var/custom_name_id in GLOB.preferences_custom_names)
