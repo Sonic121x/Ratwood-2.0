@@ -10,6 +10,7 @@
 	var/recap_armor_damaged = 0
 	var/recap_armor_broken = 0
 	var/recap_after_break_damage = 0
+	var/list/recap_armor_zones = list()
 
 	var/datum/weakref/resisting_gear
 	var/resisted_attempt
@@ -33,9 +34,35 @@
 
 /datum/z121_melee_attempt
 	var/datum/weakref/damaged_armor
+	var/datum/z121_armor_zone_recap/armor_zone_stats
 	var/absorbed_at
 	var/damaged_rating = -1
 	var/broken_coverage = NONE
+
+/datum/z121_armor_zone_recap
+	var/estimates = 0
+	var/expected_wear = 0
+	var/contacts = 0
+	var/layers_hit = 0
+	var/wear_reported = 0
+	var/broken = 0
+	var/still_protected = 0
+	var/followups = 0
+
+/datum/z121_ai_fight/proc/armor_zone_record(zone)
+	if(!recap_armor_zones[zone])
+		recap_armor_zones[zone] = new /datum/z121_armor_zone_recap
+	return recap_armor_zones[zone]
+
+/datum/z121_ai_fight/proc/armor_zone_recap()
+	var/list/lines = list()
+	for(var/zone in recap_armor_zones)
+		var/datum/z121_armor_zone_recap/stats = recap_armor_zones[zone]
+		if(!stats.contacts && !stats.estimates && !stats.followups)
+			continue
+		var/estimate = stats.estimates ? round(stats.expected_wear / stats.estimates, 0.1) : "无"
+		lines += "破甲·[html_encode(parse_zone(zone))]　持械普攻预计每击耗甲 [estimate]，含战技确认损耗 [stats.contacts] 击（累计 [stats.layers_hit] 层，截断前 [round(stats.wear_reported, 0.1)] 点）。击坏 [stats.broken] 件，击坏后仍有同类防护 [stats.still_protected] 击，破甲后实伤 [stats.followups] 次。"
+	return lines
 
 // 盾牌要求连续两次挡下，护甲则按近四击中同件装备真正吸收的次数记录。
 /datum/z121_ai_fight/proc/reset_equipment_streak(obj/item/source)
@@ -76,6 +103,7 @@
 
 /datum/z121_ai_fight/proc/reset_armor_progress()
 	SIGNAL_HANDLER
+	cached_ratings = null
 	for(var/datum/weakref/ref as anything in armor_contacts)
 		var/obj/item/clothing/gear = ref.resolve()
 		if(gear)
@@ -160,6 +188,17 @@
 		return
 	var/list/coverage = list()
 	var/rating = armor_rating(enemy, zone, damage_flag, coverage)
+	if(length(coverage))
+		var/datum/z121_armor_zone_recap/stats = armor_zone_record(zone)
+		attempt.armor_zone_stats = stats
+		// 按实际落点在原生扣耐久之前估值，避免把击坏后的新防护当成这一击的条件。
+		if(strike?.masteritem && rating)
+			var/penalized = range_penalty(strike, get_dist(fighter, enemy))
+			var/list/profile = aim_profile(strike, turn_ratings(), penalized ? PEN_NONE : strike.penfactor, 0, 0, null, attempt.mode_type, FALSE)
+			var/list/wear = profile["wear"]
+			if(!isnull(wear[zone]))
+				stats.expected_wear += strike_power(strike, attempt.mode_type) * (penalized ? 0.5 : 1) * wear[zone]
+				stats.estimates++
 	for(var/obj/item/clothing/layer as anything in coverage)
 		watch_equipment(layer, strike, damage_flag, layer.armor.getRating(damage_flag), attempt)
 	return rating
@@ -181,6 +220,10 @@
 	for(var/obj/item/gear as anything in watched_equipment)
 		if(!QDELETED(gear))
 			UnregisterSignal(gear, list(COMSIG_OBJ_TAKE_DAMAGE, COMSIG_ITEM_BROKEN))
+	// 一击可能同时击坏多层，整次结算完成后再复查同一落点。
+	if(equipment_attempt?.broken_coverage && equipment_attempt.armor_zone_stats && equipment_attempt.zone && equipment_damage_flag && !QDELETED(enemy) && ishuman(enemy))
+		if(armor_rating(enemy, equipment_attempt.zone, equipment_damage_flag) > 0)
+			equipment_attempt.armor_zone_stats.still_protected++
 	watched_equipment = null
 	damaged_equipment = null
 	equipment_strike = null
@@ -199,11 +242,20 @@
 		return
 	if(equipment_damage_flag && (damage_flag != equipment_damage_flag || sound_effect || armor_penetration != 100))
 		return
+	if(gear in damaged_equipment)
+		return
 	LAZYOR(damaged_equipment, gear)
 	if(!istype(gear, /obj/item/clothing))
 		return
 	var/datum/z121_melee_attempt/attempt = equipment_attempt
+	if(attempt.armor_zone_stats)
+		attempt.armor_zone_stats.layers_hit++
+		// 原生此信号早于击坏阈值截断，不用隐藏剩余耐久倒算实际扣除量。
+		attempt.armor_zone_stats.wear_reported += amount
 	if(!attempt.damaged_armor)
+		record_shield_wear(attempt)
+		if(attempt.armor_zone_stats)
+			attempt.armor_zone_stats.contacts++
 		recap_armor_damaged++
 		if(attempt.quick_wear)
 			recap_worn_hits++
@@ -224,6 +276,8 @@
 	var/obj/item/clothing/armor = gear
 	var/datum/z121_melee_attempt/attempt = equipment_attempt
 	recap_armor_broken++
+	if(attempt.armor_zone_stats)
+		attempt.armor_zone_stats.broken++
 	attempt.broken_coverage |= armor.body_parts_covered_dynamic
 	LAZYSET(armor_breaches, attempt, world.time + 8 SECONDS)
 
@@ -242,6 +296,8 @@
 		recap_worn_followups++
 	if(followed_up)
 		recap_after_break_damage++
+		var/datum/z121_armor_zone_recap/stats = armor_zone_record(strike.zone)
+		stats.followups++
 
 // 递归施伤（包括其他来源）改变序号，外层攻击便不能将内层的伤害记作自己的成果。
 /mob/living/var/tmp/z121_damage_generation = 0

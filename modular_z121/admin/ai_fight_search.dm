@@ -119,7 +119,7 @@
 		fighter.swing_state = FALSE
 	cancel_press()
 	release_reactive_guard()
-	lower_prepared_guard()
+	reset_shield_contact()
 	if(!isnull(pre_chase_intent))
 		INVOKE_ASYNC(src, PROC_REF(stop_short_chase))
 

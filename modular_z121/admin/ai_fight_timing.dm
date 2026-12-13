@@ -154,7 +154,5 @@
 		lines += "交手节奏　预测下次出手 [rhythm_forecasts] 次，观察到按时出招 [rhythm_matches] 次，诱招走位 [rhythm_steps] 次，连攻就绪提前唤醒 [followup_wakes] 次。"
 	if(recap_stopped_steps || recap_vault_attempts)
 		lines += "障碍处理　实际撞停 [recap_stopped_steps] 次，尝试翻越护栏 [recap_vault_attempts] 次，成功落地 [recap_vaults] 次。"
-	var/shield_line = shield_recap_line()
-	if(shield_line)
-		lines += shield_line
+	lines += shield_recap_lines()
 	return lines

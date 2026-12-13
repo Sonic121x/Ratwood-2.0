@@ -99,6 +99,8 @@
 			var/rating = session.watch_armor_layers(def_zone, attack_flag, session.recent_attack_intents[length(session.recent_attack_intents)], strike)
 			session.record_hit_context(def_zone, rating)
 	. = ..()
+	if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0 && . >= damage)
+		z121_combat_ai.observe_shield_absorb(usr, used_weapon, def_zone, attack_flag, blade_dulling)
 	if(strike && !QDELETED(session))
 		session.clear_equipment_watch()
 		session.watch_armor_damage(strike, def_zone, armor_penetration, ., attack_flag, damage)
@@ -139,6 +141,8 @@
 // 后续耗盾由 attempt_parry 原生结算，仍由其现有回执记录一次被招架。
 /mob/living/carbon/human/do_parry(obj/item/weapon, parrydrain, mob/living/attacker)
 	. = ..()
+	if(. && weapon && z121_combat_ai?.enemy == attacker && attacker)
+		z121_combat_ai.record_parrying_item(weapon)
 	if(!. || !istype(weapon, /obj/item/rogueweapon/shield))
 		return
 	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai

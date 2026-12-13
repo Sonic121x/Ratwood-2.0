@@ -193,6 +193,8 @@
 	SIGNAL_HANDLER
 	if(!proximity || !melee_intent(attacker.used_intent, null) || !can_observe_enemy() || !sees(victim))
 		return
+	if(victim == fighter)
+		shield_punch_at = world.time
 	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 

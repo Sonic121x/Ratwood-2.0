@@ -351,6 +351,9 @@
 			var/aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance)
 			if(!aim_weight)
 				continue
+			// 普通收招只确保出手机会。纯磨甲仍按完整攻击周期计算，避免高单击损耗掩盖长冷却。
+			if(opening && aim["armor_stops"] && !aim["hobble_value"] && !follow_delay)
+				score *= attack_timing_value(1, windup, recovery, 0) / attack_timing_value(1, windup, recovery, opening)
 			score *= aim_weight
 		else if(isanimal(enemy))
 			var/rating = animal_armor_rating(weapon ? intent.blade_class : intent.item_d_type)

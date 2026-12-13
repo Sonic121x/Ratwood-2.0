@@ -253,7 +253,7 @@
 		for(var/swapping in list(FALSE, TRUE))
 			if(swapping && last_offhand_opening == counter_window)
 				continue
-			var/list/choices = counter_plans(opening, reserve, swapping, ratings, world.tick_lag, require_contact = TRUE, position = step)
+			var/list/choices = counter_plans(opening, reserve, swapping, ratings, world.tick_lag, require_contact = TRUE, position = step, allow_shield_strike = TRUE)
 			for(var/list/plan as anything in choices)
 				if(counter_strike_reliable(plan) || counter_backup(plan))
 					step_options += list(plan)
@@ -273,7 +273,8 @@
 				options += list(choice)
 			else
 				backups += list(choice)
-	return best_attack_plan(length(options) ? options : backups)
+	var/list/plans = length(options) ? options : backups
+	return istype(fighter.get_inactive_held_item(), /obj/item/rogueweapon/shield) ? pressure_choice(plans) : best_attack_plan(plans)
 
 // 无合法选项时按能观察到的阻碍记录原因。真正就绪前允许再唤醒，不预支任何一次出手。
 /datum/z121_ai_fight/proc/counter_obstacle(opening, reserve, datum/z121_counter_window/window)
@@ -287,7 +288,7 @@
 	var/max_reach = 0
 	for(var/swapping in list(FALSE, TRUE))
 		var/obj/item/weapon = swapping ? fighter.get_inactive_held_item() : fighter.get_active_held_item()
-		if(swapping && (!weapon || weapon.wielded || istype(weapon, /obj/item/rogueweapon/shield)))
+		if(swapping && (!weapon || weapon.wielded || (istype(weapon, /obj/item/rogueweapon/shield) && !shield_strike_ready())))
 			continue
 		var/list/intents = swapping ? fighter.possible_offhand_intents : fighter.possible_a_intents
 		for(var/datum/intent/intent as anything in intents)
@@ -350,7 +351,7 @@
 	for(var/swapping in list(FALSE, TRUE))
 		if(swapping && last_offhand_opening == counter_window)
 			continue
-		var/list/options = counter_plans(opening, reserve, swapping, ratings, other_hand_ready = other_hand_ready, require_contact = TRUE, position = fighter.loc)
+		var/list/options = counter_plans(opening, reserve, swapping, ratings, other_hand_ready = other_hand_ready, require_contact = TRUE, position = fighter.loc, allow_shield_strike = TRUE)
 		for(var/list/option as anything in options)
 			if(!counter_strike_reliable(option) && !counter_backup(option))
 				if(option["armor_stops"])
@@ -389,11 +390,15 @@
 						later += list(option)
 	var/list/direct = counter_choice(now)
 	var/list/immediate = direct?["try_sidestep"] ? direct["fallback"] : direct
+	// 盾牌重招即便有控制价值，也要和能当场磨甲的主手或普通盾击比较。
+	if(immediate?["shield_strike"] && immediate["armor_stops"] && length(wear))
+		immediate = pressure_choice(wear + list(immediate))
+		now += wear
 	var/list/deferred = counter_choice(later, preview = TRUE)
 	if(deferred?["try_sidestep"])
 		deferred = deferred["fallback"]
 	// 已有当拍出手时，等待方案必须在扣除时间代价后仍明显胜出。
-	if(deferred && immediate && immediate["score"] < deferred["score"] * 0.9)
+	if(deferred && immediate && immediate["score"] < deferred["score"] * 0.9 && !(deferred["shield_strike"] && !immediate["shield_strike"] && counter_strike_reliable(immediate)))
 		if(counter_strike_reliable(deferred) || !counter_strike_reliable(immediate))
 			immediate = deferred
 	if(can_prepare && world.time >= movement_ready_at() && !enemy_attack_pending())
@@ -405,7 +410,12 @@
 			var/here_direct = counter_strike_reliable(here)
 			var/prefer_step = !here
 			if(here && step_plan["start_delay"] <= Z121_COUNTER_WAIT_LIMIT)
-				prefer_step = step_direct != here_direct ? step_direct : best_attack_plan(list(here, step_plan)) == step_plan
+				if(step_direct != here_direct)
+					prefer_step = step_direct
+				else if(here["shield_strike"] || step_plan["shield_strike"])
+					prefer_step = pressure_choice(list(here, step_plan)) == step_plan
+				else
+					prefer_step = best_attack_plan(list(here, step_plan)) == step_plan
 			if(prefer_step)
 				mark_counter_feasible(window)
 				return step_plan

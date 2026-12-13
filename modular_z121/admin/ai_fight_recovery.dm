@@ -26,6 +26,7 @@
 		grounded_at = null
 		return FALSE
 	grounded_at = world.time
+	lower_prepared_guard()
 	recap_falls++
 	next_rise_at = 0
 	stop_short_chase()

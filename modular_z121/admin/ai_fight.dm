@@ -335,6 +335,7 @@
 	observe_ground_state()
 	if(!is_searching())
 		observe_enemy_windup()
+		handle_offhand_shield()
 	if(react_to_warnings())
 		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
 		if(QDELETED(src) || isnull(grounded_at) || rise_blocker())
@@ -386,6 +387,10 @@
 	var/list/side = offhand_counter_plans(opening, reserve, other_hand_ready, ratings)
 	if(length(side))
 		plans += side
+	if(!opening && !other_hand_ready && distance <= 1)
+		var/list/bash = shield_strike_plans(distance, reserve, ratings, threatened)
+		if(length(bash))
+			plans += bash
 	if(side_ready)
 		var/list/pressure = rank_attack_intents(fighter.possible_offhand_intents, fighter.get_inactive_held_item(), distance, threatened, 0, reserve, FALSE, ratings, swapping = TRUE, require_contact = TRUE)
 		for(var/list/option as anything in pressure)
@@ -444,17 +449,23 @@
 			plans = direct
 	var/main_peak = 0
 	var/side_peak = 0
+	var/main_damage = FALSE
+	var/has_bash = FALSE
 	for(var/list/plan as anything in plans)
-		if(plan["switch_hand"])
+		if(plan["switch_hand"] || plan["shield_strike"])
+			if(plan["shield_strike"])
+				has_bash = TRUE
 			side_peak = max(side_peak, plan["score"])
 		else
 			main_peak = max(main_peak, plan["score"])
+			if(!plan["feint"] && !plan["offhand"] && secure_strike(plan))
+				main_damage = TRUE
 	if(!side_peak)
 		return best_attack_plan(plans)
-	var/switching = main_peak < side_peak * 0.9
+	var/switching = !(has_bash && main_damage) && main_peak < side_peak * 0.9
 	var/list/choices = list()
 	for(var/list/plan as anything in plans)
-		if(!!plan["switch_hand"] == switching)
+		if(!!(plan["switch_hand"] || plan["shield_strike"]) == switching)
 			choices += list(plan)
 	return best_attack_plan(choices)
 
@@ -520,8 +531,6 @@
 		cancel_press()
 	if(observe_ground_state())
 		recover_on_ground()
-		return
-	if(handle_offhand_shield())
 		return
 	if(!isnull(interrupt_swing_at) && !interrupt_swing_active())
 		cancel_press()
@@ -591,9 +600,14 @@
 	// 预警、挣脱及已挥出的攻击先处理。可靠的反击不让位给普通换握、补盾或绕步。
 	var/list/attack_aim
 	var/datum/z121_counter_window/reply = pending_counter()
+	var/checked_shield = FALSE
 	var/pressure_parry = !conserving && !pressed_intent && !threatened && !other_hand_ready && !pressing && can_pressure_parry()
 	if(reply && !conserving && !pressed_intent)
 		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready, pressing)
+		// 反击选完再比较护位。不能等到已改为追击或已经为纯磨甲出手后才考虑举盾。
+		checked_shield = TRUE
+		if(try_offhand_shield(opening, reserve, attack_aim))
+			return
 		// 已有控制可持续追击时，不因先前的短窗口等待手部冷却或取消新的蓄力。
 		if(pressing && !other_hand_ready && (!attack_aim || attack_aim["preparing"]))
 			give_up_counter_for_chase(TRUE)
@@ -613,8 +627,6 @@
 		approach()
 		return
 	if(!pressing && !attack_aim && !pressed_intent && !counter_window?.pursuing)
-		if(try_offhand_shield(opening, reserve))
-			return
 		var/followup = opening && (counter_ready || guard_reply_available() || world.time < feint_opening_until || counter_wake_timer)
 		if(!followup && try_combat_grip(distance, opening, other_hand_ready, threatened, conserving))
 			return
@@ -632,12 +644,16 @@
 	var/attack_selected = FALSE
 	var/attack_window = (counter_window?.pursuing || (pressing && !attack_aim)) ? 0 : opening
 	var/side_ready = !attack_window && !pressed_intent && !guarding && !conserving && !other_hand_ready && pressure_hand_ready()
-	// 双手尚在冷却时也能为下一击找角度，不能被后面的普通绕位带回原处。
-	if(pressure_parry && !reply && !ready && !side_ready && !guarding && !can_attempt_feint() && try_parry_adjustment(null, reserve, null, attack_window))
+	var/bash_ready = distance <= 1 && !attack_window && !pressed_intent && !guarding && !conserving && !other_hand_ready && shield_strike_ready()
+	var/choosing = !pressed_intent && !guarding && !conserving && (ready || attack_window || side_ready || bash_ready || (!other_hand_ready && can_attempt_feint()))
+	if(choosing && !attack_aim)
+		attack_aim = choose_offense(distance, threatened, attack_window, reserve, other_hand_ready, ready, side_ready)
+	if(!checked_shield && try_offhand_shield(opening, reserve, attack_aim))
 		return
-	if(!pressed_intent && !guarding && !conserving && (ready || attack_window || side_ready || (!other_hand_ready && can_attempt_feint())))
-		if(!attack_aim)
-			attack_aim = choose_offense(distance, threatened, attack_window, reserve, other_hand_ready, ready, side_ready)
+	// 双手尚在冷却时也能为下一击找角度，不能被后面的普通绕位带回原处。
+	if(pressure_parry && !reply && !choosing && !guarding && try_parry_adjustment(null, reserve, null, attack_window))
+		return
+	if(choosing)
 		if(attack_aim && (!validate() || evading || warned_turfs[fighter.loc]))
 			return
 		if(pressure_parry && !reply && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, reserve, null, attack_window))
@@ -649,6 +665,9 @@
 			if(reply && !attack_aim)
 				return
 		if(attack_aim)
+			if(attack_aim["shield_strike"])
+				use_shield_strike(attack_aim)
+				return
 			if(attack_aim["switch_hand"])
 				perform_pressure_switch(attack_aim)
 				return

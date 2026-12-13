@@ -19,6 +19,8 @@
 
 // 只收集实际指向自己的可见出手。换武器、换握或改变招式时从头观察，同拍的双持追加不算新间隔。
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
+	if(victim == fighter)
+		begin_shield_round()
 	if(!isnull(rhythm_last_at) && rhythm_last_at == world.time)
 		return
 	var/obj/item/weapon = intent.masteritem

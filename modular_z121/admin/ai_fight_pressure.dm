@@ -27,7 +27,9 @@
 	var/list/stats = list()
 	if(is_fatigue_pursuit())
 		stats += fatigue_attacks
-	if(is_skill_pursuit())
+	if((shield_root && stable_marker == shield_root && stable_target_time()) || (counter_window?.shield_reply && guard_reply_available()))
+		stats += shield_replies
+	else if(is_skill_pursuit())
 		stats += control_attacks
 	return stats
 
@@ -35,6 +37,7 @@
 	note_duel_strike(attempt)
 	var/list/stats = pursuit_context()
 	add_strike_stats(stats, attempt, intent)
+	add_shield_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))
 		stats += long_swings
 	if(ispath(attempt.mode_type, /datum/rmb_intent/aimed) && attempt.aimed_zone && attempt.aimed_zone == missed_aim_zone(intent, attempt.distance))

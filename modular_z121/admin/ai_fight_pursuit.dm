@@ -13,8 +13,17 @@
 	var/recap_fatigue_seen = 0
 	var/recap_fatigue_roots = 0
 	var/recap_skill_controls = 0
+	var/list/recap_shin_choices = list()
+	var/recap_shin_hits = 0
+	var/recap_shin_controls = 0
+	var/recap_shin_slows = 0
+	var/datum/weakref/shin_hobble
+	var/shin_chase_until = 0
 
 /datum/z121_ai_fight/proc/clear_pursuit()
+	shield_root = null
+	shin_hobble = null
+	shin_chase_until = 0
 	fatigue_root_due = null
 	new_root_attempt = null
 	stable_target_since = null
@@ -62,9 +71,57 @@
 	stable_from_skill = from_skill
 	return TRUE
 
+/datum/z121_ai_fight/proc/record_shin_cast(list/plan)
+	var/reason = "直接伤害"
+	if(plan["shin_chase"])
+		reason = "限制后撤并追击"
+	else if(plan["control_followup"])
+		reason = plan["armor_stops"] ? "腿甲挡伤仍可接招" : "易伤追击"
+	recap_shin_choices[reason]++
+
+/datum/z121_ai_fight/proc/shin_recap_line()
+	return "胫部突刺　[format_recap_counts(recap_shin_choices)]。命中锁定目标 [recap_shin_hits] 次，确认减速 [recap_shin_slows] 次，确认新易伤 [recap_shin_controls] 次。"
+
+// 原生先施加减速，再打腿，最后才施加易伤。在本波返回时核对命中回执与新标记，
+// 避免认领随后第三方施加的易伤。减速不提供定身保证，不设置 stable_until。
+/datum/special_intent/shin_swipe/post_delay(list/turfs)
+	var/datum/z121_fight_wave/wave = z121_resolving_wave
+	var/datum/z121_ai_fight/session = wave?.pilot?.resolve()
+	var/before_hits
+	var/atom/prior
+	var/datum/status_effect/previous_slow
+	if(session && session.unhit_cast == src && session.can_observe_enemy())
+		before_hits = session.recap_shin_hits
+		prior = session.pursuit_marker(/datum/status_effect/debuff/vulnerable)
+		previous_slow = session.enemy.has_status_effect(/datum/status_effect/debuff/hobbled)
+	. = ..()
+	if(isnull(before_hits) || QDELETED(session) || session.recap_shin_hits == before_hits || session.vision_revision != wave.pilot_vision_revision || !session.can_observe_enemy())
+		return
+	var/atom/marker = session.pursuit_marker(/datum/status_effect/debuff/vulnerable)
+	var/datum/status_effect/slow = session.enemy.has_status_effect(/datum/status_effect/debuff/hobbled)
+	var/slowed = slow && slow != previous_slow
+	var/opened = marker && marker != prior
+	if(!slowed && !opened)
+		return
+	if(slowed)
+		session.shin_hobble = WEAKREF(slow)
+		session.shin_chase_until = world.time + 3 SECONDS
+		session.recap_shin_slows++
+	if(opened)
+		session.skill_check_at = null
+		session.skill_effect_type = /datum/status_effect/debuff/vulnerable
+		session.skill_marker = WEAKREF(marker)
+		session.skill_effect_until = world.time + 3 SECONDS
+		session.recap_shin_controls++
+	session.recap_skill_controls++
+	session.schedule_extra_turn(urgent = TRUE)
+
 // record_cast_hit 仅对本次施放第一次命中锁定目标调用。鞭索先定身再结算伤害，
 // 脆弱和撼地重击的破绽则在伤害之后施加，留到下一拍检查新标记。
 /datum/z121_ai_fight/proc/note_control_impact(datum/special_intent/special)
+	if(istype(special, /datum/special_intent/shin_swipe))
+		recap_shin_hits++
+		return
 	var/datum/special_intent/whip_coil/coil = special
 	if((!istype(coil) && !istype(special, /datum/special_intent/ground_smash)) || !can_observe_enemy())
 		return
@@ -118,8 +175,15 @@
 	return pursuit_waiting_for_root() || (!stable_from_skill && stable_target_time() > 0)
 
 /datum/z121_ai_fight/proc/is_skill_pursuit()
-	return skill_effect_time() > 0 || (stable_from_skill && stable_target_time() > 0)
+	return skill_effect_time() > 0 || (stable_from_skill && stable_target_time() > 0) || shin_pursuit_time() > 0
+
+// 减速可用来追步，但不能保证对方无法移动、招架或反击。
+/datum/z121_ai_fight/proc/shin_pursuit_time()
+	if(world.time >= shin_chase_until)
+		return 0
+	var/datum/status_effect/slow = shin_hobble?.resolve()
+	return slow && slow.owner == enemy ? shin_chase_until - world.time : 0
 
 /datum/z121_ai_fight/proc/pursuit_time_left()
 	var/pending = pursuit_waiting_for_root() ? fatigue_root_due + SSfastprocess.wait - world.time : 0
-	return max(pending, stable_target_time(), skill_effect_time())
+	return max(pending, stable_target_time(), skill_effect_time(), shin_pursuit_time())
