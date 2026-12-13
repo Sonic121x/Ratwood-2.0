@@ -1,6 +1,6 @@
 /datum/runeritual/enchanting/moonlight_greatsword
 	name = "月光大剑"
-	desc = "以黑钢大剑、蓝宝石和奥能畸变体灌注白龙遗留的月光之力。"
+	desc = "在高阶灌注法阵中，以蓝晶和奥能畸变体为媒，将白龙遗留的月光之力注入黑钢焰形剑。"
 	blacklisted = FALSE
 	tier = 4
 	result_atoms = list(/obj/item/rogueweapon/greatsword/moonlight_greatsword)

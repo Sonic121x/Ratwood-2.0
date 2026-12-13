@@ -2,9 +2,9 @@
 	name = "月光大剑"
 	desc = "过去背叛同胞的“无鳞”古龙 - 白龙希斯，其尾巴化成的武器。稀少的龙武器之一。为魔法始祖希斯的魔力结晶，那股力量能化为月光波动释放出来。"
 	icon = 'modular_z121/icon/weapon64.dmi'
-	icon_state = "moonlight1"
-	item_state = "moonlight1"
-	gripsprite = FALSE
+	icon_state = "moonlight"
+	item_state = "moonlight"
+	gripsprite = TRUE
 	force = 18
 	force_wielded = 30
 	max_integrity = 400
@@ -26,12 +26,10 @@
 	var/datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/moonlight_wave/granted_wave_spell
 	var/datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/moonlight_blessing/granted_blessing_spell
 
-/obj/item/rogueweapon/greatsword/moonlight_greatsword/update_icon()
-	icon_state = "moonlight1"
-	return ..()
-
 /obj/item/rogueweapon/greatsword/moonlight_greatsword/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
-	return ..(tag, prop, behind, mirrored, tag == "onback" ? "moonlight3" : "moonlight1")
+	if(tag == "onback" && !used_index)
+		used_index = "moonlight3"
+	return ..(tag, prop, behind, mirrored, used_index)
 
 /obj/item/rogueweapon/greatsword/moonlight_greatsword/add_blood_DNA(list/dna)
 	return FALSE
@@ -183,11 +181,10 @@
 		if(holder)
 			to_chat(holder, span_notice("月光大剑似乎在吸收月光的力量，剑身愈发明亮。"))
 			moonlight_prompt_sent = TRUE
-/*
-// 巨型武器背带通常复制剑的物品图；月光大剑单独使用背挂图。
-/obj/item/rogueweapon/scabbard/gwstrap/getmoboverlay(tag, prop, behind = FALSE, mirrored = FALSE)
+
+// 背挂图已是剑尖朝下，沿用大剑自身的偏移，避免背带再次翻转。
+/obj/item/rogueweapon/scabbard/gwstrap/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
 	var/obj/item/rogueweapon/greatsword/moonlight_greatsword/sword = hol_comp?.sheathed
 	if(tag == "onback" && istype(sword))
-		return fcopy_rsc(sword.generateonmob(tag, prop, behind, mirrored, "moonlight3"))
+		return sword.generateonmob(tag, sword.getonmobprop(tag), behind, mirrored, used_index)
 	return ..()
-*/
