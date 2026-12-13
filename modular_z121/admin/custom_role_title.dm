@@ -98,7 +98,7 @@
 
 /mob/living/carbon/human/proc/get_role_title_vv_link()
 	var/role_label = html_encode(get_mouseover_role_title() || "设置职业名称")
-	return "<br>[VV_HREF_TARGET(src, "edit_role_title", "职业名称：[role_label]")]"
+	return "<br><font size='1'>[VV_HREF_TARGET(src, "edit_role_title", role_label)]</font>"
 
 /mob/living/carbon/human/proc/refresh_role_title_vv(client/viewer)
 	if(viewer)
