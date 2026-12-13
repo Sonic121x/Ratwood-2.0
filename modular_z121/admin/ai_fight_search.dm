@@ -78,6 +78,8 @@
 	forget_route()
 	cancel_extra_turn()
 	discard_enemy_opening(lost = TRUE)
+	reset_parry_step()
+	confirmed_hobble = null
 	clear_pursuit()
 	reset_attack_rhythm()
 	reset_duel_exchange()

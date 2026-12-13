@@ -135,7 +135,7 @@
 	return counter_plans(opening, reserve, TRUE, ratings, other_hand_ready = other_hand_ready, require_contact = TRUE)
 
 
-/datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline, allow_wear = FALSE)
+/datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline, allow_wear = FALSE, list/fallback_plan)
 	var/main_hand = fighter.active_hand_index
 	var/other_hand = fighter.get_inactive_hand_index()
 	var/obj/item/main_weapon = fighter.get_active_held_item()
@@ -159,7 +159,7 @@
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
 		offhand_reply_active = TRUE
-		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline, allow_wear)
+		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline, allow_wear, fallback_plan)
 		offhand_reply_active = FALSE
 	// 反击失效后仍可收回临时副手。手动接管、换身时不能再改动装备。
 	if(!session_valid())
@@ -192,15 +192,28 @@
 		fighter.hud_used?.action_intent?.switch_intent(fighter.r_index, fighter.l_index, fighter.oactive)
 	return !grab_deadline || attempted
 
-/datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline, allow_wear)
+/datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline, allow_wear, list/fallback_plan)
 	var/revision = vision_revision
 	var/opening = opening_time_left()
 	if(!grab_deadline && (!opening || !last_offhand_opening || last_offhand_opening != counter_window))
 		return
 	var/list/modes = score_attack_modes(intent, get_dist(fighter, enemy), attack_windup(intent), opening, defense_reserve(opening), normal_attack_modes(), list(), enemy_hand_may_answer(), position = grab_deadline ? null : fighter.loc)
-	// 换手后按新的武器意图重算。只有预选明确选择了快攻磨甲时，才允许用它兜底。
-	var/list/aim = pressure_choice(modes)
-	if(!aim || (!grab_deadline && !counter_strike_reliable(aim) && !(allow_wear && aim["quick_wear"])))
+	// 换手后允许改选稳定直伤。其余只接受预选时已有的收益，避免绊足失效后仍按同一招磨甲。
+	var/list/aim
+	if(grab_deadline)
+		aim = pressure_choice(modes)
+	else
+		var/list/options = list()
+		var/list/wear = list()
+		for(var/list/option as anything in modes)
+			if(counter_strike_reliable(option))
+				options += list(option)
+			else if(counter_backup(option) && ((fallback_plan?["weak_point"] && option["weak_point"]) || (fallback_plan?["hobble_value"] > 0 && option["hobble_value"] > 0)))
+				options += list(option)
+			else if(allow_wear && option["quick_wear"] && !enemy_attack_pending())
+				wear += list(option)
+		aim = length(options) ? counter_choice(options, preview = TRUE) : pressure_choice(wear)
+	if(!aim)
 		return
 	aim["intent"] = intent
 	aim["offhand"] = TRUE
@@ -233,7 +246,7 @@
 					recap_range_cancels++
 				return
 		else
-			if(!grab_deadline && strike_coverage(intent, remaining, position = fighter.loc) != 1)
+			if(!grab_deadline && (strike_coverage(intent, remaining, position = fighter.loc) != 1 || (aim["quick_wear"] && enemy_attack_pending())))
 				return
 			attack(aim["zone"], aim["mode"], aim["strong_reply"], aim)
 		if(QDELETED(src) || !pressed_intent)

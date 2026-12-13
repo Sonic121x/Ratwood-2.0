@@ -34,6 +34,7 @@
 /datum/z121_ai_fight/proc/record_strike_context(datum/z121_melee_attempt/attempt, datum/intent/intent)
 	note_duel_strike(attempt)
 	var/list/stats = pursuit_context()
+	add_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))
 		stats += long_swings
 	if(ispath(attempt.mode_type, /datum/rmb_intent/aimed) && attempt.aimed_zone && attempt.aimed_zone == missed_aim_zone(intent, attempt.distance))

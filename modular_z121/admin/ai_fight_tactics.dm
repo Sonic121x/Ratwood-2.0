@@ -99,6 +99,8 @@
 /datum/z121_ai_fight/proc/usable_attack_intent(datum/intent/intent, obj/item/weapon, swapping = FALSE, check_cleave = TRUE)
 	if(!melee_intent(intent, weapon))
 		return FALSE
+	if(istype(intent, /datum/intent/effect/hobble) && !ishuman(enemy))
+		return FALSE
 	if(!intent.allow_offhand && ((swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item()) || fighter.get_num_arms(FALSE) < 2))
 		return FALSE
 	if(check_cleave && intent.cleave && intent.cleave.count_cleave_targets(fighter, enemy, intent.cleave.get_cleave_turfs(fighter, get_turf(enemy))))
@@ -134,10 +136,15 @@
 		var/datum/z121_melee_attempt/first = recent_attack_intents[length(recent_attack_intents)]
 		recap_paired_attacks++
 		attempt.paired_first_hit = first.result == "hit"
+		attempt.after_parries = first.after_parries
+		attempt.strike_kind = first.follow_kind
 		attempt.choice_row = first.choice_row
 		attempt.counter_window = first.counter_window
 	else
 		record_defense_response("普攻·[attacker.used_intent.name]（[attacker.rmb_intent?.name || "无姿态"]）")
+		attempt.after_parries = !!frequent_defense_intent("parry")
+		attempt.strike_kind = planned_strike_kind
+		attempt.follow_kind = planned_follow_kind
 		attempt.quick_wear = planned_quick_wear
 		attempt.swift_gain = planned_swift_gain
 		attempt.choice_row = record_pressure_strike()
@@ -252,7 +259,6 @@
 	var/list/modes = normal_attack_modes()
 	require_contact = require_contact || guard_reply_available() || feint_setup || world.time < feint_opening_until
 	var/adapt_to = (feint_setup || world.time < feint_opening_until) ? null : recent_resistance(weapon)
-	var/parried_intent = adapt_to == "parry" ? frequent_defense_intent("parry") : null
 	for(var/index in 1 to length(intents))
 		var/datum/intent/candidate = intents[index]
 		if(!usable_attack_intent(candidate, weapon, swapping, check_cleave = !position))
@@ -288,8 +294,12 @@
 		if((position || feint_setup) && coverage < 1)
 			continue
 		var/uncertain = coverage < 1
+		// 摧毁等重蓄力要留出蓄满的一拍。普通收招只提供时间，不保证对方无法移动或招架。
+		if(!gap && istype(candidate, /datum/intent/mace/smash/crush) && enemy_has_controls())
+			if(uncertain || threatened || other_hand_ready || max(opening, stable_target_time() - start_after) < windup + world.tick_lag)
+				continue
 		// 反击补步只解决原格的射程或线路问题。首击能命中时仍需核对追加击。
-		if(opening && position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
+		if(opening && !feint_setup && position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
 			var/datum/intent/second = planned_paired_intent(weapon, swapping, start_after + windup)
 			if(!second || pair_fits(candidate, second, swapping, start_after + windup, feint_setup, fighter.loc))
 				continue
@@ -298,19 +308,18 @@
 			continue
 		if(!opening && threatened)
 			coverage /= 1 + windup
-		// 只有连续受到实际防守时才降低可被同类防守拦下的招式，不按使用次数叠加。
-		if(parried_intent && !opening && candidate.parriable_intent && !armor_by_type["shield"])
-			// 同为可招架的意图，最近被挡的那招只在一成的收益差内让位。可靠反击不受此折价。
-			coverage *= candidate.type == parried_intent ? 0.315 : 0.35
 		if(adapt_to == "range")
 			coverage *= (1 + clamp(candidate.reach - distance, 0, 2)) / (1 + windup / CLICK_CD_FAST)
 		if(isanimal(enemy))
 			var/rating = animal_armor_rating(weapon ? candidate.blade_class : candidate.item_d_type)
 			coverage *= attack_feedback_weight(candidate, null, distance, rating)
-		if(gap < best_gap)
-			plans.Cut()
-			best_gap = gap
 		for(var/list/choice as anything in choices)
+			if(istype(candidate, /datum/intent/effect/hobble) && uncertain)
+				// 预判无法覆盖折返落点时，不能靠赌减速压过可靠快攻。
+				continue
+			if(gap < best_gap)
+				plans.Cut()
+				best_gap = gap
 			choice["index"] = index
 			choice["intent"] = candidate
 			choice["gap"] = gap
@@ -318,7 +327,7 @@
 			choice["score"] *= coverage
 			if(coverage < 1 && choice["dodge_priority"] > 0)
 				choice["dodge_priority"] = 0
-		plans += choices
+			plans += list(choice)
 	return plans
 
 // 只记实际发动的近四击。遇到同一把武器的新失手、护甲变化或距离变化，旧成绩不再保护该招。
@@ -352,7 +361,7 @@
 		break
 	return 1
 
-// 最近一次真正落到对手身上的同武器同招偏离了瞄点，下一击才有校准依据。
+// 只把普通姿态偏离后切入精准算作校准，已是精准的连击不能重复认领同一次偏移。
 /datum/z121_ai_fight/proc/missed_aim_zone(datum/intent/intent, distance)
 	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
 	for(var/i = length(recent_attack_intents), i >= 1, i--)
@@ -361,9 +370,34 @@
 			break
 		if(attempt.result != "hit" || attempt.intent_type != intent.type || attempt.weapon_ref != weapon_ref)
 			continue
-		if(attempt.distance == distance && attempt.zone && attempt.zone != attempt.aimed_zone)
+		if(attempt.distance == distance && attempt.zone && attempt.zone != attempt.aimed_zone && !ispath(attempt.mode_type, /datum/rmb_intent/aimed))
 			return attempt.aimed_zone
 		break
+
+// 只降低反复偏离后被护甲完全吸收的瞄点收益。两只手的偏移可共同说明小部位难打，
+// 但有实伤的那一侧仍能连用。被招架、闪避和脱距均没有产生实际落点。
+/datum/z121_ai_fight/proc/absorbed_aim_offsets(datum/intent/intent, list/ratings, distance)
+	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
+	var/list/offsets = list()
+	var/hand_offsets = 0
+	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
+		if(attempt.result != "hit" || attempt.intent_type != intent.type || attempt.weapon_ref != weapon_ref || attempt.distance != distance || world.time >= attempt.started_at + 8 SECONDS)
+			continue
+		var/aimed = attempt.aimed_zone
+		if(!aimed || !attempt.zone || attempt.rating != ratings[attempt.zone])
+			continue
+		if(!isnull(attempt.damage_confirmed_at))
+			offsets[aimed] = 0
+		else if(!isnull(attempt.absorbed_at) && attempt.zone != aimed)
+			offsets[aimed]++
+			if(aimed == BODY_ZONE_PRECISE_L_HAND || aimed == BODY_ZONE_PRECISE_R_HAND)
+				hand_offsets++
+	if(hand_offsets >= 2)
+		if(offsets[BODY_ZONE_PRECISE_L_HAND])
+			offsets[BODY_ZONE_PRECISE_L_HAND] = hand_offsets
+		if(offsets[BODY_ZONE_PRECISE_R_HAND])
+			offsets[BODY_ZONE_PRECISE_R_HAND] = hand_offsets
+	return offsets
 
 // 仅在期望收益相同时比较。四击内优先有实伤的瞄点，再看精确命中，最后比较使用次数。
 // 招架和闪避不参与命中判定。落在上级部位仍可贡献实际伤害，不算精确命中。
@@ -372,11 +406,11 @@
 	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
 	var/distance = get_dist(fighter, enemy)
 	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
-		if(!attempt.aimed_zone || world.time >= attempt.started_at + 8 SECONDS || attempt.weapon_ref != weapon_ref || attempt.distance != distance)
+		if(attempt.result != "hit" || !attempt.aimed_zone || world.time >= attempt.started_at + 8 SECONDS || attempt.weapon_ref != weapon_ref || attempt.distance != distance)
 			continue
 		var/aimed = attempt.aimed_zone
 		priorities[aimed]--
-		if(attempt.result != "hit" || attempt.intent_type != intent.type || !attempt.zone || attempt.rating != ratings[attempt.zone])
+		if(attempt.intent_type != intent.type || !attempt.zone || attempt.rating != ratings[attempt.zone])
 			continue
 		if(aimed == attempt.zone)
 			priorities[aimed] += 5
@@ -540,12 +574,13 @@
 			damage_type = "blunt"
 			blade_class = BCLASS_BLUNT
 	// 首击可能消耗破绽，追加击不预支第二份精度或多层护甲损耗加成。
-	var/exposed = !followup && enemy.has_status_effect(/datum/status_effect/debuff/exposed)
+	// 佯攻对有心智的对手只施加易伤。两种状态都提升精度，只有暴露能让钝击逐层全额耗甲。
+	var/exposed = !followup && (enemy.has_status_effect(/datum/status_effect/debuff/exposed) || (feint_setup && !enemy.mind))
 	var/opened = !followup && (exposed || feint_setup || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
-	var/key = opened && (damage_type in ARMOR_DR_ABSORB_TYPES) ? "[damage_type]_opened" : damage_type
+	var/key = exposed && (damage_type in ARMOR_DR_ABSORB_TYPES) ? "[damage_type]_exposed" : damage_type
 	var/list/ratings = cache[key]
 	if(!ratings)
-		ratings = zone_armor_ratings(damage_type, cache, key, opened)
+		ratings = zone_armor_ratings(damage_type, cache, key, exposed)
 		cache[key] = ratings
 	var/list/loss = cache["loss_[key]"]
 	var/list/focus = cache["focus_[key]"]
@@ -553,7 +588,7 @@
 	if(!special && length(recent_attack_intents) && !feedback)
 		feedback = list()
 		var/distance = get_dist(fighter, enemy)
-		cache["drift_[REF(intent)]"] = missed_aim_zone(intent, distance)
+		cache["offsets_[REF(intent)]"] = absorbed_aim_offsets(intent, ratings, distance)
 		for(var/zone in ratings)
 			feedback[zone] = attack_feedback_weight(intent, zone, distance, ratings[zone])
 		cache[intent] = feedback
@@ -565,7 +600,7 @@
 	if(opened || opening > max(0.7 SECONDS, windup))
 		precision += 0.65
 	// 各姿态共用部位和护甲估值，精度和重创收益在各自评分时计算。
-	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[special?.type]"
+	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]"
 	var/list/profile = cache[profile_key]
 	if(profile)
 		if(profile["bonus"] != bonus)
@@ -618,12 +653,12 @@
 		// 全吸收只降低本体伤害预期。仍能消耗同件护甲时，连续攻击不会自我降权。
 		wear[zone] = integrity * (zone2covered(zone, FEET) ? 0.5 : 1)
 		priority[zone] = integrity * focus[zone]
-	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "focus" = priority, "drift" = cache["drift_[REF(intent)]"])
+	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "focus" = priority, "offsets" = cache["offsets_[REF(intent)]"])
 	cache[profile_key] = profile
 	return profile
 
 // 失准会落到大部位或胸口。护胸时舍弃落胸收益，并累计两击都避开护位的概率。
-/datum/z121_ai_fight/proc/score_aim_zone(list/profile, datum/intent/intent, datum/special_intent/special, zone, parent, avoid_chest, scale, list/result, mode, wound_weight)
+/datum/z121_ai_fight/proc/score_aim_zone(list/profile, datum/intent/intent, datum/special_intent/special, zone, parent, avoid_chest, scale, list/result, wound_weight, hobble)
 	var/chance = aim_hit_chance(zone, profile["bonus"], special ? null : intent, special)
 	var/parent_chance = 0
 	if(!istype(special, /datum/special_intent/side_sweep) && (zone == parent || fighter.STAPER >= 11))
@@ -634,18 +669,54 @@
 	var/list/body = profile["body"]
 	var/list/wear = profile["wear"]
 	var/list/focus = profile["focus"]
-	// 偏离瞄点后只奖励精准实际能挽回的选区概率，已达上限或无法穿透时没有收益。
-	var/refocus = 0
-	if(!special && ispath(mode, /datum/rmb_intent/aimed) && zone == profile["drift"])
-		refocus = chance - aim_hit_chance(zone, profile["bonus"] - ACC_AIMED_BONUS, intent)
-	result["body"] += scale * (wound_weight * (chance * body[zone] + parent_chance * body[parent] + chest * body[BODY_ZONE_CHEST]) + refocus * body[zone])
-	result["wear"] += scale * (chance * wear[zone] + parent_chance * wear[parent] + chest * wear[BODY_ZONE_CHEST])
+	// 精准已经计入 chance。实战偏移只修正预期收益，不篡改原生选区概率。
+	var/list/offsets = profile["offsets"]
+	if(!special && offsets?[zone] >= 2)
+		wound_weight *= 0.75
+	result["body"] += scale * wound_weight * (chance * body[zone] + parent_chance * body[parent] + chest * body[BODY_ZONE_CHEST])
+	result["strike_wear"] = chance * wear[zone] + parent_chance * wear[parent] + chest * wear[BODY_ZONE_CHEST]
+	result["wear"] += scale * result["strike_wear"]
 	result["focus"] += scale * (chance * focus[zone] + parent_chance * focus[parent] + chest * focus[BODY_ZONE_CHEST])
-	// 至少一击有过半机会穿透，才用这次选择抢占防守和反击时机。
-	if(body[zone] && chance + (body[parent] ? parent_chance : 0) + (body[BODY_ZONE_CHEST] ? chest : 0) >= 50)
-		result["direct"] = TRUE
-		if(!special && !intent.dodgeable_intent)
-			result["undodgeable_hit"] = TRUE
+	// 打中指定腿的两次原生判定均会触发绊足。只计算选区，距离与招架由外层逐手评估。
+	if(hobble)
+		result["hobble_chance"] = chance + parent_chance
+	var/body_chance = (body[zone] ? chance : 0) + (body[parent] ? parent_chance : 0) + (body[BODY_ZONE_CHEST] ? chest : 0)
+	if(!special && !intent.dodgeable_intent && body_chance >= 50)
+		result["undodgeable_hit"] = TRUE
+	return body_chance
+
+// 绊足按命中腿部施加，伤害全被护甲吸收也可能生效。只估值一次可负担的后招，
+// 不预支减速期间的额外命中、回气或敌人无法防守。
+/datum/z121_ai_fight/proc/hobble_followup_weight(datum/intent/effect/hobble/strike, mode, distance)
+	if(hobble_confirmed() || !(enemy.mobility_flags & MOBILITY_STAND) || !strike.masteritem)
+		return 0
+	var/obj/item/weapon = strike.masteritem
+	var/swapping = weapon != fighter.get_active_held_item()
+	var/list/options = swapping ? fighter.possible_offhand_intents : fighter.possible_a_intents
+	var/cost = next_attack_cost(strike, weapon, swapping, mode, attack_windup(strike))
+	var/reserve = defense_reserve(0)
+	var/recovery = max(2, estimate_attack_clickcd(strike.clickcd, mode) - strike.swingdelay)
+	var/datum/status_effect/effect = strike.intent_effect
+	if(!effect || recovery + world.tick_lag >= initial(effect.duration))
+		return 0
+	var/best = 0
+	for(var/datum/intent/follow as anything in options)
+		if(istype(follow, /datum/intent/effect/hobble) || !usable_attack_intent(follow, weapon, swapping) || follow.reach < distance || attack_windup(follow))
+			continue
+		if(!can_spend_stamina(cost + attack_cost(follow, weapon, /datum/rmb_intent/feint), reserve))
+			continue
+		var/power = strike_power(follow, /datum/rmb_intent/feint)
+		if(range_penalty(follow, distance))
+			power *= 0.5
+		best = max(best, power)
+	if(!best)
+		return 0
+	var/range_losses = 0
+	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
+		if(attempt.result == "range" && world.time < attempt.started_at + 8 SECONDS)
+			range_losses++
+	var/pressure = retreating_enemy() || range_losses >= 2
+	return min(1.5, best / max(1, strike_power(strike, mode))) * (pressure ? 0.75 : 0.25) / (1 + recovery / CLICK_CD_MELEE)
 
 /datum/z121_ai_fight/proc/best_aim_weight(datum/intent/intent, list/armor_by_type, penetration, windup, opening, list/aim, datum/special_intent/special, mode, datum/intent/paired, feint_setup = FALSE, paired_scale = 1, distance)
 	if(special && !istype(special, /datum/special_intent/side_sweep) && !istype(special, /datum/special_intent/quarterstaff_sweep) && !istype(special, /datum/special_intent/arcyne_descent))
@@ -656,12 +727,21 @@
 		armor_by_type["visible_shield_zone"] = guarded_zone
 	var/list/first = aim_profile(intent, armor_by_type, penetration, windup, opening, special, mode, feint_setup)
 	var/first_weight = special ? 1 : stance_wound_weight(intent, mode)
+	var/datum/intent/effect/hobble/leg_strike
+	if(!special)
+		if(istype(intent, /datum/intent/effect/hobble))
+			leg_strike = intent
+		else if(istype(paired, /datum/intent/effect/hobble))
+			leg_strike = paired
+	if(isnull(distance))
+		distance = get_dist(fighter, enemy)
+	var/control_weight = leg_strike ? hobble_followup_weight(leg_strike, mode, distance) : 0
+	if(leg_strike && leg_strike == paired)
+		control_weight *= paired_scale
 	var/list/second
 	var/second_weight
 	if(paired)
 		second_weight = stance_wound_weight(paired, mode)
-		if(isnull(distance))
-			distance = get_dist(fighter, enemy)
 		var/paired_pen = range_penalty(paired, distance) ? PEN_NONE : paired.penfactor
 		second = aim_profile(paired, armor_by_type, paired_pen, windup + (paired.swingdelay_type ? paired.swingdelay : 0), opening, null, mode, feint_setup, TRUE)
 	var/avoid_chest = guarded_zone == BODY_ZONE_CHEST
@@ -670,14 +750,14 @@
 	if(!special && windup > 0 && !avoid_chest && !fighter.has_status_effect(/datum/status_effect/debuff/baited) && fighter.Adjacent(enemy) && !enemy.incapacitated())
 		bait_risk = fighter.bait_stacks > 0 ? 0.10 : 0.05
 	var/best_score = 0
-	var/direct = FALSE
+	var/reliable = FALSE
 	var/list/ties = special ? null : armor_by_type["ties_[REF(intent)]"]
 	var/list/result = list()
 	aim["zone"] = null
 	aim["focus"] = FALSE
 	for(var/zone in first["body"])
 		var/parent = check_zone(zone)
-		if(parent == guarded_zone)
+		if(parent == guarded_zone || (leg_strike && !(zone in leg_strike.target_parts)))
 			continue
 		if(!special && (!posture_allows_zone(zone, intent.masteritem) || (paired && !posture_allows_zone(zone, paired.masteritem))))
 			continue
@@ -685,15 +765,19 @@
 		result["body"] = 0
 		result["wear"] = 0
 		result["focus"] = 0
-		result["direct"] = FALSE
+		result["hobble_chance"] = 0
 		result["undodgeable_hit"] = FALSE
-		score_aim_zone(first, intent, special, zone, parent, avoid_chest, 1, result, mode, first_weight)
+		var/first_chance = score_aim_zone(first, intent, special, zone, parent, avoid_chest, 1, result, first_weight, leg_strike == intent)
+		var/first_wear = result["strike_wear"]
+		var/second_chance = 0
 		if(paired)
-			score_aim_zone(second, paired, null, zone, parent, avoid_chest, paired_scale, result, mode, second_weight)
-		if(result["safe"] < 0.75 || (direct && !result["direct"]))
+			second_chance = score_aim_zone(second, paired, null, zone, parent, avoid_chest, paired_scale, result, second_weight, leg_strike == paired)
+		var/chance = max(first_chance, second_chance)
+		if(result["safe"] < 0.75 || (reliable && chance < 50))
 			continue
-		var/score = result["body"]
-		if(!result["direct"])
+		var/control = result["hobble_chance"] * control_weight
+		var/score = result["body"] + control
+		if(chance < 50)
 			score += (result["wear"] + 2 * result["focus"]) * 0.15
 		if(bait_risk && zone != BODY_ZONE_CHEST)
 			score *= 1 - bait_risk
@@ -702,25 +786,38 @@
 			var/current_priority = ties?[aim["zone"]] || 0
 			var/priority = ties?[zone] || 0
 			prefer_tie = priority > current_priority || (priority == current_priority && zone == BODY_ZONE_CHEST)
-		if((result["direct"] && !direct) || score > best_score || prefer_tie)
-			direct = result["direct"]
+		if((chance >= 50 && !reliable) || score > best_score || prefer_tie)
+			reliable = chance >= 50
 			best_score = score
 			aim["zone"] = zone
-			aim["focus"] = !direct && result["focus"] > 0
+			aim["first_chance"] = first_chance
+			aim["second_chance"] = second_chance
+			aim["first_wear"] = first_wear / 100
+			aim["second_wear"] = paired ? result["strike_wear"] / 100 : 0
+			aim["body_chance"] = chance
+			aim["body_value"] = result["body"] / 100
+			aim["weak_point"] = chance > 0 && !reliable
+			aim["hobble_chance"] = result["hobble_chance"]
+			aim["hobble_value"] = control / 100
+			aim["focus"] = !chance && result["focus"] > 0
 			aim["wear"] = result["wear"]
+			aim["wear_value"] = result["wear"] / 100
 			aim["undodgeable_hit"] = result["undodgeable_hit"]
-	aim["armor_stops"] = !direct
+	aim["armor_stops"] = !aim["body_chance"]
 	return best_score / 100
 
 // 主手、副手都在松键前复查；姿势改变时，即使旧部位还够得着，也重新比较刚刚开放的弱点。
 /datum/z121_ai_fight/proc/review_attack_zone(zone, mode)
-	if(!iscarbon(enemy))
-		return BODY_ZONE_CHEST
-	var/mob/living/carbon/opponent = enemy
 	var/datum/intent/intent = fighter.a_intent
 	var/obj/item/weapon = intent.masteritem
 	var/remaining = pressed_intent ? remaining_press_windup() : attack_windup(intent)
 	var/datum/intent/paired = planned_paired_intent(weapon, FALSE, remaining)
+	var/uses_hobble = istype(intent, /datum/intent/effect/hobble) || istype(paired, /datum/intent/effect/hobble)
+	if(uses_hobble && !ishuman(enemy))
+		return null
+	if(!iscarbon(enemy))
+		return BODY_ZONE_CHEST
+	var/mob/living/carbon/opponent = enemy
 	var/attacker_standing = fighter.mobility_flags & MOBILITY_STAND
 	var/target_standing = enemy.mobility_flags & MOBILITY_STAND
 	var/changed = pressed_intent && (attacker_standing_when_aimed != attacker_standing || target_standing_when_aimed != target_standing)
@@ -729,7 +826,7 @@
 	var/guarded_zone = visible_shield_zone()
 	zone = zone || BODY_ZONE_CHEST
 	var/releasing_charge = pressed_intent && (!is_charging() || charge_percent() >= 100)
-	if(!changed && !releasing_charge && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)))
+	if(!uses_hobble && !changed && !releasing_charge && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)))
 		return zone
 	if(!ishuman(opponent))
 		for(var/obj/item/bodypart/part as anything in opponent.bodyparts)
@@ -748,13 +845,19 @@
 		paired_scale = strike_power(paired, mode) / max(1, strike_power(intent, mode))
 		if(paired.get_chargetime())
 			paired_scale *= 0.5
+		var/last_parried = frequent_defense_intent("parry") || !!pressure_shield()
+		paired_scale /= parry_pressure_weight(intent, last_parried, remaining, null, FALSE)
+		paired_scale *= parry_pressure_weight(paired, last_parried, follow, null, FALSE, TRUE)
 		if(intent.dodgeable_intent && expect_dodge(ratings, distance, remaining))
 			paired_scale /= dodge_pressure_weight(intent, mode, remaining, failed_dodge_mode(intent))
 		if(paired.dodgeable_intent && expect_dodge(ratings, distance, follow, followup = TRUE))
 			paired_scale *= dodge_pressure_weight(paired, mode, follow, failed_dodge_mode(paired))
 	best_aim_weight(intent, ratings, penetration, remaining, opening_time_left(), aim, mode = mode, paired = paired, paired_scale = paired_scale, distance = distance)
-	if(pressed_intent && !aim["focus"] && istype(planned_pressure_gear?.resolve(), /obj/item/clothing))
-		planned_pressure_gear = null
+	if(pressed_intent)
+		track_strike_kinds(aim)
+		planned_quick_wear = planned_quick_wear && aim["armor_stops"] && aim["wear"] > 0
+		if(!aim["focus"] && istype(planned_pressure_gear?.resolve(), /obj/item/clothing))
+			planned_pressure_gear = null
 	return aim["zone"]
 
 /datum/z121_ai_fight/proc/aim_at_zone(zone)
@@ -911,11 +1014,21 @@
 		return "握法不符"
 	var/skill = special.custom_skill || (weapon ? weapon.associated_skill : /datum/skill/combat/unarmed)
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
-		return "熟练度不足"
+		return "熟练度不足（[special_skill_label(special, weapon)]）"
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
 	if(!can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15))
 		return "耐力储备不足"
 	return cost
+
+/datum/z121_ai_fight/proc/held_special(obj/item/weapon)
+	if(istype(weapon, /obj/item/rogueweapon))
+		var/obj/item/rogueweapon/melee_weapon = weapon
+		return melee_weapon.special
+	if(istype(weapon, /obj/item/gun/ballistic/revolver/rune))
+		var/obj/item/gun/ballistic/revolver/rune/runelock = weapon
+		return runelock.special
+	if(!weapon)
+		return fighter.unarmed_special
 
 /datum/z121_ai_fight/proc/weapon_special_plans(reserve, opening, start_after = 0, feint_setup = FALSE, turf/counter_position, swapping = FALSE)
 	var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
@@ -924,15 +1037,7 @@
 	// 换手只在获选后执行。预选要使用同一只手的武器、熟练度、威力和冷却。
 	if(swapping && (!istype(weapon, /obj/item/rogueweapon) || weapon.wielded || !melee_intent(intent, weapon) || counter_hand_ready_at(hand) > world.time + start_after))
 		return
-	var/datum/special_intent/special
-	if(istype(weapon, /obj/item/rogueweapon))
-		var/obj/item/rogueweapon/melee_weapon = weapon
-		special = melee_weapon.special
-	else if(istype(weapon, /obj/item/gun/ballistic/revolver/rune))
-		var/obj/item/gun/ballistic/revolver/rune/runelock = weapon
-		special = runelock.special
-	else if(!weapon)
-		special = fighter.unarmed_special
+	var/datum/special_intent/special = held_special(weapon)
 	var/cost = special_cost_or_reason(special, weapon, reserve, start_after)
 	var/list/evaluation
 	if(!swapping && !feint_setup && !start_after && (!counter_position || counter_position == fighter.loc))
@@ -971,6 +1076,9 @@
 		if(plan["control_followup"] && evaluation)
 			evaluation["reason"] = "控制后招收益较低"
 		plan["armor_stops"] = armor_stops
+		plan["body_chance"] = special_aim["body_chance"]
+		plan["weak_point"] = special_aim["weak_point"]
+		plan["wear_value"] = special_aim["wear_value"]
 		plan["switch_hand"] = swapping
 		plan["special"] = special
 		plan["weapon"] = weapon

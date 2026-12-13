@@ -29,6 +29,7 @@
 	clear_attack_outcome()
 
 /datum/z121_ai_fight/proc/clear_attack_outcome()
+	hobble_pending = FALSE
 	outcome_intent = null
 	outcome_weapon = null
 	outcome_swing = null

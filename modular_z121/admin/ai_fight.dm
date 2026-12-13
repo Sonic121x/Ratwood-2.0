@@ -8,6 +8,7 @@
 #include "ai_fight_duel_range.dm"
 #include "ai_fight_pressure.dm"
 #include "ai_fight_search.dm"
+#include "ai_fight_parry.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -148,6 +149,9 @@
 		return
 	if(swing_interrupted || victim != enemy || !validate())
 		return COMPONENT_ITEM_NO_ATTACK
+	if(istype(outcome_intent, /datum/intent/effect/hobble))
+		// 在原生前摇结束后采样，避免把别人趁前摇施加的减速算给本次攻击。
+		hobble_pending = !enemy.has_status_effect(/datum/status_effect/debuff/hobbled)
 	// 前摇期间可能有旁人走入顺势劈。原生第三击的两次挥击会分别经过此信号。
 	var/datum/cleave_pattern/pattern = fighter.used_intent?.cleave
 	if(pattern && pattern.count_cleave_targets(fighter, victim, pattern.get_cleave_turfs(fighter, get_turf(victim))))
@@ -401,7 +405,7 @@
 	if(!opening && !other_hand_ready && !threatened)
 		weigh_attack_rhythm(plans)
 	// 右键佯攻只受共享冷却限制。左右手自己的冷却由后招预选核对。
-	if(!opening && !other_hand_ready && !pursuit_time_left())
+	if(!other_hand_ready && !threatened && !pursuit_time_left() && (!opening || can_pressure_parry()))
 		var/list/feint = feint_plan(pressure_choice(plans), reserve)
 		if(feint)
 			plans += list(feint)
@@ -427,10 +431,16 @@
 	if(length(reliable))
 		plans = length(timely) ? timely : reliable
 		var/list/direct = list()
+		var/list/stable_damage = list()
 		for(var/list/plan as anything in plans)
-			if(!plan["armor_stops"] || plan["control_followup"])
+			if(counter_strike_reliable(plan) && !plan["feint"] && !plan["parry_risk"])
+				stable_damage += list(plan)
+			if(!plan["armor_stops"] || plan["control_followup"] || plan["hobble_value"] || plan["quick_wear"])
 				direct += list(plan)
-		if(length(direct))
+		// 仍有高频闪避反馈时保留原来的佯攻比较。弱点快攻、控制和磨甲按各自预期收益竞争。
+		if(length(stable_damage) && !frequent_defense_intent("dodge"))
+			plans = stable_damage
+		else if(length(direct))
 			plans = direct
 	var/main_peak = 0
 	var/side_peak = 0
@@ -581,6 +591,7 @@
 	// 预警、挣脱及已挥出的攻击先处理。可靠的反击不让位给普通换握、补盾或绕步。
 	var/list/attack_aim
 	var/datum/z121_counter_window/reply = pending_counter()
+	var/pressure_parry = !conserving && !pressed_intent && !threatened && !other_hand_ready && !pressing && can_pressure_parry()
 	if(reply && !conserving && !pressed_intent)
 		attack_aim = choose_counter_reply(opening, reserve, other_hand_ready, pressing)
 		// 已有控制可持续追击时，不因先前的短窗口等待手部冷却或取消新的蓄力。
@@ -588,8 +599,13 @@
 			give_up_counter_for_chase(TRUE)
 			reply = null
 			attack_aim = null
+		if(pressure_parry && !secure_strike(attack_aim))
+			if(try_counter_feint(attack_aim, reserve, reply) || try_parry_adjustment(attack_aim, reserve, reply, opening))
+				return
 		if(attack_aim && prepare_counter_reply(attack_aim))
 			return
+		if(!attack_aim && reply && !reply.needs_approach && !threatened && !other_hand_ready && give_up_counter_for_chase(TRUE))
+			reply = null
 	if(!pressing && !attack_aim && !pressed_intent && try_recover_weapon(opening))
 		return
 	if(reply && !conserving && !pressed_intent && !attack_aim && !threatened && !other_hand_ready && give_up_counter_for_chase())
@@ -616,10 +632,15 @@
 	var/attack_selected = FALSE
 	var/attack_window = (counter_window?.pursuing || (pressing && !attack_aim)) ? 0 : opening
 	var/side_ready = !attack_window && !pressed_intent && !guarding && !conserving && !other_hand_ready && pressure_hand_ready()
+	// 双手尚在冷却时也能为下一击找角度，不能被后面的普通绕位带回原处。
+	if(pressure_parry && !reply && !ready && !side_ready && !guarding && !can_attempt_feint() && try_parry_adjustment(null, reserve, null, attack_window))
+		return
 	if(!pressed_intent && !guarding && !conserving && (ready || attack_window || side_ready || (!other_hand_ready && can_attempt_feint())))
 		if(!attack_aim)
 			attack_aim = choose_offense(distance, threatened, attack_window, reserve, other_hand_ready, ready, side_ready)
 		if(attack_aim && (!validate() || evading || warned_turfs[fighter.loc]))
+			return
+		if(pressure_parry && !reply && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, reserve, null, attack_window))
 			return
 		if(attack_aim?["try_sidestep"])
 			if(strafe_player(weapon_spacing(), threatened, safer_only = TRUE))
@@ -633,7 +654,7 @@
 				return
 			if(attack_aim["offhand"])
 				last_offhand_opening = counter_window
-				use_offhand_counter(attack_aim["index"], allow_wear = attack_aim["quick_wear"])
+				use_offhand_counter(attack_aim["index"], allow_wear = attack_aim["quick_wear"], fallback_plan = attack_aim)
 				return
 			if(attack_aim["feint"])
 				try_offensive_feint()
@@ -679,6 +700,8 @@
 		return
 	if(other_hand_ready && !pressed_intent && (!ready || !attack_selected || !in_reach))
 		strafe_player(weapon_spacing(), TRUE)
+		return
+	if(pressure_parry && !ready && in_reach && (parry_step_used() || fighter.has_status_effect(/datum/status_effect/debuff/feintcd)))
 		return
 	if(!pressing && !pressed_intent && try_matchup_step(distance, opening, other_hand_ready, in_reach, ready && attack_selected, threatened))
 		return

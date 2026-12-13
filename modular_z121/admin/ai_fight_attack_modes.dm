@@ -134,6 +134,30 @@
 			return FALSE
 	return TRUE
 
+// 收招只说明下一次攻击可能较迟，不会关闭原生招架。第二击不预支首击已消耗的破绽。
+/datum/z121_ai_fight/proc/confirmed_parry_break(impact = 0, followup = FALSE)
+	if(!impact && (!enemy.cmode || enemy.stat || !(enemy.mobility_flags & MOBILITY_MOVE) || enemy.pulledby || enemy.pulling))
+		return TRUE
+	if(stable_target_time() > impact || (control_until > world.time + impact && !(enemy.mobility_flags & MOBILITY_MOVE)))
+		return TRUE
+	if(followup)
+		return FALSE
+	if((guard_reply_available() && enemy_opening_until > world.time + impact) || (own_feint_active() && feint_effect_until > world.time + impact))
+		return TRUE
+	if(!impact)
+		return !!(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/debuff/riposted))
+	return skill_effect_time() > impact
+
+// 仅依据本场实际被挡的反馈和可见朝向。侧身和背向不保证绕过对手视锥。
+/datum/z121_ai_fight/proc/parry_pressure_weight(datum/intent/intent, last_parried, impact, turf/position, feint_setup, followup = FALSE)
+	if(!intent?.parriable_intent || !last_parried || (feint_setup && !followup) || confirmed_parry_break(impact, followup))
+		return 1
+	var/weight = (intent.type == last_parried) ? 0.315 : 0.35
+	var/toward = get_dir(enemy, position || fighter)
+	if(toward && !(enemy.dir & toward))
+		weight += (turn(enemy.dir, 180) & toward) ? 0.35 : 0.15
+	return weight
+
 /datum/z121_ai_fight/proc/dodge_pressure_weight(datum/intent/intent, mode, windup, failed_mode)
 	var/weight = 0.35 / (1 + windup / CLICK_CD_FAST)
 	// 迅捷连续被闪避时仍计实际收招时间，但不再预支可能的额外耗耐收益。
@@ -255,10 +279,15 @@
 	var/failed_first = dodge_first ? failed_dodge_mode(intent) : null
 	var/failed_second = dodge_second ? failed_dodge_mode(paired) : null
 	var/obj/item/rogueweapon/shield/shield
-	if(!opening && !feint_setup && distance <= intent.reach && (intent.parriable_intent || paired?.parriable_intent) && !enemy.has_status_effect(/datum/status_effect/debuff/exposed) && !enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
+	if(distance <= intent.reach && (intent.parriable_intent || paired?.parriable_intent))
 		if(isnull(armor_by_type["shield"]))
 			armor_by_type["shield"] = pressure_shield() || FALSE
 		shield = armor_by_type["shield"]
+	if(isnull(armor_by_type["parried_intent"]))
+		armor_by_type["parried_intent"] = frequent_defense_intent("parry") || FALSE
+	var/last_parried = armor_by_type["parried_intent"] || !!shield
+	var/first_weight = parry_pressure_weight(intent, last_parried, first_impact, position, feint_setup)
+	var/second_weight = parry_pressure_weight(paired, last_parried, first_impact + follow_delay, position, feint_setup, TRUE)
 	for(var/mode in modes)
 		if(other_hand_ready && !quick_reply_fits(intent, mode, windup, opening, swapping, start_after, paired))
 			continue
@@ -309,14 +338,14 @@
 			score *= dodge_pressure_weight(intent, mode, windup, failed_first)
 		if(dodge_second)
 			follow_score *= dodge_pressure_weight(paired, mode, windup + follow_delay, failed_second)
-		// 只有可招架的那一击按连续被挡折价，另一击仍可正常穿过这道防守。
+		// 招架和耗盾共用一次折价。先分手折价，再按各自贡献比较共同瞄点。
+		score *= first_weight
+		follow_score *= second_weight
 		var/shield_score = 0
 		if(shield)
-			if(intent.parriable_intent)
-				score *= 0.35
+			if(first_weight < 1)
 				shield_score = attack_timing_value(shield_wear(intent, shield, power, mode), windup, recovery, opening)
-			if(paired?.parriable_intent)
-				follow_score *= 0.35
+			if(second_weight < 1)
 				shield_score += attack_timing_value(shield_wear(paired, shield, follow_power, mode), windup + follow_delay, recovery - follow_delay, opening)
 		if(aiming)
 			var/aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance)
@@ -336,6 +365,16 @@
 		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
 		plan["paired"] = paired
 		plan["armor_stops"] = aim["armor_stops"]
+		plan["parry_risk"] = first_weight < 1 || second_weight < 1
+		plan["weak_point"] = aim["weak_point"]
+		plan["body_chance"] = aim["body_chance"]
+		plan["first_chance"] = aim["first_chance"]
+		plan["second_chance"] = aim["second_chance"]
+		plan["first_wear"] = aim["first_wear"]
+		plan["second_wear"] = aim["second_wear"]
+		plan["wear_value"] = aim["wear_value"]
+		plan["hobble_value"] = aim["hobble_value"]
+		plan["hobble_chance"] = aim["hobble_chance"]
 		plan["swift_gain"] = swift_gain
 		plan["quick_wear"] = aiming && aim["armor_stops"] && aim["wear"] > 0 && !windup && !follow_delay
 		if(istype(intent, /datum/intent/mace/smash) && aiming)

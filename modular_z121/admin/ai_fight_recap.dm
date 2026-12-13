@@ -154,6 +154,9 @@
 
 /datum/z121_ai_fight/proc/clear_pressure_plan()
 	pressed_choice = null
+	planned_feint_skip = null
+	planned_strike_kind = null
+	planned_follow_kind = null
 	planned_quick_wear = FALSE
 	planned_swift_gain = 0
 	switched_strike = FALSE
@@ -176,6 +179,8 @@
 
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	clear_pressure_plan()
+	planned_feint_skip = feint_skip_reason(plan)
+	track_strike_kinds(plan)
 	planned_quick_wear = plan?["quick_wear"]
 	planned_swift_gain = plan?["swift_gain"]
 	pressed_choice = take_attack_choice(fighter.a_intent.type, fighter.rmb_intent?.type)
@@ -189,18 +194,26 @@
 	if(gear)
 		planned_pressure_gear = WEAKREF(gear)
 
+/datum/z121_ai_fight/proc/track_strike_kinds(list/aim)
+	planned_strike_kind = strike_kind(aim?["first_chance"], aim?["first_wear"])
+	planned_follow_kind = strike_kind(aim?["second_chance"], aim?["second_wear"])
+
 // 只在真实出手信号里登记，取消蓄力、选招或主动换手失败都不算一次攻击。
 /datum/z121_ai_fight/proc/record_pressure_strike()
 	. = log_actual_choice(pressed_choice, world.time)
+	reset_parry_step()
+	note_skill_level(outcome_weapon)
+	if(planned_feint_skip)
+		recap_feint_skips[planned_feint_skip]++
 	if(planned_special_skip)
 		recap_special_skips[planned_special_skip]++
 	if(switched_strike)
 		recap_pressure_swaps++
 	var/obj/item/gear = planned_pressure_gear?.resolve()
-	if(gear && gear.loc == enemy && !gear.obj_broken && world.time < pressure_until && gear == resisting_gear?.resolve())
-		if(istype(gear, /obj/item/rogueweapon/shield))
+	if(gear && gear.loc == enemy && !gear.obj_broken)
+		if(istype(gear, /obj/item/rogueweapon/shield) && world.time < pressure_until && gear == resisting_gear?.resolve())
 			recap_shield_pressure++
-		else
+		else if(focusing_armor(gear))
 			recap_armor_focus++
 	clear_pressure_plan()
 
@@ -267,7 +280,7 @@
 			first_move = move
 		else if(move != first_move && (!second || option["score"] > second["score"]))
 			second = option
-	var/summary = choice_label(chosen)
+	var/summary = choice_label(chosen) + pressure_details(chosen)
 	if(other_stance)
 		var/datum/rmb_intent/alternative = other_stance["mode"]
 		summary += "　同招[html_encode(initial(alternative.name))] [round(other_stance["score"], 0.01)]分"
@@ -333,6 +346,8 @@
 	if(!window || window.attacked || window.missed)
 		return
 	window.attacked = TRUE
+	if(window.parry_broken)
+		recap_broken_attacks++
 	mark_counter_feasible(window)
 	recap_counter_attacked++
 	recap_counter_methods[window.method]++
@@ -343,6 +358,8 @@
 /datum/z121_ai_fight/proc/record_counter_hit(datum/z121_counter_window/window)
 	if(window?.attacked && !window.hit)
 		window.hit = TRUE
+		if(window.parry_broken)
+			recap_broken_hits++
 		recap_counter_hits++
 
 /datum/z121_ai_fight/proc/finish_counter_recap(datum/z121_counter_window/window)
@@ -371,6 +388,8 @@
 		attempt.mode_recap.results[kind]++
 	recap_results[kind]++
 	if(kind == "hit")
+		if(zone && ishuman(enemy))
+			record_aim_hit(attempt, zone)
 		if(ishuman(enemy) && outcome_intent && range_penalty(outcome_intent, get_dist(fighter, enemy)))
 			recap_range_penalties++
 		if(attempt.after_dodges)
@@ -436,6 +455,7 @@
 	lines += timing_recap_lines()
 	lines += search_recap()
 	lines += pressure_recap()
+	lines += parry_recap()
 	lines += ground_recap()
 	lines += weapon_recovery_recap()
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
@@ -448,6 +468,7 @@
 		lines += "普攻实际命中：[format_recap_counts(recap_hits)]"
 		lines += "武器战技实际命中：[format_recap_counts(recap_special_hits)]"
 	lines += "<b>反击</b>　识别 [recap_counter_windows] 次收招或破绽，出手 [recap_counter_attacked] 次，命中锁定目标 [recap_counter_hits] 次，其中普攻确认造成伤害 [recap_counter_wounded] 次。"
+	lines += counter_break_recap()
 	lines += "出手时机：[format_recap_counts(recap_counter_methods)]。反击方式：[format_recap_counts(recap_counter_actions)]。"
 	lines += "未出手 [recap_counter_windows - recap_counter_attacked] 次，原因包括 [format_recap_counts(recap_counter_misses)]。"
 	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
@@ -461,10 +482,15 @@
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
 	cast_context = pursuit_context()
+	cast_feint_skip = feint_skip_reason(null)
 	cast_choice = take_attack_choice(special.type)
 	cast_row = null
 	unhit_cast = special
 	cast_after_parries = !!frequent_defense_intent("parry")
+	if(cast_after_parries)
+		cast_context += parry_casts
+	if(hobble_confirmed())
+		cast_context += hobble_followups
 	cast_after_dodges = !!frequent_defense_intent("dodge")
 	cast_damage_confirmed = FALSE
 	recap_cast_started_at = world.time
@@ -476,6 +502,10 @@
 		return
 	cast_pending = FALSE
 	if(succeeded)
+		reset_parry_step()
+		note_skill_level(istype(special.iparent, /obj/item) ? special.iparent : null, special)
+		if(cast_feint_skip)
+			recap_feint_skips[cast_feint_skip]++
 		cast_row = log_actual_choice(cast_choice, recap_cast_started_at, "未确认命中锁定目标")
 		recap_offensive_casts++
 		note_duel_strike(null)
@@ -509,7 +539,7 @@
 		entry.results["hit"]++
 	if(cast_after_dodges)
 		dodge_casts.results["hit"]++
-	reset_equipment_streak()
+	reset_shield_progress()
 	record_counter_hit(cast_counter_window)
 	cast_counter_window = null
 	unhit_cast = null

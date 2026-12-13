@@ -7,48 +7,85 @@
 	var/feints_converted = 0
 	var/feint_followup_hits = 0
 	var/datum/special_intent/consuming_feint_special
+	var/feint_evaluated_at
+	var/feint_rejection
 
-// 这里只比较佯攻成功后能接上的招式，不保留或执行这次预选。实际破绽出现时重新选招。
+// 只保留本拍原地选招的判断。补步预览直接调用 feint_followup，不改复盘依据。
+/datum/z121_ai_fight/proc/feint_skip_reason(list/selected)
+	if(selected?["feint"])
+		return
+	if(!isnull(feint_evaluated_at) && feint_evaluated_at == world.time)
+		return feint_rejection || "其他招式收益更高"
+	return feint_blocker() || "优先直接出手"
+
 /datum/z121_ai_fight/proc/feint_plan(list/direct, reserve)
-	if(!can_attempt_feint())
+	feint_evaluated_at = world.time
+	feint_rejection = feint_blocker()
+	if(feint_rejection)
 		return
 	var/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	var/resistance = recent_resistance(fighter.get_active_held_item())
-	var/list/ratings = turn_ratings()
-	if(!guard && resistance == "dodge" && !expect_dodge(ratings, get_dist(fighter, enemy), 0))
+	if(!guard && resistance == "dodge" && !expect_dodge(turn_ratings(), get_dist(fighter, enemy), 0))
+		feint_rejection = "对方已无法闪避"
 		return
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
 	if(!guard && direct)
 		// 频繁招架时也比较佯攻，后招仍须能绕开护位。
 		if(!defended && (visible_shield_zone() || direct["score"] >= direct["base_score"] * 0.65))
+			feint_rejection = "优先直接出手"
 			return
-	var/start_after = max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
-	if(start_after >= Z121_FEINT_FOLLOWUP_WINDOW)
+	var/list/reply = feint_followup(reserve, fighter.loc, guard || shield_parries || resistance == "parry")
+	if(!reply)
+		feint_rejection = "两秒内无可靠后招"
 		return
-	// 佯攻能打乱普通举架；单独存在的盾牌护位仍会拦截后招。
-	var/list/options = list()
-	for(var/swapping in list(FALSE, TRUE))
-		var/list/replies = counter_plans(Z121_FEINT_FOLLOWUP_WINDOW, reserve, swapping, ratings, start_after, feint_setup = TRUE)
-		if(length(replies))
-			options += replies
-	var/hand_ready_at = fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove
-	var/special_start = max(start_after, CEILING(hand_ready_at - world.time, world.tick_lag))
-	if(special_start < Z121_FEINT_FOLLOWUP_WINDOW)
-		var/list/specials = weapon_special_plans(reserve, Z121_FEINT_FOLLOWUP_WINDOW, special_start, TRUE)
-		if(length(specials))
-			options += specials
-	var/list/reply = choose_safe_attack(options, preview = TRUE)
-	if(reply?["try_sidestep"])
-		reply = reply["fallback"]
-	// 实际反击窗口也会放弃完全被护甲吸收的后招，不能靠这种预选虚高佯攻收益。
-	if(!counter_strike_reliable(reply))
-		return
-	// 后招评分已扣除等待时间。只根据已观察到的防守调整，不读取对手属性或试掷成功率。
+	// 后招评分已扣除等待时间，不试掷佯攻或读取对手的技能、属性。
 	var/weight = defended ? 1.35 : 0.75
 	if(resistance == "parry" || resistance == "dodge")
 		weight = 1.5
-	return list("feint" = TRUE, "score" = reply["score"] * weight, "start_delay" = reply["start_delay"], "windup" = reply["windup"], "cost" = reply["cost"], "dodge_priority" = resistance == "dodge" && !guard)
+	return list(
+		"feint" = TRUE,
+		"score" = reply["score"] * weight,
+		"start_delay" = reply["start_delay"],
+		"windup" = reply["windup"],
+		"cost" = reply["cost"],
+		"dodge_priority" = resistance == "dodge" && !guard,
+		"weak_point" = reply["weak_point"],
+		"body_chance" = reply["body_chance"],
+		"wear_value" = reply["wear_value"],
+		"parry_risk" = FALSE,
+	)
+
+// 弱点命中率不足一半仍可能有实伤。纯磨甲则必须是能实际损耗装备的即时攻击。
+/datum/z121_ai_fight/proc/feint_reply_fits(list/reply, allow_pressure)
+	if(counter_strike_reliable(reply))
+		return TRUE
+	if(!allow_pressure || reply["gap"] || reply["uncertain"] || reply["utility"] || reply["score"] <= 0)
+		return FALSE
+	return (reply["weak_point"] && reply["body_chance"] > 0) || (reply["quick_wear"] && reply["wear_value"] > 0)
+
+// 从实际位置或安全补步后的落点检查后招。补步占用一拍，佯攻成功才开始计两秒。
+/datum/z121_ai_fight/proc/feint_followup(reserve, turf/position, allow_pressure)
+	var/step_delay = position == fighter.loc ? 0 : world.tick_lag
+	var/horizon = step_delay + Z121_FEINT_FOLLOWUP_WINDOW
+	var/start_after = step_delay + max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
+	if(start_after >= horizon)
+		return
+	var/list/ratings = turn_ratings()
+	var/list/options = list()
+	for(var/swapping in list(FALSE, TRUE))
+		var/list/replies = counter_plans(horizon, reserve, swapping, ratings, start_after, feint_setup = TRUE, position = position)
+		for(var/list/reply as anything in replies)
+			if(feint_reply_fits(reply, allow_pressure))
+				options += list(reply)
+	var/hand_ready_at = fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove
+	var/special_start = max(start_after, CEILING(hand_ready_at - world.time, world.tick_lag))
+	if(special_start < horizon)
+		for(var/list/special as anything in weapon_special_plans(reserve, horizon, special_start, TRUE, position))
+			if(feint_reply_fits(special, allow_pressure))
+				options += list(special)
+	var/list/chosen = choose_safe_attack(options, preview = TRUE, position = position)
+	return chosen?["try_sidestep"] ? chosen["fallback"] : chosen
 
 /datum/z121_ai_fight/proc/track_feint_opening(datum/status_effect/opened)
 	close_counter_window()
@@ -96,33 +133,40 @@
 	return guard?.is_active ? guard.protected_zone : null
 
 /datum/z121_ai_fight/proc/can_attempt_feint()
-	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || pressed_intent)
-		return FALSE
-	if(!fighter.Adjacent(enemy) || !fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents))
-		return FALSE
-	if(!(fighter.rmb_intent.type in fighter.possible_rmb_intents))
-		return FALSE
-	if(fighter.doing || releasing || fighter.is_swinging() || enemy.is_swinging() || evading || warned_turfs[fighter.loc])
-		return FALSE
-	if(world.time < max(fighter.next_move, special_recovery_until) || fighter.next_click >= world.time || HAS_TRAIT(fighter, TRAIT_PACIFISM) || fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
-		return FALSE
+	return !feint_blocker()
+
+/datum/z121_ai_fight/proc/feint_blocker(turf/position)
+	if(fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
+		return "佯攻冷却"
+	if(!fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents) || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM))
+		return "无法使用佯攻"
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || pressed_intent || fighter.doing || releasing || fighter.is_swinging() || fighter.incapacitated())
+		return "自身动作受限"
+	if(enemy_attack_pending() || evading || warned_turfs[fighter.loc])
+		return "来招或预警"
+	if(world.time < max(fighter.next_move, special_recovery_until) || fighter.next_click >= world.time)
+		return "共享冷却"
 	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/buff/weapon_binded))
-		return FALSE
+		return "破绽或缠械已生效"
+	if(position ? !position.Adjacent(enemy.loc, enemy, fighter) : !fighter.Adjacent(enemy))
+		return "未能贴身"
 	// 举架时可直接破架；其余时候等对手朝自己举起武器，或在首轮交手后扰乱正面防守。
 	if(!visible_enemy_guard(/datum/status_effect/buff/clash))
 		var/defending = enemy.cmode || (!enemy_has_controls() && (enemy.mob_can_parry || enemy.mob_can_dodge))
-		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, fighter)))
-			return FALSE
+		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, position || fighter)))
+			return "对方未正面防守"
 		if(!length(recent_attack_intents) && isnull(windup_seen_at))
-			return FALSE
-	return TRUE
+			return "尚未交手"
 
 /datum/z121_ai_fight/proc/try_offensive_feint()
 	if(!validate() || !can_attempt_feint())
 		return FALSE
 	if(!apply_attack_mode(/datum/rmb_intent/feint))
 		return FALSE
+	var/revision = vision_revision
 	stop_short_chase()
+	if(!validate() || revision != vision_revision || !can_attempt_feint())
+		return FALSE
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
@@ -130,7 +174,11 @@
 		return TRUE
 	if(!fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return FALSE
+	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
+	if(!isnull(feint_step_until) && parry_step_tile == fighter.loc && world.time <= feint_step_until)
+		recap_step_feints++
+	reset_parry_step()
 	record_defense_response("主动佯攻")
 	if(skip_reason)
 		recap_special_skips[skip_reason]++
@@ -147,3 +195,5 @@
 	return TRUE
 
 #undef Z121_FEINT_FOLLOWUP_WINDOW
+
+#include "ai_fight_parry_steps.dm"

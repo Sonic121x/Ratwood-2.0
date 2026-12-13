@@ -15,6 +15,7 @@
 	var/resisted_attempt
 	var/resisted_at
 	var/pressure_until = 0
+	var/list/armor_contacts
 	var/list/watched_equipment
 	var/list/damaged_equipment
 	var/datum/intent/equipment_strike
@@ -32,16 +33,19 @@
 
 /datum/z121_melee_attempt
 	var/datum/weakref/damaged_armor
+	var/absorbed_at
 	var/damaged_rating = -1
 	var/broken_coverage = NONE
 
-// 只跟踪最近一次实际挡住普攻的装备。更换攻击手不会中断连续记录。
+// 盾牌要求连续两次挡下，护甲则按近四击中同件装备真正吸收的次数记录。
 /datum/z121_ai_fight/proc/reset_equipment_streak(obj/item/source)
+	if(!source || istype(source, /obj/item/clothing))
+		reset_armor_progress()
+	if(!source || istype(source, /obj/item/rogueweapon/shield))
+		reset_shield_progress()
+
+/datum/z121_ai_fight/proc/reset_shield_progress()
 	SIGNAL_HANDLER
-	if(istype(source, /obj/item/clothing))
-		// 更换相同防护等级的装备也会使旧的全吸收记录过时。
-		armor_avoid_until.Cut()
-		last_absorbed_key = null
 	var/obj/item/gear = resisting_gear?.resolve()
 	if(gear)
 		UnregisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
@@ -51,16 +55,14 @@
 
 /datum/z121_ai_fight/proc/record_equipment_resistance(obj/item/gear)
 	var/obj/item/previous = resisting_gear?.resolve()
-	var/consecutive = previous && !previous.obj_broken && resisted_attempt == armor_attempt_number - 1 && world.time < resisted_at + 8 SECONDS
+	var/consecutive = previous && previous == gear && !previous.obj_broken && resisted_attempt == armor_attempt_number - 1 && world.time < resisted_at + 8 SECONDS
 	if(previous != gear)
-		// 连续两击可落在不同护甲上，集中消耗最近一次真正承伤的那件。盾牌必须是同一面。
-		consecutive = consecutive && istype(previous, /obj/item/clothing) && istype(gear, /obj/item/clothing)
-		reset_equipment_streak()
+		reset_shield_progress()
 	if(QDELETED(gear) || gear.obj_broken || !gear.max_integrity || (gear.resistance_flags & INDESTRUCTIBLE) || gear.loc != enemy)
 		return
 	if(!resisting_gear)
 		resisting_gear = WEAKREF(gear)
-		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_equipment_streak))
+		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_shield_progress))
 	pressure_until = consecutive ? resisted_at + 8 SECONDS : 0
 	resisted_attempt = armor_attempt_number
 	resisted_at = world.time
@@ -72,12 +74,55 @@
 	if(istype(shield) && !shield.obj_broken && shield.alpha && shield.invisibility <= fighter.see_invisible && (shield in enemy.held_items) && can_observe_enemy())
 		return shield
 
-/datum/z121_ai_fight/proc/focus_armor()
-	if(world.time >= pressure_until || resisted_attempt != armor_attempt_number)
+/datum/z121_ai_fight/proc/reset_armor_progress()
+	SIGNAL_HANDLER
+	for(var/datum/weakref/ref as anything in armor_contacts)
+		var/obj/item/clothing/gear = ref.resolve()
+		if(gear)
+			UnregisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
+	armor_contacts = null
+	armor_avoid_until.Cut()
+	last_absorbed_key = null
+	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
+		attempt.absorbed_at = null
+
+// 只监听本场普攻确认损耗的防具，更换、修复或击坏后不沿用旧记录。多层命中只计一件。
+/datum/z121_ai_fight/proc/record_armor_progress(datum/z121_melee_attempt/attempt)
+	// 完全吸收本身足以校准瞄点，只有装备确实承伤才有集中磨甲的依据。
+	attempt.absorbed_at = world.time
+	var/obj/item/clothing/gear = attempt.damaged_armor?.resolve()
+	if(!istype(gear) || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
 		return
-	var/obj/item/clothing/armor = resisting_gear?.resolve()
-	if(istype(armor) && !armor.obj_broken && armor.loc == enemy && !(armor in enemy.held_items))
-		return armor
+	for(var/datum/weakref/ref as anything in armor_contacts)
+		var/datum/z121_melee_attempt/prior = armor_contacts[ref]
+		if((prior in recent_attack_intents) && world.time < prior.absorbed_at + 8 SECONDS)
+			continue
+		var/obj/item/clothing/old = ref.resolve()
+		if(old)
+			UnregisterSignal(old, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
+		armor_contacts -= ref
+	if(!armor_contacts?[attempt.damaged_armor])
+		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_armor_progress))
+	LAZYSET(armor_contacts, attempt.damaged_armor, attempt)
+
+/datum/z121_ai_fight/proc/focus_armor()
+	if(!length(armor_contacts))
+		return
+	// 倒序取最近再次承伤的那件。招架和闪避占用历史长度，但不抹掉实际磨甲进展。
+	for(var/i = length(recent_attack_intents), i >= 2, i--)
+		var/datum/z121_melee_attempt/last = recent_attack_intents[i]
+		if(isnull(last.absorbed_at) || world.time >= last.absorbed_at + 8 SECONDS)
+			continue
+		var/obj/item/clothing/gear = last.damaged_armor?.resolve()
+		if(!gear || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
+			continue
+		for(var/j = i - 1, j >= 1, j--)
+			var/datum/z121_melee_attempt/prior = recent_attack_intents[j]
+			if(prior.damaged_armor == last.damaged_armor && !isnull(prior.absorbed_at) && world.time < prior.absorbed_at + 8 SECONDS)
+				return gear
+
+/datum/z121_ai_fight/proc/focusing_armor(obj/item/gear)
+	return gear && gear == focus_armor()
 
 // 战技可能在普通攻击的前摇中异步命中，单独采样这一波的实际部位，不占用近四击普攻历史。
 /datum/z121_ai_fight/proc/begin_cast_impact(obj/item/weapon, zone, damage_flag)
@@ -103,6 +148,7 @@
 	cast_impact = null
 	clear_equipment_watch()
 	if(enemy && enemy.z121_damage_generation == impact.damage_generation + 1 && impact.damage_amount(enemy) > impact.damage_before)
+		reset_armor_progress()
 		if(impact.started_at == recap_cast_started_at)
 			confirm_dodge_cast_damage()
 		record_breach_followup(impact)
@@ -163,7 +209,7 @@
 			recap_worn_hits++
 	// 多层钝击按一次命中统计，选择实际承伤且防护最高的层。同级优先沿用原目标。
 	var/rating = watched_equipment[gear]
-	if(rating > attempt.damaged_rating || (rating == attempt.damaged_rating && gear == resisting_gear?.resolve()))
+	if(rating > attempt.damaged_rating || (rating == attempt.damaged_rating && focusing_armor(gear)))
 		attempt.damaged_rating = rating
 		attempt.damaged_armor = WEAKREF(gear)
 
@@ -282,10 +328,11 @@
 	if(armor_damage_blocked >= damage)
 		var/area_name = armor_damage_zone ? parse_zone(armor_damage_zone) : "全身"
 		recap_armor_blocks["[armor_damage_intent.name]·[area_name]"]++
+		record_aim_absorbed(attempt)
 		if(attempt.broken_coverage)
 			clear_armor_damage_watch()
 			return
-		record_equipment_resistance(attempt.damaged_armor?.resolve())
+		record_armor_progress(attempt)
 		if(last_absorbed_attempt == armor_attempt_number - 1 && last_absorbed_key == key && world.time < last_absorbed_at + 8 SECONDS)
 			armor_avoid_until[key] = world.time + 8 SECONDS
 		last_absorbed_at = world.time
