@@ -121,10 +121,7 @@
 		else
 			recipient_admin_label = recipient_label
 
-	// Both links, so a SLOOC line can shut down SLOOC alone or LOOC alongside it
-	var/mute_slooc_link = "<A href='?_src_=holder;[HrefToken()];mute=[s_ckey];mute_type=[MUTE_SLOOC]'><font color='[(prefs.muted & MUTE_SLOOC) ? "red" : "blue"]'>\[MUTE SLOOC\]</font></a>"
-	var/mute_looc_link = "<A href='?_src_=holder;[HrefToken()];mute=[s_ckey];mute_type=[MUTE_LOOC]'><font color='[(prefs.muted & MUTE_LOOC) ? "red" : "blue"]'>\[MUTE LOOC\]</font></a>"
-	var/admin_info = " ([s_ckey]) [ADMIN_FLW(S)] [mute_slooc_link] [mute_looc_link]"
+	var/admin_info = " ([s_ckey]) [ADMIN_FLW(S)]" // 自定义修改：移除管理员聊天快捷禁言链接，防止误触
 	var/prefix_text = span_prefix("[pfx]:")
 
 	var/msg_reg = span_slooc("[prefix_text] [s_name] → [recipient_label]: [msg]")
@@ -232,7 +229,7 @@
 
 	mob.log_talk(msg, LOG_LOOC)
 
-	var/admin_info = " ([s_ckey]) [ADMIN_FLW(S)] <A href='?_src_=holder;[HrefToken()];mute=[s_ckey];mute_type=[MUTE_LOOC]'><font color='[(prefs.muted & MUTE_LOOC) ? "red" : "blue"]'>\[MUTE\]</font></a>"
+	var/admin_info = " ([s_ckey]) [ADMIN_FLW(S)]" // 自定义修改：移除管理员聊天快捷禁言链接，防止误触
 
 	var/msg_reg = span_looc("[pfx]: [s_name]: [msg]")
 	var/msg_adm = span_adminobserverlooc("[pfx]: [s_name][admin_info]: [msg]")
