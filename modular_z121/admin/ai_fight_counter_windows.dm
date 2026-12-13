@@ -195,9 +195,10 @@
 	var/list/direct = list()
 	var/list/backup = list()
 	for(var/list/option as anything in options)
-		if(counter_strike_reliable(option))
+		// 门槛同普通进攻。高频招架下，可被挡的直伤仍应与可靠控场及弱点攻击比较。
+		if(secure_strike(option))
 			direct += list(option)
-		else if(counter_backup(option))
+		else if(counter_strike_reliable(option) || counter_backup(option))
 			backup += list(option)
 	var/list/choice = choose_safe_attack(direct, preview = preview, position = position)
 	if(!length(backup) || (choice && (!choice["try_sidestep"] || choice["fallback"])))

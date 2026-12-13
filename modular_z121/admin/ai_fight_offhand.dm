@@ -110,7 +110,7 @@
 		var/obj/item/current = fighter.get_active_held_item()
 		if(istype(weapon, /obj/item/rogueweapon/shield))
 			if(allow_shield_strike && !other_hand_ready)
-				return shield_strike_plans(get_dist(position || fighter, enemy), reserve, armor_by_type, FALSE, opening, start_after, position)
+				return shield_strike_plans(get_dist(position || fighter, enemy), reserve, armor_by_type, FALSE, opening, start_after, position, feint_setup)
 			return
 		if(weapon?.wielded || current?.wielded || guarding)
 			return

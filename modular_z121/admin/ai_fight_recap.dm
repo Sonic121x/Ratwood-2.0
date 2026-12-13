@@ -178,6 +178,7 @@
 		recap_dodge_responses[action]++
 
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
+	snapshot_pressure_options()
 	clear_pressure_plan()
 	planned_feint_skip = feint_skip_reason(plan)
 	track_strike_kinds(plan)
@@ -457,6 +458,8 @@
 	lines += pressure_recap()
 	if(length(recap_shin_choices))
 		lines += shin_recap_line()
+	if(recap_axe_casts)
+		lines += axe_recap_line()
 	lines += armor_zone_recap()
 	lines += parry_recap()
 	lines += ground_recap()
@@ -484,6 +487,7 @@
 
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
+	snapshot_pressure_options()
 	cast_context = pursuit_context()
 	cast_feint_skip = feint_skip_reason(null)
 	cast_choice = take_attack_choice(special.type)

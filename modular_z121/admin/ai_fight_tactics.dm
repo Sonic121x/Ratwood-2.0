@@ -23,7 +23,7 @@
 	var/minimum = fighter.max_stamina * 0.25
 	var/allowance = BASE_PARRY_STAMINA_DRAIN
 	var/datum/intent/incoming = is_searching() ? null : enemy.used_intent
-	var/winding_up = incoming && (enemy.atkswinging || enemy.is_swinging())
+	var/winding_up = incoming && enemy_attack_pending()
 	if(opening && fighter.mob_can_parry && !fighter.pulledby && !fighter.pulling && !HAS_TRAIT(fighter, TRAIT_NODEF) && !HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS))
 		for(var/obj/item/rogueweapon/shield/shield in fighter.held_items)
 			if(!shield.obj_broken && shield.can_parry)
@@ -180,7 +180,7 @@
 			priority += 0.5
 		if(plan["rhythm_risk"] || plan["armor_stops"] || plan["gap"])
 			priority = min(0, priority)
-		if(plan["shin_chase"] && !plan["rhythm_risk"])
+		if((plan["shin_chase"] || plan["axe_pressure"]) && !plan["rhythm_risk"])
 			priority += 0.5
 		if(best && priority < best_priority)
 			continue
@@ -941,14 +941,19 @@
 		straight_steps = 0
 		observed_step_at = null
 		return_tile = null
-		if(chase_direction)
+		chase_departure = FALSE
+		if(!isnull(pre_chase_intent))
 			INVOKE_ASYNC(src, PROC_REF(stop_short_chase))
 		return
 	var/step_dir = get_dir(old_loc, source)
 	// 普通角色的斜向 Move 走一个正交步，外层有时会为同一次内层 step 再发 Moved。
 	if(direction && (direction & (direction - 1)) && step_dir != direction)
 		return
-	if(chase_direction && chase_direction != step_dir)
+	var/old_distance = get_dist(fighter, old_loc)
+	var/new_distance = get_dist(fighter, source)
+	chase_departure = old_distance == 1 && new_distance > 1
+	// 斜向切入时我方走的轴未必与对手相同，只据实际回头或贴近中止旧追击。
+	if(!isnull(pre_chase_intent) && (new_distance < old_distance || (!isnull(observed_step_at) && step_dir == turn(observed_step_dir, 180))))
 		INVOKE_ASYNC(src, PROC_REF(stop_short_chase))
 	var/interval = world.time - observed_step_at
 	return_tile = null
@@ -969,7 +974,11 @@
 	observed_step_at = world.time
 	observed_step_dir = step_dir
 	last_seen_direction = step_dir
-	if(!busy && !extra_turn_timer)
+	if(chase_departure)
+		// 重甲移动尚未恢复时保留这次跟进机会；新的脚步、强制位移或失联仍会立刻覆盖。
+		chase_departure_until = max(world.time + max(0.5 SECONDS, observed_step_interval * 1.5), movement_ready_at() + SSfastprocess.wait)
+		schedule_extra_turn(urgent = TRUE)
+	else if(!busy && !extra_turn_timer)
 		schedule_extra_turn()
 
 // 出招与截步都考虑折返的两个落点。直线冲刺、踢击仍要求唯一可信的预测。
@@ -1120,12 +1129,16 @@
 			return
 	var/armor_stops = counter_special_blocked(special, impact, special_aim, weapon, feint_setup)
 	var/shin = istype(special, /datum/special_intent/shin_swipe)
-	if(armor_stops && !shin && evaluation)
+	var/axe = istype(special, /datum/special_intent/axe_swing)
+	if(axe && !(enemy.mobility_flags & MOBILITY_STAND))
+		// 原生横扫仍会施加控制，但只对站立目标结算腿部伤害。
+		armor_stops = TRUE
+	if(armor_stops && !shin && !axe && evaluation)
 		evaluation["reason"] = "预计被护甲吸收"
-	var/controls = shin || istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)
+	var/controls = shin || axe || istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)
 	if(counter_position && armor_stops && !controls)
 		return
-	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, shin && armor_stops)
+	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, (shin || axe) && armor_stops)
 	if(!length(plans))
 		return
 	if(evaluation)
@@ -1283,6 +1296,8 @@
 	var/value = 0
 	var/wave_number = 0
 	var/needs_adjacent = initial(special.respect_adjacency)
+	var/shin = istype(special, /datum/special_intent/shin_swipe)
+	var/axe = istype(special, /datum/special_intent/axe_swing)
 	// 普通链枷在范围结算时锁定受击者，随后才施加效果。走位预测用前者，反击期限用后者。
 	var/effect_delay = istype(special, /datum/special_intent/flail_sweep) ? max(world.tick_lag, CEILING(0.1 SECONDS, world.tick_lag)) : 0
 	for(var/impact in wave_offsets)
@@ -1300,12 +1315,20 @@
 			if(needs_adjacent && (counter_position ? counter_position.Adjacent(tile, null, fighter) : fighter.Adjacent(tile)))
 				needs_adjacent = FALSE
 			tiles += tile
+		// 横扫命中会将人留在本格，不能再沿原脚步预支余波伤害。余波仍须逐格排除旁人。
+		if(axe && value > 0)
+			continue
 		// 后续落空的波次仍要检查旁人。已知的反击窗口只给能在窗口内落下的波次计收益。
 		var/effect_at = impact + effect_delay
 		if(needs_adjacent || (opening && (effect_at > opening || (effect_at == opening && !feint_setup && world.time >= feint_opening_until))))
 			continue
 		var/time_to_hit = choice["start_delay"] + impact
 		var/list/expected = impact_tiles(time_to_hit, tiles, feint_setup)
+		// 横扫每波仅一格。不能把分时命中的三个地格当成同时封住两个折返位置。
+		if(axe && length(expected) > 1)
+			if(evaluation)
+				evaluation["reason"] = "横扫无法覆盖折返落点"
+			continue
 		if((counter_position || feint_setup) && (effect_at >= opening || length(expected - tiles)))
 			continue
 		var/coverage = 0
@@ -1315,10 +1338,9 @@
 		if(!coverage)
 			continue
 		var/power = special.z121_wave_power(fighter, enemy, weapon, wave_number, time_to_hit, feint_setup)
-		if(power <= 0)
+		if(power <= 0 && !axe)
 			continue
-		var/shin = istype(special, /datum/special_intent/shin_swipe)
-		var/can_control = shin ? !length(expected - tiles) : (length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
+		var/can_control = (shin || axe) ? !length(expected - tiles) : (length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
 		if(can_control && !choice["control_followup"] && !feint_setup)
 			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after)
 			if(bonus > 0)
@@ -1326,6 +1348,10 @@
 				choice["control_followup"] = TRUE
 				if(shin && retreating_enemy())
 					choice["shin_chase"] = TRUE
+				if(axe && can_pressure_parry())
+					choice["axe_pressure"] = TRUE
+		if(power <= 0)
+			continue
 		// 破甲突刺走范围结算。仍按原生前摇估计走位，能覆盖所有预测位置才参与近分优先比较。
 		if(!opening && ishuman(enemy) && istype(special, /datum/special_intent/piercing_lunge) && !length(expected - tiles) && expect_dodge(turn_ratings(), get_dist(fighter, enemy), time_to_hit, feint_setup))
 			choice["dodge_priority"] = 1

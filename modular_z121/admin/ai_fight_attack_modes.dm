@@ -74,7 +74,7 @@
 	// 架反命中后的挥击状态会多留两拍，原生 swing_state 已清零，实际破绽已生效。
 	if(!fighter.pulledby && !enemy.swing_state && guard_reply_available())
 		return opening_time_left(FALSE)
-	if(world.time >= enemy_opening_until || fighter.pulledby || enemy.atkswinging || enemy.is_swinging() || enemy_hand_may_answer())
+	if(world.time >= enemy_opening_until || fighter.pulledby || enemy_attack_pending() || enemy_hand_may_answer())
 		return 0
 	return opening_time_left(FALSE)
 

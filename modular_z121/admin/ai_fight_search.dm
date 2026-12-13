@@ -68,6 +68,7 @@
 /datum/z121_ai_fight/proc/lose_contact()
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || QDELETED(enemy) || isnull(last_seen_at))
 		return
+	reset_contact_pressure()
 	lost_at = world.time
 	vision_revision++
 	recap_lost_count++
@@ -102,6 +103,9 @@
 	entry_wait_until = null
 	swift_deadline = 0
 	intercepted_step_at = null
+	chase_departure = FALSE
+	chase_departure_until = 0
+	pressure_feint_effect = null
 	straight_steps = 0
 	alternating_steps = FALSE
 	observed_step_at = null

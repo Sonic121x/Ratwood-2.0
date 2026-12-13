@@ -19,9 +19,19 @@
 	var/recap_shin_slows = 0
 	var/datum/weakref/shin_hobble
 	var/shin_chase_until = 0
+	var/datum/weakref/axe_root
+	var/datum/weakref/axe_exposure
+	var/datum/z121_intent_recap/axe_followups = new
+	var/recap_axe_casts = 0
+	var/recap_axe_interrupts = 0
+	var/recap_axe_hits = 0
+	var/recap_axe_roots = 0
+	var/recap_axe_exposures = 0
 
 /datum/z121_ai_fight/proc/clear_pursuit()
 	shield_root = null
+	axe_root = null
+	axe_exposure = null
 	shin_hobble = null
 	shin_chase_until = 0
 	fatigue_root_due = null
@@ -82,6 +92,78 @@
 /datum/z121_ai_fight/proc/shin_recap_line()
 	return "胫部突刺　[format_recap_counts(recap_shin_choices)]。命中锁定目标 [recap_shin_hits] 次，确认减速 [recap_shin_slows] 次，确认新易伤 [recap_shin_controls] 次。"
 
+/datum/z121_ai_fight/proc/axe_recap_line()
+	return "沉重横扫　发动 [recap_axe_casts] 次，含中断 [recap_axe_interrupts] 次。命中锁定目标 [recap_axe_hits] 次，确认新定身 [recap_axe_roots] 次、新暴露 [recap_axe_exposures] 次。控制期间追击[axe_followups.attack_summary()]。"
+
+/datum/z121_ai_fight/proc/axe_pursuit_active()
+	return (axe_root && axe_root == stable_marker && stable_target_time()) || (axe_exposure && axe_exposure == skill_marker && skill_effect_time())
+
+// 原生横扫的三格分三波结算。预警、命中和中止仍走公共流程，每次施放分别去重两种控制。
+/datum/special_intent/axe_swing
+	var/z121_rooted = FALSE
+	var/z121_exposed = FALSE
+	var/z121_interrupted = FALSE
+
+/datum/special_intent/axe_swing/_delay(list/turfs, newdelay)
+	var/datum/z121_fight_wave/first = z121_recap_waves?[0]
+	if(!newdelay)
+		z121_rooted = FALSE
+		z121_exposed = FALSE
+		z121_interrupted = FALSE
+		var/datum/z121_ai_fight/session = first?.pilot?.resolve()
+		if(session)
+			session.recap_axe_casts++
+	// 紧急规避可能发生在余波绘制之前，此时公共 _delay 会直接返回。
+	if(cancelled && first?.pilot)
+		z121_cancel_pending_waves()
+	return ..()
+
+/datum/special_intent/axe_swing/z121_cancel_pending_waves()
+	var/datum/z121_fight_wave/first = z121_recap_waves?[0]
+	var/datum/z121_ai_fight/session = first?.pilot?.resolve()
+	if(session && !z121_interrupted)
+		z121_interrupted = TRUE
+		session.recap_axe_interrupts++
+	return ..()
+
+// 定身先于原生腿部伤害，暴露在其后，倒地者甚至没有伤害回执。
+// 在本波实际命中格内核对前后标记，不能从护甲损耗、预选落点或后来的第三方控制推断。
+/datum/special_intent/axe_swing/post_delay(list/turfs)
+	var/datum/z121_fight_wave/wave = z121_resolving_wave
+	var/datum/z121_ai_fight/session = wave?.pilot?.resolve()
+	var/watching = session && !cancelled && length(turfs) && session.can_observe_enemy() && (session.enemy in get_hearers_in_view(0, turfs[1]))
+	var/atom/old_root
+	var/atom/old_exposure
+	if(watching)
+		old_root = session.pursuit_marker(STATUS_EFFECT_IMMOBILIZED)
+		old_exposure = session.pursuit_marker(/datum/status_effect/debuff/exposed)
+	. = ..()
+	if(!watching || QDELETED(session) || session.vision_revision != wave.pilot_vision_revision || !session.can_observe_enemy())
+		return
+	var/first_control = !z121_rooted && !z121_exposed
+	var/rooted = !z121_rooted && !old_root && session.new_root_attempt == world.time && session.confirm_visible_root(world.time + immob_dur, TRUE)
+	var/atom/marker = session.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/opened = !z121_exposed && marker && marker != old_exposure
+	if(!rooted && !opened)
+		return
+	if(rooted)
+		z121_rooted = TRUE
+		session.fatigue_root_due = null
+		session.axe_root = session.stable_marker
+		session.recap_axe_roots++
+	if(opened)
+		z121_exposed = TRUE
+		session.skill_check_at = null
+		session.skill_effect_type = /datum/status_effect/debuff/exposed
+		session.skill_marker = WEAKREF(marker)
+		session.skill_effect_until = world.time + exposed_dur
+		session.axe_exposure = session.skill_marker
+		session.recap_axe_exposures++
+	if(first_control)
+		session.record_cast_hit(src)
+		session.recap_skill_controls++
+	session.schedule_extra_turn(urgent = TRUE)
+
 // 原生先施加减速，再打腿，最后才施加易伤。在本波返回时核对命中回执与新标记，
 // 避免认领随后第三方施加的易伤。减速不提供定身保证，不设置 stable_until。
 /datum/special_intent/shin_swipe/post_delay(list/turfs)
@@ -119,6 +201,9 @@
 // record_cast_hit 仅对本次施放第一次命中锁定目标调用。鞭索先定身再结算伤害，
 // 脆弱和撼地重击的破绽则在伤害之后施加，留到下一拍检查新标记。
 /datum/z121_ai_fight/proc/note_control_impact(datum/special_intent/special)
+	if(istype(special, /datum/special_intent/axe_swing))
+		recap_axe_hits++
+		return
 	if(istype(special, /datum/special_intent/shin_swipe))
 		recap_shin_hits++
 		return

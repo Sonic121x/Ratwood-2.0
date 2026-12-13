@@ -359,6 +359,7 @@
 		world.PushUsr(fighter, CALLBACK(src, PROC_REF(search_step)))
 	else if(validate())
 		observe_enemy_windup()
+		sample_contact()
 		world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
 	if(QDELETED(src))
 		return
@@ -554,7 +555,6 @@
 	fighter.face_atom(enemy)
 	var/distance = get_dist(fighter, enemy)
 	var/threatened = enemy_attack_pending()
-	var/give_ground = threatened && !discount_enemy_windup()
 	var/pressing = !threatened && pursuit_time_left() > 0
 	if(pressing)
 		entry_wait_until = world.time
@@ -571,9 +571,11 @@
 	var/datum/intent/visible_swing
 	if(enemy.is_swinging() && observed_victim?.resolve() == fighter)
 		visible_swing = observed_intent?.resolve()
-	else if(!isnull(windup_seen_at) && give_ground && world.time < windup_seen_at + 1 SECONDS)
+	// 原生防御姿态可能在本拍恢复招架资格。先切姿态，再决定能否迎蓄力压近。
+	var/press_charge = update_defense(visible_swing || incoming, reserve, threatened && !conserving)
+	var/give_ground = threatened && !press_charge && !discount_enemy_windup()
+	if(!visible_swing && !isnull(windup_seen_at) && give_ground && world.time < windup_seen_at + 1 SECONDS)
 		visible_swing = windup_intent?.resolve()
-	update_defense(visible_swing || incoming, reserve)
 	if(react_to_committed_strike(visible_swing, reserve))
 		return
 	if(protected_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
@@ -609,7 +611,7 @@
 		if(try_offhand_shield(opening, reserve, attack_aim))
 			return
 		// 已有控制可持续追击时，不因先前的短窗口等待手部冷却或取消新的蓄力。
-		if(pressing && !other_hand_ready && (!attack_aim || attack_aim["preparing"]))
+		if((pressing || press_charge) && !other_hand_ready && (!attack_aim || attack_aim["preparing"]))
 			give_up_counter_for_chase(TRUE)
 			reply = null
 			attack_aim = null
@@ -638,7 +640,7 @@
 	if(!give_ground || distance > spacing)
 		guard_until = null
 	else if(isnull(guard_until))
-		guard_until = world.time + 1 SECONDS
+		guard_until = (isnull(windup_seen_at) ? world.time : windup_seen_at) + 1 SECONDS
 	var/guarding = !opening && !pressed_intent && world.time < guard_until
 	var/ready = world.time >= special_recovery_until && hand_ready()
 	var/attack_selected = FALSE
@@ -659,7 +661,7 @@
 		if(pressure_parry && !reply && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, reserve, null, attack_window))
 			return
 		if(attack_aim?["try_sidestep"])
-			if(strafe_player(weapon_spacing(), threatened, safer_only = TRUE))
+			if(strafe_player(weapon_spacing(), give_ground, safer_only = TRUE))
 				return
 			attack_aim = attack_aim["fallback"]
 			if(reply && !attack_aim)
@@ -720,7 +722,7 @@
 	if(other_hand_ready && !pressed_intent && (!ready || !attack_selected || !in_reach))
 		strafe_player(weapon_spacing(), TRUE)
 		return
-	if(pressure_parry && !ready && in_reach && (parry_step_used() || fighter.has_status_effect(/datum/status_effect/debuff/feintcd)))
+	if(pressure_parry && !ready && in_reach && parry_step_used())
 		return
 	if(!pressing && !pressed_intent && try_matchup_step(distance, opening, other_hand_ready, in_reach, ready && attack_selected, threatened))
 		return
@@ -760,17 +762,20 @@
 	if(validate() && !evading && !warned_turfs[fighter.loc] && can_afford_attack(attack_aim?["mode"]) && get_dist(fighter, enemy) <= fighter.a_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
 		attack(attack_aim?["zone"], attack_aim?["mode"], attack_aim?["strong_reply"], attack_aim)
 
-/datum/z121_ai_fight/proc/update_defense(datum/intent/incoming, reserve)
+/datum/z121_ai_fight/proc/update_defense(datum/intent/incoming, reserve, consider_entry = FALSE)
 	var/desired = INTENT_PARRY
+	var/hold_parry = FALSE
 	var/distance = get_dist(fighter, enemy)
 	if(defense_available() && (incoming || !fighter.mob_can_parry || distance <= 1 || distance <= visible_enemy_reach()))
 		prepare_parry_mode(incoming, distance, reserve)
 		var/can_parry = can_parry_incoming(incoming)
-		if((!can_parry || prefer_light_dodge(reserve)) && can_dodge_incoming(incoming, can_parry))
+		hold_parry = consider_entry && can_parry && can_press_windup()
+		if((!can_parry || (!hold_parry && prefer_light_dodge(reserve))) && can_dodge_incoming(incoming, can_parry))
 			desired = INTENT_DODGE
 	if(desired != defense)
 		defense = desired
 		fighter.def_intent_change(defense)
+	return hold_parry
 
 /datum/z121_ai_fight/proc/make_space(limit)
 	if(world.time < max(next_footwork, movement_ready_at()))
@@ -892,6 +897,7 @@
 	var/turf/origin = get_turf(fighter)
 	if(!origin || !origin.z121_fight_path_step(fighter, destination, null, TRUE))
 		return FALSE
+	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
 	move_actor(origin, destination)
 	moving = FALSE
@@ -907,6 +913,13 @@
 			ran_steps++
 		else
 			walked_steps++
+		record_chase_step(origin)
+		if(!is_searching() && can_observe_enemy())
+			if(guarded_step && defense == INTENT_PARRY)
+				recap_guarded_steps++
+			sample_contact(origin)
+			if(!evading && get_dist(origin, enemy) > 1 && get_dist(fighter, enemy) == 1)
+				schedule_extra_turn(urgent = TRUE)
 		if(!evading && !is_searching() && get_dist(fighter, last_seen_tile) > fighter.a_intent?.reach)
 			move_requested = TRUE
 	clear_turn_cache()

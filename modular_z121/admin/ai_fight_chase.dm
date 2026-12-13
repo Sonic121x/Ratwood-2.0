@@ -1,8 +1,16 @@
 /datum/z121_ai_fight
 	var/pre_chase_intent
-	var/chase_direction
 	var/chase_steps = 0
-	var/next_chase_at = 0
+	var/chase_reset_at = 0
+	var/chase_departure = FALSE
+	var/chase_departure_until = 0
+	var/chase_sample_at
+	var/chase_sample_revision
+	var/chase_skip_logged = FALSE
+	var/chase_diagonal_logged = FALSE
+	var/list/recap_chase_skips = list()
+	var/recap_first_chase = 0
+	var/recap_diagonal_chase = 0
 	var/intercepted_step_at
 	var/charge_stepped = FALSE
 	var/contact_steps = 0
@@ -148,11 +156,33 @@
 		return
 	var/previous = pre_chase_intent
 	pre_chase_intent = null
-	chase_direction = null
-	chase_steps = 0
-	next_chase_at = world.time + 1 SECONDS
+	// 贴身、转向或预警打断短跑时保留余量。未真正跑出下一格，不延长恢复时间。
+	if(chase_steps && !chase_reset_at)
+		chase_reset_at = world.time + 1 SECONDS
 	if(!QDELETED(fighter) && fighter.m_intent == MOVE_INTENT_RUN && !fighter.get_buckled_animal_mount())
 		fighter.toggle_rogmove_intent(previous, TRUE)
+
+/datum/z121_ai_fight/proc/first_chase_step()
+	return chase_departure && !isnull(observed_step_at) && world.time <= chase_departure_until
+
+// 与实际步数在同一落地分支结算。转向被原生改为步行、碰撞或被迫停下都不扣跑步格数。
+/datum/z121_ai_fight/proc/record_chase_step(turf/origin)
+	if(first_chase_step() && !evading && !is_searching() && can_observe_enemy() && get_dist(fighter, enemy) <= get_dist(origin, enemy))
+		if(abs(fighter.x - enemy.x) + abs(fighter.y - enemy.y) < abs(origin.x - enemy.x) + abs(origin.y - enemy.y))
+			recap_first_chase++
+			chase_departure = FALSE
+	if(isnull(pre_chase_intent))
+		return
+	if(fighter.m_intent != MOVE_INTENT_RUN)
+		stop_short_chase()
+		record_chase_skip("原生移动转为步行")
+		return
+	chase_reset_at = 0
+	if(++chase_steps >= 3)
+		stop_short_chase()
+
+/datum/z121_ai_fight/proc/chase_recap_line()
+	return "追击　首次拉开后跟进 [recap_first_chase] 次，斜向短跑 [recap_diagonal_chase] 次，实际跑步 [ran_steps] 格。放弃短跑（按机会）　[format_recap_counts(recap_chase_skips)]。"
 
 /datum/z121_ai_fight/proc/safe_chase_surface(turf/tile)
 	if(tile.GetComponent(/datum/component/wet_floor))
@@ -166,8 +196,8 @@
 		return FALSE
 	return (observed_step_dir in GLOB.cardinals) && chase_available()
 
-/datum/z121_ai_fight/proc/chase_available()
-	if(enemy_attack_pending() || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+/datum/z121_ai_fight/proc/chase_available(allow_windup = FALSE)
+	if((enemy_attack_pending() && !(allow_windup && can_press_windup())) || pressed_intent || releasing || evading || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	if(!fighter.a_intent || !can_walk_for_combat() || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || fighter.incapacitated() || fighter.restrained() || fighter.confused || fighter.pulledby || fighter.pulling || fighter.doing)
 		return FALSE
@@ -213,47 +243,58 @@
 	var/energy_cost = hot ? ceil((run_cost + cheapest) * 1.5) : run_cost + cheapest
 	return HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_ENERGY) || fighter.energy > energy_cost
 
-// 后撤按脚步方向追，确认收招则可向静止目标推进。不得根据旧脚步追向转弯前的位置。
-/datum/z121_ai_fight/proc/short_chase_destination(datum/intent/intent)
-	if(!enemy_has_controls() || !chase_available() || enemy_hand_may_answer())
-		return
-	var/direction
-	if(retreating_enemy())
-		direction = observed_step_dir
-	else if(opening_time_left(FALSE) || pursuit_time_left())
-		direction = fighter.dir
-	if(!(direction in GLOB.cardinals) || (chase_direction && chase_direction != direction))
-		return
-	if(HAS_TRAIT(fighter, TRAIT_NORUN) || fighter.legcuffed || !fighter.check_armor_skill() || recovering_stamina || fighter.energy <= 0)
-		return
-	var/turf/tile = get_turf(fighter)
-	var/turf/target = get_turf(enemy)
-	var/distance = get_dist(tile, target)
-	if(!intent)
-		intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
-	var/desired = intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)
-	if(distance <= desired || !safe_chase_surface(tile))
-		return
-	var/steps = min(3 - chase_steps, distance - desired)
-	var/turf/first_step
-	var/list/visible = turn_view()
-	while(distance > desired)
-		var/turf/next = get_step(tile, direction)
-		if(!next || next == target || get_dist(next, target) != distance - 1)
+// 只展开朝当前目击格前进的正交边，每层至多两条。斜线上的第一步允许格距持平，
+// 两轴距离之和仍须严格缩短。至多预看三步，每次只提交首步，下一格按新战况重算。
+/datum/z121_ai_fight/proc/plan_chase_route(list/plan, turf/tile, turf/target, datum/intent/intent, desired, list/visible, list/impacts, depth = 0, cost = 0, turf/first)
+	if(depth && get_dist(tile, target) <= desired && attack_lane_clear(tile, target, intent))
+		if(!can_afford_chase(tile, target, min(depth, 3 - chase_steps)))
+			plan["reason"] = "耐力或后招不足"
 			return
-		if(!clear_chase_step(tile, next, visible))
-			return
-		if(!first_step)
-			first_step = next
-		tile = next
-		distance--
-	if(!attack_lane_clear(tile, target, intent) || !can_afford_chase(tile, target, steps))
+		if(cost < plan["cost"])
+			plan["cost"] = cost
+			plan["step"] = first
+			var/bearing = get_dir(fighter, tile)
+			plan["diagonal"] = ISDIAGONALDIR(bearing)
 		return
-	if(!prefer_another_approach(first_step, intent))
-		return first_step
+	if(depth >= 3 || cost >= plan["cost"])
+		return
+	var/toward = get_dir(tile, target)
+	for(var/direction in GLOB.cardinals)
+		if(!(direction & toward))
+			continue
+		var/turf/step = get_step(tile, direction)
+		if(step == target || !clear_chase_step(tile, step, visible))
+			continue
+		var/risk = step_exposure(tile, step, impacts)
+		if(risk >= 12 && !safe_footwork_step(step, tile))
+			continue
+		var/step_cost = 8 + risk + evasion_step_interval(tile, direction)
+		if(!depth && fighter.dir != direction)
+			step_cost++
+		plan_chase_route(plan, step, target, intent, desired, visible, impacts, depth + 1, cost + step_cost, first || step)
+
+/datum/z121_ai_fight/proc/chase_triggered(distance)
+	return first_chase_step() || retreating_enemy() || opening_time_left(FALSE) || pursuit_time_left() || (short_reach_pressure() && distance <= visible_enemy_reach() + 1)
+
+/datum/z121_ai_fight/proc/record_chase_skip(reason)
+	if(reason && !chase_skip_logged)
+		chase_skip_logged = TRUE
+		recap_chase_skips[reason]++
+
+/datum/z121_ai_fight/proc/decline_chase(reason)
+	stop_short_chase()
+	record_chase_skip(reason)
+	return try_intercept_step()
 
 /datum/z121_ai_fight/proc/check_short_chase()
-	if(!isnull(pre_chase_intent) && (fighter.m_intent != MOVE_INTENT_RUN || !short_chase_destination()))
+	if(isnull(pre_chase_intent))
+		return
+	if(fighter.m_intent != MOVE_INTENT_RUN || !chase_available(TRUE) || enemy_hand_may_answer() || !enemy_has_controls())
+		stop_short_chase()
+		return
+	var/datum/intent/intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
+	var/distance = get_dist(fighter, enemy)
+	if(!intent || distance <= (intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)) || !chase_triggered(distance))
 		stop_short_chase()
 
 // 直走只截下一格，连续往返时则守住刚离开的格子。两个位置都要保留攻击线。
@@ -339,35 +380,69 @@
 /datum/z121_ai_fight/proc/try_chase_step(datum/intent/intent)
 	if(world.time < movement_ready_at())
 		return FALSE
-	if(world.time < next_chase_at)
-		return try_intercept_step()
-	var/turf/step = short_chase_destination(intent)
+	var/distance = get_dist(fighter, enemy)
+	var/desired = intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)
+	if(!enemy_has_controls() || distance <= desired || !chase_triggered(distance))
+		return decline_chase()
+	// 同一可见脚步或反击机会内，即使因冷却反复评估也只计一次。
+	if(isnull(chase_sample_at) || chase_sample_revision != vision_revision || max(observed_step_at, counter_window?.opened_at, stable_target_since) > chase_sample_at)
+		chase_sample_at = world.time
+		chase_sample_revision = vision_revision
+		chase_skip_logged = FALSE
+		chase_diagonal_logged = FALSE
+	if(chase_reset_at && world.time >= chase_reset_at)
+		chase_steps = 0
+		chase_reset_at = 0
+	if(chase_steps >= 3)
+		return decline_chase("三格已用尽")
+	if(!chase_available(TRUE) || enemy_hand_may_answer())
+		return decline_chase("来招或行动受限")
+	if(HAS_TRAIT(fighter, TRAIT_NORUN) || fighter.legcuffed || fighter.get_buckled_animal_mount() || !fighter.check_armor_skill())
+		return decline_chase("装备或移动受限")
+	if(recovering_stamina || fighter.energy <= 0)
+		return decline_chase("耐力或后招不足")
+	if(distance > desired + 3 || !safe_chase_surface(fighter.loc))
+		return decline_chase("无安全短路线")
+	var/list/plan = list("cost" = INFINITY)
+	plan_chase_route(plan, fighter.loc, enemy.loc, intent, desired, turn_view(), possible_weapon_impacts())
+	var/turf/step = plan["step"]
 	if(!step)
-		stop_short_chase()
-		return try_intercept_step()
+		return decline_chase(plan["reason"] || "无安全短路线")
+	if(!plan["diagonal"] && prefer_another_approach(step, intent))
+		return decline_chase("改走更安全路线")
 	if(isnull(pre_chase_intent))
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			return FALSE
 		var/previous = fighter.m_intent
 		fighter.toggle_rogmove_intent(MOVE_INTENT_RUN, TRUE)
-		if(QDELETED(src) || fighter.m_intent != MOVE_INTENT_RUN)
-			return FALSE
+		if(QDELETED(src))
+			return TRUE
+		if(fighter.m_intent != MOVE_INTENT_RUN)
+			return decline_chase("无法切换跑步")
 		pre_chase_intent = previous
-		chase_direction = get_dir(fighter, step)
 		if(!validate())
 			stop_short_chase()
 			return TRUE
+	var/before_run = ran_steps
 	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step))
+		if(QDELETED(src))
+			return TRUE
+		record_chase_skip("移动未完成")
 		stop_short_chase()
 		return is_searching()
+	if(QDELETED(src))
+		return TRUE
 	path = null
 	repath_at = 0
 	blocked_since = null
 	if(fighter.loc == step)
 		resume_approach()
+		if(ran_steps > before_run && plan["diagonal"] && !chase_diagonal_logged)
+			chase_diagonal_logged = TRUE
+			recap_diagonal_chase++
 	if(is_searching())
 		return TRUE
-	if(++chase_steps >= 3 || fighter.loc != step)
+	if(fighter.loc != step)
 		stop_short_chase()
 	else
 		check_short_chase()

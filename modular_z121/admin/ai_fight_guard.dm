@@ -22,7 +22,7 @@
 	if(!validate() || evading || warned_turfs[fighter.loc] || visible_enemy_guard(/datum/status_effect/buff/clash) != guard)
 		return
 	blocked_since = null
-	if(!conserving && !enemy.atkswinging && !enemy.is_swinging())
+	if(!conserving && !enemy_attack_pending())
 		if(distance == 2 && step_to_break_guard(guard))
 			return
 		if(fighter.Adjacent(enemy))
@@ -131,7 +131,7 @@
 	var/cost = max(15, initial(kick_type.misscost))
 	if(!hand_ready() || world.time < special_recovery_until || !can_spend_stamina(cost, reserve))
 		return FALSE
-	if(enemy.atkswinging || enemy.is_swinging() || !safe_chase_surface(fighter.loc) || forecast_enemy_tile(initial(kick_type.swingdelay)) != enemy.loc)
+	if(enemy_attack_pending() || !safe_chase_surface(fighter.loc) || forecast_enemy_tile(initial(kick_type.swingdelay)) != enemy.loc)
 		return FALSE
 	var/turf/landing = guard_kick_landing()
 	if(!landing || (feint && kick_followup_value(landing, cost, reserve) <= feint["score"]))

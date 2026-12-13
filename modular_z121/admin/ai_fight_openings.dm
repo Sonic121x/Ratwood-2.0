@@ -63,7 +63,7 @@
 		weapon = enemy.get_active_held_item()
 	else if(button == RIGHT_CLICK && enemy.oactive && intent == enemy.o_intent)
 		weapon = enemy.get_inactive_held_item()
-	if(weapon && melee_intent(intent, weapon) && get_dist(enemy, fighter) <= intent.reach + 1 && (enemy.dir & get_dir(enemy, fighter)))
+	if(weapon && !weapon.obj_broken && weapon.alpha && weapon.invisibility <= fighter.see_invisible && (!weapon.altgripped || weapon.can_see_altgrip_name(fighter, enemy)) && melee_intent(intent, weapon))
 		return intent
 
 // 以亲眼看见起手的时刻计时。玩家与对练角色均只观察身体动作，实际出手由攻击信号确认。
@@ -71,13 +71,15 @@
 	refresh_pursuit()
 	if(!enemy_has_controls())
 		windup_seen_at = null
+		ignored_hold = FALSE
 		return
 	if(enemy.is_swinging())
 		confirmed_enemy_attack()
 		return
 	if(!enemy.atkswinging)
+		ignored_hold = FALSE
 		released_windup_intent = null
-		if(!isnull(windup_seen_at) && world.time >= windup_seen_at + 0.3 SECONDS)
+		if(threat_seen && !isnull(windup_seen_at) && world.time >= windup_seen_at + 0.3 SECONDS)
 			var/datum/intent/current = enemy_windup_intent(windup_button)
 			if(current && current == windup_intent?.resolve())
 				if(!isnull(last_feint_at) && world.time < last_feint_at + 8 SECONDS)
@@ -87,17 +89,29 @@
 		return
 	var/datum/intent/intent = enemy_windup_intent(enemy.atkswinging)
 	// 命中回调后身体可能还留着刚释放的蓄力标记，不能用它撤销这一击刚刚留下的破绽。
-	if(!intent?.get_chargetime() || released_windup_intent?.resolve() == intent)
+	if(!intent?.get_chargetime())
+		if(!ignored_hold && !released_windup_intent)
+			ignored_hold = TRUE
+			recap_ignored_holds++
+		windup_seen_at = null
+		return
+	ignored_hold = FALSE
+	if(released_windup_intent?.resolve() == intent)
 		windup_seen_at = null
 		return
 	released_windup_intent = null
 	if(isnull(windup_seen_at) || windup_intent?.resolve() != intent || enemy.atkswinging != windup_button)
-		clear_pursuit()
-		if((counter_window && counter_window.opened_at < world.time) || (pending_special_until && special_reply_wave.cast_at < world.time))
-			discard_enemy_opening()
 		windup_intent = WEAKREF(intent)
 		windup_button = enemy.atkswinging
 		windup_seen_at = world.time
+		threat_seen = FALSE
+	// 蓄力者转向或走近后才可能威胁当前格。同一次起手只撤销一次旧反击。
+	if(!threat_seen && observed_charge_threat())
+		threat_seen = TRUE
+		recap_charge_threats++
+		clear_pursuit()
+		if((counter_window && counter_window.opened_at < world.time) || (pending_special_until && special_reply_wave.cast_at < world.time))
+			discard_enemy_opening()
 
 /datum/z121_ai_fight/proc/discount_enemy_windup()
 	if(world.time >= repeated_feint_until || isnull(windup_seen_at) || enemy.is_swinging())
@@ -107,7 +121,7 @@
 
 // 原生挥击标记会比实际前摇多留 0.2 秒。仅放行亲眼确认已结算的那一次，下一击重新防守。
 /datum/z121_ai_fight/proc/enemy_attack_pending()
-	if(enemy.atkswinging)
+	if(observed_charge_threat())
 		return TRUE
 	var/swing = enemy.is_swinging()
 	if(!swing)
@@ -195,6 +209,7 @@
 		return
 	if(victim == fighter)
 		shield_punch_at = world.time
+		recap_incoming_swings++
 	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 
@@ -230,6 +245,8 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
 		return
+	if(victim == fighter)
+		recap_incoming_swings++
 	observe_attack_rhythm(victim, intent)
 	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)
@@ -309,3 +326,5 @@
 
 #undef COMSIG_Z121_MELEE_MISS
 #undef COMSIG_Z121_EXHAUSTED
+
+#include "ai_fight_contact.dm"

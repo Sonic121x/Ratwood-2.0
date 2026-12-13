@@ -92,6 +92,8 @@
 		return 0
 	var/coil = istype(special, /datum/special_intent/whip_coil)
 	var/shin = istype(special, /datum/special_intent/shin_swipe)
+	var/datum/special_intent/axe_swing/axe = special
+	var/sweeping = istype(axe)
 	var/window = 2.5 SECONDS
 	var/control = 0
 	var/has_opening = FALSE
@@ -100,6 +102,11 @@
 		if(!(enemy.mobility_flags & MOBILITY_MOVE))
 			return 0
 		window = snare.immob_dur
+	else if(sweeping)
+		// 横扫按命中波次计算定身和暴露，不能把已经受控的目标再算一次破防。
+		if(!(enemy.mobility_flags & MOBILITY_MOVE) || pursuit_marker(/datum/status_effect/debuff/exposed))
+			return 0
+		window = min(axe.immob_dur, axe.exposed_dur)
 	else if(shin)
 		// 胫部突刺的减速和易伤独立于腿甲判定。已有破绽时仅为阻止后撤考虑重复施放。
 		window = 3 SECONDS
@@ -124,11 +131,11 @@
 			continue
 		var/delay = max(world.tick_lag, ready_after - impact)
 		var/turf/from = origin
-		if(shin)
-			// 不假定减速一定留得住人。快攻须覆盖本波所有预测落点和下次合法出手时的落点。
+		if(shin || sweeping)
+			// 横扫在命中格定身，胫部突刺只有减速，后者还要核对下次合法出手时的落点。
 			if(attack_windup(follow) || !covers_followup(origin, expected, follow))
 				continue
-			if(strike_coverage(follow, impact + delay, position = origin) != 1)
+			if(shin && strike_coverage(follow, impact + delay, position = origin) != 1)
 				continue
 			var/datum/intent/paired = planned_paired_intent(weapon, swapping, impact + delay)
 			if(paired && !pair_fits(follow, paired, swapping, impact + delay, position = origin))
@@ -153,13 +160,16 @@
 		if(first + world.tick_lag > window || !can_spend_stamina(cost + cost_each, reserve))
 			continue
 		var/list/aim = list()
-		var/weight = best_aim_weight(follow, ratings, follow.penfactor, first, 0, aim, mode = /datum/rmb_intent/feint, distance = get_dist(from, target))
-		if(weight <= 0 || (shin && aim["armor_stops"] && !aim["wear"]))
+		var/weight = best_aim_weight(follow, ratings, follow.penfactor, first, 0, aim, mode = /datum/rmb_intent/feint, feint_setup = sweeping, distance = get_dist(from, target))
+		if(weight <= 0 || ((shin || sweeping) && aim["armor_stops"] && !aim["wear"]))
 			continue
-		if(shin)
+		if(shin || sweeping)
 			// 只给能负担的第一击计一次收益，保留已确认的装备损耗价值。
 			var/follow_power = strike_power(follow, /datum/rmb_intent/feint) * weight
-			best = max(best, follow_power * (has_opening ? 0.2 : 0.65) / (1 + delay / CLICK_CD_MELEE))
+			var/confidence = has_opening ? 0.2 : 0.65
+			if(sweeping && can_pressure_parry())
+				confidence = 1
+			best = max(best, follow_power * confidence / (1 + delay / CLICK_CD_MELEE))
 			continue
 		var/cycle = attack_windup(follow) + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
 		var/hits = 1

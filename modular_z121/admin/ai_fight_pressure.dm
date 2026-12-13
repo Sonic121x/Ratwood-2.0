@@ -31,6 +31,9 @@
 		stats += shield_replies
 	else if(is_skill_pursuit())
 		stats += control_attacks
+	if(axe_pursuit_active())
+		stats += axe_followups
+	add_parry_followup_stats(stats)
 	return stats
 
 /datum/z121_ai_fight/proc/record_strike_context(datum/z121_melee_attempt/attempt, datum/intent/intent)

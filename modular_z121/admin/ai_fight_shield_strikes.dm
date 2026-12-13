@@ -20,25 +20,54 @@
 		safe = max(safe, control_until - world.time)
 	return safe >= remaining + world.tick_lag
 
-// 只为保留长兵优势或给自己争取回气距离而击退。推不出敌人射程、会撞上旁人或看不清落点时舍弃。
+// 换手会重建意图。看主武器现在能覆盖的落点，不把盾牌自身射程当作后招。
+/datum/z121_ai_fight/proc/shield_followup_reaches(turf/origin, turf/landing, obj/item/partner)
+	if(QDELETED(partner) || partner.obj_broken)
+		return FALSE
+	var/list/intents
+	if(partner == fighter.get_active_held_item())
+		intents = fighter.possible_a_intents
+	else if(partner == fighter.get_inactive_held_item())
+		intents = fighter.possible_offhand_intents
+	else
+		return FALSE
+	for(var/datum/intent/intent as anything in intents)
+		if(usable_attack_intent(intent, partner, swapping = partner == fighter.get_inactive_held_item(), check_cleave = FALSE) && !attack_windup(intent) && counter_lane_clear(origin, landing, list(intent)))
+			return TRUE
+	return FALSE
+
+// 猛砸只按可见落点估算，不能把看不清的格子、其他角色或临时堵路当成压墙机会。
 /datum/z121_ai_fight/proc/shield_push_useful(turf/origin, datum/intent/main)
-	if(fighter.STASTR < 10 || !(enemy.mobility_flags & MOBILITY_STAND) || pursuit_time_left() || retreating_enemy())
+	if(fighter.STASTR < 10 || enemy.throwing || !(enemy.mobility_flags & MOBILITY_STAND) || pursuit_time_left() || retreating_enemy())
 		return FALSE
 	var/reach = visible_enemy_reach()
 	var/direction = get_dir(origin, enemy)
 	if(!reach || !direction)
 		return FALSE
 	var/turf/landing = enemy.loc
+	var/pinned = FALSE
 	var/steps = clamp(fighter.STASTR - 10, 1, 4)
 	for(var/index in 1 to steps)
 		var/turf/tile = get_step(landing, direction)
 		if(!tile || !sees(tile) || (locate(/mob/living) in tile))
 			return FALSE
 		if(!landing.Adjacent(tile, null, enemy) || landing.z121_rail_blocker(tile, enemy) || tile.is_blocked_turf(source_atom = enemy))
+			pinned = tile.density
+			for(var/obj/obstacle in tile)
+				if(obstacle.anchored && obstacle.density && obstacle.alpha && sees(obstacle))
+					pinned = TRUE
+					break
+			if(!pinned)
+				return FALSE
 			break
 		landing = tile
 	var/separation = get_dist(origin, landing)
-	return landing != enemy.loc && separation > reach && (fighter.stamina > fighter.max_stamina * 0.45 || (main && counter_lane_clear(origin, landing, list(main))))
+	if(shield_followup_reaches(origin, landing, main?.masteritem))
+		return TRUE
+	// 无法接招时，绝不帮长兵退回只有对方能打到的位置。
+	if(separation <= reach)
+		return FALSE
+	return pinned || fighter.stamina > fighter.max_stamina * 0.45 || sustained_shield_pressure()
 
 // 盾击沿用正常的意图、护甲和手部冷却估值。重盾眩晕只降低属性，不按定身估算追击。
 /datum/z121_ai_fight/proc/shield_strike_fits(list/plan, turf/origin, delay)
@@ -75,7 +104,7 @@
 	plan["control_followup"] = TRUE
 	return TRUE
 
-/datum/z121_ai_fight/proc/shield_strike_plans(distance, reserve, list/ratings, threatened, opening = 0, start_after = 0, turf/position)
+/datum/z121_ai_fight/proc/shield_strike_plans(distance, reserve, list/ratings, threatened, opening = 0, start_after = 0, turf/position, feint_setup = FALSE)
 	var/obj/item/rogueweapon/shield/shield = fighter.get_inactive_held_item()
 	if(!istype(shield) || threatened || distance > 1)
 		return
@@ -83,9 +112,11 @@
 	if((opening && delay >= opening) || !shield_strike_ready(delay))
 		return
 	var/turf/origin = position || fighter.loc
-	var/list/options = rank_attack_intents(fighter.possible_offhand_intents, shield, distance, FALSE, opening - delay, reserve, FALSE, ratings || list(), TRUE, delay, require_contact = TRUE, position = origin)
+	var/list/options = rank_attack_intents(fighter.possible_offhand_intents, shield, distance, FALSE, opening - delay, reserve, FALSE, ratings || list(), TRUE, delay, require_contact = TRUE, feint_setup = feint_setup, position = origin)
 	var/list/result = list()
 	for(var/list/plan as anything in options)
+		if(feint_setup && !istype(plan["intent"], /datum/intent/shield/bash))
+			continue
 		if(!shield_strike_fits(plan, origin, delay))
 			continue
 		plan["offhand"] = TRUE

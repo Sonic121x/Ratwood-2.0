@@ -1,0 +1,146 @@
+// 接敌时只用可见的近战动作。按住鼠标并不表示已挥击，也不保证有蓄力招式。
+/datum/z121_ai_fight
+	var/threat_seen = FALSE
+	var/ignored_hold = FALSE
+	var/under_warning = FALSE
+	var/recap_ignored_holds = 0
+	var/recap_charge_threats = 0
+	var/recap_incoming_swings = 0
+	var/recap_warning_entries = 0
+	var/entry_enemy_reach
+	var/entry_own_reach
+	var/outside_since
+	var/contact_at
+	var/exclusive_at
+	var/rejoin_from
+	var/turf/contact_enemy_tile
+	var/recap_contact_time = 0
+	var/recap_exclusive_time = 0
+	var/recap_rejoin_time = 0
+	var/recap_rejoins = 0
+	var/recap_entries = 0
+	var/recap_guarded_steps = 0
+	var/list/contact_losses = list()
+	var/datum/intent/cached_charge
+	var/cached_charge_dir
+	var/charge_line_clear
+
+/datum/z121_ai_fight/proc/observed_charge_threat()
+	if(isnull(windup_seen_at) || is_searching() || !enemy.atkswinging || enemy.atkswinging != windup_button || enemy.is_swinging())
+		return
+	var/datum/intent/intent = windup_intent?.resolve()
+	if(!intent || intent != enemy.used_intent || !(enemy.dir & get_dir(enemy, fighter)))
+		return
+	if(!isturf(enemy.loc) || !isturf(fighter.loc))
+		return
+	// 选招、佯攻与耐力预算会多次询问同一条攻击线，只在本拍双方未换格时复用。
+	if(!turn_cache_valid())
+		return attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter) ? intent : null
+	if(cached_charge != intent || cached_charge_dir != enemy.dir)
+		cached_charge = intent
+		cached_charge_dir = enemy.dir
+		charge_line_clear = attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)
+	if(charge_line_clear)
+		return intent
+
+// 以本手正常能用的最远近战意图判断射程，避免上次选了柄击就误判长短兵。
+/datum/z121_ai_fight/proc/pressure_reach()
+	var/obj/item/weapon = fighter.get_active_held_item()
+	var/reach = 1
+	for(var/datum/intent/intent as anything in fighter.possible_a_intents)
+		if(intent.reach > reach && !protected_swing(intent) && usable_attack_intent(intent, weapon, check_cleave = FALSE))
+			reach = intent.reach
+	return reach
+
+/datum/z121_ai_fight/proc/short_reach_pressure()
+	return !is_searching() && visible_enemy_reach() > pressure_reach()
+
+// 只放宽走位限制。对手挥出、范围攻击、另一手待发和无法正常招架时不作冒进判断。
+/datum/z121_ai_fight/proc/can_press_windup()
+	var/datum/intent/incoming = observed_charge_threat()
+	if(!incoming || incoming.cleave || !incoming.parriable_intent || evading || warned_turfs[fighter.loc] || recovering_stamina || enemy_hand_may_answer())
+		return FALSE
+	if(!short_reach_pressure() || !defense_available() || !can_parry_incoming(incoming) || !can_spend_stamina(0, defense_reserve(0)))
+		return FALSE
+	for(var/obj/item/weapon in fighter.held_items)
+		if(weapon.can_parry && !weapon.obj_broken && !fighter.check_arm_grabbed(fighter.get_held_index_of_item(weapon)))
+			return TRUE
+	return FALSE
+
+/datum/z121_ai_fight/proc/reset_contact_pressure()
+	if(!isnull(contact_at))
+		recap_contact_time += world.time - contact_at
+	if(!isnull(exclusive_at))
+		recap_exclusive_time += world.time - exclusive_at
+	contact_at = null
+	exclusive_at = null
+	rejoin_from = null
+	contact_enemy_tile = null
+	outside_since = null
+	entry_wait_until = null
+	entry_enemy_reach = null
+	entry_own_reach = null
+	ignored_hold = FALSE
+	threat_seen = FALSE
+
+// 仅在最后一段接近中计时。这里的单方射程表示装备覆盖，未假定对方已准备好出手。
+/datum/z121_ai_fight/proc/sample_contact(turf/own_step_from)
+	var/other = visible_enemy_reach()
+	var/own = pressure_reach()
+	if(entry_enemy_reach != other || entry_own_reach != own)
+		entry_enemy_reach = other
+		entry_own_reach = own
+		entry_wait_until = null
+		outside_since = null
+	var/distance = get_dist(fighter, enemy)
+	if(distance > other + 1)
+		if(isnull(outside_since))
+			outside_since = world.time
+		else if(world.time >= outside_since + 1 SECONDS)
+			entry_wait_until = null
+	else
+		outside_since = null
+		if(distance <= other && own < other)
+			entry_wait_until = world.time
+	var/adjacent = distance == 1 && fighter.loc.Adjacent(enemy.loc, enemy, fighter)
+	if(adjacent)
+		if(isnull(contact_at))
+			contact_at = world.time
+			recap_entries++
+			if(!isnull(rejoin_from))
+				recap_rejoins++
+				recap_rejoin_time += world.time - rejoin_from
+				rejoin_from = null
+		contact_enemy_tile = enemy.loc
+	else if(!isnull(contact_at))
+		recap_contact_time += world.time - contact_at
+		contact_at = null
+		rejoin_from = world.time
+		var/reason = "位移或阻隔"
+		if(enemy.loc != contact_enemy_tile)
+			reason = "对手拉开"
+		else if(own_step_from)
+			if(evading || warned_turfs[own_step_from])
+				reason = "避开预警"
+			else if(recovering_stamina)
+				reason = "回气"
+			else if(enemy_attack_pending() || enemy_hand_may_answer())
+				reason = "应对来招"
+			else
+				reason = "主动走位"
+		contact_losses[reason]++
+	if(distance > own && distance <= other && read_enemy_reach(require_lane = TRUE) >= distance)
+		if(isnull(exclusive_at))
+			exclusive_at = world.time
+	else if(!isnull(exclusive_at))
+		recap_exclusive_time += world.time - exclusive_at
+		exclusive_at = null
+
+/datum/z121_ai_fight/proc/contact_recap_lines()
+	var/adjacent = recap_contact_time + (isnull(contact_at) ? 0 : world.time - contact_at)
+	var/exclusive = recap_exclusive_time + (isnull(exclusive_at) ? 0 : world.time - exclusive_at)
+	var/rejoin = recap_rejoins ? "[round(recap_rejoin_time / recap_rejoins / (1 SECONDS), 0.01)] 秒" : "无样本"
+	return list(
+		"来招　忽略非蓄力按住 [recap_ignored_holds] 次，有效蓄力 [recap_charge_threats] 次，朝自身挥击 [recap_incoming_swings] 次，身处预警 [recap_warning_entries] 轮。",
+		"贴身　进入一格 [recap_entries] 次，共 [round(adjacent / (1 SECONDS), 0.01)] 秒，仅对方射程覆盖 [round(exclusive / (1 SECONDS), 0.01)] 秒，迎蓄力切入 [recap_guarded_steps] 格。重新贴近 [recap_rejoins] 次，平均 [rejoin]。脱离原因　[format_recap_counts(contact_losses)]",
+	)

@@ -236,6 +236,9 @@
 
 /datum/z121_ai_fight/proc/react_to_warnings(datum/special_intent/special, list/markers)
 	refresh_warnings(special, markers)
+	if(!under_warning && warned_turfs[fighter.loc])
+		recap_warning_entries++
+	under_warning = !!warned_turfs[fighter.loc]
 	if(!warned_turfs[fighter.loc])
 		blocked_since = null
 		if(evasion_timer)
@@ -522,7 +525,7 @@
 		cached_reach = read_enemy_reach()
 	return cached_reach
 
-/datum/z121_ai_fight/proc/read_enemy_reach()
+/datum/z121_ai_fight/proc/read_enemy_reach(require_lane = FALSE)
 	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy())
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
@@ -541,7 +544,8 @@
 		for(var/datum/intent/intent as anything in intents)
 			if(!melee_intent(intent, weapon) || (!intent.allow_offhand && (opponent.get_item_for_held_index(3 - hand) || opponent.get_num_arms(FALSE) < 2)))
 				continue
-			reach = max(reach, intent.reach)
+			if(intent.reach > reach && (!require_lane || attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
+				reach = intent.reach
 	return reach
 
 /datum/z121_ai_fight/proc/has_reach_advantage(distance, opponent_reach, datum/intent/intent)
@@ -577,13 +581,12 @@
 /datum/z121_ai_fight/proc/try_matchup_step(distance, opening, other_hand_ready, in_reach, attack_ready, threatened)
 	var/other_reach = visible_enemy_reach()
 	var/datum/intent/available = spacing_attack_intent(other_reach)
-	// 进入自己的攻击距离或对方换成短兵才算本轮接近结束；跨出长兵外缘不会重置等待。
+	// 接触后对手退一步不能重新获得观察期。只有射程关系变化、脱离交锋或失联才重置。
 	if(distance <= 1 || (in_reach && attack_ready) || available.reach >= other_reach)
-		entry_wait_until = null
 		return FALSE
 	if(distance > other_reach + 1)
 		return FALSE
-	if(!in_reach && !other_hand_ready && (counter_window?.pursuing || retreating_enemy()))
+	if(!in_reach && !other_hand_ready && (counter_window?.pursuing || first_chase_step() || retreating_enemy() || can_press_windup()))
 		entry_wait_until = world.time
 		return FALSE
 	if(opening && !other_hand_ready)
@@ -614,13 +617,13 @@
 			blocked_since = null
 			return TRUE
 		return QDELETED(src)
-	if(in_reach || other_hand_ready || threatened)
+	if(in_reach || other_hand_ready || threatened || distance <= other_reach)
 		return FALSE
 	if(isnull(entry_wait_until))
 		entry_wait_until = world.time + 0.2 SECONDS
 	if(world.time >= entry_wait_until)
 		return FALSE
-	strafe_player(distance, FALSE, TRUE)
+	// 不用一次完整的移动冷却换 0.2 秒观察，否则短兵会在射程边缘多等一步。
 	return TRUE
 
 // 只按对手手中武器和当前朝向估算可能的落点。鼠标选点技等真正出现预警后再处理。
@@ -737,6 +740,11 @@
 	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
+	// 未发动的战技只影响同圈落点排序。普通冷却期间不能为躲假想范围走回长兵的独占射程。
+	var/stay_close = distance == 1 && own_reach == 1 && other_reach > own_reach && !recovering_stamina && !threatened && !enemy_hand_may_answer() && (!enemy_attack_pending() || can_press_windup())
+	if(stay_close)
+		max_distance = 1
+		preferred_range = 1
 	// 对手够得到的最外圈仍有危险。只在当前手冷却足以走回时，允许暂时再退一格。
 	var/matched = other_reach && other_reach == own_reach
 	var/return_by = 0
@@ -785,6 +793,8 @@
 			score += 24
 		if(get_dir(target, step) != bearing)
 			score += 8
+			if(stay_close && (enemy.dir & bearing) && !(enemy.dir & get_dir(target, step)) && exposure <= current_exposure)
+				score += 10
 			if(get_dir(target, step) != enemy.dir)
 				score += 2
 		else if(matched && separation == distance && exposure <= current_exposure)

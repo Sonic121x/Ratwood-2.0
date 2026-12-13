@@ -9,6 +9,9 @@
 	var/datum/special_intent/consuming_feint_special
 	var/feint_evaluated_at
 	var/feint_rejection
+	var/recap_pressure_feints = 0
+	var/recap_pressure_openings = 0
+	var/datum/weakref/pressure_feint_effect
 
 // 只保留本拍原地选招的判断。补步预览直接调用 feint_followup，不改复盘依据。
 /datum/z121_ai_fight/proc/feint_skip_reason(list/selected)
@@ -31,6 +34,9 @@
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
 	if(!guard && direct)
+		if(resistance == "parry" && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
+			feint_rejection = "优先可靠实伤"
+			return
 		// 频繁招架时也比较佯攻，后招仍须能绕开护位。
 		if(!defended && (visible_shield_zone() || direct["score"] >= direct["base_score"] * 0.65))
 			feint_rejection = "优先直接出手"
@@ -74,7 +80,7 @@
 	var/list/ratings = turn_ratings()
 	var/list/options = list()
 	for(var/swapping in list(FALSE, TRUE))
-		var/list/replies = counter_plans(horizon, reserve, swapping, ratings, start_after, feint_setup = TRUE, position = position)
+		var/list/replies = counter_plans(horizon, reserve, swapping, ratings, start_after, feint_setup = TRUE, position = position, allow_shield_strike = TRUE)
 		for(var/list/reply as anything in replies)
 			if(feint_reply_fits(reply, allow_pressure))
 				options += list(reply)
@@ -142,8 +148,10 @@
 		return "无法使用佯攻"
 	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || pressed_intent || fighter.doing || releasing || fighter.is_swinging() || fighter.incapacitated())
 		return "自身动作受限"
-	if(enemy_attack_pending() || evading || warned_turfs[fighter.loc])
-		return "来招或预警"
+	if(evading || warned_turfs[fighter.loc] || (position && warned_turfs[position]))
+		return "范围预警或撤离中"
+	if(enemy_attack_pending())
+		return observed_charge_threat() ? "对方正在蓄力" : "对方已挥击"
 	if(world.time < max(fighter.next_move, special_recovery_until) || fighter.next_click >= world.time)
 		return "共享冷却"
 	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/buff/weapon_binded))
@@ -168,6 +176,7 @@
 	if(!validate() || revision != vision_revision || !can_attempt_feint())
 		return FALSE
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
+	var/after_parries = !!frequent_defense_intent("parry")
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
@@ -176,6 +185,8 @@
 		return FALSE
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
+	if(after_parries)
+		recap_pressure_feints++
 	if(!isnull(feint_step_until) && parry_step_tile == fighter.loc && world.time <= feint_step_until)
 		recap_step_feints++
 	reset_parry_step()
@@ -190,6 +201,9 @@
 	if(opened)
 		feints_succeeded++
 		track_feint_opening(opened)
+		if(after_parries)
+			recap_pressure_openings++
+			pressure_feint_effect = own_feint_effect
 	if(guard && QDELETED(guard))
 		record_guard_break(FALSE, opened)
 	return TRUE

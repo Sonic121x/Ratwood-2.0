@@ -184,6 +184,16 @@
 	shield_round_available = FALSE
 	shield_round_used = !!prepared_guard
 
+// 共用战技冷却时，仅由同一件可见武器的近期实伤决定是否保留护位机会。
+/datum/z121_ai_fight/proc/sustained_shield_pressure()
+	var/obj/item/weapon = enemy.get_active_held_item()
+	var/datum/weakref/source = weapon ? WEAKREF(weapon) : null
+	var/count = 0
+	for(var/datum/z121_shield_hit/hit as anything in recent_shield_hits)
+		if(!hit.absorbed && hit.weapon_ref == source && world.time < hit.at + 6 SECONDS && hit.part_ref.resolve() == fighter.get_bodypart(hit.zone))
+			count++
+	return count >= 2
+
 /datum/z121_ai_fight/proc/shield_attack_expected()
 	if(expected_enemy_strike())
 		return TRUE
@@ -224,12 +234,17 @@
 		return cost
 	if(world.time < max(fighter.toggle_timer, counter_hand_ready_at(hand)))
 		return "换手或点击冷却"
-	if(evading || warned_turfs[fighter.loc] || enemy_attack_pending() || enemy_hand_may_answer())
-		return "已有来招或预警"
+	if(evading || warned_turfs[fighter.loc])
+		return "已有预警"
+	if(enemy_hand_may_answer() || (enemy_attack_pending() && !observed_charge_threat()))
+		return "对手已出手或副手可反击"
 	if(pursuit_time_left() || guard_reply_available() || own_feint_active())
 		return "优先追击破绽"
 	var/datum/status_effect/buff/clash/limbguard/guard_type = /datum/status_effect/buff/clash/limbguard
 	var/delay = initial(guard_type.start_delay) + world.tick_lag
+	var/datum/intent/incoming = observed_charge_threat()
+	if(incoming && windup_seen_at + incoming.get_chargetime() <= world.time + delay)
+		return "蓄力来招将至"
 	if(!shield_threat(delay))
 		return "无近战威胁或对手后撤"
 	if(expected_enemy_strike() ? rhythm_expected_at < world.time + delay : (opening && opening < delay))
@@ -257,8 +272,14 @@
 		note_shield_skill(shield)
 		recap_shield_available++
 		shield_round_available = TRUE
-	if(direct && !direct["feint"] && !direct["step"] && !direct["start_delay"] && secure_strike(direct))
-		return shield_declined("优先可靠实伤")
+	var/hold_for_pressure = FALSE
+	if(direct && !direct["feint"] && !direct["step"] && !direct["start_delay"])
+		if(istype(direct["special"], /datum/special_intent/axe_swing))
+			hold_for_pressure = sustained_shield_pressure()
+			if(direct["control_followup"] && !hold_for_pressure)
+				return shield_declined("优先沉重横扫接追击")
+		else if(secure_strike(direct))
+			return shield_declined("优先可靠实伤")
 	stop_short_chase()
 	if(!validate() || react_to_warnings())
 		return TRUE
@@ -286,7 +307,8 @@
 	if(prepared_guard?.shield_origin == shield)
 		shield_declined(null)
 		recap_shield_zones[parse_zone(prepared_guard.protected_zone)]++
-		recap_shield_choices[shield_attack_expected() ? "预计再攻" : "同部位重复受击"]++
+		var/choice = shield_attack_expected() ? "预计再攻" : "同部位重复受击"
+		recap_shield_choices[hold_for_pressure ? "持续受伤，优先盾护" : choice]++
 		interrupt_counter_setup("提前举盾")
 	else
 		shield_declined("原生发动未成功")
