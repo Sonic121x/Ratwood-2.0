@@ -913,6 +913,7 @@
 	to_chat(M.client, "<span class=\"admin\"><span class=\"prefix\">管理员记录：</span> <span class=\"message linkify\">[admin]将你的玩家质量分（PQ）调整了[amt2change]，原因：[raisin]</span></span>")
 
 /datum/admins/proc/Game()
+	/* 自定义修改：因管理员游戏面板更新，注释保留原 HTML 游戏菜单实现。
 	if(!check_rights(0))
 		return
 
@@ -938,6 +939,10 @@
 	dat += "</body></html>"
 	usr << browse(dat, "window=admin2;size=240x280")
 	return
+	*/
+	if(usr?.client != owner || !check_rights(R_ADMIN)) // 自定义修改：仅向当前管理账户本人开放游戏面板。
+		return
+	owner.open_z121_game_panel() // 自定义修改：指令与模式变更后的刷新共用同一个 TGUI 游戏面板。
 
 /////////////////////////////////////////////////////////////////////////////////////////////////admins2.dm merge
 //i.e. buttons/verbs

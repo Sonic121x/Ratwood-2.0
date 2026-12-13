@@ -1,3 +1,49 @@
+// 类型目录不创建场景实例。沿用建筑名称映射，并保留无映射的初始文本。
+/proc/z121_game_catalog_display(atom/path, value, is_name)
+	if(!istext(value) || !length(value))
+		return is_name ? "（无名称）" : ""
+	if(is_name)
+		switch(path)
+			if(/obj/structure/flora/rock)
+				return "岩石"
+			if(/obj/structure/flora/rock/pile)
+				return "碎石堆"
+			if(/obj/structure/flora/rock/jungle)
+				return "丛林岩石"
+		if(ispath(path, /obj/structure/bonepile))
+			return "骸骨堆"
+		if(ispath(path, /obj/structure/roguemachine/chimeric_heart_beast))
+			return "嵌合心兽"
+	if(ispath(path, /turf) || (ispath(path, /obj) && !ispath(path, /obj/item)) || ispath(path, /obj/item/roguekey))
+		return get_building_display(value)
+	return get_update_map_display(value)
+
+/proc/z121_game_panel_categories()
+	var/static/list/labels = list(
+		"[/obj]" = "全部物体",
+		"[/obj/item]" = "物品",
+		"[/obj/item/clothing]" = "服装",
+		"[/obj/item/reagent_containers]" = "试剂容器",
+		"[/obj/item/gun]" = "枪械",
+		"[/obj/structure]" = "结构",
+		"[/obj/machinery]" = "机械",
+		"[/obj/effect]" = "效果",
+	)
+	return labels
+
+/proc/z121_game_panel_qualities()
+	var/static/list/labels = list(
+		"[ITEM_QUALITY_RUINED]" = ITEM_QUALITY_PREFIX_RUINED,
+		"[ITEM_QUALITY_AWFUL]" = ITEM_QUALITY_PREFIX_AWFUL,
+		"[ITEM_QUALITY_CRUDE]" = ITEM_QUALITY_PREFIX_CRUDE,
+		"[ITEM_QUALITY_ROUGH]" = ITEM_QUALITY_PREFIX_ROUGH,
+		"[ITEM_QUALITY_STANDARD]" = "标准",
+		"[ITEM_QUALITY_FINE]" = ITEM_QUALITY_PREFIX_FINE,
+		"[ITEM_QUALITY_FLAWLESS]" = ITEM_QUALITY_PREFIX_FLAWLESS,
+		"[ITEM_QUALITY_MASTERWORK]" = ITEM_QUALITY_PREFIX_MASTERWORK,
+	)
+	return labels
+
 /proc/get_recipe_category_display_name(category)
 	var/static/list/labels = list(
 		"All" = "全部", "Transmutation" = "转化", "Rotational" = "传动",

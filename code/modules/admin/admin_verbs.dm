@@ -362,6 +362,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		refresh_rts_access() // 自定义修改：恢复管理权限时同步怪物指挥入口。
 
 /client/proc/remove_admin_verbs()
+	QDEL_NULL(z121_game_panel) // 自定义修改：撤销管理员指令时关闭游戏面板并释放地图点选。
 	remove_verb(src, list(
 		GLOB.admin_verbs_default,
 		/client/proc/togglebuildmodeself,

@@ -1,0 +1,24 @@
+// Adapted from Bubberstation's SpawnPanel (1dc8656aebf, code/modules/admin/spawn_panel/assets.dm).
+// Only initial type data belongs in the shared asset. Never construct a live atom for a preview.
+/datum/asset/json/z121_game_catalog
+	name = "z121_game_catalog"
+
+/datum/asset/json/z121_game_catalog/generate()
+	var/list/catalog = list()
+	var/list/map_helpers = typecacheof(list(
+		/obj/effect/landmark, /obj/effect/mapping_helpers, /obj/effect/mob_spawn, /obj/effect/spawner,
+	))
+	for(var/atom/path as anything in typesof(/obj, /mob, /turf))
+		var/preview_state = initial(path.icon_state)
+		if(ispath(path, /obj))
+			var/obj/object_path = path
+			preview_state = initial(object_path.icon_state_preview) || preview_state
+		var/icon_file = initial(path.icon)
+		catalog["[path]"] = list(
+			"name" = z121_game_catalog_display(path, initial(path.name), TRUE),
+			"desc" = z121_game_catalog_display(path, initial(path.desc), FALSE),
+			"icon" = isfile(icon_file) ? "[icon_file]" : null,
+			"state" = preview_state,
+			"mapping" = !!map_helpers[path],
+		)
+	return catalog

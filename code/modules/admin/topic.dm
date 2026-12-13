@@ -1415,6 +1415,7 @@
 			return
 		return DuplicateObject(marked_datum, perfectcopy=1, newloc=get_turf(usr))
 
+	/* 自定义修改：因管理员游戏面板更新，注释保留原创建表单的生成逻辑。
 	else if(href_list["object_list"])			//this is the laggiest thing ever
 		if(!check_rights(R_SPAWN))
 			return
@@ -1550,6 +1551,11 @@
 			log_admin("[key_name(usr)] created [number]ea [english_list(paths)]")
 			spawn_message_admins("[key_name_admin(usr)] 生成了各 [number] 个 [english_list(paths)]")
 		return
+	*/
+	else if(href_list["object_list"])
+		if(!check_rights(R_SPAWN))
+			return
+		return z121_legacy_game_spawn(usr, href_list) // 自定义修改：旧创建表单和游戏面板共用生成校验、品质处理与日志。
 
 	else if(href_list["secrets"])
 		Secrets_topic(href_list["secrets"],href_list)
