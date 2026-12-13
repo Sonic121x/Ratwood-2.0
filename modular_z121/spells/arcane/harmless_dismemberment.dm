@@ -79,13 +79,13 @@
 /mob/living/carbon/human/GetVoice()
 	var/obj/item/bodypart/head/live_head = get_harmless_live_head_source()
 	if(live_head)
-		return "[real_name]的头颅"
+		return "[z121_persona_name()]的头颅"
 	// 复刻核心 /mob/living/carbon/human/GetVoice（say.dm）的行为：本覆盖取代了核心同名
 	// 过程，而 ..() 只会落到父级 GetVoice，会跳过“特殊嗓音”（伪装/变声）逻辑。
-	// 因此这里必须自行优先返回特殊嗓音，否则返回真名，避免全局变声功能失效。
+	// 变声优先，普通嗓音沿用当前人格的称呼。
 	if(GetSpecialVoice())
 		return GetSpecialVoice()
-	return real_name
+	return z121_persona_name()
 
 /mob/living/carbon/human/send_speech(message, message_range = 6, obj/source = src, bubble_type = bubble_icon, list/spans, datum/language/message_language = null, message_mode, original_message)
 	var/obj/item/bodypart/head/live_head = get_harmless_live_head_source()
@@ -353,7 +353,7 @@
 
 /obj/item/bodypart/head/GetVoice()
 	if(harmless_live_head && harmless_live_owner)
-		return "[harmless_live_owner.real_name]的头颅"
+		return "[harmless_live_owner.z121_persona_name()]的头颅"
 	return ..()
 
 /obj/item/bodypart/head/examine(mob/user)

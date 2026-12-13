@@ -45,6 +45,9 @@
 /client/var/list/rts_captured_buttons
 
 /client/proc/is_rts_button(atom/target)
+	// MouseDrop 绕过 ClickOn。旁观人格在这个共用的鼠标入口消耗拖放，避免移动场景物品。
+	if(istype(mob, /mob/camera/z121_hyde_seat))
+		return TRUE
 	return istype(target, /atom/movable/screen/rts_toggle) || istype(target, /atom/movable/screen/rts_help)
 
 /client/proc/rts_changed_button(list/modifiers)

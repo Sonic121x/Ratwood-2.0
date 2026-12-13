@@ -218,6 +218,13 @@
 	var/datum/skill_holder/legilimency_saved_skills
 
 /datum/mind/transfer_to(mob/new_character, force_key_move = FALSE)
+	// 转移会按 mind.key 移动原主，并可能把目标踢成幽灵。先把共生双方送回各自位置。
+	if(ishuman(current))
+		var/mob/living/carbon/human/old_host = current
+		old_host.hyde_session?.finish("心智离开身体")
+	if(ishuman(new_character))
+		var/mob/living/carbon/human/new_host = new_character
+		new_host.hyde_session?.finish("外部心智进入身体")
 	var/list/sessions = list()
 	if(legilimency_session && !legilimency_session.internal_transfer)
 		sessions |= legilimency_session

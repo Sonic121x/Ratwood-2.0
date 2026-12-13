@@ -336,6 +336,11 @@
 // 看见暗恋对象时心情达到顶峰，看不见时心情持续变差，超过 5 分钟看不见则不断嘶喊其名
 // 专属寻人术只定位最初的爱慕对象，无需同意，且不受其生死或在线状态限制。
 #include "vices/yandere.dm"
+// 化身博士：恶习与征召、体征变化、旁观人格和交接。
+#include "vices/jekyll_hyde.dm"
+#include "vices/jekyll_hyde_form.dm"
+#include "vices/jekyll_hyde_seat.dm"
+#include "vices/jekyll_hyde_session.dm"
 // 自定义恶习：脸盲症（被动）；授予【面孔失认 TRAIT_PROSOPAGNOSIA】特性，使患者查看任何人时
 // 其姓名都被打码为"陌生人"（看谁都是陌生人）；并周期性清空 mind.known_people（面孔记忆库），
 // 使其无论见过多少次都记不住别人的脸/认不出人。移除恶习时收回该特性。
