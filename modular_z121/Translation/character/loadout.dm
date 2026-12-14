@@ -86,6 +86,14 @@
 	return key
 
 /proc/select_stashed_item(mob/user, list/items)
+	// 原生取物会用当前客户端的配装预设判定物品属性。只能由持有原预设的人确认。
+	var/client/player = user.client
+	var/datum/mind/character = user.mind
+	var/datum/z121_hyde_session/pair = character?.z121_hyde_pair
+	if(pair && (pair.moving || pair.guest_active || user.ckey != pair.owner_id))
+		to_chat(user, span_warning("储藏物品需要由主人格取出，取出后两个人格都能使用。"))
+		return
+	var/revision = pair?.generation
 	var/list/options = list()
 	for(var/key in items)
 		var/label = get_stashed_item_display(key, items[key])
@@ -96,4 +104,8 @@
 				label = "[label]（[key]）"
 		options[label] = key
 	var/choice = input(user, "我要取出什么？", "储藏") as null|anything in options
+	if(!player || QDELETED(user) || user.client != player || QDELETED(character) || user.mind != character || character.z121_hyde_pair != pair)
+		return
+	if(pair && (pair.moving || pair.guest_active || pair.generation != revision || user.z121_current_hyde() != pair))
+		return
 	return choice ? options[choice] : null

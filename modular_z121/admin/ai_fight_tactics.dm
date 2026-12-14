@@ -71,6 +71,8 @@
 
 // 第三击通过原生换手直接跟出另一击；选招时按即将使用的那只手核对双持资格。
 /datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping, delay = 0)
+	if(dummy_level?.basic)
+		return
 	if(!HAS_TRAIT(fighter, TRAIT_DUALWIELDER) || fighter.dualwield_processing || fighter.dualwield_attack_count < 2 || world.time + delay >= fighter.dualwield_resets_in)
 		return
 	var/obj/item/other = swapping ? fighter.get_active_held_item() : fighter.get_inactive_held_item()
@@ -128,6 +130,7 @@
 	SIGNAL_HANDLER
 	if(victim != enemy || !begin_attack_outcome(attacker.used_intent, weapon))
 		return
+	dummy_level?.note_strike(world.time)
 	recap_intents[attacker.used_intent.name]++
 	if(ishuman(victim))
 		recap_aim[parse_zone(attacker.zone_selected)]++
@@ -868,6 +871,8 @@
 /datum/z121_ai_fight/proc/review_attack_zone(zone, mode)
 	var/datum/intent/intent = fighter.a_intent
 	var/obj/item/weapon = intent.masteritem
+	if(dummy_level?.basic)
+		return dummy_aim(weapon)
 	var/remaining = pressed_intent ? remaining_press_windup() : attack_windup(intent)
 	var/datum/intent/paired = planned_paired_intent(weapon, FALSE, remaining)
 	var/uses_hobble = istype(intent, /datum/intent/effect/hobble) || istype(paired, /datum/intent/effect/hobble)
@@ -1071,6 +1076,10 @@
 /datum/z121_ai_fight/proc/special_cost_or_reason(datum/special_intent/special, obj/item/weapon, reserve, start_after)
 	if(!special)
 		return "没有战技"
+	if(dummy_level?.basic)
+		return "当前难度不使用战技"
+	if(dummy_level && !istype(special, /datum/special_intent/limbguard) && world.time + start_after < dummy_level.next_attack_at)
+		return "等待下一轮进攻"
 	if(world.time + start_after < next_special_check)
 		return "尚未到重试时间"
 	if(HAS_TRAIT(fighter, TRAIT_PACIFISM) || !fighter.rmb_intent || !(fighter.rmb_intent.type in fighter.possible_rmb_intents))
@@ -1163,10 +1172,14 @@
 /datum/z121_ai_fight/proc/backstep_landing_safe(committing = FALSE)
 	if(!fighter.Adjacent(enemy))
 		return FALSE
-	var/turf/landing = get_step(fighter, turn(fighter.dir, 180))
+	// 与原生 polearm_backstep 取同一个后撤方向，战技出手前再核对落点与斜移的中间格。
+	var/turf/forward = get_step(fighter, fighter.dir)
+	var/turf/landing = forward ? get_step_away(fighter, forward) : null
 	if(!landing)
 		return FALSE
 	if(committing)
+		if(trap_blocks_step(fighter.loc, landing, live = TRUE))
+			return FALSE
 		var/turf/blocked_fire = blocking_fire(fighter.loc, landing)
 		if(blocked_fire)
 			note_fire_avoidance(blocked_fire)

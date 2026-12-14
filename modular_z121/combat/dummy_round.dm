@@ -26,7 +26,8 @@
 
 /datum/z121_practice_round/combat_dummy
 	pawn_type = /mob/living/carbon/human/species/z121_practice/combat_dummy
-	no_position_message = "战斗人偶旁没有可见且可通行的安全空地，请在建筑旁留出一格。"
+	no_position_message = "战斗人偶附近存在危险机关或缺少安全空地，请清理周围环境后重试。"
+	trap_message = "对练已取消。战斗人偶所在位置出现了危险陷阱。"
 	var/obj/structure/z121_combat_dummy/station
 	var/datum/z121_dummy_settings/settings
 	var/lethal
@@ -35,13 +36,46 @@
 	var/original_anchored
 	var/original_mouse_opacity
 	var/added_godmode
+	var/datum/z121_dummy_safety/safety
+	var/obj/item/training_shoes
+	var/shoe_type
+	var/shoe_loss_logged = FALSE
+
+/datum/z121_practice_config/combat_dummy/prepare_item(obj/item/item, key, datum/z121_practice_round/combat_dummy/duel)
+	if(key == "[SLOT_SHOES]")
+		duel.training_shoes = item
+	return ..()
+
+// 只认实际发给本场人偶的原鞋。主动留空时不补鞋，也不从他人或容器中取物。
+/datum/z121_practice_round/combat_dummy/proc/check_shoes()
+	if(!shoe_type)
+		return TRUE
+	var/obj/item/item = training_shoes
+	if(!QDELETED(item) && (item in issued) && "[item.type]" == shoe_type)
+		if(pawn.shoes == item && item.loc == pawn)
+			return TRUE
+		if(!item.obj_broken && !pawn.shoes && (item.loc == origin || (item.loc == pawn && !pawn.get_held_index_of_item(item))))
+			if(pawn.equip_to_slot_if_possible(item, SLOT_SHOES, disable_warning = TRUE, bypass_equip_delay_self = TRUE) && pawn.shoes == item && item.loc == pawn)
+				return TRUE
+	finish("对练取消，人偶配置的鞋子已失效或无法安全穿回原鞋。请检查鞋槽和种族限制。")
+	return FALSE
+
+/datum/z121_practice_round/combat_dummy/proc/log_shoe_loss(obj/item/source)
+	SIGNAL_HANDLER
+	if(!announced || countdown || ending || shoe_loss_logged || QDELETED(pawn))
+		return
+	if(!QDELETED(source) && source.loc == pawn && pawn.shoes == source && !source.obj_broken)
+		return
+	shoe_loss_logged = TRUE
+	log_game("[log_label]，交战中鞋槽发生变化，原鞋 [shoe_type]，当前鞋槽 [pawn.shoes?.type]，原鞋位置 [source?.loc?.type]，破损 [source?.obj_broken]，删除中 [QDELETED(source)]，剩余腿数 [pawn.get_num_legs()]。")
 
 /datum/z121_practice_round/combat_dummy/proc/start(obj/structure/z121_combat_dummy/building, datum/z121_dummy_settings/preferences)
 	station = building
 	countdown = station.preparation_seconds
 	settings = preferences
 	lethal = settings.lethal
-	opponent_name = settings.config.preset_name()
+	difficulty = new(settings.difficulty)
+	opponent_name = "[difficulty.label]·[settings.config.preset_name()]"
 	log_label = "[key_name(target)] 于 [AREACOORD(station)] 挑战战斗人偶（[opponent_name]，[lethal ? "真实厮杀" : "安全对练"]）"
 	watch_target()
 	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(check_position))
@@ -51,6 +85,7 @@
 	if(!challenger_ready() || !target.cmode)
 		finish("无法进入战斗模式。")
 		return
+	shoe_type = settings.config.equipment["[SLOT_SHOES]"]
 	spawn_opponent(settings.config)
 
 /datum/z121_practice_round/combat_dummy/proc/in_bounds(atom/point)
@@ -67,6 +102,9 @@
 	return (lethal || target.cmode) && !target.z121_combat_ai && !target.remote_control && !target.control_object
 
 /datum/z121_practice_round/combat_dummy/valid()
+	// 少数原生路径直接清槽，不经过物品移动或掉落信号。交战后只记一次，不再穿回。
+	if(!countdown && shoe_type && !shoe_loss_logged && pawn && (!pawn.shoes || pawn.shoes != training_shoes))
+		log_shoe_loss(training_shoes)
 	return challenger_ready() && z121_fight_enemy_awake(pawn) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && in_bounds(pawn)
 
 /datum/z121_practice_round/combat_dummy/opponent_ready(datum/z121_practice_config/config)
@@ -74,6 +112,10 @@
 	body.training = src
 	body.real_name = "战斗人偶（[opponent_name]）"
 	body.name = body.real_name
+	if(!check_shoes())
+		return
+	if(training_shoes)
+		RegisterSignal(training_shoes, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(log_shoe_loss))
 	ADD_TRAIT(body, TRAIT_STUCKITEMS, "z121_combat_dummy")
 	secure_training_items()
 	RegisterSignal(body, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(limit_step))
@@ -89,7 +131,7 @@
 	body.status_flags |= GODMODE
 	body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	announced = TRUE
-	announce("战斗人偶已在建筑旁就位，[countdown] 秒后开战！[lethal ? "真实厮杀中关闭战斗模式不会停手。" : "关闭战斗模式可立即叫停。"]")
+	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！[lethal ? "真实厮杀中关闭战斗模式不会停手。" : "关闭战斗模式可立即叫停。"]")
 	addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
 
 /datum/z121_practice_round/combat_dummy/proc/block_early_hit()
@@ -109,6 +151,10 @@
 	if(!valid() || target.stat != CONSCIOUS || pawn.stat != CONSCIOUS || pawn.loc != origin)
 		finish("倒计时期间无法继续参战。")
 		return
+	if(countdown == 1 && !check_shoes())
+		return
+	if(!check_spawn_safety())
+		return
 	countdown--
 	if(countdown)
 		announce("战斗人偶倒计时 [countdown] 秒。")
@@ -119,8 +165,20 @@
 	if(!z121_visible_in_view(pawn, target, world.view))
 		finish("准备结束时人偶看不见你，对练中止。")
 		return
+	if(!lethal)
+		if(target.z121_dummy_safety)
+			finish("已有安全对练正在结算。")
+			return
+		safety = new
+		try
+			safety.capture(src)
+		catch(var/exception/error)
+			log_runtime("战斗人偶记录生命状态失败：[error]")
+			QDEL_NULL(safety)
+			finish("无法启用生命保护，已取消对练。")
+			return
 	log_admin("[log_label]，开始战斗。")
-	announce("战斗人偶已启动，对练开始！")
+	announce("战斗人偶已启动，开始[opponent_name]对练！")
 	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/combat_dummy/proc/check_victim(mob/living/source, atom/victim)
@@ -164,7 +222,9 @@
 		body.deactivated = TRUE
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.z121_cancel_pending_waves()
-	if(!QDELETED(target) && !z121_fight_enemy_awake(target))
+	if(safety?.halted)
+		reason = "落败，人偶已在致命或永久致残前停手。"
+	else if(!QDELETED(target) && !z121_fight_enemy_awake(target))
 		reason = "落败，你已失去战斗能力。"
 	else if(!QDELETED(pawn) && !z121_fight_enemy_awake(pawn))
 		reason = "胜利，人偶已失去战斗能力。"
@@ -177,11 +237,24 @@
 	if(!announced && target?.client?.z121_dummy_settings == settings)
 		to_chat(target, span_warning(reason))
 	..(reason)
+	// AI 未能启动或客户端已断开时，也必须归还原角色的本场损耗。
+	restore_player()
+
+/datum/z121_practice_round/combat_dummy/proc/restore_player()
+	if(!safety)
+		return
+	var/datum/z121_dummy_safety/record = safety
+	safety = null
+	record.restore()
+	. = record.recovery
+	qdel(record)
 
 /datum/z121_practice_round/combat_dummy/save_recap(reason)
 	if(QDELETED(settings))
 		return
 	settings.recap = player_report(reason)
+	if(safety)
+		settings.recap["recovery"] = restore_player()
 	if(target?.client?.z121_dummy_settings == settings)
 		to_chat(target, span_notice(chat_report(settings.recap)))
 
@@ -212,6 +285,8 @@
 
 /datum/z121_practice_round/combat_dummy/proc/guard_transfer(obj/item/source)
 	SIGNAL_HANDLER
+	if(source == training_shoes)
+		log_shoe_loss(source)
 	// 扒取、收纳等路径可能绕过空手交互。等原生装备逻辑完成后再复核实际去向。
 	if(ending || !source.loc || source.loc == pawn || (source.loc in issued) || (source.loc in parts))
 		return
@@ -253,16 +328,19 @@
 	parts = null
 
 /datum/z121_practice_round/combat_dummy/Destroy()
+	training_shoes = null
+	restore_player()
+	if(!QDELETED(pawn))
+		var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
+		body.training = null
+	recover_parts()
+	. = ..()
+	QDEL_NULL(difficulty)
 	if(station?.current == src)
 		station.current = null
 	if(settings?.current == src)
 		settings.current = null
 	station = null
 	settings = null
-	if(!QDELETED(pawn))
-		var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
-		body.training = null
-	recover_parts()
-	return ..()
 
 #undef Z121_DUMMY_RADIUS

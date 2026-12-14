@@ -101,6 +101,7 @@
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
 		strike = session.confirm_attack_outcome(src, "hit", def_zone)
 		if(strike)
+			z121_dummy_safety?.record_strike(session, strike)
 			var/rating = session.watch_armor_layers(def_zone, attack_flag, session.recent_attack_intents[length(session.recent_attack_intents)], strike)
 			session.record_hit_context(def_zone, rating)
 	. = ..()

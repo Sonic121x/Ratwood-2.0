@@ -465,6 +465,7 @@
 	if(can_track_levels())
 		lines += level_recap_lines()
 	lines += fire_recap_lines()
+	lines += "地面避险　发现陷阱 [recap_trap_sites] 处，成功绕行 [recap_trap_detours] 次，主动撤离 [recap_trap_exits] 次，通路受阻 [recap_trap_waits] 次。"
 	lines += pressure_recap()
 	if(length(recap_shin_choices))
 		lines += shin_recap_line()
@@ -477,6 +478,9 @@
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
 		lines += "遭遇诱招　识破 [recap_baits - recap_baits_taken] 次，中招 [recap_baits_taken] 次，保护期内挡下 [recap_baits_protected] 次。"
 	if(ishuman(enemy))
+		lines += "主动诱招　发动 [recap_bait_attempts] 次，猜中 [recap_bait_successes] 次。预测依据与结果　[format_recap_counts(recap_bait_predictions)]。"
+		if(length(recap_bait_blocks))
+			lines += "诱招未能发动（同轮同原因只计一次）　[format_recap_counts(recap_bait_blocks)]。"
 		lines += guard_watch_recap()
 		lines += guard_break_recap()
 		lines += "破盾　被盾牌招架 [recap_shield_parries] 次，主动耗盾 [recap_shield_pressure] 次，确认击坏盾牌 [recap_shields_broken] 面。"
@@ -520,6 +524,8 @@
 		return
 	cast_pending = FALSE
 	if(succeeded)
+		if(dummy_level)
+			dummy_level.next_attack_at = recap_cast_started_at + dummy_level.attack_interval
 		reset_parry_step()
 		note_skill_level(istype(special.iparent, /obj/item) ? special.iparent : null, special)
 		if(cast_feint_skip)

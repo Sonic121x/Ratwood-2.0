@@ -81,6 +81,8 @@
 /datum/z121_ai_fight/proc/resume_approach()
 	if(fire_route_blocker && fighter.a_intent)
 		fire_route_advanced(fighter.a_intent)
+	if(trap_route_blocker && fighter.a_intent)
+		trap_route_advanced(fighter.a_intent)
 	if(route_obstructed)
 		recap_routes_resumed++
 		route_obstructed = FALSE
@@ -119,7 +121,7 @@
 		rail = from.z121_rail_blocker(landing, fighter)
 	if(!rail?.climbable || !rail.pass_throwing || rail.density || step_recently_stopped(from, landing))
 		return FALSE
-	if(!isfloorturf(landing) || landing.z121_automatic_transfer() || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || !sees(landing) || !sees(rail) || visible_trap_on(landing))
+	if(!isfloorturf(landing) || landing.z121_automatic_transfer() || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || known_trap_on(landing) || !sees(landing) || !sees(rail))
 		return FALSE
 	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || !from.reachableTurftest(fighter, landing, null) || (locate(/obj/structure/stairs) in from))
 		return FALSE
@@ -152,7 +154,7 @@
 		path = null
 		repath_at = 0
 		return FALSE
-	if(!rail_vault_clear(origin, landing))
+	if(visible_trap_on(landing) || !rail_vault_clear(origin, landing))
 		return FALSE
 	path = null
 	repath_at = 0

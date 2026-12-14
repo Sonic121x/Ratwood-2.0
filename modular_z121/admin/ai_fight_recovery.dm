@@ -124,6 +124,12 @@
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(!fighter.CanReach(enemy, weapon))
 		return
+	if(dummy_level)
+		if(!dummy_level.attack_ready())
+			return
+		if(dummy_level.basic)
+			dummy_basic_step(stationary = TRUE, ground_reply = TRUE)
+			return
 	var/list/options = list()
 	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, weapon, distance, FALSE, 0, reserve, FALSE, turn_ratings(), require_contact = TRUE))
 		var/datum/intent/paired = plan["paired"]

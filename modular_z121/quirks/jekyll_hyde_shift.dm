@@ -43,7 +43,7 @@
 	else if(destination.hyde_session || !contains_caster(destination))
 		return FALSE
 
-	moving = TRUE
+	begin_move()
 	cancel_prompts()
 	shift_source = host
 	unbind_controls(shift_source)
@@ -92,7 +92,7 @@
 		UnregisterSignal(old, COMSIG_QDELETING)
 		old.hyde_session = null
 	shift_source = null
-	moving = FALSE
+	end_move()
 	if(!intact())
 		finish("变身后共生条件已失效")
 		return

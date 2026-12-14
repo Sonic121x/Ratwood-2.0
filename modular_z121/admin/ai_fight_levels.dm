@@ -46,7 +46,6 @@
 	var/last_reversal_at
 	var/list/level_candidates = list()
 	var/list/level_excluded = list()
-	var/list/known_level_traps = list()
 	var/list/known_level_impacts = list()
 
 /datum/z121_ai_fight/proc/can_track_levels()
@@ -59,15 +58,6 @@
 			return TRUE
 	return FALSE
 
-// 只记曾看清的明夹。即使两层的梯子配对，也不能借此查询另一层上的物件。
-/datum/z121_ai_fight/proc/remember_level_traps(list/visible)
-	for(var/turf/tile as anything in known_level_traps)
-		if(tile.z == fighter.z && chase_tile_visible(tile, visible) && !visible_trap_on(tile))
-			known_level_traps -= tile
-	for(var/obj/item/restraints/legcuffs/beartrap/trap in visible)
-		if(isturf(trap.loc) && trap.armed && !known_level_traps[trap.loc] && visible_trap_on(trap.loc))
-			known_level_traps[trap.loc] = TRUE
-
 /datum/z121_ai_fight/proc/level_entry_danger(datum/z121_level_route/route)
 	var/turf/tile = route.entry
 	var/turf/landing = route.exit_tile
@@ -77,8 +67,9 @@
 		return "火焰"
 	if(warned_turfs[tile] || warned_turfs[landing] || (known_level_impacts[landing] && known_level_impacts[landing] >= world.time))
 		return "预警"
-	if(known_level_traps[landing] || known_level_traps[tile] || visible_trap_on(tile))
-		return "明夹"
+	// 入口在提交移动和攀爬读条期间复查。另一层只查本场记忆，不借楼梯配对观察出口。
+	if(known_trap_on(landing) || visible_trap_on(tile))
+		return "地面陷阱"
 	if((tile == fighter.loc || sees(tile)) && (tile.z121_automatic_transfer() || !tile.can_traverse_safely(fighter) || !safe_chase_surface(tile)))
 		return "入口堵塞"
 
@@ -92,7 +83,6 @@
 	level_landing = null
 	level_candidates.Cut()
 	level_excluded.Cut()
-	known_level_traps.Cut()
 	known_level_impacts.Cut()
 
 /datum/z121_ai_fight/proc/end_level_search()

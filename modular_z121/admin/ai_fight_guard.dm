@@ -70,7 +70,7 @@
 
 // 同一次举架只主动补近一次。保留原路退回的能力，不能为破架走进预警、明夹或死角。
 /datum/z121_ai_fight/proc/step_to_break_guard(datum/status_effect/buff/clash/guard, reserve)
-	if(guard == last_approached_guard?.resolve() || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat())
+	if(dummy_level || guard == last_approached_guard?.resolve() || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat())
 		return FALSE
 	if(moving || fighter.pulledby || fighter.pulling || fighter.doing || fighter.confused || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND))
 		return FALSE
@@ -195,7 +195,7 @@
 	return best["score"] * attack_stamina_weight(cost, reserve) * (can_knock_down ? 1.25 : 0.75)
 
 /datum/z121_ai_fight/proc/guard_kick_plan(datum/status_effect/buff/clash/guard, reserve, turf/position)
-	if(!ishuman(enemy) || !(INTENT_KICK in fighter.possible_mmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM) || guard == last_kicked_guard?.resolve())
+	if(dummy_level || !ishuman(enemy) || !(INTENT_KICK in fighter.possible_mmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM) || guard == last_kicked_guard?.resolve())
 		return
 	var/datum/intent/kick/kick_type = INTENT_KICK
 	var/cost = max(15, initial(kick_type.misscost))
@@ -212,7 +212,7 @@
 		return list("landing" = landing, "score" = value)
 
 /datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing)
-	if(!validate() || evading || react_to_warnings() || visible_enemy_guard(/datum/status_effect/buff/clash) != guard || guard_kick_landing(fighter.loc) != landing)
+	if(dummy_level || !validate() || evading || react_to_warnings() || visible_enemy_guard(/datum/status_effect/buff/clash) != guard || guard_kick_landing(fighter.loc) != landing)
 		return FALSE
 	planned_kick_landing = landing
 	aim_at_zone(BODY_ZONE_CHEST)
@@ -286,7 +286,9 @@
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
 	if(observed)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	var/datum/z121_dummy_safety/counter = istype(opponent) ? opponent.z121_dummy_safety?.enter_counter(src) : null
 	. = ..()
+	counter?.leave_counter()
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
 		attacking.confirm_enemy_clash(seen_at, prior_exposure, prior_lock)
 	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
@@ -328,7 +330,7 @@
 	return interrupt_swing_at == observed_swing_at && incoming && enemy.swing_state && enemy.is_swinging(disrupt_only = TRUE) && enemy.a_intent == incoming && enemy.get_active_held_item() == incoming.masteritem && observed_victim?.resolve() == fighter
 
 /datum/z121_ai_fight/proc/try_interrupt_strike(deadline, reserve)
-	if(!hand_ready() || recovering_stamina || fighter.has_status_effect(/datum/status_effect/buff/clash))
+	if(dummy_level || !hand_ready() || recovering_stamina || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
 	var/started_at = observed_swing_at
 	var/obj/item/weapon = fighter.get_active_held_item()
@@ -410,7 +412,8 @@
 	return null
 
 /datum/z121_ai_fight/proc/react_to_committed_strike(datum/intent/incoming, reserve)
-	if(!incoming || !ishuman(enemy) || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming || isnull(observed_swing_at))
+	// 进阶仍可撤步及举架，只禁用针对前摇的抢攻和打断。
+	if(dummy_level?.basic || !incoming || !ishuman(enemy) || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming || isnull(observed_swing_at))
 		return FALSE
 	var/obj/item/weapon = observed_weapon?.resolve()
 	if(!weapon || incoming.masteritem != weapon || enemy.get_active_held_item() != weapon || enemy.a_intent != incoming || !enemy.is_swinging() || !enemy.swing_state || enemy.incapacitated())
@@ -420,7 +423,7 @@
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
 	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
 	var/matched = equal_combat_reach()
-	if(!rigid && !guardable && !matched)
+	if(!rigid && !guardable && !matched && incoming.parriable_intent)
 		return FALSE
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
 	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
@@ -435,9 +438,8 @@
 	if(world.time > deadline)
 		if(rigid)
 			cancel_press()
-			step_before_unparriable(incoming)
-			return TRUE
-		return FALSE
+		// 连首步也来不及，保留本拍 update_defense 已选的防御姿态。
+		return TRUE
 	if(rigid && !matched)
 		if(try_interrupt_strike(deadline, reserve))
 			return TRUE
@@ -470,12 +472,10 @@
 			return FALSE
 	if(matched && rigid && !duel_struck && try_interrupt_strike(deadline, reserve))
 		return TRUE
-	if(guardable && try_raise_guard(reserve))
-		return TRUE
-	if(rigid)
-		step_before_unparriable(incoming)
-		return TRUE
-	return matched
+	// 已按实际步间冷却搜过所有出口，不再为同一记挥击尝试没有时间走完的侧移。
+	if(guardable)
+		try_raise_guard(reserve)
+	return TRUE
 
 /datum/z121_ai_fight/proc/try_raise_guard(reserve)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。

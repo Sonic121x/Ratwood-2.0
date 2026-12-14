@@ -17,17 +17,17 @@
 
 // 直接设置伤害的效果也要区分新增损伤和治疗。
 /mob/living/carbon/human/setOxyLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getOxyLoss() && z121_has_spatial_barrier())
+	if(amount > getOxyLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(OXY)))
 		return FALSE
 	return ..()
 
 /mob/living/carbon/human/setToxLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getToxLoss() && z121_has_spatial_barrier())
+	if(amount > getToxLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(TOX)))
 		return FALSE
 	return ..()
 
 /mob/living/carbon/human/setCloneLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getCloneLoss() && z121_has_spatial_barrier())
+	if(amount > getCloneLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(CLONE)))
 		return FALSE
 	return ..()
 
@@ -40,13 +40,21 @@
 /obj/item/organ/ears/adjustEarDamage(ddmg, ddeaf)
 	if(ddmg > 0 && owner?.z121_has_spatial_barrier())
 		ddmg = 0
+	if((ddmg > 0 || ddeaf > 0) && owner?.z121_dummy_safety?.before_ear_damage(src, ddmg))
+		return
 	return ..()
 
 // 旧伤仍保留，出血不扣血。主动付出的血量或耐力沿用各自的资源接口。
 /mob/living/carbon/human/bleed(amt)
 	if(amt > 0 && z121_has_spatial_barrier())
 		return FALSE
-	return ..()
+	if(!z121_dummy_safety || amt <= 0)
+		return ..()
+	if(z121_dummy_safety.before_bleed(amt))
+		return FALSE
+	var/old_volume = get_blood_volume()
+	. = ..()
+	z121_dummy_safety?.after_bleed(old_volume)
 
 /mob/living/carbon/human/can_be_blood_drunk()
 	return !z121_has_spatial_barrier() && ..()
@@ -80,16 +88,18 @@
 /obj/item/bodypart/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
 	if(owner?.z121_has_spatial_barrier())
 		return null
+	if(dam > 0 && owner?.z121_dummy_safety?.before_injury(user))
+		return null
 	owner?.z121_combat_ai?.observe_shield_contact(src, user, zone_precise, weapon)
 	return ..()
 
 /datum/wound/apply_to_bodypart(obj/item/bodypart/affected, silent = FALSE, crit_message = FALSE)
-	if(affected?.owner?.z121_has_spatial_barrier())
+	if(affected?.owner?.z121_has_spatial_barrier() || affected?.owner?.z121_dummy_safety?.before_wound(src, affected))
 		return FALSE
 	return ..()
 
 /obj/item/bodypart/add_embedded_object(obj/item/embedder, silent = FALSE, crit_message = FALSE)
-	if(owner?.z121_has_spatial_barrier())
+	if(owner?.z121_has_spatial_barrier() || owner?.z121_dummy_safety?.before_fatal())
 		return FALSE
 	return ..()
 
@@ -100,27 +110,27 @@
 
 // 胸部和无头骑士的头各有不经过普通断肢判定的实现。
 /obj/item/bodypart/chest/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
-	if(owner?.z121_has_spatial_barrier())
+	if(owner?.z121_has_spatial_barrier() || (dismemberable && owner?.z121_dummy_safety?.before_fatal(user)))
 		return FALSE
 	return ..()
 
 /obj/item/bodypart/head/dullahan/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
-	if(owner?.z121_has_spatial_barrier())
+	if(owner?.z121_has_spatial_barrier() || owner?.z121_dummy_safety?.before_fatal(user))
 		return FALSE
 	return ..()
 
 /mob/living/carbon/human/death(gibbed, nocutscene = FALSE)
-	if(z121_has_spatial_barrier())
+	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
 		return FALSE
 	return ..()
 
 /mob/living/carbon/human/gib(no_brain, no_organs, no_bodyparts, safe_gib = FALSE)
-	if(z121_has_spatial_barrier())
+	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
 		return
 	return ..()
 
 /mob/living/carbon/human/dust(just_ash, drop_items, force)
-	if(z121_has_spatial_barrier())
+	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
 		return
 	return ..()
 
@@ -130,6 +140,7 @@
 	return ..()
 
 /mob/living/carbon/human/ex_act(severity, target, epicenter, devastation_range, heavy_impact_range, light_impact_range, flame_range)
+	z121_dummy_safety?.interrupt()
 	if((severity != EXPLODE_DEVASTATE && severity != EXPLODE_HEAVY) || !z121_has_spatial_barrier())
 		return ..()
 	// 重爆炸会把 limb.brute_dam 直接写满。保留冲击控制、火焰和内容物的爆炸事件。

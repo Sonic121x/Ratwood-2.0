@@ -11,6 +11,7 @@
 	var/grip_distance_since
 	var/last_grip_sample
 	var/next_grip_check = 0
+	var/next_wield_check = 0
 
 /datum/z121_ai_fight/proc/current_grip(obj/item/rogueweapon/weapon)
 	return weapon.current_alt_grip || (weapon.wielded ? Z121_GRIP_DOUBLE : Z121_GRIP_SINGLE)
@@ -32,6 +33,8 @@
 	for(var/datum/intent/candidate as anything in intents)
 		if(!ispath(candidate, /datum/intent) || initial(candidate.no_attack) || initial(candidate.tranged) || initial(candidate.tshield))
 			continue
+		if(dummy_level?.basic && ispath(candidate, /datum/intent/effect))
+			continue
 		if(!initial(candidate.allow_offhand) && (fighter.get_inactive_held_item() || fighter.get_num_arms(FALSE) < 2))
 			continue
 		var/delay = estimate_attack_clickcd(initial(candidate.clickcd), fighter.rmb_intent?.type) + initial(candidate.chargetime)
@@ -50,9 +53,8 @@
 		return 0
 	return best_attack + protection + ((special_bonus && two_handed) ? power * 0.25 : 0)
 
-/datum/z121_ai_fight/proc/prepare_starting_grip()
-	var/obj/item/active = fighter.get_active_held_item()
-	var/obj/item/rogueweapon/weapon = active || fighter.get_inactive_held_item()
+/datum/z121_ai_fight/proc/watch_grip()
+	var/obj/item/rogueweapon/weapon = fighter.get_active_held_item() || fighter.get_inactive_held_item()
 	if(!istype(weapon) || istype(weapon, /obj/item/rogueweapon/shield) || weapon.obj_broken || !weapon.force || (weapon.item_flags & (ABSTRACT|NOBLUDGEON)))
 		return
 	if(weapon.twohands_required || (!length(weapon.gripped_intents) && !length(weapon.alt_grips)))
@@ -65,22 +67,54 @@
 	grip_distance = max(1, get_dist(fighter, enemy))
 	grip_distance_since = world.time
 	last_grip_sample = world.time
-	// 先按原本的优势为尚未准备的武器择握；已在近身交战时，等可证实的空当再调整。
-	if(!isnull(grounded_at) || original_grip != Z121_GRIP_SINGLE || enemy_attack_pending() || fighter.next_move > world.time || grip_distance <= 1)
-		return
-	if(enemy_has_controls())
-		var/reach = visible_enemy_reach()
-		if(!reach || grip_distance <= reach + 1)
-			return
-	if(!active)
+	next_grip_check = 0
+	next_wield_check = 0
+
+// 常规双手持握不需要战术换握的距离窗口。被控、拾取或冷却中均保留原状态，解禁后再试。
+/datum/z121_ai_fight/proc/try_wield_weapon()
+	// 丢失的原主手可能尚在飞行中，先不把临时顶替的副手登记为原主手。
+	if(lost_main || lost_side)
+		return FALSE
+	if(!gripped_weapon)
+		watch_grip()
+	var/obj/item/rogueweapon/weapon = gripped_weapon
+	if(!weapon || weapon.wielded || !length(weapon.gripped_intents) || world.time < next_wield_check)
+		return FALSE
+	if(!has_spare_grip_hand() || !grip_hands_ready() || enemy_attack_pending())
+		return FALSE
+	if(fighter.active_hand_index != gripped_hand)
 		hands_changed = TRUE
-		if(!fighter.swap_hand() || !validate())
-			return
-	if(grip_hands_ready() && !fighter.incapacitated() && !fighter.restrained())
-		choose_combat_grip(grip_distance, FALSE)
+		if(!fighter.swap_hand(gripped_hand))
+			return FALSE
+		if(!validate() || gripped_weapon != weapon || fighter.get_active_held_item() != weapon || !has_spare_grip_hand() || !grip_hands_ready() || enemy_attack_pending())
+			return TRUE
+	next_wield_check = world.time + 1 SECONDS
+	var/distance = max(1, get_dist(fighter, enemy))
+	var/score = grip_score(weapon, Z121_GRIP_DOUBLE, distance, grip_unlocks_special(weapon))
+	// 大剑等武器的双手招式前摇较长。有可用近战招式且威力提升时，即使贴身也先双手准备。
+	if(!score)
+		return FALSE
+	var/power = weapon.get_altgrip_base_value("force_wielded", weapon.force_wielded)
+	if(power <= weapon.force && score <= grip_score(weapon, current_grip(weapon), distance, FALSE))
+		return FALSE
+	return apply_combat_grip(weapon, Z121_GRIP_DOUBLE)
+
+/datum/z121_ai_fight/proc/grip_unlocks_special(obj/item/rogueweapon/weapon)
+	var/datum/special_intent/special = weapon.special
+	var/skill = special?.custom_skill || weapon.associated_skill
+	return !dummy_level?.basic && special?.requires_wielding && (/datum/rmb_intent/strong in fighter.possible_rmb_intents) && (!skill || fighter.get_skill_level(skill) >= SKILL_LEVEL_JOURNEYMAN)
 
 /datum/z121_ai_fight/proc/grip_hands_ready()
-	if(!gripped_weapon || gripped_weapon.obj_broken || fighter.active_hand_index != gripped_hand || fighter.get_active_held_item() != gripped_weapon)
+	if(!gripped_weapon || gripped_weapon.obj_broken || fighter.get_item_for_held_index(gripped_hand) != gripped_weapon)
+		return FALSE
+	// 不覆盖接管中手动更改的握法，也不占用等待拾回原武器或盾牌的手。
+	if(current_grip(gripped_weapon) != last_applied_grip || lost_main || lost_side)
+		return FALSE
+	if(!isnull(grounded_at) || fighter.incapacitated() || fighter.restrained() || fighter.notransform || recovering_from_clash())
+		return FALSE
+	if(attack_unresolved() || is_charging() || fighter.is_swinging() || offhand_reply_active || evading || warned_turfs[fighter.loc])
+		return FALSE
+	if(world.time < dummy_level?.open_until || counter_hand_ready_at(1) > world.time || counter_hand_ready_at(2) > world.time)
 		return FALSE
 	return fighter.has_hand_for_held_index(gripped_hand, TRUE) && !fighter.check_arm_grabbed(gripped_hand) && !fighter.pulledby && !fighter.pulling && !fighter.doing && !fighter.has_status_effect(/datum/status_effect/buff/clash)
 
@@ -97,7 +131,8 @@
 		while(index >= 1 && index <= count)
 			var/datum/alt_grip/mode = weapon.get_altgrip_state(index)
 			if(mode?.usable_by(weapon, fighter))
-				if(!spare_hand && mode.is_two_handed(weapon))
+				// 原生每次只滚一档，连途经的握法也必须保持双手。
+				if(mode.is_two_handed(weapon) ? !spare_hand : weapon.wielded)
 					break
 				if(!directions[mode] || (!weapon.altgripped && direction == -1 && index > (count + 1) / 2))
 					directions[mode] = direction
@@ -105,7 +140,7 @@
 	return directions
 
 /datum/z121_ai_fight/proc/try_combat_grip(distance, opening, other_hand_ready, threatened, conserving)
-	if(!gripped_weapon)
+	if(dummy_level?.basic || !gripped_weapon || fighter.get_active_held_item() != gripped_weapon)
 		return FALSE
 	distance = max(1, distance)
 	var/sample_gap = world.time - last_grip_sample
@@ -114,9 +149,9 @@
 		grip_distance = distance
 		grip_distance_since = world.time
 		return FALSE
-	if(world.time < max(next_grip_check, grip_distance_since + 1 SECONDS, special_recovery_until) || pressed_intent || releasing || is_charging() || fighter.atkswinging || fighter.is_swinging() || evading || warned_turfs[fighter.loc])
+	if(world.time < max(next_grip_check, grip_distance_since + 1 SECONDS))
 		return FALSE
-	if(conserving || threatened || other_hand_ready || fighter.next_move > world.time || !grip_hands_ready())
+	if(conserving || threatened || other_hand_ready || !grip_hands_ready())
 		return FALSE
 	// 近身换握至少要留出一次原生滚轮动作及下一次决策的时间。远处只按看得见的武器射程判断。
 	var/needed = estimate_action_cooldown(CLICK_CD_RAPID) + SSfastprocess.wait
@@ -124,24 +159,20 @@
 		var/reach = visible_enemy_reach()
 		if(!reach || distance <= reach + 1)
 			return FALSE
-	return choose_combat_grip(distance, TRUE)
+	return choose_combat_grip(distance)
 
-/datum/z121_ai_fight/proc/choose_combat_grip(distance, sustained)
+/datum/z121_ai_fight/proc/choose_combat_grip(distance)
 	var/obj/item/rogueweapon/weapon = gripped_weapon
 	var/current = current_grip(weapon)
-	if(current != last_applied_grip)
-		// 接管期间手工换握或武器自行改变了状态，后续清理也不覆盖这次变化。
-		forget_starting_grip()
-		return FALSE
 	next_grip_check = world.time + 1 SECONDS
-	var/datum/special_intent/special = weapon.special
-	var/skill = special?.custom_skill || weapon.associated_skill
-	var/unlocks_special = special?.requires_wielding && (/datum/rmb_intent/strong in fighter.possible_rmb_intents) && (!skill || fighter.get_skill_level(skill) >= SKILL_LEVEL_JOURNEYMAN)
+	var/unlocks_special = grip_unlocks_special(weapon)
 	var/best = current
-	var/best_score = grip_score(weapon, current, distance, unlocks_special) * (sustained ? 1.20 : 1)
+	var/best_score = grip_score(weapon, current, distance, unlocks_special) * 1.20
 	var/spare_hand = has_spare_grip_hand()
 	var/list/directions = reachable_alt_grips(weapon, spare_hand)
-	var/list/candidates = list(Z121_GRIP_SINGLE)
+	var/list/candidates = list()
+	if(!weapon.wielded)
+		candidates += Z121_GRIP_SINGLE
 	if(spare_hand && length(weapon.gripped_intents))
 		candidates += Z121_GRIP_DOUBLE
 	for(var/datum/alt_grip/mode as anything in directions)
@@ -155,18 +186,11 @@
 			best = candidate
 	if(best == current)
 		return FALSE
-	change_weapon_grip(weapon, best, istype(best, /datum/alt_grip) ? directions[best] : 0)
-	if(QDELETED(src) || gripped_weapon != weapon)
-		return TRUE
-	last_applied_grip = current_grip(weapon)
-	if(last_applied_grip == current)
-		return FALSE
-	hands_changed = TRUE
-	next_grip_check = world.time + 2 SECONDS
-	return TRUE
+	return apply_combat_grip(weapon, best, istype(best, /datum/alt_grip) ? directions[best] : 0)
 
-/datum/z121_ai_fight/proc/change_weapon_grip(obj/item/rogueweapon/weapon, chosen, direction)
-	if(chosen == Z121_GRIP_SINGLE || (chosen == Z121_GRIP_DOUBLE && weapon.altgripped))
+/datum/z121_ai_fight/proc/apply_combat_grip(obj/item/rogueweapon/weapon, chosen, direction = 0)
+	var/current = current_grip(weapon)
+	if(chosen == Z121_GRIP_SINGLE)
 		weapon.ungrip(fighter)
 	else if(chosen == Z121_GRIP_DOUBLE)
 		weapon.wield(fighter)
@@ -174,7 +198,14 @@
 		// 每次只滚一档，原生会跳过不具资格的档位并付出冷却。中途有预警时可随时改做规避。
 		if(!direction)
 			return FALSE
-		return weapon.cycle_altgrip(fighter, direction)
+		weapon.cycle_altgrip(fighter, direction)
+	if(QDELETED(src) || gripped_weapon != weapon)
+		return TRUE
+	last_applied_grip = current_grip(weapon)
+	if(last_applied_grip == current)
+		return FALSE
+	hands_changed = TRUE
+	next_grip_check = world.time + 2 SECONDS
 	return TRUE
 
 /datum/z121_ai_fight/proc/forget_starting_grip()

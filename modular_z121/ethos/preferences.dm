@@ -38,7 +38,7 @@
 // 改变年龄或种族后，出生前再次校验，不能领取不生效恶习的特质点。
 /datum/preferences/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, skip_normal_prefs = FALSE, keep_name = FALSE)
 	// 共生中的角色不能从任何操作者的角色槽重建，避免覆盖原身的种族、身份和怪癖。
-	if(character?.hyde_session)
+	if(ishuman(character) && character.hyde_session)
 		return FALSE
 	for(var/i = 1 to 6)
 		var/datum/charflaw/vice = vars["vice[i]"]

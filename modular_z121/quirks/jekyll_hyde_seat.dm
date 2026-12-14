@@ -12,6 +12,7 @@
 	var/datum/group_mindlink_view/z121_hyde_audio/audio_feed
 	var/list/borrowed_masks
 	var/list/blocked_actions = list()
+	var/senses_revision = 0
 
 /mob/camera/z121_hyde_seat/Initialize(mapload, datum/z121_hyde_session/owner_session)
 	. = ..()
@@ -31,7 +32,8 @@
 
 /mob/camera/z121_hyde_seat/Login()
 	. = ..()
-	if(!client || QDELETED(body))
+	// 解除共生时副人格只借道此席位离体，不能启动新的视听链接。
+	if(!client || QDELETED(body) || QDELETED(session))
 		return
 	remove_verb(client, GLOB.ghost_verbs)
 	// 切换 key 不会自动停止旧区域底噪。后续只从身体获准收听的通道取声。
@@ -39,13 +41,21 @@
 	SSdroning.kill_loop(client)
 	SSdroning.kill_rain(client)
 	stop_sound_channel(CHANNEL_WEATHER)
-	for(var/sound/playing in client.SoundQuery())
+	if(length(body.group_mindlink_scene_channels))
+		INVOKE_ASYNC(src, PROC_REF(stop_prior_sounds), client, body, senses_revision)
+	INVOKE_ASYNC(src, PROC_REF(start_senses))
+
+/mob/camera/z121_hyde_seat/proc/stop_prior_sounds(client/listener, mob/living/source, revision)
+	// 等待客户端回复期间可能发生交接、变身、掉线甚至销毁席位。
+	var/list/sounds = listener.SoundQuery()
+	if(QDELETED(src) || QDELETED(session) || QDELETED(source) || source != body || !listener || client != listener || senses_revision != revision)
+		return
+	for(var/sound/playing in sounds)
 		if(body.group_mindlink_scene_channels?["[playing.channel]"] == playing.file)
 			stop_sound_channel(playing.channel)
-	start_senses()
 
 /mob/camera/z121_hyde_seat/proc/start_senses()
-	if(!client || QDELETED(body))
+	if(!client || QDELETED(body) || QDELETED(session))
 		return
 	RegisterSignal(body, list(COMSIG_MOB_UPDATE_SIGHT, COMSIG_MOB_STATCHANGE), PROC_REF(sync_vision), override = TRUE)
 	sync_senses()
@@ -148,6 +158,7 @@
 		client.screen |= borrowed_masks
 
 /mob/camera/z121_hyde_seat/proc/stop_senses()
+	senses_revision++
 	if(body)
 		UnregisterSignal(body, list(COMSIG_MOB_UPDATE_SIGHT, COMSIG_MOB_STATCHANGE))
 	for(var/datum/action/action as anything in blocked_actions)

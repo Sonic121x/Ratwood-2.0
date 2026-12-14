@@ -11,6 +11,7 @@
 #include "ai_fight_parry.dm"
 #include "ai_fight_guard_watch.dm"
 #include "ai_fight_fire.dm"
+#include "ai_fight_traps.dm"
 #include "ai_fight_levels.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
@@ -64,6 +65,9 @@
 	fighter.z121_combat_ai = src
 	if(duel)
 		duel.fight = src
+		var/datum/z121_practice_round/combat_dummy/practice_dummy = duel
+		if(istype(practice_dummy) && practice_dummy.difficulty?.attack_interval)
+			dummy_level = practice_dummy.difficulty
 	else
 		player.z121_fight = src
 	original_zone = fighter.zone_selected
@@ -81,14 +85,14 @@
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
 		return
-	var/starting_down = observe_ground_state()
-	if(starting_down)
-		// 双臂可能暂时都被抓住，起身后再检查哪只手能出招。
+	var/starting_blocked = observe_ground_state() || fighter.pulledby == enemy
+	if(starting_blocked)
+		// 双臂可能暂时都被抓住，起身或挣脱后再检查哪只手能出招。
 		needs_backup_hand = TRUE
-	prepare_starting_grip()
+	try_wield_weapon()
 	if(!validate())
 		return
-	if(!starting_down && !prepare_hands())
+	if(!starting_blocked && !prepare_hands())
 		finish("手中没有可用的近战攻击。")
 		return
 	if(!validate())
@@ -276,6 +280,10 @@
 	clear_level_tracking()
 	unwatch_spell_warnings()
 	clear_fire_route()
+	clear_trap_route()
+	trap_sites.Cut()
+	trap_tiles.Cut()
+	known_boulders.Cut()
 	burning_tiles.Cut()
 	avoided_fires.Cut()
 	fire_warnings.Cut()
@@ -317,6 +325,7 @@
 			if(opened_cmode && fighter.cmode)
 				// 原生切换先退出战斗模式，然后可能等待区域音乐淡入。
 				INVOKE_ASYNC(fighter, TYPE_VERB_REF(/mob, toggle_cmode))
+	dummy_level = null
 	duel = null
 	original_items = null
 	path = null
@@ -369,6 +378,13 @@
 	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !session_valid())
 		busy = FALSE
 		return
+	// 常规、补拍、反击和战技唤醒共用同一决策间隔。安全校验和预警撤离始终在此之前处理。
+	// 已完成的蓄力可以按原生节奏松键，蓄力期间仍按档位限制新决策。
+	if(dummy_level && !(pressed_intent && charge_percent() >= 100))
+		if(world.time < dummy_level.next_decision_at)
+			busy = FALSE
+			return
+		dummy_level.next_decision_at = world.time + dummy_level.decision_interval
 	cancel_extra_turn()
 	begin_turn(reason)
 	if(is_searching())
@@ -533,7 +549,7 @@
 	var/exposed = vulnerable_for > 0 && start_delay + vulnerable_for >= first_hit
 	var/unsafe = steps == INFINITY && (move_lock || exposed)
 	// 即使贴墙无路，确认能在对方收招期间恢复行动和防御时也可抢攻。
-	if(unsafe && !enemy_hand_may_answer() && opening_time_left(FALSE) >= max(ready_in, start_delay + vulnerable_for, start_delay + click_lock) + world.tick_lag)
+	if(unsafe && !dummy_level && !enemy_hand_may_answer() && opening_time_left(FALSE) >= max(ready_in, start_delay + vulnerable_for, start_delay + click_lock) + world.tick_lag)
 		return 1
 	if(unsafe)
 		return 0
@@ -562,6 +578,9 @@
 		return
 	if(ready_disarmed_hand())
 		return
+	// 换握会重建原生招式列表。本拍结束后再选招，包含入门和普通档。
+	if(try_wield_weapon())
+		return
 	if(!melee_intent(fighter.a_intent, fighter.get_active_held_item()))
 		cancel_press()
 		if(!prepare_hands())
@@ -570,6 +589,9 @@
 		if(!validate() || evading || warned_turfs[fighter.loc])
 			return
 	fighter.face_atom(enemy)
+	if(dummy_level?.basic)
+		dummy_basic_step()
+		return
 	var/distance = get_dist(fighter, enemy)
 	var/threatened = enemy_attack_pending()
 	var/pressing = !threatened && pursuit_time_left() > 0
@@ -616,6 +638,17 @@
 		if(step_before_unparriable(visible_swing) || QDELETED(src))
 			return
 	if(try_recover_weapon(opening, first_only = TRUE))
+		return
+	if(try_predictive_bait(reserve))
+		return
+	// 进阶在两轮攻击之间仍可移动和布防，但不能预先用换手、反击或蓄力绕过间隔。
+	if(dummy_level && !dummy_level.attack_ready())
+		if(try_offhand_shield(opening, reserve, null) || try_recover_weapon(opening))
+			return
+		if(!conserving && distance > fighter.a_intent.reach && !give_ground)
+			approach()
+		else if(give_ground || conserving || (enemy_has_controls() && !pressing))
+			strafe_player(weapon_spacing(), give_ground, hold_range = TRUE)
 		return
 	var/datum/status_effect/buff/clash/enemy_guard = known_enemy_guard()
 	if(enemy_guard)
@@ -788,6 +821,8 @@
 		attack(attack_aim?["zone"], attack_aim?["mode"], attack_aim?["strong_reply"], attack_aim)
 
 /datum/z121_ai_fight/proc/update_defense(datum/intent/incoming, reserve, consider_entry = FALSE)
+	if(dummy_level?.beginner)
+		return FALSE
 	var/desired = INTENT_PARRY
 	var/hold_parry = FALSE
 	var/distance = get_dist(fighter, enemy)
@@ -810,6 +845,9 @@
 	return best_step && move_one(best_step)
 
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE)
+	if(dummy_level && !dummy_level.attack_ready())
+		cancel_press()
+		return
 	if(guard_stops_preparation() || recovering_from_clash())
 		if(watched_guard)
 			hold_guard_attack()
@@ -883,6 +921,7 @@
 		return
 	unwatch_attack_entry()
 	finish_attack_outcome()
+	dummy_level?.finish_strike(fighter, enemy)
 	releasing = FALSE
 	cancel_press()
 
@@ -945,7 +984,11 @@
 	if(blocked_fire && !crossing)
 		note_fire_avoidance(blocked_fire)
 		return FALSE
-	if(!origin.z121_fight_path_step(fighter, destination, null, evading, crossing))
+	// 规划后可能有人放下巨石。先确认已经收步，再按实际姿态复核同格机关及斜移子步。
+	if(fighter.m_intent == MOVE_INTENT_RUN && boulder_on_step(origin, destination, live = TRUE, check_confusion = TRUE))
+		if(!slow_for_boulder() || fighter.loc != origin)
+			return FALSE
+	if(trap_move_risk(origin, destination) || !origin.z121_fight_path_step(fighter, destination, null, evading, crossing))
 		return FALSE
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
@@ -960,6 +1003,8 @@
 		return FALSE
 	if(isturf(fighter.loc))
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
+		if(known_trap_on(origin) && !known_trap_on(fighter.loc))
+			recap_trap_exits++
 	if(fighter.loc == destination)
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			ran_steps++
@@ -1174,6 +1219,7 @@
 	if(!intent)
 		intent = active
 	observe_fire_route(fighter.loc, enemy.loc, intent)
+	observe_trap_route(fighter.loc, enemy.loc, intent)
 	if(try_chase_step(intent) || QDELETED(src))
 		return TRUE
 	if(last_stop_at == world.time)
@@ -1210,11 +1256,12 @@
 					break
 		var/route_wave_at = last_wave_repath_at
 		var/route_fire_revision = fire_revision
+		var/route_trap_revision = trap_revision
 		var/list/blocked = list()
 		if(!route)
 			route = path_to_attack_position(origin, goal, intent, positions, blocked)
 		// 寻路可能让出执行权。接管、位移或波次结算后不再写回旧路线及其等待时间。
-		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != active || !(intent in fighter.possible_a_intents) || warned_turfs[origin] || evading || route_wave_at != last_wave_repath_at || route_fire_revision != fire_revision)
+		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != active || !(intent in fighter.possible_a_intents) || warned_turfs[origin] || evading || route_wave_at != last_wave_repath_at || route_fire_revision != fire_revision || route_trap_revision != trap_revision)
 			return FALSE
 		path = route
 		path_goal = goal
@@ -1229,6 +1276,7 @@
 			failed_edges = blocked
 			failed_routes++
 			fire_route_stalled()
+			trap_route_stalled()
 			approach_stalled()
 			return FALSE
 		// 走到栏边时重新搜路，只有当前最优路线仍以翻越开头才实际起跳。

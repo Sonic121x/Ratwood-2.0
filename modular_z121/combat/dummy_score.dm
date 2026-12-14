@@ -61,11 +61,15 @@
 	misses[kind]++
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_parry(datum/intent/intenty, mob/living/attacker)
+	if(training?.allow_reply(attacker))
+		return FALSE
 	. = ..()
 	if(.)
 		training?.record_miss(attacker, intenty, "parry")
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_dodge(datum/intent/intenty, mob/living/attacker)
+	if(training?.allow_reply(attacker))
+		return FALSE
 	. = ..()
 	if(.)
 		training?.record_miss(attacker, intenty, "dodge")
@@ -152,6 +156,24 @@
 		return "尚需磨炼"
 	return "基础薄弱"
 
+/datum/z121_practice_round/combat_dummy/proc/attack_habits()
+	var/list/lines = list()
+	var/rounds = fight.recap_bait_rounds
+	if(rounds)
+		var/zone = most_frequent(fight.recap_bait_zones)
+		var/count = fight.recap_bait_zones[zone]
+		lines += "你有 [rounds] 轮近战命中，其中 [count] 轮打中[fight.bait_zone_label(zone)]，占 [round(100 * count / rounds, 0.1)]%。护甲完全吸收也计入，双持追加与首击合算一轮。"
+	if(fight.recap_bait_attempts || (rounds && !difficulty?.beginner))
+		lines += "人偶主动诱招 [fight.recap_bait_attempts] 次，猜中 [fight.recap_bait_successes] 次。"
+		for(var/evidence in fight.recap_bait_predictions)
+			lines += "[evidence] × [fight.recap_bait_predictions[evidence]]。"
+	if(fight.recap_bait_streak >= 2)
+		var/area = fight.bait_zone_label(fight.recap_bait_streak_zone)
+		lines += "你曾在 12 秒内连续 [fight.recap_bait_streak] 轮命中[area]。下次命中[area]后，试着转攻其他区域，让对手猜错。同侧的手和手臂算一个区域，脚和腿也一样。"
+	if(fight.recap_baits || fight.recap_baits_protected)
+		lines += "你向人偶诱招 [fight.recap_baits + fight.recap_baits_protected] 次，猜中 [fight.recap_baits_taken] 次，受保护期阻挡 [fight.recap_baits_protected] 次。"
+	return lines
+
 /datum/z121_practice_round/combat_dummy/proc/player_report(outcome)
 	var/elapsed = world.time - fight.recap_clock_start
 	var/minutes = round(elapsed / (1 MINUTES))
@@ -161,6 +183,7 @@
 		"outcome" = outcome,
 		"duration" = minutes ? "[minutes] 分 [seconds] 秒" : "[seconds] 秒",
 		"score" = null, "grade" = "", "sections" = list(), "tips" = list(),
+		"habits" = attack_habits(),
 	)
 	var/list/results = fight.recap_results
 	var/parries = results["parry"] || 0
@@ -347,8 +370,16 @@
 // 聊天与面板共用同一份数据，动态部位名称仅在写入聊天时转义。
 /datum/z121_practice_round/combat_dummy/proc/chat_report(list/report)
 	var/list/lines = list("<b>[html_encode(report["title"])]</b>　[html_encode(report["outcome"])]　用时 [report["duration"]]")
+	var/list/habits = list()
+	if(length(report["habits"]))
+		habits += "<b>攻击习惯分析</b>"
+		for(var/entry in report["habits"])
+			habits += html_encode(entry)
 	if(isnull(report["score"]))
 		lines += report["note"]
+		lines += habits
+		if(report["recovery"])
+			lines += report["recovery"]
 		return jointext(lines, "<br>")
 	lines += "<b>综合评分 [report["score"]] / 100　[report["grade"]]</b>　[report["note"]]"
 	for(var/list/section as anything in report["sections"])
@@ -356,10 +387,13 @@
 		lines += "[section["title"]] [points]　[section["summary"]]"
 		if(length(section["details"]))
 			lines += "　[html_encode(jointext(section["details"], "　"))]"
+	lines += habits
 	var/index = 0
 	for(var/list/tip as anything in report["tips"])
 		index++
 		lines += "<b>建议 [index] · [tip["title"]]</b>　[html_encode(tip["evidence"])]"
 		lines += "[html_encode(tip["practice"])]　<b>目标</b>　[html_encode(tip["goal"])]"
+	if(report["recovery"])
+		lines += report["recovery"]
 	lines += "可在战斗人偶的「上场复盘」中再次查看。"
 	return jointext(lines, "<br>")

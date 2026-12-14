@@ -1,0 +1,367 @@
+#include "ai_fight_trap_types.dm"
+
+#define Z121_TRAP_VINES (Z121_TRAP_VINE | Z121_TRAP_VINE_DORMANT)
+
+// 只保存发现时的地格与类别，不持有机关实例，也不在失去视野后查询它的状态。
+/datum/z121_trap_site
+	var/mask = 0
+	var/list/concealed
+	var/list/exposed
+	var/list/vine_area
+
+/datum/z121_ai_fight
+	var/list/trap_sites = list()
+	var/list/trap_tiles = list()
+	/// 巨石只限制短跑，不能阻塞步行路线、触发撤离或计入陷阱复盘。
+	var/list/known_boulders = list()
+	var/trap_revision = 0
+	var/trap_escape_retry = 0
+	var/turf/trap_route_blocker
+	var/turf/trap_route_goal
+	var/trap_route_waiting = FALSE
+	var/recap_trap_sites = 0
+	var/recap_trap_detours = 0
+	var/recap_trap_waits = 0
+	var/recap_trap_exits = 0
+
+/proc/z121_trap_perception(mob/living/carbon/human/observer)
+	return max(0, FLOOR((observer.STAPER - 4) / 4, 1))
+
+/proc/z121_trap_risk(mask, mob/living/carbon/human/walker, running)
+	if(isnull(running))
+		running = walker?.m_intent == MOVE_INTENT_RUN
+	if(!running)
+		mask &= ~(Z121_TRAP_VINE_DORMANT | Z121_TRAP_MANEATER_RUN)
+		if(walker?.m_intent == MOVE_INTENT_SNEAK)
+			mask &= ~Z121_TRAP_MANEATER
+	return mask
+
+// 生成前只借用挑战者的视野。通行权与免疫始终按实际踩上去的人判断。
+/proc/z121_practice_trap_at(turf/tile, mob/living/carbon/human/observer, mob/living/carbon/human/walker = null)
+	if(!tile || QDELETED(observer) || observer.z != tile.z || is_blind(observer))
+		return FALSE
+	var/view_size = observer.client?.view || world.view
+	for(var/obj/hazard in range(1, tile))
+		if(!isturf(hazard.loc) || (hazard.loc != tile && !istype(hazard, /obj/structure/flora/grass/tangler/real)))
+			continue
+		if(!z121_trap_candidate(hazard) || !z121_visible_in_view(observer, hazard, view_size))
+			continue
+		if(z121_trap_hidden(hazard, observer) && get_dist(observer, hazard) > z121_trap_perception(observer))
+			continue
+		if(hazard.loc != tile && !(tile in view(1, hazard)))
+			continue
+		if(z121_trap_risk(z121_trap_kind(hazard, walker), walker))
+			return TRUE
+	return FALSE
+
+// 复用本轮地面预警的视野，但不把陷阱写进 warned_turfs。踩入才触发的机关不能撤回已经挥出的动作。
+/datum/z121_ai_fight/proc/observe_ground_traps(list/visible)
+	var/list/inspect = list()
+	for(var/obj/hazard in visible)
+		if(isturf(hazard.loc) && hazard.alpha && (istype(hazard, /obj/item/natural/rock) || z121_trap_candidate(hazard)))
+			inspect[hazard.loc] = TRUE
+	for(var/turf/tile as anything in trap_sites)
+		if(tile.z == fighter.z)
+			inspect[tile] = TRUE
+	for(var/turf/tile as anything in known_boulders)
+		if(tile.z == fighter.z)
+			inspect[tile] = TRUE
+	var/changed = FALSE
+	for(var/turf/tile as anything in inspect)
+		if(tile.alpha && tile.invisibility <= fighter.see_invisible && chase_tile_visible(tile, visible))
+			observe_boulders(tile, visible)
+			if(observe_trap_site(tile, visible))
+				changed = TRUE
+	// 战阵同时落下整排符文时只合并一次范围、作废一次路线。
+	if(changed)
+		rebuild_trap_tiles()
+
+// 只在看清地格时更新。矿石巨石同样能绊倒跑者，小石子和角色携带的物品不参与。
+/datum/z121_ai_fight/proc/observe_boulders(turf/tile, list/visible)
+	for(var/obj/item/natural/rock/boulder in tile)
+		if(QDELETED(boulder) || !boulder.alpha || boulder.invisibility > fighter.see_invisible || (visible && !(boulder in visible)))
+			continue
+		known_boulders[tile] = TRUE
+		return TRUE
+	if(known_boulders[tile])
+		known_boulders -= tile
+	return FALSE
+
+/datum/z121_ai_fight/proc/boulder_at(turf/tile, live)
+	if(live && tile.z == fighter.z && (known_boulders[tile] || (locate(/obj/item/natural/rock) in tile)) && z121_visible_in_view(fighter, tile, combat_view()))
+		return observe_boulders(tile)
+	return known_boulders[tile]
+
+// 选路只查记忆。提交短跑前再看起点、落点及原生斜移可能经过的两个正交格。
+/datum/z121_ai_fight/proc/boulder_on_step(turf/origin, turf/destination, live = FALSE, check_confusion = FALSE)
+	if(!origin || !destination || (!live && !length(known_boulders)))
+		return FALSE
+	if(boulder_at(origin, live) || boulder_at(destination, live))
+		return TRUE
+	if(origin.z == destination.z && origin.x != destination.x && origin.y != destination.y)
+		if(boulder_at(locate(destination.x, origin.y, origin.z), live) || boulder_at(locate(origin.x, destination.y, origin.z), live))
+			return TRUE
+	if(check_confusion && player && fighter.confused)
+		var/planned = get_dir(origin, destination)
+		for(var/direction in GLOB.alldirs)
+			if(confusion_can_redirect(planned, direction) && boulder_on_step(origin, get_step(origin, direction), live))
+				return TRUE
+	return FALSE
+
+/datum/z121_ai_fight/proc/observe_trap_site(turf/tile, list/visible)
+	var/datum/z121_trap_site/site = trap_sites[tile]
+	var/close = get_dist(fighter, tile) <= z121_trap_perception(fighter)
+	// 距离不够时，看到空地不能证明暗夹已经移走。同格的明符文仍然独立更新。
+	var/list/concealed = !close ? site?.concealed?.Copy() : null
+	var/list/exposed
+	var/mask = 0
+	var/seen_vines = 0
+	for(var/obj/hazard in tile)
+		if(!hazard.alpha || hazard.invisibility > fighter.see_invisible || QDELETED(hazard) || !z121_trap_candidate(hazard))
+			continue
+		if(visible && !(hazard in visible))
+			continue
+		var/hidden = z121_trap_hidden(hazard, fighter)
+		if(hidden && !close)
+			// 个人揭示或压板闪光结束、明夹盖土后，只沿用已知类别，不能读取当前的布设状态。
+			if(site?.exposed)
+				var/id = REF(hazard)
+				if(site.exposed[id])
+					LAZYSET(concealed, id, site.exposed[id])
+			continue
+		var/kind = z121_trap_kind(hazard, fighter)
+		if(length(concealed))
+			concealed -= REF(hazard)
+		if(!kind)
+			continue
+		if(hidden)
+			LAZYSET(concealed, REF(hazard), kind)
+		else if(kind & (Z121_TRAP_PLATE | Z121_TRAP_BEAR | Z121_TRAP_WIRE | Z121_TRAP_BLOOD | Z121_TRAP_FAE | Z121_TRAP_VINES | Z121_TRAP_MANEATER | Z121_TRAP_MANEATER_RUN))
+			LAZYSET(exposed, REF(hazard), kind)
+		mask |= kind
+		seen_vines |= kind & Z121_TRAP_VINES
+	for(var/key in concealed)
+		mask |= concealed[key]
+	if(!site)
+		if(!mask)
+			return
+		site = new
+		trap_sites[tile] = site
+		recap_trap_sites++
+	site.concealed = concealed
+	site.exposed = exposed
+	var/list/area_tiles = site.vine_area
+	if(seen_vines)
+		area_tiles = list()
+		for(var/turf/nearby in view(1, tile))
+			area_tiles += nearby
+	else if(!(mask & Z121_TRAP_VINES))
+		area_tiles = null
+	if(mask == site.mask && length(area_tiles) == length(site.vine_area) && (!length(area_tiles) || !length(area_tiles - site.vine_area)))
+		return
+	if(!mask)
+		trap_sites -= tile
+	else
+		site.mask = mask
+		site.vine_area = area_tiles
+	return TRUE
+
+// 按来源合并覆盖范围，避免移除一株藤蔓时把旁边另一株或同格符文一起放行。
+/datum/z121_ai_fight/proc/rebuild_trap_tiles()
+	trap_tiles.Cut()
+	for(var/turf/tile as anything in trap_sites)
+		var/datum/z121_trap_site/site = trap_sites[tile]
+		trap_tiles[tile] |= site.mask
+		for(var/turf/nearby as anything in site.vine_area)
+			trap_tiles[nearby] |= site.mask & Z121_TRAP_VINES
+	trap_revision++
+	trap_escape_retry = 0
+	next_escape_retry = 0
+	repath_at = 0
+	if(trap_route_blocker && !known_trap_on(trap_route_blocker))
+		clear_trap_route()
+	if(trap_on_route(path))
+		path = null
+	if(trap_on_route(search_path))
+		search_path = null
+		search_retry_at = 0
+
+/datum/z121_ai_fight/proc/trap_on_route(list/route)
+	var/turf/from = fighter.loc
+	for(var/turf/step as anything in route)
+		if(trap_blocks_step(from, step))
+			return TRUE
+		from = step
+	return FALSE
+
+// 展开寻路节点只读位图；即使转身、失明或跨层也保留上次看清的结果。
+/datum/z121_ai_fight/proc/known_trap_on(turf/tile, running = null)
+	var/mask = trap_tiles[tile]
+	return mask && z121_trap_risk(mask, fighter, running)
+
+// 落脚前只重看相关格及其相邻藤蔓，不在 A* 展开时反复扫描视野。
+/datum/z121_ai_fight/proc/visible_trap_on(turf/tile, running = null)
+	if(!tile)
+		return FALSE
+	if(tile.z == fighter.z && !is_blind(fighter))
+		var/changed = FALSE
+		for(var/turf/source in RANGE_TURFS(1, tile))
+			var/datum/z121_trap_site/site = trap_sites[source]
+			if(source == tile)
+				if(!site)
+					var/candidate = FALSE
+					for(var/obj/hazard in source)
+						if(z121_trap_candidate(hazard))
+							candidate = TRUE
+							break
+					if(!candidate)
+						continue
+			else if(!site?.vine_area && !(locate(/obj/structure/flora/grass/tangler/real) in source))
+				continue
+			if(z121_visible_in_view(fighter, source, combat_view()) && observe_trap_site(source))
+				changed = TRUE
+		if(changed)
+			rebuild_trap_tiles()
+	return known_trap_on(tile, running)
+
+/datum/z121_ai_fight/proc/trap_blocks_step(turf/origin, turf/destination, running = null, live = FALSE)
+	if(!origin || !destination)
+		return FALSE
+	if(live ? visible_trap_on(destination, running) : known_trap_on(destination, running))
+		return destination
+	if(origin.x == destination.x || origin.y == destination.y || origin.z != destination.z)
+		return FALSE
+	var/turf/across = locate(destination.x, origin.y, origin.z)
+	var/turf/along = locate(origin.x, destination.y, origin.z)
+	if(live ? visible_trap_on(across, running) : known_trap_on(across, running))
+		return across
+	if(live ? visible_trap_on(along, running) : known_trap_on(along, running))
+		return along
+
+// client.Move 轻度混乱时会偏转 45° 或 90°，重度混乱时可能走向任一方向。
+/datum/z121_ai_fight/proc/trap_move_risk(turf/origin, turf/destination)
+	if(!player || !fighter.confused)
+		return trap_blocks_step(origin, destination, live = TRUE)
+	// 所有偏转方向共用一次实时视野，不能为每个斜向子步各扫一遍。
+	if(!is_blind(fighter))
+		observe_ground_traps(dview(combat_view(), origin, fighter.see_invisible))
+	return trap_blocks_step(origin, destination) || confused_trap_risk(origin, destination)
+
+/datum/z121_ai_fight/proc/confusion_can_redirect(planned, direction)
+	return direction != planned && (fighter.confused > 40 || (direction & planned) || direction == turn(planned, 90) || direction == turn(planned, -90))
+
+/datum/z121_ai_fight/proc/confused_trap_risk(turf/origin, turf/destination)
+	var/planned = get_dir(origin, destination)
+	for(var/direction in GLOB.alldirs)
+		if(confusion_can_redirect(planned, direction) && trap_blocks_step(origin, get_step(origin, direction)))
+			return TRUE
+	return FALSE
+
+// 与主动决策分开调度。保留已经松键的挥击、踢击和已发动的战技，起身和挣脱照常处理。
+/datum/z121_ai_fight/proc/prioritize_trap_exit()
+	if(QDELETED(src) || !known_trap_on(fighter.loc) || level_landing_timer || releasing || guard_kick)
+		return FALSE
+	if(!isnull(grounded_at) || !isnull(rising_hand) || fighter.pulledby || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND))
+		return FALSE
+	if(!busy && !moving && !evading)
+		busy = TRUE
+		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap))
+	return TRUE
+
+/datum/z121_ai_fight/proc/escape_floor_trap()
+	if(session_valid())
+		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap)))
+	if(QDELETED(src))
+		return
+	busy = FALSE
+	pending_move_at = movement_ready_at() > world.time ? movement_ready_at() : null
+	schedule_extra_turn()
+
+/datum/z121_ai_fight/proc/step_out_of_trap()
+	if(releasing || cast_pending || (started_special?.howner == fighter && started_special.is_doing))
+		return
+	if(pressed_intent)
+		interrupt_counter_setup("脚下陷阱")
+		cancel_press()
+	stop_short_chase()
+	if(QDELETED(src) || !known_trap_on(fighter.loc) || attack_unresolved())
+		return
+	if(world.time < max(trap_escape_retry, movement_ready_at(), special_recovery_until) || !can_walk_for_combat() || fighter.incapacitated() || fighter.buckled || fighter.doing)
+		return
+	var/turf/origin = fighter.loc
+	var/turf/best
+	var/best_cost = INFINITY
+	var/list/visible = turn_view()
+	for(var/direction in GLOB.alldirs)
+		var/turf/step = get_step(origin, direction)
+		if(!safe_footwork_step(origin, step) || (locate(/mob/living) in step))
+			continue
+		var/cost = evasion_step_interval(origin, direction)
+		if(is_blind(fighter) || !chase_tile_visible(step, visible))
+			cost += 10
+		if(last_seen_tile && last_seen_tile.z == origin.z)
+			cost += get_dist(step, last_seen_tile)
+		if(cost >= best_cost)
+			continue
+		best_cost = cost
+		best = step
+	if(!best || !move_one(best))
+		trap_escape_retry = world.time + 0.3 SECONDS
+
+/datum/z121_ai_fight/proc/clear_trap_route()
+	trap_route_goal = null
+	trap_route_blocker = null
+	trap_route_waiting = FALSE
+
+// 复盘只追踪确实挡在射程外的机关。能隔格出手时不需要走到对方脚下。
+/datum/z121_ai_fight/proc/observe_trap_route(turf/origin, turf/goal, datum/intent/intent)
+	if(trap_route_goal && (trap_route_goal != goal || !known_trap_on(trap_route_blocker)))
+		clear_trap_route()
+	if(!length(trap_tiles) || trap_route_blocker || !origin || !goal || origin.z != goal.z)
+		return
+	while(origin && get_dist(origin, goal) > max(1, intent.reach))
+		var/turf/next = get_step(origin, get_dir(origin, goal))
+		trap_route_blocker = trap_blocks_step(origin, next)
+		if(trap_route_blocker)
+			trap_route_goal = goal
+			return
+		origin = next
+
+/datum/z121_ai_fight/proc/trap_route_stalled()
+	if(trap_route_waiting || !length(trap_tiles))
+		return
+	// 同一段等待只计一次，不能把寻路遍历的每条边或每秒重试算成新的阻挡。
+	for(var/turf/tile as anything in trap_tiles)
+		if(tile.z != path_goal.z || get_dist(tile, path_goal) >= get_dist(failed_origin, path_goal) || !known_trap_on(tile))
+			continue
+		for(var/direction in GLOB.cardinals)
+			var/turf/from = get_step(tile, direction)
+			if(from && (failed_edges[from] & GLOB.reverse_dir[direction]) && from.z121_walk_edge(fighter, tile, null))
+				trap_route_blocker = tile
+				trap_route_goal = path_goal
+				trap_route_waiting = TRUE
+				recap_trap_waits++
+				return
+
+/datum/z121_ai_fight/proc/trap_route_advanced(datum/intent/intent)
+	if(is_searching() || last_seen_tile != trap_route_goal || !known_trap_on(trap_route_blocker))
+		clear_trap_route()
+	else if(attack_lane_clear(fighter.loc, trap_route_goal, intent))
+		recap_trap_detours++
+		clear_trap_route()
+
+#undef Z121_TRAP_VINES
+#undef Z121_TRAP_RUNE
+#undef Z121_TRAP_BLOOD
+#undef Z121_TRAP_BEAR
+#undef Z121_TRAP_PLATE
+#undef Z121_TRAP_FAE
+#undef Z121_TRAP_SPIKE
+#undef Z121_TRAP_WIRE
+#undef Z121_TRAP_MINE
+#undef Z121_TRAP_ICE
+#undef Z121_TRAP_THORN
+#undef Z121_TRAP_VINE
+#undef Z121_TRAP_VINE_DORMANT
+#undef Z121_TRAP_MANEATER
+#undef Z121_TRAP_MANEATER_RUN

@@ -4,7 +4,11 @@
 // 人形的耐力修正已在子类处理。只有原生耗尽分支发出公开提示并推迟回气，
 // 饥渴导致心脏病的提前返回不算。观察者只收到事件，不接收耐力或点击冷却。
 /mob/living/carbon/stamina_add(added as num, emote_override, force_emote = TRUE)
+	var/datum/z121_dummy_safety/safety = z121_dummy_safety
+	safety?.before_exertion(added)
 	. = ..()
+	if(!QDELETED(safety))
+		safety.after_exertion()
 	if(!. && ishuman(src) && last_fatigued == world.time + 3 SECONDS)
 		SEND_SIGNAL(src, COMSIG_Z121_EXHAUSTED)
 
@@ -213,6 +217,8 @@
 	if(victim == fighter)
 		shield_punch_at = world.time
 		recap_incoming_swings++
+		if(!attacker.dualwield_twoswing)
+			bait_round_hit = FALSE
 	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 
@@ -250,6 +256,8 @@
 		return
 	if(victim == fighter)
 		recap_incoming_swings++
+		if(!attacker.dualwield_twoswing)
+			bait_round_hit = FALSE
 	observe_attack_rhythm(victim, intent)
 	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)

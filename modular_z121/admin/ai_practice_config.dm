@@ -122,6 +122,9 @@
 		return "请检查披风与已有上衣、护甲的叠穿限制。"
 	return "副本的体型、特性或已有穿戴不符合该物品的装备条件。"
 
+/datum/z121_practice_config/proc/prepare_item(obj/item/item, key, datum/z121_practice_round/duel)
+	return null
+
 /datum/z121_practice_config/proc/prepare(datum/z121_practice_round/duel)
 	var/mob/living/carbon/human/body = duel.pawn
 	apply_stats(body)
@@ -159,6 +162,9 @@
 		if(QDELETED(item))
 			return "[slots[key]]的[catalog[id]]生成失败。"
 		duel.issued |= item.GetAllContents(/obj/item)
+		var/problem = prepare_item(item, key, duel)
+		if(problem)
+			return "[slots[key]]：[problem]"
 		if(slot < 0)
 			if(!body.put_in_hand(item, -slot) || body.get_item_for_held_index(-slot) != item || (item.twohands_required && !item.wielded))
 				return "[slots[key]]无法持用[catalog[id]]。[equip_error(body, item, slot)]"

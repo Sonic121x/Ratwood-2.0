@@ -130,6 +130,9 @@
 
 // 只辨认可见角色身上仍在显示的原生架势标记；盾牌收拢或举起过程中不能提前得知护位。
 /datum/z121_ai_fight/proc/visible_enemy_guard(guard_type)
+	// 基础两档不预判举架和盾护。攻击仍经原生入口，玩家成功拦截时照常登记回执。
+	if(dummy_level?.basic)
+		return
 	var/datum/status_effect/buff/clash/guard = enemy.has_status_effect(guard_type)
 	var/atom/marker = guard?.mob_effect
 	if(marker?.alpha && marker.invisibility <= fighter.see_invisible && (marker in enemy.vis_contents) && can_observe_enemy())
@@ -143,6 +146,9 @@
 	return !feint_blocker()
 
 /datum/z121_ai_fight/proc/feint_blocker(turf/position)
+	// 选招、补步预览和真正按下右键前均从此处复核。
+	if(dummy_level)
+		return "当前人偶难度不使用佯攻"
 	if(fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return "佯攻冷却"
 	if(!fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents) || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM))

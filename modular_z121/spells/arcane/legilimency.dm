@@ -218,9 +218,12 @@
 	var/datum/skill_holder/legilimency_saved_skills
 
 /datum/mind/transfer_to(mob/new_character, force_key_move = FALSE)
-	// 只有同一心智往返于已核实的变身形态才保留共生。附身及强制转移仍先交还原主。
+	// 开局和迟到时 current 是大厅玩家。普通心智转移直接走原流程，不访问来源身体的活体字段。
 	var/mob/living/destination = isliving(new_character) ? new_character : null
-	var/datum/z121_hyde_session/pair = isliving(current) ? current.hyde_session : null
+	var/datum/z121_hyde_session/pair = z121_hyde_pair
+	if(!pair && !destination?.hyde_session && !legilimency_session && !destination?.legilimency_session && !legilimency_saved_skills)
+		return ..()
+	// 只有同一心智往返于已核实的变身形态才保留共生。附身及强制转移仍先交还原主。
 	if(pair && (force_key_move || !pair.begin_shift(src, destination)))
 		pair.finish("心智离开身体")
 		pair = null
@@ -234,7 +237,7 @@
 	. = ..()
 	if(!QDELETED(pair))
 		pair.complete_shift()
-	if(!QDELETED(legilimency_saved_skills) && !QDELETED(current) && current.mind == src)
+	if(!QDELETED(legilimency_saved_skills) && isliving(current) && !QDELETED(current) && current.mind == src)
 		legilimency_saved_skills.set_current(current)
 		legilimency_saved_skills = null
 	for(var/datum/status_effect/legilimency_control/session as anything in sessions)

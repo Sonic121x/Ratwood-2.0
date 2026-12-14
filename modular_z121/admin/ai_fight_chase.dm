@@ -162,6 +162,16 @@
 	if(!QDELETED(fighter) && fighter.m_intent == MOVE_INTENT_RUN && !fighter.get_buckled_animal_mount())
 		fighter.toggle_rogmove_intent(previous, TRUE)
 
+// 巨石只限制跑步。保留短跑之前的潜行或步行，未在追击的跑步姿态则主动降为步行。
+/datum/z121_ai_fight/proc/slow_for_boulder()
+	record_chase_skip("巨石改步行")
+	stop_short_chase()
+	if(QDELETED(src) || QDELETED(fighter))
+		return FALSE
+	if(fighter.m_intent == MOVE_INTENT_RUN && !fighter.get_buckled_animal_mount())
+		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+	return !QDELETED(src) && !QDELETED(fighter) && fighter.m_intent != MOVE_INTENT_RUN
+
 /datum/z121_ai_fight/proc/first_chase_step()
 	return chase_departure && !isnull(observed_step_at) && world.time <= chase_departure_until
 
@@ -260,17 +270,20 @@
 		return
 	var/toward = get_dir(tile, target)
 	for(var/direction in GLOB.cardinals)
-		if(!(direction & toward))
+		// 面敌时横移会被原生移动改为步行，不能把这一步当成可连续跑出的路线。
+		if(!(direction & toward) || turn_delay(tile, direction))
 			continue
 		var/turf/step = get_step(tile, direction)
-		if(step == target || !clear_chase_step(tile, step, visible))
+		// 规划时往往还在步行，按即将采用的跑步状态检查休眠藤蔓等机关。
+		if(step == target || !clear_chase_step(tile, step, visible) || trap_blocks_step(tile, step, TRUE))
+			continue
+		if(boulder_on_step(tile, step))
+			plan["boulder"] = TRUE
 			continue
 		var/risk = step_exposure(tile, step, impacts)
 		if(risk >= 12 && !safe_footwork_step(step, tile))
 			continue
 		var/step_cost = 8 + risk + evasion_step_interval(tile, direction)
-		if(!depth && fighter.dir != direction)
-			step_cost++
 		plan_chase_route(plan, step, target, intent, desired, visible, impacts, depth + 1, cost + step_cost, first || step)
 
 /datum/z121_ai_fight/proc/chase_triggered(distance)
@@ -378,7 +391,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/try_chase_step(datum/intent/intent)
-	if(world.time < movement_ready_at())
+	if(dummy_level?.basic || world.time < movement_ready_at())
 		return FALSE
 	var/distance = get_dist(fighter, enemy)
 	var/desired = intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)
@@ -406,10 +419,15 @@
 	var/list/plan = list("cost" = INFINITY)
 	plan_chase_route(plan, fighter.loc, enemy.loc, intent, desired, turn_view(), possible_weapon_impacts())
 	var/turf/step = plan["step"]
+	if(plan["boulder"] || (step && boulder_on_step(fighter.loc, step, live = TRUE)))
+		// 交回普通接近，允许沿原路穿过巨石，不为保留跑步而横切拦截。
+		return !slow_for_boulder()
 	if(!step)
 		return decline_chase(plan["reason"] || "无安全短路线")
 	if(!plan["diagonal"] && prefer_another_approach(step, intent))
 		return decline_chase("改走更安全路线")
+	if(trap_blocks_step(fighter.loc, step, TRUE, TRUE))
+		return decline_chase("地面陷阱")
 	if(isnull(pre_chase_intent))
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			return FALSE

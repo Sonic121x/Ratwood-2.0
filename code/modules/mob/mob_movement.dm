@@ -174,7 +174,7 @@
 	var/target_dir = get_dir(L, new_loc)
 
 	//backpedal and strafe slowdown for quick intent
-	if(L.fixedeye || L.tempfixeye)
+	if(L.fixedeye || L.tempfixeye || (z121_fight?.moving && z121_fight.fighter == L && z121_fight.moving_facing_enemy(TRUE))) // 自定义修改：管理员 AI 面敌走位时沿用横移及后退减速，已锁定朝向时不重复减速
 		if(L.dir != target_dir)
 			add_delay += 2
 			if(L.m_intent == MOVE_INTENT_RUN)

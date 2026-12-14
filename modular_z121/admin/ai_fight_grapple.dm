@@ -37,7 +37,10 @@
 	if(world.time < max(fighter.next_move, special_recovery_until))
 		return
 	// 轻抓时允许主手等到一击能落下；控手时只考虑另一手能马上发起的短招。
-	if(!guarded && !bound && !choking && !should_conserve_stamina(reserve))
+	if(dummy_level?.basic)
+		if(!guarded && !bound && !choking && !arm_unavailable && dummy_basic_step(stationary = TRUE))
+			return
+	else if((!dummy_level || dummy_level.attack_ready()) && !guarded && !bound && !choking && !should_conserve_stamina(reserve))
 		var/can_wait = !arm_unavailable && enemy.grab_state == GRAB_PASSIVE
 		var/window = can_wait ? CLICK_CD_RESIST : CLICK_CD_MELEE
 		var/list/reply = ranked_reaction_choice(counter_plans(window, reserve, swapping = arm_unavailable, other_hand_ready = enemy_hand_may_answer(), grabbed = TRUE))
@@ -53,6 +56,6 @@
 				return
 			if(QDELETED(src))
 				return
-	if(can_resist_grab(enemy, reserve))
+	if(!QDELETED(src) && can_resist_grab(enemy, reserve))
 		stop_short_chase()
 		resist_combat_grab()

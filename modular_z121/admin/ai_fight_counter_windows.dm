@@ -103,7 +103,7 @@
 		close_counter_window("破绽消失")
 
 /datum/z121_ai_fight/proc/record_counter_window(is_feint = FALSE, melee_resolved = FALSE)
-	if(enemy_opening_until <= world.time)
+	if(dummy_level?.basic || enemy_opening_until <= world.time)
 		return
 	// 同一击的多个原生通知和同拍双持动作只刷新截止时间，不重置准备次数。
 	var/reuse = counter_window && !is_feint && !counter_window.is_feint && (world.time < counter_window.deadline || counter_window.opened_at == world.time)

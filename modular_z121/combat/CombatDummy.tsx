@@ -15,6 +15,13 @@ import { useBackend } from '../../tgui/packages/tgui/backend';
 import { Window } from '../../tgui/packages/tgui/layouts';
 
 type Catalog = Record<string, string>;
+type Difficulty = {
+  name: string;
+  title: string;
+  description: string;
+  interval: number;
+  tactics: string;
+};
 type Report = {
   title: string;
   outcome: string;
@@ -22,6 +29,8 @@ type Report = {
   score: number | null;
   grade: string;
   note: string;
+  recovery?: string[];
+  habits?: string[];
   sections: {
     title: string;
     points: number | null;
@@ -40,14 +49,24 @@ type Report = {
 type Data = {
   intro: string[];
   preparationSeconds: number;
+  difficulties: Record<string, Difficulty>;
+  difficulty: string;
   presets: Catalog;
   speciesList: Catalog;
   statNames: Catalog;
-  skillList: { id: string; name: string }[];
+  skillList: { id: string; name: string; group: string }[];
   traitList: { id: string; name: string; desc: string }[];
   slots: Catalog;
   options: Record<string, Catalog>;
   preset: string;
+  hasMirror: BooleanLike;
+  mirror?: {
+    species: string;
+    size: string;
+    hand: string;
+    slots: Catalog;
+    notes: string[];
+  } | null;
   species: string;
   stats: Record<string, number>;
   skills: Record<string, number>;
@@ -56,11 +75,19 @@ type Data = {
   labels: Catalog;
   lethal: BooleanLike;
   busy: BooleanLike;
+  materialCount: number;
   notice?: string;
   recap?: Report | null;
 };
 
 const accent = '#a9deff';
+const violet = '#dcbdff';
+const difficultyColors: Catalog = {
+  beginner: '#90e5b6',
+  normal: '#90cdff',
+  advanced: '#ffb66b',
+  master: '#ff9189',
+};
 const tabs = ['属性与技能', '战斗特性', '装备', '上场复盘'];
 const grid = {
   display: 'grid',
@@ -91,15 +118,42 @@ export function CombatDummy() {
                 borderLeft: '3px solid #77bde7',
               }}
             >
-              <Box bold color={accent} fontSize="1.15em">
-                <Icon name="shield-halved" mr={1} />
-                {data.intro[1]}
-              </Box>
-              <Box>{data.intro[0]}</Box>
-              <Box>{data.intro[2]}</Box>
-              <Box italic color="#cbb799">
-                {data.intro[3]}
-              </Box>
+              <Stack align="center">
+                <Stack.Item grow minWidth={0}>
+                  <Box bold color={accent} fontSize="1.15em">
+                    <Icon name="shield-halved" mr={1} />
+                    {data.intro[1]}
+                  </Box>
+                  <Box>{data.intro[0]}</Box>
+                  <Box>{data.intro[2]}</Box>
+                  <Box italic color="#cbb799">
+                    {data.intro[3]}
+                  </Box>
+                </Stack.Item>
+                <Stack.Divider />
+                <Stack.Item shrink={0} pl={1} textAlign="center">
+                  <Button
+                    fluid
+                    icon="box-open"
+                    color="bad"
+                    lineHeight="2.3em"
+                    disabled={data.busy}
+                    tooltip="点击立即拆除，原料会留在原地。"
+                    onClick={() => act('dismantle')}
+                  >
+                    {data.materialCount === 4
+                      ? '拆除人偶（全额返料）'
+                      : '拆除人偶'}
+                  </Button>
+                  <Box mt={0.5} color="#efc8b1" fontSize="0.93em">
+                    {data.materialCount === 4
+                      ? '灵辉 ×1、钢锭 ×2、小原木 ×1'
+                      : data.materialCount
+                        ? `仅返还现有的 ${data.materialCount} 件材料`
+                        : '此人偶没有可返还的材料'}
+                  </Box>
+                </Stack.Item>
+              </Stack>
             </Box>
           </Stack.Item>
           <Stack.Item grow minHeight={0}>
@@ -108,18 +162,67 @@ export function CombatDummy() {
                 <Section
                   fill
                   scrollable
-                  title="野怪预设"
+                  title="对手预设"
                   buttons={
                     <Button.Confirm
                       icon="undo"
                       disabled={data.busy}
-                      confirmContent="确认重置？"
+                      confirmContent={data.mirror ? '还原快照？' : '确认重置？'}
                       onClick={() => act('reset')}
                     >
                       重置
                     </Button.Confirm>
                   }
                 >
+                  <Box mb={1} backgroundColor="#302645" p={0.6}>
+                    <Button
+                      fluid
+                      lineHeight="2em"
+                      icon={data.mirror ? 'check' : 'clone'}
+                      textColor={data.mirror ? '#221632' : violet}
+                      backgroundColor={data.mirror ? violet : '#503a70'}
+                      disabled={data.busy}
+                      tooltip={
+                        data.hasMirror
+                          ? '继续编辑保存的镜像'
+                          : '复制当前角色的战斗数据和装备'
+                      }
+                      onClick={() => {
+                        act('mirror');
+                        if (tab === '上场复盘') setTab('属性与技能');
+                      }}
+                    >
+                      镜像 · 战胜自己
+                    </Button>
+                    {!!data.mirror && (
+                      <Box mt={0.5} lineHeight="1.45">
+                        <Box bold color={violet}>
+                          {data.mirror.species} · {data.mirror.size}
+                        </Box>
+                        <Box mb={0.5}>主手为{data.mirror.hand}，重置可还原上次复制。</Box>
+                        <Button.Confirm
+                          icon="rotate"
+                          fluid
+                          disabled={data.busy}
+                          confirmContent="覆盖已保存的镜像？"
+                          onClick={() => act('recopy')}
+                        >
+                          重新复制
+                        </Button.Confirm>
+                        {!!data.mirror.notes.length && (
+                          <Button
+                            mt={0.5}
+                            fluid
+                            icon="circle-info"
+                            textColor="#ffd199"
+                            onClick={() => setTab('装备')}
+                          >
+                            查看装备差异（{data.mirror.notes.length}）
+                          </Button>
+                        )}
+                      </Box>
+                    )}
+                  </Box>
                   {Object.entries(data.presets).map(([id, name]) => (
                     <Box key={id} mb={0.75}>
                       <Button
@@ -138,10 +241,10 @@ export function CombatDummy() {
                     </Box>
                   ))}
                   <Box color="#a7bad1" fontSize="0.93em">
-                    套用预设会覆盖当前调整。
+                    切换野怪会重置野怪配置，保留镜像、难度和对练模式。
                   </Box>
                   <Box mt={1.5} bold color={accent}>
-                    {data.speciesList[data.species]}
+                    {data.mirror?.species ?? data.speciesList[data.species]}
                   </Box>
                   {['-1', '-2'].map((id) => (
                     <Box key={id}>
@@ -225,8 +328,20 @@ function Level({ id, name, stat }: { id: string; name: string; stat?: boolean })
 
 function Levels() {
   const { data } = useBackend<Data>();
+  const groups = [...new Set(data.skillList.map((skill) => skill.group))];
   return (
     <Section fill scrollable>
+      {!!data.mirror && (
+        <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
+          战斗人偶将模仿你的种族、体型、属性、技能、战斗特性与装备，以你的力量挑战你自己。
+          <Box italic color={violet}>
+            「如果连昨日的自己都无法战胜，又谈何成为传奇？」
+          </Box>
+          <Box color="#c5bddc">
+            镜像以健康状态出战，不复制身份、伤势、法术或权限。更换角色或断线后清除。
+          </Box>
+        </Box>
+      )}
       <Box style={grid}>
         <Box>
           <Box color={accent} bold mb={1}>
@@ -239,14 +354,18 @@ function Levels() {
             属性按穿戴装备后的数值设置。技能按基础等级设置，最高可达传奇。
           </Box>
         </Box>
-        <Box>
-          <Box color={accent} bold mb={1}>
-            基础技能 · 0–6
+        {(data.mirror ? groups : [null]).map((group) => (
+          <Box key={group ?? 'base'}>
+            <Box color={accent} bold mb={1}>
+              {group ?? '基础技能'} · 0–6
+            </Box>
+            {data.skillList
+              .filter((skill) => group === null || skill.group === group)
+              .map(({ id, name }) => (
+                <Level key={id} id={id} name={name} />
+              ))}
           </Box>
-          {data.skillList.map(({ id, name }) => (
-            <Level key={id} id={id} name={name} />
-          ))}
-        </Box>
+        ))}
       </Box>
     </Section>
   );
@@ -256,6 +375,11 @@ function Traits() {
   const { data, act } = useBackend<Data>();
   return (
     <Section fill scrollable>
+      {!!data.mirror && (
+        <Box mb={1.5} color={violet}>
+          可切换安全的常驻战斗特性。种族固有特性与体型随镜像保留。
+        </Box>
+      )}
       <Box style={grid}>
         {data.traitList.map(({ id, name, desc }) => {
           const enabled = data.traits.includes(id);
@@ -283,33 +407,48 @@ function Traits() {
 
 function Equipment() {
   const { data, act } = useBackend<Data>();
+  const names = { ...data.slots, ...data.mirror?.slots };
   const slots = [
     '-1',
     '-2',
-    ...Object.keys(data.slots).filter((id) => Number(id) > 0),
+    ...Object.keys(names).filter((id) => Number(id) > 0),
   ];
   return (
     <Section fill scrollable>
-      <Box mb={2} color={accent}>
-        双手留空可练徒手。选择必须双手持用的装备时，请留空另一只手。
+      <Box mb={1} color={accent}>
+        双手留空可练徒手。副手空闲时，AI 会在开战后选择有利的双手握法。双手必需的武器请留空另一只手。
       </Box>
+      {!!data.mirror && (
+        <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
+          <Box color={violet}>
+            镜像装备只保留战斗数值，不复制特殊能力、收纳物和消耗品。替换或移除后，重置镜像可还原整份快照。
+          </Box>
+          {data.mirror.notes.map((line, index) => (
+            <Box key={index} color="#ffd199">{line}</Box>
+          ))}
+        </Box>
+      )}
       <Box style={grid}>
         {slots.map((id) => {
           const empty = Number(id) < 0 ? '空手' : '未穿戴';
           return (
             <Stack key={id} align="center">
-              <Stack.Item width="4em">{data.slots[id]}</Stack.Item>
+              <Stack.Item width="4em">{names[id]}</Stack.Item>
               <Stack.Item grow minWidth={0}>
                 <Dropdown
                   fluid
                   width="100%"
                   menuWidth="18em"
                   selected={data.equipment[id] || ''}
-                  displayText={data.labels[id] || empty}
-                  disabled={!!data.busy}
+                  displayText={
+                    data.equipment[id] === 'mirror'
+                      ? '镜像 · ' + data.labels[id]
+                      : data.labels[id] || empty
+                  }
+                  disabled={!!data.busy || (!data.options[id] && !data.equipment[id])}
                   options={[
                     { value: '', displayText: empty },
-                    ...Object.entries(data.options[id]).map(
+                    ...Object.entries(data.options[id] ?? {}).map(
                       ([value, displayText]) => ({ value, displayText }),
                     ),
                   ]}
@@ -363,8 +502,30 @@ function Recap() {
             {report.duration}
           </Stack.Item>
         </Stack>
+        {!!report.recovery?.length && (
+          <Box my={1} px={1.5} py={1} backgroundColor="#163637">
+            <Box bold color="#a5e8da">
+              <Icon name="heart-pulse" mr={0.75} />
+              {report.recovery[0]}
+            </Box>
+            {report.recovery.slice(1).map((line, index) => (
+              <Box key={index} mt={0.25}>{line}</Box>
+            ))}
+          </Box>
+        )}
         {!!report.note && <Box my={1} color="#aac0da">{report.note}</Box>}
         {!!report.sections.length && <ScoreBreakdown sections={report.sections} />}
+        {!!report.habits?.length && (
+          <Box mt={1.5} p={1.5} backgroundColor="#302645">
+            <Box bold color={violet} mb={0.5}>
+              <Icon name="crosshairs" mr={0.75} />
+              攻击习惯分析
+            </Box>
+            {report.habits.map((line, index) => (
+              <Box key={index} mt={0.25}>{line}</Box>
+            ))}
+          </Box>
+        )}
         {!!report.tips.length && (
           <Box mt={1.5} style={grid}>
             {report.tips.map((tip, index) => (
@@ -442,11 +603,64 @@ function ScoreBreakdown({ sections }: Pick<Report, 'sections'>) {
   );
 }
 
+function DifficultySelector() {
+  const { data, act } = useBackend<Data>();
+  const current = data.difficulties[data.difficulty];
+  const color = difficultyColors[data.difficulty];
+  return (
+    <Box mb={1} px={1.5} py={1} backgroundColor="#19293b" lineHeight="1.45">
+      <Stack align="center" wrap="wrap" mb={0.5}>
+        <Stack.Item bold color={accent} mr={1}>
+          AI 作战难度
+        </Stack.Item>
+        {Object.entries(data.difficulties).map(([id, level]) => {
+          const selected = data.difficulty === id;
+          return (
+            <Stack.Item key={id}>
+              <Button
+                selected={selected}
+                disabled={data.busy}
+                icon={selected ? 'check-circle' : 'circle'}
+                textColor={selected ? '#102132' : difficultyColors[id]}
+                backgroundColor={selected ? difficultyColors[id] : undefined}
+                onClick={() => act('difficulty', { id })}
+              >
+                {level.name}
+                {id === 'normal' && '（默认）'}
+              </Button>
+            </Stack.Item>
+          );
+        })}
+        {current && (
+          <Stack.Item grow basis="12em" textAlign="right" bold color={color}>
+            <Icon name="clock" mr={0.75} />
+            {current.interval
+              ? `最短出手间隔 ${current.interval} 秒`
+              : '原生出手速度'}
+          </Stack.Item>
+        )}
+      </Stack>
+      {current && (
+        <>
+          <Box>
+            <Box inline bold color={color} mr={1}>
+              {current.title}
+            </Box>
+            {current.description}
+          </Box>
+          <Box color="#b4c9de">{current.tactics}</Box>
+        </>
+      )}
+    </Box>
+  );
+}
+
 function Challenge() {
   const { data, act } = useBackend<Data>();
   const lethal = !!data.lethal;
   return (
     <Section>
+      <DifficultySelector />
       {!!data.notice && (
         <Box color="average" mb={1}>
           {data.notice}
@@ -474,7 +688,7 @@ function Challenge() {
         <Stack.Item grow bold color={lethal ? '#ffa49b' : accent}>
           {lethal
             ? '关闭战斗模式仍会继续，直到一方失去战斗能力。越界判弃战。'
-            : '关闭战斗模式即可让人偶停手。越界中止对练。'}
+            : '生命保护已启用。关闭战斗模式可随时叫停，越界中止对练。'}
         </Stack.Item>
         <Stack.Item>
           <Button
@@ -488,10 +702,26 @@ function Challenge() {
           </Button>
         </Stack.Item>
       </Stack>
-      <Box color="#ffbc96" mt={0.5}>
-        <Icon name="triangle-exclamation" mr={1} />
-        两种模式都可能造成真实伤亡和装备损耗，战后不会自动恢复。
-      </Box>
+      {lethal ? (
+        <Box color="#ffa49b" mt={0.5}>
+          <Icon name="triangle-exclamation" mr={1} />
+          可能受伤、残疾甚至死亡。战后不会恢复伤势、装备磨损或消耗的物资。
+        </Box>
+      ) : (
+        <Box lineHeight="1.5" mt={0.5}>
+          <Box color="#a5e8da">
+            <Icon name="heart-pulse" mr={1} />
+            对练时仍会受伤、流血和消耗体力。人偶的致命或永久致残攻击会触发保护，立即停手并判你落败。
+          </Box>
+          <Box>
+            战后恢复本场造成的身体损伤、耐力与精力。原有伤势不会被治愈，装备磨损与物资消耗不会恢复。
+          </Box>
+          <Box color="#ffbc96">
+            <Icon name="triangle-exclamation" mr={1} />
+            外来攻击与环境伤害不受保护，会中止对练。
+          </Box>
+        </Box>
+      )}
       <Box color="#a7bad1">
         对手在建筑旁就位，{data.preparationSeconds} 秒后开战。请留在同层 10 格内。正常获得战斗经验，无战利品。
       </Box>

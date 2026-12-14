@@ -5,9 +5,13 @@
 /mob/living
 	var/datum/z121_hyde_session/hyde_session
 
+/datum/mind
+	// 只在共生期间登记。大厅玩家同样能成为 mind.current，不能从那里推断共生关系。
+	var/tmp/datum/z121_hyde_session/z121_hyde_pair
+
 /mob/living/carbon/human/proc/z121_hyde_available()
-	return !QDELETED(src) && !hyde_session && !z121_active_hyde_form && client && stat == CONSCIOUS && !advsetup && !z121_hyde_editing() \
-		&& !QDELETED(mind) && mind.current == src && ckey(mind.key) == ckey && !is_shapeshift_shell() \
+	return !QDELETED(src) && !hyde_session && !z121_active_hyde_form && client && stat == CONSCIOUS && !advsetup && !notransform && !z121_hyde_editing() \
+		&& !QDELETED(mind) && !mind.z121_hyde_pair && mind.current == src && ckey(mind.key) == ckey && !is_shapeshift_shell() \
 		&& !legilimency_session && !mind.legilimency_session && !has_trauma_type(/datum/brain_trauma/severe/split_personality, TRAUMA_RESILIENCE_ABSOLUTE)
 
 // Login 会两次同步心智。换的是操作者，原主的心智、诅咒、记忆与职业始终留在身体上。
@@ -53,6 +57,7 @@
 	var/alias
 	var/guest_active = FALSE
 	var/moving = FALSE
+	var/move_timer
 	var/generation = 0
 	var/deadline = 0
 	var/next_warning = 30 SECONDS
@@ -61,6 +66,22 @@
 	var/next_check = 0
 	var/end_reason = "共生已解除"
 	var/static/list/controls = list(/mob/proc/z121_hyde_handoff, /mob/proc/z121_hyde_communicate, /mob/proc/z121_hyde_status, /mob/proc/z121_hyde_leave)
+
+// key 变更会调用外部 Login、Logout 及信号。若其中途异常，不能永久跳过 process 的归属检查。
+/datum/z121_hyde_session/proc/begin_move()
+	moving = TRUE
+	move_timer = addtimer(CALLBACK(src, PROC_REF(move_timed_out)), 30 SECONDS, TIMER_STOPPABLE)
+
+/datum/z121_hyde_session/proc/move_timed_out()
+	move_timer = null
+	if(moving)
+		finish("控制权转移超时")
+
+/datum/z121_hyde_session/proc/end_move()
+	if(move_timer)
+		deltimer(move_timer)
+		move_timer = null
+	moving = FALSE
 
 /datum/z121_hyde_session/proc/start(mob/living/carbon/human/body, mob/dead/observer/partner, alias, datum/component/z121_jekyll_hyde/bond)
 	if(src.body || !bond?.active_for(body) || !body.z121_hyde_available())
@@ -74,14 +95,14 @@
 	src.alias = alias
 	owner_id = body.ckey
 	guest_id = partner.ckey
+	begin_move()
 	body.hyde_session = src
+	soul.z121_hyde_pair = src
 	owner_seat = new(body, src)
 	guest_seat = new(body, src)
 	if(QDELETED(owner_seat) || QDELETED(guest_seat))
 		return FALSE
-	moving = TRUE
 	guest_seat.key = partner.key
-	moving = FALSE
 	if(!intact() || !body.client || !guest_seat.client)
 		return FALSE
 	bond.remember_pair(src)
@@ -92,8 +113,9 @@
 	RegisterSignal(body, COMSIG_MOB_DEATH, PROC_REF(on_death))
 	RegisterSignal(soul, COMSIG_QDELETING, PROC_REF(participant_lost))
 	RegisterSignal(soul, COMSIG_MIND_TRANSFERRED, PROC_REF(mind_moved))
-	reset_turn()
 	START_PROCESSING(SSprocessing, src)
+	end_move()
+	reset_turn()
 	announce(span_boldnotice("我与另一个自己共用一具身体。副人格的名字是「[html_encode(alias)]」。主人格先掌控 6 分钟，满 1 分钟可协商交接。"))
 	announce(span_notice("在「化身博士」栏点击「心灵交流（人格）」可打开双人聊天室，也可以查看人格状态、申请交接或结束共生。等待时只能通过身体感知外界。"))
 	announce(span_notice("副人格掌控原身时，力量和意志各提高 2 点，智力和感知各降低 2 点。变身期间沿用该形态的属性，轮换照常进行。"))
@@ -121,7 +143,7 @@
 /datum/z121_hyde_session/proc/intact(returning = FALSE)
 	if(QDELETED(src) || QDELETED(body) || body.hyde_session != src || body.stat == DEAD || QDELETED(host) || host.hyde_session != src || (!returning && host.stat == DEAD))
 		return FALSE
-	if(QDELETED(soul) || host.mind != soul || soul.current != host || ckey(soul.key) != owner_id)
+	if(QDELETED(soul) || soul.z121_hyde_pair != src || host.mind != soul || soul.current != host || ckey(soul.key) != owner_id)
 		return FALSE
 	if(!bond?.active_for(body) || QDELETED(owner_seat) || QDELETED(guest_seat))
 		return FALSE
@@ -241,11 +263,11 @@
 	var/mob/camera/z121_hyde_seat/outgoing = guest_active ? guest_seat : owner_seat
 	if(!incoming.client)
 		return
-	moving = TRUE
+	begin_move()
 	outgoing.key = host.key
 	if(QDELETED(src))
 		return
-	if(host.key || outgoing.ckey != (guest_active ? guest_id : owner_id) || incoming.ckey != (guest_active ? owner_id : guest_id) || host.mind != soul || soul.current != host)
+	if(QDELETED(host) || QDELETED(soul) || QDELETED(incoming) || QDELETED(outgoing) || host.key || outgoing.ckey != (guest_active ? guest_id : owner_id) || incoming.ckey != (guest_active ? owner_id : guest_id) || host.mind != soul || soul.current != host)
 		finish("交接中断")
 		return
 	guest_active = !guest_active
@@ -254,8 +276,13 @@
 			form = new(body, alias, profile)
 		else
 			QDEL_NULL(form)
+	if(QDELETED(src) || QDELETED(host) || QDELETED(incoming) || host.key || host.mind != soul || incoming.ckey != (guest_active ? guest_id : owner_id))
+		finish("交接时身体或操作者已变更")
+		return
 	host.key = incoming.key
-	moving = FALSE
+	if(QDELETED(src))
+		return
+	end_move()
 	if(!intact())
 		finish("交接未能完成")
 		return
@@ -284,9 +311,12 @@
 
 /datum/z121_hyde_session/Destroy()
 	STOP_PROCESSING(SSprocessing, src)
+	end_move()
 	moving = TRUE
 	cancel_prompts()
 	close_chat()
+	if(soul?.z121_hyde_pair == src)
+		soul.z121_hyde_pair = null
 	if(body && body.hyde_session == src)
 		record("结束共生（[end_reason]）")
 		for(var/mob/position as anything in list(host, owner_seat, guest_seat))
@@ -304,11 +334,15 @@
 			form.silent = TRUE
 		QDEL_NULL(form)
 		// 狼人和荒野形态可能先让原身死亡，再将心智带回。此时客户端仍应先归还给当前形态。
-		var/mob/living/controlled = soul?.current
-		if(controlled?.hyde_session != src || controlled.mind != soul)
+		var/mob/living/controlled = host
+		if(shift_source && soul?.current == shift_source)
+			controlled = shift_source
+		if(!controlled || controlled.hyde_session != src || controlled.mind != soul || soul?.current != controlled)
 			controlled = null
 		// 变身中断时心智可能已到新形态，操作者却仍在旧形态。只释放本次转移留下的连接。
 		var/mob/living/guest_host = controlled
+		if(host?.hyde_session == src && !host.mind && host.ckey == guest_id)
+			guest_host = host
 		if(shift_source?.hyde_session == src && !shift_source.mind && shift_source.ckey == guest_id)
 			guest_host = shift_source
 		// 副人格必须从无心智的旁观席返回幽灵，不能借原主的尸体复活。

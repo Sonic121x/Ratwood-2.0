@@ -134,7 +134,8 @@
 // delay 从当前拍算到本击命中，已包括等手、补步、蓄力及前摇。双持第二击还包括首击耗时。
 // 不使用选招调用方的假设窗口。抢断、被抓时传入的时限并不能阻止对方还击。
 /datum/z121_ai_fight/proc/slow_swing_fits(datum/intent/intent, delay, feint_setup = FALSE, turf/position, followup = FALSE)
-	if(!has_swing_delay(intent))
+	// 基础两档不会等对手被控制或预判临时架反，实际出手仍复核攻击线、耐力及误伤。
+	if(dummy_level?.basic || !has_swing_delay(intent))
 		return TRUE
 	if(!late_guard_weight(intent, delay, followup))
 		note_slow_skip("临时架反暂停")

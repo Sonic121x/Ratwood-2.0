@@ -209,6 +209,7 @@
 
 // 原生接收者可以在普攻记账信号之前消费架势。这种拦截独立记录，不覆盖双持首击的结果。
 /datum/z121_ai_fight/proc/finish_guard_entry(kind)
+	dummy_level?.note_strike(guard_entry_at)
 	if(outcome_intent && outcome_intent == guard_entry_intent && outcome_weapon == guard_entry_weapon)
 		finalize_observed_outcome(kind)
 	else

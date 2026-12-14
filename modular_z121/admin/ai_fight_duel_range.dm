@@ -42,7 +42,7 @@
 	// 没有剩余收招时间时只唤醒普通决策。额外的半秒仅供复盘归因。
 	duel_miss_at = world.time
 	duel_reply_until = max(enemy_opening_until, world.time + 0.5 SECONDS)
-	if(!pending_counter())
+	if(!dummy_level?.basic && !pending_counter())
 		schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/note_duel_strike(datum/z121_melee_attempt/attempt)
@@ -60,7 +60,7 @@
 // 只为可立刻结算的快招抢先手。除了原生移动冷却，给出手及撤步各留一拍。
 // 第一步就得能退出攻击线，同时核对对手的可见脚步，不能依赖对手在挥击期间站着不动。
 /datum/z121_ai_fight/proc/try_duel_rush(datum/intent/incoming, turf/exit_tile, deadline, reserve)
-	if(duel_struck || duel_stepped || pressed_intent || recovering_stamina || !hand_ready() || fighter.pulling || fighter.m_intent == MOVE_INTENT_RUN)
+	if(dummy_level || duel_struck || duel_stepped || pressed_intent || recovering_stamina || !hand_ready() || fighter.pulling || fighter.m_intent == MOVE_INTENT_RUN)
 		return FALSE
 	var/leave_at = max(world.time + world.tick_lag, movement_ready_at())
 	if(leave_at + world.tick_lag > deadline || !clear_chase_step(fighter.loc, exit_tile, turn_view()) || step_exposure(fighter.loc, exit_tile, possible_weapon_impacts()) >= 12)

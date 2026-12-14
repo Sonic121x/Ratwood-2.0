@@ -31,6 +31,7 @@
 	var/list/issued = list()
 	var/turf/origin
 	var/no_position_message = "目标附近没有可见且可通行的安全空地。"
+	var/trap_message = "对练已取消。对练副本所在位置出现了危险陷阱。"
 	var/countdown = 3
 	var/announced = FALSE
 	var/ending = FALSE
@@ -70,9 +71,12 @@
 				var/turf/tile = get_step(from, direction)
 				if(!isfloorturf(tile) || (tile in visited) || !(tile in visible) || tile.is_blocked_turf() || (locate(/mob/living) in tile))
 					continue
-				if(!from.z121_walk_edge(target, tile) || tile.GetComponent(/datum/component/wet_floor) || (locate(/obj/item/restraints/legcuffs/beartrap) in tile))
+				if(!from.z121_walk_edge(target, tile) || tile.GetComponent(/datum/component/wet_floor))
 					continue
 				visited += tile
+				// 候选格只用目标的视野与感知，副本不能继承目标的符文通行权。
+				if(z121_practice_trap_at(tile, target))
+					continue
 				next += tile
 				var/distance = get_dist(target, tile)
 				if(distance < best_distance || !can_spawn_at(tile) || !z121_visible_in_view(target, tile, view_size))
@@ -86,6 +90,12 @@
 
 /datum/z121_practice_round/proc/can_spawn_at(turf/tile)
 	return TRUE
+
+/datum/z121_practice_round/proc/check_spawn_safety()
+	if(!z121_practice_trap_at(pawn.loc, target, pawn))
+		return TRUE
+	finish(trap_message)
+	return FALSE
 
 /datum/z121_practice_round/proc/spawn_opponent(datum/z121_practice_config/config)
 	origin = find_position()
@@ -108,6 +118,8 @@
 		return
 	if(!valid())
 		finish("副本或目标当前无法参战。")
+		return
+	if(!check_spawn_safety())
 		return
 	pawn.face_atom(target)
 	if(!z121_visible_in_view(pawn, target, world.view))
@@ -140,6 +152,8 @@
 		return
 	if(!valid() || !z121_visible_in_view(pawn, target, world.view))
 		finish("倒计时期间角色或视野已失效。")
+		return
+	if(!check_spawn_safety())
 		return
 	countdown--
 	if(countdown)

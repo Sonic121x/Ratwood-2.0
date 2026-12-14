@@ -33,30 +33,45 @@
 /datum/z121_ai_fight/proc/movement_ready_at()
 	return player ? player.move_delay : npc_next_move
 
+// 每步后会重新面向最后目击点。规划沿用当轮接触状态，实际移动前按当前视野复核。
+/datum/z121_ai_fight/proc/moving_facing_enemy(live = FALSE)
+	return !is_searching() && last_seen_tile && last_seen_tile.z == fighter.z && (!live || can_observe_enemy())
+
+/datum/z121_ai_fight/proc/turn_delay(turf/from, direction, live = FALSE)
+	var/focused = moving_facing_enemy(live)
+	if(!focused && !fighter.fixedeye && !fighter.tempfixeye)
+		return 0
+	var/facing = fighter.dir
+	if(focused && from != fighter.loc && from != last_seen_tile)
+		// 预测下一步时与 face_atom 一致，按较长轴转身，两轴等长取东西。
+		var/axis = abs(last_seen_tile.x - from.x) < abs(last_seen_tile.y - from.y) ? (NORTH|SOUTH) : (EAST|WEST)
+		facing = get_dir(from, last_seen_tile) & axis
+	return facing == direction ? 0 : 0.2 SECONDS
+
 /datum/z121_ai_fight/proc/move_actor(turf/origin, turf/destination)
 	var/direction = get_dir(origin, destination)
 	if(player)
 		return player.Move(destination, direction)
 	if(!has_control() || world.time < npc_next_move || fighter.buckled || fighter.incapacitated())
 		return
-	var/delay = fighter.cached_multiplicative_slowdown
-	if((fighter.fixedeye || fighter.tempfixeye) && fighter.dir != direction)
-		delay += 2
-		if(fighter.m_intent == MOVE_INTENT_RUN)
-			fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
-	else if(fighter.m_intent == MOVE_INTENT_RUN && turn(fighter.dir, 180) == direction)
+	var/penalty = turn_delay(origin, direction, TRUE)
+	var/delay = fighter.cached_multiplicative_slowdown + penalty
+	if(fighter.m_intent == MOVE_INTENT_RUN && (penalty || turn(fighter.dir, 180) == direction))
 		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
-		fighter.sprinted_tiles = 0
 	if(QDELETED(src) || fighter.loc != origin)
 		return
-	var/diagonal = NSCOMPONENT(direction) && EWCOMPONENT(direction)
-	npc_next_move = world.time + max(world.tick_lag, delay)
-	fighter.set_glide_size(DELAY_TO_GLIDE_SIZE(max(world.tick_lag, delay * (diagonal ? 2 : 1))))
+	var/diagonal = ISDIAGONALDIR(direction)
+	var/started_at = world.time
+	var/glide_delay = diagonal ? delay * 2 : delay
+	npc_next_move = started_at + max(world.tick_lag, glide_delay)
+	fighter.set_glide_size(DELAY_TO_GLIDE_SIZE(glide_delay))
 	fighter.Move(destination, direction)
 	if(QDELETED(src))
 		return
-	if(diagonal && fighter.loc == destination)
-		npc_next_move += delay
+	if(diagonal && fighter.loc != destination)
+		// 原生斜移可能只完成一个正交子步，按实际完成的步数校正冷却和滑动速度。
+		npc_next_move = started_at + max(world.tick_lag, delay)
+		fighter.set_glide_size(DELAY_TO_GLIDE_SIZE(delay))
 	if(fighter.loc != origin && is_charging() && fighter.used_intent?.movement_interrupt)
 		cancel_press()
 

@@ -63,6 +63,11 @@
 // 此信号先于免疫和吸收判定，只为新出现的标记记录时间，不读取控制时长。
 /datum/z121_ai_fight/proc/observe_root_attempt(mob/living/source, amount)
 	SIGNAL_HANDLER
+	// 原生诱招命中后先叠层再定身，第二次成功会随即清层。免疫定身也不影响猜中判定。
+	if(bait_dispatching && source == enemy && ishuman(source))
+		var/mob/living/carbon/human/victim = source
+		if(victim.bait_stacks > 0)
+			bait_confirmed = TRUE
 	if(source != enemy || amount <= 0 || !can_observe_enemy() || pursuit_marker(STATUS_EFFECT_IMMOBILIZED))
 		return
 	new_root_attempt = world.time

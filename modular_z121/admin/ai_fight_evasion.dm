@@ -191,8 +191,8 @@
 	if(warning_tile)
 		RegisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(ground_warning_created))
 		RegisterSignal(warning_tile, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(ground_weapon_warning))
-		// 被推入既有火区时不会再收到地面特效的初始化信号。
-		if(current_fire_episode || (locate(/obj/effect/curtain_fire) in warning_tile) || (locate(/obj/effect/hotspot) in warning_tile))
+		// 外力移位后统一复查脚下与周围藤蔓，不能依赖新效果的初始化信号。
+		if((!moving && !evading && !isnull(last_seen_at)) || current_fire_episode || (locate(/obj/effect/curtain_fire) in warning_tile) || (locate(/obj/effect/hotspot) in warning_tile))
 			queue_warning_scan()
 	if(!moving && !evading && source == fighter && !isnull(last_seen_at))
 		INVOKE_ASYNC(src, PROC_REF(observe_displacement))
@@ -205,6 +205,9 @@
 /datum/z121_ai_fight/proc/ground_warning_created(turf/source, atom/effect)
 	SIGNAL_HANDLER
 	if(spell_scan_pending || source != fighter?.loc)
+		return
+	if(isobj(effect) && z121_trap_candidate(effect))
+		queue_warning_scan()
 		return
 	if(!istype(effect, /obj/effect/moonlight_wave_segment) && !istype(effect, /obj/effect/curtain_fire) && !istype(effect, /obj/effect/hotspot))
 		var/obj/effect/temp_visual/marker = effect
@@ -274,7 +277,8 @@
 			evasion_timer = null
 		if(!is_searching())
 			check_short_chase()
-		return FALSE
+		// 常规轮次、反击唤醒和副手蓄力循环都经过此处，陷阱不会走下方的强制中断流程。
+		return prioritize_trap_exit()
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
 	cancel_extra_turn()
 	clear_turn_cache()
@@ -320,8 +324,7 @@
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
 	var/list/visible = dview(combat_view(), get_turf(fighter), fighter.see_invisible)
 	observe_ground_fire(visible)
-	if(can_track_levels())
-		remember_level_traps(visible)
+	observe_ground_traps(visible)
 	// 刚生成的标记有时尚不在视野对象列表中。只补入可见地格上的本次标记，统一经过下方的视锥、亮度等检查。
 	for(var/obj/effect/temp_visual/special_intent/marker as anything in markers)
 		if(!QDELETED(marker) && (marker.loc in visible) && marker.z121_special_ref?.resolve() == new_special)
@@ -401,28 +404,18 @@
 			return
 	hits += deadline
 
-// 夹子可以被踢走、合上或盖土。选点时只认当前身体看得清的明夹，不记住夹子所在的暗格。
-/datum/z121_ai_fight/proc/visible_trap_on(turf/tile)
-	for(var/obj/item/restraints/legcuffs/beartrap/trap in tile)
-		if(!trap.armed || trap.alpha < 255 || QDELETED(trap))
-			continue
-		// 原生 Crossed 让悬浮、飞行及被抛动的角色通过。封闭载具只会合上夹子。
-		var/obj/vehicle/vehicle = fighter.buckled
-		if(fighter.throwing || (fighter.movement_type & (FLYING|FLOATING)) || (istype(vehicle) && !vehicle.are_legs_exposed))
-			return FALSE
-		if(sees(trap))
-			return TRUE
-	return FALSE
-
-// 穿越预警要按波次计时；已看见的明夹在普通寻路和预警撤离中均不可踏入。
-/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE)
+// 穿越预警要按波次计时，已发现的陷阱即使在紧急撤离时也不能主动踏入。
+/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE, diagonal_part = FALSE)
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
 	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]))
 		return FALSE
 	// 即使在按波次穿越预警，实火也只允许从相邻的实火格进入。
 	if(session.burning_tiles[destination] && (!allow_fire || !session.burning_tiles[src]))
 		return FALSE
-	if(session.visible_trap_on(destination) || session.step_recently_stopped(src, destination))
+	if(session.known_trap_on(destination) || session.step_recently_stopped(src, destination))
+		return FALSE
+	// 混乱只会在客户端提交整步时偏转一次。首步选路也要排除偏转后会踩中陷阱的方向。
+	if(!diagonal_part && src == mover.loc && session.player && mover.confused && session.confused_trap_risk(src, destination))
 		return FALSE
 	// 在寻路阶段排除场外落点，避免人偶反复选择会在移动时被拦下的路线。
 	if(istype(session.duel, /datum/z121_practice_round/combat_dummy))
@@ -436,10 +429,10 @@
 		if(stairs.get_target_loc(get_dir(src, destination)))
 			return FALSE
 	if(destination.x != x && destination.y != y)
-		// 原生斜移可能只迈出一个正交子步，因此两侧的预警和明夹也要检查。
+		// 原生斜移可能只迈出一个正交子步，因此两侧的预警和陷阱也要检查。
 		var/turf/horizontal = locate(destination.x, y, z)
 		var/turf/vertical = locate(x, destination.y, z)
-		if(!z121_fight_path_step(mover, horizontal, id) || !z121_fight_path_step(mover, vertical, id))
+		if(!z121_fight_path_step(mover, horizontal, id, diagonal_part = TRUE) || !z121_fight_path_step(mover, vertical, id, diagonal_part = TRUE))
 			return FALSE
 		return horizontal.z121_fight_path_step(mover, destination, id, crossing_warning) && vertical.z121_fight_path_step(mover, destination, id, crossing_warning)
 	return z121_walk_edge(mover, destination, id)
@@ -880,6 +873,9 @@
 			score += 4
 		if(incoming_reach && separation > incoming_reach)
 			score += 20
+		// 同距离且没有降低受击风险时，抵消单纯换方向的最高 8 + 2 分。
+		if(separation == distance && exposure >= current_exposure && turn_delay(origin, direction))
+			score -= 10
 		if(step == last_footwork_origin)
 			score -= 12
 		if(score > best_score)
@@ -901,7 +897,8 @@
 	var/distance = get_dist(origin, enemy)
 	var/list/enemy_sight = dview(combat_view(), enemy.loc)
 	var/list/impacts = possible_weapon_impacts()
-	var/best_score = telegraph_path_blocked(origin, enemy.loc) ? -INFINITY : footwork_score(origin, null, enemy_sight, limit) - step_exposure(origin, origin, impacts)
+	var/current_exposure = step_exposure(origin, origin, impacts)
+	var/best_score = telegraph_path_blocked(origin, enemy.loc) ? -INFINITY : footwork_score(origin, null, enemy_sight, limit) - current_exposure
 	var/turf/best_step
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
@@ -910,7 +907,10 @@
 		var/separation = get_dist(step, enemy)
 		if(separation > limit || separation < distance)
 			continue
-		var/score = footwork_score(step, origin, enemy_sight, limit) - step_exposure(origin, step, impacts)
+		var/exposure = step_exposure(origin, step, impacts)
+		var/score = footwork_score(step, origin, enemy_sight, limit) - exposure
+		if(separation == distance && exposure >= current_exposure && turn_delay(origin, direction))
+			score -= 10
 		if(score > best_score)
 			best_score = score
 			best_step = step
@@ -927,15 +927,9 @@
 	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
 
 /datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
-	var/delay = fighter.cached_multiplicative_slowdown
-	if(fighter.fixedeye || fighter.tempfixeye)
-		var/facing = fighter.dir
-		if(from != fighter.loc && !is_searching())
-			// move_one 每步后调用 face_atom，它按较长轴面敌，两轴等长时取东西。
-			var/axis = abs(enemy.x - from.x) < abs(enemy.y - from.y) ? (NORTH|SOUTH) : (EAST|WEST)
-			facing = get_dir(from, enemy) & axis
-		if(facing != direction)
-			delay += 2
+	var/delay = fighter.cached_multiplicative_slowdown + turn_delay(from, direction)
+	if(ISDIAGONALDIR(direction))
+		delay *= 2
 	return max(world.tick_lag, CEILING(delay, world.tick_lag))
 
 // 从第一步的落点看能否再横切一格。两条合法路线分别比较，不跨墙角，
@@ -1231,4 +1225,4 @@
 	if(!..())
 		return FALSE
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	return !session || (session.can_step(destination) && session.safe_chase_surface(destination) && !session.blocking_fire(loc, destination))
+	return !session || (!session.trap_blocks_step(loc, destination, live = TRUE) && session.can_step(destination) && session.safe_chase_surface(destination) && !session.blocking_fire(loc, destination))

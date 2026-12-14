@@ -32,6 +32,7 @@
 		RegisterSignal(fighter, COMSIG_ATOM_ATTACK_HAND, PROC_REF(shield_hand_contact))
 
 /datum/z121_ai_fight/proc/unwatch_shield_attacks()
+	bait_contacts.Cut()
 	if(fighter)
 		UnregisterSignal(fighter, list(COMSIG_ITEM_ATTACKED_SUCCESS, COMSIG_ATOM_ATTACK_HAND))
 	pending_shield_hit = null
@@ -115,6 +116,7 @@
 /datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
 	if(is_searching() || !can_observe_enemy())
 		return
+	remember_bait_contact(hit)
 	if(recovering_from_clash())
 		clash_recovery_hits++
 		if(!hit.absorbed)
@@ -364,6 +366,8 @@
 		lower_prepared_guard()
 
 /datum/z121_ai_fight/proc/reset_shield_contact()
+	bait_contacts.Cut()
+	bait_round_hit = FALSE
 	lower_prepared_guard()
 	// 失联也可能在挥击校验信号内发生。原生换手可能挂起，不能在信号栈里等待。
 	if(weapon_before_shield)
@@ -394,7 +398,10 @@
 	var/datum/z121_ai_fight/session = z121_shield_observer(target, user)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/mob/living/attacker = user
+	var/datum/z121_dummy_safety/counter = istype(attacker) ? attacker.z121_dummy_safety?.enter_counter(target) : null
 	. = ..()
+	counter?.leave_counter()
 	if((. & COMPONENT_NO_ATTACK) && !QDELETED(session))
 		session.confirm_shield_intercept(revision, prior)
 	if((. & COMPONENT_NO_ATTACK) && entry && !QDELETED(attacking))
@@ -404,7 +411,10 @@
 	var/datum/z121_ai_fight/session = z121_shield_observer(parent, user)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/mob/living/attacker = user
+	var/datum/z121_dummy_safety/counter = istype(attacker) ? attacker.z121_dummy_safety?.enter_counter(parent) : null
 	. = ..()
+	counter?.leave_counter()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
 		session.confirm_shield_intercept(revision, prior)
 
@@ -414,7 +424,9 @@
 	var/datum/z121_ai_fight/session = z121_shield_observer(defender, attacker)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/datum/z121_dummy_safety/counter = attacker?.z121_dummy_safety?.enter_counter(defender)
 	. = ..()
+	counter?.leave_counter()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
 		session.confirm_shield_intercept(revision, prior)
 	if((. & COMPONENT_HAND_NO_ATTACK) && entry && !QDELETED(attacking))

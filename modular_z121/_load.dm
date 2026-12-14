@@ -501,9 +501,15 @@
 #include "admin/ai_practice.dm"
 #include "admin/ai_practice_round.dm"
 #include "combat/dummy_config.dm"
+#include "combat/dummy_mirror_equipment.dm"
+#include "combat/dummy_mirror.dm"
+#include "combat/dummy_difficulty.dm"
 #include "combat/combat_dummy.dm"
 #include "combat/dummy_round.dm"
 #include "combat/dummy_score.dm"
+#include "combat/dummy_safety.dm"
+#include "combat/dummy_wounds.dm"
+#include "combat/dummy_condition.dm"
 #undef COMSIG_Z121_WEAPON_TELEGRAPH
 // 鼠木修改：自定义职业名称
 #include "admin/custom_role_title.dm"

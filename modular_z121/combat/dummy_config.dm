@@ -29,6 +29,9 @@
 
 // 只列出可直接用于近战的普通装备，不生成容器、消耗品、任务奖励或带有特殊能力的物品。
 /datum/z121_practice_config/combat_dummy/proc/equipment_options()
+	return z121_dummy_stock_equipment()
+
+/proc/z121_dummy_stock_equipment()
 	var/static/list/options
 	if(options)
 		return options
@@ -63,6 +66,7 @@
 			/obj/item/clothing/wrists/roguetown/bracers/leather, /obj/item/clothing/wrists/roguetown/bracers/leather/heavy,
 			/obj/item/clothing/wrists/roguetown/bracers),
 		"[SLOT_SHOES]" = list(
+			/obj/item/clothing/shoes/roguetown/boots/leather,
 			/obj/item/clothing/shoes/roguetown/gladiator, /obj/item/clothing/shoes/roguetown/boots/leather/reinforced,
 			/obj/item/clothing/shoes/roguetown/boots/armor))
 	options = list()
@@ -73,6 +77,12 @@
 		options[slot] = choices
 	return options
 
+/datum/z121_practice_config/combat_dummy/proc/editable_traits()
+	return allowed_traits
+
+/datum/z121_practice_config/combat_dummy/proc/editable_skills()
+	return skill_types
+
 /datum/z121_practice_config/combat_dummy/proc/panel_static()
 	var/list/species_names = list()
 	for(var/datum/species/race as anything in list(/datum/species/human/northern, /datum/species/orc))
@@ -80,26 +90,29 @@
 	var/list/stat_names = list()
 	for(var/id in MOBSTATS)
 		stat_names[id] = get_stat_display_name(id)
-	var/list/skill_list = list()
-	for(var/datum/skill/path as anything in skill_types)
-		skill_list += list(list("id" = "[path]", "name" = initial(path.name)))
-	var/list/trait_list = list()
-	for(var/id in allowed_traits)
-		trait_list += list(list("id" = id, "name" = get_rogue_trait_display(id), "desc" = GLOB.html_tags.Replace(GLOB.roguetraits[id] || "", "")))
 	var/list/options = equipment_options()
 	var/list/slots = list()
 	for(var/slot in options)
 		slots[slot] = z121_practice_slots()[slot]
 	return list("presets" = preset_names, "speciesList" = species_names, "statNames" = stat_names,
-		"skillList" = skill_list, "traitList" = trait_list, "slots" = slots, "options" = options)
+		"slots" = slots, "options" = options)
 
 /datum/z121_practice_config/combat_dummy/proc/panel_data()
+	var/list/skill_list = list()
+	for(var/datum/skill/path as anything in editable_skills())
+		var/datum/skill/skill = GetSkillRef(path)
+		var/datum/skill/category = skill.abstract_type
+		skill_list += list(list("id" = "[path]", "name" = skill.name, "group" = initial(category.name)))
+	var/list/trait_list = list()
+	for(var/id in editable_traits())
+		trait_list += list(list("id" = id, "name" = get_rogue_trait_display(id), "desc" = GLOB.html_tags.Replace(GLOB.roguetraits[id] || "", "")))
 	var/list/labels = list()
 	var/list/options = equipment_options()
 	for(var/slot in equipment)
-		labels[slot] = options[slot][equipment[slot]]
-	return list("preset" = preset, "species" = species_id, "stats" = stats, "skills" = skills,
-		"traits" = traits, "equipment" = equipment, "labels" = labels)
+		if(options[slot])
+			labels[slot] = options[slot][equipment[slot]]
+	return list("preset" = preset, "mirror" = null, "species" = species_id, "stats" = stats, "skills" = skills,
+		"skillList" = skill_list, "traitList" = trait_list, "traits" = traits, "equipment" = equipment, "labels" = labels)
 
 /datum/z121_practice_config/combat_dummy/proc/edit(action, list/params)
 	if(action == "reset")
@@ -111,8 +124,6 @@
 	if(!istext(id))
 		return "请选择有效的配置项。"
 	switch(action)
-		if("preset")
-			return load_preset(id)
 		if("stat")
 			if(!(id in MOBSTATS) || !z121_role_integer(value, 1, 20))
 				return "属性须为 1 到 20 的整数。"
@@ -122,7 +133,7 @@
 				return "请为列表中的技能选择 0 到 6 级。"
 			skills[id] = value
 		if("trait")
-			if(!(id in allowed_traits))
+			if(!(id in editable_traits()))
 				return "人偶不支持这项特性。"
 			traits ^= list(id)
 		if("equip")
@@ -138,23 +149,30 @@
 	return null
 
 // 配置从未接收客户端完整列表。生成前再核对整个快照，由父类 prepare 校验实际穿戴、叠穿和双手占用。
+/datum/z121_practice_config/combat_dummy/proc/valid_preset()
+	return (preset in preset_names) && species_id == "[preset_species()]"
+
+/datum/z121_practice_config/combat_dummy/proc/valid_item(slot)
+	var/list/options = equipment_options()
+	return (slot in options) && (equipment[slot] in options[slot])
+
 /datum/z121_practice_config/combat_dummy/proc/validate_config()
-	if(!(preset in preset_names) || species_id != "[preset_species()]" || !(active_hand in list(1, 2)))
+	if(!valid_preset() || !(active_hand in list(1, 2)))
 		return "人偶模板已失效，请重置。"
-	if(length(stats) != length(MOBSTATS) || length(skills) != length(skill_types))
+	var/list/paths = editable_skills()
+	if(length(stats) != length(MOBSTATS) || length(skills) != length(paths))
 		return "人偶的属性或技能不完整，请重置。"
 	for(var/id in MOBSTATS)
 		if(!z121_role_integer(stats[id], 1, 20))
 			return "请检查[get_stat_display_name(id)]的数值。"
-	for(var/datum/skill/path as anything in skill_types)
+	for(var/datum/skill/path as anything in paths)
 		if(!(path in SSskills.all_skills) || !z121_role_integer(skills["[path]"], SKILL_LEVEL_NONE, SKILL_LEVEL_LEGENDARY))
 			return "请检查[initial(path.name)]的等级。"
 	for(var/id in traits)
-		if(!(id in allowed_traits))
+		if(!(id in editable_traits()))
 			return "人偶存在不可用的特性，请重置。"
-	var/list/options = equipment_options()
 	for(var/slot in equipment)
-		if(!(slot in options) || !(equipment[slot] in options[slot]))
+		if(!valid_item(slot))
 			return "人偶存在不可用的装备，请重置。"
 	return null
 
@@ -207,6 +225,7 @@
 			equipment["[SLOT_NECK]"] = /obj/item/clothing/neck/roguetown/coif
 			equipment["[SLOT_GLOVES]"] = /obj/item/clothing/gloves/roguetown/leather
 			equipment["[SLOT_WRISTS]"] = /obj/item/clothing/wrists/roguetown/bracers/leather
+			equipment["[SLOT_SHOES]"] = /obj/item/clothing/shoes/roguetown/boots/leather
 		if("footsoldier")
 			set_attributes(11, 8, 11, 11, 4)
 			train_skills(2, list(/datum/skill/combat/polearms, /datum/skill/combat/axes, /datum/skill/combat/unarmed))

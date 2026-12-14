@@ -244,8 +244,7 @@
 		// 原生 pickup 信号早于放入手中，必须检查实际拾取结果后再记成功。
 		recap_weapon_pickups[loss.hand]++
 		if(prefer_recovered)
-			if(!gripped_weapon && !lost_main && !lost_side)
-				prepare_starting_grip()
+			// 拾取点击仍有原生冷却。由下一次共同决策复查空手与换握资格。
 			return TRUE
 	if(hand != previous_hand && fighter.get_inactive_held_item() == backup && !current?.wielded && !fighter.has_status_effect(/datum/status_effect/buff/clash))
 		fighter.swap_hand(previous_hand)
