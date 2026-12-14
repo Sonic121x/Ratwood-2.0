@@ -119,7 +119,7 @@
 		rail = from.z121_rail_blocker(landing, fighter)
 	if(!rail?.climbable || !rail.pass_throwing || rail.density || step_recently_stopped(from, landing))
 		return FALSE
-	if(!isfloorturf(landing) || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || !sees(landing) || !sees(rail) || visible_trap_on(landing))
+	if(!isfloorturf(landing) || landing.z121_automatic_transfer() || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || !sees(landing) || !sees(rail) || visible_trap_on(landing))
 		return FALSE
 	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || !from.reachableTurftest(fighter, landing, null) || (locate(/obj/structure/stairs) in from))
 		return FALSE

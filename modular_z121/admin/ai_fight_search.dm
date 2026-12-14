@@ -4,6 +4,9 @@
 	var/turf/last_seen_tile
 	var/last_seen_direction
 	var/last_seen_at
+	/// 过层后以自身落点为起点搜索，不把新楼层的推断写回敌人的最后目击记录。
+	var/turf/search_anchor
+	var/search_heading
 	var/lost_at
 	var/watch_at
 	var/next_look_at
@@ -31,9 +34,18 @@
 		last_seen_direction = null
 	last_seen_tile = enemy.loc
 	last_seen_at = world.time
+	if(can_track_levels())
+		remember_level_entrance()
 
-/datum/z121_ai_fight/proc/level_changed()
+/datum/z121_ai_fight/proc/level_changed(mob/living/source, old_z, new_z)
 	SIGNAL_HANDLER
+	if(source == enemy)
+		if(is_searching())
+			return
+		if(can_track_levels())
+			enemy_changed_level(old_z, new_z)
+	else if(source == fighter && can_track_levels())
+		queue_level_landing()
 	if(!is_searching())
 		INVOKE_ASYNC(src, PROC_REF(lose_contact))
 
@@ -74,6 +86,8 @@
 	lost_at = world.time
 	vision_revision++
 	recap_lost_count++
+	search_anchor = last_seen_tile
+	search_heading = last_seen_at + 2 SECONDS >= lost_at ? last_seen_direction : null
 	search_started = FALSE
 	search_points = list()
 	search_retry_at = 0
@@ -139,9 +153,15 @@
 		lose_contact()
 		return
 	if(is_searching())
-		// 等待原生挥击、换手和移动调用栈退出，旧 validate 永远不能凭重见目标放行。
-		if(busy || moving || evading)
+		// 爬梯尚未提交时立刻作废路线，记下这一拍的目击点，即使读条退出时敌人又已离开。
+		if(level_in_flight && !level_in_flight.committed)
+			level_in_flight.interrupted = "目标已重新出现"
+			level_in_flight = null
+		// 其他原生挥击、换手和移动仍须等调用栈退出，旧 validate 不能凭重见目标放行。
+		else if(busy || moving || evading)
 			return
+		if(can_track_levels())
+			end_level_search()
 		leave_watch()
 		recap_lost_time += world.time - lost_at
 		recap_reacquired++
@@ -150,6 +170,8 @@
 		search_path = null
 		search_points = null
 		search_barriers = null
+		search_anchor = null
+		search_heading = null
 		last_seen_direction = null
 		forget_route()
 	remember_contact()
@@ -168,14 +190,14 @@
 
 // 给出口拐角、岔路和门口加分。同向优先，后续观察点尽量与已走过的位置拉开。
 /datum/z121_ai_fight/proc/lookout_score(turf/tile, exits, steps)
-	var/score = get_dist(last_seen_tile, tile) - steps
-	var/heading = get_dir(last_seen_tile, tile)
-	if(last_seen_direction && last_seen_at + 2 SECONDS >= lost_at)
-		if(heading == last_seen_direction)
+	var/score = get_dist(search_anchor, tile) - steps
+	var/heading = get_dir(search_anchor, tile)
+	if(search_heading)
+		if(heading == search_heading)
 			score += 7
-		else if(heading & last_seen_direction)
+		else if(heading & search_heading)
 			score += 4
-		else if(heading & turn(last_seen_direction, 180))
+		else if(heading & turn(search_heading, 180))
 			score -= 4
 	if((exits & (NORTH | SOUTH)) && (exits & (EAST | WEST)) && exits != (NORTH | SOUTH | EAST | WEST))
 		score += 5
@@ -187,27 +209,29 @@
 	return score
 
 // 一次广搜只走正交格。到目击点前可逐段接近，抵达后路径本身也不能走出四格范围。
-/datum/z121_ai_fight/proc/find_search_path(list/visible)
+/datum/z121_ai_fight/proc/find_search_path(list/visible, turf/entrance, ladder = FALSE)
 	var/turf/start = fighter.loc
+	var/turf/goal = entrance || search_anchor
+	var/check_points = !entrance && search_until
 	var/list/frontier = list(start)
 	var/list/parent = list()
 	var/list/depth = list()
 	depth[start] = 0
 	var/turf/best
-	var/best_score = search_until ? -INFINITY : -get_dist(start, last_seen_tile)
+	var/best_score = check_points ? -INFINITY : -get_dist(start, goal)
 	var/index = 1
 	search_barriers = list()
 	while(index <= length(frontier) && index <= 256)
 		if(TICK_CHECK)
 			break
 		var/turf/tile = frontier[index++]
-		if(!search_until && tile == last_seen_tile)
+		if(!check_points && (tile == goal || (ladder && get_dist(tile, goal) == 1 && tile.Adjacent(goal, null, fighter))))
 			best = tile
 			break
 		var/exits = 0
 		for(var/direction in GLOB.cardinals)
 			var/turf/next = get_step(tile, direction)
-			if(!next || !(next in visible) || (search_until && get_dist(next, last_seen_tile) > 4))
+			if(!next || !(next in visible) || (check_points && get_dist(next, goal) > 4))
 				continue
 			if(!search_passage(tile, next, visible))
 				if(!next.density && chase_tile_visible(next, visible))
@@ -218,9 +242,9 @@
 				depth[next] = depth[tile] + 1
 				parent[next] = tile
 				frontier += next
-		if(tile == start || tile == last_seen_tile || (tile in search_points))
+		if(tile == start || tile == goal || (!entrance && (tile in search_points)))
 			continue
-		var/score = search_until ? lookout_score(tile, exits, depth[tile]) : -get_dist(tile, last_seen_tile)
+		var/score = check_points ? lookout_score(tile, exits, depth[tile]) : -get_dist(tile, goal)
 		if(score > best_score)
 			best_score = score
 			best = tile
@@ -279,7 +303,12 @@
 		if(can_resist_grab(puller, reserve))
 			resist_combat_grab()
 		return
-	if(!last_seen_tile || fighter.z != last_seen_tile.z || is_blind(fighter) || length(search_points) >= 3)
+	if(level_landing_timer || !search_anchor || fighter.z != search_anchor.z || is_blind(fighter))
+		keep_watch()
+		return
+	if(can_track_levels() && track_level_step(reserve))
+		return
+	if(length(search_points) >= 3)
 		keep_watch()
 		return
 	var/expired = search_until && world.time >= search_until
@@ -297,7 +326,7 @@
 		return
 
 	var/turf/origin = fighter.loc
-	if(!search_until && origin == last_seen_tile)
+	if(!search_until && origin == search_anchor)
 		search_until = world.time + 6 SECONDS
 		search_path = null
 		search_retry_at = 0
@@ -306,7 +335,7 @@
 		recap_searches++
 	var/turf/next = length(search_path) ? search_path[1] : null
 	if(!next && !search_until && isnull(watch_at))
-		next = last_seen_tile
+		next = search_anchor
 	if(next && next != origin && search_turn(next))
 		return
 	var/list/visible = turn_view()
@@ -340,7 +369,7 @@
 	if(can_observe_enemy())
 		schedule_extra_turn(urgent = TRUE)
 		return
-	if(fighter.loc == last_seen_tile && !search_until)
+	if(fighter.loc == search_anchor && !search_until)
 		search_until = world.time + 6 SECONDS
 	else if(search_until && search_path && !length(search_path))
 		search_points |= next

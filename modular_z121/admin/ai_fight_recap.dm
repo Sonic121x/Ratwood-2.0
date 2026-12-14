@@ -462,6 +462,8 @@
 	)
 	lines += timing_recap_lines()
 	lines += search_recap()
+	if(can_track_levels())
+		lines += level_recap_lines()
 	lines += fire_recap_lines()
 	lines += pressure_recap()
 	if(length(recap_shin_choices))

@@ -92,7 +92,7 @@
 		first_turn_at = world.time
 	last_combat_turn_at = world.time
 	turn_origin = fighter.loc
-	turn_goal = is_searching() ? last_seen_tile : enemy.loc
+	turn_goal = is_searching() ? search_anchor : enemy.loc
 	switch(reason)
 		if("regular")
 			regular_turns++
@@ -119,7 +119,7 @@
 
 // 只在这次选招和走位的同步计算中复用。移动、寻路让出执行权和预警回调都可能改变战况。
 /datum/z121_ai_fight/proc/turn_cache_valid()
-	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_goal == (is_searching() ? last_seen_tile : enemy.loc)
+	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_goal == (is_searching() ? search_anchor : enemy.loc)
 
 /datum/z121_ai_fight/proc/clear_turn_cache()
 	turn_origin = null

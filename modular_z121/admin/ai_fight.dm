@@ -11,6 +11,7 @@
 #include "ai_fight_parry.dm"
 #include "ai_fight_guard_watch.dm"
 #include "ai_fight_fire.dm"
+#include "ai_fight_levels.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -112,6 +113,8 @@
 		walked_for_combat = fighter.m_intent == MOVE_INTENT_WALK
 	if(!validate())
 		return
+	if(can_track_levels())
+		watch_level_evidence()
 	remember_contact()
 	recap_target = "[enemy]"
 	watch_enemy_openings()
@@ -269,6 +272,8 @@
 	STOP_PROCESSING(SSfastprocess, src)
 	unwatch_attack_entry()
 	reset_guard_contact()
+	unwatch_level_evidence()
+	clear_level_tracking()
 	unwatch_spell_warnings()
 	clear_fire_route()
 	burning_tiles.Cut()
@@ -280,9 +285,6 @@
 	clear_equipment_watch()
 	reset_equipment_streak()
 	forget_dropped_weapon()
-	if(evasion_timer)
-		deltimer(evasion_timer)
-		evasion_timer = null
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
@@ -335,6 +337,9 @@
 /datum/z121_ai_fight/proc/poll_fight(reason)
 	if(!session_valid())
 		return PROCESS_KILL
+	// 换层信号先于 Entered / Crossed，落地复核前不能提前恢复攻击。
+	if(level_landing_timer)
+		return
 	refresh_contact()
 	if(QDELETED(src))
 		return PROCESS_KILL

@@ -929,6 +929,8 @@
 // 只从连续可见、正常走过的格子估计移动节奏。传送、击退、断开视线都会清掉旧方向。
 /datum/z121_ai_fight/proc/observe_enemy_step(mob/living/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
+	if(forced && isturf(old_loc) && can_track_levels())
+		level_departure_origin(old_loc)
 	if(is_searching())
 		// 失联时由常规轮次观察，不用看不见的移动信号推断脚步。
 		return

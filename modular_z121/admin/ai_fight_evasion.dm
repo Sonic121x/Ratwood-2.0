@@ -159,10 +159,25 @@
 	if(warning_tile)
 		UnregisterSignal(warning_tile, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, COMSIG_Z121_WEAPON_TELEGRAPH))
 		warning_tile = null
+	forget_old_level_warnings()
+
+/datum/z121_ai_fight/proc/forget_old_level_warnings()
 	for(var/datum/weakref/source_ref as anything in observed_wave_starts)
 		var/datum/special_intent/special = source_ref.resolve()
 		if(special)
 			UnregisterSignal(special, COMSIG_Z121_WEAPON_TELEGRAPH)
+	observed_wave_starts = null
+	if(qingyun_pierce_mark && qingyun_pierce_mark.z != fighter?.z)
+		qingyun_pierce_mark = null
+		qingyun_recap_wave = null
+	if(evasion_timer)
+		deltimer(evasion_timer)
+		evasion_timer = null
+	under_warning = FALSE
+	blocked_warning_tile = null
+	warned_turfs.Cut()
+	warning_impacts.Cut()
+	waves_here.Cut()
 
 #undef COMSIG_Z121_SPLASH_WARNING
 
@@ -266,6 +281,10 @@
 	pending_move_at = null
 	move_requested = FALSE
 	interrupt_counter_setup("预警打断")
+	if(level_route && !level_route.committed)
+		level_recap_pause(level_route, burning_tiles[fighter.loc] ? "火焰" : "预警")
+	if(level_in_flight && !level_in_flight.committed)
+		level_in_flight.interrupted = "预警打断"
 	stop_short_chase()
 	path = null
 	if(current_fire_episode && (other_unknown_warnings[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc]))
@@ -301,6 +320,8 @@
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
 	var/list/visible = dview(combat_view(), get_turf(fighter), fighter.see_invisible)
 	observe_ground_fire(visible)
+	if(can_track_levels())
+		remember_level_traps(visible)
 	// 刚生成的标记有时尚不在视野对象列表中。只补入可见地格上的本次标记，统一经过下方的视锥、亮度等检查。
 	for(var/obj/effect/temp_visual/special_intent/marker as anything in markers)
 		if(!QDELETED(marker) && (marker.loc in visible) && marker.z121_special_ref?.resolve() == new_special)
@@ -408,9 +429,12 @@
 		var/datum/z121_practice_round/combat_dummy/practice = session.duel
 		if(!practice.in_bounds(destination))
 			return FALSE
-	var/obj/structure/stairs/stairs = locate() in src
-	if(stairs && stairs.get_transit_destination(get_dir(src, destination)) != destination)
+	if(destination.z121_automatic_transfer())
 		return FALSE
+	// 离开同一格会通知上面所有楼梯。普通步和斜移的两个子步都不能意外触发换层。
+	for(var/obj/structure/stairs/stairs in src)
+		if(stairs.get_target_loc(get_dir(src, destination)))
+			return FALSE
 	if(destination.x != x && destination.y != y)
 		// 原生斜移可能只迈出一个正交子步，因此两侧的预警和明夹也要检查。
 		var/turf/horizontal = locate(destination.x, y, z)
