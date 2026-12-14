@@ -9,6 +9,7 @@
 #include "ai_fight_pressure.dm"
 #include "ai_fight_search.dm"
 #include "ai_fight_parry.dm"
+#include "ai_fight_guard_watch.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -265,6 +266,8 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	unwatch_attack_entry()
+	reset_guard_contact()
 	unwatch_spell_warnings()
 	cancel_extra_turn()
 	clear_turn_cache()
@@ -335,6 +338,8 @@
 	observe_ground_state()
 	if(!is_searching())
 		observe_enemy_windup()
+		// 挥击协程让出执行权时也保留目击记录。已经挥出的攻击不能撤回。
+		guard_stops_preparation()
 		handle_offhand_shield()
 	if(react_to_warnings())
 		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
@@ -528,6 +533,7 @@
 /datum/z121_ai_fight/proc/combat_step()
 	if(counter_window && (world.time >= counter_window.deadline || !opening_time_left()))
 		close_counter_window()
+	guard_stops_preparation()
 	if(charged_reply && (charged_reply != counter_window || remaining_press_windup() >= opening_time_left()))
 		cancel_press()
 	if(observe_ground_state())
@@ -578,6 +584,11 @@
 		visible_swing = windup_intent?.resolve()
 	if(react_to_committed_strike(visible_swing, reserve))
 		return
+	if(recovering_from_clash())
+		stop_short_chase()
+		if(!conserving && can_walk_for_combat())
+			strafe_player(weapon_spacing(), threatened, hold_range = TRUE)
+		return
 	if(protected_swing(pressed_intent) && !slow_swing_fits(pressed_intent, remaining_press_windup()))
 		cancel_press()
 	if(other_hand_ready && pressed_intent)
@@ -595,9 +606,12 @@
 			return
 	if(try_recover_weapon(opening, first_only = TRUE))
 		return
-	var/datum/status_effect/buff/clash/enemy_guard = visible_enemy_guard(/datum/status_effect/buff/clash)
-	if(distance <= max(2, fighter.a_intent.reach) && enemy_guard)
-		handle_enemy_guard(enemy_guard, distance, reserve, conserving)
+	var/datum/status_effect/buff/clash/enemy_guard = known_enemy_guard()
+	if(enemy_guard)
+		if(distance <= max(2, fighter.a_intent.reach, pressure_reach()))
+			play_against_guard(enemy_guard, distance, reserve, conserving)
+		else if(!conserving && !give_ground)
+			approach()
 		return
 	// 预警、挣脱及已挥出的攻击先处理。可靠的反击不让位给普通换握、补盾或绕步。
 	var/list/attack_aim
@@ -785,13 +799,18 @@
 	return best_step && move_one(best_step)
 
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE)
+	if(guard_stops_preparation() || recovering_from_clash())
+		if(watched_guard)
+			hold_guard_attack()
+		cancel_press()
+		return
 	if(!ground_reply && (fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND)))
 		cancel_press()
 		return
 	if(charged_reply && (charged_reply != counter_window || remaining_press_windup() >= opening_time_left()))
 		cancel_press()
 		return
-	if(visible_enemy_guard(/datum/status_effect/buff/clash) || (pressed_intent && (!strong_charge_still_fits() || !guard_charge_still_fits())))
+	if(pressed_intent && (!strong_charge_still_fits() || !guard_charge_still_fits()))
 		cancel_press()
 		return
 	// 主副手都在松键前核对双方姿势、实际可打部位和可见盾护。
@@ -840,12 +859,18 @@
 	if(!slow_swing_fits(pressed_intent, impact) || (paired && !pair_fits(pressed_intent, paired, FALSE, impact)) || !can_afford_attack())
 		cancel_press()
 		return
+	if(!validate() || guard_stops_preparation() || evading || warned_turfs[fighter.loc])
+		if(!QDELETED(src))
+			cancel_press()
+		return
 	counter_ready = FALSE
 	swing_interrupted = FALSE
 	releasing = TRUE
+	watch_attack_entry()
 	fighter.ClickOn(enemy, "left=1")
 	if(QDELETED(src))
 		return
+	unwatch_attack_entry()
 	finish_attack_outcome()
 	releasing = FALSE
 	cancel_press()
@@ -918,6 +943,8 @@
 			if(guarded_step && defense == INTENT_PARRY)
 				recap_guarded_steps++
 			sample_contact(origin)
+			if(!evading && (pressed_intent || counter_window))
+				guard_stops_preparation()
 			if(!evading && get_dist(origin, enemy) > 1 && get_dist(fighter, enemy) == 1)
 				schedule_extra_turn(urgent = TRUE)
 		if(!evading && !is_searching() && get_dist(fighter, last_seen_tile) > fighter.a_intent?.reach)

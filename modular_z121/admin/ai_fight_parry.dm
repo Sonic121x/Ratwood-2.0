@@ -2,8 +2,10 @@
 /datum/z121_ai_fight
 	var/datum/z121_intent_recap/parry_strikes = new
 	var/datum/z121_intent_recap/parry_casts = new
+	var/datum/z121_intent_recap/parry_shift_strikes = new
 	var/datum/z121_intent_recap/contact_shift_strikes = new
 	var/datum/z121_intent_recap/pressure_feint_strikes = new
+	var/planned_parry_shift = FALSE
 	var/planned_contact_shift = FALSE
 	var/datum/z121_intent_recap/hobble_followups = new
 	var/datum/weakref/confirmed_hobble
@@ -34,12 +36,15 @@
 
 // 出手后原生信号会重置换角标记。这里保存选择时的状态，取消蓄力或施放失败不计入复盘。
 /datum/z121_ai_fight/proc/snapshot_pressure_options()
-	planned_contact_shift = contact_shift && fighter.loc == parry_step_tile && get_dist(fighter, enemy) == 1
+	planned_parry_shift = parry_shift && fighter.loc == parry_step_tile
+	planned_contact_shift = planned_parry_shift && contact_shift && get_dist(fighter, enemy) == 1
 	planned_shield_skip = skipped_shield_strike()
 
 /datum/z121_ai_fight/proc/add_parry_followup_stats(list/stats)
 	if(fighter.dualwield_processing)
 		return
+	if(planned_parry_shift)
+		stats += parry_shift_strikes
 	if(planned_contact_shift)
 		stats += contact_shift_strikes
 	if(pressure_feint_effect && pressure_feint_effect == own_feint_effect && own_feint_active())
@@ -158,7 +163,8 @@
 
 /datum/z121_ai_fight/proc/parry_recap()
 	var/list/lines = list(
-		"反招架　普攻[parry_strikes.attack_summary()]，战技[parry_casts.attack_summary()]，冷却中侧移 [recap_parry_steps] 次。",
+		"反招架　普攻[parry_strikes.attack_summary()]，战技[parry_casts.attack_summary()]。",
+		parry_adjustment_recap(),
 		"贴身反招架　侧移 [recap_contact_shifts] 次，原落点接招[contact_shift_strikes.attack_summary()]。频繁被招架后佯攻 [recap_pressure_feints] 次，制造破绽 [recap_pressure_openings] 次，破绽中[pressure_feint_strikes.attack_summary()]。",
 		"主动破防　补近 [recap_feint_steps] 次，补近后发动佯攻 [recap_step_feints] 次。实际出招时未用佯攻　[format_recap_counts(recap_feint_skips)]",
 	)

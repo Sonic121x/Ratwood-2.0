@@ -388,6 +388,9 @@
 	if(attempt.mode_recap)
 		attempt.mode_recap.results[kind]++
 	recap_results[kind]++
+	if(kind == "parry" && outcome_defensive_parry)
+		defensive_parries++
+		defensive_parry_until = world.time + 1 SECONDS
 	if(kind == "hit")
 		if(zone && ishuman(enemy))
 			record_aim_hit(attempt, zone)
@@ -401,6 +404,7 @@
 			recap_double_hits++
 		record_counter_hit(attempt.counter_window)
 		record_feint_followup()
+		record_guard_followup(attempt.started_at, FALSE)
 		if(zone && ishuman(enemy))
 			recap_hits[parse_zone(zone)]++
 
@@ -423,7 +427,7 @@
 	if(cast_pending)
 		finish_offensive_cast(unhit_cast, FALSE)
 	finish_counter_recap(counter_window)
-	var/static/list/result_names = list("hit" = "命中", "parry" = "被招架", "dodge" = "被闪避", "range" = "目标脱离射程", "blocked" = "攻击线受阻", "miss" = "落空", "disrupted" = "受击打断", "interrupted" = "AI 主动取消", "unknown" = "结果未确认")
+	var/static/list/result_names = list("hit" = "命中", "parry" = "被招架", "clash" = "被主动架反", "limbguard" = "被盾护拦截", "dodge" = "被闪避", "range" = "目标脱离射程", "blocked" = "攻击线受阻", "miss" = "落空", "disrupted" = "受击打断", "interrupted" = "AI 主动取消", "unknown" = "结果未确认")
 	var/list/results = list()
 	for(var/kind in recap_results)
 		results[result_names[kind]] = recap_results[kind]
@@ -467,7 +471,8 @@
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
 		lines += "遭遇诱招　识破 [recap_baits - recap_baits_taken] 次，中招 [recap_baits_taken] 次，保护期内挡下 [recap_baits_protected] 次。"
 	if(ishuman(enemy))
-		lines += "破架　踢击破架 [recap_guard_kicks] 次，佯攻破架 [recap_guard_feints] 次，破架后有效追击 [recap_guard_followups] 次。"
+		lines += guard_watch_recap()
+		lines += guard_break_recap()
 		lines += "破盾　被盾牌招架 [recap_shield_parries] 次，主动耗盾 [recap_shield_pressure] 次，确认击坏盾牌 [recap_shields_broken] 面。"
 		lines += "破甲　集中破甲 [recap_armor_focus] 次，损耗护甲 [recap_armor_damaged] 次，击坏护甲 [recap_armor_broken] 件，破甲后造成伤害 [recap_after_break_damage] 次。"
 		lines += "普攻瞄准：[format_recap_counts(recap_aim)]"
@@ -548,6 +553,7 @@
 		dodge_casts.results["hit"]++
 	reset_shield_progress()
 	record_counter_hit(cast_counter_window)
+	record_guard_followup(recap_cast_started_at, FALSE)
 	cast_counter_window = null
 	unhit_cast = null
 

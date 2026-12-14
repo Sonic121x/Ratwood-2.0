@@ -115,6 +115,10 @@
 /datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
 	if(is_searching() || !can_observe_enemy())
 		return
+	if(recovering_from_clash())
+		clash_recovery_hits++
+		if(!hit.absorbed)
+			clash_recovery_damage++
 	// 同一拍双持两击共享瞄准，不能凭一次出手就认定对手反复攻击同一部位。
 	if(length(recent_shield_hits))
 		var/datum/z121_shield_hit/last = recent_shield_hits[length(recent_shield_hits)]
@@ -385,12 +389,16 @@
 		return session
 
 /datum/status_effect/buff/clash/limbguard/process_attack(mob/living/parent, mob/living/target, mob/user, obj/item/I, zone_override)
+	var/datum/z121_ai_fight/attacking = user?.z121_combat_ai
+	var/entry = attacking?.match_guard_entry(target, I)
 	var/datum/z121_ai_fight/session = z121_shield_observer(target, user)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
 	. = ..()
 	if((. & COMPONENT_NO_ATTACK) && !QDELETED(session))
 		session.confirm_shield_intercept(revision, prior)
+	if((. & COMPONENT_NO_ATTACK) && entry && !QDELETED(attacking))
+		attacking.confirm_enemy_shield(entry)
 
 /datum/status_effect/buff/clash/limbguard/process_bite(mob/living/parent, mob/user)
 	var/datum/z121_ai_fight/session = z121_shield_observer(parent, user)
@@ -401,12 +409,16 @@
 		session.confirm_shield_intercept(revision, prior)
 
 /datum/status_effect/buff/clash/limbguard/process_touch(mob/living/carbon/human/parent, mob/living/carbon/human/attacker, mob/living/carbon/human/defender)
+	var/datum/z121_ai_fight/attacking = attacker?.z121_combat_ai
+	var/entry = attacking?.match_guard_entry(defender, null)
 	var/datum/z121_ai_fight/session = z121_shield_observer(defender, attacker)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
 	. = ..()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
 		session.confirm_shield_intercept(revision, prior)
+	if((. & COMPONENT_HAND_NO_ATTACK) && entry && !QDELETED(attacking))
+		attacking.confirm_enemy_shield(entry)
 
 /datum/z121_ai_fight/proc/confirm_shield_intercept(revision, atom/prior)
 	if(revision != vision_revision || !has_control() || !can_observe_enemy())

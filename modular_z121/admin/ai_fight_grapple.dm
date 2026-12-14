@@ -26,7 +26,7 @@
 	var/choking = grab_threatens_breathing()
 	var/bound = fighter.restrained(ignore_grab = TRUE)
 	var/reserve = defense_reserve(0)
-	var/guarded = visible_enemy_guard(/datum/status_effect/buff/clash)
+	var/guarded = known_enemy_guard() || recovering_from_clash()
 	if(pressed_intent)
 		if(!guarded && !arm_unavailable && !choking && !bound && pressed_intent == fighter.a_intent && can_afford_attack() && get_dist(fighter, enemy) <= pressed_intent.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
 			if(hand_ready())

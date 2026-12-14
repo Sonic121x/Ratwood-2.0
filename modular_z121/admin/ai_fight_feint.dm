@@ -97,10 +97,11 @@
 	close_counter_window()
 	guard_opening_effect = null
 	own_feint_effect = WEAKREF(opened)
-	feint_effect_until = opened.duration
+	// 用原生佯攻的公开上限估算，提前解除由实际破绽的删除信号确认。
+	feint_effect_until = world.time + 7 SECONDS
 	feint_converted = FALSE
 	consuming_feint_special = null
-	feint_opening_until = min(feint_effect_until, world.time + Z121_FEINT_FOLLOWUP_WINDOW)
+	feint_opening_until = world.time + Z121_FEINT_FOLLOWUP_WINDOW
 	enemy_opening_until = feint_opening_until
 	record_counter_window(TRUE)
 	RegisterSignal(opened, COMSIG_QDELETING, PROC_REF(cancel_feint_wake))
@@ -160,13 +161,15 @@
 		return "未能贴身"
 	// 举架时可直接破架；其余时候等对手朝自己举起武器，或在首轮交手后扰乱正面防守。
 	if(!visible_enemy_guard(/datum/status_effect/buff/clash))
+		if(known_enemy_guard())
+			return "举架标记消失，等待架势解除"
 		var/defending = enemy.cmode || (!enemy_has_controls() && (enemy.mob_can_parry || enemy.mob_can_dodge))
 		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, position || fighter)))
 			return "对方未正面防守"
 		if(!length(recent_attack_intents) && isnull(windup_seen_at))
 			return "尚未交手"
 
-/datum/z121_ai_fight/proc/try_offensive_feint()
+/datum/z121_ai_fight/proc/try_offensive_feint(datum/status_effect/buff/clash/expected_guard)
 	if(!validate() || !can_attempt_feint())
 		return FALSE
 	if(!apply_attack_mode(/datum/rmb_intent/feint))
@@ -176,6 +179,8 @@
 	if(!validate() || revision != vision_revision || !can_attempt_feint())
 		return FALSE
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
+	if(expected_guard && guard != expected_guard)
+		return FALSE
 	var/after_parries = !!frequent_defense_intent("parry")
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))

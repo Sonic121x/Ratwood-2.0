@@ -44,7 +44,7 @@
 	if(istype(special, /datum/special_intent/piercing_lunge) || istype(special, /datum/special_intent/drakkyrmaw_bite))
 		return !(enemy.mobility_flags & MOBILITY_STAND)
 	if(istype(special, /datum/special_intent/upper_cut) || istype(special, /datum/special_intent/arcyne_descent))
-		if(special.z121_finisher_open(enemy, impact, feint_setup))
+		if(feint_setup || observed_opening_covers(impact))
 			return armor_rating(enemy, BODY_ZONE_HEAD, "blunt") > 0
 	if(aim["zone"])
 		return aim["armor_stops"]
@@ -215,19 +215,14 @@
 	return (z121_fixed_power(user, target, dam, BODY_ZONE_PRECISE_L_FOOT, "slash") + z121_fixed_power(user, target, dam, BODY_ZONE_PRECISE_R_FOOT, "slash")) / 2
 
 // 仅在佯攻后招预选时假定成功；真正出手前要重新看目标仍显示的破绽能否持续到落点。
-/datum/special_intent/proc/z121_finisher_open(mob/living/target, time_to_hit, feint_setup = FALSE)
+/datum/special_intent/proc/z121_finisher_open(mob/living/user, mob/living/target, time_to_hit, feint_setup = FALSE)
 	if(feint_setup)
 		return TRUE
-	var/impact_at = world.time + (isnull(time_to_hit) ? delay : time_to_hit)
-	for(var/effect_type in list(/datum/status_effect/debuff/exposed, /datum/status_effect/debuff/vulnerable))
-		var/datum/status_effect/effect = target.has_status_effect(effect_type)
-		var/atom/marker = effect?.mob_effect
-		if(marker?.alpha && (marker in target.vis_contents) && (effect.duration == -1 || effect.duration > impact_at))
-			return TRUE
-	return FALSE
+	var/datum/z121_ai_fight/session = user?.z121_combat_ai
+	return session && session.enemy == target && session.observed_opening_covers(isnull(time_to_hit) ? delay : time_to_hit)
 
 /datum/special_intent/upper_cut/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
-	var/opened = z121_finisher_open(target, time_to_hit, feint_setup)
+	var/opened = z121_finisher_open(user, target, time_to_hit, feint_setup)
 	// 空手上挑的原生通用武器伤害直接返回，只估计击退和趁破绽击倒的收益。
 	if(!weapon || !ishuman(target))
 		return ..() * (opened ? 2 : 1)
@@ -237,7 +232,7 @@
 	if(!ishuman(target))
 		return ..()
 	// 无破绽时沿用瞄准评分；有破绽时原生先消耗效果，改为固定击头。
-	if(z121_finisher_open(target, time_to_hit, feint_setup))
+	if(z121_finisher_open(user, target, time_to_hit, feint_setup))
 		return z121_fixed_power(user, target, 200, BODY_ZONE_HEAD, "blunt")
 	return initial(dam)
 

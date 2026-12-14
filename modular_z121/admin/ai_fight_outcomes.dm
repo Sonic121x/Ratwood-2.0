@@ -4,6 +4,7 @@
 	var/obj/item/outcome_weapon
 	var/datum/weakref/outcome_swing
 	var/outcome_disrupted = FALSE
+	var/outcome_defensive_parry = FALSE
 
 /datum/z121_ai_fight/proc/begin_attack_outcome(datum/intent/intent, obj/item/weapon)
 	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
@@ -34,6 +35,7 @@
 	outcome_weapon = null
 	outcome_swing = null
 	outcome_disrupted = FALSE
+	outcome_defensive_parry = FALSE
 
 /datum/z121_ai_fight/proc/observing_attack(atom/victim)
 	return outcome_intent && releasing && !swing_interrupted && victim == enemy && usr == fighter && fighter.z121_combat_ai == src && fighter.used_intent == outcome_intent
@@ -41,6 +43,9 @@
 /datum/z121_ai_fight/proc/confirm_attack_outcome(atom/victim, kind, zone)
 	if(!observing_attack(victim))
 		return
+	return finalize_observed_outcome(kind, zone)
+
+/datum/z121_ai_fight/proc/finalize_observed_outcome(kind, zone)
 	clear_equipment_watch()
 	note_attack_result(kind, zone)
 	. = outcome_intent
@@ -143,10 +148,14 @@
 	. = ..()
 	if(. && weapon && z121_combat_ai?.enemy == attacker && attacker)
 		z121_combat_ai.record_parrying_item(weapon)
-	if(!. || !istype(weapon, /obj/item/rogueweapon/shield))
+	if(!.)
 		return
 	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
 	if(session?.observing_attack(src) && session.can_observe_enemy())
+		// 只在 do_parry 成功并公开发出「反击」提示后分类，不预读对方姿态。
+		session.outcome_defensive_parry = istype(rmb_intent, /datum/rmb_intent/riposte)
+		if(!istype(weapon, /obj/item/rogueweapon/shield))
+			return
 		session.recap_shield_parries++
 		session.record_equipment_resistance(weapon)
 		session.watch_equipment(weapon, session.outcome_intent)

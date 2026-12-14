@@ -114,7 +114,7 @@
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(!usable_attack_intent(intent, weapon))
 		return FALSE
-	if(fighter.has_status_effect(/datum/status_effect/buff/clash) && !enemy.has_status_effect(/datum/status_effect/buff/clash))
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash))
 		// 带架势主动砍击会触发 bad_guard，额外损失整条耐力的两成。
 		return FALSE
 	var/delay = pressed_intent ? remaining_press_windup() : attack_windup(intent)
@@ -303,7 +303,8 @@
 			if(uncertain || threatened || other_hand_ready || max(opening, stable_target_time() - start_after) < windup + world.tick_lag)
 				continue
 		// 反击补步只解决原格的射程或线路问题。首击能命中时仍需核对追加击。
-		if(opening && !feint_setup && position && position != fighter.loc && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
+		// 贴身踢击需要补一步，即使原位已够得着，破架后的长兵后招也要保留。
+		if(opening && !feint_setup && position && position != fighter.loc && !watched_guard && attack_lane_clear(fighter.loc, enemy.loc, candidate) && strike_coverage(candidate, start_after + windup, position = fighter.loc) == 1)
 			var/datum/intent/second = planned_paired_intent(weapon, swapping, start_after + windup)
 			if(!second || pair_fits(candidate, second, swapping, start_after + windup, feint_setup, fighter.loc))
 				continue
@@ -1122,7 +1123,7 @@
 	var/list/special_aim = list()
 	var/aim_weight = 1
 	var/impact = start_after + (special.use_doafter ? special.delay * fighter.do_after_coefficent() : special.delay)
-	if(ishuman(enemy) && !(istype(special, /datum/special_intent/arcyne_descent) && special.z121_finisher_open(enemy, impact, feint_setup)))
+	if(ishuman(enemy) && !(istype(special, /datum/special_intent/arcyne_descent) && (feint_setup || observed_opening_covers(impact))))
 		// 对人形的战技直接调用 apply_generic_weapon_damage，不触发普攻的护位拦截。
 		aim_weight = best_aim_weight(intent, turn_ratings(), PEN_NONE, special.delay, opening, special_aim, special, feint_setup = feint_setup)
 		if(aim_weight <= 0)

@@ -38,7 +38,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/perform_pressure_switch(list/plan)
-	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && (!pursuit_time_left() || pending_counter())) || visible_enemy_guard(/datum/status_effect/buff/clash))
+	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && (!pursuit_time_left() || pending_counter())) || guard_stops_preparation())
 		return
 	var/hand = fighter.get_inactive_hand_index()
 	var/obj/item/weapon = fighter.get_inactive_held_item()
@@ -57,7 +57,7 @@
 		return
 	if(fighter.active_hand_index != hand || fighter.get_active_held_item() != weapon || fighter.get_inactive_held_item() != other || !usable_melee_index(hand) || !hand_ready())
 		return
-	if(!fighter.cmode || fighter.doing || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.pulledby || fighter.has_status_effect(/datum/status_effect/buff/clash) || visible_enemy_guard(/datum/status_effect/buff/clash))
+	if(!fighter.cmode || fighter.doing || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.pulledby || fighter.has_status_effect(/datum/status_effect/buff/clash) || guard_stops_preparation())
 		return
 	var/reserve = defense_reserve(0)
 	if(plan["special"])
@@ -104,7 +104,7 @@
 		if(HAS_TRAIT(fighter, TRAIT_GNARLYDIGITS) && !istype(weapon, /obj/item/rogueweapon/werewolf_claw) && !istype(weapon, /obj/item/rogueweapon/surgery/cautery/branding))
 			return
 	var/guarding = fighter.has_status_effect(/datum/status_effect/buff/clash)
-	if(guarding && !enemy.has_status_effect(/datum/status_effect/buff/clash))
+	if(guarding)
 		return
 	if(swapping)
 		var/obj/item/current = fighter.get_active_held_item()
@@ -140,6 +140,8 @@
 
 
 /datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline, allow_wear = FALSE, list/fallback_plan)
+	if(guard_stops_preparation() || recovering_from_clash())
+		return FALSE
 	var/main_hand = fighter.active_hand_index
 	var/other_hand = fighter.get_inactive_hand_index()
 	var/obj/item/main_weapon = fighter.get_active_held_item()
@@ -159,7 +161,7 @@
 	// 换手会重建两个意图列表。重新取得新主手的招式再走普通攻击入口。
 	candidate = length(fighter.possible_a_intents) >= index ? fighter.possible_a_intents[index] : null
 	var/attempted = FALSE
-	if(revision == vision_revision && validate() && fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
+	if(revision == vision_revision && validate() && !guard_stops_preparation() && fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
 		offhand_reply_active = TRUE
@@ -238,7 +240,7 @@
 	aim["offhand"] = TRUE
 	if(!apply_paired_intent(aim, intent))
 		return
-	while(revision == vision_revision && validate() && !evading && !react_to_warnings())
+	while(revision == vision_revision && validate() && !evading && !react_to_warnings() && !guard_stops_preparation())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))
 			return
 		if(world.time < special_recovery_until || !hand_ready() || !can_afford_attack(pressed_intent ? fighter.rmb_intent?.type : aim["mode"]))

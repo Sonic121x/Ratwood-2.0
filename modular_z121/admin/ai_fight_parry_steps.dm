@@ -6,15 +6,32 @@
 	var/recap_step_feints = 0
 	var/recap_parry_steps = 0
 	var/recap_contact_shifts = 0
+	var/parry_shift = FALSE
 	var/contact_shift = FALSE
+	var/shift_obstacle
+	var/list/recap_shift_skips = list()
 
 /datum/z121_ai_fight/proc/parry_step_used()
 	return !isnull(parry_step_tile)
 
 /datum/z121_ai_fight/proc/reset_parry_step()
+	if(shift_obstacle)
+		recap_shift_skips[shift_obstacle]++
+		shift_obstacle = null
 	parry_step_tile = null
 	feint_step_until = null
+	parry_shift = FALSE
 	contact_shift = FALSE
+
+// 同一次攻击冷却可反复评估，只保留最终阻碍；若后来实际侧移，不再计为放弃。
+/datum/z121_ai_fight/proc/parry_adjustment_recap()
+	var/list/reasons = recap_shift_skips.Copy()
+	if(shift_obstacle)
+		reasons[shift_obstacle]++
+	var/opportunities = recap_parry_steps
+	for(var/reason in reasons)
+		opportunities += reasons[reason]
+	return "反招架走位　冷却中评估 [opportunities] 次，侧移 [recap_parry_steps] 次，落点接招[parry_shift_strikes.attack_summary()]。未侧移　[format_recap_counts(reasons)]"
 
 // 佯攻必须能在落脚后对所有可信位置发动。后招另按共享冷却、手部冷却和实际攻击线预估。
 /datum/z121_ai_fight/proc/feint_step_value(turf/step, list/expected, reserve)
@@ -26,43 +43,68 @@
 	var/list/reply = feint_followup(reserve, step, TRUE)
 	return reply?["score"] * 1.5
 
-// 已经贴身时，佯攻缺少后招或因其他条件无法发动，也可借主手冷却换线。
-/datum/z121_ai_fight/proc/try_parry_adjustment(list/direct, reserve, datum/z121_counter_window/window, opening)
-	if(parry_step_used() || world.time < max(movement_ready_at(), next_footwork) || moving || recovering_stamina || fighter.m_intent == MOVE_INTENT_RUN)
-		return FALSE
-	if(window && (window != counter_window || window.setup_spent || window.wait_until || opening <= world.tick_lag))
-		return FALSE
-	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || direct["control_followup"] || (counter_strike_reliable(direct) && !direct["parry_risk"])))
-		return FALSE
-	if(!frequent_defense_intent("parry") || !chase_available() || pursuit_time_left() || enemy_hand_may_answer() || !safe_chase_surface(fighter.loc))
-		return FALSE
-	if(!(enemy.mobility_flags & MOBILITY_MOVE) || !enemy.cmode || enemy.incapacitated() || enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
-		return FALSE
-	var/turf/origin = fighter.loc
-	var/turf/target = enemy.loc
-	var/distance = get_dist(origin, target)
-	var/bearing = get_dir(target, origin)
-	var/side_step = distance == 1 || fighter.has_status_effect(/datum/status_effect/debuff/feintcd)
-	var/datum/intent/next_hit
-	var/delay = world.tick_lag
-	if(side_step)
-		if((direct && !direct["preparing"]) || hand_ready() || pressure_hand_ready() || !(enemy.dir & bearing))
-			return FALSE
-		// 有合法佯攻时保留当前接触点。选择阶段已比较过的后招不再重复计算。
-		if(distance == 1 && can_attempt_feint())
-			if(feint_evaluated_at == world.time ? !feint_rejection : feint_plan(null, reserve))
-				return FALSE
-		next_hit = spacing_attack_intent(visible_enemy_reach())
-		if(!next_hit || protected_swing(next_hit) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
-			return FALSE
-		delay = counter_hand_ready_at(fighter.active_hand_index) - world.time + attack_windup(next_hit)
-		if(!can_spend_stamina(next_attack_cost(next_hit, next_hit.masteritem, delay = delay), reserve))
-			return FALSE
-	else if(distance != 2)
-		return FALSE
+// 当前攻击线必须保留。敌人可能临时折返，预测只给能兼顾更多落点的位置加分。
+/datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at)
+	var/other_reach = visible_enemy_reach()
+	var/datum/intent/next_hit = spacing_attack_intent(other_reach)
+	if(!next_hit || protected_swing(next_hit) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
+		shift_obstacle = "无合适后招"
+		return
+	var/delay = ready_at - world.time + attack_windup(next_hit)
+	if(!can_spend_stamina(next_attack_cost(next_hit, next_hit.masteritem, delay = delay), reserve))
+		shift_obstacle = "耐力储备不足"
+		return
+	var/list/visible = turn_view()
+	var/list/impacts = possible_weapon_impacts()
+	var/current_risk = step_exposure(origin, origin, impacts)
 	var/list/expected = impact_tiles(delay)
+	var/bearing = get_dir(target, origin)
+	var/advantage = has_reach_advantage(distance, other_reach, next_hit)
+	var/turf/best
+	var/best_score = 0
+	shift_obstacle = "没有安全落点"
+	for(var/direction in GLOB.cardinals)
+		if(TICK_CHECK)
+			break
+		var/turf/step = get_step(origin, direction)
+		if(!clear_chase_step(origin, step, visible))
+			continue
+		var/separation = get_dist(step, target)
+		// 短兵贴身后不退回对手独占的射程。长兵已占优时保持距离，贴身时可退回优势圈。
+		var/new_advantage = has_reach_advantage(separation, other_reach, next_hit)
+		if(separation != distance && (advantage || !new_advantage || separation < distance))
+			continue
+		var/risk = step_exposure(origin, step, impacts)
+		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
+		if(risk >= 12 && !(risk == 24 && current_risk >= risk))
+			continue
+		if(!counter_lane_clear(step, target, list(next_hit)))
+			shift_obstacle = "攻击线或有效距离受限"
+			continue
+		var/new_bearing = get_dir(target, step)
+		// 两格以外同象限内的平移也能换线，不再要求一步走出敌人的正面。
+		var/score = 4 + (new_bearing != bearing ? 2 : 0) + (new_advantage ? 5 : 0)
+		if(!(enemy.dir & new_bearing))
+			score += 4
+		else if(!(enemy.dir & bearing))
+			score -= 3
+		if(covers_followup(step, expected, next_hit))
+			score += 6
+		if(step == last_footwork_origin)
+			score -= 3
+		score -= max(0, risk - current_risk) / 3
+		if(score > best_score)
+			best = step
+			best_score = score
+	return best
+
+// 两格处只有能完成佯攻和后招才补近。不能佯攻时仍可按本手冷却选侧移。
+/datum/z121_ai_fight/proc/parry_feint_tile(turf/origin, turf/target, list/direct, reserve)
+	if(fighter.has_status_effect(/datum/status_effect/debuff/feintcd) || fighter.next_move > world.time || fighter.next_click >= world.time)
+		return
+	var/list/expected = impact_tiles(world.tick_lag)
 	if(!length(expected))
-		return FALSE
+		return
 	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
 	var/turf/best
@@ -71,53 +113,82 @@
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible) || !safe_footwork_step(step, origin) || telegraph_path_blocked(step, target))
+		if(!step || get_dist(step, target) != 1 || !clear_chase_step(origin, step, visible) || !safe_footwork_step(step, origin) || telegraph_path_blocked(step, target))
 			continue
 		var/risk = step_exposure(origin, step, impacts)
 		if(risk >= 12)
 			continue
-		var/score
-		if(side_step)
-			if(get_dist(step, target) != distance || get_dir(target, step) == bearing || step == last_footwork_origin)
-				continue
-			if(!counter_lane_clear(step, target, list(next_hit)) || !covers_followup(step, expected, next_hit))
-				continue
-			var/new_bearing = get_dir(target, step)
-			if(distance == 1 && (enemy.dir & new_bearing) && (ISDIAGONALDIR(bearing) || !ISDIAGONALDIR(new_bearing)))
-				continue
-			score = (enemy.dir & new_bearing) ? 1 : 2
-		else
-			if(get_dist(step, target) != 1)
-				continue
-			score = feint_step_value(step, expected, reserve)
-		score /= 1 + risk / 24
+		var/score = feint_step_value(step, expected, reserve) / (1 + risk / 24)
 		if(score > best_score)
 			best = step
 			best_score = score
-	// 原地有收益相近的出手机会时，不额外付出补步成本。
-	if(!best || (!side_step && !direct?["gap"] && direct?["score"] >= best_score * 0.9))
+	if(best && (!direct || direct["gap"] || direct["score"] < best_score * 0.9))
+		return best
+
+/datum/z121_ai_fight/proc/try_parry_adjustment(list/direct, reserve, datum/z121_counter_window/window, opening)
+	if(parry_step_used() || moving || recovering_stamina || fighter.m_intent == MOVE_INTENT_RUN)
 		return FALSE
-	if(!validate() || evading || react_to_warnings() || fighter.loc != origin || enemy.loc != target || enemy_attack_pending())
+	if(window && (window != counter_window || window.setup_spent || window.wait_until || opening <= world.tick_lag))
+		return FALSE
+	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || direct["control_followup"] || secure_strike(direct)))
+		return FALSE
+	if(!can_pressure_parry() || !chase_available() || pursuit_time_left() || enemy_hand_may_answer() || !safe_chase_surface(fighter.loc) || enemy.incapacitated())
+		return FALSE
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/distance = get_dist(origin, target)
+	var/ready_at = counter_hand_ready_at(fighter.active_hand_index)
+	var/can_shift = ready_at > world.time && distance > 0 && distance <= pressure_reach()
+	if(!can_shift && distance != 2)
+		return FALSE
+	// 专门侧移以实际移动冷却和上次出手为界，不再额外等待普通绕位的节流时间。
+	if(world.time < movement_ready_at() || (!can_shift && world.time < next_footwork))
+		if(can_shift)
+			shift_obstacle = "移动冷却"
+		return FALSE
+	var/turf/best
+	if(distance == 2)
+		best = parry_feint_tile(origin, target, direct, reserve)
+	var/side_step = !best
+	if(side_step)
+		if(!can_shift)
+			return FALSE
+		// 主、副手与盾击已在同轮选招中比较。副手冷却结束不等于已有可用招式。
+		if(direct && !direct["preparing"] && !direct["gap"])
+			shift_obstacle = "已有可用攻击"
+			return FALSE
+		if(distance == 1 && can_attempt_feint() && (feint_evaluated_at == world.time ? !feint_rejection : feint_plan(null, reserve)))
+			shift_obstacle = "保留佯攻位置"
+			return FALSE
+		best = parry_shift_tile(origin, target, distance, reserve, ready_at)
+		if(!best)
+			return FALSE
+		shift_obstacle = "来招或预警"
+	if(!validate() || evading || react_to_warnings() || fighter.loc != origin || enemy.loc != target || enemy_attack_pending() || known_enemy_guard())
 		return TRUE
 	if(window)
 		window.setup_spent = TRUE
 		cancel_counter_wake()
+	if(side_step)
+		shift_obstacle = "实际移动受阻"
 	if(!move_one(best) || fighter.loc != best)
 		return TRUE
 	path = null
 	repath_at = 0
 	next_footwork = world.time + SSfastprocess.wait
+	shift_obstacle = null
 	if(side_step)
 		recap_parry_steps++
-		if(distance == 1)
+		if(distance == 1 && get_dist(best, target) == 1)
 			recap_contact_shifts++
 	else
 		recap_feint_steps++
 	if(!validate())
 		return TRUE
 	parry_step_tile = best
-	contact_shift = side_step && distance == 1
-	if(react_to_warnings() || enemy_attack_pending())
+	parry_shift = side_step
+	contact_shift = side_step && distance == 1 && get_dist(best, target) == 1
+	if(react_to_warnings() || enemy_attack_pending() || known_enemy_guard())
 		return TRUE
 	if(!side_step)
 		feint_step_until = world.time + SSfastprocess.wait + world.tick_lag

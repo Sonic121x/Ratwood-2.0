@@ -130,7 +130,7 @@
 	return result
 
 /datum/z121_ai_fight/proc/use_shield_strike(list/plan)
-	if(!validate() || evading || react_to_warnings() || !shield_strike_ready() || visible_enemy_guard(/datum/status_effect/buff/clash))
+	if(!validate() || evading || react_to_warnings() || !shield_strike_ready() || guard_stops_preparation())
 		return
 	var/index = plan["index"]
 	if(!index || index > length(fighter.possible_offhand_intents) || fighter.possible_offhand_intents[index] != plan["intent"] || fighter.get_active_held_item() != plan["shield_partner"])

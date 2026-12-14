@@ -87,6 +87,7 @@
 	poll_fight(reason)
 
 /datum/z121_ai_fight/proc/begin_turn(reason)
+	guard_recheck_due = FALSE
 	if(isnull(first_turn_at))
 		first_turn_at = world.time
 	last_combat_turn_at = world.time
@@ -112,7 +113,8 @@
 /datum/z121_ai_fight/proc/end_turn()
 	if(!is_searching() && move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
 		pending_move_at = world.time + CEILING(movement_ready_at() - world.time, world.tick_lag)
-	schedule_extra_turn()
+	// 架势解除时若仍在移动或原生挥击中，第一次唤醒可能赶不上，当前轮结束后再抢下一拍。
+	schedule_extra_turn(urgent = guard_recheck_due)
 	clear_turn_cache()
 
 // 只在这次选招和走位的同步计算中复用。移动、寻路让出执行权和预警回调都可能改变战况。

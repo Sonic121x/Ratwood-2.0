@@ -12,11 +12,59 @@
 /datum/z121_melee_attempt
 	var/slow_failed_at
 
+/datum/z121_late_guard
+	var/datum/weakref/weapon_ref
+	var/intent_type
+	var/seen_at
+	var/pause_until = 0
+
 /datum/z121_ai_fight
 	var/list/paused_swings
+	var/list/late_guards
+	var/recap_late_guard_pauses = 0
 	var/recap_swing_pauses = 0
 	var/control_seen_at
 	var/control_until = 0
+
+// 临时举架与普通招架、挥空分开记录。换手后意图实例会重建，按武器实例和招式类型匹配。
+/datum/z121_ai_fight/proc/reset_late_guards()
+	late_guards = null
+
+/datum/z121_ai_fight/proc/late_guard_record(intent_type, obj/item/weapon)
+	var/datum/weakref/weapon_ref = weapon ? WEAKREF(weapon) : null
+	for(var/datum/z121_late_guard/entry as anything in late_guards)
+		if(world.time >= entry.seen_at + 8 SECONDS)
+			late_guards -= entry
+		else if(entry.intent_type == intent_type && entry.weapon_ref == weapon_ref)
+			return entry
+
+/datum/z121_ai_fight/proc/note_late_guard(datum/intent/intent, obj/item/weapon)
+	if(!has_swing_delay(intent) || (weapon && QDELETED(weapon)))
+		return
+	var/datum/z121_late_guard/entry = late_guard_record(intent.type, weapon)
+	if(!entry)
+		entry = new
+		entry.weapon_ref = weapon ? WEAKREF(weapon) : null
+		entry.intent_type = intent.type
+		LAZYADD(late_guards, entry)
+	else
+		entry.pause_until = world.time + 4 SECONDS
+		recap_late_guard_pauses++
+	entry.seen_at = world.time
+
+// 真实破绽允许首击重评；追加击不能重复预支首击消耗的破绽。原有落点和反击风险仍要检查。
+/datum/z121_ai_fight/proc/late_guard_weight(datum/intent/intent, delay, followup = FALSE)
+	if(!length(late_guards) || !has_swing_delay(intent))
+		return 1
+	var/datum/z121_late_guard/entry = late_guard_record(intent.type, intent.masteritem)
+	if(!entry)
+		return 1
+	if(!followup && observed_opening_covers(0))
+		return 1
+	var/needed = CEILING(delay, world.tick_lag) + world.tick_lag
+	if(stable_target_time() >= needed || (control_until >= world.time + needed && !(enemy.mobility_flags & (MOBILITY_MOVE | MOBILITY_USE)) && enemy.incapacitated(ignore_restraints = TRUE)))
+		return 1
+	return world.time < entry.pause_until ? 0 : 0.45
 
 // 只追踪亲手造成且亲眼见到起始的硬控制。原生信号早于免疫判定，选招时仍须确认
 // 对手确实已无法走动和使用物品。延长、缩短已有控制都不据此重置安全时间。
@@ -85,9 +133,12 @@
 
 // delay 从当前拍算到本击命中，已包括等手、补步、蓄力及前摇。双持第二击还包括首击耗时。
 // 不使用选招调用方的假设窗口。抢断、被抓时传入的时限并不能阻止对方还击。
-/datum/z121_ai_fight/proc/slow_swing_fits(datum/intent/intent, delay, feint_setup = FALSE, turf/position)
+/datum/z121_ai_fight/proc/slow_swing_fits(datum/intent/intent, delay, feint_setup = FALSE, turf/position, followup = FALSE)
 	if(!has_swing_delay(intent))
 		return TRUE
+	if(!late_guard_weight(intent, delay, followup))
+		note_slow_skip("临时架反暂停")
+		return FALSE
 	var/protected = protected_swing(intent)
 	if(!protected && !length(paused_swings))
 		return TRUE

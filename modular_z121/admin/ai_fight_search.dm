@@ -69,6 +69,7 @@
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || QDELETED(enemy) || isnull(last_seen_at))
 		return
 	reset_contact_pressure()
+	reset_guard_contact()
 	lost_at = world.time
 	vision_revision++
 	recap_lost_count++

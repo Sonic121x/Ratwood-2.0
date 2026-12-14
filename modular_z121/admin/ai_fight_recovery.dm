@@ -119,7 +119,7 @@
 	if(distance > 1 || warned_turfs[fighter.loc] || !hand_ready() || world.time < special_recovery_until || fighter.restrained() || !(fighter.mobility_flags & MOBILITY_USE))
 		return
 	var/reserve = defense_reserve(0)
-	if(should_conserve_stamina(reserve) || enemy_attack_pending() || visible_enemy_guard(/datum/status_effect/buff/clash) || !usable_melee_index(fighter.active_hand_index))
+	if(should_conserve_stamina(reserve) || enemy_attack_pending() || known_enemy_guard() || recovering_from_clash() || !usable_melee_index(fighter.active_hand_index))
 		return
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(!fighter.CanReach(enemy, weapon))

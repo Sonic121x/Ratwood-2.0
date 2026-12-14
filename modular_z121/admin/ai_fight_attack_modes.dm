@@ -14,6 +14,9 @@
 	var/base = /datum/rmb_intent/feint
 	if(!(base in fighter.possible_rmb_intents) || pre_attack_mode == /datum/rmb_intent/riposte || (current == /datum/rmb_intent/riposte && (!applied_attack_mode || enemy_attack_pending())))
 		base = /datum/rmb_intent/riposte
+	// 只在亲眼见到防御姿态的反击提示后短暂偏向防御，不推断对手的下一次招架冷却。
+	if(world.time < defensive_parry_until && (/datum/rmb_intent/riposte in fighter.possible_rmb_intents) && fighter.mob_can_parry && !HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) && defense_available() && fighter.can_see_cone(enemy))
+		base = /datum/rmb_intent/riposte
 	var/list/modes = list(base, /datum/rmb_intent/aimed, /datum/rmb_intent/swift) & fighter.possible_rmb_intents
 	if(/datum/rmb_intent/strong in fighter.possible_rmb_intents)
 		var/opening = strong_reply_window()
@@ -128,11 +131,15 @@
 		return TRUE
 	if(feint_setup)
 		return FALSE
-	for(var/effect_type in list(/datum/status_effect/debuff/exposed, /datum/status_effect/debuff/vulnerable))
-		var/datum/status_effect/effect = enemy.has_status_effect(effect_type)
-		if(effect && (effect.duration == -1 || effect.duration > world.time + impact))
-			return FALSE
-	return TRUE
+	return !observed_opening_covers(impact)
+
+// 陌生的破绽标记只保证当前拍。只有亲自制造且仍能确认的状态才可用来估算延迟命中。
+/datum/z121_ai_fight/proc/observed_opening_covers(impact)
+	if(!impact)
+		return !!(pursuit_marker(/datum/status_effect/debuff/exposed) || pursuit_marker(/datum/status_effect/debuff/vulnerable))
+	if((guard_reply_available() && enemy_opening_until > world.time + impact) || (own_feint_active() && feint_effect_until > world.time + impact))
+		return TRUE
+	return skill_effect_time() > impact
 
 // 收招只说明下一次攻击可能较迟，不会关闭原生招架。第二击不预支首击已消耗的破绽。
 /datum/z121_ai_fight/proc/confirmed_parry_break(impact = 0, followup = FALSE)
@@ -142,11 +149,7 @@
 		return TRUE
 	if(followup)
 		return FALSE
-	if((guard_reply_available() && enemy_opening_until > world.time + impact) || (own_feint_active() && feint_effect_until > world.time + impact))
-		return TRUE
-	if(!impact)
-		return !!(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/debuff/riposted))
-	return skill_effect_time() > impact
+	return observed_opening_covers(impact) || (!impact && enemy.has_status_effect(/datum/status_effect/debuff/riposted))
 
 // 仅依据本场实际被挡的反馈和可见朝向。侧身和背向不保证绕过对手视锥。
 /datum/z121_ai_fight/proc/parry_pressure_weight(datum/intent/intent, last_parried, impact, turf/position, feint_setup, followup = FALSE)
@@ -230,7 +233,7 @@
 		return FALSE
 	var/turf/origin = position || fighter.loc
 	var/follow = delay + (second.swingdelay_type ? second.swingdelay : 0)
-	if(!slow_swing_fits(second, follow, feint_setup, origin))
+	if(!slow_swing_fits(second, follow, feint_setup, origin, followup = TRUE))
 		return FALSE
 	return strike_coverage(first, delay, feint_setup, origin) == 1 && strike_coverage(second, follow, feint_setup, origin) == 1
 
@@ -273,6 +276,7 @@
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
 			return null
 	var/swing_weight = min(slow_swing_weight(intent), slow_swing_weight(paired))
+	var/late_weight = min(late_guard_weight(intent, first_impact), late_guard_weight(paired, first_impact + follow_delay, TRUE))
 	var/high_dodge = expect_dodge(armor_by_type, distance, first_impact, feint_setup)
 	var/dodge_first = intent.dodgeable_intent && high_dodge
 	var/dodge_second = paired?.dodgeable_intent && expect_dodge(armor_by_type, distance, first_impact + follow_delay, feint_setup, TRUE)
@@ -364,11 +368,13 @@
 		else
 			score += follow_score
 		score += shield_score * resource * 0.35
-		score *= swing_weight
+		score *= swing_weight * late_weight
+		if(world.time + first_impact < defensive_parry_until && ispath(mode, /datum/rmb_intent/riposte))
+			score *= 1.08
 		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
 		plan["paired"] = paired
 		plan["armor_stops"] = aim["armor_stops"]
-		plan["parry_risk"] = first_weight < 1 || second_weight < 1
+		plan["parry_risk"] = late_weight < 1 || first_weight < 1 || second_weight < 1
 		plan["weak_point"] = aim["weak_point"]
 		plan["body_chance"] = aim["body_chance"]
 		plan["first_chance"] = aim["first_chance"]
