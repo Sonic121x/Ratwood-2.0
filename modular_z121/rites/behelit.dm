@@ -206,5 +206,10 @@
 	if(bonus)
 		for(var/stat in MOBSTATS)
 			user.change_stat(stat, bonus)
+		// 面板撤销团长时按实际领奖的身体回收，换身后也不会扣错人。
+		var/datum/antagonist/hawk/griffith/role = band?.leader?.has_antag_datum(/datum/antagonist/hawk/griffith)
+		if(role && band.event_egg == src)
+			role.offering_bonuses[WEAKREF(user)] += bonus
+			role.egg_source = REF(src)
 	if(progress == 4)
 		ADD_TRAIT(user, TRAIT_BREADY, REF(src))

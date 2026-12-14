@@ -63,6 +63,7 @@
 #include "rites/sacrifice_framework.dm"
 #include "rites/behelit.dm"
 #include "rites/hawk_band.dm"
+#include "rites/hawk_event.dm"
 #include "rites/hawk_outfits.dm"
 #include "rites/hawk_eclipse.dm"
 #include "rites/sacrifice_rewards.dm"
