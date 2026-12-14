@@ -220,7 +220,7 @@
 /datum/mind/transfer_to(mob/new_character, force_key_move = FALSE)
 	// 只有同一心智往返于已核实的变身形态才保留共生。附身及强制转移仍先交还原主。
 	var/mob/living/destination = isliving(new_character) ? new_character : null
-	var/datum/z121_hyde_session/pair = current?.hyde_session
+	var/datum/z121_hyde_session/pair = isliving(current) ? current.hyde_session : null
 	if(pair && (force_key_move || !pair.begin_shift(src, destination)))
 		pair.finish("心智离开身体")
 		pair = null
