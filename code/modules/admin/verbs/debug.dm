@@ -1251,21 +1251,26 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		return
 	
 	var/list/possible_sources = list()
+	var/list/label_counts = list() // 自定义修改：为同名来源分别保留独立选项
 	// Include all human mobs, whether connected or disconnected
 	for(var/mob/living/carbon/human/H in GLOB.mob_list)
-		if(H != target)
-			var/display_name = "[H.name]"
-			if(H.ckey)
-				display_name += " ([H.ckey])"
-			else
-				display_name += "（已断线）"
-			possible_sources[display_name] = H
+		if(H == target || QDELETED(H))
+			continue
+		var/display_name = "[H.name]"
+		if(H.real_name && H.real_name != H.name)
+			display_name += " / [H.real_name]" // 自定义修改：允许按当前显示名或角色真名搜索
+		var/source_ckey = H.ckey || ckey(H.mind?.key) // 自定义修改：离线角色也可通过保留的账号搜索
+		if(source_ckey)
+			display_name += " ([source_ckey])"
+		if(!H.client)
+			display_name += "（未连接）"
+		possible_sources[avoid_assoc_duplicate_keys(display_name, label_counts)] = H // 自定义修改：重名时添加序号，选择后仍返回对应角色
 	
 	if(!possible_sources.len)
 		to_chat(usr, span_warning("未找到有效的人形角色！"))
 		return
 	
-	var/source_name = input("选择要复制配置的来源角色：", "复制来源……") as null|anything in sortList(possible_sources)
+	var/source_name = tgui_input_list(src, "按角色名或 ckey 搜索", "复制自他人", sortList(possible_sources), strict_modern = TRUE) // 自定义修改：使用支持实时搜索的来源列表
 	if(!source_name)
 		return
 	
@@ -1281,29 +1286,38 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 		return
 	
 	// Clear target's equipment first
-	if(alert("清除目标当前的装备？", "确认", "是", "否") == "是")
+	var/clear_equipment = alert("清除目标当前的装备？", "确认", "是", "否") == "是"
+	if(QDELETED(source) || QDELETED(target))
+		to_chat(src, span_warning("来源或目标角色已不存在，已取消复制。"))
+		return
+	if(clear_equipment) // 自定义修改：最后一次确认后重新检查双方，避免角色失效时清空装备
 		for(var/obj/item/I in target.get_equipped_items(TRUE))
 			qdel(I)
 	
 	// Copy equipment
 	copy_equipment(source, target)
+	var/list/copied = list("装备") // 自定义修改：提示和日志只记录实际执行的复制项目
 	
 	// Copy skills if requested
 	if(copy_choice in list("装备 + 技能", "装备 + 技能 + 属性", "全部（装备 + 技能 + 属性 + 特质）"))
-		copy_skills(source, target)
+		if(copy_skills(source, target))
+			copied += "技能" // 自定义修改：跳过技能时不报告成功
 	
 	// Copy stats if requested
 	if(copy_choice in list("装备 + 技能 + 属性", "全部（装备 + 技能 + 属性 + 特质）"))
 		copy_stats(source, target)
+		copied += "属性" // 自定义修改：记录已复制的属性
 	
 	// Copy traits if requested  
 	if(copy_choice == "全部（装备 + 技能 + 属性 + 特质）")
-		copy_traits(source, target)
+		if(copy_traits(source, target))
+			copied += "职业特质" // 自定义修改：没有可复制的职业特质时不报告成功
 	
 	target.regenerate_icons()
-	to_chat(usr, span_notice("已将 [source.name] 的配置复制给 [target.name]！"))
-	message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(source)] 的配置复制给了 [ADMIN_LOOKUPFLW(target)]（[copy_choice]）。")
-	log_admin("[key_name(usr)] 将 [key_name(source)] 的配置复制给了 [key_name(target)]（[copy_choice]）。")
+	var/copied_text = copied.Join("、")
+	to_chat(src, span_notice("已将 [source.name] 的[copied_text]复制给 [target.name]。"))
+	message_admins("[key_name_admin(usr)] 将 [ADMIN_LOOKUPFLW(source)] 的[copied_text]复制给了 [ADMIN_LOOKUPFLW(target)]。")
+	log_admin("[key_name(usr)] 将 [key_name(source)] 的[copied_text]复制给了 [key_name(target)]。") // 自定义修改：管理员通知和日志使用实际复制结果
 
 /client/proc/copy_equipment(mob/living/carbon/human/source, mob/living/carbon/human/target)
 	// Copy all worn/held items by creating duplicates
@@ -1359,19 +1373,21 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 			copy.forceMove(get_turf(target))
 
 /client/proc/copy_skills(mob/living/carbon/human/source, mob/living/carbon/human/target)
-	if(!source.mind || !target.mind)
-		return
-	
-	// Copy all skill ranks
-	for(var/skill_type in subtypesof(/datum/skill))
-		var/source_rank = source.get_skill_level(skill_type)
-		var/target_rank = target.get_skill_level(skill_type)
-		
-		if(source_rank != target_rank)
-			var/difference = source_rank - target_rank
-			target.adjust_skillrank(skill_type, difference, TRUE)
-	
-	to_chat(target, span_notice("我的技能已调整为与[source.name]的能力一致。"))
+	var/datum/skill_holder/source_skills = source.skills
+	if(!source_skills || source_skills.current != source)
+		to_chat(src, span_warning("[source.name] 没有属于当前身体的技能记录，已保留目标的技能。"))
+		return FALSE
+
+	if(target.skills && target.skills.current != target)
+		target.skills = null // 自定义修改：换身后旧身体可能仍引用另一角色的技能，不能写入该容器
+	var/datum/skill_holder/target_skills = target.ensure_skills()
+	target_skills.known_skills = source_skills.known_skills.Copy()
+	target_skills.skill_experience = source_skills.skill_experience.Copy() // 自定义修改：直接复制基础等级和经验，不依赖意识或将临时加成写入基础等级
+	if(source.mind?.sleep_adv && target.mind?.sleep_adv && source.mind.current == source && target.mind.current == target)
+		target.mind.sleep_adv.sleep_exp = source.mind.sleep_adv.sleep_exp.Copy() // 自定义修改：仅在双方都有自己的睡眠进度时同步技能经验，避免误清目标进度或修改其他角色
+
+	to_chat(target, span_notice("我的基础技能等级和经验已调整为与[source.name]一致。"))
+	return TRUE
 
 /client/proc/copy_stats(mob/living/carbon/human/source, mob/living/carbon/human/target)
 	// Copy all stats using the correct stat names
@@ -1388,36 +1404,34 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	to_chat(target, span_notice("我的属性已调整为与[source.name]一致。"))
 
 /client/proc/copy_traits(mob/living/carbon/human/source, mob/living/carbon/human/target)
-	// Get source's job datum to find job traits
-	var/datum/job/source_job = null
-	if(source.mind?.assigned_role)
-		for(var/job_type in subtypesof(/datum/job))
-			var/datum/job/J = job_type
-			if(initial(J.title) == source.mind.assigned_role)
-				source_job = new job_type()
-				break
-	
-	// Clear target's job traits first (remove traits from JOB_TRAIT source)
-	if(target.status_traits)
-		for(var/trait in target.status_traits)
-			// Only remove if it's from job trait source
-			if(HAS_TRAIT_FROM(target, trait, JOB_TRAIT))
-				REMOVE_TRAIT(target, trait, JOB_TRAIT)
-	
-	// Apply source job's traits to target
-	if(source_job && source_job.job_traits)
-		for(var/trait in source_job.job_traits)
-			ADD_TRAIT(target, trait, JOB_TRAIT)
-	
-	// Make sure racial traits are preserved for target's actual race
-	if(target.dna?.species)
-		// Re-apply any racial traits that might have been overwritten
-		var/datum/species/S = target.dna.species
-		if(S.species_traits)
-			for(var/trait in S.species_traits)
-				ADD_TRAIT(target, trait, SPECIES_TRAIT)
-	
-	to_chat(target, span_notice("职业特质已复制，种族特质保持不变。"))
+	var/list/job_traits = list()
+	var/list/banned_traits = target.dna?.species?.banned_traits
+	var/blocked = 0
+	for(var/trait in source.status_traits)
+		if(!HAS_TRAIT_FROM(source, trait, JOB_TRAIT) && !HAS_TRAIT_FROM(source, trait, ADVENTURER_TRAIT))
+			continue
+		if(trait in banned_traits)
+			blocked++
+			continue
+		job_traits += trait // 自定义修改：从角色身上读取实际生效的主职业和子职业特质，遵守目标种族限制
+
+	if(blocked)
+		to_chat(src, span_warning("目标种族不允许获得其中 [blocked] 项职业特质，已跳过。"))
+	if(!length(job_traits))
+		to_chat(src, span_warning("没有可复制的职业特质，已保留目标原有的特质。"))
+		return FALSE // 自定义修改：无可用职业特质时不清空目标配置
+
+	var/list/old_traits = target.status_traits?.Copy()
+	for(var/trait in job_traits)
+		ADD_TRAIT(target, trait, JOB_TRAIT) // 自定义修改：与面板的应用特质操作一致，复制的子职业特质也可通过完全重置移除
+	for(var/trait in old_traits)
+		if(!(trait in job_traits) && HAS_TRAIT_FROM(target, trait, JOB_TRAIT))
+			REMOVE_TRAIT(target, trait, JOB_TRAIT)
+		if(HAS_TRAIT_FROM(target, trait, ADVENTURER_TRAIT))
+			REMOVE_TRAIT(target, trait, ADVENTURER_TRAIT) // 自定义修改：按快照清理旧职业来源，保留同名的种族、装备等其他来源
+
+	to_chat(target, span_notice("已复制 [length(job_traits)] 项职业特质，种族特质保持不变。"))
+	return TRUE
 
 /client/proc/cmd_debug_mob_lists()
 	set category = "调试"

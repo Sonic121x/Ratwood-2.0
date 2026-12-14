@@ -238,7 +238,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	for(var/id in catalog)
 		var/list/entry = catalog[id]
 		items += list(list("id" = id, "name" = entry["name"], "category" = entry["category"]))
-	return list("catalog" = traits, "items" = items, "arcaneSpells" = arcane_spell_catalog())
+	return list("catalog" = traits, "items" = items, "arcaneSpells" = arcane_spell_catalog(), "organCatalog" = organ_catalog_data())
 
 /datum/z121_golden_finger/ui_data(mob/user)
 	if(!can_edit(user))
@@ -262,7 +262,15 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		"cooldown" = owner.z121_spell_cooldown_multiplier,
 		"silent" = owner.z121_spell_silent_cast,
 	)
-	return list("stats" = stats, "owned" = owned, "skills" = skills, "spellFactors" = spell_factors, "hasGrandcaster" = owner.mind?.z121_grand_utility_budget > 0, "knownArcaneSpells" = known_arcane_spells())
+	return list(
+		"stats" = stats,
+		"owned" = owned,
+		"skills" = skills,
+		"spellFactors" = spell_factors,
+		"hasGrandcaster" = owner.mind?.z121_grand_utility_budget > 0,
+		"knownArcaneSpells" = known_arcane_spells(),
+		"organSlots" = organ_slot_data(),
+	)
 
 /datum/z121_golden_finger/proc/set_spell_factor(id, value)
 	if(!isnum(value) || !(value >= 0 && value < 1.#INF))
@@ -301,6 +309,8 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		return FALSE
 	var/value = params["value"]
 	switch(action)
+		if("install_organ")
+			return install_organ(id, params["expected"])
 		if("grant_arcane_spell")
 			return grant_arcane_spell(id)
 		if("set_spell_factor")

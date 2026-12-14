@@ -33,7 +33,20 @@ const spellMultipliers = [
 type SpellFactors = Record<(typeof spellMultipliers)[number][0], number> & {
   silent: number;
 };
+// 自定义修改：器官目录按实际槽位分组，提交时携带该槽位当前器官的引用。
+type OrganGroup = {
+  label: string;
+  options: { id: string; name: string; effect: string }[];
+};
+type OrganSlot = {
+  id: string | null;
+  name: string | null;
+  ref: string;
+  blocked: Record<string, string>;
+};
 type Data = {
+  organCatalog: Record<string, OrganGroup>;
+  organSlots: Record<string, OrganSlot>;
   spellFactors: SpellFactors;
   arcaneSpells: Record<string, { name: string; categories: string[] }>; // 自定义修改：按法术类型区分同名奥术及其变体。
   knownArcaneSpells: string[]; // 自定义修改：显示当前角色已经掌握的奥术。
@@ -79,15 +92,18 @@ export function GoldenFinger() {
         <Stack fill vertical>
           <Stack.Item>
             <Tabs>
-              {['属性', '特性', '技能', '法术', '获取物品'].map((label) => (
-                <Tabs.Tab
-                  key={label}
-                  selected={tab === label}
-                  onClick={() => setTab(label)}
-                >
-                  {label}
-                </Tabs.Tab>
-              ))}
+              {/* 自定义修改：增加特殊器官配置分页。 */}
+              {['属性', '特性', '技能', '法术', '器官', '获取物品'].map(
+                (label) => (
+                  <Tabs.Tab
+                    key={label}
+                    selected={tab === label}
+                    onClick={() => setTab(label)}
+                  >
+                    {label}
+                  </Tabs.Tab>
+                ),
+              )}
             </Tabs>
           </Stack.Item>
           {tab === '特性' && (
@@ -140,7 +156,9 @@ export function GoldenFinger() {
             </Stack.Item>
           )}
           <Stack.Item grow>
-            <Section fill scrollable>
+            {/* 自定义修改：器官页单独滚动列表，保留顶部筛选栏。 */}
+            <Section fill scrollable={tab !== '器官'}>
+              {tab === '器官' && <OrganEditor />}
               {tab === '法术' && <SpellFactorEditor />}
               {tab === '获取物品' && (
                 <ItemCatalog
@@ -252,6 +270,105 @@ export function GoldenFinger() {
         </Stack>
       </Window.Content>
     </Window>
+  );
+}
+
+// 自定义修改：按名称、效果或槽位查找器官，展示当前器官与安装限制。
+function OrganEditor() {
+  const { act, data } = useBackend<Data>();
+  const [query, setQuery] = useState('');
+  const [slot, setSlot] = useState('all');
+  const search = query.trim().toLowerCase();
+  const groups = Object.entries(data.organCatalog);
+  const matches = groups
+    .filter(([key]) => slot === 'all' || slot === key)
+    .map(([key, group]) => ({
+      key,
+      label: group.label,
+      current: data.organSlots[key],
+      options: group.options.filter(({ name, effect }) =>
+        `${group.label} ${name} ${effect}`.toLowerCase().includes(search),
+      ),
+    }))
+    .filter((group) => group.options.length);
+
+  return (
+    <Stack fill vertical>
+      <Stack.Item>
+        <Stack>
+          <Stack.Item grow>
+            <Input
+              fluid
+              placeholder="搜索器官名称或效果"
+              value={query}
+              onChange={setQuery}
+            />
+          </Stack.Item>
+          <Stack.Item>
+            <Dropdown
+              width="12em"
+              selected={slot}
+              displayText={data.organCatalog[slot]?.label || '全部槽位'}
+              options={[
+                { value: 'all', displayText: '全部槽位' },
+                ...groups.map(([value, group]) => ({
+                  value,
+                  displayText: group.label,
+                })),
+              ]}
+              onSelected={setSlot}
+            />
+          </Stack.Item>
+        </Stack>
+        <Box color="label" mt={1}>
+          替换后，旧器官会放在脚边。四种齐佐嫁接器官各占独立槽位。
+        </Box>
+      </Stack.Item>
+      <Stack.Item grow>
+        <Section fill scrollable>
+          {!matches.length && <Box color="label">没有符合条件的器官。</Box>}
+          {matches.map(({ key, label, current, options }) => (
+            <Section
+              key={key}
+              title={label}
+              buttons={
+                <Box color="label">
+                  {current.name ? `现有 · ${current.name}` : '空槽位'}
+                </Box>
+              }
+            >
+              {options.map(({ id, name, effect }) => {
+                const installed = current.id === id;
+                const reason = current.blocked[id];
+                return (
+                  <Stack key={id} align="center" mb={0.75}>
+                    <Stack.Item grow>
+                      <Box bold>{name}</Box>
+                      <Box color="label">{effect}</Box>
+                    </Stack.Item>
+                    <Stack.Item>
+                      {installed ? (
+                        <Box color="good">已安装</Box>
+                      ) : reason ? (
+                        <Box color="label">{reason}</Box>
+                      ) : (
+                        <Button
+                          onClick={() =>
+                            act('install_organ', { id, expected: current.ref })
+                          }
+                        >
+                          {current.id ? '替换' : '添加'}
+                        </Button>
+                      )}
+                    </Stack.Item>
+                  </Stack>
+                );
+              })}
+            </Section>
+          ))}
+        </Section>
+      </Stack.Item>
+    </Stack>
   );
 }
 

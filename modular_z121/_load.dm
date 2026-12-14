@@ -293,6 +293,7 @@
 #include "admin/grandcaster.dm"
 #include "admin/god.dm"
 #include "admin/golden_finger.dm"
+#include "admin/golden_finger_organs.dm"
 #include "admin/cleanup_world.dm"
 #include "admin/integrated_commands.dm"
 //鼠木编辑 - 治疗面板模块加载
