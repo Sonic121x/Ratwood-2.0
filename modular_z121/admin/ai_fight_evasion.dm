@@ -10,13 +10,19 @@
 /obj/effect/temp_visual/telegraph
 	z121_warning_radius = 0
 
-// 这两种预警的创建者把同一段延迟传给地面标记和实际命中定时器。
+// 这些预警的创建者把同一段延迟传给地面标记和实际命中定时器。
 /obj/effect/temp_visual/telegraph/wither_line/Initialize(mapload, custom_duration)
 	. = ..()
 	if(custom_duration > 0)
 		z121_impact_at = world.time + custom_duration
 
 /obj/effect/temp_visual/telegraph/thunderstrike/Initialize(mapload, custom_duration)
+	. = ..()
+	if(custom_duration > 0)
+		z121_impact_at = world.time + custom_duration
+
+// 火云符明确传入结算延迟。火幕术和炎坠术不传，不能用默认动画时长推断落火时间。
+/obj/effect/temp_visual/telegraph/wall/fire/Initialize(mapload, custom_duration)
 	. = ..()
 	if(custom_duration > 0)
 		z121_impact_at = world.time + custom_duration
@@ -170,6 +176,9 @@
 	if(warning_tile)
 		RegisterSignal(warning_tile, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, PROC_REF(ground_warning_created))
 		RegisterSignal(warning_tile, COMSIG_Z121_WEAPON_TELEGRAPH, PROC_REF(ground_weapon_warning))
+		// 被推入既有火区时不会再收到地面特效的初始化信号。
+		if(current_fire_episode || (locate(/obj/effect/curtain_fire) in warning_tile) || (locate(/obj/effect/hotspot) in warning_tile))
+			queue_warning_scan()
 	if(!moving && !evading && source == fighter && !isnull(last_seen_at))
 		INVOKE_ASYNC(src, PROC_REF(observe_displacement))
 
@@ -182,10 +191,15 @@
 	SIGNAL_HANDLER
 	if(spell_scan_pending || source != fighter?.loc)
 		return
-	if(!istype(effect, /obj/effect/moonlight_wave_segment))
+	if(!istype(effect, /obj/effect/moonlight_wave_segment) && !istype(effect, /obj/effect/curtain_fire) && !istype(effect, /obj/effect/hotspot))
 		var/obj/effect/temp_visual/marker = effect
 		if(!istype(marker) || isnull(marker.z121_warning_radius) || marker.z121_warning_radius != 0)
 			return
+	queue_warning_scan()
+
+/datum/z121_ai_fight/proc/queue_warning_scan()
+	if(spell_scan_pending)
+		return
 	spell_scan_pending = TRUE
 	INVOKE_ASYNC(src, PROC_REF(check_spell_wake))
 
@@ -194,8 +208,7 @@
 	// 旧陨星最大三格。飞石此时尚未绑定落地回调，等初始化完成再由可见标记读取真实半径。
 	if(spell_scan_pending || !warning_tile || marker.z != warning_tile.z || get_dist(marker, warning_tile) > 3)
 		return
-	spell_scan_pending = TRUE
-	INVOKE_ASYNC(src, PROC_REF(check_spell_wake))
+	queue_warning_scan()
 
 /datum/z121_ai_fight/proc/check_spell_wake()
 	// 等同批格子生成并写入归属，再统一复查视野和所有重叠预警。信号本身不能触发移动。
@@ -255,6 +268,8 @@
 	interrupt_counter_setup("预警打断")
 	stop_short_chase()
 	path = null
+	if(current_fire_episode && (other_unknown_warnings[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc]))
+		recap_fire_difficulty("重叠预警")
 	if(releasing)
 		swing_interrupted = TRUE
 		fighter.swing_state = FALSE
@@ -265,6 +280,7 @@
 		if(moving || (world.time < movement_ready_at() && !isliving(fighter.pulledby)))
 			blocked_since = null
 			recap_evasion_step("等待移动冷却")
+			recap_fire_difficulty("移动冷却")
 			schedule_evasion_step(world.time + world.tick_lag)
 		else if(retry_escape_later())
 			schedule_evasion_step(next_escape_retry)
@@ -276,11 +292,15 @@
 /datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers)
 	warned_turfs.Cut()
 	warning_impacts.Cut()
+	fire_warnings.Cut()
+	other_unknown_warnings.Cut()
 	waves_here.Cut()
 	if(is_blind(fighter))
+		mark_ground_fire()
 		return
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
 	var/list/visible = dview(combat_view(), get_turf(fighter), fighter.see_invisible)
+	observe_ground_fire(visible)
 	// 刚生成的标记有时尚不在视野对象列表中。只补入可见地格上的本次标记，统一经过下方的视锥、亮度等检查。
 	for(var/obj/effect/temp_visual/special_intent/marker as anything in markers)
 		if(!QDELETED(marker) && (marker.loc in visible) && marker.z121_special_ref?.resolve() == new_special)
@@ -288,7 +308,7 @@
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
 	for(var/obj/effect/moonlight_wave_segment/beam in visible)
 		if(beam.alpha && isturf(beam.loc) && beam.creator_ref?.resolve() != fighter && z121_in_view_cone(fighter, beam))
-			warned_turfs[beam.loc] = -1
+			record_warning(beam.loc, -1)
 			see_recap_wave(beam.z121_recap_wave, null, beam.loc == fighter.loc)
 	for(var/obj/effect/temp_visual/warning in visible)
 		if(QDELETED(warning) || !isturf(warning.loc))
@@ -324,22 +344,29 @@
 			warning.z121_recap_wave = new("地面预警（来源未确认）", null, world.time)
 		if(warning.z121_recap_wave && (warning.z121_recap_wave.caster || at_fighter))
 			see_recap_wave(warning.z121_recap_wave, deadline, at_fighter)
+		// ultio 子类是独立瞬爆，不是可用于紧急撤离的待燃地格。
+		var/fire_marker = warning.type == /obj/effect/temp_visual/telegraph/wall/fire && isnull(warning.z121_impact_at)
 		if(radius)
 			for(var/turf/tile in RANGE_TURFS(radius, center))
-				record_warning(tile, deadline)
+				record_warning(tile, deadline, fire_marker)
 		else
-			record_warning(center, deadline)
+			record_warning(center, deadline, fire_marker)
 	mark_remaining_sweep()
 	if(qingyun_pierce_mark)
-		warned_turfs[qingyun_pierce_mark] = -1
+		record_warning(qingyun_pierce_mark, -1)
 		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
+	mark_ground_fire()
 	if(!is_searching())
 		try_observed_special_reply()
 
-/datum/z121_ai_fight/proc/record_warning(turf/tile, deadline)
+/datum/z121_ai_fight/proc/record_warning(turf/tile, deadline, fire_marker = FALSE)
 	var/first_hit = warned_turfs[tile]
 	warned_turfs[tile] = isnull(first_hit) ? deadline : min(first_hit, deadline)
 	if(deadline < 0)
+		if(fire_marker)
+			fire_warnings[tile] = TRUE
+		else
+			other_unknown_warnings[tile] = TRUE
 		return
 	var/list/hits = warning_impacts[tile]
 	if(!hits)
@@ -367,9 +394,14 @@
 	return FALSE
 
 // 穿越预警要按波次计时；已看见的明夹在普通寻路和预警撤离中均不可踏入。
-/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE)
+/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE)
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
-	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination) || session.step_recently_stopped(src, destination))
+	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]))
+		return FALSE
+	// 即使在按波次穿越预警，实火也只允许从相邻的实火格进入。
+	if(session.burning_tiles[destination] && (!allow_fire || !session.burning_tiles[src]))
+		return FALSE
+	if(session.visible_trap_on(destination) || session.step_recently_stopped(src, destination))
 		return FALSE
 	// 在寻路阶段排除场外落点，避免人偶反复选择会在移动时被拦下的路线。
 	if(istype(session.duel, /datum/z121_practice_round/combat_dummy))
@@ -418,18 +450,27 @@
 	var/mob/living/puller = fighter.pulledby
 	if(isliving(puller) && puller != fighter)
 		recap_evasion_step("正被抓住")
+		recap_fire_difficulty("抓握")
 		// Move 会被 Process_Grab 拦截。只有挣开后确实有退路时才花费防御预留的耐力。
 		if(can_walk_for_combat() && can_resist_grab(puller, 0))
 			step = escape_step()
 			if(!step)
+				recap_fire_difficulty("出口堵塞")
 				recap_blocked_exits(origin)
 		// 搜索期间即使暂时无路，也可以用防御储备以外的耐力摆脱抓握。
 		if((step && step != origin) || (is_searching() && can_resist_grab(puller, defense_reserve(0))))
+			recap_fire_action("尝试挣脱")
 			resist_combat_grab()
 			if(!session_valid() || fighter.loc != origin)
 				return
 			if(fighter.pulledby)
 				step = null
+			else
+				// 挣脱可能让出执行权。旧预警可能已点燃，也可能有了新的无火出口。
+				refresh_warnings()
+				if(!warned_turfs[origin])
+					return
+				step = escape_step()
 	else if(can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
 		step = escape_step()
 	if(step)
@@ -442,10 +483,14 @@
 		if(world.time < movement_ready_at())
 			blocked_since = null
 			recap_evasion_step("选中 ([step.x],[step.y])，等待移动冷却")
+			recap_fire_difficulty("移动冷却")
 			return
 		var/selected = "选中 ([step.x],[step.y])"
 		var/list/departure_waves = waves_here.Copy()
-		var/moved = move_one(step)
+		var/crossing = burning_tiles[origin] && burning_tiles[step]
+		if(fighter.resting)
+			recap_fire_action("尝试爬离")
+		var/moved = move_one(step, crossing)
 		if(QDELETED(src))
 			return
 		if(moved)
@@ -453,6 +498,7 @@
 			blocked_since = null
 			return
 		var/blocked = "原生移动未生效，原因未确认"
+		recap_fire_action("移动未生效")
 		for(var/mob/living/body in step)
 			if(sees(body) && !body.CanPass(fighter, origin))
 				blocked = "移动未生效，该格有可见角色阻挡"
@@ -462,8 +508,11 @@
 		if(!can_walk_for_combat() || fighter.incapacitated(ignore_restraints = TRUE))
 			blocked_since = null
 			recap_evasion_step("身体无法移动")
+			recap_fire_difficulty("受控")
 			return
+		recap_fire_difficulty("出口堵塞")
 		recap_blocked_exits(origin)
+		ground_defense()
 	if(QDELETED(src))
 		return
 	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat())
@@ -850,8 +899,8 @@
 
 // 人形原生 Move 收到斜向输入时可能只移到其中一个正交格。分别规划两个子步，
 // 每拍执行选定的一个方向，下一步从实际落点重新检查墙、角色和每一波预警。
-/datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination)
-	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
+/datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination, allow_fire = FALSE)
+	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
 
 /datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
 	var/delay = fighter.cached_multiplicative_slowdown
@@ -911,6 +960,10 @@
 // 每个节点是在某格两次命中之间停留的机会。较早就绪的路线可以安全等到该窗口内任意时刻。
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
+	if(burning_tiles[origin] || fire_warnings[origin])
+		var/turf/exit_step = fire_escape_step()
+		if(exit_step)
+			return exit_step
 	var/const/search_radius = 8
 	var/start_at = max(world.time, movement_ready_at())
 	var/margin = world.tick_lag
@@ -1008,7 +1061,17 @@
 	if(counter_step && counter_spare + margin >= best_spare)
 		return counter_step
 	// 没有完整路线时，仍可先迈向确实有足够余量、能多争取时间的相邻格。
-	return best_step || later_step
+	if(best_step || later_step)
+		return best_step || later_step
+	// 没有完整退路时，已在火中仍可先离开实火。绝不为这种临时落点穿火。
+	if(burning_tiles[origin])
+		for(var/direction in GLOB.cardinals)
+			var/turf/next = get_step(origin, direction)
+			if(!next || !fire_warnings[next] || other_unknown_warnings[next] || warning_impacts[next])
+				continue
+			if(evasion_passage(origin, next) && safe_chase_surface(next))
+				recap_fire_difficulty("重叠预警")
+				return next
 
 // 只读取防御条件。调用 attempt_parry 或 attempt_dodge 试判会先扣除冷却。
 /datum/z121_ai_fight/proc/defense_available()
@@ -1144,4 +1207,4 @@
 	if(!..())
 		return FALSE
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	return !session || (session.can_step(destination) && session.safe_chase_surface(destination))
+	return !session || (session.can_step(destination) && session.safe_chase_surface(destination) && !session.blocking_fire(loc, destination))

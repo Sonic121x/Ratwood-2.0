@@ -79,6 +79,8 @@
 	repath_at = world.time + 1 SECONDS
 
 /datum/z121_ai_fight/proc/resume_approach()
+	if(fire_route_blocker && fighter.a_intent)
+		fire_route_advanced(fighter.a_intent)
 	if(route_obstructed)
 		recap_routes_resumed++
 		route_obstructed = FALSE
@@ -141,7 +143,16 @@
 	if(!validate() || moving || evading || world.time < movement_ready_at() || react_to_warnings())
 		return FALSE
 	var/turf/origin = fighter.loc
-	if(!rail_vault_ready() || !rail_vault_clear(origin, landing))
+	if(!rail_vault_ready())
+		return FALSE
+	// 原生跳跃不经过 move_one。寻路可能已让出执行权，起跳前重新确认落点。
+	var/turf/blocked_fire = blocking_fire(origin, landing)
+	if(blocked_fire)
+		note_fire_avoidance(blocked_fire)
+		path = null
+		repath_at = 0
+		return FALSE
+	if(!rail_vault_clear(origin, landing))
 		return FALSE
 	path = null
 	repath_at = 0

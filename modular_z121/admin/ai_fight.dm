@@ -10,6 +10,7 @@
 #include "ai_fight_search.dm"
 #include "ai_fight_parry.dm"
 #include "ai_fight_guard_watch.dm"
+#include "ai_fight_fire.dm"
 
 /client/var/datum/z121_ai_fight/z121_fight
 
@@ -269,6 +270,11 @@
 	unwatch_attack_entry()
 	reset_guard_contact()
 	unwatch_spell_warnings()
+	clear_fire_route()
+	burning_tiles.Cut()
+	avoided_fires.Cut()
+	fire_warnings.Cut()
+	other_unknown_warnings.Cut()
 	cancel_extra_turn()
 	clear_turn_cache()
 	clear_equipment_watch()
@@ -916,11 +922,25 @@
 		return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/move_one(turf/destination)
+/datum/z121_ai_fight/proc/move_one(turf/destination, allow_fire = FALSE)
 	if(moving || last_stop_at == world.time || world.time < movement_ready_at() || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
 		return FALSE
 	var/turf/origin = get_turf(fighter)
-	if(!origin || !origin.z121_fight_path_step(fighter, destination, null, TRUE))
+	if(!origin || !destination)
+		return FALSE
+	var/on_fire = fire_at_step(origin)
+	if(on_fire && !evading)
+		queue_warning_scan()
+		return FALSE
+	// 仅完整脱困路线的第一个正交步可以过火。原格已熄灭或原定干地临时起火都要重算。
+	var/crossing = allow_fire && evading && on_fire && (get_dir(origin, destination) in GLOB.cardinals) && sees(origin)
+	var/turf/blocked_fire = blocking_fire(origin, destination)
+	if(!blocked_fire && !evading && player && fighter.confused && length(burning_tiles))
+		blocked_fire = confused_fire_risk(origin, destination)
+	if(blocked_fire && !crossing)
+		note_fire_avoidance(blocked_fire)
+		return FALSE
+	if(!origin.z121_fight_path_step(fighter, destination, null, evading, crossing))
 		return FALSE
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
@@ -933,6 +953,8 @@
 		if(!fighter.incapacitated() && can_walk_for_combat() && !fighter.pulledby)
 			remember_stopped_step(origin, destination)
 		return FALSE
+	if(isturf(fighter.loc))
+		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 	if(fighter.loc == destination)
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			ran_steps++
@@ -1146,6 +1168,7 @@
 	var/datum/intent/active = fighter.a_intent
 	if(!intent)
 		intent = active
+	observe_fire_route(fighter.loc, enemy.loc, intent)
 	if(try_chase_step(intent) || QDELETED(src))
 		return TRUE
 	if(last_stop_at == world.time)
@@ -1181,11 +1204,12 @@
 					route = path.Copy(1, index + 1)
 					break
 		var/route_wave_at = last_wave_repath_at
+		var/route_fire_revision = fire_revision
 		var/list/blocked = list()
 		if(!route)
 			route = path_to_attack_position(origin, goal, intent, positions, blocked)
 		// 寻路可能让出执行权。接管、位移或波次结算后不再写回旧路线及其等待时间。
-		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != active || !(intent in fighter.possible_a_intents) || warned_turfs[origin] || evading || route_wave_at != last_wave_repath_at)
+		if(!validate() || fighter.loc != origin || enemy.loc != goal || fighter.a_intent != active || !(intent in fighter.possible_a_intents) || warned_turfs[origin] || evading || route_wave_at != last_wave_repath_at || route_fire_revision != fire_revision)
 			return FALSE
 		path = route
 		path_goal = goal
@@ -1199,6 +1223,7 @@
 			failed_positions = positions
 			failed_edges = blocked
 			failed_routes++
+			fire_route_stalled()
 			approach_stalled()
 			return FALSE
 		// 走到栏边时重新搜路，只有当前最优路线仍以翻越开头才实际起跳。

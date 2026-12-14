@@ -1157,6 +1157,20 @@
 		plan["weapon"] = weapon
 	return plans
 
+// 后撤步会由原生 safe_throw_at 将自己推后一格，绕过普通移动入口。
+/datum/z121_ai_fight/proc/backstep_landing_safe(committing = FALSE)
+	if(!fighter.Adjacent(enemy))
+		return FALSE
+	var/turf/landing = get_step(fighter, turn(fighter.dir, 180))
+	if(!landing)
+		return FALSE
+	if(committing)
+		var/turf/blocked_fire = blocking_fire(fighter.loc, landing)
+		if(blocked_fire)
+			note_fire_avoidance(blocked_fire)
+			return FALSE
+	return can_step(landing)
+
 // 选招只读取装备。确定施放后才调整右键姿态、瞄准、消耗和复盘。
 /datum/z121_ai_fight/proc/try_weapon_special(reserve, opening, list/plan)
 	if(!plan || !validate() || evading || warned_turfs[fighter.loc])
@@ -1164,6 +1178,8 @@
 	var/datum/special_intent/special = plan["special"]
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(weapon != plan["weapon"] || isnull(ready_special_cost(special, weapon, reserve)))
+		return FALSE
+	if(istype(special, /datum/special_intent/polearm_backstep) && !backstep_landing_safe(TRUE))
 		return FALSE
 	var/guarding = istype(special, /datum/special_intent/limbguard)
 	var/atom/click_target = plan["target"]
@@ -1217,7 +1233,7 @@
 	var/backstep = istype(special, /datum/special_intent/polearm_backstep)
 	if(backstep && counter_position && counter_position != fighter.loc)
 		return
-	if(backstep && (!fighter.Adjacent(enemy) || !can_step(get_step(fighter, turn(fighter.dir, 180)))))
+	if(backstep && !backstep_landing_safe())
 		return
 	var/turf/target = get_turf(enemy)
 	var/list/offsets = special.z121_forecast_offsets(fighter)

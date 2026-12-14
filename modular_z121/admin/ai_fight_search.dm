@@ -53,6 +53,7 @@
 		observe_displacement()
 
 /datum/z121_ai_fight/proc/forget_route()
+	clear_fire_route()
 	path = null
 	path_goal = null
 	path_intent = null

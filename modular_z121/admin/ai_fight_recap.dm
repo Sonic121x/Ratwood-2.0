@@ -462,6 +462,7 @@
 	)
 	lines += timing_recap_lines()
 	lines += search_recap()
+	lines += fire_recap_lines()
 	lines += pressure_recap()
 	if(length(recap_shin_choices))
 		lines += shin_recap_line()
