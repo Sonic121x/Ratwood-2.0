@@ -414,7 +414,11 @@
 		SEND_SOUND(view_client, sound(null, channel = channel))
 	var/list/present = list()
 	if(target.can_hear())
-		for(var/sound/environment in target.client.SoundQuery())
+		var/list/environment_sounds = target.client.SoundQuery()
+		// 查询期间可能已经交接、变身或解除链接，不得再向旧客户端发送声音。
+		if(!senses_valid() || !target.can_hear())
+			return
+		for(var/sound/environment in environment_sounds)
 			if(!(environment.channel in environment_channels) || !environment.file || (environment.status & SOUND_MUTE))
 				continue
 			var/key = "[environment.channel]"

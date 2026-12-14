@@ -42,6 +42,9 @@ GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service
 	set hidden = 1
 	var/was_in_combat = cmode
 	var/datum/component/z121_combat_readiness/readiness = z121_get_combat_readiness()
+	// 退出战斗时原生区域音乐可能等待淡入，先通知人偶撤销本轮尚未结算的攻击。
+	if(was_in_combat && SSticker.current_state < GAME_STATE_FINISHED)
+		client?.z121_dummy_settings?.current?.request_stop(src)
 	. = ..()
 	if(!QDELETED(src) && was_in_combat != cmode)
 		readiness?.announce_state_change(cmode)

@@ -8,7 +8,7 @@
 	see_in_dark = 0
 	see_invisible = 0
 	var/datum/z121_hyde_session/session
-	var/mob/living/carbon/human/body
+	var/mob/living/body
 	var/datum/group_mindlink_view/z121_hyde_audio/audio_feed
 	var/list/borrowed_masks
 	var/list/blocked_actions = list()
@@ -42,8 +42,19 @@
 	for(var/sound/playing in client.SoundQuery())
 		if(body.group_mindlink_scene_channels?["[playing.channel]"] == playing.file)
 			stop_sound_channel(playing.channel)
+	start_senses()
+
+/mob/camera/z121_hyde_seat/proc/start_senses()
+	if(!client || QDELETED(body))
+		return
 	RegisterSignal(body, list(COMSIG_MOB_UPDATE_SIGHT, COMSIG_MOB_STATCHANGE), PROC_REF(sync_vision), override = TRUE)
 	sync_senses()
+
+// 只接受共生管理器已核准的形态。先释放旧视角与音效，再绑定新形态。
+/mob/camera/z121_hyde_seat/proc/follow_host()
+	stop_senses()
+	body = session.host
+	forceMove(body)
 
 /mob/camera/z121_hyde_seat/Logout()
 	stop_senses()
@@ -56,7 +67,28 @@
 	return ..()
 
 /mob/camera/z121_hyde_seat/proc/linked()
-	return client && !QDELETED(session) && !QDELETED(body) && loc == body && body.hyde_session == session && body.client && body.stat == CONSCIOUS && !body.IsUnconscious()
+	return client && !QDELETED(session) && !session.moving && !QDELETED(body) && session.host == body && loc == body && body.hyde_session == session && body.client && body.stat == CONSCIOUS && !body.IsUnconscious()
+
+// 只有 /client 的 LOOC 和范围细语在此查询听者。角色对白仍走全局查询，旁观席不恢复独立听觉。
+/client/proc/get_hearers_in_view(view_radius, atom/source, contents_type = RECURSIVE_CONTENTS_HEARING_SENSITIVE)
+	. = global.get_hearers_in_view(view_radius, source, contents_type)
+	if(source == mob && contents_type == RECURSIVE_CONTENTS_HEARING_SENSITIVE)
+		z121_add_hyde_looc_seats(.)
+
+/client/proc/get_hearers_in_range(range, atom/source, contents_type = RECURSIVE_CONTENTS_HEARING_SENSITIVE)
+	. = global.get_hearers_in_range(range, source, contents_type)
+	if(source == mob && contents_type == RECURSIVE_CONTENTS_HEARING_SENSITIVE)
+		z121_add_hyde_looc_seats(.)
+
+// 只补入已在范围内的身体对应的沉睡人格。由频道按各自的 OOC 开关和管理员权限投递。
+/proc/z121_add_hyde_looc_seats(list/listeners)
+	for(var/mob/living/host in listeners)
+		if(!host.hyde_session)
+			continue
+		var/datum/z121_hyde_session/session = host.z121_current_hyde()
+		var/mob/camera/z121_hyde_seat/seat = session?.waiting()
+		if(seat?.client)
+			listeners |= seat
 
 /mob/camera/z121_hyde_seat/proc/sync_senses()
 	if(!client)

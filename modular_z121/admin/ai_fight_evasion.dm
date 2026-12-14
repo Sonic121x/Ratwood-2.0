@@ -371,6 +371,11 @@
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
 	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]) || session.visible_trap_on(destination) || session.step_recently_stopped(src, destination))
 		return FALSE
+	// 在寻路阶段排除场外落点，避免人偶反复选择会在移动时被拦下的路线。
+	if(istype(session.duel, /datum/z121_practice_round/combat_dummy))
+		var/datum/z121_practice_round/combat_dummy/practice = session.duel
+		if(!practice.in_bounds(destination))
+			return FALSE
 	var/obj/structure/stairs/stairs = locate() in src
 	if(stairs && stairs.get_transit_destination(get_dir(src, destination)) != destination)
 		return FALSE

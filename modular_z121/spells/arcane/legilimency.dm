@@ -218,21 +218,22 @@
 	var/datum/skill_holder/legilimency_saved_skills
 
 /datum/mind/transfer_to(mob/new_character, force_key_move = FALSE)
-	// 转移会按 mind.key 移动原主，并可能把目标踢成幽灵。先把共生双方送回各自位置。
-	if(ishuman(current))
-		var/mob/living/carbon/human/old_host = current
-		old_host.hyde_session?.finish("心智离开身体")
-	if(ishuman(new_character))
-		var/mob/living/carbon/human/new_host = new_character
-		new_host.hyde_session?.finish("外部心智进入身体")
+	// 只有同一心智往返于已核实的变身形态才保留共生。附身及强制转移仍先交还原主。
+	var/mob/living/destination = isliving(new_character) ? new_character : null
+	var/datum/z121_hyde_session/pair = current?.hyde_session
+	if(pair && (force_key_move || !pair.begin_shift(src, destination)))
+		pair.finish("心智离开身体")
+		pair = null
+	if(destination?.hyde_session && destination.hyde_session != pair)
+		destination.hyde_session.finish("外部心智进入身体")
 	var/list/sessions = list()
 	if(legilimency_session && !legilimency_session.internal_transfer)
 		sessions |= legilimency_session
-	if(isliving(new_character))
-		var/mob/living/destination = new_character
-		if(destination.legilimency_session && !destination.legilimency_session.internal_transfer)
-			sessions |= destination.legilimency_session
+	if(destination?.legilimency_session && !destination.legilimency_session.internal_transfer)
+		sessions |= destination.legilimency_session
 	. = ..()
+	if(!QDELETED(pair))
+		pair.complete_shift()
 	if(!QDELETED(legilimency_saved_skills) && !QDELETED(current) && current.mind == src)
 		legilimency_saved_skills.set_current(current)
 		legilimency_saved_skills = null
@@ -279,6 +280,8 @@
 	if(HAS_TRAIT(caster_body, TRAIT_LEGILIMENCY_CASTER) || HAS_TRAIT(owner, TRAIT_LEGILIMENCY_CASTER))
 		return FALSE
 
+	// 在保存受术者的资料卡前还原其嗓音，避免解除附身时把副人格的音调写回原身。
+	owner.hyde_session?.finish("外部心智进入身体")
 	target_body = owner
 	caster_mind = caster_body.mind
 	victim_mind = owner.mind

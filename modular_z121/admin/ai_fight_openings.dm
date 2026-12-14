@@ -34,6 +34,9 @@
 
 /datum/z121_ai_fight/proc/watch_enemy_openings()
 	watch_shield_attacks()
+	if(istype(duel, /datum/z121_practice_round/combat_dummy))
+		var/datum/z121_practice_round/combat_dummy/practice = duel
+		practice.watch_player(COMSIG_Z121_EXHAUSTED)
 	RegisterSignal(enemy, COMSIG_Z121_EXHAUSTED, PROC_REF(observe_exhaustion))
 	RegisterSignal(enemy, COMSIG_LIVING_STATUS_IMMOBILIZE, PROC_REF(observe_root_attempt))
 	RegisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE), PROC_REF(observe_hard_control))

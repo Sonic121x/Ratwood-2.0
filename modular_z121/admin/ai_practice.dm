@@ -11,6 +11,7 @@
 	z121_practice.ui_interact(mob)
 
 /client/Del()
+	QDEL_NULL(z121_dummy_settings)
 	QDEL_NULL(z121_practice)
 	return ..()
 
@@ -136,13 +137,18 @@
 	config = copy
 	notice = "已复制[body.real_name]的战斗配置，仍可调整。"
 
-// 确认框使用独立的窗口和原生选择校验，布局由 AIPractice 提供。
 /datum/z121_practice_panel/proc/confirm_challenge(mob/user, mob/living/carbon/human/target)
 	var/message = "确认挑战[z121_practice_label(target)]？\n\n三秒后开战，可能造成真实伤亡及装备损耗。\n结束时仅回收副本和生成的装备，不会恢复参战角色。"
-	var/list/buttons = list("确认挑战", "取消")
-	if(!user.client?.prefs.tgui_pref)
-		return tgui_alert(user, message, "AI对练", buttons) == buttons[1]
-	var/datum/tgui_alert/prompt = new(user, message, "AI对练", buttons, 0, TRUE, GLOB.tgui_always_state)
+	return z121_confirm_practice(user, "AI对练", message)
+
+// 两种对练共用 AIPractice 的大号确认框。正文可独立滚动，底部按钮始终可见。
+/proc/z121_confirm_practice(mob/user, title, message, accept = "确认挑战")
+	if(!user?.client)
+		return FALSE
+	var/list/buttons = list(accept, "取消")
+	if(!user.client.prefs.tgui_pref)
+		return tgui_alert(user, message, title, buttons) == accept
+	var/datum/tgui_alert/prompt = new(user, message, title, buttons, 0, TRUE, GLOB.tgui_always_state)
 	var/datum/tgui/ui = new(user, prompt, "AIPractice", prompt.title)
 	ui.close_on_mob_transfer = TRUE
 	ui.set_autoupdate(FALSE)
@@ -150,7 +156,7 @@
 		prompt.wait()
 	else if(!QDELETED(ui))
 		ui.close()
-	. = prompt?.choice == buttons[1]
+	. = prompt?.choice == accept
 	qdel(prompt)
 
 /datum/z121_practice_panel/proc/challenge(mob/user)

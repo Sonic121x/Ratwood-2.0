@@ -307,9 +307,13 @@
 #include "quirks/casting_circle.dm"
 // 化身博士：怪癖与征召、体征变化、旁观人格和交接。
 #include "quirks/jekyll_hyde.dm"
+#include "quirks/jekyll_hyde_appearance.dm"
 #include "quirks/jekyll_hyde_form.dm"
 #include "quirks/jekyll_hyde_seat.dm"
 #include "quirks/jekyll_hyde_session.dm"
+#include "quirks/jekyll_hyde_chat.dm"
+#include "quirks/jekyll_hyde_shift.dm"
+#include "quirks/jekyll_hyde_protection.dm"
 // 自定义美德：魅魔血脉（限女性身体、消耗 24 凯旋点；获得 魅魔血脉/美貌/传奇情人 三特性。
 // 每当被内射：随机获得 12 分钟"餍足"（对应属性 +1）+ 随餍足数量递增的心情；对方获得 4 分钟
 // "魅魔之吻"（心情'与魅魔交合' + 力量-1/耐力-1）；对方处于该状态时再次内射不会餍足。
@@ -496,6 +500,10 @@
 #include "admin/ai_practice_config.dm"
 #include "admin/ai_practice.dm"
 #include "admin/ai_practice_round.dm"
+#include "combat/dummy_config.dm"
+#include "combat/combat_dummy.dm"
+#include "combat/dummy_round.dm"
+#include "combat/dummy_score.dm"
 #undef COMSIG_Z121_WEAPON_TELEGRAPH
 // 鼠木修改：自定义职业名称
 #include "admin/custom_role_title.dm"

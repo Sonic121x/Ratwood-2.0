@@ -225,10 +225,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 
 /datum/group_mindlink_room/proc/append_message(mob/living/speaker, message)
 	sequence++
-	var/list/entry = list("seq" = sequence, "name" = speaker ? link.member_name(speaker) : "系统", "speaker" = speaker ? REF(speaker) : null, "text" = message, "time" = station_time_timestamp(), "system" = !speaker)
-	messages += list(entry)
-	if(length(messages) > GML_HISTORY_LIMIT)
-		messages.Cut(1, length(messages) - GML_HISTORY_LIMIT + 1)
+	z121_mindlink_append(messages, sequence, speaker ? link.member_name(speaker) : "系统", speaker ? REF(speaker) : null, message)
 	if(speaker)
 		for(var/mob/living/member as anything in members)
 			if(can_access(member))
@@ -524,15 +521,32 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	current_room = new_room
 	feedback = "当前发送目标：[new_room.display_title(holder)]。"
 
+// 群聊与人格私聊共用文本、历史和禁词规则。成员范围和发言间隔由各自的会话决定。
+/proc/z121_mindlink_append(list/messages, sequence, speaker_name, speaker_id, message)
+	messages += list(list("seq" = sequence, "name" = speaker_name, "speaker" = speaker_id, "text" = message, "time" = station_time_timestamp(), "system" = !speaker_id))
+	if(length(messages) > GML_HISTORY_LIMIT)
+		messages.Cut(1, length(messages) - GML_HISTORY_LIMIT + 1)
+
+/proc/z121_mindlink_text(raw_text)
+	if(istext(raw_text))
+		return trim(copytext_char(raw_text, 1, GML_MESSAGE_LIMIT + 1))
+
+/proc/z121_mindlink_blocked(message)
+	// 与普通 IC 发言保持相同的过滤方式，不能利用口音转义括号拆分禁词。
+	var/static/regex/escape_brackets = regex(@"\[([^\]]*)\]?", "g")
+	var/filtered_message = findtext(message, "\[") ? replacetext(message, escape_brackets, "$1") : message
+	if(!CHAT_FILTER_CHECK(filtered_message))
+		return FALSE
+	SSblackbox.record_feedback("tally", "ic_blocked_words", 1, LOWER_TEXT(config.ic_filter_regex.match))
+	return TRUE
+
 /datum/group_mindlink_session/proc/send_to_room(datum/group_mindlink_room/room, raw_text, speech_checked = FALSE)
 	if(QDELETED(src) || QDELETED(holder) || holder.stat != CONSCIOUS || !holder.client)
 		return FALSE
 	if(QDELETED(room) || room != current_room || !room.can_access(holder))
 		notice("当前会话已失效，请重新选择发送目标；消息未发送。")
 		return FALSE
-	if(!istext(raw_text))
-		return FALSE
-	var/message = trim(copytext_char(raw_text, 1, GML_MESSAGE_LIMIT + 1))
+	var/message = z121_mindlink_text(raw_text)
 	if(!length(message))
 		return FALSE
 	if(world.time < last_send_at + 1 SECONDS)
@@ -543,12 +557,8 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 		feedback = "发言被 IC 聊天规则阻止，消息未发送。"
 		refresh()
 		return FALSE
-	// 与普通 IC 发言保持相同的过滤方式，不能利用口音转义括号拆分禁词。
-	var/static/regex/escape_brackets = regex(@"\[([^\]]*)\]?", "g")
-	var/filtered_message = findtext(message, "\[") ? replacetext(message, escape_brackets, "$1") : message
-	if(CHAT_FILTER_CHECK(filtered_message))
+	if(z121_mindlink_blocked(message))
 		notice("消息包含 IC 聊天中被禁止的词语，消息未发送。")
-		SSblackbox.record_feedback("tally", "ic_blocked_words", 1, LOWER_TEXT(config.ic_filter_regex.match))
 		return FALSE
 	last_send_at = world.time
 	room.append_message(holder, message)

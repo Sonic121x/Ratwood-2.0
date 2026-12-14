@@ -392,6 +392,9 @@
 		defensive_parries++
 		defensive_parry_until = world.time + 1 SECONDS
 	if(kind == "hit")
+		if(istype(duel, /datum/z121_practice_round/combat_dummy))
+			var/datum/z121_practice_round/combat_dummy/practice = duel
+			practice.record_incoming_hit(zone, attempt)
 		if(zone && ishuman(enemy))
 			record_aim_hit(attempt, zone)
 		if(ishuman(enemy) && outcome_intent && range_penalty(outcome_intent, get_dist(fighter, enemy)))

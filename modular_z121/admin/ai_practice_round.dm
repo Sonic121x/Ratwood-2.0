@@ -24,11 +24,13 @@
 /datum/z121_practice_round
 	var/datum/z121_practice_panel/panel
 	var/datum/weakref/admin_body
+	var/pawn_type = /mob/living/carbon/human/species/z121_practice
 	var/mob/living/carbon/human/species/z121_practice/pawn
 	var/mob/living/carbon/human/target
 	var/datum/z121_ai_fight/fight
 	var/list/issued = list()
 	var/turf/origin
+	var/no_position_message = "目标附近没有可见且可通行的安全空地。"
 	var/countdown = 3
 	var/announced = FALSE
 	var/ending = FALSE
@@ -36,9 +38,11 @@
 
 /datum/z121_practice_round/New(datum/z121_practice_panel/owner, mob/living/carbon/human/opponent)
 	..()
+	target = opponent
+	if(!owner)
+		return
 	panel = owner
 	admin_body = WEAKREF(owner.admin.mob)
-	target = opponent
 	log_label = "[key_name(panel.admin)] 的 AI 对练，目标 [key_name(target)]"
 
 /datum/z121_practice_round/proc/valid()
@@ -71,7 +75,7 @@
 				visited += tile
 				next += tile
 				var/distance = get_dist(target, tile)
-				if(distance < best_distance || !z121_visible_in_view(target, tile, view_size))
+				if(distance < best_distance || !can_spawn_at(tile) || !z121_visible_in_view(target, tile, view_size))
 					continue
 				if(distance > best_distance)
 					best_distance = distance
@@ -80,16 +84,19 @@
 		frontier = next
 	return length(best) ? pick(best) : null
 
+/datum/z121_practice_round/proc/can_spawn_at(turf/tile)
+	return TRUE
+
 /datum/z121_practice_round/proc/spawn_opponent(datum/z121_practice_config/config)
 	origin = find_position()
 	if(!origin)
-		finish("目标附近没有可见且可通行的安全空地。")
+		finish(no_position_message)
 		return
 	var/species_path = text2path(config.species_id)
 	if(!ispath(species_path, /datum/species) || !(config.species_id in z121_practice_species()))
 		finish("请选择有效种族。")
 		return
-	pawn = new(origin, species_path)
+	pawn = new pawn_type(origin, species_path)
 	if(QDELETED(pawn) || pawn.dna?.species?.type != species_path)
 		finish("对练副本的种族初始化失败。")
 		return
@@ -106,10 +113,16 @@
 	if(!z121_visible_in_view(pawn, target, world.view))
 		finish("副本无法看见目标或双方状态不适合战斗。")
 		return
+	RegisterSignal(pawn, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
+	opponent_ready(config)
+
+/datum/z121_practice_round/proc/watch_target()
+	RegisterSignal(target, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
+
+/datum/z121_practice_round/proc/opponent_ready(datum/z121_practice_config/config)
 	if(panel.admin.mob != target)
 		RegisterSignal(panel.admin.mob, COMSIG_MOB_LOGOUT, PROC_REF(participant_lost))
-	RegisterSignal(target, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
-	RegisterSignal(pawn, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
+	watch_target()
 	log_admin("[log_label]，于 [AREACOORD(origin)] 生成对练副本，种族 [config.species_id]，复制来源 [config.copied_from || "手动配置"]，装备 [json_encode(config.equipment)]。")
 	panel.notice = "对练副本已生成，倒计时结束后开战。"
 	announced = TRUE
@@ -139,9 +152,10 @@
 	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/proc/begin_fight()
-	// 仅倒计时期间禁止换层。移除本场倒计时的监听，保留死亡和控制权变化监听。
-	UnregisterSignal(target, COMSIG_MOVABLE_Z_CHANGED)
-	UnregisterSignal(pawn, COMSIG_MOVABLE_Z_CHANGED)
+	// 管理员场次开战后可以换层，建筑场次始终保留监听。
+	if(panel)
+		UnregisterSignal(target, COMSIG_MOVABLE_Z_CHANGED)
+		UnregisterSignal(pawn, COMSIG_MOVABLE_Z_CHANGED)
 	try
 		new /datum/z121_ai_fight(null, pawn, target, src)
 	catch(var/exception/error)
@@ -160,10 +174,9 @@
 	addtimer(CALLBACK(src, PROC_REF(reclaim)), world.tick_lag)
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.cancelled = TRUE
-	if(fight?.recap_target && !QDELETED(panel))
+	if(fight?.recap_target)
 		fight.finish_attack_outcome()
-		var/report = fight.build_recap(reason)
-		panel.recap = splittext(html_decode(GLOB.html_tags.Replace(replacetext(report, "<br>", "\n"), "")), "\n")
+		save_recap(reason)
 	QDEL_NULL(fight)
 	if(!QDELETED(pawn) && !pawn.client)
 		pawn.swing_state = FALSE
@@ -172,6 +185,12 @@
 		panel.notice = reason
 	announce("AI对练结束。[reason]")
 	log_admin("[log_label]，结束原因 [reason]")
+
+/datum/z121_practice_round/proc/save_recap(reason)
+	if(QDELETED(panel))
+		return
+	var/report = fight.build_recap(reason)
+	panel.recap = splittext(html_decode(GLOB.html_tags.Replace(replacetext(report, "<br>", "\n"), "")), "\n")
 
 /datum/z121_practice_round/proc/reclaim()
 	qdel(src)
