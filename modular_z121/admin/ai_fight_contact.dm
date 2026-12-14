@@ -68,6 +68,9 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
+	reset_stationary_target()
+	clear_retreat("接触中断")
+	rest_challenged = FALSE
 	if(!isnull(contact_at))
 		recap_contact_time += world.time - contact_at
 	if(!isnull(exclusive_at))
@@ -93,6 +96,9 @@
 		entry_wait_until = null
 		outside_since = null
 	var/distance = get_dist(fighter, enemy)
+	sample_exchange(distance, other)
+	if(!dummy_level)
+		sample_stationary_target(distance, own, other)
 	if(distance > other + 1)
 		if(isnull(outside_since))
 			outside_since = world.time

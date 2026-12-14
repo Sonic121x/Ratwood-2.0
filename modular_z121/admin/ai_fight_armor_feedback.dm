@@ -1,3 +1,7 @@
+#define COMSIG_Z121_HELMET_ABSORB "z121_helmet_absorb"
+
+#include "ai_fight_helmet.dm"
+
 /datum/z121_ai_fight
 	var/armor_attempt_number = 0
 	var/last_absorbed_attempt
@@ -11,12 +15,17 @@
 	var/recap_armor_broken = 0
 	var/recap_after_break_damage = 0
 	var/list/recap_armor_zones = list()
+	var/list/recap_focus_labels = list()
+	var/list/recap_focus_wear = list()
+	var/recap_wear_offsets = 0
+	var/recap_wear_redirects = 0
 
 	var/datum/weakref/resisting_gear
 	var/resisted_attempt
 	var/resisted_at
 	var/pressure_until = 0
 	var/list/armor_contacts
+	var/list/confirmed_armor_hits
 	var/list/watched_equipment
 	var/list/damaged_equipment
 	var/datum/intent/equipment_strike
@@ -34,6 +43,9 @@
 
 /datum/z121_melee_attempt
 	var/datum/weakref/damaged_armor
+	var/datum/weakref/missed_armor
+	var/datum/weakref/focused_armor
+	var/worn_at
 	var/datum/z121_armor_zone_recap/armor_zone_stats
 	var/absorbed_at
 	var/damaged_rating = -1
@@ -56,6 +68,8 @@
 
 /datum/z121_ai_fight/proc/armor_zone_recap()
 	var/list/lines = list()
+	if(!dummy_level)
+		lines += "集中磨甲　实际继续损耗 [format_recap_counts(recap_focus_wear)]。耗甲时瞄点偏移 [recap_wear_offsets] 次，其中未损耗原定防具 [recap_wear_redirects] 次。击破后实伤 [recap_after_break_damage] 次。"
 	for(var/zone in recap_armor_zones)
 		var/datum/z121_armor_zone_recap/stats = recap_armor_zones[zone]
 		if(!stats.contacts && !stats.estimates && !stats.followups)
@@ -63,6 +77,9 @@
 		var/estimate = stats.estimates ? round(stats.expected_wear / stats.estimates, 0.1) : "无"
 		lines += "破甲·[html_encode(parse_zone(zone))]　持械普攻预计每击耗甲 [estimate]，含战技确认损耗 [stats.contacts] 击（累计 [stats.layers_hit] 层，截断前 [round(stats.wear_reported, 0.1)] 点）。击坏 [stats.broken] 件，击坏后仍有同类防护 [stats.still_protected] 击，破甲后实伤 [stats.followups] 次。"
 	return lines
+
+/datum/z121_ai_fight/proc/armor_focus_metrics()
+	return list("集中损耗装备" = recap_focus_wear.Copy(), "耗甲时瞄点偏移" = recap_wear_offsets, "偏移后未损耗原定防具" = recap_wear_redirects, "击破后实伤" = recap_after_break_damage)
 
 // 盾牌要求连续两次挡下，护甲则按近四击中同件装备真正吸收的次数记录。
 /datum/z121_ai_fight/proc/reset_equipment_streak(obj/item/source)
@@ -109,48 +126,102 @@
 		if(gear)
 			UnregisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
 	armor_contacts = null
+	confirmed_armor_hits = null
 	armor_avoid_until.Cut()
 	last_absorbed_key = null
 	for(var/datum/z121_melee_attempt/attempt as anything in recent_attack_intents)
 		attempt.absorbed_at = null
+		attempt.worn_at = null
 
-// 只监听本场普攻确认损耗的防具，更换、修复或击坏后不沿用旧记录。多层命中只计一件。
 /datum/z121_ai_fight/proc/record_armor_progress(datum/z121_melee_attempt/attempt)
-	// 完全吸收本身足以校准瞄点，只有装备确实承伤才有集中磨甲的依据。
+	// 完全吸收校准瞄点。较低难度仍从最近四次普攻中寻找磨甲进展。
 	attempt.absorbed_at = world.time
+	if(dummy_level)
+		track_armor_wear(attempt)
+
+/datum/z121_ai_fight/proc/watch_armor_contact(obj/item/clothing/gear, datum/z121_melee_attempt/attempt)
+	var/datum/weakref/ref = WEAKREF(gear)
+	if(!armor_contacts?[ref])
+		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_armor_progress))
+	LAZYSET(armor_contacts, ref, attempt)
+
+// 一次原生结算只记一击。多层损耗取实际承伤且防护最高的一层，不按瞄点推算。
+/datum/z121_ai_fight/proc/track_armor_wear(datum/z121_melee_attempt/attempt)
 	var/obj/item/clothing/gear = attempt.damaged_armor?.resolve()
 	if(!istype(gear) || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
 		return
+	attempt.worn_at = world.time
+	if(!dummy_level)
+		LAZYADD(confirmed_armor_hits, attempt)
+		if(length(confirmed_armor_hits) > 4)
+			confirmed_armor_hits.Cut(1, 2)
+		cached_ratings = null
+	var/list/history = dummy_level ? recent_attack_intents : confirmed_armor_hits
 	for(var/datum/weakref/ref as anything in armor_contacts)
 		var/datum/z121_melee_attempt/prior = armor_contacts[ref]
-		if((prior in recent_attack_intents) && world.time < prior.absorbed_at + 8 SECONDS)
+		if((prior in history) && world.time < prior.worn_at + 8 SECONDS)
 			continue
 		var/obj/item/clothing/old = ref.resolve()
 		if(old)
 			UnregisterSignal(old, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
 		armor_contacts -= ref
-	if(!armor_contacts?[attempt.damaged_armor])
-		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_armor_progress))
-	LAZYSET(armor_contacts, attempt.damaged_armor, attempt)
+	watch_armor_contact(gear, attempt)
+	var/obj/item/clothing/missed = attempt.missed_armor?.resolve()
+	if(missed)
+		watch_armor_contact(missed, attempt)
 
 /datum/z121_ai_fight/proc/focus_armor()
 	if(!length(armor_contacts))
 		return
-	// 倒序取最近再次承伤的那件。招架和闪避占用历史长度，但不抹掉实际磨甲进展。
-	for(var/i = length(recent_attack_intents), i >= 2, i--)
-		var/datum/z121_melee_attempt/last = recent_attack_intents[i]
-		if(isnull(last.absorbed_at) || world.time >= last.absorbed_at + 8 SECONDS)
+	var/list/history = dummy_level ? recent_attack_intents : confirmed_armor_hits
+	for(var/i = length(history), i >= 2, i--)
+		var/datum/z121_melee_attempt/last = history[i]
+		if(isnull(last.worn_at) || world.time >= last.worn_at + 8 SECONDS)
 			continue
 		var/obj/item/clothing/gear = last.damaged_armor?.resolve()
 		if(!gear || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
 			continue
 		for(var/j = i - 1, j >= 1, j--)
-			var/datum/z121_melee_attempt/prior = recent_attack_intents[j]
-			if(prior.damaged_armor == last.damaged_armor && !isnull(prior.absorbed_at) && world.time < prior.absorbed_at + 8 SECONDS)
+			var/datum/z121_melee_attempt/prior = history[j]
+			if(prior.damaged_armor == last.damaged_armor && !isnull(prior.worn_at) && world.time < prior.worn_at + 8 SECONDS)
 				return gear
 
 /datum/z121_ai_fight/proc/focusing_armor(obj/item/gear)
 	return gear && gear == focus_armor()
+
+// 在原生扣耐久前记录可见防具。命中大部位仍可能损耗同一件装备，等各层回执齐全再判定。
+/datum/z121_ai_fight/proc/observe_wear_plan(datum/z121_melee_attempt/attempt, zone, damage_flag)
+	if(!can_observe_enemy())
+		return
+	var/list/visible = visible_armor_items(enemy, turn_ratings())
+	var/obj/item/clothing/target = focus_armor()
+	if(target && visible[target])
+		attempt.focused_armor = WEAKREF(target)
+	if(!attempt.aimed_zone || attempt.aimed_zone == zone || attempt.aimed_zone == BODY_ZONE_TAUR)
+		return
+	var/list/planned = list()
+	armor_rating(enemy, attempt.aimed_zone, damage_flag, planned)
+	var/highest = 0
+	for(var/obj/item/clothing/layer as anything in planned)
+		if(!visible[layer] || !layer.max_integrity || (layer.resistance_flags & INDESTRUCTIBLE))
+			continue
+		var/rating = layer.armor.getRating(damage_flag)
+		if(rating > highest || (rating && rating == highest && layer == target))
+			highest = rating
+			attempt.missed_armor = WEAKREF(layer)
+
+/datum/z121_ai_fight/proc/finish_wear_feedback(datum/z121_melee_attempt/attempt)
+	if(attempt.aimed_zone && attempt.aimed_zone != attempt.zone)
+		recap_wear_offsets++
+		var/obj/item/clothing/planned = attempt.missed_armor?.resolve()
+		if(planned && !(planned in damaged_equipment))
+			recap_wear_redirects++
+			if(attempt.dummy_strike)
+				attempt.dummy_strike["偏移未损耗原定防具"] = "是"
+		else
+			attempt.missed_armor = null
+	if(!attempt.broken_coverage)
+		track_armor_wear(attempt)
 
 // 战技可能在普通攻击的前摇中异步命中，单独采样这一波的实际部位，不占用近四击普攻历史。
 /datum/z121_ai_fight/proc/begin_cast_impact(obj/item/weapon, zone, damage_flag)
@@ -160,6 +231,9 @@
 	if(!part)
 		return
 	cast_impact = new
+	cast_impact.disabled_target = cast_disabled_target
+	cast_impact.intent_type = started_special?.type
+	cast_impact.recorded_enemy = WEAKREF(enemy)
 	cast_impact.zone = zone
 	cast_impact.started_at = recap_cast_started_at
 	cast_impact.part_ref = WEAKREF(part)
@@ -174,13 +248,23 @@
 	if(!impact)
 		return
 	cast_impact = null
+	if(impact.helmet_layer && enemy)
+		UnregisterSignal(enemy, COMSIG_Z121_HELMET_ABSORB)
 	clear_equipment_watch()
-	if(enemy && enemy.z121_damage_generation == impact.damage_generation + 1 && impact.damage_amount(enemy) > impact.damage_before)
+	if(!enemy || enemy.z121_damage_generation != impact.damage_generation + 1)
+		if(impact.damaged_armor || impact.broken_coverage)
+			finish_followup_hit(impact, cast = TRUE)
+		return
+	if(impact.helmet_absorbed)
+		record_helmet_absorb(impact)
+	if(impact.damage_amount(enemy) > impact.damage_before)
+		impact.damage_confirmed_at = world.time
 		reset_armor_progress()
 		if(impact.started_at == recap_cast_started_at)
-			confirm_dodge_cast_damage()
+			confirm_dodge_cast_damage(impact.zone)
 		record_breach_followup(impact)
 		record_guard_followup(impact.started_at)
+	finish_followup_hit(impact, cast = TRUE)
 
 /datum/z121_ai_fight/proc/watch_armor_layers(zone, damage_flag, datum/z121_melee_attempt/attempt, datum/intent/strike)
 	// 兽形下身的护甲查询会随机选腿，不能额外掷一次。
@@ -188,9 +272,16 @@
 		return
 	var/list/coverage = list()
 	var/rating = armor_rating(enemy, zone, damage_flag, coverage)
+	if(construct_policy && rating && check_zone(zone) == BODY_ZONE_HEAD)
+		observe_helmet_layers(attempt, coverage, damage_flag, rating)
+	// 只有另一记确实命中的攻击才中断连续记录。招架、闪避或未确认结果不会进入这里。
+	if(helmet_resistance && helmet_resistance != attempt.helmet_layer && world.time >= helmet_pause_until)
+		reset_helmet_pressure()
 	if(length(coverage))
 		var/datum/z121_armor_zone_recap/stats = armor_zone_record(zone)
 		attempt.armor_zone_stats = stats
+		if(!dummy_level)
+			observe_wear_plan(attempt, zone, damage_flag)
 		// 按实际落点在原生扣耐久之前估值，避免把击坏后的新防护当成这一击的条件。
 		if(strike?.masteritem && rating)
 			var/penalized = range_penalty(strike, get_dist(fighter, enemy))
@@ -220,6 +311,8 @@
 	for(var/obj/item/gear as anything in watched_equipment)
 		if(!QDELETED(gear))
 			UnregisterSignal(gear, list(COMSIG_OBJ_TAKE_DAMAGE, COMSIG_ITEM_BROKEN))
+	if(!dummy_level && equipment_damage_flag && equipment_attempt?.damaged_armor && equipment_attempt.armor_zone_stats && !QDELETED(enemy))
+		finish_wear_feedback(equipment_attempt)
 	// 一击可能同时击坏多层，整次结算完成后再复查同一落点。
 	if(equipment_attempt?.broken_coverage && equipment_attempt.armor_zone_stats && equipment_attempt.zone && equipment_damage_flag && !QDELETED(enemy) && ishuman(enemy))
 		if(armor_rating(enemy, equipment_attempt.zone, equipment_damage_flag) > 0)
@@ -248,15 +341,39 @@
 	if(!istype(gear, /obj/item/clothing))
 		return
 	var/datum/z121_melee_attempt/attempt = equipment_attempt
+	// 同一击同时损耗多层按一次命中统计，层数另记。战技沿用施放时的装备快照。
+	var/list/row = attempt == cast_impact ? dummy_record?.cast_event : attempt.dummy_strike
+	if(dummy_record && row)
+		if(!row["损耗层数"])
+			row["确认损耗护甲"] = "是"
+			dummy_record.weapon_stat(row, "确认磨甲")
+		row["损耗层数"]++
+	if(attempt.helmet_layers?[WEAKREF(gear)])
+		if(!attempt.helmet_worn)
+			attempt.helmet_worn = TRUE
+			recap_helmet_worn++
+		if(helmet_resistance && (helmet_resistance == WEAKREF(gear) || helmet_resistance == attempt.helmet_layer))
+			reset_helmet_pressure()
 	if(attempt.armor_zone_stats)
 		attempt.armor_zone_stats.layers_hit++
 		// 原生此信号早于击坏阈值截断，不用隐藏剩余耐久倒算实际扣除量。
 		attempt.armor_zone_stats.wear_reported += amount
+	if(attempt.focused_armor && attempt.focused_armor == WEAKREF(gear))
+		var/label = recap_focus_labels[attempt.focused_armor]
+		if(!label)
+			label = "[initial(gear.name)]（[length(recap_focus_labels) + 1]）"
+			recap_focus_labels[attempt.focused_armor] = label
+		recap_focus_wear[label]++
+		if(attempt.dummy_strike)
+			attempt.dummy_strike["集中损耗装备"] = label
 	if(!attempt.damaged_armor)
+		confirm_trial_wear(attempt)
 		record_shield_wear(attempt)
 		if(attempt.armor_zone_stats)
 			attempt.armor_zone_stats.contacts++
 		recap_armor_damaged++
+		if(attempt.strike_context && (stationary_strikes in attempt.strike_context))
+			stationary_armor_hits++
 		if(attempt.quick_wear)
 			recap_worn_hits++
 	// 多层钝击按一次命中统计，选择实际承伤且防护最高的层。同级优先沿用原目标。
@@ -275,6 +392,13 @@
 		return
 	var/obj/item/clothing/armor = gear
 	var/datum/z121_melee_attempt/attempt = equipment_attempt
+	var/list/row = attempt == cast_impact ? dummy_record?.cast_event : attempt.dummy_strike
+	if(dummy_record && row)
+		row["击坏护甲件数"]++
+		dummy_record.weapon_stat(row, "击坏护甲件数")
+	if(attempt.helmet_layers?[WEAKREF(gear)])
+		attempt.helmet_breach |= armor.body_parts_covered_dynamic
+		recap_helmet_broken++
 	recap_armor_broken++
 	if(attempt.armor_zone_stats)
 		attempt.armor_zone_stats.broken++
@@ -284,14 +408,22 @@
 /datum/z121_ai_fight/proc/record_breach_followup(datum/z121_melee_attempt/strike)
 	var/followed_up = FALSE
 	var/quick_breach = FALSE
+	var/helmet_breach = FALSE
+	var/head_hit = construct_policy && check_zone(strike.zone) == BODY_ZONE_HEAD
+	if(head_hit && helmet_resistance)
+		reset_helmet_pressure()
 	for(var/datum/z121_melee_attempt/breach as anything in armor_breaches)
 		if(world.time >= armor_breaches[breach])
 			armor_breaches -= breach
 		else if(breach != strike && zone2covered(strike.zone, breach.broken_coverage))
+			if(head_hit && breach.helmet_breach && breach.helmet_revision == construct_revision && zone2covered(strike.zone, breach.helmet_breach))
+				helmet_breach = TRUE
 			if(breach.quick_wear)
 				quick_breach = TRUE
 			armor_breaches -= breach
 			followed_up = TRUE
+	if(helmet_breach)
+		recap_helmet_followups++
 	if(quick_breach)
 		recap_worn_followups++
 	if(followed_up)
@@ -357,6 +489,11 @@
 
 /mob/living/proc/z121_begin_strike_damage(damage, damagetype, def_zone, blocked)
 	z121_damage_generation++
+	// 战技由计时器结算，usr 未必是施放者。只同步通知正在观察这次头部命中的会话。
+	if(damage > 0 && blocked >= damage && isbodypart(def_zone))
+		var/obj/item/bodypart/part = def_zone
+		if(part.body_zone == BODY_ZONE_HEAD)
+			SEND_SIGNAL(src, COMSIG_Z121_HELMET_ABSORB, part, damagetype)
 	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
 	if(session?.armor_damage_intent && session.enemy == src && session.armor_damage_blocked == blocked)
 		return session.sample_strike_damage(src, damage, damagetype, def_zone)
@@ -384,7 +521,11 @@
 	if(armor_damage_blocked >= damage)
 		var/area_name = armor_damage_zone ? parse_zone(armor_damage_zone) : "全身"
 		recap_armor_blocks["[armor_damage_intent.name]·[area_name]"]++
+		if(attempt.dummy_strike)
+			attempt.dummy_strike["护甲完全吸收"] = "是"
 		record_aim_absorbed(attempt)
+		if(attempt.helmet_layer)
+			record_helmet_absorb(attempt)
 		if(attempt.broken_coverage)
 			clear_armor_damage_watch()
 			return
@@ -437,3 +578,5 @@
 		attempt.applying_damage = FALSE
 	if(. && attempt && !QDELETED(src))
 		attempt.confirm_damage(src)
+
+#undef COMSIG_Z121_HELMET_ABSORB

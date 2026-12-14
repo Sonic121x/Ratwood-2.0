@@ -269,6 +269,8 @@
 	refresh_warnings(special, markers)
 	if(!under_warning && warned_turfs[fighter.loc])
 		recap_warning_entries++
+		bench_warning_reported = FALSE
+		dummy_record?.event("身处范围预警")
 	under_warning = !!warned_turfs[fighter.loc]
 	if(!warned_turfs[fighter.loc])
 		blocked_since = null
@@ -461,6 +463,13 @@
 	var/turf/origin = fighter.loc
 	if(!warned_turfs[origin])
 		return
+	if(!bench_warning_reported)
+		var/blocked = visible_bench_exits(origin)
+		if(blocked)
+			bench_warning_reported = TRUE
+			recap_bench_exits++
+			dummy_record?.event("长凳限制撤离", "[blocked] 个方向受阻")
+			recap_evasion_step("长凳挡住 [blocked] 个方向")
 	var/turf/step
 	var/mob/living/puller = fighter.pulledby
 	if(isliving(puller) && puller != fighter)
@@ -676,11 +685,11 @@
 			var/separation = get_dist(step, target)
 			if(separation >= distance || range_penalty(fighter.a_intent, separation) || !attack_lane_clear(step, target, fighter.a_intent))
 				continue
-			var/score = footwork_score(step, origin, sight, 1) - step_exposure(origin, step, impacts)
+			var/score = footwork_score(step, origin, sight, 1) - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
 			if(score > best_score)
 				best_score = score
 				best = step
-		if(best && move_one(best))
+		if(best && move_one(best, purpose = "抢占攻击距离"))
 			path = null
 			repath_at = 0
 			blocked_since = null
@@ -784,6 +793,7 @@
 /datum/z121_ai_fight/proc/step_exposure(turf/from, turf/destination, list/impacts)
 	var/ready_in = from == destination ? max(0, movement_ready_at() - world.time) : evasion_step_interval(from, get_dir(from, destination))
 	var/risk = strafe_exposure(destination, impacts, ready_in)
+	risk += group_exposure(destination)
 	for(var/direction in GLOB.cardinals)
 		var/turf/onward = get_step(destination, direction)
 		if(onward != from && safe_footwork_step(destination, onward))
@@ -806,7 +816,10 @@
 	var/incoming_reach = incoming?.reach || 0
 	var/list/impacts = possible_weapon_impacts()
 	var/in_pattern = !isnull(impacts?[origin])
-	var/max_distance = max(preferred_range, own_reach + (incoming_reach || in_pattern ? 1 : 0))
+	var/urgent = threatened && committed_threat()
+	var/max_distance = max(preferred_range, own_reach + (incoming_reach || (dummy_level && in_pattern) ? 1 : 0))
+	if(!dummy_level && !recovering_stamina && !incoming_reach)
+		max_distance = own_reach
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
 	// 未发动的战技只影响同圈落点排序。普通冷却期间不能为躲假想范围走回长兵的独占射程。
@@ -817,7 +830,7 @@
 	// 对手够得到的最外圈仍有危险。只在当前手冷却足以走回时，允许暂时再退一格。
 	var/matched = other_reach && other_reach == own_reach
 	var/return_by = 0
-	if(matched && !threatened && !safer_only && distance == own_reach && world.time >= duel_retreat_until && !recovering_stamina && !enemy_attack_pending())
+	if(dummy_level && matched && !threatened && !safer_only && distance == own_reach && world.time >= duel_retreat_until && !recovering_stamina && !enemy_attack_pending())
 		if(!pressure_hand_ready() && enemy.cmode && (enemy.mobility_flags & MOBILITY_MOVE) && !opening_time_left() && !pursuit_time_left() && safe_chase_surface(origin))
 			return_by = counter_hand_ready_at(fighter.active_hand_index)
 			if(return_by > world.time + SSfastprocess.wait)
@@ -847,6 +860,8 @@
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
+		if(!urgent)
+			score += arena_step_bias(origin, step)
 		if(return_by && separation > own_reach)
 			var/back_at = world.time + evasion_step_interval(origin, direction)
 			if(back_at + SSfastprocess.wait > return_by || exposure >= 12 || exposure > current_exposure || !safe_footwork_step(step, origin))
@@ -877,21 +892,26 @@
 		if(step == last_footwork_origin)
 			score -= 12
 		if(score > best_score)
+			if(!urgent && !can_open_distance(origin, step))
+				hold_retreat()
+				continue
 			best_score = score
 			best_step = step
 	if(safer_only && !best_step)
 		return FALSE
 	next_footwork = world.time + SSfastprocess.wait
 	if(best_step)
-		var/moved = move_one(best_step)
+		var/purpose = recovering_stamina ? "回气" : (get_dist(best_step, target) == distance ? "侧移" : "射程控制")
+		var/moved = move_one(best_step, purpose = purpose, urgent = urgent)
 		if(moved && return_by && !QDELETED(src) && fighter.loc == best_step && get_dist(fighter, enemy) > own_reach)
 			duel_retreat_until = return_by
 		return moved || QDELETED(src)
 	// 选中原地留步时，本拍也不能让通用拉开距离逻辑重新选一个危险落点。
-	return in_pattern
+	return in_pattern && (dummy_level || distance <= own_reach || threatened || recovering_stamina)
 
 /datum/z121_ai_fight/proc/spacing_step(limit)
 	var/turf/origin = fighter.loc
+	var/urgent = committed_threat()
 	var/distance = get_dist(origin, enemy)
 	var/list/enemy_sight = dview(combat_view(), enemy.loc)
 	var/list/impacts = possible_weapon_impacts()
@@ -907,9 +927,14 @@
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
 		var/score = footwork_score(step, origin, enemy_sight, limit) - exposure
+		if(!urgent)
+			score += arena_step_bias(origin, step)
 		if(separation == distance && exposure >= current_exposure && turn_delay(origin, direction))
 			score -= 10
 		if(score > best_score)
+			if(!urgent && !can_open_distance(origin, step))
+				hold_retreat()
+				continue
 			best_score = score
 			best_step = step
 	return best_step
@@ -969,7 +994,7 @@
 			var/turf/tile = locate(base.x + delta[1], base.y + delta[2], base.z)
 			if(tile && !tile.density)
 				tiles += tile
-		if(!pattern.count_cleave_targets(fighter, enemy, tiles))
+		if(cleave_safe(pattern, enemy, tiles))
 			return TRUE
 	return FALSE
 
@@ -1140,6 +1165,7 @@
 
 // 不可架的可见起手允许提早走出武器距离。长柄武器内圈先向外挪一格。
 /datum/z121_ai_fight/proc/step_before_unparriable(datum/intent/incoming)
+	var/urgent = committed_threat()
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
 	var/distance = get_dist(origin, target)
@@ -1153,7 +1179,7 @@
 		if(!step || !(step in enemy_sight) || !can_step(step) || step.is_blocked_turf(source_atom = fighter))
 			continue
 		var/separation = get_dist(step, target)
-		if(separation < distance || step == target)
+		if(separation < distance || step == target || (!urgent && !can_open_distance(origin, step)))
 			continue
 		// 窄门可以先侧挪再出攻击范围，但不能为了侧挪停在另一个同样堵死的位置。
 		if(separation == distance)
@@ -1174,7 +1200,7 @@
 	if(!best)
 		return FALSE
 	cancel_press()
-	return move_one(best)
+	return move_one(best, purpose = "避开蓄力", urgent = urgent)
 
 // 主动选闪要求侧后方均安全；只能闪避时一个安全出口就够。实际结算仍保留原生合法方向。
 /datum/z121_ai_fight/proc/dodge_step(turf/native_step, require_open_space = FALSE)

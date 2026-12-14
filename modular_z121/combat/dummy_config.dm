@@ -1,13 +1,12 @@
 // 玩家只能编辑本场人偶的战斗参数。面板和开局复核共用这份目录，不开放管理员的生成器和全图复制。
 /datum/z121_practice_config/combat_dummy
-	var/preset
-	var/static/list/preset_names = list(
-		"highwayman" = "拦路强盗",
-		"footsoldier" = "兽人步兵",
-		"marauder" = "兽人掠夺者",
-		"berserker" = "兽人狂战士",
-		"warlord" = "兽人军阀",
-		"knight" = "癫狂骑士")
+	var/preset = "sword_shield"
+	var/tier = "skilled"
+	var/list/original_stats
+	var/list/original_skills
+	var/list/original_traits
+	var/list/original_equipment
+	var/static/list/legendary_traits = list(TRAIT_CRITICAL_RESISTANCE, TRAIT_BLOOD_RESISTANCE, TRAIT_BREADY)
 	var/static/list/skill_types = list(
 		/datum/skill/combat/swords, /datum/skill/combat/knives, /datum/skill/combat/axes,
 		/datum/skill/combat/maces, /datum/skill/combat/polearms, /datum/skill/combat/whipsflails,
@@ -19,13 +18,19 @@
 
 /datum/z121_practice_config/combat_dummy/New()
 	..()
-	load_preset("highwayman")
+	if(tier)
+		load_preset(preset)
 
 /datum/z121_practice_config/combat_dummy/proc/preset_name()
-	return preset_names[preset]
+	return z121_dummy_styles()[preset]["name"]
 
-/datum/z121_practice_config/combat_dummy/proc/preset_species()
-	return (preset == "highwayman" || preset == "knight") ? /datum/species/human/northern : /datum/species/orc
+/datum/z121_practice_config/combat_dummy/proc/tier_name()
+	return tier ? z121_dummy_tiers()[tier]["name"] : "不适用"
+
+/datum/z121_practice_config/combat_dummy/proc/opponent_label(ai_name)
+	if(!tier)
+		return "[ai_name] AI · [preset_name()]"
+	return "[ai_name] AI · [tier_name()] · [preset_name()]"
 
 // 只列出可直接用于近战的普通装备，不生成容器、消耗品、任务奖励或带有特殊能力的物品。
 /datum/z121_practice_config/combat_dummy/proc/equipment_options()
@@ -36,9 +41,10 @@
 	if(options)
 		return options
 	var/list/hand_items = list(
-		/obj/item/rogueweapon/sword/short/iron, /obj/item/rogueweapon/sword/short/falchion,
+		/obj/item/rogueweapon/sword/short/iron, /obj/item/rogueweapon/sword, /obj/item/rogueweapon/sword/short/falchion,
 		/obj/item/rogueweapon/sword/rapier, /obj/item/rogueweapon/sword/long, /obj/item/rogueweapon/greatsword/grenz,
-		/obj/item/rogueweapon/huntingknife/idagger, /obj/item/rogueweapon/stoneaxe/boneaxe, /obj/item/rogueweapon/greataxe,
+		/obj/item/rogueweapon/huntingknife/idagger, /obj/item/rogueweapon/huntingknife/idagger/steel,
+		/obj/item/rogueweapon/stoneaxe/boneaxe, /obj/item/rogueweapon/greataxe,
 		/obj/item/rogueweapon/mace/cudgel, /obj/item/rogueweapon/mace, /obj/item/rogueweapon/flail,
 		/obj/item/rogueweapon/woodstaff, /obj/item/rogueweapon/spear, /obj/item/rogueweapon/halberd/bardiche,
 		/obj/item/rogueweapon/shield/wood, /obj/item/rogueweapon/shield/iron)
@@ -46,25 +52,32 @@
 		"-1" = hand_items, "-2" = hand_items,
 		"[SLOT_SHIRT]" = list(
 			/obj/item/clothing/suit/roguetown/shirt/undershirt/vagrant,
+			/obj/item/clothing/suit/roguetown/armor/leather/vest, /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk,
 			/obj/item/clothing/suit/roguetown/armor/gambeson/light, /obj/item/clothing/suit/roguetown/armor/gambeson),
 		"[SLOT_PANTS]" = list(
 			/obj/item/clothing/under/roguetown/loincloth, /obj/item/clothing/under/roguetown/trou/leather,
+			/obj/item/clothing/under/roguetown/heavy_leather_pants, /obj/item/clothing/under/roguetown/chainlegs,
 			/obj/item/clothing/under/roguetown/chainlegs/iron, /obj/item/clothing/under/roguetown/platelegs),
 		"[SLOT_ARMOR]" = list(
 			/obj/item/clothing/suit/roguetown/armor/leather, /obj/item/clothing/suit/roguetown/armor/leather/hide,
-			/obj/item/clothing/suit/roguetown/armor/chainmail, /obj/item/clothing/suit/roguetown/armor/plate/full/fluted),
+			/obj/item/clothing/suit/roguetown/armor/leather/heavy, /obj/item/clothing/suit/roguetown/armor/plate,
+			/obj/item/clothing/suit/roguetown/armor/chainmail, /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk,
+			/obj/item/clothing/suit/roguetown/armor/plate/full/fluted),
 		"[SLOT_CLOAK]" = list(/obj/item/clothing/cloak/stabard/black),
 		"[SLOT_HEAD]" = list(
-			/obj/item/clothing/head/roguetown/helmet/leather, /obj/item/clothing/head/roguetown/helmet/skullcap,
-			/obj/item/clothing/head/roguetown/helmet/heavy/sheriff),
+			/obj/item/clothing/head/roguetown/helmet/leather, /obj/item/clothing/head/roguetown/helmet/leather/advanced,
+			/obj/item/clothing/head/roguetown/helmet/skullcap, /obj/item/clothing/head/roguetown/helmet/heavy/sheriff),
 		"[SLOT_WEAR_MASK]" = list(/obj/item/clothing/mask/rogue/facemask, /obj/item/clothing/mask/rogue/facemask/steel),
 		"[SLOT_NECK]" = list(
-			/obj/item/clothing/neck/roguetown/coif, /obj/item/clothing/neck/roguetown/chaincoif/iron,
+			/obj/item/clothing/neck/roguetown/coif, /obj/item/clothing/neck/roguetown/leather,
+			/obj/item/clothing/neck/roguetown/chaincoif/iron, /obj/item/clothing/neck/roguetown/chaincoif,
 			/obj/item/clothing/neck/roguetown/gorget/steel),
-		"[SLOT_GLOVES]" = list(/obj/item/clothing/gloves/roguetown/leather, /obj/item/clothing/gloves/roguetown/plate),
+		"[SLOT_GLOVES]" = list(
+			/obj/item/clothing/gloves/roguetown/leather, /obj/item/clothing/gloves/roguetown/chain,
+			/obj/item/clothing/gloves/roguetown/plate),
 		"[SLOT_WRISTS]" = list(
 			/obj/item/clothing/wrists/roguetown/bracers/leather, /obj/item/clothing/wrists/roguetown/bracers/leather/heavy,
-			/obj/item/clothing/wrists/roguetown/bracers),
+			/obj/item/clothing/wrists/roguetown/bracers/chain, /obj/item/clothing/wrists/roguetown/bracers),
 		"[SLOT_SHOES]" = list(
 			/obj/item/clothing/shoes/roguetown/boots/leather,
 			/obj/item/clothing/shoes/roguetown/gladiator, /obj/item/clothing/shoes/roguetown/boots/leather/reinforced,
@@ -78,15 +91,23 @@
 	return options
 
 /datum/z121_practice_config/combat_dummy/proc/editable_traits()
+	if(tier == "legendary")
+		return allowed_traits | legendary_traits
 	return allowed_traits
 
 /datum/z121_practice_config/combat_dummy/proc/editable_skills()
 	return skill_types
 
 /datum/z121_practice_config/combat_dummy/proc/panel_static()
-	var/list/species_names = list()
-	for(var/datum/species/race as anything in list(/datum/species/human/northern, /datum/species/orc))
-		species_names["[race]"] = get_species_display_name(initial(race.name))
+	var/list/species_names = list("[/datum/species/human/northern]" = z121_practice_species()["[/datum/species/human/northern]"])
+	var/list/preset_names = list()
+	var/list/details = list()
+	var/list/styles = z121_dummy_styles()
+	var/static/list/armor_names = list("light" = "轻甲", "medium" = "中甲", "heavy" = "重甲")
+	for(var/id in styles)
+		var/list/style = styles[id]
+		preset_names[id] = style["name"]
+		details[id] = list("description" = style["description"], "armor" = armor_names[style["route"]])
 	var/list/stat_names = list()
 	for(var/id in MOBSTATS)
 		stat_names[id] = get_stat_display_name(id)
@@ -94,7 +115,7 @@
 	var/list/slots = list()
 	for(var/slot in options)
 		slots[slot] = z121_practice_slots()[slot]
-	return list("presets" = preset_names, "speciesList" = species_names, "statNames" = stat_names,
+	return list("presets" = preset_names, "styles" = details, "tiers" = z121_dummy_tiers(), "speciesList" = species_names, "statNames" = stat_names,
 		"slots" = slots, "options" = options)
 
 /datum/z121_practice_config/combat_dummy/proc/panel_data()
@@ -111,7 +132,13 @@
 	for(var/slot in equipment)
 		if(options[slot])
 			labels[slot] = options[slot][equipment[slot]]
-	return list("preset" = preset, "mirror" = null, "species" = species_id, "stats" = stats, "skills" = skills,
+	var/list/core = list()
+	if(tier == "legendary")
+		for(var/id in legendary_traits)
+			if(id in traits)
+				core += get_rogue_trait_display(id)
+	return list("preset" = preset, "tier" = tier, "customized" = is_customized(), "legendaryTraits" = core,
+		"mirror" = null, "species" = species_id, "stats" = stats, "skills" = skills,
 		"skillList" = skill_list, "traitList" = trait_list, "traits" = traits, "equipment" = equipment, "labels" = labels)
 
 /datum/z121_practice_config/combat_dummy/proc/edit(action, list/params)
@@ -150,7 +177,7 @@
 
 // 配置从未接收客户端完整列表。生成前再核对整个快照，由父类 prepare 校验实际穿戴、叠穿和双手占用。
 /datum/z121_practice_config/combat_dummy/proc/valid_preset()
-	return (preset in preset_names) && species_id == "[preset_species()]"
+	return (preset in z121_dummy_styles()) && (tier in z121_dummy_tiers()) && species_id == "[/datum/species/human/northern]"
 
 /datum/z121_practice_config/combat_dummy/proc/valid_item(slot)
 	var/list/options = equipment_options()
@@ -158,7 +185,7 @@
 
 /datum/z121_practice_config/combat_dummy/proc/validate_config()
 	if(!valid_preset() || !(active_hand in list(1, 2)))
-		return "人偶模板已失效，请重置。"
+		return "人偶配置已失效，请重置。"
 	var/list/paths = editable_skills()
 	if(length(stats) != length(MOBSTATS) || length(skills) != length(paths))
 		return "人偶的属性或技能不完整，请重置。"
@@ -176,105 +203,18 @@
 			return "人偶存在不可用的装备，请重置。"
 	return null
 
-/datum/z121_practice_config/combat_dummy/proc/set_attributes(strength, speed, constitution, willpower, intelligence, perception = 10)
-	stats = list(STATKEY_STR = strength, STATKEY_PER = perception, STATKEY_INT = intelligence,
-		STATKEY_CON = constitution, STATKEY_WIL = willpower, STATKEY_SPD = speed, STATKEY_LCK = 10)
+// 比较开场配置和流派默认值或镜像快照。技能与装备是关联表，不能只比键或依赖编辑顺序。
+/proc/z121_dummy_config_matches(list/values, list/baseline)
+	if(length(values) != length(baseline))
+		return FALSE
+	for(var/key in values)
+		if(!(key in baseline) || values[key] != baseline[key])
+			return FALSE
+	return TRUE
 
-/datum/z121_practice_config/combat_dummy/proc/train_skills(level, list/paths)
-	for(var/path in paths)
-		skills["[path]"] = level
+/datum/z121_practice_config/combat_dummy/proc/is_customized()
+	return active_hand != 2 || !z121_dummy_config_matches(equipment, original_equipment) || attributes_changed()
 
-// 只取原生 NPC 的战斗数据。固定随机分支，不运行 after_creation、发放财物或召唤随从。
-/datum/z121_practice_config/combat_dummy/proc/load_preset(id)
-	if(!(id in preset_names))
-		return "请选择有效的人形野怪模板。"
-	preset = id
-	species_id = "[preset_species()]"
-	active_hand = 1
-	traits = list()
-	skills = list()
-	for(var/path in skill_types)
-		skills["[path]"] = SKILL_LEVEL_NONE
-	equipment = list()
-	// orc/orc_outfits.dm 中兽人各分支共有的训练数据。
-	if(preset_species() == /datum/species/orc)
-		skills["[/datum/skill/misc/athletics]"] = 4
-		skills["[/datum/skill/combat/shields]"] = 2
-		equipment["[SLOT_WRISTS]"] = /obj/item/clothing/wrists/roguetown/bracers/leather
-		equipment["[SLOT_HEAD]"] = /obj/item/clothing/head/roguetown/helmet/leather
-		if(id != "footsoldier")
-			equipment["[SLOT_SHIRT]"] = /obj/item/clothing/suit/roguetown/armor/gambeson/light
-			equipment["[SLOT_PANTS]"] = /obj/item/clothing/under/roguetown/chainlegs/iron
-			equipment["[SLOT_ARMOR]"] = /obj/item/clothing/suit/roguetown/armor/chainmail
-			equipment["[SLOT_NECK]"] = /obj/item/clothing/neck/roguetown/coif
-			equipment["[SLOT_WEAR_MASK]"] = /obj/item/clothing/mask/rogue/facemask
-			equipment["[SLOT_SHOES]"] = /obj/item/clothing/shoes/roguetown/boots/leather/reinforced
-	switch(id)
-		if("highwayman")
-			// soldiers/highwayman.dm，力量 12–14、体质 10–12 均取中值。
-			set_attributes(13, 11, 11, 13, 10)
-			train_skills(2, list(/datum/skill/combat/polearms, /datum/skill/combat/maces, /datum/skill/combat/axes,
-				/datum/skill/combat/swords, /datum/skill/combat/knives, /datum/skill/combat/shields, /datum/skill/combat/unarmed))
-			traits += TRAIT_MEDIUMARMOR
-			active_hand = 2
-			equipment["-2"] = /obj/item/rogueweapon/sword/short/iron
-			equipment["[SLOT_SHIRT]"] = /obj/item/clothing/suit/roguetown/shirt/undershirt/vagrant
-			equipment["[SLOT_PANTS]"] = /obj/item/clothing/under/roguetown/trou/leather
-			equipment["[SLOT_ARMOR]"] = /obj/item/clothing/suit/roguetown/armor/leather
-			equipment["[SLOT_HEAD]"] = /obj/item/clothing/head/roguetown/helmet/leather
-			equipment["[SLOT_NECK]"] = /obj/item/clothing/neck/roguetown/coif
-			equipment["[SLOT_GLOVES]"] = /obj/item/clothing/gloves/roguetown/leather
-			equipment["[SLOT_WRISTS]"] = /obj/item/clothing/wrists/roguetown/bracers/leather
-			equipment["[SLOT_SHOES]"] = /obj/item/clothing/shoes/roguetown/boots/leather
-		if("footsoldier")
-			set_attributes(11, 8, 11, 11, 4)
-			train_skills(2, list(/datum/skill/combat/polearms, /datum/skill/combat/axes, /datum/skill/combat/unarmed))
-			equipment["-1"] = /obj/item/rogueweapon/stoneaxe/boneaxe
-			equipment["[SLOT_ARMOR]"] = /obj/item/clothing/suit/roguetown/armor/leather/hide
-			equipment["[SLOT_PANTS]"] = /obj/item/clothing/under/roguetown/loincloth
-			equipment["[SLOT_SHOES]"] = /obj/item/clothing/shoes/roguetown/gladiator
-		if("marauder")
-			set_attributes(12, 8, 12, 10, 4)
-			train_skills(3, list(/datum/skill/combat/polearms, /datum/skill/combat/swords, /datum/skill/combat/axes,
-				/datum/skill/combat/maces, /datum/skill/combat/unarmed))
-			traits += TRAIT_MEDIUMARMOR
-			equipment["-1"] = /obj/item/rogueweapon/sword/short/falchion
-			equipment["-2"] = /obj/item/rogueweapon/shield/wood
-		if("berserker")
-			set_attributes(13, 10, 12, 12, 1)
-			train_skills(3, list(/datum/skill/combat/knives, /datum/skill/combat/unarmed))
-			traits += list(TRAIT_NOPAINSTUN, TRAIT_CRITICAL_RESISTANCE)
-			equipment["-1"] = /obj/item/rogueweapon/huntingknife/idagger
-			equipment["[SLOT_ARMOR]"] = /obj/item/clothing/suit/roguetown/armor/leather/hide
-			equipment["[SLOT_PANTS]"] = /obj/item/clothing/under/roguetown/trou/leather
-		if("warlord")
-			set_attributes(14, 10, 12, 12, 1)
-			train_skills(4, list(/datum/skill/combat/polearms, /datum/skill/combat/swords, /datum/skill/combat/axes,
-				/datum/skill/combat/maces, /datum/skill/combat/unarmed))
-			skills["[/datum/skill/combat/shields]"] = 3
-			traits += TRAIT_HEAVYARMOR
-			equipment["-1"] = /obj/item/rogueweapon/halberd/bardiche
-			equipment["[SLOT_SHIRT]"] = /obj/item/clothing/suit/roguetown/armor/gambeson
-			equipment["[SLOT_WRISTS]"] = /obj/item/clothing/wrists/roguetown/bracers/leather/heavy
-			equipment["[SLOT_HEAD]"] = /obj/item/clothing/head/roguetown/helmet/skullcap
-			equipment["[SLOT_NECK]"] = /obj/item/clothing/neck/roguetown/chaincoif/iron
-		if("knight")
-			// deranged_knight.dm 的 hedge_knight 分支，去掉腰包和挂件。
-			set_attributes(15, 14, 15, 14, 12, 12)
-			train_skills(4, list(/datum/skill/combat/whipsflails, /datum/skill/combat/polearms, /datum/skill/combat/maces,
-				/datum/skill/combat/axes, /datum/skill/combat/swords, /datum/skill/combat/shields, /datum/skill/combat/unarmed))
-			traits += TRAIT_HEAVYARMOR
-			active_hand = 2
-			equipment["-2"] = /obj/item/rogueweapon/greatsword/grenz
-			equipment["[SLOT_ARMOR]"] = /obj/item/clothing/suit/roguetown/armor/plate/full/fluted
-			equipment["[SLOT_PANTS]"] = /obj/item/clothing/under/roguetown/platelegs
-			equipment["[SLOT_SHOES]"] = /obj/item/clothing/shoes/roguetown/boots/armor
-			equipment["[SLOT_GLOVES]"] = /obj/item/clothing/gloves/roguetown/plate
-			equipment["[SLOT_HEAD]"] = /obj/item/clothing/head/roguetown/helmet/heavy/sheriff
-			equipment["[SLOT_NECK]"] = /obj/item/clothing/neck/roguetown/gorget/steel
-			equipment["[SLOT_WEAR_MASK]"] = /obj/item/clothing/mask/rogue/facemask/steel
-			equipment["[SLOT_WRISTS]"] = /obj/item/clothing/wrists/roguetown/bracers
-			equipment["[SLOT_CLOAK]"] = /obj/item/clothing/cloak/stabard/black
-	for(var/slot in equipment)
-		equipment[slot] = "[equipment[slot]]"
-	return null
+/datum/z121_practice_config/combat_dummy/proc/attributes_changed()
+	return !z121_dummy_config_matches(stats, original_stats) || !z121_dummy_config_matches(skills, original_skills) || \
+		length(traits ^ original_traits) > 0

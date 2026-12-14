@@ -27,7 +27,7 @@
 		qdel(picker)
 		return
 	START_PROCESSING(SSprocessing, picker)
-	to_chat(src, span_notice("左键点选敌人，或按住左键拖框。框内有多人时锁定离你最近的一人。再次使用「AI代打」可取消。"))
+	to_chat(src, span_notice("左键点选一名敌人，或拖框指定框内全部可见的清醒敌人。交战时也会反击主动攻击你的人。再次使用「AI代打」可取消。"))
 
 /proc/z121_can_pilot(client/player, mob/living/carbon/human/fighter, in_fight = FALSE)
 	if(!ishuman(fighter) || QDELETED(fighter) || !player || player.mob != fighter || fighter.client != player || !check_rights_for(player, R_ADMIN))
@@ -44,7 +44,7 @@
 	return enemy != fighter && isturf(enemy?.loc) && fighter.z == enemy.z && group_mindlink_visible(fighter, enemy)
 
 /datum/rts_session/z121_fight_picker
-	var/mob/living/selected_enemy
+	var/list/selected_enemies
 
 /datum/rts_session/z121_fight_picker/setup_input(command_hud = FALSE)
 	var/datum/tool = holder.click_intercept
@@ -100,37 +100,39 @@
 	return ..() && z121_can_pilot(holder, body)
 
 /datum/rts_session/z121_fight_picker/mouse_down(atom/target, list/modifiers, button)
-	if(!selected_enemy && button == LEFT_CLICK)
+	if(!selected_enemies && button == LEFT_CLICK)
 		return ..()
 
 /datum/rts_session/z121_fight_picker/commit_selection(turf/start, turf/finish, atom/clicked, modifier)
-	var/mob/living/enemy
+	var/list/targets = list()
 	if(start == finish && isliving(clicked))
 		if(z121_fight_enemy_awake(clicked) && z121_fight_enemy_visible(body, clicked))
-			enemy = clicked
+			targets += clicked
 	else
-		var/nearest = INFINITY
 		for(var/turf/tile as anything in block(start, finish))
-			var/distance = get_dist(body, tile)
-			if(distance >= nearest)
-				continue
 			for(var/mob/living/candidate in tile)
 				if(z121_fight_enemy_awake(candidate) && z121_fight_enemy_visible(body, candidate))
-					enemy = candidate
-					nearest = distance
-					break
-	if(!enemy)
+					targets += candidate
+	if(!length(targets))
 		to_chat(holder, span_warning("选区内没有可见且清醒的敌人，请重新点选或框选。"))
 		return
-	selected_enemy = enemy
+	selected_enemies = targets
 	// 等本次选取的 MouseUp 和 Click 都被拦下，再把地图输入交还给角色。
 	addtimer(CALLBACK(src, PROC_REF(start_melee)), world.tick_lag)
 
 /datum/rts_session/z121_fight_picker/proc/start_melee()
 	if(QDELETED(src))
 		return
-	var/mob/living/enemy = selected_enemy
-	if(!is_active() || !z121_fight_enemy_awake(enemy) || !z121_fight_enemy_visible(body, enemy))
+	var/mob/living/enemy
+	var/list/targets = list()
+	if(is_active())
+		for(var/mob/living/candidate in selected_enemies)
+			if(!z121_fight_enemy_awake(candidate) || !z121_fight_enemy_visible(body, candidate))
+				continue
+			targets += candidate
+			if(!enemy || get_dist(body, candidate) < get_dist(body, enemy))
+				enemy = candidate
+	if(!enemy)
 		to_chat(holder, span_notice("已取消代打，或目标已失效。"))
 		qdel(src)
 		return
@@ -138,4 +140,4 @@
 	var/mob/living/carbon/human/fighter = body
 	qdel(src)
 	if(!player.z121_fight && z121_can_pilot(player, fighter))
-		new /datum/z121_ai_fight(player, fighter, enemy)
+		new /datum/z121_ai_fight(player, fighter, enemy, selected = targets)

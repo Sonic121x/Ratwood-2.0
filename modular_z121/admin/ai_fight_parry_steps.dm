@@ -10,28 +10,72 @@
 	var/contact_shift = FALSE
 	var/shift_obstacle
 	var/list/recap_shift_skips = list()
+	var/turf/parry_hold_tile
+	var/parry_hold_at
+	var/shift_revision
+	var/datum/weakref/last_shift_weapon
+	var/last_shift_parry
+	var/shift_pause_until = 0
+	var/recap_shift_pauses = 0
 
 /datum/z121_ai_fight/proc/parry_step_used()
 	return !isnull(parry_step_tile)
 
+// 留守只阻止本拍再次尝试普通绕位。新的脚步、预警和实际挥击仍可立即改变决策。
+/datum/z121_ai_fight/proc/parry_hold_this_turn()
+	return !dummy_level && !isnull(parry_hold_at) && parry_hold_at == world.time
+
+// 只学习原落点发起的真实首击，双持追加、取消蓄力和预选均不产生换角反馈。
+/datum/z121_ai_fight/proc/learn_parry_shift(datum/z121_melee_attempt/attempt, kind)
+	if(dummy_level || !(parry_shift_strikes in attempt.strike_context))
+		return
+	if(kind != "parry")
+		last_shift_parry = null
+		return
+	if(shift_revision != vision_revision || last_shift_weapon != attempt.weapon_ref)
+		shift_revision = vision_revision
+		last_shift_weapon = attempt.weapon_ref
+		shift_pause_until = 0
+	else if(!isnull(last_shift_parry) && world.time < last_shift_parry + 8 SECONDS)
+		if(world.time >= shift_pause_until)
+			recap_shift_pauses++
+		shift_pause_until = world.time + 4 SECONDS
+	last_shift_parry = world.time
+
 /datum/z121_ai_fight/proc/reset_parry_step()
+	stationary_shift_ready = FALSE
 	if(shift_obstacle)
 		recap_shift_skips[shift_obstacle]++
 		shift_obstacle = null
 	parry_step_tile = null
+	parry_hold_tile = null
+	parry_hold_at = null
 	feint_step_until = null
 	parry_shift = FALSE
 	contact_shift = FALSE
 
 // 同一次攻击冷却可反复评估，只保留最终阻碍；若后来实际侧移，不再计为放弃。
-/datum/z121_ai_fight/proc/parry_adjustment_recap()
+/datum/z121_ai_fight/proc/parry_step_metrics()
 	var/list/reasons = recap_shift_skips.Copy()
 	if(shift_obstacle)
 		reasons[shift_obstacle]++
 	var/opportunities = recap_parry_steps
 	for(var/reason in reasons)
 		opportunities += reasons[reason]
-	return "反招架走位　冷却中评估 [opportunities] 次，侧移 [recap_parry_steps] 次，落点接招[parry_shift_strikes.attack_summary()]。未侧移　[format_recap_counts(reasons)]"
+	return list(
+		"冷却中评估" = opportunities, "实际换角" = recap_parry_steps, "未侧移" = reasons,
+		"主动留守" = (reasons["原地收益不低"] || 0) + (reasons["暂停重复换角"] || 0),
+		"连续换角被挡后暂停" = recap_shift_pauses,
+		"换角后出招" = parry_shift_strikes.dummy_record_totals(),
+		"留守后出招" = parry_hold_strikes.dummy_record_totals(),
+	)
+
+/datum/z121_ai_fight/proc/parry_adjustment_recap()
+	var/list/stats = parry_step_metrics()
+	var/summary = "反招架走位　冷却中评估 [stats["冷却中评估"]] 次，侧移 [recap_parry_steps] 次，落点接招[parry_shift_strikes.attack_summary()]。未侧移　[format_recap_counts(stats["未侧移"])]"
+	if(!dummy_level && stats["冷却中评估"])
+		summary += "。连续换角被挡后暂停 [recap_shift_pauses] 次，主动留守 [stats["主动留守"]] 次，留守接招[parry_hold_strikes.attack_summary()]。"
+	return summary
 
 // 佯攻必须能在落脚后对所有可信位置发动。后招另按共享冷却、手部冷却和实际攻击线预估。
 /datum/z121_ai_fight/proc/feint_step_value(turf/step, list/expected, reserve)
@@ -42,6 +86,11 @@
 			return 0
 	var/list/reply = feint_followup(reserve, step, TRUE)
 	return reply?["score"] * 1.5
+
+// 可见朝向只提供相对夹角。每偏离正面 45 度加一分，不推断玩家视锥或招架结果。
+/datum/z121_ai_fight/proc/parry_angle(bearing)
+	var/degrees = abs(dir2angle(enemy.dir) - dir2angle(bearing))
+	return min(degrees, 360 - degrees) / 45
 
 // 当前攻击线必须保留。敌人可能临时折返，预测只给能兼顾更多落点的位置加分。
 /datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at)
@@ -60,6 +109,11 @@
 	var/list/expected = impact_tiles(delay)
 	var/bearing = get_dir(target, origin)
 	var/advantage = has_reach_advantage(distance, other_reach, next_hit)
+	var/angle = !dummy_level ? parry_angle(bearing) : 0
+	var/has_lane = !dummy_level && counter_lane_clear(origin, target, list(next_hit))
+	var/covered = !dummy_level && covers_followup(origin, expected, next_hit)
+	var/paused = !dummy_level && world.time < shift_pause_until && shift_revision == vision_revision && last_shift_weapon == (next_hit.masteritem ? WEAKREF(next_hit.masteritem) : null)
+	var/declined
 	var/turf/best
 	var/best_score = 0
 	shift_obstacle = "没有安全落点"
@@ -74,6 +128,8 @@
 		var/new_advantage = has_reach_advantage(separation, other_reach, next_hit)
 		if(separation != distance && (advantage || !new_advantage || separation < distance))
 			continue
+		if(!dummy_level && separation > distance && !can_open_distance(origin, step))
+			continue
 		var/risk = step_exposure(origin, step, impacts)
 		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
 		if(risk >= 12 && !(risk == 24 && current_risk >= risk))
@@ -82,20 +138,42 @@
 			shift_obstacle = "攻击线或有效距离受限"
 			continue
 		var/new_bearing = get_dir(target, step)
-		// 两格以外同象限内的平移也能换线，不再要求一步走出敌人的正面。
-		var/score = 4 + (new_bearing != bearing ? 2 : 0) + (new_advantage ? 5 : 0)
-		if(!(enemy.dir & new_bearing))
-			score += 4
-		else if(!(enemy.dir & bearing))
-			score -= 3
-		if(covers_followup(step, expected, next_hit))
-			score += 6
+		var/step_covers = covers_followup(step, expected, next_hit)
+		var/score
+		if(dummy_level)
+			// 进阶档保留原来的换角倾向。
+			score = 4 + (new_bearing != bearing ? 2 : 0) + (new_advantage ? 5 : 0)
+			if(!(enemy.dir & new_bearing))
+				score += 4
+			else if(!(enemy.dir & bearing))
+				score -= 3
+			if(step_covers)
+				score += 6
+			score -= max(0, risk - current_risk) / 3
+		else
+			// 原地为零，只给相对改善加分。同样能覆盖两格、同样处于优势射程时，不重复奖励移动。
+			var/new_angle = parry_angle(new_bearing)
+			score = new_angle - angle + (current_risk - risk) / 3
+			score += (new_advantage - advantage) * 5 + (step_covers - covered) * 6
+			if(!has_lane)
+				score += 6
+			if(!declined)
+				declined = "原地收益不低"
+			if(paused && has_lane && !(angle < 2 && new_angle >= 2) && risk >= current_risk && !(step_covers && !covered))
+				if(score > 0)
+					declined = "暂停重复换角"
+				continue
+			if(score <= 0)
+				continue
+			score += arena_step_bias(origin, step)
 		if(step == last_footwork_origin)
 			score -= 3
-		score -= max(0, risk - current_risk) / 3
 		if(score > best_score)
 			best = step
 			best_score = score
+	if(!best && declined)
+		shift_obstacle = declined
+		parry_hold_tile = origin
 	return best
 
 // 两格处只有能完成佯攻和后招才补近。不能佯攻时仍可按本手冷却选侧移。
@@ -130,7 +208,7 @@
 		return FALSE
 	if(window && (window != counter_window || window.setup_spent || window.wait_until || opening <= world.tick_lag))
 		return FALSE
-	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || direct["control_followup"] || secure_strike(direct)))
+	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || direct["stationary_special"] || direct["control_followup"] || secure_strike(direct)))
 		return FALSE
 	if(!can_pressure_parry() || !chase_available() || pursuit_time_left() || enemy_hand_may_answer() || !safe_chase_surface(fighter.loc) || enemy.incapacitated())
 		return FALSE
@@ -143,7 +221,7 @@
 		return FALSE
 	// 专门侧移以实际移动冷却和上次出手为界，不再额外等待普通绕位的节流时间。
 	if(world.time < movement_ready_at() || (!can_shift && world.time < next_footwork))
-		if(can_shift)
+		if(can_shift && !parry_hold_tile)
 			shift_obstacle = "移动冷却"
 		return FALSE
 	var/turf/best
@@ -153,15 +231,18 @@
 	if(side_step)
 		if(!can_shift)
 			return FALSE
+		parry_hold_tile = null
 		// 主、副手与盾击已在同轮选招中比较。副手冷却结束不等于已有可用招式。
 		if(direct && !direct["preparing"] && !direct["gap"])
 			shift_obstacle = "已有可用攻击"
 			return FALSE
 		if(distance == 1 && can_attempt_feint() && (feint_evaluated_at == world.time ? !feint_rejection : feint_plan(null, reserve)))
 			shift_obstacle = "保留佯攻位置"
+			parry_hold_at = world.time
 			return FALSE
 		best = parry_shift_tile(origin, target, distance, reserve, ready_at)
 		if(!best)
+			parry_hold_at = world.time
 			return FALSE
 		shift_obstacle = "来招或预警"
 	if(!validate() || evading || react_to_warnings() || fighter.loc != origin || enemy.loc != target || enemy_attack_pending() || known_enemy_guard())
@@ -171,12 +252,13 @@
 		cancel_counter_wake()
 	if(side_step)
 		shift_obstacle = "实际移动受阻"
-	if(!move_one(best) || fighter.loc != best)
+	if(!move_one(best, purpose = side_step ? "反招架换角" : "佯攻贴近") || fighter.loc != best)
 		return TRUE
 	path = null
 	repath_at = 0
 	next_footwork = world.time + SSfastprocess.wait
 	shift_obstacle = null
+	parry_hold_tile = null
 	if(side_step)
 		recap_parry_steps++
 		if(distance == 1 && get_dist(best, target) == 1)

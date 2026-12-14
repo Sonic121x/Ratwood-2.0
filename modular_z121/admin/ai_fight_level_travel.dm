@@ -72,6 +72,10 @@
 	if(istype(entrance, /obj/structure/stairs))
 		if(origin != route.entry)
 			return "未站到楼梯上"
+		// 楼梯在离开起点时换层，不经过本层前方格。
+		var/direction = route.going_up ? entrance.dir : REVERSE_DIR(entrance.dir)
+		if(origin.z121_bench_blocker(get_step(origin, direction), exit_only = TRUE))
+			return "入口堵塞"
 		if(fighter.m_intent == MOVE_INTENT_RUN)
 			cost += 2
 	else

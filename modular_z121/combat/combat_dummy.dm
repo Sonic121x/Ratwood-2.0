@@ -26,6 +26,7 @@
 
 /datum/z121_dummy_settings
 	var/datum/z121_practice_config/combat_dummy/config
+	var/datum/z121_practice_config/combat_dummy/regular_config
 	var/datum/z121_practice_config/combat_dummy/mirror/mirror_config
 	var/datum/weakref/mirror_owner
 	var/datum/z121_practice_round/combat_dummy/current
@@ -37,16 +38,16 @@
 
 /datum/z121_dummy_settings/New()
 	..()
-	config = new()
+	regular_config = new()
+	config = regular_config
 
 /datum/z121_dummy_settings/Destroy()
 	current?.finish("挑战者已断线。")
 	current = null
-	if(config == mirror_config)
-		config = null
+	config = null
+	QDEL_NULL(regular_config)
 	QDEL_NULL(mirror_config)
 	mirror_owner = null
-	QDEL_NULL(config)
 	recap = null
 	return ..()
 
@@ -199,15 +200,10 @@
 	switch(action)
 		if("mirror", "recopy")
 			settings.notice = settings.select_mirror(usr, action == "recopy")
-		if("preset")
-			if(!islist(params))
+		if("preset", "tier")
+			if(!islist(params) || !istext(params["id"]))
 				return FALSE
-			var/id = params["id"]
-			if(!istext(id) || !(id in settings.config.preset_names))
-				return FALSE
-			if(settings.config == settings.mirror_config)
-				settings.config = new()
-			settings.notice = settings.config.load_preset(id)
+			return select_style(usr, settings, ui, action, params["id"])
 		if("dismantle")
 			dismantle(usr)
 			return FALSE
@@ -228,6 +224,38 @@
 			settings.notice = settings.config.edit(action, params)
 	return TRUE
 
+/obj/structure/z121_combat_dummy/proc/select_style(mob/living/carbon/human/user, datum/z121_dummy_settings/settings, datum/tgui/ui, action, id)
+	var/datum/z121_practice_config/combat_dummy/regular = settings.regular_config
+	if(action == "tier" && settings.config != regular)
+		return FALSE
+	var/new_style = action == "preset" ? id : regular.preset
+	var/new_tier = action == "tier" ? id : regular.tier
+	var/list/styles = z121_dummy_styles()
+	var/list/tiers = z121_dummy_tiers()
+	if(!(new_style in styles) || !(new_tier in tiers))
+		return FALSE
+	// 从镜像返回上次的流派时，继续使用修改过的同一份配置。
+	if(new_style == regular.preset && new_tier == regular.tier)
+		settings.config = regular
+		return TRUE
+	if(regular.is_customized())
+		var/message = "切换到[tiers[new_tier]["name"]] · [styles[new_style]["name"]]将覆盖你对[regular.tier_name()] · [regular.preset_name()]的手动调整。镜像、AI 难度和对练模式不受影响。"
+		settings.prompting = TRUE
+		var/confirmed = z121_confirm_practice(user, "覆盖流派配置", message, "覆盖并切换")
+		if(QDELETED(settings))
+			return FALSE
+		settings.prompting = FALSE
+		if(!confirmed)
+			return TRUE
+		if(QDELETED(ui) || ui.closing || ui.user != user || ui.src_object != src || ui.status != UI_INTERACTIVE || !available_to(user))
+			return FALSE
+		if(current || settings.current || user.client.z121_dummy_settings != settings || QDELETED(regular) || settings.regular_config != regular)
+			return FALSE
+	settings.notice = regular.load_preset(new_style, new_tier)
+	if(!settings.notice)
+		settings.config = regular
+	return TRUE
+
 /obj/structure/z121_combat_dummy/proc/challenge(mob/living/carbon/human/user, datum/z121_dummy_settings/settings, datum/tgui/ui)
 	var/datum/z121_practice_config/combat_dummy/selection = settings.config
 	var/error = selection.validate_config()
@@ -239,11 +267,12 @@
 	if(!istext(difficulty) || !(difficulty in levels))
 		settings.notice = "请重新选择 AI 作战难度。"
 		return
-	var/opponent = "[settings.config.preset_name()]（[levels[difficulty]["name"]]难度）"
-	var/mode = settings.lethal ? "真实厮杀" : "安全对练 · 生命保护已启用"
+	var/opponent = "战斗人偶（[selection.opponent_label(levels[difficulty]["name"])]）"
+	var/lethal = settings.lethal
+	var/mode = lethal ? "真实厮杀" : "安全对练 · 生命保护已启用"
 	var/message = "对手为[opponent]。确认后进入战斗模式，对手会出现在建筑旁，[preparation_seconds] 秒后开战。请留在建筑同层 10 格内。\n\n"
-	if(settings.lethal)
-		message += "双方会真实受伤、残疾甚至死亡。装备磨损、物资消耗和伤势在战后不会恢复，战斗经验正常保留。\n关闭战斗模式不会停手，直到一方失去战斗能力。越界判为弃战。"
+	if(lethal)
+		message += "即使你昏迷、入睡或濒死，人偶仍会继续攻击，可能导致残疾或死亡。装备磨损、物资消耗和伤势在战后不会恢复，战斗经验正常保留。\n人偶重伤失能或连续昏迷超过 16 秒时，你获胜。关闭战斗模式无法叫停，越界判为弃战。"
 	else
 		message += "战斗期间仍会正常受伤、流血和消耗体力。遭遇致命或永久致残攻击时，人偶将立即停手并判定你落败。\n"
 		message += "对练结束后，自动恢复本场造成的身体损伤、耐力与精力。原有伤势不会被治愈。\n"
@@ -251,12 +280,12 @@
 		message += "关闭战斗模式可随时结束对练。越界会中止对练。外来攻击与环境伤害不受保护，会中止对练。"
 	if(!z121_confirm_practice(user, mode, message))
 		return
-	if(!can_start(user, settings, ui, difficulty, selection))
+	if(!can_start(user, settings, ui, difficulty, selection, lethal))
 		return
-	if(settings.lethal)
-		if(!z121_confirm_practice(user, "最后确认", "对手为[opponent]。人偶会一直战斗到一方失去战斗能力。关闭战斗模式无法叫停，确定接受？", "接受厮杀"))
+	if(lethal)
+		if(!z121_confirm_practice(user, "最后确认", "对手为[opponent]。你昏迷、入睡或濒死后，人偶仍会攻击你，可能致死。关闭战斗模式无法叫停，越界判弃战。确定接受？", "接受厮杀"))
 			return
-		if(!can_start(user, settings, ui, difficulty, selection))
+		if(!can_start(user, settings, ui, difficulty, selection, lethal))
 			return
 	// 两个玩家可以同时配置。弹窗返回后才独占建筑和挑战者，中间不让出执行权。
 	var/datum/z121_practice_round/combat_dummy/duel = new(null, user)
@@ -269,13 +298,13 @@
 		log_runtime("战斗人偶初始化失败：[problem]")
 		duel.finish("人偶启动失败。")
 
-/obj/structure/z121_combat_dummy/proc/can_start(mob/living/carbon/human/user, datum/z121_dummy_settings/settings, datum/tgui/ui, difficulty, datum/z121_practice_config/combat_dummy/selection)
+/obj/structure/z121_combat_dummy/proc/can_start(mob/living/carbon/human/user, datum/z121_dummy_settings/settings, datum/tgui/ui, difficulty, datum/z121_practice_config/combat_dummy/selection, lethal)
 	if(QDELETED(ui) || ui.user != user || !available_to(user) || user.client.z121_dummy_settings != settings || QDELETED(settings))
 		return FALSE
-	if(settings.difficulty != difficulty || QDELETED(selection) || settings.config != selection || (selection == settings.mirror_config && settings.mirror_owner?.resolve() != user))
+	if(settings.lethal != lethal || settings.difficulty != difficulty || QDELETED(selection) || settings.config != selection || (selection == settings.mirror_config && settings.mirror_owner?.resolve() != user))
 		settings.notice = "人偶配置已变更，请重新确认挑战。"
 		return FALSE
-	if(current || settings.current || user.z121_combat_ai || user.buckled || user.surrendering || user.client.eye != user || user.remote_control || user.control_object)
+	if(current || settings.current || (lethal && user.looks_dead()) || user.z121_combat_ai || user.buckled || user.surrendering || user.client.eye != user || user.remote_control || user.control_object)
 		settings.notice = "人偶已被占用，或你现在不能亲自参战。"
 		return FALSE
 	return TRUE

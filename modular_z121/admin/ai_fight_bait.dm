@@ -155,6 +155,7 @@
 		recap_bait_successes++
 	var/evidence = "连续 [streak] 轮命中[bait_zone_label(latest.zone)][absorbed ? "（护甲完全吸收 [absorbed] 轮）" : ""]，诱招[bait_confirmed ? "成功" : "猜错"]"
 	recap_bait_predictions[evidence]++
+	dummy_record?.event("主动诱招", evidence)
 	return TRUE
 
 // 原生诱招成功和失败都会新建相同的保护状态，保护期内的重复尝试不产生新状态。

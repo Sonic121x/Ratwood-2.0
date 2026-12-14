@@ -39,6 +39,12 @@
 /datum/z121_ai_fight/proc/record_strike_context(datum/z121_melee_attempt/attempt, datum/intent/intent)
 	note_duel_strike(attempt)
 	var/list/stats = pursuit_context()
+	if(mutual_exchange())
+		attempt.exchange_id = retreat_id
+		stats += rejoined_strikes
+	if(rest_reply_active && !fighter.dualwield_processing)
+		rest_reply_used = TRUE
+		stats += rest_replies
 	add_strike_stats(stats, attempt, intent)
 	add_shield_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))

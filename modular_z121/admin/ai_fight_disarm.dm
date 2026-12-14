@@ -43,6 +43,7 @@
 	else
 		lost_side = loss
 	recap_weapon_drops[hand]++
+	dummy_record?.weapon_change("武器掉落", weapon, hand == original_hand ? "开场主手" : "开场副手")
 	RegisterSignal(weapon, COMSIG_MOVABLE_MOVED, PROC_REF(check_weapon_move))
 	RegisterSignal(weapon, list(COMSIG_ITEM_PICKUP, COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(forget_dropped_weapon))
 
@@ -243,6 +244,7 @@
 	if(!QDELETED(weapon) && current == weapon)
 		// 原生 pickup 信号早于放入手中，必须检查实际拾取结果后再记成功。
 		recap_weapon_pickups[loss.hand]++
+		dummy_record?.weapon_change("拾回武器", weapon, loss.hand == original_hand ? "开场主手" : "开场副手")
 		if(prefer_recovered)
 			// 拾取点击仍有原生冷却。由下一次共同决策复查空手与换握资格。
 			return TRUE

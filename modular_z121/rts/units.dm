@@ -73,6 +73,7 @@
 	walk(unit, 0)
 	if(ishuman(unit))
 		var/mob/living/carbon/human/human = unit
+		human.z121_npc_pilot?.fight?.finish("指挥官已下达移动命令。")
 		human.clear_path()
 		human.handle_ai()
 	else if(unit.ai_controller)
@@ -185,6 +186,26 @@
 	set waitfor = FALSE
 	if(!session?.is_active() || !rts_eligible() || QDELETED(aim) || aim == src || z != aim.z || incapacitated() || next_move > world.time)
 		return
+	var/mob/living/carbon/human/human = src
+	if(istype(human) && human.z121_npc_pilot)
+		// 指定攻击可能有读条。结束自动战斗，直到整次指挥操作完成才允许重新接管。
+		var/datum/z121_npc_pilot/pilot = human.z121_npc_pilot
+		if(pilot.rts_attacking)
+			return
+		pilot.rts_attacking = TRUE
+		try
+			pilot.fight?.finish("指挥官已下达攻击命令。")
+			rts_execute_strike(aim, ranged_order, session)
+		catch(var/exception/error)
+			if(!QDELETED(pilot))
+				pilot.rts_attacking = FALSE
+			throw error
+		if(!QDELETED(pilot))
+			pilot.rts_attacking = FALSE
+		return
+	rts_execute_strike(aim, ranged_order, session)
+
+/mob/living/proc/rts_execute_strike(atom/aim, ranged_order, datum/rts_session/session)
 	if(ranged_order)
 		rts_use_ranged(aim, session)
 		return

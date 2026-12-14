@@ -44,10 +44,10 @@
 	skill_marker = null
 
 // 角色可见性由观察信号和 poll_fight 核验。不能调用会清零对方 doing 的 IsImmobilized。
-/datum/z121_ai_fight/proc/pursuit_marker(effect_type)
-	var/datum/status_effect/effect = enemy.has_status_effect(effect_type)
+/datum/z121_ai_fight/proc/pursuit_marker(effect_type, mob/living/subject = enemy)
+	var/datum/status_effect/effect = subject.has_status_effect(effect_type)
 	var/atom/marker = effect?.mob_effect
-	if(marker?.alpha && marker.invisibility <= fighter.see_invisible && (marker in enemy.vis_contents))
+	if(marker?.alpha && marker.invisibility <= fighter.see_invisible && (marker in subject.vis_contents))
 		return marker
 
 /datum/z121_ai_fight/proc/observe_exhaustion(mob/living/source)
@@ -55,6 +55,7 @@
 	if(source != enemy || is_fatigue_pursuit() || get_dist(fighter, enemy) > DEFAULT_MESSAGE_RANGE || !can_observe_enemy())
 		return
 	recap_fatigue_seen++
+	reset_stationary_target()
 	fatigue_root_due = world.time + 1 SECONDS
 	entry_wait_until = world.time
 	guard_until = null
@@ -167,6 +168,7 @@
 	if(first_control)
 		session.record_cast_hit(src)
 		session.recap_skill_controls++
+		session.confirm_stationary_control()
 	session.schedule_extra_turn(urgent = TRUE)
 
 // 原生先施加减速，再打腿，最后才施加易伤。在本波返回时核对命中回执与新标记，
@@ -201,6 +203,7 @@
 		session.skill_effect_until = world.time + 3 SECONDS
 		session.recap_shin_controls++
 	session.recap_skill_controls++
+	session.confirm_stationary_control()
 	session.schedule_extra_turn(urgent = TRUE)
 
 // record_cast_hit 仅对本次施放第一次命中锁定目标调用。鞭索先定身再结算伤害，
@@ -217,6 +220,7 @@
 		return
 	if(istype(coil) && new_root_attempt == world.time && confirm_visible_root(world.time + coil.immob_dur, TRUE))
 		recap_skill_controls++
+		confirm_stationary_control()
 		fatigue_root_due = null
 	else
 		skill_check_at = world.time
@@ -244,6 +248,7 @@
 			skill_marker = WEAKREF(marker)
 			skill_effect_until = skill_check_at + (skill_effect_type == /datum/status_effect/debuff/vulnerable ? 2 SECONDS : 2.5 SECONDS)
 			recap_skill_controls++
+			confirm_stationary_control()
 		skill_check_at = null
 
 /datum/z121_ai_fight/proc/stable_target_time()

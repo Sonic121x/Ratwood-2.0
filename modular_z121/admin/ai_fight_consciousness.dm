@@ -43,6 +43,14 @@
 	episode = null
 	started_at = null
 
+// 只认重创导致的全身瘫痪。单肢残疾和临时麻痹都不等同于重创失能。
+/proc/z121_fight_wound_paralysis(mob/living/body, list/excluded)
+	if(HAS_TRAIT(body, TRAIT_PARALYSIS))
+		for(var/source in body.status_traits[TRAIT_PARALYSIS])
+			if(istext(source) && !(source in excluded) && ispath(text2path(source), /datum/wound))
+				return TRUE
+	return FALSE
+
 /datum/z121_fight_condition/proc/defeat_reason(mob/living/body)
 	if(body.stat == DEAD)
 		return "已死亡"
@@ -58,11 +66,8 @@
 			return "严重缺氧"
 		if(body.health <= HEALTH_THRESHOLD_FULLCRIT)
 			return "伤势过重"
-	// 原生全身瘫痪的重创来源是伤口类型字符串。临时麻痹、单肢残疾和开场旧伤均不在此列。
-	if(HAS_TRAIT(body, TRAIT_PARALYSIS))
-		for(var/source in body.status_traits[TRAIT_PARALYSIS])
-			if(istext(source) && !(source in opening_paralysis) && ispath(text2path(source), /datum/wound))
-				return "重创导致全身瘫痪"
+	if(z121_fight_wound_paralysis(body, opening_paralysis))
+		return "重创导致全身瘫痪"
 	if(timed_out || (episode && over_limit()))
 		return "连续晕厥超过 16 秒"
 	if(episode?.duration == -1 || (!episode && body.stat >= UNCONSCIOUS && !body.IsUnconscious()))
@@ -75,6 +80,17 @@
 
 /datum/z121_ai_fight/proc/defeat_result()
 	var/own_loss = own_condition.defeat_reason(fighter)
+	if(sustained_combat())
+		// 点化由多人索敌单独移除离场者。人偶仍按自身原有的失能规则判负。
+		if(duel && enemy.stat == DEAD)
+			foe_died(primary_foe)
+			return "落败，你已死亡。"
+		if(duel && apparent_death(enemy) && can_observe_enemy())
+			observe_foe_state(primary_foe, enemy)
+			return "落败，人偶已将你判作死亡，未确认击杀。"
+		if(own_loss)
+			return duel ? "胜利，人偶[own_loss]。" : "自身[own_loss]。"
+		return
 	var/enemy_loss = enemy_condition.defeat_reason(enemy)
 	if(!own_loss && !enemy_loss)
 		return
@@ -82,11 +98,11 @@
 		return "平局，双方均已失去战斗能力（[own_loss]、[enemy_loss]）。"
 	if(istype(duel, /datum/z121_practice_round/combat_dummy))
 		return own_loss ? "胜利，人偶[own_loss]。" : "落败，你[enemy_loss]。"
-	return own_loss ? "[duel ? "对练副本" : "自身"][own_loss]。" : "目标[enemy_loss]。"
+	return own_loss ? "自身[own_loss]。" : "目标[enemy_loss]。"
 
 // 不从施伤回调中撤销仍在结算的命中。新晕厥会马上封住后续动作，在下一拍统一收手。
 /datum/z121_ai_fight/proc/knockout_pending()
-	return waiting_for_wake || own_condition?.pending || enemy_condition?.pending
+	return waiting_for_wake || own_condition?.pending || (enemy_condition?.pending && !sustained_combat())
 
 /datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim)
 	return !QDELETED(src) && releasing && !swing_interrupted && victim == enemy && validate()
@@ -114,7 +130,7 @@
 	fighter.r_ua_index = right_index
 
 /mob/living/carbon/human/complete_dualwield_attack(atom/target, params)
-	if(z121_combat_ai?.releasing && (z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_fight_enemy_awake(target)))
+	if(z121_combat_ai?.releasing && (target != z121_combat_ai.enemy || z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_combat_ai.can_engage_enemy()))
 		dualwield_finisher = FALSE
 		return
 	return ..()
@@ -126,12 +142,17 @@
 	return ..()
 
 /datum/z121_ai_fight/proc/announce_knockout(recovered)
-	var/opponent = istype(duel, /datum/z121_practice_round/combat_dummy) ? "战斗人偶" : (duel ? "对练副本" : "代打角色")
+	if(npc_pilot)
+		return
+	var/opponent = duel ? "战斗人偶" : "代打角色"
 	var/list/recipients = list()
-	for(var/client/viewer in list(player, enemy.client, duel?.panel?.admin))
+	for(var/client/viewer in list(player, enemy?.client))
 		if(viewer in recipients)
 			continue
 		recipients += viewer
+		if(sustained_combat())
+			to_chat(viewer, span_warning(recovered ? "人偶已恢复意识，真实厮杀继续！" : "人偶暂时失去意识，连续晕厥超过 16 秒将判定你获胜。"))
+			continue
 		if(recovered)
 			to_chat(viewer, span_notice("双方已恢复意识，[duel ? "对练" : "战斗"]继续！"))
 			continue
@@ -174,16 +195,22 @@
 
 /datum/z121_ai_fight/proc/update_knockout_wait()
 	var/was_waiting = waiting_for_wake
-	waiting_for_wake = !!(own_condition.episode || enemy_condition.episode)
+	var/wait_for_enemy = !sustained_combat()
+	waiting_for_wake = !!(own_condition.episode || (wait_for_enemy && enemy_condition.episode))
 	if(own_condition.pending || enemy_condition.pending)
+		var/pause = own_condition.pending || (wait_for_enemy && enemy_condition.pending)
+		if(pause)
+			dummy_record?.knockout(own_condition.pending, wait_for_enemy && enemy_condition.pending)
 		own_condition.pending = FALSE
 		enemy_condition.pending = FALSE
-		interrupt_for_knockout()
+		if(pause)
+			interrupt_for_knockout()
 		if(QDELETED(src))
 			return TRUE
 	if(was_waiting != waiting_for_wake)
 		announce_knockout(!waiting_for_wake)
 		if(!waiting_for_wake)
+			dummy_record?.event(wait_for_enemy ? "双方恢复意识" : "自身恢复意识")
 			// 不追补等待期间出现的反击机会。让本拍从实际视野、姿态和剩余装备重新决策。
 			discard_enemy_opening(lost = TRUE)
 			clear_pursuit()

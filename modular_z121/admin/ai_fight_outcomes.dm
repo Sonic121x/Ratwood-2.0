@@ -16,11 +16,14 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/finish_attack_outcome()
+	if(continue_combat && enemy?.stat == DEAD)
+		foe_died(primary_foe)
 	// 致命反击可能在原生 apply_damage 返回前就结束代打。以此时已写入的真实损伤生成复盘。
 	if(enemy && releasing && length(recent_attack_intents))
 		var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
 		if(attempt.applying_damage)
 			attempt.confirm_damage(enemy)
+		finish_followup_hit(attempt)
 	finish_cast_impact()
 	clear_equipment_watch()
 	clear_armor_damage_watch()
@@ -117,6 +120,8 @@
 			var/rating = session.watch_armor_layers(def_zone, attack_flag, session.recent_attack_intents[length(session.recent_attack_intents)], strike)
 			session.record_hit_context(def_zone, rating)
 	. = ..()
+	if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0 && isliving(usr) && usr != src && used_weapon && usr.used_intent?.masteritem == used_weapon && blade_dulling == usr.used_intent?.blade_class)
+		z121_combat_ai.group_received(usr, FALSE)
 	if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0 && . >= damage)
 		z121_combat_ai.observe_shield_absorb(usr, used_weapon, def_zone, attack_flag, blade_dulling)
 	if(strike && !QDELETED(session))
@@ -159,7 +164,12 @@
 // 后续耗盾由 attempt_parry 原生结算，仍由其现有回执记录一次被招架。
 /mob/living/carbon/human/do_parry(obj/item/weapon, parrydrain, mob/living/attacker)
 	. = ..()
+	if(. && z121_combat_ai && attacker)
+		z121_combat_ai.group_defended(attacker)
+		if(weapon && attacker != z121_combat_ai.enemy)
+			z121_combat_ai.dummy_record?.parried_with(weapon)
 	if(. && weapon && z121_combat_ai?.enemy == attacker && attacker)
+		z121_combat_ai.finish_exchange("招架")
 		z121_combat_ai.record_parrying_item(weapon)
 	if(!.)
 		return
@@ -185,8 +195,26 @@
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
 
 /mob/living/carbon/attempt_dodge(datum/intent/intenty, mob/living/attacker)
+	// 原生闪避会先移动再返回成功。双方在移动前核实攻击线，移动后只核对该次交锋是否仍有效。
+	var/datum/z121_ai_fight/session = z121_combat_ai
+	var/turf/previous = session && !session.dummy_level && session.enemy == attacker && !session.is_searching() ? get_turf(src) : null
+	var/turf/contact = previous ? session.last_seen_tile : null
+	var/sequence = (session && attacker && session.enemy == attacker && session.mutual_exchange()) ? session.retreat_id : null
+	var/datum/z121_ai_fight/attacking = attacker?.z121_combat_ai
+	var/attack_sequence
+	if(attacking && !isnull(attacking.retreated_at) && attacking.observing_attack(src) && length(attacking.recent_attack_intents))
+		var/datum/z121_melee_attempt/attempt = attacking.recent_attack_intents[length(attacking.recent_attack_intents)]
+		if(attempt.exchange_id == attacking.retreat_id && attacking.mutual_exchange())
+			attack_sequence = attempt.exchange_id
 	. = ..()
 	if(.)
+		session?.group_defended(attacker)
+		if(contact && session == z121_combat_ai && !QDELETED(session) && !session.is_searching() && isturf(loc) && z == previous.z && previous != loc)
+			session.note_spacing_move(previous, loc, contact, "原生闪避", TRUE)
+		if(sequence && !QDELETED(session) && session == z121_combat_ai)
+			session.finish_exchange("闪避", sequence, before_dodge = TRUE)
+		if(attack_sequence && !QDELETED(attacking) && attacker?.z121_combat_ai == attacking)
+			attacking.finish_exchange("对方闪避", attack_sequence, before_dodge = TRUE)
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "dodge")
 
 /mob/living/simple_animal/attempt_dodge(datum/intent/intenty, mob/living/attacker)

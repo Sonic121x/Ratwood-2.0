@@ -22,8 +22,6 @@
 	return ..()
 
 /datum/z121_practice_round
-	var/datum/z121_practice_panel/panel
-	var/datum/weakref/admin_body
 	var/pawn_type = /mob/living/carbon/human/species/z121_practice
 	var/mob/living/carbon/human/species/z121_practice/pawn
 	var/mob/living/carbon/human/target
@@ -37,24 +35,12 @@
 	var/ending = FALSE
 	var/log_label
 
-/datum/z121_practice_round/New(datum/z121_practice_panel/owner, mob/living/carbon/human/opponent)
+/datum/z121_practice_round/New(unused_owner, mob/living/carbon/human/opponent)
 	..()
 	target = opponent
-	if(!owner)
-		return
-	panel = owner
-	admin_body = WEAKREF(owner.admin.mob)
-	log_label = "[key_name(panel.admin)] 的 AI 对练，目标 [key_name(target)]"
 
 /datum/z121_practice_round/proc/valid(require_awake = TRUE)
-	if(ending || panel?.current != src || !panel.allowed(admin_body?.resolve()))
-		return FALSE
-	if(QDELETED(pawn) || (require_awake && !z121_fight_enemy_awake(pawn)) || pawn.client || pawn.key || pawn.mind?.key || !isturf(pawn.loc))
-		return FALSE
-	// 开战后只跟踪原参战者。目标进入容器或离开本层时由战斗会话搜索。
-	if(fight)
-		return z121_practice_participant(target, require_awake)
-	return pawn.stat == CONSCIOUS && z121_practice_target(target) && target.z == pawn.z
+	return FALSE
 
 // 从目标向外沿可通行的地面找空位。优先三格，狭窄场地再退到两格或一格。
 /datum/z121_practice_round/proc/find_position()
@@ -132,44 +118,16 @@
 	RegisterSignal(target, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))
 
 /datum/z121_practice_round/proc/opponent_ready(datum/z121_practice_config/config)
-	if(panel.admin.mob != target)
-		RegisterSignal(panel.admin.mob, COMSIG_MOB_LOGOUT, PROC_REF(participant_lost))
-	watch_target()
-	log_admin("[log_label]，于 [AREACOORD(origin)] 生成对练副本，种族 [config.species_id]，复制来源 [config.copied_from || "手动配置"]，装备 [json_encode(config.equipment)]。")
-	panel.notice = "对练副本已生成，倒计时结束后开战。"
-	announced = TRUE
-	announce("AI对练将在 3 秒后开始！会造成真实伤亡与装备损耗。")
-	addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
+	finish("缺少人偶配置，已取消对练。")
 
 /datum/z121_practice_round/proc/announce(message)
-	if(panel?.admin)
-		to_chat(panel.admin, span_warning(message))
-	if(announced && target?.client && target.client != panel?.admin)
+	if(announced && target?.client)
 		to_chat(target, span_warning(message))
 
 /datum/z121_practice_round/proc/tick_countdown()
-	if(ending)
-		return
-	if(!valid() || !z121_visible_in_view(pawn, target, world.view))
-		finish("倒计时期间角色或视野已失效。")
-		return
-	if(!check_spawn_safety())
-		return
-	countdown--
-	if(countdown)
-		announce("AI对练倒计时 [countdown] 秒。")
-		addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
-		return
-	panel.notice = "正在对练，可随时停止并回收副本。"
-	log_admin("[log_label]，开始战斗。")
-	announce("AI对练开始！")
-	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
+	return
 
 /datum/z121_practice_round/proc/begin_fight()
-	// 管理员场次开战后可以换层，建筑场次始终保留监听。
-	if(panel)
-		UnregisterSignal(target, COMSIG_MOVABLE_Z_CHANGED)
-		UnregisterSignal(pawn, COMSIG_MOVABLE_Z_CHANGED)
 	try
 		new /datum/z121_ai_fight(null, pawn, target, src)
 	catch(var/exception/error)
@@ -195,25 +153,17 @@
 	if(!QDELETED(pawn) && !pawn.client)
 		pawn.swing_state = FALSE
 		pawn.stop_attack()
-	if(!QDELETED(panel))
-		panel.notice = reason
-	announce("AI对练结束。[reason]")
+	announce("人偶对练结束。[reason]")
 	log_admin("[log_label]，结束原因 [reason]")
 
 /datum/z121_practice_round/proc/save_recap(reason)
-	if(QDELETED(panel))
-		return
-	var/report = fight.build_recap(reason)
-	panel.recap = splittext(html_decode(GLOB.html_tags.Replace(replacetext(report, "<br>", "\n"), "")), "\n")
+	return
 
 /datum/z121_practice_round/proc/reclaim()
 	qdel(src)
 
 /datum/z121_practice_round/Destroy()
 	QDEL_NULL(fight)
-	if(panel?.current == src)
-		panel.current = null
-	panel = null
 	target = null
 	// 先取出后来放入副本容器的外来物品，再按实际引用回收，不能按类型或当前位置删除。
 	for(var/obj/item/item as anything in issued)

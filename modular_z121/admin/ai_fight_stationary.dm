@@ -1,0 +1,181 @@
+// 只观察对方实际停留的地格。主动走位、换握和攻击冷却均不构成对手移动的证据。
+#define Z121_STILL_START (1.5 SECONDS)
+#define Z121_STILL_FULL (3 SECONDS)
+
+/datum/z121_ai_fight
+	var/turf/stationary_tile
+	var/stationary_since
+	var/stationary_paused_at
+	var/stationary_active = FALSE
+	var/stationary_episodes = 0
+	var/total_stationary_time = 0
+	var/longest_stationary_time = 0
+	var/stationary_shift_count = 0
+	var/stationary_shift_ready = FALSE
+	var/next_stationary_check = 0
+
+/datum/z121_ai_fight/proc/stationary_target_mobile()
+	return (enemy.mobility_flags & MOBILITY_MOVE) && (enemy.mobility_flags & MOBILITY_STAND) && !enemy.resting && !enemy.pulledby && !enemy.buckled && !enemy.throwing && !enemy.force_moving && !enemy.incapacitated() && !is_fatigue_pursuit()
+
+/datum/z121_ai_fight/proc/stationary_duration()
+	if(isnull(stationary_since))
+		return 0
+	return (isnull(stationary_paused_at) ? world.time : stationary_paused_at) - stationary_since
+
+/datum/z121_ai_fight/proc/reset_stationary_target()
+	if(!stationary_tile)
+		return
+	if(stationary_active)
+		var/duration = stationary_duration()
+		total_stationary_time += duration
+		longest_stationary_time = max(longest_stationary_time, duration)
+		dummy_record?.event("站桩结束", "本次交战范围内停留 [round(duration / (1 SECONDS), 0.01)] 秒")
+		end_stationary_options()
+	stationary_tile = null
+	stationary_since = null
+	stationary_paused_at = null
+	stationary_active = FALSE
+	stationary_shift_ready = FALSE
+	next_stationary_check = 0
+
+// 直线战技可能够到普攻以外的第二、三格。这里只取图形的最远距离，选招时再验证方向、地格和通路。
+/datum/z121_ai_fight/proc/stationary_special_reaches(distance)
+	var/obj/item/rogueweapon/weapon = fighter.get_active_held_item()
+	if(!istype(weapon) || weapon.obj_broken || !weapon.special)
+		return FALSE
+	var/datum/special_intent/special = weapon.special
+	if(special.requires_wielding && !weapon.wielded)
+		return FALSE
+	if(special.use_clickloc)
+		return distance <= special.range
+	for(var/list/offset as anything in special.tile_coordinates)
+		if(max(abs(offset[1]), abs(1 + offset[2])) >= distance)
+			return TRUE
+	return FALSE
+
+// sample_contact 只在同层可见时调用。自己暂时撤出交战范围只暂停计时，不把远处等待算作站桩。
+/datum/z121_ai_fight/proc/sample_stationary_target(distance, own_reach, their_reach)
+	if(stationary_shift_ready && fighter.loc != parry_step_tile)
+		stationary_shift_ready = FALSE
+	if(stationary_tile && stationary_tile != enemy.loc)
+		reset_stationary_target()
+	if(!stationary_target_mobile())
+		reset_stationary_target()
+		return
+	if((distance > max(own_reach, their_reach) && !stationary_special_reaches(distance)) || telegraph_path_blocked(fighter.loc, enemy.loc))
+		if(stationary_tile && isnull(stationary_paused_at))
+			stationary_paused_at = world.time
+		return
+	if(!stationary_tile)
+		stationary_tile = enemy.loc
+		stationary_since = world.time
+	else if(!isnull(stationary_paused_at))
+		stationary_since += world.time - stationary_paused_at
+		stationary_paused_at = null
+	if(!stationary_active && stationary_duration() >= Z121_STILL_START)
+		stationary_active = TRUE
+		stationary_episodes++
+		dummy_record?.event("发现站桩", "持续 [round(stationary_duration() / (1 SECONDS), 0.01)] 秒，距离 [distance]")
+
+// 返回对移动折价的减免比例，不能用来延长真实的定身、暴露或反击窗口。
+/datum/z121_ai_fight/proc/stationary_pressure()
+	if(!stationary_active || !isnull(stationary_paused_at) || stationary_tile != enemy?.loc)
+		return 0
+	var/progress = clamp((stationary_duration() - Z121_STILL_START) / (Z121_STILL_FULL - Z121_STILL_START), 0, 1)
+	return 0.4 + 0.35 * progress
+
+/datum/z121_ai_fight/proc/stationary_unanswered()
+	return stationary_pressure() >= 0.75 && (isnull(last_incoming_at) || world.time >= last_incoming_at + Z121_STILL_FULL) && !enemy_attack_pending()
+
+// 真正的破防、追击和来招均沿用原判断。普通收招仍有可能招架，可用范围技施压。
+/datum/z121_ai_fight/proc/stationary_attack_window()
+	return stationary_pressure() && !recovering_stamina && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending() && !enemy_hand_may_answer() && !pursuit_time_left() && !observed_opening_covers(0) && !guard_reply_available() && !own_feint_active() && !pursuit_marker(/datum/status_effect/debuff/riposted)
+
+// 先保留真正覆盖当前站位的战技，再走双方的收招风险复核。重新打分后不能选回被排除的候选。
+/datum/z121_ai_fight/proc/stationary_cast(list/plans)
+	var/list/best
+	for(var/list/plan as anything in plans)
+		if(!plan["stationary_special"] || plan["score"] <= 0 || plan["uncertain"] || plan["rhythm_risk"] || plan["gap"])
+			continue
+		if(!best || plan["score"] > best["score"] || (plan["score"] == best["score"] && plan["stationary_coverage"] > best["stationary_coverage"]))
+			best = plan
+	return best
+
+/datum/z121_ai_fight/proc/note_stationary_decision(list/choice, list/options)
+	if(!stationary_pressure())
+		return
+	if(choice?["special"] && !choice["utility"])
+		note_stationary_option(null)
+		return
+	for(var/list/option as anything in options)
+		if(option["special"] && !option["utility"] && !option["start_delay"] && option["score"] > 0)
+			note_stationary_option(null)
+			break
+	var/reason = current_special_skip()
+	if(reason)
+		note_stationary_option(reason)
+
+// 只在手部尚未恢复且原格无法覆盖时预演。落地后重新选招，不把预览留到下一拍。
+/datum/z121_ai_fight/proc/try_stationary_shift(reserve)
+	if(!stationary_active || parry_step_used() || moving || world.time < next_stationary_check || world.time < movement_ready_at() || TICK_CHECK)
+		return FALSE
+	if(fighter.m_intent == MOVE_INTENT_RUN || fighter.is_swinging() || !chase_available() || !stationary_attack_window())
+		return FALSE
+	var/delay = counter_hand_ready_at(fighter.active_hand_index) - world.time
+	if(delay < world.tick_lag)
+		return FALSE
+	var/obj/item/rogueweapon/weapon = fighter.get_active_held_item()
+	if(!istype(weapon) || !weapon.special || istype(weapon.special, /datum/special_intent/polearm_backstep) || istype(weapon.special, /datum/special_intent/limbguard) || istype(weapon.special, /datum/special_intent/dagger_dash))
+		return FALSE
+	if(isnull(ready_special_cost(weapon.special, weapon, reserve, delay)))
+		return FALSE
+	next_stationary_check = world.time + SSfastprocess.wait
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/list/here = weapon_special_plans(reserve, 0, delay, counter_position = origin)
+	var/list/local_cast = choose_safe_attack(here, preview = TRUE, position = origin)
+	if(local_cast?["stationary_special"])
+		return FALSE
+	var/has_melee = counter_lane_clear(origin, target, fighter.possible_a_intents)
+	var/list/visible = turn_view()
+	var/list/impacts = possible_weapon_impacts()
+	var/turf/best
+	var/best_score = -INFINITY
+	for(var/direction in GLOB.cardinals)
+		if(TICK_CHECK)
+			break
+		var/turf/step = get_step(origin, direction)
+		if(!clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
+			continue
+		if(has_melee && !counter_lane_clear(step, target, fighter.possible_a_intents))
+			continue
+		var/risk = step_exposure(origin, step, impacts)
+		if(risk >= 12 || telegraph_path_blocked(step, target))
+			continue
+		var/list/options = weapon_special_plans(reserve, 0, delay, counter_position = step)
+		if(!length(options))
+			continue
+		var/list/choice = choose_safe_attack(options, preview = TRUE, position = step)
+		if(!choice?["stationary_special"])
+			continue
+		var/score = choice["score"] * (1 + choice["stationary_coverage"]) / (1 + risk / 12) + arena_step_bias(origin, step)
+		if(score > best_score)
+			best_score = score
+			best = step
+	if(!best)
+		return FALSE
+	if(!validate() || react_to_warnings() || fighter.loc != origin || enemy.loc != target || known_enemy_guard() || !stationary_attack_window())
+		return TRUE
+	if(!move_one(best, purpose = "站桩战技抢位") || QDELETED(src) || fighter.loc != best)
+		return TRUE
+	stationary_shift_count++
+	path = null
+	repath_at = 0
+	next_footwork = world.time + SSfastprocess.wait
+	if(validate() && enemy.loc == target && stationary_pressure())
+		parry_step_tile = best
+		stationary_shift_ready = TRUE
+	return TRUE
+
+#undef Z121_STILL_START
+#undef Z121_STILL_FULL

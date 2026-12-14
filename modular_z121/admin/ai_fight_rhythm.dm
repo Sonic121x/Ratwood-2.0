@@ -102,7 +102,7 @@
 		if(!clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
 			continue
 		var/distance = get_dist(step, target)
-		if(distance <= other_reach || distance > ours.reach + 1)
+		if(distance <= other_reach || distance > ours.reach + 1 || !can_open_distance(origin, step))
 			continue
 		var/keeps_reach = counter_lane_clear(step, target, list(ours))
 		if(!keeps_reach)
@@ -115,11 +115,11 @@
 		var/risk = step_exposure(origin, step, impacts)
 		if(risk >= 12)
 			continue
-		var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - distance)
+		var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - distance) + arena_step_bias(origin, step)
 		if(score > best_score)
 			best = step
 			best_score = score
-	if(!best || !move_one(best))
+	if(!best || !move_one(best, purpose = "节奏诱招"))
 		return QDELETED(src)
 	if(fighter.loc == best)
 		rhythm_step_at = world.time

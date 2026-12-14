@@ -2,7 +2,7 @@
 /mob/var/datum/z121_ai_fight/z121_combat_ai
 
 /mob/proc/z121_melee_charge()
-	if(z121_combat_ai?.duel)
+	if(z121_combat_ai?.duel || z121_combat_ai?.npc_pilot)
 		return z121_combat_ai.charge_percent()
 	return client?.chargedprog
 
@@ -14,10 +14,12 @@
 /datum/z121_ai_fight/proc/has_control(require_awake = TRUE)
 	if(QDELETED(fighter) || fighter.z121_combat_ai != src)
 		return FALSE
-	if(require_awake && (knockout_pending() || !z121_fight_enemy_awake(fighter) || !z121_fight_enemy_awake(enemy)))
+	if(require_awake && (knockout_pending() || !z121_fight_enemy_awake(fighter) || !can_engage_enemy()))
 		return FALSE
 	if(duel)
 		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid(require_awake = FALSE)
+	if(npc_pilot)
+		return npc_pilot.fight == src && npc_pilot.valid()
 	return z121_can_pilot(player, fighter, in_fight = TRUE) && player.z121_fight == src
 
 /datum/z121_ai_fight/proc/enemy_has_controls()

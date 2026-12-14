@@ -24,18 +24,6 @@
 				catalog["[path]"] = get_species_display_name(initial(path.name))
 	return catalog
 
-/proc/z121_practice_traits()
-	var/static/list/catalog
-	if(!catalog)
-		catalog = list()
-		for(var/symbol in GLOB.all_traits)
-			var/id = GLOB.all_traits[symbol]
-			catalog[id] = symbol
-		for(var/id in GLOB.roguetraits)
-			if(!(id in catalog))
-				catalog[id] = id
-	return catalog
-
 /proc/z121_practice_permanent(list/sources)
 	var/static/list/permanent = list(JOB_TRAIT, ORIGIN_TRAIT, ROUNDSTART_TRAIT, INNATE_TRAIT, TRAIT_VIRTUE, ADVENTURER_TRAIT, TRAIT_GENERIC, ADMIN_TRAIT, "adminbus", "z121_golden_finger", "z121_antagonist_grant", "z121_sacrifice_reward")
 	for(var/source in sources)
@@ -50,47 +38,15 @@
 	var/list/traits = list()
 	var/list/equipment = list()
 	var/active_hand = 1
-	var/copied_from
 
 /datum/z121_practice_config/New()
 	..()
 	for(var/id in MOBSTATS)
 		stats[id] = 10
 
-// 只读快照，不在来源角色上初始化技能容器、换手或卸装。
+// 仅人偶镜像配置允许复制，具体槽位和特性限制由镜像实现。
 /datum/z121_practice_config/proc/copy_from(mob/living/carbon/human/body)
-	var/datum/species/race = body.dna?.species
-	if(!race || !("[race.type]" in z121_practice_species()))
-		return "该角色的种族不可用。"
-	species_id = "[race.type]"
-	copied_from = body.real_name
-	active_hand = body.active_hand_index
-	for(var/id in MOBSTATS)
-		stats[id] = clamp(round(body.get_stat(id)), 1, 20)
-	for(var/path in SSskills.all_skills)
-		var/level = z121_role_skill_base(body, path)
-		if(level)
-			skills["[path]"] = level
-	var/list/catalog = z121_practice_traits()
-	for(var/id in body.status_traits)
-		if((id in catalog) && z121_practice_permanent(body.status_traits[id]))
-			traits += id
-	for(var/key in z121_practice_slots())
-		var/slot = text2num(key)
-		var/obj/item/item = slot < 0 ? body.get_item_for_held_index(-slot) : body.get_item_by_slot(slot)
-		if(!item || (item.item_flags & ABSTRACT) || istype(item, /obj/item/grabbing) || (race.mutanthands && istype(item, race.mutanthands)))
-			continue
-		if(!("[item.type]" in z121_admin_item_catalog()))
-			return "[z121_practice_slots()[key]]的[item.name]不在可生成目录中。"
-		equipment[key] = "[item.type]"
-	return null
-
-/datum/z121_practice_config/proc/item_labels()
-	var/list/names = list()
-	var/list/catalog = z121_admin_item_catalog()
-	for(var/key in equipment)
-		names[key] = catalog[equipment[key]]
-	return names
+	return "当前配置不支持复制。"
 
 /datum/z121_practice_config/proc/apply_stats(mob/living/carbon/human/body)
 	for(var/id in stats)

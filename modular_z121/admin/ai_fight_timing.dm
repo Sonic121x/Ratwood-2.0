@@ -137,7 +137,7 @@
 	if(!turn_cache_valid())
 		return view(combat_view(), fighter)
 	if(!cached_view)
-		cached_view = view(combat_view(), fighter)
+		cached_view = (group_view && group_view_origin == fighter.loc && group_view_time == world.time) ? group_view : view(combat_view(), fighter)
 	return cached_view
 
 /datum/z121_ai_fight/proc/turn_ratings()
@@ -159,6 +159,8 @@
 		lines += "交手节奏　预测下次出手 [rhythm_forecasts] 次，观察到按时出招 [rhythm_matches] 次，诱招走位 [rhythm_steps] 次，连攻就绪提前唤醒 [followup_wakes] 次。"
 	if(recap_stopped_steps || recap_vault_attempts)
 		lines += "障碍处理　实际撞停 [recap_stopped_steps] 次，尝试翻越护栏 [recap_vault_attempts] 次，成功落地 [recap_vaults] 次。"
+	if(recap_bench_blocks || recap_bench_bumps || recap_bench_exits || recap_bench_vaults_skipped)
+		lines += "长凳避障　发现阻挡 [recap_bench_blocks] 次，改走其他方向 [recap_bench_avoids] 次，绕行进入射程 [recap_bench_detours] 次，无路等待 [recap_bench_waits] 次，放弃翻栏 [recap_bench_vaults_skipped] 次，实际碰撞 [recap_bench_bumps] 次，撤离受限 [recap_bench_exits] 轮。"
 	lines += chase_recap_line()
 	lines += contact_recap_lines()
 	lines += shield_recap_lines()

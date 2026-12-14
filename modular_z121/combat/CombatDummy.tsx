@@ -52,6 +52,11 @@ type Data = {
   difficulties: Record<string, Difficulty>;
   difficulty: string;
   presets: Catalog;
+  styles: Record<string, { description: string; armor: string }>;
+  tiers: Record<string, { name: string; skill: number }>;
+  tier: string | null;
+  customized: BooleanLike;
+  legendaryTraits: string[];
   speciesList: Catalog;
   statNames: Catalog;
   skillList: { id: string; name: string; group: string }[];
@@ -82,6 +87,12 @@ type Data = {
 
 const accent = '#a9deff';
 const violet = '#dcbdff';
+const tierColors: Catalog = {
+  novice: '#90e5b6',
+  skilled: '#90cdff',
+  elite: violet,
+  legendary: '#ffda82',
+};
 const difficultyColors: Catalog = {
   beginner: '#90e5b6',
   normal: '#90cdff',
@@ -98,6 +109,10 @@ const grid = {
 export function CombatDummy() {
   const { data, act } = useBackend<Data>();
   const [tab, setTab] = useState(data.recap ? '上场复盘' : '属性与技能');
+  function selectOpponent(action: 'mirror' | 'preset' | 'tier', id?: string) {
+    act(action, id ? { id } : undefined);
+    if (tab === '上场复盘') setTab('属性与技能');
+  }
   return (
     <Window
       title="战斗人偶"
@@ -158,15 +173,23 @@ export function CombatDummy() {
           </Stack.Item>
           <Stack.Item grow minHeight={0}>
             <Stack fill>
-              <Stack.Item width="16em" shrink={0}>
+              <Stack.Item width="20em" shrink={0}>
                 <Section
                   fill
                   scrollable
-                  title="对手预设"
+                  title={
+                    (data.mirror ? '镜像挑战' : '近战流派') +
+                    (data.customized ? ' · 已修改' : '')
+                  }
                   buttons={
                     <Button.Confirm
                       icon="undo"
                       disabled={data.busy}
+                      tooltip={
+                        data.mirror
+                          ? '还原上次复制的镜像'
+                          : '还原当前流派和实力的默认配置'
+                      }
                       confirmContent={data.mirror ? '还原快照？' : '确认重置？'}
                       onClick={() => act('reset')}
                     >
@@ -187,10 +210,7 @@ export function CombatDummy() {
                           ? '继续编辑保存的镜像'
                           : '复制当前角色的战斗数据和装备'
                       }
-                      onClick={() => {
-                        act('mirror');
-                        if (tab === '上场复盘') setTab('属性与技能');
-                      }}
+                      onClick={() => selectOpponent('mirror')}
                     >
                       镜像 · 战胜自己
                     </Button>
@@ -223,27 +243,37 @@ export function CombatDummy() {
                       </Box>
                     )}
                   </Box>
-                  {Object.entries(data.presets).map(([id, name]) => (
-                    <Box key={id} mb={0.75}>
-                      <Button
-                        fluid
-                        lineHeight="2em"
-                        selected={id === data.preset}
-                        icon={id === data.preset ? 'check' : 'chess-pawn'}
-                        disabled={data.busy}
-                        onClick={() => {
-                          act('preset', { id });
-                          if (tab === '上场复盘') setTab('属性与技能');
-                        }}
-                      >
-                        {name}
-                      </Button>
-                    </Box>
-                  ))}
-                  <Box color="#a7bad1" fontSize="0.93em">
-                    切换野怪会重置野怪配置，保留镜像、难度和对练模式。
+                  <Box
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '0.4em',
+                    }}
+                  >
+                    {Object.entries(data.presets).map(([id, name]) => {
+                      const style = data.styles[id];
+                      const selected = !data.mirror && id === data.preset;
+                      return (
+                        <Button
+                          key={id}
+                          fluid
+                          textAlign="center"
+                          lineHeight="2em"
+                          selected={selected}
+                          icon={selected ? 'check' : undefined}
+                          disabled={data.busy}
+                          tooltip={`${style.armor} · ${style.description}`}
+                          onClick={() => selectOpponent('preset', id)}
+                        >
+                          {name}
+                        </Button>
+                      );
+                    })}
                   </Box>
-                  <Box mt={1.5} bold color={accent}>
+                  {!data.mirror && (
+                    <TierSelector onSelect={(id) => selectOpponent('tier', id)} />
+                  )}
+                  <Box mt={1} bold color={accent}>
                     {data.mirror?.species ?? data.speciesList[data.species]}
                   </Box>
                   {['-1', '-2'].map((id) => (
@@ -254,6 +284,9 @@ export function CombatDummy() {
                   <Box color="#a7bad1">
                     特性 {data.traits.length} 项　装备{' '}
                     {Object.keys(data.equipment).length} 件
+                  </Box>
+                  <Box mt={1} color="#a7bad1" fontSize="0.93em">
+                    镜像与流派配置分开保存。更换流派或实力会套用新配置，保留 AI 难度和对练模式。
                   </Box>
                 </Section>
               </Stack.Item>
@@ -288,6 +321,65 @@ export function CombatDummy() {
         </Stack>
       </Window.Content>
     </Window>
+  );
+}
+
+function TierSelector({ onSelect }: { onSelect: (id: string) => void }) {
+  const { data } = useBackend<Data>();
+  const style = data.styles[data.preset];
+  if (!data.tier || !style) return null;
+  const tier = data.tiers[data.tier];
+  return (
+    <Box mt={0.75} lineHeight="1.5">
+      <Box color="#c3d8ef">
+        {style.armor} · {style.description}
+      </Box>
+      <Stack mt={1} mb={0.5} align="center">
+        <Stack.Item grow bold color={accent}>
+          角色实力
+        </Stack.Item>
+        <Stack.Item color={tierColors[data.tier]}>
+          默认主武器技能 {tier.skill} 级
+        </Stack.Item>
+      </Stack>
+      <Stack>
+        {Object.entries(data.tiers).map(([id, level]) => {
+          const selected = id === data.tier;
+          return (
+            <Stack.Item key={id} grow basis={0}>
+              <Button
+                fluid
+                textAlign="center"
+                selected={selected}
+                disabled={data.busy}
+                textColor={selected ? '#102132' : tierColors[id]}
+                backgroundColor={selected ? tierColors[id] : undefined}
+                tooltip={`${level.name} · 默认主武器技能 ${level.skill} 级`}
+                onClick={() => onSelect(id)}
+              >
+                {level.name}
+              </Button>
+            </Stack.Item>
+          );
+        })}
+      </Stack>
+      {data.tier === 'legendary' && (
+        <Box mt={0.75} p={0.75} backgroundColor="#392f21">
+          <Box bold color={tierColors.legendary}>
+            <Icon name="crown" mr={0.75} />
+            传奇级战士
+          </Box>
+          <Box>
+            默认拥有传奇级武器技艺、优秀的身体素质与完整的流派装备。
+          </Box>
+          <Box color={tierColors.legendary}>
+            {data.legendaryTraits.length
+              ? `已启用 · ${data.legendaryTraits.join(' · ')}`
+              : '传奇核心特性已全部关闭'}
+          </Box>
+        </Box>
+      )}
+    </Box>
   );
 }
 
@@ -687,7 +779,7 @@ function Challenge() {
         </Stack.Item>
         <Stack.Item grow bold color={lethal ? '#ffa49b' : accent}>
           {lethal
-            ? '关闭战斗模式仍会继续，直到一方失去战斗能力。越界判弃战。'
+            ? '昏迷、入睡或濒死后，人偶仍会攻击你，可能致死。'
             : '生命保护已启用。关闭战斗模式可随时叫停，越界中止对练。'}
         </Stack.Item>
         <Stack.Item>
@@ -705,7 +797,7 @@ function Challenge() {
       {lethal ? (
         <Box color="#ffa49b" mt={0.5}>
           <Icon name="triangle-exclamation" mr={1} />
-          可能受伤、残疾甚至死亡。战后不会恢复伤势、装备磨损或消耗的物资。
+          关闭战斗模式无法叫停，越界判弃战。伤势、残疾、装备磨损和物资消耗均不会恢复。
         </Box>
       ) : (
         <Box lineHeight="1.5" mt={0.5}>

@@ -107,10 +107,11 @@
 	return weight
 
 // 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
-/datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode)
-	if(ispath(mode, /datum/rmb_intent/aimed) && (intent.blade_class in GLOB.artery_bclasses))
+/datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode, generic = FALSE)
+	var/artery_bonus = generic || !construct_policy
+	if(artery_bonus && ispath(mode, /datum/rmb_intent/aimed) && (intent.blade_class in GLOB.artery_bclasses))
 		return 1.1
-	if(ispath(mode, /datum/rmb_intent/strong) && ((intent.blade_class in GLOB.fracture_bclasses) || (intent.blade_class in GLOB.artery_strong_bclasses)))
+	if(ispath(mode, /datum/rmb_intent/strong) && ((intent.blade_class in GLOB.fracture_bclasses) || (artery_bonus && (intent.blade_class in GLOB.artery_strong_bclasses))))
 		return 1.1
 	return 1
 
@@ -299,8 +300,13 @@
 		if(!can_spend_stamina(cost, reserve))
 			continue
 		var/strong = ispath(mode, /datum/rmb_intent/strong)
+		var/press_strong = strong && modes[mode] == "stationary"
 		var/fallback = FALSE
-		if(strong)
+		if(press_strong)
+			// 目标仍能随时还击。只打无前摇的单击，预留同等开销，且不享受破绽内的耗耐折价。
+			if(!aiming || penalized || paired || windup || weapon?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || !fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) || !can_spend_stamina(cost * 2, reserve))
+				continue
+		else if(strong)
 			var/real_window = min(opening || stable_target_time(), modes[mode] - start_after)
 			var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
 			if(other_hand_ready || real_window <= 0.7 SECONDS || distance > intent.reach || weapon?.obj_broken || fighter.check_arm_grabbed(hand) || !fighter.has_hand_for_held_index(hand, !!weapon) || !strong_reply_fits(intent, paired, windup, real_window, start_after, position))
@@ -327,7 +333,7 @@
 			power *= 0.5
 		var/resource = attack_stamina_weight(cost, reserve)
 		// 已确认有足够长的反击窗口，且能再负担同等开销时，降低强力的耗耐折价。
-		if(strong && !fallback && fighter.stamina <= fighter.max_stamina * 0.45 && can_spend_stamina(cost * 2, reserve))
+		if(strong && !press_strong && !fallback && fighter.stamina <= fighter.max_stamina * 0.45 && can_spend_stamina(cost * 2, reserve))
 			resource = (1 + resource) / 2
 		var/score = attack_timing_value(power, windup, recovery, opening) * resource
 		var/follow_score = 0
@@ -351,13 +357,15 @@
 				shield_score = attack_timing_value(shield_wear(intent, shield, power, mode), windup, recovery, opening)
 			if(second_weight < 1)
 				shield_score += attack_timing_value(shield_wear(paired, shield, follow_power, mode), windup + follow_delay, recovery - follow_delay, opening)
+		var/before_aim
 		if(aiming)
-			var/aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance)
+			var/aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance, keep_alternative = TRUE)
 			if(!aim_weight)
 				continue
 			// 普通收招只确保出手机会。纯磨甲仍按完整攻击周期计算，避免高单击损耗掩盖长冷却。
 			if(opening && aim["armor_stops"] && !aim["hobble_value"] && !follow_delay)
 				score *= attack_timing_value(1, windup, recovery, 0) / attack_timing_value(1, windup, recovery, opening)
+			before_aim = score
 			score *= aim_weight
 		else if(isanimal(enemy))
 			var/rating = animal_armor_rating(weapon ? intent.blade_class : intent.item_d_type)
@@ -367,29 +375,38 @@
 				score += follow_score * armor_feedback_weight(paired, null, paired.masteritem ? paired.masteritem.armor_penetration : paired.penfactor, other_rating)
 		else
 			score += follow_score
-		score += shield_score * resource * 0.35
-		score *= swing_weight * late_weight
+		var/shield_gain = shield_score * resource * 0.35
+		var/overall = swing_weight * late_weight
 		if(world.time + first_impact < defensive_parry_until && ispath(mode, /datum/rmb_intent/riposte))
-			score *= 1.08
-		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !fallback, "cost" = cost, "windup" = windup)
+			overall *= 1.08
+		if(istype(intent, /datum/intent/mace/smash) && aiming)
+			overall *= smash_spacing_weight(distance)
+		score = (score + shield_gain) * overall
+		var/list/plan = list("score" = score, "base_score" = base_score, "mode" = mode, "zone" = aim["zone"], "strong_reply" = strong && !press_strong && !fallback, "cost" = cost, "windup" = windup)
+		if(stationary_active && aiming && weapon && !paired && !opening && !swapping && !position && !start_after)
+			plan["contact_power"] = power * aim["body_value"]
+			plan["contact_wear"] = power * aim["first_wear"]
 		plan["paired"] = paired
-		plan["armor_stops"] = aim["armor_stops"]
 		plan["parry_risk"] = late_weight < 1 || first_weight < 1 || second_weight < 1
-		plan["weak_point"] = aim["weak_point"]
-		plan["body_chance"] = aim["body_chance"]
-		plan["first_chance"] = aim["first_chance"]
-		plan["second_chance"] = aim["second_chance"]
-		plan["first_wear"] = aim["first_wear"]
-		plan["second_wear"] = aim["second_wear"]
-		plan["wear_value"] = aim["wear_value"]
-		plan["hobble_value"] = aim["hobble_value"]
-		plan["hobble_chance"] = aim["hobble_chance"]
+		apply_attack_aim(plan, aim)
 		plan["swift_gain"] = swift_gain
 		plan["quick_wear"] = aiming && aim["armor_stops"] && aim["wear"] > 0 && !windup && !follow_delay
-		if(istype(intent, /datum/intent/mace/smash) && aiming)
-			plan["score"] *= smash_spacing_weight(distance)
-		plan["focus"] = aim["focus"]
 		plan["shield_pressure"] = shield_score > 0
+		if(construct_policy && aiming)
+			var/generic_peak = (before_aim * aim["generic_peak"] + shield_gain) * overall
+			set_species_scores(plan, aim, (before_aim * aim["generic_score"] + shield_gain) * overall, generic_peak)
+			// 同招的稳定落点保留到跨招比较，避免暂定的冒险瞄点在反击/佯攻筛选中挤掉可靠方案。
+			var/list/weak = aim["weak_alternative"]
+			if(weak && !fallback)
+				var/list/alternative = plan.Copy()
+				alternative["score"] = (before_aim * weak["species_score"] + shield_gain) * overall
+				apply_attack_aim(alternative, weak)
+				set_species_scores(alternative, weak, (before_aim * weak["generic_score"] + shield_gain) * overall, generic_peak)
+				alternative["extra_head_option"] = TRUE
+				if(high_dodge && !opening && mode && (mode == failed_first || mode == failed_second))
+					alternative["dodge_priority"] = -1
+				if(stronger_head_choice(alternative, plan))
+					plans += list(alternative)
 		// 不可闪避的那一击本身也必须能穿透。两手各自的连续失效不累计扣分。
 		if(high_dodge && !opening && aiming && !aim["armor_stops"])
 			if(aim["undodgeable_hit"])
@@ -403,6 +420,20 @@
 	if(!length(plans) && fallback_plan)
 		plans += list(fallback_plan)
 	return plans
+
+/datum/z121_ai_fight/proc/apply_attack_aim(list/plan, list/aim)
+	plan["zone"] = aim["zone"]
+	plan["armor_stops"] = aim["armor_stops"]
+	plan["weak_point"] = aim["weak_point"]
+	plan["body_chance"] = aim["body_chance"]
+	plan["first_chance"] = aim["first_chance"]
+	plan["second_chance"] = aim["second_chance"]
+	plan["first_wear"] = aim["first_wear"]
+	plan["second_wear"] = aim["second_wear"]
+	plan["wear_value"] = aim["wear_value"]
+	plan["hobble_value"] = aim["hobble_value"]
+	plan["hobble_chance"] = aim["hobble_chance"]
+	plan["focus"] = aim["focus"]
 
 // 普攻和战技按相同的时间尺度比较。短破绽中，迟命中及过长的收招代价更大。
 /datum/z121_ai_fight/proc/attack_timing_value(power, windup, recovery, opening)

@@ -4,7 +4,6 @@
 	var/settled_at
 	var/datum/weakref/pilot
 	var/pilot_vision_revision
-	var/pending_impact = FALSE
 
 /datum/special_intent
 	var/z121_wave_start
@@ -48,6 +47,9 @@
 		addtimer(CALLBACK(src, PROC_REF(z121_resolve_wave), turfs, wave, offset), delay)
 
 /datum/special_intent/proc/z121_cancel_pending_waves()
+	var/datum/z121_fight_wave/first = z121_recap_waves?[0]
+	var/datum/z121_ai_fight/session = first?.pilot?.resolve()
+	session?.interrupt_stationary_cast(src)
 	for(var/pending_offset in z121_recap_waves)
 		var/datum/z121_fight_wave/pending = z121_recap_waves[pending_offset]
 		if(!pending.resolved)
@@ -67,7 +69,7 @@
 		var/datum/z121_fight_wave/wave = special.z121_recap_waves[offset]
 		if(!length(special.affected_turfs[offset]))
 			continue
-		if(wave && (wave.resolved || wave == special.z121_resolving_wave) && !wave.pending_impact)
+		if(wave && (wave.resolved || wave == special.z121_resolving_wave) && !length(wave.pending_victims))
 			continue
 		special.cancelled = TRUE
 		special.z121_cancel_pending_waves()
@@ -81,14 +83,20 @@
 		return session
 
 /datum/special_intent/proc/z121_resolve_wave(list/turfs, datum/z121_fight_wave/wave, offset)
+	var/datum/z121_ai_fight/session
+	var/check_slow = FALSE
 	if(wave?.pilot)
 		if(z121_recap_waves?[offset] != wave || wave.resolved)
 			return
-		var/datum/z121_ai_fight/session = z121_cast_session(wave)
-		if(!session || !session.cast_area_clear(turfs))
+		session = z121_cast_session(wave)
+		if(!session || !session.cast_area_clear(turfs, wave))
 			cancelled = TRUE
 			z121_cancel_pending_waves()
 			return
+		session.observe_stationary_impact(turfs)
+		// 环扫直接改变移动速度。只核对本波前后新出现的减速，不读取剩余时间，也不改变追击窗口。
+		if(session.stationary_cast_state && (istype(src, /datum/special_intent/greatsword_swing) || istype(src, /datum/special_intent/greatflail_swing)))
+			check_slow = (session.enemy.loc in turfs) && !session.enemy.has_movespeed_modifier(MOVESPEED_ID_LIVING_SLOWDOWN_STATUS)
 	var/datum/z121_fight_wave/previous = z121_resolving_wave
 	z121_resolving_wave = wave
 	if(wave?.pilot && istype(src, /datum/special_intent/flail_sweep))
@@ -98,24 +106,37 @@
 		post_delay(turfs)
 		if(wave?.pilot && istype(src, /datum/special_intent/martyr_dendor_vine_reap))
 			var/datum/special_intent/martyr_dendor_vine_reap/vines = src
-			var/datum/z121_ai_fight/pilot = wave.pilot.resolve()
-			wave.pending_impact = pilot && (pilot.enemy in vines.entangled_targets)
+			for(var/mob/living/victim as anything in vines.entangled_targets)
+				if(!QDELETED(victim))
+					wave.queue_recipient(victim)
+					// 倒地目标也会被藤蔓标记。站立目标的武器伤害回执已按本波去重。
+					wave.record_area_impact(session, victim)
 	z121_resolving_wave = previous
 	if(wave)
 		wave.cancelled = cancelled
 		wave.resolved = TRUE
 		if(!cancelled)
 			wave.settled_at = world.time
+			if(!QDELETED(session) && session.started_special == src && z121_recap_waves?[offset] == wave)
+				if(check_slow && session.can_observe_enemy() && session.enemy.has_movespeed_modifier(MOVESPEED_ID_LIVING_SLOWDOWN_STATUS))
+					session.confirm_stationary_control()
+				session.finish_stationary_wave(src)
 			if(length(affected_turfs) > 1 && length(turfs) && z121_recap_waves?[offset] == wave)
 				addtimer(CALLBACK(src, PROC_REF(z121_wave_elapsed), wave, offset), world.tick_lag)
 
 // 与原生 apply_hit 使用相同的受击者集合，包括格内载具中的角色。只撤销余波，不返还资源。
-/datum/z121_ai_fight/proc/cast_area_clear(list/turfs)
+/datum/z121_ai_fight/proc/cast_area_clear(list/turfs, datum/z121_fight_wave/wave)
+	var/list/others = !duel && opponent_count() > 1 ? list() : null
 	for(var/turf/tile in turfs)
-		for(var/mob/living/other in get_hearers_in_view(0, tile))
-			if(other != fighter && other != enemy && other.stat != DEAD)
-				recap_casts_stopped++
-				return FALSE
+		if(!special_tile_safe(tile, others))
+			recap_casts_stopped++
+			return FALSE
+	wave.area_victims = list()
+	if(get_turf(enemy) in turfs)
+		wave.area_victims += WEAKREF(enemy)
+	for(var/mob/living/other as anything in others)
+		wave.area_victims += WEAKREF(other)
+	group_wave_coverage(wave)
 	return TRUE
 
 // 普通链枷先在本波圈定目标，0.1 秒后才调用 apply_effect。只给代打的延迟回调附带原波次，
@@ -126,17 +147,15 @@
 		fx.icon = _icon
 		fx.icon_state = post_icon_state
 		for(var/mob/living/victim in get_hearers_in_view(0, tile))
-			if(victim != howner && victim.stat != DEAD && (victim.mobility_flags & MOBILITY_STAND))
+			if(victim != howner && victim.stat != DEAD && (victim.mobility_flags & MOBILITY_STAND) && wave.queue_recipient(victim))
 				victim_count++
-				wave.pending_impact = TRUE
 				addtimer(CALLBACK(src, PROC_REF(z121_finish_flail_hit), victim, wave), 0.1 SECONDS)
 
 /datum/special_intent/flail_sweep/proc/z121_finish_flail_hit(mob/living/victim, datum/z121_fight_wave/wave)
-	if(z121_recap_waves?[0] != wave || QDELETED(victim))
+	if(z121_recap_waves?[0] != wave || !wave.take_recipient(victim))
 		return
 	var/datum/z121_ai_fight/session = z121_cast_session(wave)
-	wave.pending_impact = FALSE
-	if(!session || session.enemy != victim)
+	if(!session || !session.area_enemy(victim))
 		return
 	z121_resolving_wave = wave
 	apply_effect(victim)
@@ -146,10 +165,15 @@
 /datum/special_intent/martyr_dendor_vine_reap/begin_entangle(mob/living/L)
 	var/datum/z121_fight_wave/wave = z121_recap_waves?[0]
 	if(wave?.pilot)
-		var/datum/z121_ai_fight/session = z121_cast_session(wave)
-		if(!session || session.enemy != L || !wave.pending_impact)
+		if(!wave.take_recipient(L))
 			return
-		wave.pending_impact = FALSE
+		var/datum/z121_ai_fight/session = z121_cast_session(wave)
+		if(!session || !session.area_enemy(L))
+			return
+		z121_resolving_wave = wave
+		. = ..()
+		z121_resolving_wave = null
+		return
 	return ..()
 
 // 定时器只属于这次施放。原会话结束时已经解绑，下一场还需独立看到本次起手。

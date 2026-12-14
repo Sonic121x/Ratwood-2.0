@@ -70,6 +70,7 @@
 		recap_fire_time += world.time - episode.entered_at
 		if(moved)
 			recap_fire_escapes++
+			dummy_record?.event("撤出火场")
 			episode.actions |= "移出火区"
 			episode.outcome = warned_turfs[fighter.loc] ? "已脱火，仍在预警内" : "成功撤离"
 		else
@@ -82,6 +83,7 @@
 		episode.entered_at = world.time
 		current_fire_episode = episode
 		recap_fire_entries++
+		dummy_record?.event("进入火场")
 		fire_history += episode
 		if(length(fire_history) > 5)
 			fire_history.Cut(1, 2)

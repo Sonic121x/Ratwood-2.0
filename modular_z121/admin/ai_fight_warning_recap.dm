@@ -20,7 +20,7 @@
 // 奥术打击通过护盾/抗魔后、实际伤害前才发此信号，仅在这一击的调用栈内监听。
 /datum/z121_fight_wave/proc/watch_spell_hit(mob/living/victim)
 	var/datum/z121_ai_fight/session = victim?.z121_combat_ai
-	if(!session || session.fighter != victim || session.enemy != caster?.resolve())
+	if(!session || session.fighter != victim || !session.foe_entry(caster?.resolve()))
 		return FALSE
 	RegisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(spell_landed))
 	return TRUE
@@ -55,7 +55,7 @@
 	return record
 
 /datum/z121_ai_fight/proc/see_recap_wave(datum/z121_fight_wave/wave, impact_at, at_fighter, predicted = FALSE)
-	if(!wave || wave.resolved || (wave.caster && wave.caster.resolve() != enemy))
+	if(!wave || wave.resolved || (wave.caster && !foe_entry(wave.caster.resolve())))
 		return
 	var/datum/z121_wave_observation/record = wave_observation(wave)
 	if(!isnull(record.hit_at))
@@ -74,11 +74,16 @@
 		waves_here |= wave
 
 /datum/z121_ai_fight/proc/record_recap_hit(datum/z121_fight_wave/wave)
-	if(!wave || !enemy || wave.caster?.resolve() != enemy)
+	var/datum/z121_fight_foe/entry = foe_entry(wave?.caster?.resolve())
+	if(!entry)
 		return
 	var/datum/z121_wave_observation/record = wave_observation(wave)
 	if(isnull(record.hit_at))
 		record.hit_at = world.time
+		entry.special_received++
+		if(npc_pilot && !entry.retired)
+			entry.engaged = TRUE
+		dummy_record?.wave_hit()
 		if(!length(record.decisions) && (!isnull(record.seen_at) || !isnull(record.predicted_at)))
 			if(world.time < movement_ready_at())
 				record.decisions = list("受击时仍在移动冷却")
@@ -86,7 +91,7 @@
 				record.decisions = list("受击时身体无法移动")
 
 /datum/z121_ai_fight/proc/record_incoming_special_hit(datum/special_intent/special)
-	if(special.howner == enemy)
+	if(foe_entry(special.howner))
 		record_recap_hit(special.z121_resolving_wave)
 
 /datum/z121_ai_fight/proc/recap_evasion_step(action, list/affected = waves_here)
@@ -103,6 +108,14 @@
 		if(length(decisions) >= 3)
 			decisions.Cut(2, 3)
 		decisions += action
+
+/datum/z121_ai_fight/proc/visible_bench_exits(turf/origin)
+	var/count = 0
+	for(var/direction in GLOB.cardinals)
+		var/obj/structure/chair/bench/seat = origin.z121_bench_blocker(get_step(origin, direction))
+		if(seat && sees(seat))
+			count++
+	return count
 
 /datum/z121_ai_fight/proc/recap_blocked_exits(turf/origin)
 	if(!length(waves_here))
@@ -131,8 +144,11 @@
 			if(sees(body) && !body.CanPass(fighter, origin))
 				occupied++
 				break
+	var/benches = !open && bench_warning_reported ? visible_bench_exits(origin) : 0
 	if(open && warned == open)
 		recap_evasion_step("相邻可走格均在预警范围")
+	else if(benches)
+		recap_evasion_step("四向均无可走格，其中 [benches] 个方向有长凳阻挡")
 	else if(!open && rails)
 		recap_evasion_step("四向均无可走格，其中 [rails] 个方向有护栏阻挡")
 	else if(!open && occupied)

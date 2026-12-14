@@ -52,6 +52,8 @@
 		if(!clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
 			continue
 		var/separation = get_dist(step, target)
+		if(!can_open_distance(origin, step))
+			continue
 		if(attack_aim)
 			if(attack_position_penalty(current, separation) >= penalty || !counter_lane_clear(step, target, list(current)))
 				continue
@@ -65,11 +67,11 @@
 		var/list/choice = pressure_choice(options)
 		if(!choice || choice["gap"] || (closing_pair && !choice["paired"]) || (attack_aim && !attack_aim["armor_stops"] && choice["armor_stops"]))
 			continue
-		var/score = choice["score"] / (1 + risk / 24)
+		var/score = choice["score"] / (1 + risk / 24) * (1 + arena_step_bias(origin, step) / 100)
 		if(score > best_score)
 			best = step
 			best_score = score
-	if(!best || !move_one(best))
+	if(!best || !move_one(best, purpose = "调整攻击距离"))
 		return QDELETED(src)
 	if(fighter.loc == best)
 		contact_steps++
@@ -119,14 +121,14 @@
 		var/turf/step = get_step(origin, direction)
 		if(!clear_chase_step(origin, step, visible))
 			continue
-		if(!counter_lane_clear(step, target, intents) || (expected != target && !counter_lane_clear(step, expected, intents)))
+		if(!can_open_distance(origin, step) || !counter_lane_clear(step, target, intents) || (expected != target && !counter_lane_clear(step, expected, intents)))
 			continue
 		if(paired && (!counter_lane_clear(step, target, list(paired)) || (expected != target && !counter_lane_clear(step, expected, list(paired)))))
 			continue
 		var/risk = step_exposure(origin, step, impacts)
 		if(correcting && (risk >= 12 || !step.can_traverse_safely(fighter) || strike_coverage(intent, remaining, position = step) != 1))
 			continue
-		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - risk
+		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - risk + arena_step_bias(origin, step)
 		if(score > best_score)
 			best_score = score
 			best = step
@@ -136,7 +138,7 @@
 		move_requested = TRUE
 		return TRUE
 	charge_stepped = TRUE
-	if(!move_one(best))
+	if(!move_one(best, purpose = "蓄力调距"))
 		return QDELETED(src)
 	if(correcting && fighter.loc == best && !range_penalty(intent, get_dist(fighter, enemy)))
 		recap_range_steps++
@@ -293,6 +295,7 @@
 	if(reason && !chase_skip_logged)
 		chase_skip_logged = TRUE
 		recap_chase_skips[reason]++
+		dummy_record?.event("放弃短跑", reason)
 
 /datum/z121_ai_fight/proc/decline_chase(reason)
 	stop_short_chase()
@@ -356,7 +359,7 @@
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - origin_exposure - (covered ? 0 : 24)
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(step == predicted || !clear_chase_step(origin, step, visible))
+		if(step == predicted || !clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
 			continue
 		if(!counter_lane_clear(step, target, intents) || !counter_lane_clear(step, predicted, intents))
 			continue
@@ -371,7 +374,7 @@
 				break
 		if(!has_exit)
 			continue
-		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - step_exposure(origin, step, impacts)
+		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
 		if(step == last_footwork_origin)
 			score -= 12
 		if(score > best_score)
@@ -380,7 +383,7 @@
 	if(!best)
 		return hold_position
 	intercepted_step_at = observed_step_at
-	if(!move_one(best))
+	if(!move_one(best, purpose = "折返截步"))
 		return QDELETED(src)
 	if(fighter.loc == best)
 		recap_intercepts++
@@ -442,7 +445,7 @@
 			stop_short_chase()
 			return TRUE
 	var/before_run = ran_steps
-	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step))
+	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step, purpose = "短跑追击"))
 		if(QDELETED(src))
 			return TRUE
 		record_chase_skip("移动未完成")

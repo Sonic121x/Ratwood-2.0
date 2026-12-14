@@ -22,12 +22,14 @@
 	blocked_since = null
 	guard_until = null
 	if(!down)
+		dummy_record?.event("恢复站立")
 		recap_ground_time += world.time - grounded_at
 		grounded_at = null
 		return FALSE
 	grounded_at = world.time
 	lower_prepared_guard()
 	recap_falls++
+	dummy_record?.event("倒地")
 	next_rise_at = 0
 	stop_short_chase()
 	interrupt_counter_setup("倒地恢复")
@@ -61,7 +63,7 @@
 
 /datum/z121_ai_fight/proc/rise_still_valid()
 	// move_after 自己持有 doing，期间允许预警撤离，结束后再次完整核验会话。
-	return !isnull(rising_hand) && has_control() && fighter.cmode && z121_fight_enemy_awake(enemy) && !rise_blocker()
+	return !isnull(rising_hand) && has_control() && fighter.cmode && !rise_blocker()
 
 /datum/z121_ai_fight/proc/interrupt_rise(reason)
 	if(isnull(rising_hand))

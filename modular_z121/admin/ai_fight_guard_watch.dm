@@ -16,6 +16,7 @@
 	var/guard_entry_distance
 	var/datum/intent/guard_entry_intent
 	var/obj/item/guard_entry_weapon
+	var/list/guard_entry_snapshot
 	var/list/clash_history = list()
 	var/guards_seen = 0
 	var/guard_tails = 0
@@ -160,6 +161,7 @@
 	guard_entry_at = null
 	guard_entry_intent = null
 	guard_entry_weapon = null
+	guard_entry_snapshot = null
 
 /datum/z121_ai_fight/proc/check_guard_item(obj/item/source, mob/living/target, mob/living/user)
 	SIGNAL_HANDLER
@@ -181,6 +183,8 @@
 	clear_guard_entry()
 	if(swing_interrupted || is_searching() || !can_observe_enemy())
 		return TRUE
+	if(sustained_combat() && (!can_engage_enemy() || (npc_pilot && !npc_can_engage(primary_foe, enemy))))
+		return TRUE
 	if(fighter.dualwield_processing && !late_guard_weight(fighter.used_intent, fighter.used_intent.swingdelay, TRUE))
 		return TRUE
 	var/ordinary = known_enemy_guard()
@@ -197,6 +201,10 @@
 	guard_entry_distance = get_dist(fighter, enemy)
 	guard_entry_intent = fighter.used_intent
 	guard_entry_weapon = weapon
+	if(dummy_record)
+		// 盾护可能在回执前先缴械，实际手位和握法只能在这里确定。
+		guard_entry_snapshot = list("招式" = initial(guard_entry_intent.name))
+		dummy_record.describe_weapon(guard_entry_snapshot, weapon)
 	return FALSE
 
 // 原生盾护可能先缴械再返回，期间 used_intent 会被重建。进入回执时匹配人和装备，返回后核对同一击。
@@ -214,6 +222,14 @@
 		finalize_observed_outcome(kind)
 	else
 		guard_preemptions++
+		end_ready_opportunity()
+		group_strike(FALSE, FALSE, !!pending_counter(), enemy)
+		if(dummy_record)
+			var/list/row = dummy_record.event("普攻被提前拦截", kind == "clash" ? "架反" : "盾护")
+			row["距离"] = guard_entry_distance
+			dummy_record.record_swing(row, guard_entry_weapon, fighter.dualwield_processing, guard_entry_snapshot)
+			dummy_record.weapon_stat(row, kind == "clash" ? "普攻被主动架反" : "普攻被盾护拦截")
+			dummy_record.choice(row, pressed_choice)
 	clear_guard_entry()
 
 /datum/z121_ai_fight/proc/confirm_enemy_shield(entry)

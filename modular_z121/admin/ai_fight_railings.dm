@@ -16,8 +16,25 @@
 		if(!rail.CanPass(walker, src))
 			return rail
 
-// 路线、对手落点预测、对练出生选点共用。目标格的密实木栅按方向通行，其余物件和
-// 同格角色仍逐个执行 LinkBlockedWithAccess 中的检查，不能因为沿栏走就穿过门或墙。
+// 长凳的 CanPass 读取移动者的真实位置，on_exit 还会触发 Bump。
+// 规划时只用假定的起终点复现这两项判断。跳跃也不能穿过靠背。
+/turf/proc/z121_bench_blocker(turf/destination, exit_only = FALSE)
+	if(!destination || destination.z != z || get_dist(src, destination) != 1)
+		return
+	if(destination.x != x && destination.y != y)
+		var/turf/across = locate(destination.x, y, z)
+		var/turf/along = locate(x, destination.y, z)
+		return z121_bench_blocker(across, exit_only) || across.z121_bench_blocker(destination, exit_only) || z121_bench_blocker(along, exit_only) || along.z121_bench_blocker(destination, exit_only)
+	var/direction = get_dir(src, destination)
+	for(var/obj/structure/chair/bench/seat in src)
+		if(seat.dir == GLOB.reverse_dir[direction])
+			return seat
+	if(!exit_only)
+		for(var/obj/structure/chair/bench/seat in destination)
+			if(seat.density || seat.dir == direction)
+				return seat
+
+// 路线、对手落点预测、对练出生选点共用。
 /turf/proc/z121_walk_edge(mob/living/walker, turf/destination, id)
 	if(!destination || destination.z != z || get_dist(src, destination) != 1)
 		return FALSE
@@ -28,13 +45,23 @@
 		return z121_walk_edge(walker, across, id) && across.z121_walk_edge(walker, destination, id) && z121_walk_edge(walker, along, id) && along.z121_walk_edge(walker, destination, id)
 	if(z121_rail_blocker(destination, walker))
 		return FALSE
-	if(!(locate(/obj/structure/fluff/railing/fence) in destination))
+	var/has_bench = (locate(/obj/structure/chair/bench) in destination)
+	if((has_bench || (locate(/obj/structure/chair/bench) in src)) && z121_bench_blocker(destination))
+		return FALSE
+	if(!has_bench && !(locate(/obj/structure/fluff/railing/fence) in destination))
 		return reachableTurftest(walker, destination, id)
+	return z121_check_destination(walker, destination, id)
+
+// 只在核对过靠背后调用。LinkBlockedWithAccess 传给终点物件的是反方向，
+// 不能再用它对长凳做第二次判断。其他物件、地形及同格角色仍须逐个检查。
+/turf/proc/z121_check_destination(mob/living/walker, turf/destination, id)
 	if(destination.density || !destination.can_traverse_safely(walker))
 		return FALSE
 	var/back = get_dir(destination, src)
 	for(var/obj/obstacle in destination)
-		if(!istype(obstacle, /obj/structure/fluff/railing/fence) && !obstacle.CanAStarPass(id, back, walker))
+		if(istype(obstacle, /obj/structure/fluff/railing/fence) || istype(obstacle, /obj/structure/chair/bench))
+			continue
+		if(!obstacle.CanAStarPass(id, back, walker))
 			return FALSE
 	for(var/mob/living/occupant in destination)
 		if(!occupant.CanPass(walker, src))
@@ -48,6 +75,76 @@
 	var/recap_vaults = 0
 	var/recap_vault_attempts = 0
 	var/recheck_vault = FALSE
+	var/turf/bench_origin
+	var/turf/bench_step
+	var/turf/bench_goal
+	var/bench_avoided = FALSE
+	var/bench_waiting = FALSE
+	var/bench_vault_skipped = FALSE
+	var/last_bench_bump
+	var/bench_warning_reported = FALSE
+	var/recap_bench_blocks = 0
+	var/recap_bench_avoids = 0
+	var/recap_bench_detours = 0
+	var/recap_bench_waits = 0
+	var/recap_bench_vaults_skipped = 0
+	var/recap_bench_bumps = 0
+	var/recap_bench_exits = 0
+
+/datum/z121_ai_fight/proc/clear_bench_route()
+	bench_origin = null
+	bench_step = null
+	bench_goal = null
+	bench_avoided = FALSE
+	bench_waiting = FALSE
+	bench_vault_skipped = FALSE
+
+// 只追踪眼前的直进方向或即将执行的缓存首步。远处试算过的边不计入复盘。
+/datum/z121_ai_fight/proc/observe_bench_route(turf/origin, turf/goal, datum/intent/intent)
+	if(bench_origin)
+		if(bench_goal != goal)
+			clear_bench_route()
+		else if(bench_origin.z121_bench_blocker(bench_step))
+			return
+		else
+			// 等待或绕行期间出现缺口，允许马上改走更短的路线。
+			path = null
+			repath_at = 0
+			clear_bench_route()
+	var/turf/next = length(path) && path_goal == goal ? path[1] : null
+	var/obj/structure/chair/bench/seat = next ? origin.z121_bench_blocker(next) : null
+	if(!seat && get_dist(origin, goal) > 1)
+		next = get_step(origin, get_dir(origin, goal))
+		seat = origin.z121_bench_blocker(next)
+	if(!seat || attack_lane_clear(origin, goal, intent) || !sees(seat))
+		return
+	bench_origin = origin
+	bench_step = next
+	bench_goal = goal
+	recap_bench_blocks++
+	dummy_record?.event("长凳阻路", seat.density && seat.loc == next ? "凳面被占用" : "靠背挡路")
+
+/datum/z121_ai_fight/proc/bench_route_advanced()
+	if(is_searching() || last_seen_tile != bench_goal || !bench_origin.z121_bench_blocker(bench_step))
+		clear_bench_route()
+		return
+	if(fighter.loc == bench_origin)
+		return
+	if(!bench_avoided)
+		bench_avoided = TRUE
+		recap_bench_avoids++
+	if(fighter.a_intent && attack_lane_clear(fighter.loc, bench_goal, fighter.a_intent) && fighter.CanReach(enemy, fighter.get_active_held_item()))
+		recap_bench_detours++
+		dummy_record?.event("绕过长凳", "已进入攻击范围")
+		clear_bench_route()
+
+// 只记录 AI 自己迈步或起跳时的原生碰撞。规划失败、冷却等待和被击退都不算撞凳。
+/datum/z121_ai_fight/proc/observe_bench_bump(mob/living/mover, atom/obstacle)
+	SIGNAL_HANDLER
+	if(moving && mover == fighter && istype(obstacle, /obj/structure/chair/bench) && last_bench_bump != world.time)
+		last_bench_bump = world.time
+		recap_bench_bumps++
+		dummy_record?.event("移动撞到长凳")
 
 // 只记本场实际撞停的有向边，不封整格或反方向。下一次撞停时回收过期记录。
 /datum/z121_ai_fight/proc/step_recently_stopped(turf/origin, turf/destination)
@@ -77,8 +174,12 @@
 /datum/z121_ai_fight/proc/approach_stalled()
 	route_obstructed = TRUE
 	repath_at = world.time + 1 SECONDS
+	if(npc_pilot && targeting_disabled())
+		primary_foe.route_retry_at = repath_at
 
 /datum/z121_ai_fight/proc/resume_approach()
+	if(bench_origin)
+		bench_route_advanced()
 	if(fire_route_blocker && fighter.a_intent)
 		fire_route_advanced(fighter.a_intent)
 	if(trap_route_blocker && fighter.a_intent)
@@ -123,7 +224,15 @@
 		return FALSE
 	if(!isfloorturf(landing) || landing.z121_automatic_transfer() || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || known_trap_on(landing) || !sees(landing) || !sees(rail))
 		return FALSE
-	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || !from.reachableTurftest(fighter, landing, null) || (locate(/obj/structure/stairs) in from))
+	if(from.z121_bench_blocker(landing))
+		if(!bench_vault_skipped && from == fighter.loc && from == bench_origin && landing == bench_step)
+			bench_vault_skipped = TRUE
+			recap_bench_vaults_skipped++
+			dummy_record?.event("长凳阻挡翻栏")
+		return FALSE
+	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || (locate(/obj/structure/stairs) in from))
+		return FALSE
+	if((locate(/obj/structure/chair/bench) in landing) ? !from.z121_check_destination(fighter, landing, null) : !from.reachableTurftest(fighter, landing, null))
 		return FALSE
 	// 同格可能叠放多段护栏；木栅和其他密实障碍不可借跳跃穿过。
 	for(var/obj/structure/fluff/railing/edge in from)

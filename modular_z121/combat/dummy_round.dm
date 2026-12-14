@@ -4,6 +4,12 @@
 	var/datum/z121_practice_round/combat_dummy/training
 	var/deactivated = FALSE
 
+// 原生出血的血稠分支要求 mind。只为无 mind 的传奇人偶补一次相同倍率。
+/mob/living/carbon/human/species/z121_practice/combat_dummy/bleed(amt)
+	if(amt > 0 && !mind && training?.legendary && HAS_TRAIT(src, TRAIT_BLOOD_RESISTANCE))
+		amt *= BLOOD_RESISTANCE_EFFECTIVE_BLEEDRATE
+	return ..(amt)
+
 // 原生拳击和武器前摇会让出执行权，恢复时均会复核攻击者是否还能行动。
 /mob/living/carbon/human/species/z121_practice/combat_dummy/incapacitated(ignore_restraints = FALSE, ignore_grab = TRUE, check_immobilized = FALSE, ignore_stasis = FALSE)
 	return deactivated || ..()
@@ -31,6 +37,7 @@
 	var/obj/structure/z121_combat_dummy/station
 	var/datum/z121_dummy_settings/settings
 	var/lethal
+	var/legendary
 	var/opponent_name
 	var/list/parts
 	var/original_anchored
@@ -74,8 +81,10 @@
 	countdown = station.preparation_seconds
 	settings = preferences
 	lethal = settings.lethal
+	record_master = settings.difficulty == "master"
 	difficulty = new(settings.difficulty)
-	opponent_name = "[difficulty.label]·[settings.config.preset_name()]"
+	legendary = settings.config.tier == "legendary"
+	opponent_name = settings.config.opponent_label(difficulty.label)
 	log_label = "[key_name(target)] 于 [AREACOORD(station)] 挑战战斗人偶（[opponent_name]，[lethal ? "真实厮杀" : "安全对练"]）"
 	watch_target()
 	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(check_position))
@@ -97,8 +106,15 @@
 /datum/z121_practice_round/combat_dummy/proc/challenger_ready(require_awake = TRUE)
 	if(ending || QDELETED(src) || QDELETED(settings) || settings.current != src || !in_bounds(target) || station.current != src || station.obj_broken || !station.anchored)
 		return FALSE
-	if(QDELETED(target) || (require_awake && !z121_fight_enemy_awake(target)) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
+	if(QDELETED(target) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
 		return FALSE
+	// 只有开战后的真实厮杀可以继续攻击失能挑战者。倒计时和安全对练仍需双方清醒。
+	if(require_awake)
+		if(lethal && !countdown && fight)
+			if(!fight.can_engage_enemy())
+				return FALSE
+		else if(!z121_fight_enemy_awake(target) || (lethal && target.looks_dead()))
+			return FALSE
 	return (lethal || target.cmode) && !target.z121_combat_ai && !target.remote_control && !target.control_object
 
 /datum/z121_practice_round/combat_dummy/valid(require_awake = TRUE)
@@ -131,7 +147,7 @@
 	body.status_flags |= GODMODE
 	body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	announced = TRUE
-	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！[lethal ? "真实厮杀中关闭战斗模式不会停手。" : "关闭战斗模式可立即叫停。"]")
+	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！[lethal ? "真实厮杀中，昏迷、入睡或濒死后仍会受到攻击，可能死亡。关闭战斗模式无法叫停，越界判弃战。" : "关闭战斗模式可立即叫停。"]")
 	addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
 
 /datum/z121_practice_round/combat_dummy/proc/block_early_hit()
@@ -178,18 +194,20 @@
 			finish("无法启用生命保护，已取消对练。")
 			return
 	log_admin("[log_label]，开始战斗。")
-	announce("战斗人偶已启动，开始[opponent_name]对练！")
+	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "战斗人偶已启动，开始[opponent_name]对练！")
 	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/combat_dummy/proc/check_victim(mob/living/source, atom/victim)
 	SIGNAL_HANDLER
-	if(countdown || victim != target || !valid())
+	if(countdown || victim != target || !valid() || (lethal && !fight?.can_observe_enemy()))
 		return COMPONENT_ITEM_NO_ATTACK
 
 /datum/z121_practice_round/combat_dummy/proc/check_unarmed(mob/living/source, atom/victim)
 	SIGNAL_HANDLER
 	// 允许捡回被缴械的临时武器，禁止对其他角色动手。
-	if(countdown || !valid() || (victim != target && !(victim in issued)) || (victim == target && istype(source.used_intent, /datum/intent/unarmed/grab)))
+	if(countdown || !valid() || (victim != target && !(victim in issued)))
+		return COMPONENT_NO_ATTACK_HAND
+	if(victim == target && (istype(source.used_intent, /datum/intent/unarmed/grab) || (lethal && !fight?.can_observe_enemy())))
 		return COMPONENT_NO_ATTACK_HAND
 
 /datum/z121_practice_round/combat_dummy/proc/request_stop(mob/living/user)
@@ -225,7 +243,10 @@
 	if(safety?.halted)
 		reason = "落败，人偶已在致命或永久致残前停手。"
 	else if(!QDELETED(target) && target.stat == DEAD)
-		reason = "落败，你已失去战斗能力。"
+		// 场次的死亡信号可能先于战斗会话收到，趁实际伤害回执仍在时记录归属。
+		if(lethal && fight)
+			fight.foe_died(fight.primary_foe)
+		reason = lethal ? "落败，你已死亡。" : "落败，你已失去战斗能力。"
 	else if(!QDELETED(pawn) && pawn.stat == DEAD)
 		reason = "胜利，人偶已失去战斗能力。"
 	else if(!QDELETED(target) && !QDELETED(station) && !in_bounds(target))
@@ -250,6 +271,9 @@
 	qdel(record)
 
 /datum/z121_practice_round/combat_dummy/save_recap(reason)
+	// 断线后设置可能已经释放，仍在生命恢复前归档独立的大师场次记录。
+	if(fight.dummy_record)
+		archive_master_record(reason)
 	if(QDELETED(settings))
 		return
 	settings.recap = player_report(reason)

@@ -341,6 +341,7 @@
 				trap_route_goal = path_goal
 				trap_route_waiting = TRUE
 				recap_trap_waits++
+				dummy_record?.event("陷阱阻路")
 				return
 
 /datum/z121_ai_fight/proc/trap_route_advanced(datum/intent/intent)
@@ -348,6 +349,7 @@
 		clear_trap_route()
 	else if(attack_lane_clear(fighter.loc, trap_route_goal, intent))
 		recap_trap_detours++
+		dummy_record?.event("成功绕过陷阱")
 		clear_trap_route()
 
 #undef Z121_TRAP_VINES

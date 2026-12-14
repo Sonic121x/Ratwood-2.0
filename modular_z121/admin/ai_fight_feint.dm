@@ -33,23 +33,25 @@
 		return
 	var/shield_parries = pressure_shield()
 	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
+	// 首轮已有确切交锋、对方仍站在正面防守时即可比较。不会为此预支一次招架或破防。
+	var/held_front = !guard && !defended && stationary_pressure() >= 0.75 && (recap_results["hit"] || recap_results["parry"] || recap_results["dodge"] || recap_casts_on_target)
 	if(!guard && direct)
-		if(resistance == "parry" && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
+		if((resistance == "parry" || held_front) && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
 			feint_rejection = "优先可靠实伤"
 			return
 		// 频繁招架时也比较佯攻，后招仍须能绕开护位。
-		if(!defended && (visible_shield_zone() || direct["score"] >= direct["base_score"] * 0.65))
+		if(!defended && (visible_shield_zone() || (!held_front && direct["score"] >= direct["base_score"] * 0.65)))
 			feint_rejection = "优先直接出手"
 			return
-	var/list/reply = feint_followup(reserve, fighter.loc, guard || shield_parries || resistance == "parry")
+	var/list/reply = feint_followup(reserve, fighter.loc, guard || shield_parries || resistance == "parry" || held_front)
 	if(!reply)
 		feint_rejection = "两秒内无可靠后招"
 		return
 	// 后招评分已扣除等待时间，不试掷佯攻或读取对手的技能、属性。
-	var/weight = defended ? 1.35 : 0.75
+	var/weight = defended ? 1.35 : (held_front ? 1 : 0.75)
 	if(resistance == "parry" || resistance == "dodge")
 		weight = 1.5
-	return list(
+	var/list/plan = list(
 		"feint" = TRUE,
 		"score" = reply["score"] * weight,
 		"start_delay" = reply["start_delay"],
@@ -61,10 +63,14 @@
 		"wear_value" = reply["wear_value"],
 		"parry_risk" = FALSE,
 	)
+	if(construct_policy && reply["species_score"])
+		var/factor = plan["score"] / reply["species_score"]
+		set_species_scores(plan, reply, reply["generic_score"] * factor, reply["generic_peak"] * factor)
+	return plan
 
 // 弱点命中率不足一半仍可能有实伤。纯磨甲则必须是能实际损耗装备的即时攻击。
 /datum/z121_ai_fight/proc/feint_reply_fits(list/reply, allow_pressure)
-	if(counter_strike_reliable(reply))
+	if(counter_strike_reliable(reply) || (construct_policy == /datum/species/construct/metal && reply["head_weak"] && !reply["uncertain"] && !reply["gap"] && reply["score"] > 0))
 		return TRUE
 	if(!allow_pressure || reply["gap"] || reply["uncertain"] || reply["utility"] || reply["score"] <= 0)
 		return FALSE
@@ -149,6 +155,8 @@
 	// 选招、补步预览和真正按下右键前均从此处复核。
 	if(dummy_level)
 		return "当前人偶难度不使用佯攻"
+	if(targeting_disabled())
+		return "对方已失能"
 	if(fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return "佯攻冷却"
 	if(!fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents) || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM))
@@ -189,6 +197,7 @@
 		return FALSE
 	var/after_parries = !!frequent_defense_intent("parry")
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
+	var/still_duration = stationary_pressure() ? stationary_duration() : 0
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
@@ -196,6 +205,8 @@
 		return FALSE
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
+	if(still_duration)
+		stationary_feints++
 	if(after_parries)
 		recap_pressure_feints++
 	if(!isnull(feint_step_until) && parry_step_tile == fighter.loc && world.time <= feint_step_until)
@@ -208,15 +219,21 @@
 	if(!validate())
 		return TRUE
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
-	log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
+	var/list/feint_choice = log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
+	if(dummy_record)
+		var/list/row = dummy_record.event("佯攻", opened ? "制造破绽" : "未制造破绽")
+		stationary_decision_fields(row, still_duration)
+		dummy_record.choice(row, feint_choice)
 	if(opened)
 		feints_succeeded++
+		if(still_duration)
+			stationary_openings++
 		track_feint_opening(opened)
 		if(after_parries)
 			recap_pressure_openings++
 			pressure_feint_effect = own_feint_effect
 	if(guard && QDELETED(guard))
-		record_guard_break(FALSE, opened)
+		record_guard_break(FALSE, opened, !!still_duration)
 	return TRUE
 
 #undef Z121_FEINT_FOLLOWUP_WINDOW

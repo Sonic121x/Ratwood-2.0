@@ -1,4 +1,4 @@
-// 镜像只属于这次连接的这个角色。切换野怪时仅切换编辑对象，重新复制成功才替换旧快照。
+// 镜像只属于这次连接的这个角色。切换流派时仅切换编辑对象，重新复制成功才替换旧快照。
 /datum/z121_dummy_settings/proc/select_mirror(mob/living/carbon/human/user, recopy)
 	if(mirror_config && mirror_owner?.resolve() != user)
 		clear_mirror()
@@ -16,9 +16,7 @@
 				config = null
 			QDEL_NULL(mirror_config)
 		mirror_config = fresh
-	if(config != mirror_config)
-		QDEL_NULL(config)
-		config = mirror_config
+	config = mirror_config
 	return null
 
 /datum/z121_dummy_settings/proc/clear_mirror()
@@ -28,17 +26,16 @@
 		UnregisterSignal(owner, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_QDELETING))
 	mirror_owner = null
 	if(config == mirror_config)
-		config = new()
+		config = regular_config
 	QDEL_NULL(mirror_config)
 
 // 原始数据不保存来源角色、物品实例、容器内容或身份信息。装备快照按槽位只读复用。
 /datum/z121_practice_config/combat_dummy/mirror
+	preset = "mirror"
+	tier = null
 	var/race_path
 	var/body_scale
 	var/size_trait
-	var/list/original_stats
-	var/list/original_skills
-	var/list/original_traits
 	var/list/trait_choices
 	var/list/gear = list()
 	var/list/using_copy
@@ -54,6 +51,10 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/preset_name()
 	return "镜像"
+
+/datum/z121_practice_config/combat_dummy/mirror/is_customized()
+	// 即使换成同类型的普通装备，也已丢失原快照的强化值。
+	return length(equipment) != length(gear) || length(using_copy) != length(gear) || attributes_changed()
 
 /datum/z121_practice_config/combat_dummy/mirror/editable_skills()
 	return SSskills.all_skills
@@ -77,7 +78,6 @@
 	race_path = race.type
 	body_scale = clamp(body.dna.current_body_size, BODY_SIZE_MIN, BODY_SIZE_MAX)
 	species_id = "[race_path]"
-	preset = "mirror"
 	active_hand = body.active_hand_index
 	original_stats = list()
 	for(var/id in MOBSTATS)
@@ -136,7 +136,7 @@
 		using_copy += key
 
 /datum/z121_practice_config/combat_dummy/mirror/valid_preset()
-	return preset == "mirror" && ispath(race_path, /datum/species) && species_id == "[race_path]"
+	return preset == "mirror" && isnull(tier) && ispath(race_path, /datum/species) && species_id == "[race_path]"
 
 /datum/z121_practice_config/combat_dummy/mirror/valid_item(slot)
 	if(!(slot in using_copy))

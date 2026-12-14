@@ -1,17 +1,17 @@
 // 估计目标在本波预警期间变向的余地。连续脚步用于预测落点，周围可走格用于估计该预测有多可靠。
-/datum/z121_ai_fight/proc/wave_coverage(turf/predicted, list/tiles, impact, list/escape_exits, list/visible)
-	if(!(enemy.mobility_flags & MOBILITY_MOVE) || impact < world.tick_lag)
+/datum/z121_ai_fight/proc/wave_coverage(turf/predicted, list/tiles, impact, list/escape_exits, list/visible, stationary_discount = 0, turf/caster, mob/living/subject = enemy)
+	if(!(subject.mobility_flags & MOBILITY_MOVE) || impact < world.tick_lag)
 		return 1
 	var/list/exits = escape_exits[predicted]
 	if(!exits)
 		exits = list()
 		for(var/direction in GLOB.alldirs)
 			var/turf/step = get_step(predicted, direction)
-			if(!step)
+			if(!step || (caster && step == caster && fighter.density))
 				continue
 			if(!step.alpha || step.invisibility > fighter.see_invisible || !chase_tile_visible(step, visible))
 				exits[step] = FALSE // 未见地格按可能脱离处理，不探查障碍。
-			else if(predicted.Adjacent(step, null, enemy) && predicted.z121_walk_edge(enemy, step) && !step.is_blocked_turf(source_atom = enemy))
+			else if(predicted.Adjacent(step, null, subject) && predicted.z121_walk_edge(subject, step) && !step.is_blocked_turf(source_atom = subject, ignore_atoms = (caster && step == fighter.loc) ? list(fighter) : null))
 				exits[step] = TRUE
 		escape_exits[predicted] = exits
 	var/covered = 0
@@ -19,9 +19,71 @@
 		if(exits[step] && (step in tiles))
 			covered++
 	// 目标也可能维持原脚步。预警越短，改变走向的机会越少；窄门和墙角则只计实际出口。
-	var/step_interval = observed_step_interval || SSfastprocess.wait
+	var/step_interval = subject == enemy && observed_step_interval ? observed_step_interval : SSfastprocess.wait
 	var/time_to_react = clamp(impact / max(world.tick_lag, step_interval), 0, 1)
-	return 1 - 0.85 * time_to_react * (length(exits) - covered) / (1 + length(exits))
+	// 站桩只减轻临时变向的折价，不把静止当成定身。未观察到的出口仍按可能逃出处理。
+	return 1 - 0.85 * time_to_react * (1 - stationary_discount) * (length(exits) - covered) / (1 + length(exits))
+
+// 次要目标没有主目标的脚步、破绽或站桩证据。只估计当前可见落点及出口，不预支下一波定身。
+/datum/z121_ai_fight/proc/score_area_wave(list/weights, list/others, list/tiles, datum/special_intent/special, obj/item/weapon, wave_number, time_to_hit, list/visible)
+	var/reference = max(1, weapon ? weapon.force_dynamic : fighter.get_punch_dmg())
+	var/static/list/control_types = typecacheof(list(
+		/datum/special_intent/axe_swing, /datum/special_intent/shin_swipe, /datum/special_intent/whip_coil,
+		/datum/special_intent/ground_smash, /datum/special_intent/martyr_dendor_vine_reap, /datum/special_intent/quarterstaff_sweep,
+	))
+	var/controls = is_type_in_typecache(special, control_types)
+	var/humans_only = istype(special, /datum/special_intent/madman_delusion) || istype(special, /datum/special_intent/scythe_cone)
+	var/ring = istype(special, /datum/special_intent/greatflail_swing) || istype(special, /datum/special_intent/greatsword_swing)
+	var/flail = istype(special, /datum/special_intent/flail_sweep)
+	for(var/mob/living/other as anything in others)
+		if(humans_only && !ishuman(other))
+			continue
+		var/power = special.z121_wave_power(fighter, other, weapon, wave_number, time_to_hit)
+		var/control = 0
+		if(other.mobility_flags & MOBILITY_MOVE)
+			if(controls)
+				control = 0.5
+			else if(ring || (flail && (other.mobility_flags & MOBILITY_STAND)))
+				control = 0.25
+		if(power <= 0 && !control)
+			continue
+		var/coverage = wave_coverage(other.loc, tiles, time_to_hit, list(), visible, subject = other)
+		var/bonus = 0.45 * coverage * min(1, power / reference + control)
+		weights[other] = max(weights[other], bonus)
+
+// 固定部位的范围攻击复用普攻的可见装备、层数及额定突破成本。不能把被挡下的名义威力算成耗甲。
+/datum/z121_ai_fight/proc/stationary_wear_share(datum/special_intent/special, list/aim, impact)
+	if(aim?["zone"])
+		return aim["wear_value"] || 0
+	var/damage_type = "blunt"
+	var/zone = BODY_ZONE_CHEST
+	if(istype(special, /datum/special_intent/greatsword_swing))
+		damage_type = "slash"
+	else if(istype(special, /datum/special_intent/upper_cut) || istype(special, /datum/special_intent/arcyne_descent))
+		if(observed_opening_covers(impact))
+			zone = BODY_ZONE_HEAD
+	else if(!istype(special, /datum/special_intent/greatflail_swing) && !istype(special, /datum/special_intent/ground_smash) && !istype(special, /datum/special_intent/flail_sweep))
+		return 0
+	var/list/cache = turn_ratings()
+	var/list/ratings = cache[damage_type]
+	if(!ratings)
+		ratings = zone_armor_ratings(damage_type, cache, damage_type, FALSE)
+		cache[damage_type] = ratings
+	var/list/barriers = cache["barriers_[damage_type]"]
+	var/list/loss = cache["loss_[damage_type]"]
+	if(!length(barriers[zone]))
+		return 0
+	// 固定部位的 z121_fixed_power 已按护甲等级折价，先还原原生威力，再按实际防护层计算。
+	return (1 + 2 * ratings[zone]) * loss[zone] * min(1, breakthrough_weight(barriers[zone], PEN_NONE))
+
+// 巨型链枷单人命中只减速并推一格。已见墙体挡住击退时仍可能吃到下一波内圈，未知落点不预支后续命中。
+/datum/z121_ai_fight/proc/predict_flail_landing(turf/caster, turf/target, list/visible)
+	var/turf/step = get_step(target, get_dir(caster, target))
+	if(!step || !step.alpha || step.invisibility > fighter.see_invisible || !chase_tile_visible(step, visible))
+		return
+	if(step.density || target.z121_bench_blocker(step) || step.is_blocked_turf(source_atom = enemy, ignore_atoms = step == fighter.loc ? list(fighter) : null) || !target.Adjacent(step, null, enemy))
+		return target
+	return step
 
 // 这是与一次普通武器攻击比较的收益估值。只读实际装备数据，不运行战技或预支其命中效果。
 /datum/special_intent/proc/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
@@ -30,7 +92,8 @@
 // 固定打击部位的战技没有普攻的选区评分。护甲挡住本体伤害时，按普攻同样的比例保留损耗护甲的价值。
 /datum/special_intent/proc/z121_fixed_power(mob/living/user, mob/living/carbon/human/target, power, zone, damage_type)
 	var/datum/z121_ai_fight/session = user.z121_combat_ai
-	if(!session || session.enemy != target)
+	// 额外目标已在同一轮 special_tile_safe 检查过可见性和资格，不在计算左右腿时重复扫描视野。
+	if(!session || (session.enemy != target && !session.foe_entry(target)))
 		return power
 	return power / (1 + 2 * session.armor_rating(target, zone, damage_type))
 
@@ -46,9 +109,12 @@
 	if(istype(special, /datum/special_intent/upper_cut) || istype(special, /datum/special_intent/arcyne_descent))
 		if(feint_setup || observed_opening_covers(impact))
 			return armor_rating(enemy, BODY_ZONE_HEAD, "blunt") > 0
-	if(aim["zone"])
+	if(aim?["zone"])
 		return aim["armor_stops"]
 	var/dull = weapon.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD
+	if(construct_policy && (istype(special, /datum/special_intent/madman_delusion) || istype(special, /datum/special_intent/scythe_cone)))
+		var/zone = istype(special, /datum/special_intent/madman_delusion) ? BODY_ZONE_HEAD : BODY_ZONE_CHEST
+		return dull || armor_rating(enemy, zone, "slash") > 0
 	if(istype(special, /datum/special_intent/shin_swipe) || istype(special, /datum/special_intent/axe_swing))
 		var/damage_type = istype(special, /datum/special_intent/shin_swipe) ? "stab" : "slash"
 		return dull || (armor_rating(enemy, BODY_ZONE_L_LEG, damage_type) && armor_rating(enemy, BODY_ZONE_R_LEG, damage_type))
@@ -59,6 +125,45 @@
 	if(istype(special, /datum/special_intent/martyr_volcano_slam) || istype(special, /datum/special_intent/martyr_blazing_sweep) || istype(special, /datum/special_intent/martyr_blazing_sweep_sword) || istype(special, /datum/special_intent/martyr_blazing_trident))
 		return !(enemy.mobility_flags & MOBILITY_STAND) || armor_rating(enemy, BODY_ZONE_CHEST, "fire") > 0
 	return armor_rating(enemy, BODY_ZONE_CHEST, "blunt") > 0
+
+// 只对本波可穿透的固定落点计种族收益。自选部位已走瞄准评分，控制和后招在外层另计。
+/datum/z121_ai_fight/proc/fixed_species_weight(datum/special_intent/special, obj/item/weapon, impact, feint_setup, list/choice)
+	if(!construct_policy || !ishuman(enemy) || !istype(weapon, /obj/item/rogueweapon))
+		return 1
+	var/zone
+	if(istype(special, /datum/special_intent/upper_cut) || istype(special, /datum/special_intent/arcyne_descent))
+		if(special.z121_finisher_open(fighter, enemy, impact, feint_setup))
+			zone = BODY_ZONE_HEAD
+		else if(istype(special, /datum/special_intent/upper_cut))
+			zone = BODY_ZONE_CHEST
+	else if(istype(special, /datum/special_intent/madman_delusion))
+		zone = BODY_ZONE_HEAD
+	else if(istype(special, /datum/special_intent/shin_swipe) || istype(special, /datum/special_intent/axe_swing) || istype(special, /datum/special_intent/whip_coil))
+		choice["fixed_non_head"] = TRUE
+		// 原生随机左右各半。以 z121_fixed_power 的原始贡献加权，护甲挡住的一侧只保留磨甲收益。
+		if(weapon.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD)
+			return 1
+		var/foot = istype(special, /datum/special_intent/whip_coil)
+		var/damage_type = istype(special, /datum/special_intent/shin_swipe) ? "stab" : "slash"
+		var/left = foot ? BODY_ZONE_PRECISE_L_FOOT : BODY_ZONE_L_LEG
+		var/right = foot ? BODY_ZONE_PRECISE_R_FOOT : BODY_ZONE_R_LEG
+		var/left_share = special.z121_fixed_power(fighter, enemy, 1, left, damage_type)
+		var/right_share = special.z121_fixed_power(fighter, enemy, 1, right, damage_type)
+		return ((left_share == 1 ? species_zone_weight(left) : left_share) + (right_share == 1 ? species_zone_weight(right) : right_share)) / (left_share + right_share)
+	else
+		var/static/list/chest_specials = typecacheof(list(
+			/datum/special_intent/piercing_lunge, /datum/special_intent/ground_smash, /datum/special_intent/flail_sweep,
+			/datum/special_intent/greatsword_swing, /datum/special_intent/greatflail_swing, /datum/special_intent/polearm_backstep,
+			/datum/special_intent/martyr_volcano_slam, /datum/special_intent/martyr_blazing_sweep,
+			/datum/special_intent/martyr_blazing_sweep_sword, /datum/special_intent/martyr_blazing_trident,
+			/datum/special_intent/martyr_dendor_vine_reap, /datum/special_intent/graggar_break_the_ranks, /datum/special_intent/scythe_cone,
+		))
+		if(is_type_in_typecache(special, chest_specials))
+			zone = BODY_ZONE_CHEST
+	if(!zone)
+		return 1
+	choice["fixed_zone"] = zone
+	return counter_special_blocked(special, impact, null, weapon, feint_setup) ? 1 : species_zone_weight(zone)
 
 /datum/special_intent/side_sweep/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	if(!weapon || !(target.mobility_flags & MOBILITY_STAND))
@@ -86,7 +191,7 @@
 	return z121_lunge_power(user, weapon)
 
 // 控制效果与护甲伤害独立。只估计本手能安全接上的普通攻击，不递归预选战技。
-/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after)
+/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after, stationary = FALSE)
 	var/turf/target = expected[1]
 	if(!weapon || !ishuman(enemy) || !target || !origin || enemy_attack_pending() || stable_target_time() > impact)
 		return 0
@@ -131,14 +236,16 @@
 			continue
 		var/delay = max(world.tick_lag, ready_after - impact)
 		var/turf/from = origin
+		var/swing_delay = attack_windup(follow)
 		if(shin || sweeping)
 			// 横扫在命中格定身，胫部突刺只有减速，后者还要核对下次合法出手时的落点。
-			if(attack_windup(follow) || !covers_followup(origin, expected, follow))
+			if((swing_delay && !(stationary && sweeping && !follow.get_chargetime())) || !covers_followup(origin, expected, follow))
 				continue
 			if(shin && strike_coverage(follow, impact + delay, position = origin) != 1)
 				continue
-			var/datum/intent/paired = planned_paired_intent(weapon, swapping, impact + delay)
-			if(paired && !pair_fits(follow, paired, swapping, impact + delay, position = origin))
+			var/follow_at = impact + delay + swing_delay
+			var/datum/intent/paired = planned_paired_intent(weapon, swapping, follow_at)
+			if(paired && !pair_fits(follow, paired, swapping, follow_at, position = origin))
 				continue
 		else if(!counter_lane_clear(origin, target, list(follow)))
 			if(!can_walk_for_combat() || fighter.pulledby || fighter.pulling || get_dist(origin, target) > follow.reach + 1)
@@ -155,7 +262,7 @@
 			if(step_delay == INFINITY)
 				continue
 			delay = max(delay, movement_ready_at() - world.time - impact) + step_delay
-		var/first = delay + attack_windup(follow)
+		var/first = delay + swing_delay
 		var/cost_each = next_attack_cost(follow, weapon, swapping, /datum/rmb_intent/feint, impact + first)
 		if(first + world.tick_lag > window || !can_spend_stamina(cost + cost_each, reserve))
 			continue
@@ -164,14 +271,18 @@
 		if(weight <= 0 || ((shin || sweeping) && aim["armor_stops"] && !aim["wear"]))
 			continue
 		if(shin || sweeping)
-			// 只给能负担的第一击计一次收益，保留已确认的装备损耗价值。
+			// 横扫命中后有定身窗口。第二次出手仍须付得起且赶得上，不能重复计算首次破防。
 			var/follow_power = strike_power(follow, /datum/rmb_intent/feint) * weight
 			var/confidence = has_opening ? 0.2 : 0.65
 			if(sweeping && can_pressure_parry())
 				confidence = 1
-			best = max(best, follow_power * confidence / (1 + delay / CLICK_CD_MELEE))
+			if(stationary && sweeping && !planned_paired_intent(weapon, swapping, impact + first))
+				var/repeat_after = max(estimate_action_cooldown(follow.clickcd), swing_delay)
+				if(first + repeat_after + world.tick_lag <= window && can_spend_stamina(cost + 2 * cost_each, reserve))
+					follow_power *= 1.35
+			best = max(best, follow_power * confidence / (1 + first / CLICK_CD_MELEE))
 			continue
-		var/cycle = attack_windup(follow) + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
+		var/cycle = swing_delay + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
 		var/hits = 1
 		while(coil && hits < 3 && first + hits * cycle + world.tick_lag <= window && can_spend_stamina(cost + (hits + 1) * cost_each, reserve))
 			hits++
@@ -193,7 +304,7 @@
 			var/turf/next = get_step(landing, turn(axis, angle))
 			if(!next || !chase_tile_visible(next, turn_view()))
 				break
-			if(!next.density && landing.Adjacent(next, null, enemy) && !next.is_blocked_turf(source_atom = enemy))
+			if(!next.density && landing.Adjacent(next, null, enemy) && !landing.z121_bench_blocker(next) && !next.is_blocked_turf(source_atom = enemy))
 				landing = next
 			if(counter_lane_clear(from, landing, list(follow)))
 				covered++
@@ -206,7 +317,7 @@
 /datum/special_intent/flail_sweep/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	if(!(target.mobility_flags & MOBILITY_STAND))
 		return 0
-	// 施放前排除了旁人，原生 victim_count 按一人估算。
+	// 每人先按单人伤害估算，额外受击人数在范围评分中折算，不预支原生 victim_count。
 	return ishuman(target) ? z121_fixed_power(user, target, dam, BODY_ZONE_CHEST, "blunt") : ..()
 
 /datum/special_intent/whip_coil/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)

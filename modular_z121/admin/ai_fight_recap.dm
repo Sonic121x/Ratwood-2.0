@@ -1,3 +1,6 @@
+#include "ai_fight_species_recap.dm"
+#include "ai_fight_stationary_recap.dm"
+
 /client/var/z121_last_fight_recap
 
 /client/proc/z121_ai_fight_recap()
@@ -61,11 +64,12 @@
 	var/feints_succeeded = 0
 	var/list/choice_history = list()
 	var/list/turn_choice
-	var/pressed_choice
-	var/cast_choice
+	var/list/pressed_choice
+	var/list/cast_choice
 	var/list/cast_row
 
 /datum/z121_melee_attempt
+	var/datum/weakref/recorded_enemy
 	var/side_hand = FALSE
 	var/paired_first_hit = FALSE
 	var/datum/z121_intent_recap/intent_recap
@@ -83,7 +87,13 @@
 
 // 按原生出手时的意图归类。双持追加击和延迟返回的伤害回执都沿用各自的出手记录。
 /datum/z121_ai_fight/proc/record_intent_attempt(datum/z121_melee_attempt/attempt, datum/intent/intent)
+	attempt.recorded_enemy = WEAKREF(enemy)
+	if(primary_foe?.awaiting_followup)
+		attempt.after_switch = TRUE
+		primary_foe.awaiting_followup = FALSE
+	record_species_strike(attempt)
 	record_strike_context(attempt, intent)
+	record_stationary_strike(attempt, intent)
 	var/datum/z121_intent_recap/stats = recap_by_intent[attempt.intent_type]
 	if(!stats)
 		stats = new
@@ -117,6 +127,11 @@
 		if(last_strike_mode && last_strike_mode != mode.type)
 			recap_mode_changes++
 		last_strike_mode = mode.type
+	dummy_record?.strike(attempt, intent, fighter.dualwield_processing && length(recent_attack_intents))
+	if(attempt.dummy_strike)
+		stationary_decision_fields(attempt.dummy_strike)
+		if(stationary_heavies in attempt.strike_context)
+			attempt.dummy_strike["站桩重招"] = "是"
 	if(attempt.choice_row)
 		// 一次决策可能对应两个原生出手，各自只写自己的回执，复盘不保留身体或装备引用。
 		attempt.choice_result = list("kind" = "unknown")
@@ -124,6 +139,7 @@
 			attempt.choice_result["aim"] = parse_zone(attempt.aimed_zone)
 		var/list/strikes = attempt.choice_row["strikes"]
 		strikes += list(attempt.choice_result)
+	record_wear_trial(attempt, intent)
 
 // 同轮可能比较多种姿态、双手和多个落点，每个放弃原因只算一次。
 /datum/z121_ai_fight/proc/note_slow_skip(reason)
@@ -134,6 +150,14 @@
 
 // 换手后按接管时的左右手归类，原生第三击不会把两次伤害都记给主手。
 /datum/z121_ai_fight/proc/record_pressure_damage(datum/z121_melee_attempt/attempt)
+	group_strike(null, TRUE, !!attempt.counter_window, attempt.recorded_enemy?.resolve(), attempt)
+	if(attempt.dummy_strike)
+		attempt.dummy_strike["确认实伤"] = "是"
+		dummy_record?.weapon_stat(attempt.dummy_strike, "普攻实伤")
+	if(attempt.species_head_hit)
+		recap_head_damage++
+		if(attempt.species_weak)
+			recap_head_weak.damaging_hits++
 	clear_slow_pause(attempt)
 	for(var/datum/z121_intent_recap/entry as anything in attempt.strike_context)
 		entry.damaging_hits++
@@ -153,10 +177,14 @@
 	record_guard_followup(attempt.started_at)
 
 /datum/z121_ai_fight/proc/clear_pressure_plan()
+	planned_stationary_heavy = FALSE
+	planned_wear_trial = FALSE
 	pressed_choice = null
 	planned_feint_skip = null
 	planned_strike_kind = null
 	planned_follow_kind = null
+	planned_head_weak = null
+	planned_follow_head_weak = null
 	planned_quick_wear = FALSE
 	planned_swift_gain = 0
 	switched_strike = FALSE
@@ -180,6 +208,8 @@
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	snapshot_pressure_options()
 	clear_pressure_plan()
+	planned_wear_trial = plan?["wear_trial"]
+	planned_stationary_heavy = plan?["stationary_heavy"]
 	planned_feint_skip = feint_skip_reason(plan)
 	track_strike_kinds(plan)
 	planned_quick_wear = plan?["quick_wear"]
@@ -198,9 +228,15 @@
 /datum/z121_ai_fight/proc/track_strike_kinds(list/aim)
 	planned_strike_kind = strike_kind(aim?["first_chance"], aim?["first_wear"])
 	planned_follow_kind = strike_kind(aim?["second_chance"], aim?["second_wear"])
+	planned_head_weak = aim?["first_head_weak"]
+	planned_follow_head_weak = aim?["second_head_weak"]
 
 // 只在真实出手信号里登记，取消蓄力、选招或主动换手失败都不算一次攻击。
-/datum/z121_ai_fight/proc/record_pressure_strike()
+/datum/z121_ai_fight/proc/record_pressure_strike(datum/z121_melee_attempt/attempt)
+	attempt.stationary_heavy = planned_stationary_heavy
+	attempt.wear_trial = planned_wear_trial
+	attempt.species_weak = planned_head_weak
+	attempt.follow_species_weak = planned_follow_head_weak
 	. = log_actual_choice(pressed_choice, world.time)
 	reset_parry_step()
 	note_skill_level(outcome_weapon)
@@ -256,6 +292,8 @@
 	var/list/chosen = selection?["try_sidestep"] ? selection["fallback"] : selection
 	if(!chosen || chosen["gap"] || chosen["step"] || chosen["utility"] || (!chosen["feint"] && chosen["start_delay"]) || chosen["score"] <= 0)
 		return
+	if(construct_policy)
+		compare_species_choice(chosen, plans)
 	var/datum/intent/strike = chosen["intent"]
 	var/datum/special_intent/cast = chosen["special"]
 	var/list/first
@@ -297,6 +335,11 @@
 	var/obj/item/weapon = cast ? chosen["weapon"] : strike?.masteritem
 	var/datum/intent/paired = chosen["paired"]
 	turn_choice = list("turn" = last_combat_turn_at, "ability" = ability, "mode" = chosen["mode"], "weapon" = REF(weapon), "paired" = paired?.type, "summary" = summary)
+	if(dummy_record)
+		turn_choice["评分"] = round(chosen["score"], 0.01)
+		turn_choice["预计命中用时秒"] = round((chosen["windup"] + chosen["start_delay"]) / (1 SECONDS), 0.01)
+	if(construct_policy)
+		turn_choice["species"] = species_snapshot(chosen)
 
 /datum/z121_ai_fight/proc/ranked_reaction_choice(list/plans)
 	return remember_attack_choice(best_attack_plan(plans), plans)
@@ -313,12 +356,17 @@
 		var/datum/intent/paired = planned_paired_intent(fighter.get_active_held_item(), FALSE, attack_windup(fighter.a_intent))
 		if(choice["paired"] != paired?.type)
 			return
-	return choice["summary"]
+	return choice
 
-/datum/z121_ai_fight/proc/log_actual_choice(summary, started, outcome)
-	if(!summary)
+/datum/z121_ai_fight/proc/log_actual_choice(list/choice, started, outcome)
+	if(!choice)
 		return
-	var/list/row = list("summary" = "[wave_recap_time(started)]　[summary]", "outcome" = outcome, "strikes" = list())
+	var/list/row = list("summary" = "[wave_recap_time(started)]　[choice["summary"]]", "outcome" = outcome, "strikes" = list())
+	if(dummy_record)
+		row["评分"] = choice["评分"]
+		row["预计命中用时秒"] = choice["预计命中用时秒"]
+	if(choice["species"])
+		log_species_choice(choice, row)
 	choice_history += list(row)
 	if(length(choice_history) > 5)
 		choice_history.Cut(1, 2)
@@ -377,6 +425,21 @@
 	if(attempt.result)
 		return
 	attempt.result = kind
+	if(attempt.disabled_target)
+		record_disabled_outcome(kind)
+	group_strike(kind == "hit", FALSE, !!attempt.counter_window, attempt.recorded_enemy?.resolve(), attempt)
+	if(attempt.wear_trial)
+		attempt.trial_result_at = world.time
+	learn_parry_shift(attempt, kind)
+	if(attempt.exchange_id && (kind == "hit" || kind == "parry" || (kind == "dodge" && !iscarbon(enemy))))
+		finish_exchange("近身出手", attempt.exchange_id)
+	if(attempt.dummy_strike)
+		var/list/names = z121_fight_result_names()
+		attempt.dummy_strike["结果"] = names[kind] || "未确认"
+		dummy_record?.weapon_stat(attempt.dummy_strike, "普攻[attempt.dummy_strike["结果"]]")
+		attempt.dummy_strike["实际回执用时秒"] = (world.time - attempt.started_at) / (1 SECONDS)
+		if(zone)
+			attempt.dummy_strike["落点"] = parse_zone(zone)
 	if(attempt.choice_result)
 		attempt.choice_result["kind"] = kind
 		if(zone && ishuman(enemy))
@@ -425,17 +488,25 @@
 		entries += "[html_encode(label)] × [counts[label]]"
 	return jointext(entries, "、")
 
-/datum/z121_ai_fight/proc/build_recap(reason)
+/datum/z121_ai_fight/proc/finish_recap_actions()
+	reset_stationary_target()
 	// 会话在持续施放中结束时，没有原生成功回执或命中的动作仍是未出手。
 	if(cast_pending)
 		finish_offensive_cast(unhit_cast, FALSE)
 	finish_counter_recap(counter_window)
+
+/proc/z121_fight_result_names()
 	var/static/list/result_names = list("hit" = "命中", "parry" = "被招架", "clash" = "被主动架反", "limbguard" = "被盾护拦截", "dodge" = "被闪避", "range" = "目标脱离射程", "blocked" = "攻击线受阻", "miss" = "落空", "disrupted" = "受击打断", "interrupted" = "AI 主动取消", "unknown" = "结果未确认")
+	return result_names
+
+/datum/z121_ai_fight/proc/build_recap(reason)
+	finish_recap_actions()
+	var/list/result_names = z121_fight_result_names()
 	var/list/results = list()
 	for(var/kind in recap_results)
 		results[result_names[kind]] = recap_results[kind]
 	var/list/lines = list(
-		"<b>[duel ? "AI对练复盘" : "AI代打复盘"] · [html_encode(recap_target)]</b>　[html_encode(reason)]",
+		"<b>[duel ? "战斗人偶复盘" : "AI代打复盘"] · [html_encode(recap_target)]</b>　[html_encode(reason)]",
 		"普攻意图：[format_recap_counts(recap_intents)]",
 		"普攻右键姿态　从开战姿态起变更 [recap_mode_changes] 次。应对来招切入防御 [recap_parry_switches] 次，单独发动的右键动作另计。",
 		"普攻结果：[format_recap_counts(results)]",
@@ -461,6 +532,17 @@
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	if(length(opponents) > 1)
+		var/list/group = group_metrics()
+		lines += "多人交战　敌人 [group["敌人总数"]] 名，最多同时看见 [group_peak] 名，多人交战 [round(group["多人交战秒"], 0.01)] 秒，切换主攻 [group_switches] 次。"
+		lines += "应对夹击　遭夹击 [group_trapped] 次，脱离 [group_escaped] 次，调整站位 [group_moves] 次，成功防守 [group_defenses] 次，范围战技累计命中 [group_area_hits] 人次。"
+	if(dummy_record)
+		lines += dummy_record.weapon_recap()
+	lines += stationary_recap_lines()
+	lines += exchange_recap()
+	lines += wear_trial_recap()
+	if(!istype(duel, /datum/z121_practice_round/combat_dummy))
+		lines += species_recap_lines()
 	lines += search_recap()
 	if(can_track_levels())
 		lines += level_recap_lines()
@@ -502,10 +584,19 @@
 
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
+	cast_disabled_target = targeting_disabled()
 	snapshot_pressure_options()
 	cast_context = pursuit_context()
+	cast_exchange_id = mutual_exchange() ? retreat_id : null
+	if(cast_exchange_id)
+		cast_context += rejoined_strikes
 	cast_feint_skip = feint_skip_reason(null)
 	cast_choice = take_attack_choice(special.type)
+	dummy_record?.start_cast(special, cast_choice, get_dist(fighter, enemy), fighter.get_active_held_item())
+	begin_stationary_cast()
+	cast_species_active = !!construct_policy
+	cast_head_hit = FALSE
+	cast_head_damage = FALSE
 	cast_row = null
 	unhit_cast = special
 	cast_after_parries = !!frequent_defense_intent("parry")
@@ -523,6 +614,8 @@
 	if(!cast_pending || unhit_cast != special)
 		return
 	cast_pending = FALSE
+	dummy_record?.finish_cast(succeeded)
+	finish_stationary_cast(succeeded)
 	if(succeeded)
 		if(dummy_level)
 			dummy_level.next_attack_at = recap_cast_started_at + dummy_level.attack_interval
@@ -532,6 +625,9 @@
 			recap_feint_skips[cast_feint_skip]++
 		cast_row = log_actual_choice(cast_choice, recap_cast_started_at, "未确认命中锁定目标")
 		recap_offensive_casts++
+		committed_attack(cast_disabled_target)
+		if(cast_disabled_target)
+			record_disabled_outcome("cast")
 		note_duel_strike(null)
 		for(var/datum/z121_intent_recap/entry as anything in cast_context)
 			entry.attempts++
@@ -544,6 +640,7 @@
 			recap_pressure_swaps++
 		record_counter_attack(cast_counter_window, "战技")
 	else
+		cast_species_active = FALSE
 		if(cast_counter_window != counter_window)
 			finish_counter_recap(cast_counter_window)
 		cast_counter_window = null
@@ -557,7 +654,16 @@
 	finish_offensive_cast(special, TRUE)
 	if(cast_row)
 		cast_row["outcome"] = "命中锁定目标"
+	if(dummy_record?.cast_event)
+		dummy_record.cast_event["结果"] = "命中锁定目标"
+		dummy_record.weapon_stat(dummy_record.cast_event, "战技命中")
+		dummy_record.cast_event["首次命中用时秒"] = (world.time - recap_cast_started_at) / (1 SECONDS)
 	recap_casts_on_target++
+	if(cast_disabled_target)
+		record_disabled_outcome("cast_hit")
+	stationary_cast_hit()
+	if(cast_exchange_id)
+		finish_exchange("近身战技", cast_exchange_id)
 	note_control_impact(special)
 	for(var/datum/z121_intent_recap/entry as anything in cast_context)
 		entry.results["hit"]++
@@ -570,10 +676,21 @@
 	unhit_cast = null
 
 // 复用实际受伤回执。即使同一战技有多波或多次命中，整次施放只登记一次实伤。
-/datum/z121_ai_fight/proc/confirm_dodge_cast_damage()
+/datum/z121_ai_fight/proc/confirm_dodge_cast_damage(zone)
+	if(!unhit_cast && cast_head_hit && !cast_head_damage && check_zone(zone) == BODY_ZONE_HEAD)
+		cast_head_damage = TRUE
+		recap_head_cast_damage++
+		if(cast_row?["head_weak"])
+			recap_head_weak.damaging_hits++
 	if(cast_damage_confirmed || unhit_cast)
 		return
 	cast_damage_confirmed = TRUE
+	if(cast_disabled_target)
+		primary_foe?.reset_stall()
+	if(dummy_record?.cast_event)
+		dummy_record.cast_event["确认实伤"] = "是"
+		dummy_record.weapon_stat(dummy_record.cast_event, "战技实伤")
+		dummy_record.damaging_casts++
 	for(var/datum/z121_intent_recap/entry as anything in cast_context)
 		entry.damaging_hits++
 	if(cast_after_dodges)
@@ -585,6 +702,7 @@
 	if(weapon_hit)
 		victim?.z121_combat_ai?.record_incoming_special_hit(src)
 	var/datum/z121_ai_fight/session = howner?.z121_combat_ai
+	z121_resolving_wave?.record_area_impact(session, victim)
 	if(!session || session.fighter != howner || session.enemy != victim || session.started_special != src)
 		return FALSE
 	if(z121_resolving_wave && z121_resolving_wave.cast_at != session.recap_cast_started_at)
@@ -605,6 +723,11 @@
 	session.record_feint_followup(src)
 	if(zone)
 		var/obj/item/bodypart/part = victim.get_bodypart(zone)
+		if(part && session.cast_species_active && !session.cast_head_hit && check_zone(zone) == BODY_ZONE_HEAD)
+			session.cast_head_hit = TRUE
+			session.recap_head_cast_hits++
+			if(session.cast_row?["head_weak"])
+				session.recap_head_weak.results["hit"]++
 		var/hit_area = part ? parse_zone(zone, part) : "部位未确认"
 		session.recap_special_hits["[name]·[hit_area]"]++
 		return session.begin_cast_impact(iparent, zone, damage_flag)

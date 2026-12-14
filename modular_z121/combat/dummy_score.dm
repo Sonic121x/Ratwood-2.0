@@ -7,6 +7,9 @@
 	var/list/hit_zones = list()
 	var/list/absorbed_zones = list()
 	var/list/recent_hits = list()
+	var/list/disabled_results = list()
+	var/list/disabled_zones = list()
+	var/disabled_swings = 0
 	var/counter_hits = 0
 	var/player_exhaustions = 0
 	var/next_exhaustion = 0
@@ -33,6 +36,7 @@
 	// 力竭期间继续扣耐力会推迟回气，不能把同一次力竭重复扣分。
 	if(world.time >= next_exhaustion)
 		player_exhaustions++
+		fight.dummy_record?.event("挑战者力竭")
 		if(length(exhaustion_times) < 3)
 			exhaustion_times += fight.wave_recap_time(world.time)
 	next_exhaustion = source.last_fatigued
@@ -59,6 +63,8 @@
 		return
 	player_swing = null
 	misses[kind]++
+	if(kind == "parry" || kind == "dodge")
+		fight?.dummy_record?.defended(kind == "parry" ? "招架" : "闪避")
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_parry(datum/intent/intenty, mob/living/attacker)
 	if(training?.allow_reply(attacker))
@@ -66,6 +72,8 @@
 	. = ..()
 	if(.)
 		training?.record_miss(attacker, intenty, "parry")
+	else if(training?.target == attacker && training?.player_swing == intenty)
+		training?.fight?.dummy_record?.failed_defense(TRUE)
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_dodge(datum/intent/intenty, mob/living/attacker)
 	if(training?.allow_reply(attacker))
@@ -73,6 +81,8 @@
 	. = ..()
 	if(.)
 		training?.record_miss(attacker, intenty, "dodge")
+	else if(training?.target == attacker && training?.player_swing == intenty)
+		training?.fight?.dummy_record?.failed_defense(FALSE)
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/checkmiss(mob/living/user)
 	. = ..()
@@ -84,8 +94,26 @@
 	if(!. && attacker.used_intent?.masteritem == weapon)
 		training?.record_miss(attacker, attacker.used_intent, "unreachable")
 
-// 只记录已确认的普攻落点。同一击可能既是反击又落在力竭期间，防守分母仍以原生复盘为准。
+// 以人偶实际出手时的状态分组，造成昏迷的那一击仍参与正常交锋评分。
+/datum/z121_practice_round/combat_dummy/proc/record_disabled_strike(kind)
+	disabled_results[kind]++
+	if(kind != "cast" && kind != "cast_hit")
+		disabled_swings++
+
+/datum/z121_practice_round/combat_dummy/proc/defense_zones()
+	var/list/zones = fight.recap_hits.Copy()
+	for(var/zone in disabled_zones)
+		zones[zone] -= disabled_zones[zone]
+		if(zones[zone] <= 0)
+			zones -= zone
+	return zones
+
+// 只记录已确认的普攻落点。同一击可能既是反击又落在力竭期间。
 /datum/z121_practice_round/combat_dummy/proc/record_incoming_hit(zone, datum/z121_melee_attempt/attempt)
+	if(attempt.disabled_target)
+		if(zone)
+			disabled_zones[parse_zone(zone)]++
+		return
 	var/context = ""
 	if(attempt.counter_window?.attacked)
 		counter_hits++
@@ -113,6 +141,7 @@
 		return ..()
 	practice.player_swing = null
 	practice.player_hits++
+	practice.fight?.dummy_record?.received(def_zone)
 	practice.hit_zones[def_zone]++
 	if(practice.tired_at_start)
 		practice.tired_hits++
@@ -141,6 +170,8 @@
 	if(!part || def_zone != (practice.player_damage_armed ? part.body_zone : part))
 		return
 	practice.player_absorbed++
+	if(practice.fight?.dummy_record?.incoming_event)
+		practice.fight.dummy_record.incoming_event["护甲完全吸收"] = "是"
 	practice.absorbed_zones[practice.player_damage_zone]++
 
 /datum/z121_practice_round/combat_dummy/proc/player_grade(score)
@@ -186,20 +217,23 @@
 		"habits" = attack_habits(),
 	)
 	var/list/results = fight.recap_results
-	var/parries = results["parry"] || 0
-	var/dodges = results["dodge"] || 0
-	var/escapes = results["range"] || 0
+	var/parries = (results["parry"] || 0) - disabled_results["parry"]
+	var/dodges = (results["dodge"] || 0) - disabled_results["dodge"]
+	var/escapes = (results["range"] || 0) - disabled_results["range"]
 	// 主动架反和盾护可能抢在普攻信号之前拦截。使用完整计数，不再加上结果表中的同一次拦截。
-	var/clashes = fight.clashes_seen_before + fight.clashes_seen_late + fight.clashes_unseen
-	var/guards = fight.blocked_by_limbguard
+	var/clashes = fight.clashes_seen_before + fight.clashes_seen_late + fight.clashes_unseen - disabled_results["clash"]
+	var/guards = fight.blocked_by_limbguard - disabled_results["limbguard"]
 	var/defended = parries + dodges + clashes + guards + escapes
-	var/taken = results["hit"] || 0
+	var/taken = (results["hit"] || 0) - disabled_results["hit"]
 	var/incoming = defended + taken
-	var/casts = fight.recap_offensive_casts
-	var/cast_hits = fight.recap_casts_on_target
+	var/disabled_note = ""
+	if(disabled_swings || disabled_results["cast"])
+		disabled_note = "你失能时，人偶普攻 [disabled_swings] 次，命中 [disabled_results["hit"] || 0] 次，施放战技 [disabled_results["cast"] || 0] 次，命中 [disabled_results["cast_hit"] || 0] 次。这些出手单列，不计入防守评分。"
+	var/casts = fight.recap_offensive_casts - disabled_results["cast"]
+	var/cast_hits = fight.recap_casts_on_target - disabled_results["cast_hit"]
 	var/cast_note = casts ? "人偶施放了 [casts] 次进攻战技，其中 [cast_hits] 次命中。战技单列，不计入普攻评分。" : ""
 	if(!player_swings && !incoming)
-		report["note"] = "没有可评分的近战交锋，本场不评分。[cast_note]"
+		report["note"] = "没有可评分的近战交锋，本场不评分。[disabled_note][cast_note]"
 		return report
 
 	var/attack = player_swings ? 40 * player_hits / player_swings : 0
@@ -214,7 +248,7 @@
 		note += "[player_swings ? "防守" : "进攻"]缺少样本，按其余两项所得 [round(attack + defense + endurance, 0.1)] / [weight] 折算为百分制。"
 	else
 		note += "总分按各项原始得分相加后取整。"
-	report["note"] = note
+	report["note"] = "[note][disabled_note]"
 
 	var/list/sections = report["sections"]
 	var/list/attack_lines = list()
@@ -253,9 +287,10 @@
 			for(var/entry in fight.recap_armor_blocks)
 				absorbed += fight.recap_armor_blocks[entry]
 			var/list/locations = list()
-			for(var/zone in fight.recap_hits)
-				locations += "[zone] [fight.recap_hits[zone]] 次"
-			defense_lines += "受击部位　[length(locations) ? jointext(locations, "、") : "未记录"]。确认受伤 [fight.recap_damaging_attacks] 次，护甲完全吸收 [absorbed] 次。护甲吸收仍计为被命中。"
+			var/list/zones = defense_zones()
+			for(var/zone in zones)
+				locations += "[zone] [zones[zone]] 次"
+			defense_lines += "受击部位　[length(locations) ? jointext(locations, "、") : "未记录"]。全场普攻确认受伤 [fight.recap_damaging_attacks] 次，护甲完全吸收 [absorbed] 次。护甲吸收仍计为被命中。"
 		if(length(recent_hits))
 			defense_lines += "最近 [length(recent_hits)] 次受击（从开战算起）　[jointext(recent_hits, "、")]。"
 	if(casts)
@@ -268,14 +303,14 @@
 	if(player_swings)
 		stamina_lines += "剩余体力不超过 25% 时出手 [tired_swings] 次，命中 [tired_hits] 次。其余 [player_swings - tired_swings] 次出手，命中 [player_hits - tired_hits] 次。"
 	sections += list(score_section("体力管理", endurance, 20, "力竭 [player_exhaustions] 次", stamina_lines))
-	report["tips"] = training_tips(incoming, defended, attack, defense, endurance)
+	report["tips"] = training_tips(incoming, defended, attack, defense, endurance, casts, cast_hits)
 	return report
 
 /datum/z121_practice_round/combat_dummy/proc/score_section(title, points, max_points, summary, list/details)
 	return list("title" = title, "points" = isnull(points) ? null : round(points, 0.1), "maxPoints" = max_points, "summary" = summary, "details" = details)
 
 // 保留失分最多的两项。护甲和战技只用于挑选练习，不改动技术得分。
-/datum/z121_practice_round/combat_dummy/proc/training_tips(incoming, defended, attack, defense, endurance)
+/datum/z121_practice_round/combat_dummy/proc/training_tips(incoming, defended, attack, defense, endurance, casts, cast_hits)
 	var/list/options = list()
 	var/missed = player_swings - player_hits
 	var/taken = incoming - defended
@@ -306,13 +341,14 @@
 		var/title = "先化解，再还击"
 		var/evidence = "人偶的 [incoming] 次有效来招中有 [taken] 次击中了你。"
 		var/practice = "先留出一轮专心防守。看到人偶起手时，试着退出攻击范围，等它收招后再靠近。"
+		var/list/zones = defense_zones()
 		if(counter_hits)
 			title = "出手后防住反击"
 			evidence += "其中 [counter_hits] 次来自反击。"
 			practice = "每次出手后先暂停追击，观察人偶是否立即还手。先化解来招，再接下一次进攻。"
-		else if(length(fight.recap_hits))
-			var/zone = most_frequent(fight.recap_hits)
-			evidence += "你的[zone]被命中 [fight.recap_hits[zone]] 次。"
+		else if(length(zones))
+			var/zone = most_frequent(zones)
+			evidence += "你的[zone]被命中 [zones[zone]] 次。"
 			practice = "先练一次只防不攻，留意人偶的起手。试着在来招落下前退开，再看复盘中[zone]的受击次数有无下降。"
 		options += list(training_tip(40 - defense, title, evidence, practice, "同样面对 [incoming] 次来招，若化解 [defended + 1] 次，防守可得 [round(40 * (defended + 1) / incoming, 0.1)] / 40 分。"))
 
@@ -329,10 +365,8 @@
 		var/zone = most_frequent(absorbed_zones)
 		var/evidence = "[player_hits] 次命中有 [player_absorbed] 次被护甲完全吸收。命中[parse_zone(zone)]的 [hit_zones[zone]] 次里，有 [absorbed_zones[zone]] 次被完全吸收。"
 		options += list(training_tip(40 * player_absorbed / player_swings, "换个落点试探护甲", evidence, "在相同距离下，换一个人偶护甲覆盖较少的部位试一击，对照复盘中的命中部位与吸收次数。", "同样命中 [player_hits] 次，完全吸收不超过 [player_absorbed - 1] 次。"))
-	if(fight.recap_casts_on_target)
-		var/casts = fight.recap_offensive_casts
-		var/hits = fight.recap_casts_on_target
-		options += list(training_tip(10 * hits / max(1, casts), "看清战技预警", "人偶的 [casts] 次进攻战技有 [hits] 次命中了你。多段战技按一次施放统计。", "看到地面预警就先停下追击，移出标记范围。等最后一段结束后再回到近战距离。", "再遇到 [casts] 次战技时，最多被命中 [hits - 1] 次。"))
+	if(cast_hits)
+		options += list(training_tip(10 * cast_hits / max(1, casts), "看清战技预警", "人偶的 [casts] 次进攻战技有 [cast_hits] 次命中了你。多段战技按一次施放统计。", "看到地面预警就先停下追击，移出标记范围。等最后一段结束后再回到近战距离。", "再遇到 [casts] 次战技时，最多被命中 [cast_hits - 1] 次。"))
 
 	// 样本不足或分项满分时，用本场确实发生的动作安排下一轮练习。
 	if(!player_swings)

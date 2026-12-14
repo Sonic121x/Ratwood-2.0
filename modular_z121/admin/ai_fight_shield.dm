@@ -62,6 +62,8 @@
 		return
 	var/confirmed = shield_hit_time == world.time && shield_hit_generation == fighter?.z121_damage_generation && shield_hit_part.resolve() == part
 	shield_hit_part = null
+	if(confirmed && part.owner == fighter && ishuman(attacker))
+		group_received(attacker, TRUE)
 	if(!confirmed || part.owner != fighter || attacker != enemy || !ishuman(attacker) || (weapon && weapon.loc != attacker))
 		return
 	var/zone = part.body_zone
@@ -116,6 +118,7 @@
 /datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
 	if(is_searching() || !can_observe_enemy())
 		return
+	finish_exchange("承受来招")
 	remember_bait_contact(hit)
 	if(recovering_from_clash())
 		clash_recovery_hits++
@@ -280,7 +283,11 @@
 		shield_round_available = TRUE
 	var/hold_for_pressure = FALSE
 	if(direct && !direct["feint"] && !direct["step"] && !direct["start_delay"])
-		if(istype(direct["special"], /datum/special_intent/axe_swing))
+		if(direct["stationary_special"])
+			hold_for_pressure = sustained_shield_pressure()
+			if(!hold_for_pressure)
+				return shield_declined("优先战技压制站桩")
+		else if(istype(direct["special"], /datum/special_intent/axe_swing))
 			hold_for_pressure = sustained_shield_pressure()
 			if(direct["control_followup"] && !hold_for_pressure)
 				return shield_declined("优先沉重横扫接追击")
@@ -311,10 +318,13 @@
 	// 一轮来招至多尝试一次换手。原生拒绝发动时，下一拍仍能继续常规进攻。
 	shield_round_used = TRUE
 	if(prepared_guard?.shield_origin == shield)
+		if(hold_for_pressure && direct?["stationary_special"])
+			note_stationary_option("持续受伤，优先盾护")
 		shield_declined(null)
 		recap_shield_zones[parse_zone(prepared_guard.protected_zone)]++
 		var/choice = shield_attack_expected() ? "预计再攻" : "同部位重复受击"
 		recap_shield_choices[hold_for_pressure ? "持续受伤，优先盾护" : choice]++
+		dummy_record?.event("举盾", "[parse_zone(prepared_guard.protected_zone)]·[hold_for_pressure ? "持续受伤，优先盾护" : choice]")
 		interrupt_counter_setup("提前举盾")
 	else
 		shield_declined("原生发动未成功")
@@ -389,7 +399,7 @@
 // 只认本次会话建立的护位和原生拦截返回值。原生过程会在返回前移除盾势。
 /datum/status_effect/buff/clash/limbguard/proc/z121_shield_observer(mob/living/defender, mob/attacker)
 	var/datum/z121_ai_fight/session = defender?.z121_combat_ai
-	if(session && owner == defender && session.prepared_guard == src && session.enemy == attacker && istype(shield_origin, /obj/item/rogueweapon/shield) && session.can_observe_enemy())
+	if(session && owner == defender && session.prepared_guard == src && istype(shield_origin, /obj/item/rogueweapon/shield) && isliving(attacker))
 		return session
 
 /datum/status_effect/buff/clash/limbguard/process_attack(mob/living/parent, mob/living/target, mob/user, obj/item/I, zone_override)
@@ -397,45 +407,49 @@
 	var/entry = attacking?.match_guard_entry(target, I)
 	var/datum/z121_ai_fight/session = z121_shield_observer(target, user)
 	var/revision = session?.vision_revision
-	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/atom/prior = session?.enemy == user && session?.can_observe_enemy() ? session.pursuit_marker(/datum/status_effect/debuff/exposed) : null
 	var/mob/living/attacker = user
 	var/datum/z121_dummy_safety/counter = istype(attacker) ? attacker.z121_dummy_safety?.enter_counter(target) : null
 	. = ..()
 	counter?.leave_counter()
 	if((. & COMPONENT_NO_ATTACK) && !QDELETED(session))
-		session.confirm_shield_intercept(revision, prior)
+		session.confirm_shield_intercept(revision, prior, attacker)
 	if((. & COMPONENT_NO_ATTACK) && entry && !QDELETED(attacking))
 		attacking.confirm_enemy_shield(entry)
 
 /datum/status_effect/buff/clash/limbguard/process_bite(mob/living/parent, mob/user)
 	var/datum/z121_ai_fight/session = z121_shield_observer(parent, user)
 	var/revision = session?.vision_revision
-	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/atom/prior = session?.enemy == user && session?.can_observe_enemy() ? session.pursuit_marker(/datum/status_effect/debuff/exposed) : null
 	var/mob/living/attacker = user
 	var/datum/z121_dummy_safety/counter = istype(attacker) ? attacker.z121_dummy_safety?.enter_counter(parent) : null
 	. = ..()
 	counter?.leave_counter()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
-		session.confirm_shield_intercept(revision, prior)
+		session.confirm_shield_intercept(revision, prior, attacker)
 
 /datum/status_effect/buff/clash/limbguard/process_touch(mob/living/carbon/human/parent, mob/living/carbon/human/attacker, mob/living/carbon/human/defender)
 	var/datum/z121_ai_fight/attacking = attacker?.z121_combat_ai
 	var/entry = attacking?.match_guard_entry(defender, null)
 	var/datum/z121_ai_fight/session = z121_shield_observer(defender, attacker)
 	var/revision = session?.vision_revision
-	var/atom/prior = session?.pursuit_marker(/datum/status_effect/debuff/exposed)
+	var/atom/prior = session?.enemy == attacker && session?.can_observe_enemy() ? session.pursuit_marker(/datum/status_effect/debuff/exposed) : null
 	var/datum/z121_dummy_safety/counter = attacker?.z121_dummy_safety?.enter_counter(defender)
 	. = ..()
 	counter?.leave_counter()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
-		session.confirm_shield_intercept(revision, prior)
+		session.confirm_shield_intercept(revision, prior, attacker)
 	if((. & COMPONENT_HAND_NO_ATTACK) && entry && !QDELETED(attacking))
 		attacking.confirm_enemy_shield(entry)
 
-/datum/z121_ai_fight/proc/confirm_shield_intercept(revision, atom/prior)
-	if(revision != vision_revision || !has_control() || !can_observe_enemy())
+/datum/z121_ai_fight/proc/confirm_shield_intercept(revision, atom/prior, mob/living/attacker)
+	dummy_record?.guard_intercept()
+	dummy_record?.defended("盾护")
+	group_defended(attacker)
+	if(revision != vision_revision || attacker != enemy || !has_control() || !can_observe_enemy())
 		return
 	recap_shield_blocks++
+	finish_exchange("盾护")
 	confirmed_enemy_attack()
 	discard_enemy_opening()
 	var/atom/exposed = pursuit_marker(/datum/status_effect/debuff/exposed)

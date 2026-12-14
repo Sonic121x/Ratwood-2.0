@@ -44,8 +44,9 @@
 		plans = weapon_special_plans(reserve, 0)
 		if(length(plans))
 			cast = choose_safe_attack(plans)
-			if(!cast?["special"] || cast["uncertain"] || (!cast["control_followup"] && !feint_reply_fits(cast, TRUE)))
+			if(!cast?["special"] || cast["uncertain"] || (!cast["stationary_special"] && !cast["control_followup"] && !feint_reply_fits(cast, TRUE)))
 				cast = null
+		note_stationary_decision(cast, plans)
 	if(!fighter.Adjacent(enemy))
 		if(cast)
 			return try_weapon_special(reserve, 0, remember_attack_choice(cast, plans))
@@ -105,12 +106,15 @@
 		return FALSE
 	var/revision = vision_revision
 	last_approached_guard = WEAKREF(guard)
-	if(move_one(best_step) && !QDELETED(src) && revision == vision_revision)
+	if(move_one(best_step, purpose = "破架贴近") && !QDELETED(src) && revision == vision_revision)
 		path = null
 	return TRUE
 
 // 普通架势被打断不等于产生破绽。只有佯攻实际施加状态后才使用原有的反击唤醒。
-/datum/z121_ai_fight/proc/record_guard_break(kicked, datum/status_effect/opened)
+/datum/z121_ai_fight/proc/record_guard_break(kicked, datum/status_effect/opened, during_stationary)
+	stationary_guard_followup = during_stationary
+	if(during_stationary)
+		stationary_breaks++
 	if(kicked)
 		recap_guard_kicks++
 	else
@@ -134,12 +138,16 @@
 		return
 	if(!guard_followup_landed)
 		guard_followup_landed = TRUE
+		if(stationary_guard_followup)
+			stationary_break_hits++
 		if(guard_broken_by_kick)
 			recap_kick_hits++
 		else
 			recap_feint_hits++
 	if(!damage)
 		return
+	if(stationary_guard_followup)
+		stationary_break_damage++
 	if(guard_broken_by_kick)
 		recap_kick_damage++
 	else
@@ -164,7 +172,7 @@
 		var/turf/tile = get_step(landing, direction)
 		if(!tile || !sees(tile) || (locate(/mob/living) in tile))
 			return
-		if(!landing.Adjacent(tile, null, enemy) || landing.z121_rail_blocker(tile, enemy) || tile.is_blocked_turf(source_atom = enemy))
+		if(!landing.Adjacent(tile, null, enemy) || landing.z121_rail_blocker(tile, enemy) || landing.z121_bench_blocker(tile) || tile.is_blocked_turf(source_atom = enemy))
 			break
 		landing = tile
 	return landing
@@ -224,13 +232,14 @@
 	fighter.mmb_intent = guard_kick
 	pressed_intent = guard_kick
 	press_attack(enemy, MIDDLE_CLICK)
+	var/during_stationary = !!stationary_pressure()
 	if(fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
 		RegisterSignal(fighter, COMSIG_MOB_ON_KICK, PROC_REF(guard_kick_started))
 		fighter.ClickOn(enemy, "middle=1")
 	if(!QDELETED(src) && guard_kick)
 		// 前摇期间自然消失的架势不会通过 checkmiss 前的复核。踢击即使被招架也可能已破架。
 		if(kick_guard_verified && QDELETED(guard))
-			record_guard_break(TRUE)
+			record_guard_break(TRUE, null, during_stationary)
 		cancel_press()
 	return TRUE
 
@@ -256,7 +265,7 @@
 
 // checkmiss 是原生踢击在前摇后、通知目标破架前的最后一次检查。
 /datum/z121_ai_fight/proc/guard_kick_still_valid()
-	if(!validate() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing || !can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
+	if(!validate() || targeting_disabled() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing || !can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
 		return FALSE
 	var/datum/status_effect/buff/clash/guard = last_kicked_guard?.resolve()
 	kick_guard_verified = guard && visible_enemy_guard(/datum/status_effect/buff/clash) == guard
@@ -292,6 +301,8 @@
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
 		attacking.confirm_enemy_clash(seen_at, prior_exposure, prior_lock)
 	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
+		session.dummy_record?.defended("架反")
+		session.finish_exchange("架反")
 		session.record_guard_opening(opponent)
 
 /datum/z121_ai_fight/proc/record_guard_opening(mob/living/carbon/human/opponent)
@@ -464,7 +475,7 @@
 		move_requested = TRUE
 		if(movement_ready_at() > world.time)
 			return TRUE
-		if(move_one(escape) || QDELETED(src))
+		if(move_one(escape, purpose = "规避挥击", urgent = TRUE) || QDELETED(src))
 			if(matched && !QDELETED(src) && observed_intent?.resolve() == incoming && fighter.loc == escape)
 				duel_stepped = TRUE
 			return TRUE

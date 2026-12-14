@@ -62,11 +62,15 @@
 	if(!strike_started)
 		return
 	strike_started = FALSE
-	if(!beginner || !z121_fight_enemy_awake(challenger) || challenger.z121_dummy_safety?.halted || !z121_fight_enemy_awake(opponent))
+	if(!beginner || challenger.z121_dummy_safety?.halted || !z121_fight_enemy_awake(opponent))
 		return
-	// 长前摇不占用练习反击的时间。气泡仅发给这次挑战的玩家。
+	var/awake = z121_fight_enemy_awake(challenger)
+	if(!awake && !opponent.z121_combat_ai?.targeting_disabled())
+		return
+	// 入门档的反击机会从结算开始。挑战者在此期间醒来也能利用剩余时间。
 	open_until = world.time + 1.2 SECONDS
-	opponent.balloon_alert(challenger, "反击机会！")
+	if(awake)
+		opponent.balloon_alert(challenger, "反击机会！")
 
 /datum/z121_practice_round/combat_dummy
 	var/datum/z121_dummy_difficulty/difficulty
@@ -81,22 +85,28 @@
 	return ..()
 
 /datum/z121_ai_fight
-	// 大师、管理员代打及管理员 AI 对练均为空，直接使用原有决策。
+	// 大师、管理员代打及点化 NPC 均为空，使用完整决策。
 	var/datum/z121_dummy_difficulty/dummy_level
 
 // 普通档每次实际出手后交替瞄准躯干及四肢。不能打到的部位按顺序跳过，不读护甲评分。
 /datum/z121_ai_fight/proc/dummy_aim(obj/item/weapon)
 	var/static/list/zones = list(BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_CHEST, BODY_ZONE_R_ARM, BODY_ZONE_CHEST, BODY_ZONE_L_LEG, BODY_ZONE_CHEST, BODY_ZONE_R_LEG)
 	var/start = dummy_level.beginner ? 0 : dummy_level.strike_count
+	var/avoid = primary_foe?.stalled_hits >= 3 && targeting_disabled() ? primary_foe.last_stalled_zone : null
+	var/fallback
 	for(var/i = 0; i < length(zones); i++)
 		var/zone = zones[1 + ((start + i) % length(zones))]
 		if(enemy.get_bodypart(zone) && posture_allows_zone(zone, weapon))
-			return zone
+			if(zone != avoid)
+				return zone
+			fallback = zone
+	return fallback
 
 // 用普通近战招式练习，不根据敌人破绽选择控制技、切换副手抢攻或强行出招。
 /datum/z121_ai_fight/proc/dummy_basic_intent(distance, immediate)
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/datum/intent/best
+	var/avoid = primary_foe?.stalled_hits >= 3 && targeting_disabled() ? primary_foe.last_stalled_intent : null
 	for(var/datum/intent/option as anything in fighter.possible_a_intents)
 		if(!usable_attack_intent(option, weapon) || istype(option, /datum/intent/effect))
 			continue
@@ -104,8 +114,8 @@
 			continue
 		if(!best || (best.reach < distance && option.reach > best.reach))
 			best = option
-		if(best.reach >= distance)
-			break
+		if(option.reach >= distance && option.type != avoid)
+			return option
 	return best
 
 /datum/z121_ai_fight/proc/dummy_basic_step(stationary = FALSE, ground_reply = FALSE)
@@ -113,6 +123,7 @@
 		return FALSE
 	var/distance = get_dist(fighter, enemy)
 	var/reserve = defense_reserve(0)
+	var/disabled = targeting_disabled()
 	if(!stationary && !dummy_level.beginner)
 		var/datum/intent/incoming = enemy_attack_pending() ? enemy.used_intent : null
 		if(enemy.is_swinging() && observed_victim?.resolve() == fighter)
@@ -124,10 +135,10 @@
 			return TRUE
 	if(should_conserve_stamina(reserve) || recovering_from_clash())
 		cancel_press()
-		if(!stationary && !dummy_level.beginner && distance < 2)
+		if(!disabled && !stationary && !dummy_level.beginner && distance < 2)
 			make_space(2)
 		return FALSE
-	if(!stationary && try_predictive_bait(reserve))
+	if(!disabled && !stationary && try_predictive_bait(reserve))
 		return TRUE
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/datum/intent/intent = pressed_intent || dummy_basic_intent(distance, stationary)
@@ -147,7 +158,7 @@
 	blocked_since = null
 	path = null
 	if(!dummy_level.attack_ready() || !hand_ready() || world.time < special_recovery_until)
-		if(!stationary && !dummy_level.beginner && !pressed_intent && distance < weapon_spacing(intent) && range_penalty(intent, distance))
+		if(!disabled && !stationary && !dummy_level.beginner && !pressed_intent && distance < weapon_spacing(intent) && range_penalty(intent, distance))
 			make_space(weapon_spacing(intent))
 		return FALSE
 	// 普通左击只借用基础姿态，不发动右键佯攻或架反。

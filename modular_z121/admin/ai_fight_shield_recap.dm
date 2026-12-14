@@ -89,6 +89,7 @@
 	return reason
 
 /datum/z121_ai_fight/proc/record_parrying_item(obj/item/weapon)
+	dummy_record?.parried_with(weapon)
 	if(!can_observe_enemy())
 		return
 	if(istype(weapon, /obj/item/rogueweapon/shield))
@@ -98,6 +99,7 @@
 		recap_weapon_parried++
 
 /datum/z121_ai_fight/proc/start_shield_watch(datum/status_effect/buff/clash/limbguard/guard)
+	dummy_record?.guarded_with(guard.shield_origin)
 	recap_shield_started++
 	shield_quiet_since = null
 	RegisterSignal(guard, COMSIG_QDELETING, PROC_REF(finish_shield_watch))

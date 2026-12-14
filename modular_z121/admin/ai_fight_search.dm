@@ -34,6 +34,7 @@
 		last_seen_direction = null
 	last_seen_tile = enemy.loc
 	last_seen_at = world.time
+	recognize_enemy_species()
 	if(can_track_levels())
 		remember_level_entrance()
 
@@ -66,6 +67,7 @@
 
 /datum/z121_ai_fight/proc/forget_route()
 	clear_fire_route()
+	clear_bench_route()
 	path = null
 	path_goal = null
 	path_intent = null
@@ -78,16 +80,22 @@
 	pending_move_at = null
 	clear_turn_cache()
 
-/datum/z121_ai_fight/proc/lose_contact()
-	if(QDELETED(src) || is_searching() || QDELETED(fighter) || QDELETED(enemy) || isnull(last_seen_at))
+/datum/z121_ai_fight/proc/lose_contact(switching = FALSE)
+	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
+	ready_opportunity = null
 	reset_contact_pressure()
-	reset_guard_contact()
-	lost_at = world.time
+	if(switching)
+		forget_enemy_guard()
+		clear_guard_entry()
+	else
+		reset_guard_contact()
+		lost_at = world.time
+		recap_lost_count++
+		dummy_record?.event("失去目标视野")
+		search_anchor = last_seen_tile
+		search_heading = last_seen_at + 2 SECONDS >= lost_at ? last_seen_direction : null
 	vision_revision++
-	recap_lost_count++
-	search_anchor = last_seen_tile
-	search_heading = last_seen_at + 2 SECONDS >= lost_at ? last_seen_direction : null
 	search_started = FALSE
 	search_points = list()
 	search_retry_at = 0
@@ -130,16 +138,22 @@
 	previous_step_dir = null
 	return_tile = null
 	// 已命中后引发的击退也可能让目标离开视野，不能把已结算的攻击算成取消。
-	if(cancel_unseen_cast())
+	if(cancel_unseen_cast() && !switching)
 		recap_lost_attacks++
-	if((pressed_intent && !releasing) || (releasing && !swing_interrupted && outcome_intent))
+	if(!switching && ((pressed_intent && !releasing) || (releasing && !swing_interrupted && outcome_intent)))
 		recap_lost_attacks++
 	if(releasing)
 		swing_interrupted = TRUE
 		fighter.swing_state = FALSE
 	cancel_press()
 	release_reactive_guard()
-	reset_shield_contact()
+	if(!switching)
+		reset_shield_contact()
+	else
+		shield_hit_part = null
+		shield_root = null
+		shield_round_at = null
+		shield_punch_at = null
 	if(!isnull(pre_chase_intent))
 		INVOKE_ASYNC(src, PROC_REF(stop_short_chase))
 
@@ -165,6 +179,7 @@
 		leave_watch()
 		recap_lost_time += world.time - lost_at
 		recap_reacquired++
+		dummy_record?.event("重新发现目标")
 		lost_at = null
 		search_until = null
 		search_path = null

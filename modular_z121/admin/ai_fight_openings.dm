@@ -9,7 +9,9 @@
 	. = ..()
 	if(!QDELETED(safety))
 		safety.after_exertion()
+	z121_combat_ai?.dummy_record?.sample(src)
 	if(!. && ishuman(src) && last_fatigued == world.time + 3 SECONDS)
+		z121_combat_ai?.dummy_record?.exhausted(src)
 		SEND_SIGNAL(src, COMSIG_Z121_EXHAUSTED)
 
 // 原生空挥、失准和成功闪避都经由 aftermiss 结算。
@@ -41,6 +43,8 @@
 	if(istype(duel, /datum/z121_practice_round/combat_dummy))
 		var/datum/z121_practice_round/combat_dummy/practice = duel
 		practice.watch_player(COMSIG_Z121_EXHAUSTED)
+		if(practice.record_master)
+			practice.start_master_record()
 	RegisterSignal(enemy, COMSIG_Z121_EXHAUSTED, PROC_REF(observe_exhaustion))
 	RegisterSignal(enemy, COMSIG_LIVING_STATUS_IMMOBILIZE, PROC_REF(observe_root_attempt))
 	RegisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE), PROC_REF(observe_hard_control))
@@ -208,7 +212,7 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/can_observe_enemy()
-	return fighter && fighter.z121_combat_ai == src && (duel || player?.mob == fighter) && enemy && enemy != fighter && isturf(enemy.loc) && fighter.z == enemy.z && sees(enemy)
+	return fighter && fighter.z121_combat_ai == src && (duel || npc_pilot || player?.mob == fighter) && group_can_see(enemy)
 
 /datum/z121_ai_fight/proc/observe_unarmed_swing(mob/living/attacker, atom/victim, proximity)
 	SIGNAL_HANDLER
@@ -264,7 +268,10 @@
 	if(hand == 1 || hand == 2)
 		enemy_hand_weapons[hand] = null
 		enemy_hand_ready_at[hand] = 0
-	observed_swing_at = world.time
+	follow_swing(weapon, victim, intent, world.time)
+
+/datum/z121_ai_fight/proc/follow_swing(obj/item/weapon, mob/living/victim, datum/intent/intent, started)
+	observed_swing_at = started
 	observed_weapon = WEAKREF(weapon)
 	observed_victim = WEAKREF(victim)
 	observed_intent = WEAKREF(intent)
@@ -336,6 +343,23 @@
 	enemy_hand_ready_at[hand] = recovery_end
 
 #undef COMSIG_Z121_MELEE_MISS
+// 主目标由原追击流程处理。旁侧敌人只记公开提示对应的等待期，不能假设定身成功。
+/datum/z121_fight_foe
+	var/datum/weakref/observer
+
+/datum/z121_fight_foe/proc/watch_exhaustion(datum/z121_ai_fight/session, mob/living/other)
+	observer = WEAKREF(session)
+	RegisterSignal(other, COMSIG_Z121_EXHAUSTED, PROC_REF(mark_exhaustion))
+
+/datum/z121_fight_foe/proc/mark_exhaustion(mob/living/other)
+	SIGNAL_HANDLER
+	var/datum/z121_ai_fight/session = observer.resolve()
+	if(!session || retired || other == session.enemy || !session.group_can_see(other) || get_dist(session.fighter, other) > DEFAULT_MESSAGE_RANGE || exhausted_until > world.time)
+		return
+	exhausted_until = world.time + 1 SECONDS
+	session.recap_fatigue_seen++
+	session.schedule_extra_turn(urgent = TRUE)
+
 #undef COMSIG_Z121_EXHAUSTED
 
 #include "ai_fight_contact.dm"

@@ -3,9 +3,11 @@
 	var/datum/z121_intent_recap/parry_strikes = new
 	var/datum/z121_intent_recap/parry_casts = new
 	var/datum/z121_intent_recap/parry_shift_strikes = new
+	var/datum/z121_intent_recap/parry_hold_strikes = new
 	var/datum/z121_intent_recap/contact_shift_strikes = new
 	var/datum/z121_intent_recap/pressure_feint_strikes = new
 	var/planned_parry_shift = FALSE
+	var/planned_parry_hold = FALSE
 	var/planned_contact_shift = FALSE
 	var/datum/z121_intent_recap/hobble_followups = new
 	var/datum/weakref/confirmed_hobble
@@ -37,6 +39,7 @@
 // 出手后原生信号会重置换角标记。这里保存选择时的状态，取消蓄力或施放失败不计入复盘。
 /datum/z121_ai_fight/proc/snapshot_pressure_options()
 	planned_parry_shift = parry_shift && fighter.loc == parry_step_tile
+	planned_parry_hold = parry_hold_tile && fighter.loc == parry_hold_tile
 	planned_contact_shift = planned_parry_shift && contact_shift && get_dist(fighter, enemy) == 1
 	planned_shield_skip = skipped_shield_strike()
 
@@ -45,6 +48,8 @@
 		return
 	if(planned_parry_shift)
 		stats += parry_shift_strikes
+	else if(planned_parry_hold)
+		stats += parry_hold_strikes
 	if(planned_contact_shift)
 		stats += contact_shift_strikes
 	if(pressure_feint_effect && pressure_feint_effect == own_feint_effect && own_feint_active())
@@ -56,7 +61,7 @@
 
 // 普通收招也可主动破防。后招所需的共享冷却属于佯攻之后，不能在佯攻之前主动等待。
 /datum/z121_ai_fight/proc/try_counter_feint(list/direct, reserve, datum/z121_counter_window/window)
-	if(dummy_level || window != counter_window || window.wait_until || direct?["try_sidestep"] || !fighter.Adjacent(enemy))
+	if(dummy_level || window != counter_window || window.wait_until || direct?["try_sidestep"] || direct?["stationary_special"] || !fighter.Adjacent(enemy))
 		return FALSE
 	var/list/feint = feint_plan(direct, reserve)
 	if(!feint || (direct && !direct["preparing"] && best_attack_plan(list(direct, feint)) != feint))
@@ -74,6 +79,11 @@
 	return effect && effect.owner == enemy && enemy.has_status_effect(/datum/status_effect/debuff/hobbled) == effect
 
 /datum/z121_ai_fight/proc/record_aim_hit(datum/z121_melee_attempt/attempt, zone)
+	if(attempt.species_active && check_zone(zone) == BODY_ZONE_HEAD)
+		attempt.species_head_hit = TRUE
+		recap_head_hits++
+		if(attempt.species_weak)
+			recap_head_weak.results["hit"]++
 	if(attempt.zone_stats && zone != attempt.aimed_zone)
 		attempt.zone_stats.results["offset"]++
 	var/datum/intent/effect/hobble/hit = outcome_intent

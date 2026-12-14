@@ -196,10 +196,15 @@
 	var/list/backup = list()
 	for(var/list/option as anything in options)
 		// 门槛同普通进攻。高频招架下，可被挡的直伤仍应与可靠控场及弱点攻击比较。
-		if(secure_strike(option))
+		if(secure_strike(option) || option["stationary_special"])
 			direct += list(option)
 		else if(counter_strike_reliable(option) || counter_backup(option))
 			backup += list(option)
+	// 把头部备选加入同一次安全复核，危险战技折价后仍有原地快攻可选。
+	if(construct_policy == /datum/species/construct/metal && length(direct))
+		for(var/list/option as anything in backup)
+			if(option["head_weak"] && !option["parry_risk"])
+				direct += list(option)
 	var/list/choice = choose_safe_attack(direct, preview = preview, position = position)
 	if(!length(backup) || (choice && (!choice["try_sidestep"] || choice["fallback"])))
 		return choice
@@ -274,7 +279,7 @@
 				options += list(choice)
 			else
 				backups += list(choice)
-	var/list/plans = length(options) ? options : backups
+	var/list/plans = length(options) ? compare_head_options(backups, options) : backups
 	return istype(fighter.get_inactive_held_item(), /obj/item/rogueweapon/shield) ? pressure_choice(plans) : best_attack_plan(plans)
 
 // 无合法选项时按能观察到的阻碍记录原因。真正就绪前允许再唤醒，不预支任何一次出手。
@@ -348,6 +353,7 @@
 	var/next_ready = INFINITY
 	var/step_special_delay = INFINITY
 	var/blocked_by_armor = FALSE
+	var/wear_cooling = FALSE
 	var/can_prepare = !pressing && !window.setup_spent && !other_hand_ready && !fighter.doing && !fighter.pulledby && !fighter.is_swinging()
 	for(var/swapping in list(FALSE, TRUE))
 		if(swapping && last_offhand_opening == counter_window)
@@ -357,6 +363,8 @@
 			if(!counter_strike_reliable(option) && !counter_backup(option))
 				if(option["armor_stops"])
 					blocked_by_armor = TRUE
+					if(!dummy_level && option["quick_wear"] && option["start_delay"] && !option["uncertain"])
+						wear_cooling = TRUE
 					if(option["quick_wear"] && !option["start_delay"] && !option["uncertain"] && !enemy_attack_pending())
 						if(!window.setup_spent)
 							wear += list(option)
@@ -378,8 +386,10 @@
 			delay = world.tick_lag
 		if(delay < opening)
 			step_special_delay = delay
-			for(var/list/option as anything in weapon_special_plans(reserve, opening, delay, counter_position = fighter.loc))
-				if((!counter_strike_reliable(option) && !counter_backup(option)) || delay + option["windup"] >= opening)
+			// 只为当场能施放的战技比较站桩收益。等待和补步仍严格按原反击窗口预演。
+			var/turf/cast_position = (!delay && stationary_attack_window()) ? null : fighter.loc
+			for(var/list/option as anything in weapon_special_plans(reserve, opening, delay, counter_position = cast_position))
+				if((!option["stationary_special"] && !counter_strike_reliable(option) && !counter_backup(option)) || delay + option["windup"] >= opening)
 					continue
 				if(counter_strike_reliable(option))
 					step_special_delay = INFINITY
@@ -390,9 +400,14 @@
 					if(can_prepare && delay <= Z121_COUNTER_WAIT_LIMIT)
 						later += list(option)
 	var/list/direct = counter_choice(now)
+	if(stationary_active && hand_ready() && !other_hand_ready)
+		note_stationary_decision(direct, now)
 	var/list/immediate = direct?["try_sidestep"] ? direct["fallback"] : direct
+	if(sustained_combat() && !dummy_level && !direct?["try_sidestep"] && secure_strike(immediate))
+		mark_counter_feasible(window)
+		return remember_attack_choice(immediate, now)
 	// 盾牌重招即便有控制价值，也要和能当场磨甲的主手或普通盾击比较。
-	if(immediate?["shield_strike"] && immediate["armor_stops"] && length(wear))
+	if(immediate?["shield_strike"] && immediate["armor_stops"] && length(wear) && (dummy_level || !counter_backup(immediate)))
 		immediate = pressure_choice(wear + list(immediate))
 		now += wear
 	var/list/deferred = counter_choice(later, preview = TRUE)
@@ -400,7 +415,7 @@
 		deferred = deferred["fallback"]
 	// 已有当拍出手时，等待方案必须在扣除时间代价后仍明显胜出。
 	if(deferred && immediate && immediate["score"] < deferred["score"] * 0.9 && !(deferred["shield_strike"] && !immediate["shield_strike"] && counter_strike_reliable(immediate)))
-		if(counter_strike_reliable(deferred) || !counter_strike_reliable(immediate))
+		if(counter_strike_reliable(deferred) || !counter_strike_reliable(immediate) || stronger_head_choice(deferred, immediate))
 			immediate = deferred
 	if(can_prepare && world.time >= movement_ready_at() && !enemy_attack_pending())
 		var/list/step_plan = counter_step_plan(opening, reserve, step_special_delay)
@@ -413,6 +428,8 @@
 			if(here && step_plan["start_delay"] <= Z121_COUNTER_WAIT_LIMIT)
 				if(step_direct != here_direct)
 					prefer_step = step_direct
+					if(construct_policy == /datum/species/construct/metal)
+						prefer_step = step_direct ? !stronger_head_choice(here, step_plan) : stronger_head_choice(step_plan, here)
 				else if(here["shield_strike"] || step_plan["shield_strike"])
 					prefer_step = pressure_choice(list(here, step_plan)) == step_plan
 				else
@@ -426,6 +443,10 @@
 	if(direct?["try_sidestep"])
 		return direct
 	// 确认没有当前、短等或补步直伤时才磨甲，不为磨甲单独等手或追步。
+	if(length(wear) && !dummy_level && deferred)
+		// 眼前只有磨甲，短等能打弱点或施加控制。沿用同一窗口的一次准备额度。
+		mark_counter_feasible(window)
+		return remember_attack_choice(deferred, later)
 	if(length(wear) && (!deferred || !counter_strike_reliable(deferred)))
 		var/list/quick = pressure_choice(wear)
 		if(quick)
@@ -434,6 +455,9 @@
 	if(next_ready < INFINITY)
 		window.miss_reason = "冷却未结束"
 		schedule_counter_wake(next_ready)
+	else if(wear_cooling && !window.wear_step_only)
+		// 选区确有损耗，当前手却尚未恢复。不为纯磨甲预约一次反击。
+		window.miss_reason = "磨甲快攻尚在冷却"
 	else if(blocked_by_armor)
 		window.miss_reason = window.wear_step_only ? "补步后仅可磨甲" : "预计护甲吸收"
 	else
@@ -459,7 +483,7 @@
 			return TRUE
 		window.setup_spent = TRUE
 		window.miss_reason = "反击补步受阻"
-		if(!can_step(step) || !safe_footwork_step(fighter.loc, step) || !move_one(step))
+		if(!can_step(step) || !safe_footwork_step(fighter.loc, step) || !move_one(step, purpose = "反击补步"))
 			return TRUE
 		path = null
 		repath_at = 0

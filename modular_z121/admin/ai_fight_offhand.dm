@@ -214,13 +214,16 @@
 		// 换手已重建意图。按这次选择的姿态重新核对护位、落点和耐力，不把失效的控制变成盲目磨甲。
 		if(!usable_attack_intent(intent, weapon) || fighter.used_intent != intent)
 			return
+		var/list/strikes = list()
 		for(var/list/option as anything in modes)
 			if(option["mode"] != fallback_plan["mode"])
 				continue
 			option["intent"] = intent
 			if(shield_strike_fits(option, fighter.loc, 0))
-				aim = option
-			break
+				strikes += list(option)
+		// 同一姿态可能有稳定落点和低概率头部弱点，换手后的选择也要通过同一收益门槛。
+		if(length(strikes))
+			aim = length(strikes) == 1 ? strikes[1] : pressure_choice(strikes)
 	else if(grab_deadline)
 		aim = pressure_choice(modes)
 	else
