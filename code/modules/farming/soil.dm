@@ -48,6 +48,20 @@ GLOBAL_LIST_EMPTY(soil_list)
 /obj/structure/soil/Initialize(mapload)
 	. = ..()
 	GLOB.soil_list += src
+	// Soil placed over a channel fills it in
+	for(var/obj/structure/irrigation_channel/channel in loc)
+		qdel(channel)
+
+/// Returns TRUE if a wet irrigation channel is next to this soil
+/obj/structure/soil/proc/is_irrigated()
+	var/turf/soil_turf = get_turf(src)
+	if(!soil_turf)
+		return FALSE
+	for(var/direction in GLOB.alldirs)
+		var/obj/structure/irrigation_channel/channel = locate() in get_step(soil_turf, direction)
+		if(channel?.is_wet())
+			return TRUE
+	return FALSE
 
 /obj/structure/soil/Destroy()
 	GLOB.soil_list -= src
@@ -166,7 +180,7 @@ GLOBAL_LIST_EMPTY(soil_list)
 		var/gross_water = min(container.reagents.get_reagent_amount(/datum/reagent/water/gross), max(reagent_units_needed - clean_water - holy_water - blessed_water, 0))
 		var/total_units = clean_water + holy_water + blessed_water + gross_water
 		if(total_units <= 0)
-			to_chat(user, span_warning("\the [container]里没有水！"))
+			to_chat(user, span_warning("[container]里没有水！"))
 			return TRUE
 		if(clean_water > 0)
 			container.reagents.remove_reagent(/datum/reagent/water, clean_water)
@@ -234,7 +248,7 @@ GLOBAL_LIST_EMPTY(soil_list)
 	if(plant)
 		return FALSE
 	if(istype(attacking_item, /obj/item/rogueweapon/shovel))
-		to_chat(user, span_notice("我开始用\the [attacking_item]平整土堆……"))
+		to_chat(user, span_notice("我开始用[attacking_item]平整土堆……"))
 		playsound(src,'sound/items/dig_shovel.ogg', 100, TRUE)
 		if(do_after(user, get_farming_do_time(user, 3 SECONDS), target = src))
 			if(plant)
@@ -284,6 +298,23 @@ GLOBAL_LIST_EMPTY(soil_list)
 		return
 	if(try_handle_watering(attacking_item, user, params))
 		return
+	if(istype(attacking_item, /obj/item/storage/roguebag) && attacking_item.contents.len)
+		var/success = FALSE
+		var/already_fertilized = FALSE
+		for(var/obj/item/bagged_item in attacking_item.contents)
+			if(nutrition >= MAX_PLANT_NUTRITION * 0.8 && (istype(bagged_item, /obj/item/ash) || istype(bagged_item, /obj/item/natural/poo) || istype(bagged_item, /obj/item/compost)))
+				already_fertilized = TRUE
+				continue
+			if(try_handle_fertilizing(bagged_item, user, params))
+				success = TRUE
+		if(success)
+			to_chat(user, span_info("我把[attacking_item]里的肥料撒在[src]上。"))
+			attacking_item.update_icon()
+		else if(already_fertilized)
+			to_chat(user, span_warning("这片土壤已经施过肥了！"))
+		else
+			to_chat(user, span_warning("[attacking_item]里没有能用来施肥的东西。"))
+		return TRUE
 	if(try_handle_fertilizing(attacking_item, user, params))
 		return
 	if(try_handle_harvest(attacking_item, user, params))
@@ -454,7 +485,7 @@ GLOBAL_LIST_EMPTY(soil_list)
 		can_read_soil_stats = farming_skill >= SKILL_LEVEL_APPRENTICE || HAS_TRAIT(living_user, TRAIT_SEEDKNOW)
 	// Plant description
 	if(plant)
-		. += span_info("\The [plant.name]正在这里生长……")
+		. += span_info("[plant.name]正在这里生长……")
 		// Plant health feedback
 		if(farming_skill >= SKILL_LEVEL_JOURNEYMAN)
 			. += span_info("作物健康度：[round((plant_health / MAX_PLANT_HEALTH) * 100)]%")
@@ -471,14 +502,14 @@ GLOBAL_LIST_EMPTY(soil_list)
 				var/time_until_produce = max(plant.produce_time - produce_time, 0)
 				var/gm = calculate_growth_multiplier()
 				var/adjusted_produce = (gm > 0) ? round(time_until_produce / gm) : time_until_produce
-				. += span_info("按当前生长速度，距离下次收获约需[DisplayTimeText(adjusted_produce)]。")
+				. += span_info("按当前生长速度，距离下次收获约需[DisplayTimeText(adjusted_produce, chinese = TRUE)]。")
 		else
 			. += span_info("它尚未长成。")
 			if(can_read_growth_timers)
 				var/time_until_mature = max(plant.maturation_time - growth_time, 0)
 				var/gm = calculate_growth_multiplier()
 				var/adjusted_mature = (gm > 0) ? round(time_until_mature / gm) : time_until_mature
-				. += span_info("按当前生长速度，预计还需[DisplayTimeText(adjusted_mature)]才能长成。")
+				. += span_info("按当前生长速度，预计还需[DisplayTimeText(adjusted_mature, chinese = TRUE)]才能长成。")
 		if(produce_ready)
 			. += span_info("它可以收获了。")
 	// Custom-growth structures sharing this soil: tree saplings, bush saplings, flower/herb seedlings.
@@ -502,7 +533,7 @@ GLOBAL_LIST_EMPTY(soil_list)
 						var/gm = get_environmental_growth_multiplier()
 						var/time_rem = max(TREESAP_STAGE_TIME - tree.growth_progress, 0)
 						var/adj = (gm > 0) ? round(time_rem / gm) : time_rem
-						. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj)]进入下一生长阶段。")
+						. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj, chinese = TRUE)]进入下一生长阶段。")
 			else if(bush)
 				if(bush.dead)
 					. += span_warning("这里有一株枯死的灌木幼苗。用铲子将它铲除，腾出地块。")
@@ -516,14 +547,14 @@ GLOBAL_LIST_EMPTY(soil_list)
 						var/gm = get_environmental_growth_multiplier()
 						var/time_rem = max(BUSHSAP_STAGE_TIME - bush.growth_progress, 0)
 						var/adj = (gm > 0) ? round(time_rem / gm) : time_rem
-						. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj)]进入下一生长阶段。")
+						. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj, chinese = TRUE)]进入下一生长阶段。")
 			else if(seedling)
 				. += span_info("这里正萌发着一株幼苗。")
 				if(can_read_growth_timers)
 					var/gm = get_environmental_growth_multiplier()
 					var/time_rem = max(seedling.grow_duration - seedling.growth_progress, 0)
 					var/adj = (gm > 0) ? round(time_rem / gm) : time_rem
-					. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj)]开花。")
+					. += span_info("按当前生长速度，预计还需[DisplayTimeText(adj, chinese = TRUE)]开花。")
 	if(can_read_soil_stats)
 		. += span_info("水分：[round((water / MAX_PLANT_WATER) * 100)]%")
 		. += span_info("养分：[round((nutrition / MAX_PLANT_NUTRITION) * 100)]%")
@@ -542,6 +573,8 @@ GLOBAL_LIST_EMPTY(soil_list)
 			. += span_info("土壤养分尚可。")
 		else
 			. += span_info("土壤看起来很肥沃。")
+	if(is_irrigated())
+		. += span_info("灌溉渠正为这片土壤供水。")
 	// Weeds feedback
 	if(weeds >= MAX_PLANT_WEEDS * 0.6)
 		. += span_warning("这里已经杂草丛生了！")
@@ -569,7 +602,7 @@ GLOBAL_LIST_EMPTY(soil_list)
 				bonus_parts += "生命之光（[round(natural_bonuses["living_light"] * 100)]%）"
 			if(natural_bonuses["dendor_rune"] > 0)
 				bonus_parts += "登多尔符文（[round(natural_bonuses["dendor_rune"] * 100)]%）"
-			. += span_good("生长加成：[round(natural_bonuses["total"] * 100)]%（[english_list(bonus_parts)]）。") 
+			. += span_good("生长加成：[round(natural_bonuses["total"] * 100)]%（[english_list(bonus_parts, "无", "和", "、")]）。")
 
 #define BLESSING_WEED_DECAY_RATE 10 / (1 MINUTES)
 #define WEED_GROWTH_RATE 3 / (1 MINUTES)
@@ -788,7 +821,10 @@ GLOBAL_LIST_EMPTY(soil_list)
 		// Otherwise, "decay" the soil
 		soil_decay_time = max(soil_decay_time - dt, 0)
 
-	adjust_water(-dt * SOIL_WATER_DECAY_RATE)
+	if(is_irrigated())
+		adjust_water(dt)
+	else
+		adjust_water(-dt * SOIL_WATER_DECAY_RATE)
 	adjust_nutrition(-dt * SOIL_NUTRIMENT_DECAY_RATE * (blessed_time > 0 ? 0.5 : 1))
 	if(fertilized_time > 0)
 		nutrition = 100

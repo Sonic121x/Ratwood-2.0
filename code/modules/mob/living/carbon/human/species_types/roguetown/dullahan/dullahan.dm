@@ -8,6 +8,37 @@
 	name = "Revenant"
 	id = "revenant"
 	race_groups = list("Humen", "Beastvolk")
+	allowed_taur_types = list(
+		/obj/item/bodypart/taur/lamia,
+		/obj/item/bodypart/taur/lamiastriped,
+		/obj/item/bodypart/taur/fatlamia,
+		/obj/item/bodypart/taur/mermaid,
+		/obj/item/bodypart/taur/orca,
+		/obj/item/bodypart/taur/tentacle,
+		/obj/item/bodypart/taur/otie,
+		/obj/item/bodypart/taur/canine,
+		/obj/item/bodypart/taur/venard,
+		/obj/item/bodypart/taur/drake,
+		/obj/item/bodypart/taur/dragon,
+		/obj/item/bodypart/taur/noodle,
+		/obj/item/bodypart/taur/horse,
+		/obj/item/bodypart/taur/deer,
+		/obj/item/bodypart/taur/goat,
+		/obj/item/bodypart/taur/redpanda,
+		/obj/item/bodypart/taur/rat,
+		/obj/item/bodypart/taur/skunk,
+		/obj/item/bodypart/taur/kitsune,
+		/obj/item/bodypart/taur/feline,
+		/obj/item/bodypart/taur/snep,
+		/obj/item/bodypart/taur/tiger,
+		/obj/item/bodypart/taur/spider,
+		/obj/item/bodypart/taur/spider/weaver,
+		/obj/item/bodypart/taur/centipede,
+		/obj/item/bodypart/taur/sloog,
+		/obj/item/bodypart/taur/ant,
+		/obj/item/bodypart/taur/wasp,
+		/obj/item/bodypart/taur/insect,
+	)
 	desc = "<b>还魂者</b><br>\
 	还魂者乃是死后重返人世、以某种方式继续\"活着\"之人。他们的起源尚不为人知，但许多人坚信他们诞生于普赛多尼亚的腐朽与衰败。\
 	无法真正安息，却心智全然清醒。能够通过未知的奥术手段分离头颅，他们常常四处漂泊，因其来历不明且遭到教会和各地大众的排斥。"
@@ -36,6 +67,7 @@
 		OFFSET_NECK = list(0,1), OFFSET_MOUTH = list(0,1), OFFSET_PANTS = list(0,1), \
 		OFFSET_SHIRT = list(0,1), OFFSET_ARMOR = list(0,1), OFFSET_HANDS = list(0,1), OFFSET_UNDIES = list(0,1), \
 		OFFSET_BREASTS = list(0,1), \
+		OFFSET_TAUR = list(-16,0), OFFSET_TAUR_F = list(-16,0), \
 		OFFSET_ID_F = list(0,-1), OFFSET_GLOVES_F = list(0,0), OFFSET_WRISTS_F = list(0,0), OFFSET_HANDS_F = list(0,0), \
 		OFFSET_CLOAK_F = list(0,0), OFFSET_FACEMASK_F = list(0,-1), OFFSET_HEAD_F = list(0,-1), \
 		OFFSET_FACE_F = list(0,-1), OFFSET_BELT_F = list(0,0), OFFSET_BACK_F = list(0,-1), \

@@ -1,6 +1,5 @@
 /datum/job/roguetown/captain
-	title = "Knight Captain" //The Knight Captain is clearly not drawn from the ranks of guardsmen, or sergeants. They're drawn from the Knightly ranks and should be treated as such.
-	display_title = "骑士队长"
+	title = "Knight Captain"; display_title = "骑士队长" //The Knight Captain is clearly not drawn from the ranks of guardsmen, or sergeants. They're drawn from the Knightly ranks and should be treated as such.
 	flag = GUARD_CAPTAIN
 	department_flag = NOBLEMEN
 	faction = "Station"
@@ -9,7 +8,8 @@
 	allowed_races = RACES_TOLERATED_UP
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_ages = list(AGE_ADULT, AGE_MIDDLEAGED, AGE_OLD)
-	tutorial = "你的血脉出身高贵，世代都有强大而忠诚的骑士先于你而生。你曾优雅而尽责地侍奉王家为骑士，如今终于成长为无数人梦寐以求的地位。 \
+	tutorial = "你出身高贵，家族世代都出过骁勇忠诚的骑士。\
+	你曾以王家骑士的身份尽忠职守，如今终于坐上了无数人梦寐以求的位子。\
 	身为骑士中的老兵，你率领王权麾下的骑士出征，并负责整训侍从。服从执法官与王权。 \
 	带领你的部下走向胜利，也让他们守住纪律，如此你便能见证这片王国在千轮骄阳下兴盛昌隆。"
 	display_order = JDO_GUARD_CAPTAIN
@@ -25,6 +25,7 @@
 	round_contrib_points = 3
 	cmode_music = 'sound/music/combat_knight.ogg'
 	social_rank = SOCIAL_RANK_NOBLE
+	quirk_restrictions = list(/datum/quirk/noble)
 	job_traits = list(TRAIT_HEAVYARMOR, TRAIT_STEELHEARTED, TRAIT_NOBLE, TRAIT_GUARDSMAN)
 	job_subclasses = list(
 		/datum/advclass/captain/infantry
@@ -76,7 +77,8 @@
 /datum/advclass/captain/infantry
 	name = "骑士队长"
 	tutorial = "你曾直接编入密集步兵军阵，与这片王国最杰出的骑士们并肩作战。 \
-	无论作为武装战士还是战术指挥官，你都堪称无双，因此无论在哪片战场上，你的存在都足以令人畏惧。"
+	你武艺超群，精通战术，\
+	无论身处哪片战场，都足以令敌人胆寒。"
 	outfit = /datum/outfit/job/roguetown/captain/infantry
 	category_tags = list(CTAG_CAPTAIN)
 	subclass_stats = list(

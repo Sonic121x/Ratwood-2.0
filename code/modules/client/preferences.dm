@@ -1808,7 +1808,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					var/list/species_taur_list = pref_species.get_taur_list()
 					if(!LAZYLEN(species_taur_list))
 						taur_type = null
-						to_chat(user, span_bad("该物种没有可用的半人马躯体。"))
+						to_chat(user, span_bad("该种族没有可用的半人兽体型。"))
 						return
 
 					var/list/taur_selection
@@ -1820,7 +1820,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					for(var/obj/item/bodypart/taur/tt as anything in pref_species.get_taur_list())
 						taur_selection[tt::name] = tt
 
-					var/new_taur_type = tgui_input_list(user, "选择您角色的半人马躯体", "半人马躯体", taur_selection)
+					var/new_taur_type = tgui_input_list(user, "选择您角色的半人兽体型", "半人兽体型", taur_selection)
 					if(!new_taur_type)
 						return
 
@@ -1830,7 +1830,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						taur_type = taur_selection[new_taur_type]
 
 					var/obj/item/bodypart/taur/tt = taur_type
-					to_chat(user, span_red("您的角色现在拥有 [tt ? tt::name : "没有半人马类型"]。"))
+					to_chat(user, span_red((tt ? "您的角色现在拥有[tt::name]。" : "您的角色不再使用半人兽体型。")))
 
 				if("origin")
 					open_origin_map(user)
@@ -2281,7 +2281,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					dnr_pref = !dnr_pref
 
 				if("charflaw")
-					var/list/coom = GLOB.character_flaws.Copy()
+					var/list/coom = get_character_flaw_options()
 					var/result = tgui_input_list(user, "您将承担何种重负？", "缺陷", coom)
 					if(result)
 						result = coom[result]
@@ -2303,17 +2303,17 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						features["body_size"] = new_body_size
 
 				if("taur_color")
-					var/new_taur_color = color_pick_sanitized(user, "选择您角色的半人马颜色：", "角色偏好", "#"+taur_color)
+					var/new_taur_color = color_pick_sanitized(user, "选择您角色的半人兽颜色：", "角色偏好", "#"+taur_color)
 					if(new_taur_color)
 						taur_color = sanitize_hexcolor(new_taur_color)
 
 				if("taur_markings")
-					var/new_taur_markings = color_pick_sanitized(user, "选择您角色的半人马标记颜色：", "角色偏好", "#"+taur_markings)
+					var/new_taur_markings = color_pick_sanitized(user, "选择您角色的半人兽花纹颜色：", "角色偏好", "#"+taur_markings)
 					if(new_taur_markings)
 						taur_markings = sanitize_hexcolor(new_taur_markings)
 
 				if("taur_tertiary")
-					var/new_taur_tertiary = color_pick_sanitized(user, "选择您角色的半人马第三级标记颜色：", "角色偏好", "#"+taur_tertiary)
+					var/new_taur_tertiary = color_pick_sanitized(user, "选择您角色的半人兽第三颜色：", "角色偏好", "#"+taur_tertiary)
 					if(new_taur_tertiary)
 						taur_tertiary = sanitize_hexcolor(new_taur_tertiary)
 
@@ -2370,10 +2370,10 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						try_update_mutant_colors()
 
 				if("charflaw")
-					var/selectedflaw
-					selectedflaw = tgui_input_list(user, "选择您角色的缺陷：", "缺陷", GLOB.character_flaws)
+					var/list/vice_options = get_character_flaw_options()
+					var/selectedflaw = tgui_input_list(user, "选择您角色的缺陷：", "缺陷", vice_options)
 					if(selectedflaw)
-						charflaw = GLOB.character_flaws[selectedflaw]
+						charflaw = vice_options[selectedflaw]
 						charflaw = new charflaw()
 						if(charflaw.desc)
 							to_chat(user, span_info("[charflaw.desc]"))
@@ -3263,7 +3263,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	if(length(V.added_traits))
 		dat += "<font color = '#a3ffe0'><font size = 3>此美德赋予以下特征：<br>"
 		for(var/TR in V.added_traits)
-			dat += "[TR] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
+			dat += "[get_rogue_trait_display(TR)] — <font size = 2>[GLOB.roguetraits[TR]]</font><br>"
 		dat += "</font>"
 	if(length(V.added_stashed_items))
 		dat += "<font color = '#eeffa3'><font size = 3>此美德向您的储藏箱添加以下物品：<br>"

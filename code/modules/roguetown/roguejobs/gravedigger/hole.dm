@@ -71,7 +71,7 @@
 	playsound(src, 'sound/foley/breaksound.ogg', 100, TRUE)
 	playsound(src, 'sound/foley/bodyfall (3).ogg', 90, TRUE)
 	user.visible_message(span_warning("[user]从[src]中钻了出来！"), span_alert("我从[src]中钻了出来！"))
-	user.log_message("clawed their way out of [src]", LOG_ATTACK)
+	user.log_message("徒手掘开泥土，从[src]里爬了出来", LOG_ATTACK)
 
 /obj/structure/closet/dirthole/closed/loot/Initialize(mapload)
 	. = ..()
@@ -149,9 +149,12 @@
 /obj/structure/closet/dirthole/proc/get_interment_manifest()
 	. = list()
 	for(var/mob/living/M as anything in get_interred_mobs())
-		. += "[key_name(M)] ([M.stat == DEAD ? "DEAD" : "ALIVE"])"
+		. += "[key_name(M)]（[M.stat == DEAD ? "已死亡" : "存活"]）"
 
 /obj/structure/closet/dirthole/attackby(obj/item/attacking_item, mob/user, params)
+	if(istype(attacking_item, /obj/item/reagent_containers/glass/bucket) && user.used_intent.type == INTENT_SPLASH)
+		if(try_flood(attacking_item, user))
+			return TRUE
 	if(!istype(attacking_item, /obj/item/rogueweapon/shovel))
 		return ..()
 	var/obj/item/rogueweapon/shovel/attacking_shovel = attacking_item
@@ -176,13 +179,13 @@
 				locked = FALSE
 				open()
 			else
-				user.log_message("sealed a grave with [attacking_shovel] (INTERRED: [english_list(get_interment_manifest(), "nobody")]) (CONTENTS: [english_list(contents)])", LOG_GAME)
+				user.log_message("用[attacking_shovel]封好了坟墓（墓中人员：[english_list(get_interment_manifest(), "无人", "和", "、")]）（墓中内容：[english_list(contents, "无", "和", "、")]）", LOG_GAME)
 			update_icon()
 		else if(stage < 4)
 			stage--
 			climb_offset = 0
 			update_icon()
-			user.log_message("filled in [src] with [attacking_shovel] (STAGE: [stage])", LOG_GAME)
+			user.log_message("用[attacking_shovel]回填了[src]（阶段：[stage]）", LOG_GAME)
 			if(stage == 0)
 				qdel(src)
 		attacking_shovel.update_icon()
@@ -196,7 +199,7 @@
 					attacking_shovel.heldclod = new(attacking_shovel)
 					attacking_shovel.update_icon()
 					playsound(mastert,'sound/items/dig_shovel.ogg', 100, TRUE)
-					user.log_message("dug [src] through the floor into the z-level below with [attacking_shovel]", LOG_GAME)
+					user.log_message("用[attacking_shovel]挖穿了[src]底部，直通下一层", LOG_GAME)
 					mastert.ChangeTurf(/turf/open/transparent/openspace)
 					return
 //					for(var/D in GLOB.cardinals)
@@ -230,9 +233,9 @@
 			locked = FALSE
 			var/list/manifest = get_interment_manifest()
 			open()
-			user.log_message("exhumed a grave with [attacking_shovel] (INTERRED: [english_list(manifest, "nobody")])", LOG_GAME)
+			user.log_message("用[attacking_shovel]掘开了坟墓（墓中人员：[english_list(manifest, "无人", "和", "、")]）", LOG_GAME)
 			for(var/obj/structure/gravemarker/G in loc)
-				user.log_message("robbed a marked grave (destroying [G])", LOG_ATTACK)
+				user.log_message("盗掘了有标记的坟墓（摧毁了[G]）", LOG_ATTACK)
 				record_featured_stat(FEATURED_STATS_CRIMINALS, user)
 				record_round_statistic(STATS_GRAVES_ROBBED)
 				var/zgoal = FALSE
@@ -297,7 +300,7 @@
 				span_hear("我听见一声巨响。")
 			)
 			var/mob/living/stuffed = O
-			log_combat(user, stuffed, "stuffed into [src]", addition = "(STAGE: [stage]) ([stuffed.stat == DEAD ? "DEAD" : "ALIVE"])")
+			log_combat(user, stuffed, "强塞入坑", addition = "（[src]，阶段：[stage]）（[stuffed.stat == DEAD ? "已死亡" : "存活"]）")
 			O.forceMove(T)
 			user_buckle_mob(O, user)
 	else
@@ -325,9 +328,9 @@
 			D.buried = TRUE
 	for(var/mob/living/M as anything in get_interred_mobs())
 		if(user)
-			log_combat(user, M, "buried", src, "([M.stat == DEAD ? "DEAD" : "ALIVE"])", log_seen = FALSE)
+			log_combat(user, M, "埋葬了", src, "（[M.stat == DEAD ? "已死亡" : "存活"]）", log_seen = FALSE)
 		else
-			M.log_message("was buried in [src] ([M.stat == DEAD ? "DEAD" : "ALIVE"])", LOG_ATTACK)
+			M.log_message("被埋进了[src]（[M.stat == DEAD ? "已死亡" : "存活"]）", LOG_ATTACK)
 	opened = FALSE
 //	update_icon()
 	return TRUE

@@ -1,8 +1,6 @@
 	////////////
 	//SECURITY//
 	////////////
-#define UPLOAD_LIMIT		1048576	//Restricts client uploads to the server to 1MB //Could probably do with being lower.
-
 GLOBAL_LIST_INIT(blacklisted_builds, list(
 	"1407" = "客户端显示覆盖失效，导致玩家能看到本不应看见的物品或角色",
 	"1408" = "客户端显示覆盖失效，导致玩家能看到本不应看见的物品或角色",
@@ -65,12 +63,12 @@ GLOBAL_LIST_EMPTY(respawncounts)
 			topiclimiter[MINUTE_COUNT] = 0
 		topiclimiter[MINUTE_COUNT] += 1
 		if (topiclimiter[MINUTE_COUNT] > mtl)
-			var/msg = "Your previous action was ignored because you've done too many in a minute."
+			var/msg = "你在一分钟内操作过于频繁，上一次操作已被忽略。"
 			if (minute != topiclimiter[ADMINSWARNED_AT]) //only one admin message per-minute. (if they spam the admins can just boot/ban them)
 				topiclimiter[ADMINSWARNED_AT] = minute
-				msg += " Administrators have been informed."
-				log_game("[key_name(src)] Has hit the per-minute topic limit of [mtl] topic calls in a given game minute")
-				message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] Has hit the per-minute topic limit of [mtl] topic calls in a given game minute")
+				msg += " 已通知管理员。"
+				log_game("[key_name(src)] 已达到每游戏分钟 [mtl] 次的 Topic 调用上限。")
+				message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] 已达到每游戏分钟 [mtl] 次的 Topic 调用上限。")
 //			to_chat(src, span_danger("[msg]"))
 			return
 
@@ -299,14 +297,20 @@ GLOBAL_LIST_EMPTY(respawncounts)
 		last_message = message
 		src.last_message_count = 0
 		return 0
-/*
-//This stops files larger than UPLOAD_LIMIT being sent from client to server via input(), client.Import() etc.
+
 /client/AllowUpload(filename, filelength)
-	if(filelength > UPLOAD_LIMIT)
-		to_chat(src, "<font color='red'>Error: AllowUpload(): File Upload too large. Upload Limit: [UPLOAD_LIMIT/1024]KiB.</font>")
-		return 0
-	return 1
-*/
+	if(isnull(upload_limit))
+		return TRUE
+	if(filelength > upload_limit)
+		to_chat(src, "<font color='red'>上传失败，文件大小超过 [round(upload_limit / 1024)] KiB 上限。</font>")
+		return FALSE
+	if(length(upload_exts))
+		var/dot = findlasttext(filename, ".")
+		var/extension = dot ? LOWER_TEXT(copytext(filename, dot)) : ""
+		if(!(extension in upload_exts))
+			to_chat(src, "<font color='red'>上传失败，文件类型不符。允许的扩展名为 [jointext(upload_exts, "、")]。</font>")
+			return FALSE
+	return TRUE
 
 	///////////
 	//CONNECT//
@@ -349,13 +353,13 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 					autorank = R
 					break
 			if(!autorank)
-				to_chat(world, "Autoadmin rank not found")
+				to_chat(world, "找不到自动授予的管理员权限组。")
 			else
 				new /datum/admins(autorank, ckey)
 	if(CONFIG_GET(flag/enable_localhost_rank) && !connecting_admin && is_localhost())
 		var/datum/admin_rank/localhost_rank = new("!localhost!", R_EVERYTHING, R_DBRANKS, R_EVERYTHING) //+EVERYTHING -DBRANKS *EVERYTHING
 		if(QDELETED(localhost_rank))
-			to_chat(world, "Local admin rank creation failed, somehow?")
+			to_chat(world, "创建本地管理员权限组失败。")
 			return
 		new /datum/admins(localhost_rank, ckey, 1, 1)
 		CONFIG_SET(number/movedelay/walk_delay, 3)
@@ -397,22 +401,22 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			var/client/C = I
 			if(holder && C.holder)
 				if(check_rights_for(C, R_ADMIN))
-					to_chat(C, "Admin Login: [key]")
+					to_chat(C, "管理员 [key] 已登录。")
 			if(C.key && (C.key != key) )
 				var/matches
 				if( (C.address == address) )
 					matches += "IP ([address])"
 				if( (C.computer_id == computer_id) )
 					if(matches)
-						matches += " and "
+						matches += " 和 "
 					matches += "ID ([computer_id])"
 					alert_mob_dupe_login = TRUE
 				if(matches)
 					if(C)
-						message_admins(span_danger("<B>Notice: </B></span><span class='notice'>[key_name_admin(src)] has the same [matches] as [key_name_admin(C)]."))
+						message_admins(span_danger("<B>注意：</B></span><span class='notice'>[key_name_admin(src)] 与 [key_name_admin(C)] 的 [matches] 相同。"))
 						log_access("Notice: [key_name(src)] has the same [matches] as [key_name(C)].")
 					else
-						message_admins(span_danger("<B>Notice: </B></span><span class='notice'>[key_name_admin(src)] has the same [matches] as [key_name_admin(C)] (no longer logged in). "))
+						message_admins(span_danger("<B>注意：</B></span><span class='notice'>[key_name_admin(src)] 与 [key_name_admin(C)]（已离线）的 [matches] 相同。"))
 						log_access("Notice: [key_name(src)] has the same [matches] as [key_name(C)] (no longer logged in).")
 
 	var/reconnecting = FALSE
@@ -434,8 +438,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 
 	if (byond_version >= 512)
 		if (!byond_build || byond_build < 1386)
-			message_admins(span_adminnotice("[key_name(src)] has been detected as spoofing their byond version. Connection rejected."))
-			add_system_note("Spoofed-Byond-Version", "Detected as using a spoofed byond version.")
+			message_admins(span_adminnotice("检测到 [key_name(src)] 伪造了 BYOND 版本，已拒绝连接。"))
+			add_system_note("Spoofed-Byond-Version", "检测到该账号伪造了 BYOND 版本。")
 			log_access("Failed Login: [key] - Spoofed byond version")
 			qdel(src)
 
@@ -445,7 +449,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			to_chat(src, span_danger("BYOND构建[byond_build]（[byond_version].[byond_build]）已被列入黑名单，原因如下：[GLOB.blacklisted_builds[num2text(byond_build)]]。"))
 			to_chat(src, span_danger("请下载新版本的BYOND。如果[byond_build]已是最新版本，你可以前往<a href=\"https://secure.byond.com/download/build\">BYOND官网</a>下载其他版本。"))
 			if(connecting_admin)
-				to_chat(src, "As an admin, you are being allowed to continue using this version, but please consider changing byond versions")
+				to_chat(src, "你拥有管理员权限，可以继续使用此版本。建议更换 BYOND 版本。")
 			else
 				qdel(src)
 				return
@@ -457,14 +461,12 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	if(alert_mob_dupe_login)
 		spawn()
 			alert(mob, "你在本回合已使用另一个账号登录，请立即退出当前账号，否则可能遭到封禁！")
-
-	// Initialize stat panel
 	var/datum/asset/simple/roguefonts/stat_fonts = get_asset_datum(/datum/asset/simple/roguefonts) // 自定义修改：先注册状态面板字体，以便获取分类字体的资源地址。
-	var/tab_font_file = "ShanHaiWanHuaGeTeW-2.ttf"
+	var/tab_font_file = "ShanHaiWanHuaGeTeW-2.ttf" // 自定义修改：指定状态面板的中文分类字体
 	stat_panel.initialize(
 		assets = list(stat_fonts, get_asset_datum(/datum/asset/simple/namespaced/fontawesome)),
 		inline_html = file("html/statbrowser.html"),
-		inline_js = "[file2text('modular_z121/statbrowser_display.js')]\n[file2text('html/statbrowser.js')]",
+		inline_js = "[file2text('modular_z121/statbrowser_display.js')]\nconst emoteLabels = new Map(Object.entries([json_encode(z121_emote_labels())]));\n[file2text('html/statbrowser.js')]",
 		inline_css = replacetextEx(file2text("html/statbrowser.css"), tab_font_file, SSassets.transport.get_asset_url(tab_font_file)), // 自定义修改：使用实际字体地址，兼容本地资源和 CDN。
 	)
 	addtimer(CALLBACK(src, PROC_REF(check_panel_loaded)), 30 SECONDS)
@@ -485,7 +487,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 		to_chat(src, "要求版本：[cev].[ceb]或更高版本")
 		to_chat(src, "前往<a href=\"https://secure.byond.com/download\">BYOND官网</a>获取最新版本的BYOND。")
 		if (connecting_admin)
-			to_chat(src, "Because you are an admin, you are being allowed to walk past this limitation, But it is still STRONGLY suggested you upgrade")
+			to_chat(src, "你拥有管理员权限，可以跳过此限制，但仍强烈建议升级 BYOND。")
 		else
 			qdel(src)
 			return 0
@@ -528,8 +530,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			joined_area.reconnect_game(mob)
 	else if(!BC_IsKeyAllowedToConnect(ckey))
 		src << "服务器当前仅允许白名单玩家加入。请前往Discord申请白名单资格。"
-		message_admins("[ckey] was denied a connection due to not being whitelisted.")
-		log_admin("[ckey] was denied a connection due to not being whitelisted.")
+		message_admins("[ckey] 不在白名单中，已拒绝连接。")
+		log_admin("[ckey] 不在白名单中，已拒绝连接。")
 		qdel(src)
 		return 0
 
@@ -540,17 +542,17 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	var/nnpa = CONFIG_GET(number/notify_new_player_age)
 	if (isnum(cached_player_age) && cached_player_age == -1) //first connection
 		if (nnpa >= 0)
-			message_admins("New user: [key_name_admin(src)] is connecting here for the first time.")
+			message_admins("新玩家 [key_name_admin(src)] 首次连接本服。")
 			if (CONFIG_GET(flag/irc_first_connection_alert))
-				send2irc_adminless_only("New-user", "[key_name(src)] is connecting for the first time!")
+				send2irc_adminless_only("New-user", "[key_name(src)] 首次连接本服！")
 	else if (isnum(cached_player_age) && cached_player_age < nnpa)
-		message_admins("New user: [key_name_admin(src)] just connected with an age of [cached_player_age] day[(player_age==1?"":"s")]")
+		message_admins("新玩家 [key_name_admin(src)] 刚刚上线，首次连接本服至今已有 [cached_player_age] 天。")
 	if(CONFIG_GET(flag/use_account_age_for_jobs) && account_age >= 0)
 		player_age = account_age
 	if(account_age >= 0 && account_age < nnpa)
-		message_admins("[key_name_admin(src)] (IP: [address], ID: [computer_id]) is a new BYOND account [account_age] day[(account_age==1?"":"s")] old, created on [account_join_date].")
+		message_admins("[key_name_admin(src)]（IP：[address]，ID：[computer_id]）使用的是 BYOND 新账号，注册于 [account_join_date]，至今 [account_age] 天。")
 		if (CONFIG_GET(flag/irc_first_connection_alert))
-			send2irc_adminless_only("new_byond_user", "[key_name(src)] (IP: [address], ID: [computer_id]) is a new BYOND account [account_age] day[(account_age==1?"":"s")] old, created on [account_join_date].")
+			send2irc_adminless_only("new_byond_user", "[key_name(src)]（IP：[address]，ID：[computer_id]）使用的是 BYOND 新账号，注册于 [account_join_date]，至今 [account_age] 天。")
 	get_message_output("watchlist entry", ckey)
 	check_ip_intel()
 	validate_key_in_db()
@@ -626,9 +628,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 //////////////
 
 /client/Del()
-	stop_rts() // 自定义修改：断线时终止怪物指挥命令并释放客户端 HUD。
-	QDEL_NULL(rts_button) // 自定义修改：释放客户端专属的怪物指挥开关。
-	log_access("Logout: [key_name(src)]")
+	stop_rts(); QDEL_NULL(rts_button); log_access("Logout: [key_name(src)]") // 自定义修改：断线时终止怪物指挥命令并释放客户端 HUD 和开关
 
 	if(holder)
 		for(var/I in GLOB.clients)
@@ -637,7 +637,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			var/client/C = I
 			if(C.holder)
 				if(check_rights_for(C, R_ADMIN))
-					to_chat(C, "Admin Logout: [ckey]")
+					to_chat(C, "管理员 [ckey] 已离线。")
 		adminGreet(1)
 		holder.owner = null
 		GLOB.admins -= src
@@ -729,7 +729,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 		return
 	if (CONFIG_GET(flag/whitelist_bunker) && !holder && !GLOB.deadmins[ckey] && !entry_whitelist_check())
 		log_access("Failed Login: [key] - Unwhitelisted account attempting to connect during whitelist bunker")
-		message_admins(span_adminnotice("Failed Login: [key] - Unwhitelisted account attempting to connect during whitelist bunker"))
+		message_admins(span_adminnotice("登录失败：[key] 不在白名单中，尝试在白名单保护模式下连接。"))
 		to_chat(src, CONFIG_GET(string/whitelist_bunker_message))
 		qdel(query_client_in_db)
 		qdel(src)
@@ -737,7 +737,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	if(!query_client_in_db.NextRow())
 		if (CONFIG_GET(flag/panic_bunker) && !holder && !GLOB.deadmins[ckey] && !entry_whitelist_check())
 			log_access("Failed Login: [key] - New account attempting to connect during panic bunker")
-			message_admins(span_adminnotice("Failed Login: [key] - New account attempting to connect during panic bunker"))
+			message_admins(span_adminnotice("登录失败：新账号 [key] 尝试在紧急保护模式下连接。"))
 			to_chat(src, CONFIG_GET(string/panic_bunker_message))
 			var/list/connectiontopic_a = params2list(connectiontopic)
 			var/list/panic_addr = CONFIG_GET(string/panic_server_address)
@@ -901,7 +901,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	if (oldcid)
 		if (!topic || !topic["token"] || !tokens[ckey] || topic["token"] != tokens[ckey])
 			if (!cidcheck_spoofckeys[ckey])
-				message_admins(span_adminnotice("[key_name(src)] appears to have attempted to spoof a cid randomizer check."))
+				message_admins(span_adminnotice("[key_name(src)] 似乎试图绕过 CID 随机化检测。"))
 				cidcheck_spoofckeys[ckey] = TRUE
 			cidcheck[ckey] = computer_id
 			tokens[ckey] = cid_check_reconnect()
@@ -921,8 +921,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			to_chat(src, span_danger("无效的ComputerID（疑似伪造）。请移除BYOND安装中的ComputerID伪造工具后重试。"))
 
 			if (!cidcheck_failedckeys[ckey])
-				message_admins(span_adminnotice("[key_name(src)] has been detected as using a cid randomizer. Connection rejected."))
-				send2irc_adminless_only("CidRandomizer", "[key_name(src)] has been detected as using a cid randomizer. Connection rejected.")
+				message_admins(span_adminnotice("检测到 [key_name(src)] 使用 CID 随机化工具，已拒绝连接。"))
+				send2irc_adminless_only("CidRandomizer", "检测到 [key_name(src)] 使用 CID 随机化工具，已拒绝连接。")
 				cidcheck_failedckeys[ckey] = TRUE
 				note_randomizer_user()
 
@@ -932,11 +932,11 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			return TRUE
 		else
 			if (cidcheck_failedckeys[ckey])
-				message_admins(span_adminnotice("[key_name_admin(src)] has been allowed to connect after showing they removed their cid randomizer"))
-				send2irc_adminless_only("CidRandomizer", "[key_name(src)] has been allowed to connect after showing they removed their cid randomizer.")
+				message_admins(span_adminnotice("已确认 [key_name_admin(src)] 移除了 CID 随机化工具，允许连接。"))
+				send2irc_adminless_only("CidRandomizer", "已确认 [key_name(src)] 移除了 CID 随机化工具，允许连接。")
 				cidcheck_failedckeys -= ckey
 			if (cidcheck_spoofckeys[ckey])
-				message_admins(span_adminnotice("[key_name_admin(src)] has been allowed to connect after appearing to have attempted to spoof a cid randomizer check because it <i>appears</i> they aren't spoofing one this time"))
+				message_admins(span_adminnotice("[key_name_admin(src)] 曾涉嫌绕过 CID 随机化检测。这次<i>似乎</i>没有伪造 CID，已允许连接。"))
 				cidcheck_spoofckeys -= ckey
 			cidcheck -= ckey
 	else if (computer_id != lastcid)
@@ -961,7 +961,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	to_chat(src, {"<a href="byond://[url]?token=[token]">我将自动进入游戏；若未自动跳转，请点击此处手动进入</a>"})
 
 /client/proc/note_randomizer_user()
-	add_system_note("CID-Error", "Detected as using a cid randomizer.")
+	add_system_note("CID-Error", "检测到该账号使用了 CID 随机化工具。")
 
 /client/proc/add_system_note(system_ckey, message)
 
@@ -998,22 +998,18 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	if (CONFIG_GET(string/ipintel_email))
 		var/datum/ipintel/res = get_ip_intel(address)
 		if (res.intel >= CONFIG_GET(number/ipintel_rating_bad))
-			message_admins(span_adminnotice("Proxy Detection: [key_name_admin(src)] IP intel rated [res.intel*100]% likely to be a Proxy/VPN."))
+			message_admins(span_adminnotice("代理检测：[key_name_admin(src)] 的 IP 地址有 [res.intel*100]% 的可能性属于代理服务器或 VPN。"))
 		ip_intel = res.intel
 
 /client/Click(atom/object, atom/location, control, params)
-	if(rts_session?.captures_map(object, control))
-		return // 自定义修改：指挥手势由 MouseUp 派发，拦下地图上的后续点击。
-	if(isatom(object) && HAS_TRAIT(mob, TRAIT_IN_FRENZY))
+	if(rts_session?.captures_map(object, control) || (isatom(object) && HAS_TRAIT(mob, TRAIT_IN_FRENZY))) // 自定义修改：指挥手势由 MouseUp 派发，拦下地图上的后续点击
 		return
 
 	var/ab = FALSE
 	var/list/L = params2list(params)
-	if(mouse_side_key(L))
-		return // 自定义修改：侧键触发快捷动作后不再点击地图或 HUD。
 
 	var/dragged = L["drag"]
-	if(dragged && !L[dragged])
+	if(mouse_side_key(L) || (dragged && !L[dragged])) // 自定义修改：侧键触发快捷动作后不再点击地图或 HUD
 		return
 
 	if (object && object == middragatom && L["left"])
@@ -1035,11 +1031,11 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 
 				msg += " 已通知管理员。"
 				if (ab)
-					log_game("[key_name(src)] is using the middle click aimbot exploit")
-					message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] is using the middle click aimbot exploit</span>")
-					add_system_note("aimbot", "Is using the middle click aimbot exploit")
-				log_game("[key_name(src)] Has hit the per-minute click limit of [mcl] clicks in a given game minute")
-				message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] Has hit the per-minute click limit of [mcl] clicks in a given game minute")
+					log_game("[key_name(src)] 正在利用鼠标中键自动瞄准漏洞。")
+					message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] 正在利用鼠标中键自动瞄准漏洞。</span>")
+					add_system_note("aimbot", "正在利用鼠标中键自动瞄准漏洞。")
+				log_game("[key_name(src)] 已达到每游戏分钟 [mcl] 次的点击上限。")
+				message_admins("[ADMIN_LOOKUPFLW(usr)] [ADMIN_KICK(usr)] 已达到每游戏分钟 [mcl] 次的点击上限。")
 //			to_chat(src, span_danger("[msg]"))
 			return
 
@@ -1098,9 +1094,6 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	else
 		if(/client/verb/ooc in verbs)
 			remove_verb(src, /client/verb/ooc)
-
-
-#undef UPLOAD_LIMIT
 
 //checks if a client is afk
 //3000 frames = 5 minutes
@@ -1314,7 +1307,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	if(theykey)
 		prefs.commendedsomeone = TRUE
 		add_commend(theykey, ckey)
-		to_chat(src,"[selection] commended.")
+		to_chat(src,"已赞许 [selection]。")
 		log_game("COMMEND: [ckey] commends [theykey].")
 		log_admin("COMMEND: [ckey] commends [theykey].")
 	return

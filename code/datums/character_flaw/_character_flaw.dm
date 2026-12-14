@@ -52,6 +52,7 @@ GLOBAL_LIST_INIT(character_flaws, list(
 	"愚钝"=/datum/charflaw/dull,
 	"倒霉"=/datum/charflaw/unlucky,
 	"童贞"=/datum/charflaw/virgin,
+	"Weak Heart (+2 Q-Points)"=/datum/charflaw/weak_heart,
 	))
 
 /datum/charflaw
@@ -856,7 +857,11 @@ GLOBAL_LIST_INIT(character_flaws, list(
 	to_chat(user, "你比大多数人都更倒霉。")
 	H.change_stat(STATKEY_LCK, -4)
 
-// Personal debt leaves the realm instead of paying a fine into the Crown's Purse.
+// Personal debt is burned from a /datum/fund account,
+// bypassing give_money_account's fine path on
+// purpose (personal debt to an NPC creditor, not a Crown fine: no fine caps, and the money
+// leaves the realm instead of minting back into the Crown's Purse). Bounty goes through the
+// descriptor-based add_bounty_noface().
 /datum/charflaw/indebted
 	name = "负债"
 	desc = "无论是离婚、赌债还是拖欠的工钱，我每天都得从神经锁里付出一笔钱。要是不这么做，就会带来巨大的压力，甚至可能招来悬赏。"
@@ -892,10 +897,9 @@ GLOBAL_LIST_INIT(character_flaws, list(
 	calculate_childsupport(user)
 
 /datum/charflaw/indebted/proc/calculate_childsupport(mob/deadbeat)
-	// Always reschedule first, regardless of outcome, so a broke debtor doesn't re-enter every
-	// life tick and spam.
-	next_alimony = world.time + interval
+	// Always reschedule regardless of outcome, so a broke debtor doesn't re-enter every life tick.
 	var/datum/fund/account = SStreasury.get_account(deadbeat) // 自定义修改：从实际账户扣款，保留账户及流水
+	next_alimony = world.time + interval
 	if(!account)
 		return
 	var/bankamt = account.balance
@@ -903,12 +907,12 @@ GLOBAL_LIST_INIT(character_flaws, list(
 	if(bankamt > minimum)
 		if((bankamt * relative) > minimum)
 			alimony = round(bankamt * relative)
-		if(!SStreasury.burn(account, alimony, "偿还个人欠债")) // 自定义修改：扣款成功才通知债务人
-			return
-		send_ooc_note("<b>神经锁：</b>为偿还欠债，已扣除 [alimony]m。", recipient = deadbeat) // 自定义修改：向当前角色单独发送通知
+		if(SStreasury.burn(account, alimony, "偿还个人欠债")) // 自定义修改：扣款成功才通知债务人
+			send_ooc_note("<b>神经锁：</b>为偿还欠债，已扣除 [alimony]m。", recipient = deadbeat) // 自定义修改：向当前角色单独发送通知
 	else
-		if(bankamt > 0 && SStreasury.burn(account, bankamt, "抵偿个人欠债")) // 自定义修改：扣清余额后保留同一个账户
-			send_ooc_note("<b>神经锁：</b>为抵偿违约债务，已扣除 [bankamt]m。", recipient = deadbeat) // 自定义修改：向当前角色单独发送通知
+		if(bankamt > 0)
+			if(SStreasury.burn(account, bankamt, "抵偿个人欠债")) // 自定义修改：扣清余额后保留同一个账户
+				send_ooc_note("<b>神经锁：</b>为抵偿违约债务，已扣除 [bankamt]m。", recipient = deadbeat) // 自定义修改：向当前角色单独发送通知
 		deadbeat.add_stress(/datum/stressevent/debt)
 		if(!bounty_added)
 			if(ishuman(deadbeat))

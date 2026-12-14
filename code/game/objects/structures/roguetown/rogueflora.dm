@@ -1,4 +1,4 @@
-#define SEARCHTIME 12 // Standard search cooldown = 1.2 seconds
+#define SEARCHTIME 6 // Standard search cooldown = 0.6 seconds
 //newtree
 
 /obj/structure/flora/roguetree
@@ -384,19 +384,19 @@
 		if(isliving(user.pulling))
 			var/mob/living/pushed_mob = user.pulling
 			if(pushed_mob.buckled)
-				to_chat(user, span_warning("[pushed_mob] is on [pushed_mob.buckled]!"))
+				to_chat(user, span_warning("[pushed_mob]还固定在[pushed_mob.buckled]上！"))
 				return
 			if(user.used_intent.type == INTENT_GRAB)
 				if(user.grab_state < GRAB_AGGRESSIVE)
-					to_chat(user, span_warning("I need a better grip to do that!"))
+					to_chat(user, span_warning("我得先抓得更紧些！"))
 					return
 				if(user.grab_state >= GRAB_NECK)
 					tableheadsmash(user, pushed_mob)
 				else
 					tablepush(user, pushed_mob)
 			if(user.used_intent.type == INTENT_HELP)
-				pushed_mob.visible_message(span_notice("[user] begins to place [pushed_mob] onto [src]..."), \
-									span_danger("[user] begins to place [pushed_mob] onto [src]..."))
+				pushed_mob.visible_message(span_notice("[user]正要把[pushed_mob]放到[src]上……"), \
+									span_danger("[user]正要把[pushed_mob]放到[src]上……"))
 				if(do_after(user, 35, target = pushed_mob))
 					tableplace(user, pushed_mob)
 				else
@@ -405,8 +405,8 @@
 		else if(user.pulling.pass_flags & PASSTABLE)
 			user.Move_Pulled(src)
 			if(user.pulling.loc == loc)
-				user.visible_message(span_notice("[user] places [user.pulling] onto [src]."),
-					span_notice("I place [user.pulling] onto [src]."))
+				user.visible_message(span_notice("[user]把[user.pulling]放到了[src]上。"),
+					span_notice("我把[user.pulling]放到了[src]上。"))
 				user.stop_pulling()
 	return ..()
 
@@ -432,13 +432,13 @@
 /obj/structure/flora/roguetree/stump/proc/tableplace(mob/living/user, mob/living/pushed_mob)
 	pushed_mob.forceMove(loc)
 	pushed_mob.set_resting(TRUE, TRUE)
-	pushed_mob.visible_message(span_notice("[user] places [pushed_mob] onto [src]."), \
-								span_notice("[user] places [pushed_mob] onto [src]."))
-	log_combat(user, pushed_mob, "places", null, "onto [src]")
+	pushed_mob.visible_message(span_notice("[user]把[pushed_mob]放到了[src]上。"), \
+								span_notice("[user]把[pushed_mob]放到了[src]上。"))
+	log_combat(user, pushed_mob, "放置了", null, "（位置：[src]上）")
 
 /obj/structure/flora/roguetree/stump/proc/tablepush(mob/living/user, mob/living/pushed_mob)
 	if(HAS_TRAIT(user, TRAIT_PACIFISM))
-		to_chat(user, span_danger("Throwing [pushed_mob] onto [src] might hurt them!"))
+		to_chat(user, span_danger("把[pushed_mob]摔到[src]上可能会害人受伤！"))
 		return
 	var/added_passtable = FALSE
 	if(!(pushed_mob.pass_flags & PASSTABLE))
@@ -453,9 +453,9 @@
 	pushed_mob.apply_damage(10, BRUTE)
 	pushed_mob.apply_damage(40, STAMINA)
 	playsound(pushed_mob, "sound/effects/tableslam.ogg", 90, TRUE)
-	pushed_mob.visible_message(span_danger("[user] slams [pushed_mob] onto \the [src]!"), \
-								span_danger("[user] slams you onto \the [src]!"))
-	log_combat(user, pushed_mob, "tabled", null, "onto [src]")
+	pushed_mob.visible_message(span_danger("[user]把[pushed_mob]狠狠摔在了[src]上！"), \
+								span_danger("[user]把你狠狠摔在了[src]上！"))
+	log_combat(user, pushed_mob, "猛摔了", null, "（落点：[src]上）")
 
 /obj/structure/flora/roguetree/stump/proc/tableheadsmash(mob/living/user, mob/living/pushed_mob)
 	pushed_mob.Knockdown(30)
@@ -463,9 +463,9 @@
 	pushed_mob.apply_damage(60, STAMINA)
 	take_damage(50)
 	playsound(pushed_mob, "sound/effects/tableheadsmash.ogg", 90, TRUE)
-	pushed_mob.visible_message(span_danger("[user] smashes [pushed_mob]'s head against \the [src]!"),
-								span_danger("[user] smashes your head against \the [src]"))
-	log_combat(user, pushed_mob, "head slammed", null, "against [src]")
+	pushed_mob.visible_message(span_danger("[user]抓着[pushed_mob]的头猛撞[src]！"),
+								span_danger("[user]抓着你的头猛撞[src]！"))
+	log_combat(user, pushed_mob, "猛撞头部", null, "（撞击物：[src]）")
 
 /obj/structure/flora/roguetree/stump/log
 	name = "远古朽木"
@@ -612,9 +612,9 @@
 
 /obj/structure/flora/roguegrass/bush/Initialize(mapload)
 	AddComponent(/datum/component/hiding_spot, \
-		"Someone is already hiding inside %LOCATION!", \
-		"I hide inside %LOCATION!", \
-		"I come out from inside %LOCATION!")
+		"已经有人躲在%LOCATION里了！", \
+		"我躲进了%LOCATION里！", \
+		"我从%LOCATION里钻了出来！")
 	if(isnull(bushtype))
 		var/area/rogue/bush_area = get_area(src)
 		if(!istype(bush_area) || !bush_area.town_area)
@@ -665,10 +665,10 @@
 						var/obj/item/natural/thorn/TH = new(src.loc)
 						BP.add_embedded_object(TH, silent = TRUE)
 						BP.receive_damage(10)
-						to_chat(H, span_danger("[TH]刺穿了我的[BP.name]！"))
+						to_chat(H, span_danger("[TH]刺穿了我的[BP.get_limb_display_name()]！"))
 				else
 					var/obj/item/bodypart/BP = pick(H.bodyparts)
-					to_chat(H, span_warning("一根荆棘[pick("划过","割破","划伤")]了我的[BP.name]。"))
+					to_chat(H, span_warning("一根荆棘[pick("划过","割破","划伤")]了我的[BP.get_limb_display_name()]。"))
 					BP.receive_damage(10)
 
 
@@ -709,6 +709,8 @@
 					B = new B(user.loc)
 					user.put_in_hands(B)
 					user.visible_message(span_notice("[user]在[src]中找到了[B]。"))
+					if(looty.len)
+						attack_hand(user)
 					return
 			user.visible_message(span_warning("[user]在[src]里摸索着。"))
 			if(looty.len)
@@ -945,7 +947,7 @@
 		var/obj/item/natural/thorn/TH = new(src.loc)
 		BP.add_embedded_object(TH, silent = TRUE)
 		BP.receive_damage(10)
-		to_chat(H, span_danger("[TH]刺穿了我的[BP.name]！"))
+		to_chat(H, span_danger("[TH]刺穿了我的[BP.get_limb_display_name()]！"))
 		return
 
 	// Kneestinger immunity prevents the thorn effects unless cursed.
@@ -955,7 +957,7 @@
 	// Riding movestop and extra damage since it sidesteps stun. Galloping through thorn bushes shouldnt be the play. Riding skill gives a chance to escape this fate
 	if(H.buckled)
 		var/obj/item/bodypart/BP = pick(H.bodyparts)
-		to_chat(H, span_warning("我的[BP.name]被荆棘勾住了。"))
+		to_chat(H, span_warning("我的[BP.get_limb_display_name()]被荆棘勾住了。"))
 		BP.receive_damage(10)
 		var/riding_level = H.get_skill_level(/datum/skill/misc/riding)
 		if(HAS_TRAIT(H, TRAIT_STEPPE_RIDER))
@@ -974,12 +976,12 @@
 		var/obj/item/natural/thorn/TH = new(src.loc)
 		BP.add_embedded_object(TH, silent = TRUE)
 		BP.receive_damage(10)
-		to_chat(H, span_danger("[TH]刺穿了我的[BP.name]！"))
+		to_chat(H, span_danger("[TH]刺穿了我的[BP.get_limb_display_name()]！"))
 		return
 
 	// Otherwise, just take a normal cut.
 	var/obj/item/bodypart/BP = pick(H.bodyparts)
-	to_chat(H, span_warning("荆棘[pick("划伤", "割伤", "擦伤")]了我的[BP.name]。"))
+	to_chat(H, span_warning("荆棘[pick("划伤", "割伤", "擦伤")]了我的[BP.get_limb_display_name()]。"))
 	BP.receive_damage(10)
 
 
@@ -1031,8 +1033,12 @@
 					B = new B(user.loc)
 					user.put_in_hands(B)
 					user.visible_message("<span class='notice'>[user]在[src]中找到了[B]。</span>")
+					if(looty.len)
+						attack_hand(user)
 					return
 			user.visible_message("<span class='warning'>[user]在[src]里翻找着。</span>")
+			if(looty.len)
+				attack_hand(user)
 			if(!looty.len)
 				to_chat(user, "<span class='warning'>已经被摘光了……我该晚些再来。</span>")
 
@@ -1083,8 +1089,12 @@
 						var/obj/item/C = new B.type(user.loc)
 						user.put_in_hands(C)
 					user.visible_message("<span class='notice'>[user]在[src]中找到了[HAS_TRAIT(user, TRAIT_WOODWALKER) ? "两份" : ""][B]。</span>")
+					if(looty.len)
+						attack_hand(user)
 					return
 			user.visible_message("<span class='warning'>[user]在[src]里翻找着。</span>")
+			if(looty.len)
+				attack_hand(user)
 			if(!looty.len)
 				to_chat(user, "<span class='warning'>已经被摘光了……我该晚些再来。</span>")
 
@@ -1127,8 +1137,12 @@
 					if(!looty.len)
 						to_chat(user, "<span class='warning'>已经没有别的可找了。</span>")
 						qdel(src)
+						return
+					attack_hand(user)
 					return
 			user.visible_message("<span class='warning'>[user]在[src]里翻找着。</span>")
+			if(looty.len)
+				attack_hand(user)
 
 // cute underdark mushrooms from dreamkeep
 

@@ -1,6 +1,5 @@
 /datum/job/roguetown/suitor
-	title = "Suitor"
-	display_title = "求婚贵胄"
+	title = "Suitor"; display_title = "求婚贵胄"
 	flag = SUITOR
 	department_flag = NOBLEMEN
 	faction = "Station"
@@ -22,6 +21,7 @@
 	round_contrib_points = 3
 	cmode_music = 'sound/music/combat_noble.ogg'
 	social_rank = SOCIAL_RANK_MINOR_NOBLE
+	quirk_restrictions = list(/datum/quirk/noble)
 	job_traits = list(TRAIT_NOBLE)
 
 /datum/outfit/job/roguetown/suitor

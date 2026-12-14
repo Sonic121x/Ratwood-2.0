@@ -145,6 +145,7 @@
 
 	var/list/audio_entries = list(
 		list("id" = "lobby_music", "label" = "大厅音乐", "enabled" = !!(owner.prefs.toggles & SOUND_LOBBY), "desc" = "在大厅中播放音乐。"),
+		list("id" = "roundend_music", "label" = "回合结束音乐", "enabled" = !(owner.prefs.toggles & SOUND_MUTE_ROUNDEND), "desc" = "在回合结束时播放音乐。"),
 	)
 
 	var/list/content_entries = list(
@@ -266,6 +267,9 @@
 				owner.toggle_roleplay_ads()
 			if("lobby_music")
 				owner.toggle_lobby_music()
+			if("roundend_music")
+				owner.prefs.toggles ^= SOUND_MUTE_ROUNDEND
+				owner.prefs.save_preferences()
 			if("anthro_noises")
 				owner.mute_anthro_noises()
 			if("erp_panel")

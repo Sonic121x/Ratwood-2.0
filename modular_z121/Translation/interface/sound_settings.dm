@@ -10,6 +10,19 @@
 	)
 	return labels[value] || value
 
+/proc/input_instrument_song(mob/user, list/songs, instrument_name)
+	var/list/options = list()
+	for(var/key in songs)
+		var/label = key
+		if(key == "Upload New Song" && songs[key] == "upload")
+			label = "上传新曲"
+			var/suffix = 1
+			while(label in songs)
+				label = "上传新曲（[suffix++]）"
+		options[label] = key
+	var/choice = tgui_input_list(user, "要演奏哪首曲子？", "音乐", options, instrument_name, strict_modern = TRUE)
+	return isnull(choice) ? null : options[choice]
+
 /client/proc/input_sound_display(message, title, list/values, current)
 	var/list/options = list()
 	for(var/value in values)

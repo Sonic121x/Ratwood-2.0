@@ -3,7 +3,7 @@
 	tutorial = "教团训练你守护马西奥斯的信条。夺富人之财，分给世人眼中一文不值的人，让他们也有力量。那些向劫掠之神求指引的人会来找你。做他们黑暗中的明灯。"
 	extra_context = "马西奥斯的神选者受过武器和重甲训练。金蛇失去一只眼睛，装有青铜义臂，只能徒手格斗，连盾牌与拳套武器也无法使用。"
 	allowed_sexes = list(MALE, FEMALE)
-	allowed_races = ACCEPTED_RACES
+	allowed_races = ALL_BUT_BLOODLESS //Addition of Golden Serpent makes this class inelligible for bloodless races.
 	outfit = /datum/outfit/job/roguetown/bandit/iconoclast
 	category_tags = list(CTAG_BANDIT)
 	maximum_possible_slots = 1 // We only want one of these.

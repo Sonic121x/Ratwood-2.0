@@ -866,3 +866,35 @@ GLOBAL_LIST_INIT(player_book_categories, list(
 		var/list/verses = world.file2list("strings/zizobibble.txt")
 		m = pick(verses)
 		user.say(m)
+
+/obj/item/book/rogue/bibble/baotha
+	name = "《狂欢之书》"
+	desc = "纵情吧，若无欢愉，人生还有何滋味？这部厚重的典籍裹着葡萄酒般深紫的皮革，封面缀有银色蛛网。这是教廷明令禁读的书，收录了放纵之女巴奥莎的《颂歌》与《哀歌》。诗中唱尽了纵欲的狂喜与心碎的苦楚，放肆与享乐在字里行间共舞不休。无论是受尽欺凌的人、孤苦无依的人、心灰意冷的人，还是虔诚的信徒，巴奥莎都在召唤他们顺从心底的渴望，尽情品味人生的百般滋味。"
+	icon = 'icons/roguetown/items/booksbaotha.dmi'
+	icon_state = "baothabible_0"
+	base_icon_state = "baothabible"
+	title = "《狂欢之书》"
+	dat = "gott.json"
+
+/obj/item/book/rogue/bibble/baotha/attack(mob/living/M, mob/user)
+	return
+
+/obj/item/book/rogue/bibble/baotha/MiddleClick(mob/user, params)
+	return
+
+/obj/item/book/rogue/bibble/baotha/read(mob/living/carbon/human/user)
+	if(!open)
+		to_chat(user, span_info("先把它打开。"))
+		return FALSE
+	if(!user.client || !user.hud_used)
+		return
+	if(!user.hud_used.reads)
+		return
+	if(!user.can_read(src))
+		return
+	if(in_range(user, src) || isobserver(user))
+		user.changeNext_move(CLICK_CD_MELEE)
+		var/m
+		var/list/verses = world.file2list("strings/baothabible.txt")
+		m = pick(verses)
+		user.say(m)

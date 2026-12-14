@@ -48,7 +48,7 @@
 	var/static/list/labels = list(
 		"All" = "全部", "Transmutation" = "转化", "Rotational" = "传动",
 		"Ranged" = "远程", "Explosives" = "爆炸物", "Clothes" = "服装",
-		"Boots" = "靴类", "Misc" = "杂项", "Table" = "台面",
+		"Boots" = "靴类", "Misc" = "杂项", "Table" = "台面", "Tools" = "其他工具",
 		"Smithing" = "锻造", "Common" = "通用", "Steward" = "宫廷总管",
 		"Merchant" = "商人", "Underground" = "地下交易", "Iron" = "铁制",
 		"Pants" = "裤装", "Gambesons" = "绗缝护甲衣", "Gloves" = "手套"
@@ -77,6 +77,9 @@
 		"Battle Axe" = "战斧",
 		"Poleaxe" = "长柄斧", "Polearm" = "戟斧", "Polehammer" = "长柄战锤",
 		"Estoc" = "穿甲刺剑", "Broadsword" = "阔剑", "Longsword" = "长剑",
+		"Decorated Saber - Elegance and Splendor" = "华饰军刀——优雅华贵",
+		"Longsword - Balance and Pragmatism" = "长剑——均衡务实",
+		"Broadsword - Strength and Decisiveness" = "阔剑——刚毅果决",
 		"Mace + Shield" = "钢钉头锤加鸢盾", "Flail + Shield" = "铁连枷加鸢盾",
 		"Longsword + Shield" = "长剑加鸢盾", "Battle Axe + Shield" = "战斧加鸢盾",
 		"Lance + Kite Shield" = "骑枪加鸢盾", "Shashka + Shield" = "恰西克弯刀加鸢盾",

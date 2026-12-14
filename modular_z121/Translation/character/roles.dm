@@ -56,7 +56,26 @@
 	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
 
 /proc/get_rogue_trait_display(id)
+	if(id == TRAIT_WEAK_HEART)
+		return "心脏虚弱"
 	return id == TRAIT_THINBLOOD ? "薄血之躯" : get_stat_display_name(id)
+
+/proc/get_character_flaw_options()
+	var/list/options = list()
+	var/list/counts = list()
+	for(var/id in GLOB.character_flaws)
+		var/base = id == "Weak Heart (+2 Q-Points)" ? "[get_rogue_trait_display(TRAIT_WEAK_HEART)] (+2 特质点)" : id
+		var/label = avoid_assoc_duplicate_keys(base, counts)
+		while(label in options)
+			label = avoid_assoc_duplicate_keys(base, counts)
+		options[label] = GLOB.character_flaws[id]
+	return options
+
+/mob/living/carbon/human/proc/get_recognized_examine_display(used_name, race_name, default_display)
+	var/override_title = title_examine || get_role_title_override()
+	if(override_title)
+		return span_info("这是 <EM>[used_name]</EM>，[race_name][html_encode(override_title)]。")
+	return default_display
 
 /proc/get_rogue_trait_options(list/ids)
 	var/list/options = list()

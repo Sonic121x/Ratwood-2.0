@@ -1,7 +1,5 @@
 /datum/job/roguetown/lady
-	title = "Consort"
-	display_title = "王配"
-	f_title = "王妃"
+	title = "Consort"; display_title = "王配"; f_title = "王妃"
 	flag = LADY
 	department_flag = NOBLEMEN
 	faction = "Station"
@@ -24,6 +22,7 @@
 	max_pq = null
 	round_contrib_points = 3
 	social_rank = SOCIAL_RANK_NOBLE
+	quirk_restrictions = list(/datum/quirk/noble)
 	advjob_examine = TRUE
 	job_subclasses = list(
 		/datum/advclass/lady/heartthrob,
@@ -34,8 +33,7 @@
 /datum/advclass/lady/heartthrob
 // swords-themed consort. since there's only one of them, it's better than suitor and prince. this will be a running theme.
 	name = "意中人"
-	tutorial = "你曾是一名剑士。无论是凭战场上的功勋，还是凭一身胆气，你都赢得了大公的心。\
-	你的剑技或许已随时间生疏，但你依然足以让任何胆敢行刺之人明白，何为「至死不渝」。"
+	tutorial = "你曾是一名剑士。无论是凭战场上的功勋，还是凭一身胆气，你都赢得了大公的心。你的剑技或许已随时间生疏，但你依然足以让任何胆敢行刺之人明白，何为「至死不渝」。"
 	outfit = /datum/outfit/job/roguetown/lady/heartthrob
 	category_tags = list(CTAG_CONSORT)
 	traits_applied = list(TRAIT_DODGEEXPERT, TRAIT_KEENEARS, TRAIT_DECEIVING_MEEKNESS, TRAIT_NOBLE)
@@ -83,9 +81,7 @@
 /datum/advclass/lady/trophy
 // This is just the regular Consort as it is right now, along with the ridiculous 15 points of extra stats.
 	name = "战利品"
-	tutorial = "你曾是有头有脸的人物——贵族、使节、求亲者。而今，或为政治，或为利益，\
-	或仅仅为了保住你自己——或是你爱人的——性命，你不过是挂在大公臂弯上的门面。\
-	对民众微笑，对人群挥手，于暗处谋划。"
+	tutorial = "你曾是有头有脸的人物——贵族、使节、求亲者。而今，或为政治，或为利益，或仅仅为了保住你自己——或是你爱人的——性命，你不过是挂在大公臂弯上的门面。对民众微笑，对人群挥手，于暗处谋划。"
 	outfit = /datum/outfit/job/roguetown/lady/trophy
 	category_tags = list(CTAG_CONSORT)
 	traits_applied = list(TRAIT_SEEPRICES, TRAIT_KEENEARS, TRAIT_LIGHT_STEP, TRAIT_NUTCRACKER, TRAIT_NOBLE)

@@ -299,6 +299,7 @@
 #define TRAIT_LEPROSY "麻风病"
 #define TRAIT_NUDE_SLEEPER "裸睡者"
 #define TRAIT_LOOSE_STRAPS "绑带松脱"
+#define TRAIT_WEAK_HEART "Weak Heart"
 #define TRAIT_SILVER_BLESSED "银圣眷者"
 #define TRAIT_UNLYCKERABLE "莱克免疫"
 #define TRAIT_OUTLANDER "外乡人"
@@ -580,6 +581,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_NUDE_SLEEPER = span_warning("若不赤身躺在床上，我便无法入睡。"),
 	TRAIT_MONSTROUS = span_warning("我的身体从根本上便是异民之躯。这一点无从遮掩。"),
 	TRAIT_LOOSE_STRAPS = span_warning("我的护甲绑带十分脆弱，容易断裂。若承受过多伤害，护甲很可能会被直接甩脱。"),
+	TRAIT_WEAK_HEART = span_warning("我的心脏经不起折腾。劳累或压力过大时，心跳就会乱了节拍，只有歇下来才能真正缓过劲来。"),
 	TRAIT_ABYSSOR_SWIM = span_info("游泳时，我比同伴们更不容易疲惫。"),
 	TRAIT_LONGSTRIDER = span_info("无论地形多么险恶，我的每一步都能稳稳踏准落点。"),
 	TRAIT_TRAINED_SMITH = span_info("长年的铁匠生涯磨出了我的手艺。遇到熟悉的甲胄护层需要修补，一柄趁手的锤子便能让我就地开工。"),

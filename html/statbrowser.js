@@ -348,7 +348,7 @@ function draw_debug() {
     var tdd1 = document.createElement('td');
     tdd1.textContent = (part2[0] || '').split('.').map(statPanelLabel).join(' / ');
     var tdd2 = document.createElement('td');
-    tdd2.textContent = statPanelLabel(part2[1]);
+    tdd2.textContent = is_emote_tab((part2[0] || '').split('.')[0]) ? emoteLabels.get(part2[1]) || part2[1] : statPanelLabel(part2[1]);
     trr.appendChild(tdd1);
     trr.appendChild(tdd2);
     table2.appendChild(trr);
@@ -1032,8 +1032,8 @@ function make_emote_cell(command) {
   var a = document.createElement('a');
   a.href = '#';
   a.className = 'grid-item-text emote-item-name';
-  a.title = command;
-  a.textContent = command;
+  a.title = emoteLabels.get(command) || command;
+  a.textContent = a.title;
   a.onclick = make_verb_onclick(command.replace(/\s/g, '-'));
   cell.appendChild(a);
   if (!emoteStarsUnlocked) return cell;

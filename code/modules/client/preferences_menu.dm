@@ -570,7 +570,7 @@ GLOBAL_LIST_INIT(selectable_languages, list(
 					current_types += existing_vice.type
 			if((/datum/charflaw/noflaw in current_types) || (/datum/charflaw/randflaw in current_types))
 				current_types = list()
-			var/list/all_vices = GLOB.character_flaws.Copy()
+			var/list/all_vices = get_character_flaw_options()
 			all_vices["无缺陷（-3 凯旋点）"] = /datum/charflaw/noflaw
 			var/list/available = list()
 			for(var/vice_name in all_vices)

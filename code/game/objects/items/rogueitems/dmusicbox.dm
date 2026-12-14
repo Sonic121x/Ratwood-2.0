@@ -88,51 +88,19 @@ GLOBAL_VAR_INIT(musicboxes_last_play, 0) //last time of the last played track, t
 
 /obj/item/dmusicbox/proc/upload_file(mob/user)
 	set waitfor = FALSE
-	var/infile = input(user, "选择一首新曲子", src) as null|file
-
-	if(!infile)
+	var/newfile = music_upload(user, src, "[SONG_UPLOAD_FOLDER]round-[GLOB.round_id ? GLOB.round_id : "NULL"]/[user.ckey[1]]/[user.ckey]/[time2text(world.time, "hh_mm_ss", 0)].ogg")
+	if(!newfile)
 		return
-
-	if(!loaded)
+	if(!loaded || playing || loc != user)
 		return
 
 	if(world.time < GLOB.musicboxes_last_upload + 30 SECONDS)
 		say("还不行！")
 		return
 
-	var/filename = "[infile]"
-	var/file_ext = LOWER_TEXT(copytext(filename, -4))
-	var/file_size = length(infile)
-
-	if(file_ext != ".ogg")
-		to_chat(user, span_warning("歌曲必须为 ogg 格式。"))
-		return
-	if(file_size > 512000) //原6mb 6485760
-		to_chat(user, span_warning("文件太大，必须不超过 0.5 MB。")) //原6mb
-		return
 	lastfilechange = world.time
 	GLOB.musicboxes_last_upload = world.time
-	var/logged_filename = "[SONG_UPLOAD_FOLDER]round-[GLOB.round_id ? GLOB.round_id : "NULL"]/[user.ckey[1]]/[user.ckey]/[time2text(world.time, "hh_mm_ss", 0)][file_ext]"
-	if(fexists(logged_filename))
-		fdel(logged_filename)
-	if(!fcopy(infile, logged_filename))
-		to_chat(user, span_warning("无法上传歌曲。"))
-		return
-	if(QDELETED(user) || QDELETED(src)) // clean up uploaded file if object/user was deleted while upload was in progress
-		if(fexists(logged_filename))
-			fdel(logged_filename)
-		return
-	if(fexists(logged_filename))
-		curfile = file(logged_filename)
-		if(curfile && length(curfile) != file_size) // file didn't finish/uploaded file size does not match - delete file
-			fdel(logged_filename)
-			curfile = null
-		if(!curfile)
-			user.log_message("尝试上传点唱机曲目：[logged_filename]", LOG_GAME)
-		else
-			user.log_message("已上传点唱机曲目：[logged_filename]", LOG_GAME)
-	else
-		curfile = null
+	curfile = newfile
 
 	loaded = FALSE
 	update_icon()

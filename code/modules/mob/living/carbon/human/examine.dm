@@ -1018,10 +1018,10 @@
 		if(observer_privilege)
 			used_name = real_name
 		if(job)
-			var/datum/job/J = SSjob.GetJob(job)
-			if(!J || J.wanderer_examine)
+			var/datum/job/examined_job = SSjob.GetJob(job)
+			if(!examined_job || examined_job.wanderer_examine)
 				display_as_wanderer = TRUE
-			else if(J.lowlife_examine)
+			else if(examined_job.lowlife_examine)
 				display_as_lowlife = TRUE
 		var/rank_color = social_rank_color()
 		var/social_strata = "<a href='?src=[REF(src)];social_strata=1' style='color:[rank_color]'>⛭</a>"
@@ -1029,14 +1029,9 @@
 			social_strata = "<a href='?src=[REF(src)];social_strata=1' style='color:[rank_color]'>⛯</a>"
 		var/display1
 		var/display2 = "[(!HAS_TRAIT(usr, TRAIT_OUTLANDER) && src.social_rank) ? "[social_strata]" : " "]"
-		// 鼠木修改：自定义职业名称
-		var/override_title = title_examine || get_role_title_override()
-		if(override_title)
-			display1 = span_info("这是 <EM>[used_name]</EM>，[race_name][html_encode(override_title)]。")
-		// 鼠木修改：自定义职业名称结束
-		else if(migrant_type)
-			used_title = MIGRANT_ROLE(migrant_type)
-			display1 += span_info("这是 <EM>[used_name]</EM>，游荡的[race_name][used_title]。")
+		if(migrant_type)
+			var/datum/migrant_role/recognized_migrant = MIGRANT_ROLE(migrant_type)
+			display1 += span_info("这是 <EM>[used_name]</EM>，游荡的[race_name][recognized_migrant?.name || used_title]。")
 		else if(display_as_wanderer)
 			display1 = span_info("这是 <EM>[used_name]</EM>，游荡的[race_name]。")
 		else if(display_as_lowlife)
@@ -1045,7 +1040,7 @@
 			display1 = span_info("这是 <EM>[used_name]</EM>，[race_name][used_title]。")
 		else
 			display1 = span_info("这是 <EM>[used_name]</EM>，[race_name]。")
-		. += "[display1] [display2]"
+		. += "[get_recognized_examine_display(used_name, race_name, display1)] [display2]" // 自定义修改：检视时优先显示经转义的自定义职业称号
 
 		if(origin && origin != "Unknown")
 			. += span_info("[capitalize(m2)]祖籍是[get_origin_display_name(origin)]。")
@@ -1101,8 +1096,8 @@
 		if(any_cum_effect || drip)
 			var/show_detail = (user == src) || observer_privilege
 			if(!show_detail && isliving(user))
-				var/mob/living/L = user
-				show_detail = (L.STAPER >= 8 && L.STAINT >= 5)
+				var/mob/living/living_user = user
+				show_detail = (living_user.STAPER >= 8 && living_user.STAINT >= 5)
 			if(!show_detail)
 				if(any_cum_effect)
 					. += span_warning("[m1]身上沾着某种光滑的东西！")
@@ -1137,15 +1132,23 @@
 			. += span_phobia("一个外地人...")
 
 		if(user != src && ishuman(user))
-			var/mob/living/carbon/human/H = user
+			var/mob/living/carbon/human/human_user = user
 			for(var/type in GLOB.origins)
-				var/datum/origin/O = GLOB.origins[type]
-				if(O.name == origin && O.prejudice_stress && H.origin != origin && !HAS_TRAIT(H, TRAIT_TOLERANT) && (!O.hated_by || (H.origin in O.hated_by)))
-					. += O.prejudice_examine
-					user.add_stress(O.prejudice_stress)
+				var/datum/origin/origin_datum = GLOB.origins[type]
+				if(origin_datum.name == origin && origin_datum.prejudice_stress && human_user.origin != origin && !HAS_TRAIT(human_user, TRAIT_TOLERANT) && (!origin_datum.hated_by || (human_user.origin in origin_datum.hated_by)))
+					. += origin_datum.prejudice_examine
+					user.add_stress(origin_datum.prejudice_stress)
 
 		if(HAS_TRAIT(src, TRAIT_LOOSE_STRAPS))
 			. += span_phobia("[capitalize(m2)]护甲摇摇欲坠...")
+
+		// Anyone can see when someone is on the verge of a heart attack
+		if(user != src && stat == CONSCIOUS && near_heart_attack())
+			. += span_danger("[capitalize(m1)]脸色惨白，浑身冷汗，正紧紧捂着胸口！")
+
+		// Only a trained physician up close notices a struggling heart
+		if(HAS_TRAIT(src, TRAIT_WEAK_HEART) && user != src && get_dist(user, src) <= 1 && user.get_skill_level(/datum/skill/misc/medicine) >= SKILL_LEVEL_APPRENTICE && stamina >= max_stamina * 0.5)
+			. += span_warning("[capitalize(m2)]呼吸很吃力，脉搏细弱。")
 
 		if(HAS_TRAIT(src, TRAIT_DISGRACED_NOBLE))
 			if(HAS_TRAIT(user, TRAIT_NOBLE))
@@ -1155,12 +1158,12 @@
 
 		//For tennite schism god-event
 		if(length(GLOB.tennite_schisms))
-			var/datum/tennite_schism/S = GLOB.tennite_schisms[1]
-			var/user_side = (WEAKREF(user) in S.supporters_astrata) ? "astrata" : (WEAKREF(user) in S.supporters_challenger) ? "challenger" : null
-			var/mob_side = (WEAKREF(src) in S.supporters_astrata) ? "astrata" : (WEAKREF(src) in S.supporters_challenger) ? "challenger" : null
+			var/datum/tennite_schism/schism = GLOB.tennite_schisms[1]
+			var/user_side = (WEAKREF(user) in schism.supporters_astrata) ? "astrata" : (WEAKREF(user) in schism.supporters_challenger) ? "challenger" : null
+			var/mob_side = (WEAKREF(src) in schism.supporters_astrata) ? "astrata" : (WEAKREF(src) in schism.supporters_challenger) ? "challenger" : null
 
 			if(user_side && mob_side)
-				var/datum/patron/their_god = (mob_side == "astrata") ? S.astrata_god.resolve() : S.challenger_god.resolve()
+				var/datum/patron/their_god = (mob_side == "astrata") ? schism.astrata_god.resolve() : schism.challenger_god.resolve()
 				if(their_god)
 					. += (user_side == mob_side) ? span_notice("同是[their_god.name]的支持者!") : span_userdanger("可耻的[their_god.name]支持者!")
 
@@ -1169,17 +1172,17 @@
 			. += span_info(span_yellow("[m1]挺胖的。"))
 
 		if(ishuman(user))
-			var/mob/living/carbon/human/H = user
-			if(H.marriedto == name)
+			var/mob/living/carbon/human/human_user = user
+			if(human_user.marriedto == name)
 				. += span_love("这是我的配偶。")
-			if((H.patron.type == /datum/patron/inhumen/zizo) || (H.patron.type == /datum/patron/inhumen/baotha))
+			if((human_user.patron.type == /datum/patron/inhumen/zizo) || (human_user.patron.type == /datum/patron/inhumen/baotha))
 				if(src.purity == TRUE)
 					. += span_greentext("<b>灵辉纯净！</b>")
 				if(HAS_TRAIT(src, TRAIT_LUX_RIPPED))
 					. += span_danger("<b>灵辉已被撕裂！</b>")
-				if(src.virginity == TRUE && H.patron.type == /datum/patron/inhumen/baotha)
+				if(src.virginity == TRUE && human_user.patron.type == /datum/patron/inhumen/baotha)
 					. += span_aiprivradio("童贞！")
-				if(H.patron.type == /datum/patron/inhumen/zizo && !is_zizo(src) && (istype(patron, /datum/patron/inhumen/zizo) || (client && (ROLE_ZIZOIDCULTIST in client.prefs.be_special))))
+				if(human_user.patron.type == /datum/patron/inhumen/zizo && !is_zizo(src) && (istype(patron, /datum/patron/inhumen/zizo) || (client && (ROLE_ZIZOIDCULTIST in client.prefs.be_special))))
 					. += span_aiprivradio("此人愿意皈依……")
 
 		var/gang_message = get_gang_text(user)

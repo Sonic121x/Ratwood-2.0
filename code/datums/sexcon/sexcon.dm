@@ -471,7 +471,7 @@
 	if(try_resist_orgasm())
 		return
 	var/mob/living/carbon/human/effective_target = splashed_user || target
-	log_combat(user, effective_target, "Came onto the target")
+	log_combat(user, effective_target, "射在目标身上")
 	if(effective_target)
 		playsound_erp(effective_target, 'sound/misc/mat/endout.ogg', 50, TRUE, extrarange = 0)
 	var/obj/item/organ/testicles/testes = user.getorganslot(ORGAN_SLOT_TESTICLES)
@@ -517,7 +517,7 @@
 		return
 	if((source_part & SEX_PART_TAIL_MAW) && !get_manticore_tail(user))
 		return
-	log_combat(user, effective_target, "Came inside the target")
+	log_combat(user, effective_target, "射入目标体内")
 	werewolf_sex_infect_attempt(user, effective_target)
 	deadite_sex_infect_attempt(user, effective_target)
 	if(oral)
@@ -737,7 +737,7 @@
 	if(try_resist_orgasm())
 		return
 	SEND_SIGNAL(user, COMSIG_MOB_EJACULATED)
-	log_combat(user, user, "Ejaculated")
+	log_combat(user, user, "射精")
 	if(!from_tailmaw && modular_try_handle_chastity_ejaculation())
 		return
 	if(!from_tailmaw && (has_chastity_cage() || has_chastity_anal()) && prob(50))
@@ -788,7 +788,7 @@
 	if(try_resist_orgasm())
 		return
 	if(C && istype(C))
-		log_combat(user, user, "Ejaculated into a container")
+		log_combat(user, user, "射入容器")
 		user.visible_message(span_love("[user]把液体喷进了[C]里！"))
 		playsound_erp(user, 'sound/misc/mat/endout.ogg', 50, TRUE, extrarange = 0)
 		if(user.getorganslot(ORGAN_SLOT_PENIS))
@@ -873,6 +873,8 @@
 	user.add_stress(/datum/stressevent/cumok)
 	user.emote_erp("sexmoanhvy")
 	user.playsound_local(user, 'sound/misc/mat/end.ogg', 100)
+	var/datum/charflaw/weak_heart/heart_flaw = user.get_flaw(/datum/charflaw/weak_heart)
+	heart_flaw?.climax_strain(user)
 	try_xylix_confetti_climax()
 	last_ejaculation_time = world.time
 	record_round_statistic(STATS_PLEASURES)
@@ -1582,7 +1584,7 @@
 	collar_bell_user = FALSE
 	collar_bell_target = FALSE
 	var/datum/sex_action/action = SEX_ACTION(current_action)
-	log_combat(user, target, "Started sex action: [action.name]")
+	log_combat(user, target, "开始亲密动作：[action.get_display_name(user, target)]")
 	INVOKE_ASYNC(src, PROC_REF(sex_action_loop))
 
 /datum/sex_controller/proc/sex_action_loop()
@@ -1763,17 +1765,20 @@
 			return 3
 
 /datum/sex_controller/proc/get_stamina_cost_multiplier()
+	var/multiplier = 1.0
 	switch(force)
 		if(SEX_FORCE_LOW)
-			return 1.0
+			multiplier = 1.0
 		if(SEX_FORCE_MID)
-			return 1.5
+			multiplier = 1.5
 		if(SEX_FORCE_HIGH)
-			return 2.0
-		if(SEX_FORCE_EXTREME)
-			return 2.5
-		if(SEX_FORCE_LUDICROUS)
-			return 2.5
+			multiplier = 2.0
+		if(SEX_FORCE_EXTREME, SEX_FORCE_LUDICROUS)
+			multiplier = 2.5
+	// A weak heart can't keep up with a rough pace
+	if(force >= SEX_FORCE_HIGH && HAS_TRAIT(user, TRAIT_WEAK_HEART))
+		multiplier *= 1.5
+	return multiplier
 
 /datum/sex_controller/proc/get_force_pleasure_multiplier(passed_force, giving)
 	switch(passed_force)

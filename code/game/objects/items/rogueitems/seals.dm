@@ -134,6 +134,11 @@
 	seal_label = "王室议会"
 	seal_color = "#7e243f"
 
+/obj/item/seal/baron
+	name = "男爵印封"
+	seal_label = "下城区男爵"
+	seal_color = "#b84511"
+
 // Merchant's seal
 /obj/item/seal/merchant
 	name = "商人印封"

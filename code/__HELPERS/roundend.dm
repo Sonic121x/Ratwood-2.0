@@ -134,7 +134,8 @@
 	for(var/client/C in GLOB.clients)
 		if(C.mob)
 			SSdroning.kill_droning(C)
-			C.mob.playsound_local(C.mob, roundend_music, 100, FALSE)
+			if(!C.prefs || !(C.prefs.toggles & SOUND_MUTE_ROUNDEND))
+				C.mob.playsound_local(C.mob, roundend_music, 100, FALSE)
 		if(isliving(C.mob) && C.ckey)
 			key_list += C.ckey
 	for(var/mob/living/carbon/human/H in GLOB.player_list)
@@ -601,7 +602,7 @@
 
 /datum/controller/subsystem/ticker/proc/save_admin_data()
 	if(IsAdminAdvancedProcCall())
-		to_chat(usr, span_adminprefix("Admin rank DB Sync blocked: Advanced ProcCall detected."))
+		to_chat(usr, span_adminprefix("检测到高级过程调用，已阻止将管理员权限组同步到数据库。"))
 		return
 	if(CONFIG_GET(flag/admin_legacy_system)) //we're already using legacy system so there's nothing to save
 		return

@@ -163,6 +163,11 @@
 	stressadd = 2
 	desc = span_red("我正在惊慌失措！")
 
+/datum/stressevent/weak_heart_faint
+	timer = 5 MINUTES
+	stressadd = 2
+	desc = span_red("我的心脏差点就不跳了。")
+
 /datum/stressevent/bloodrain
 	timer = 1 MINUTES
 	stressadd = 4
