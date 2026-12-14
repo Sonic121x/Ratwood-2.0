@@ -1,0 +1,195 @@
+// 已知来源在防御、伤口与附加效果之前过滤。无来源的普通扣血仍需房内有挑战者。
+/datum/z121_lich_controller/proc/admit_attack(atom/attacker)
+	if(!automatic())
+		return TRUE
+	if(attacker && attacker != boss)
+		if(!in_arena(attacker))
+			return FALSE
+		if(isliving(attacker))
+			if(is_ally(attacker))
+				return FALSE
+			var/mob/living/master = player_owner(attacker)
+			if(master && !in_arena(master))
+				return FALSE
+	if(!has_challenger())
+		set_ward(TRUE)
+		return FALSE
+	engage()
+	return TRUE
+
+/datum/z121_lich_controller
+	var/mob/living/damage_source
+	var/unclaimed_damage = 0
+	var/damage_time = -1
+	var/datum/weakref/pillar_caster
+	var/pillar_time = -1
+
+/datum/z121_lich_controller/proc/clear_damage_source()
+	damage_source = null
+	unclaimed_damage = 0
+	damage_time = -1
+	pillar_caster = null
+	pillar_time = -1
+
+// arcyne_strike、虚空光束等在实际扣血后才报告攻击者。只有一次性、同拍的实扣数可被认领。
+/datum/z121_lich_controller/proc/on_damage_report(datum/source, atom/attacker, damage)
+	SIGNAL_HANDLER
+	if(!isliving(attacker) || damage <= 0 || damage_time != world.time || unclaimed_damage <= 0)
+		return
+	var/loss = unclaimed_damage
+	unclaimed_damage = 0
+	credit_damage(attacker, loss)
+
+/mob/living/simple_animal/hostile/boss/lich/adjustHealth(amount, updating_health = TRUE, forced = FALSE)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight || forced || amount <= 0 || !fight.automatic())
+		return ..()
+	fight.unclaimed_damage = 0
+	if(!fight.admit_attack(fight.damage_source))
+		return FALSE
+	var/before = bruteloss
+	. = ..()
+	if(QDELETED(fight) || bruteloss <= before)
+		return
+	if(fight.damage_source)
+		fight.credit_damage(fight.damage_source, bruteloss - before)
+	else
+		fight.damage_time = world.time
+		fight.unclaimed_damage = bruteloss - before
+
+/mob/living/simple_animal/hostile/boss/lich/apply_damage(damage = 0, damagetype = BRUTE, def_zone = null, blocked = 0, forced = FALSE, spread_damage = FALSE)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight)
+		return ..()
+	// 完全格挡的攻击可能不会进入 adjustHealth，不能认领上次伤害。
+	fight.unclaimed_damage = 0
+	if(!forced && damage > 0 && !fight.admit_attack(fight.damage_source))
+		return 0
+	// 火柱检查防御、结算直伤、叠层引爆在同一调用链。第四层仅在引爆时短暂存在。
+	if(!fight.damage_source && fight.pillar_time == world.time && fight.pillar_caster && damagetype == BURN && has_status_effect(/datum/status_effect/debuff/scorched4))
+		fight.damage_source = fight.pillar_caster.resolve()
+		fight.pillar_caster = null
+		. = ..()
+		fight.damage_source = null
+		return
+	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/bullet_act(obj/projectile/P, def_zone = BODY_ZONE_CHEST)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight || !fight.automatic())
+		return ..()
+	if((P.starting && !fight.in_arena(P.starting)) || !fight.admit_attack(P.firer))
+		return BULLET_ACT_BLOCK
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = isliving(P.firer) ? P.firer : null
+	. = ..()
+	fight.damage_source = previous
+
+/mob/living/simple_animal/hostile/boss/lich/attacked_by(obj/item/I, mob/living/user)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight)
+		return ..()
+	if(!fight.admit_attack(user))
+		return FALSE
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = user
+	. = ..()
+	fight.damage_source = previous
+
+/mob/living/simple_animal/hostile/boss/lich/attack_hand(mob/living/carbon/human/user)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight)
+		return ..()
+	if(!fight.admit_attack(user))
+		return TRUE
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = user
+	. = ..()
+	fight.damage_source = previous
+
+/mob/living/simple_animal/hostile/boss/lich/hitby(atom/movable/AM, skipcatch, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum, damage_flag = "blunt")
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight)
+		return ..()
+	var/atom/thrower = throwingdatum?.get_thrower()
+	if(!thrower && isitem(AM))
+		var/obj/item/thrown_item = AM
+		thrower = thrown_item.get_thrownby()
+	if(!fight.admit_attack(thrower))
+		return TRUE
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = isliving(thrower) ? thrower : null
+	. = ..()
+	fight.damage_source = previous
+
+/mob/living/simple_animal/hostile/boss/lich/attack_threshold_check(damage, bodypart = null, damagetype = BRUTE, armorcheck = 0)
+	// 未过伤害阈值的挥击不会进入 apply_damage。
+	if(z121_lich)
+		z121_lich.unclaimed_damage = 0
+	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/attack_animal(mob/living/simple_animal/attacker)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight)
+		return ..()
+	if(!fight.admit_attack(attacker))
+		return FALSE
+	// 原生挥击会休眠，不能跨越挥击时间把其他人的伤害算给召唤物。
+	. = ..()
+	if(. && !QDELETED(fight) && fight.damage_time == world.time && fight.unclaimed_damage > 0)
+		fight.credit_damage(attacker, fight.unclaimed_damage)
+		fight.unclaimed_damage = 0
+
+/mob/living/simple_animal/hostile/boss/lich/guard_deflect_spell(spell_name = "法术", no_message = FALSE, mob/living/attacker, punish_caster = TRUE)
+	if(!z121_lich || !z121_lich.automatic())
+		return ..()
+	z121_lich.pillar_caster = null
+	var/is_pillar = spell_name == "烈焰之柱"
+	if(is_pillar && QDELETED(attacker))
+		return TRUE
+	if(!z121_lich.admit_attack(attacker))
+		return TRUE
+	. = ..()
+	// 火柱只增加两层，未到引爆阈值时不能将同拍其他法术造成的灼烧归给它。
+	if(!. && is_pillar && get_scorch_stacks(src) >= 2)
+		z121_lich.pillar_caster = WEAKREF(attacker)
+		z121_lich.pillar_time = world.time
+
+/obj/effect/curtain_fire
+	var/z121_ignition_time
+
+/obj/effect/curtain_fire/ComponentInitialize()
+	. = ..()
+	z121_ignition_time = world.time
+
+// 原版火柱先对格内所有物体执行 fire_act，再进行防御检查。挡住场外火柱的额外点燃。
+/mob/living/simple_animal/hostile/boss/lich/fire_act(added, maxstacks)
+	if(z121_lich && z121_lich.automatic())
+		if(!z121_lich.admit_attack(null))
+			return
+		if(!added && !maxstacks)
+			var/obj/effect/curtain_fire/latest
+			for(var/obj/effect/curtain_fire/fire in loc)
+				if(fire.z121_ignition_time == world.time)
+					latest = fire
+			if(latest)
+				var/mob/living/caster = latest.caster_ref?.resolve()
+				if(!caster || !z121_lich.in_arena(caster))
+					return
+	return ..()
+
+// 只包裹王座巫妖这一名受击者。保留原火幕的冷却、强制位移宽限、伤害和灼烧结算。
+/obj/effect/curtain_fire/burn_occupant(mob/living/L, involuntary = FALSE)
+	if(!istype(L, /mob/living/simple_animal/hostile/boss/lich))
+		return ..()
+	var/mob/living/simple_animal/hostile/boss/lich/lich = L
+	var/datum/z121_lich_controller/fight = lich.z121_lich
+	if(!fight || !fight.automatic())
+		return ..()
+	var/mob/living/caster = caster_ref?.resolve()
+	if(!caster || !fight.admit_attack(caster))
+		return
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = caster
+	. = ..()
+	fight.damage_source = previous

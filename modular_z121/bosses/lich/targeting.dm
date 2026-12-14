@@ -1,0 +1,123 @@
+/datum/z121_lich_controller
+	var/list/threat = list()
+	var/list/recent_attackers = list()
+	var/list/visible_players = list()
+	var/mob/living/focus
+	var/turf/last_seen
+	var/search_until = 0
+	var/next_evaluation = 0
+	var/next_decay = 0
+	var/awaiting_hit = TRUE
+	var/protected_until = 0
+
+// 在场与可见是两个独立条件。躲入掩体不会让在场的队伍意外脱战。
+/datum/z121_lich_controller/proc/valid_player(mob/living/player)
+	if(QDELETED(player) || !player.client || player.stat != CONSCIOUS || !isturf(player.loc) || !in_arena(player))
+		return FALSE
+	return player != boss && !(player.status_flags & GODMODE) && !is_summon(player) && !boss.faction_check_mob(player)
+
+/datum/z121_lich_controller/proc/can_hit(mob/living/unit)
+	if(QDELETED(unit) || !isturf(unit.loc) || unit.stat != CONSCIOUS || !in_arena(unit) || (unit.status_flags & GODMODE))
+		return FALSE
+	if(unit.client && !is_summon(unit))
+		return valid_player(unit)
+	if(is_ally(unit) || boss.faction_check_mob(unit))
+		return FALSE
+	return valid_player(player_owner(unit))
+
+/datum/z121_lich_controller/proc/can_see_unit(mob/living/unit)
+	if(!can_hit(unit) || unit.invisibility > boss.see_invisible || (!unit.alpha && unit.rogue_sneaking))
+		return FALSE
+	return clear_path(get_turf(boss), get_turf(unit))
+
+/datum/z121_lich_controller/proc/clear_focus()
+	if(focus && last_seen)
+		search_until = world.time + search_duration
+	focus = null
+	boss.target = null
+	protected_until = 0
+	awaiting_hit = TRUE
+
+/datum/z121_lich_controller/proc/reset_targets()
+	clear_focus()
+	last_seen = null
+	search_until = 0
+	next_evaluation = 0
+	next_decay = 0
+	threat.Cut()
+	recent_attackers.Cut()
+	visible_players.Cut()
+	clear_damage_source()
+
+/datum/z121_lich_controller/proc/lock_target(mob/living/unit)
+	focus = unit
+	boss.target = unit
+	last_seen = get_turf(unit)
+	search_until = 0
+
+/datum/z121_lich_controller/proc/credit_damage(mob/living/unit, amount)
+	if(amount <= 0 || !started || !isnull(empty_since) || QDELETED(unit))
+		return
+	var/mob/living/player = (unit.client && !is_summon(unit)) ? unit : player_owner(unit)
+	if(!valid_player(player))
+		return
+	if(isnull(threat[player]))
+		threat[player] = entry_threat
+	threat[player] += amount
+	recent_attackers |= player
+	if(focus && !can_see_unit(focus))
+		clear_focus()
+	if(awaiting_hit && can_see_unit(player))
+		lock_target(player)
+		protected_until = world.time + first_hit_lock
+		awaiting_hit = FALSE
+
+/datum/z121_lich_controller/proc/score(mob/living/player)
+	var/value = threat[player]
+	if(get_dist(boss, player) <= 2)
+		value += close_threat
+	if(player == focus)
+		value += focus_threat
+	return value
+
+/datum/z121_lich_controller/proc/evaluate_threat()
+	next_evaluation = world.time + 1 SECONDS
+	visible_players.Cut()
+	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
+		if(!valid_player(player))
+			continue
+		if(isnull(threat[player]))
+			threat[player] = entry_threat
+			recent_attackers |= player
+		if(player.invisibility > boss.see_invisible || !clear_path(get_turf(boss), get_turf(player)))
+			continue
+		if(!player.alpha && player.rogue_sneaking && !boss.npc_detect_sneak(player, boss.simple_detect_bonus))
+			continue
+		visible_players += player
+	if(world.time >= next_decay)
+		next_decay = world.time + 1 SECONDS
+		for(var/mob/living/player as anything in threat.Copy())
+			if(!valid_player(player))
+				threat -= player
+			else if(!(player in recent_attackers))
+				threat[player] *= threat_decay
+		recent_attackers.Cut()
+	if(focus && !can_see_unit(focus))
+		clear_focus()
+	if(focus && world.time < protected_until)
+		return
+	var/mob/living/best
+	for(var/mob/living/player as anything in visible_players)
+		if(!best || score(player) > score(best))
+			best = player
+	if(best)
+		if(!valid_player(focus) || score(best) > score(focus) * switch_ratio)
+			lock_target(best)
+		return
+	// 玩家都藏在掩体后时，才允许转向附近有明确归属的敌方召唤物。
+	if(!focus)
+		for(var/mob/living/unit in hearers(boss.vision_range, boss))
+			if(!valid_player(unit) && can_see_unit(unit) && (!best || get_dist(unit, boss) < get_dist(best, boss)))
+				best = unit
+		if(best)
+			lock_target(best)

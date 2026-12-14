@@ -509,3 +509,15 @@
 // 鼠木修改：自定义职业名称
 #include "admin/custom_role_title.dm"
 // 鼠木修改：自定义职业名称结束
+// 王座大巫妖：原实体接入、战场、受击与仇恨、战斗技能和护卫。
+#include "bosses/lich/config.dm"
+#include "bosses/lich/lich.dm"
+#include "bosses/lich/controller.dm"
+#include "bosses/lich/arena.dm"
+#include "bosses/lich/targeting.dm"
+#include "bosses/lich/damage.dm"
+#include "bosses/lich/movement.dm"
+#include "bosses/lich/spells.dm"
+#include "bosses/lich/effects.dm"
+#include "bosses/lich/summons.dm"
+#include "bosses/lich/allies.dm"
