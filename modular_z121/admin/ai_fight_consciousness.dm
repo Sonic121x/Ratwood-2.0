@@ -1,0 +1,172 @@
+#define Z121_AI_KNOCKOUT_LIMIT (16 SECONDS)
+#define COMSIG_Z121_AI_KNOCKOUT "z121_ai_knockout"
+
+// 原生的 COMSIG_LIVING_STATUS_UNCONSCIOUS 在免疫判定之前发出。只记录真正创建的状态，
+// 续晕只会改同一实例的 duration，不会再次开始计时。
+/datum/status_effect/incapacitating/unconscious/on_creation(mob/living/new_owner, set_duration, updating_canmove)
+	. = ..()
+	if(!QDELETED(src) && owner)
+		SEND_SIGNAL(owner, COMSIG_Z121_AI_KNOCKOUT, src)
+
+/datum/z121_fight_condition
+	var/list/opening_paralysis
+	var/datum/status_effect/incapacitating/unconscious/episode
+	var/started_at
+	var/pending = FALSE
+	var/timed_out = FALSE
+
+/datum/z121_fight_condition/New(mob/living/body)
+	..()
+	var/list/sources = body.status_traits?[TRAIT_PARALYSIS]
+	opening_paralysis = sources?.Copy()
+	RegisterSignal(body, COMSIG_Z121_AI_KNOCKOUT, PROC_REF(begin_knockout))
+
+/datum/z121_fight_condition/proc/begin_knockout(mob/living/body, datum/status_effect/incapacitating/unconscious/effect)
+	SIGNAL_HANDLER
+	episode = effect
+	started_at = world.time
+	pending = TRUE
+	RegisterSignal(effect, COMSIG_QDELETING, PROC_REF(end_knockout))
+
+/datum/z121_fight_condition/proc/over_limit()
+	// 原生在 duration < world.time 时才移除。到期和 AI 轮询顺序不能改变正好 16 秒的结果。
+	var/deadline = started_at + Z121_AI_KNOCKOUT_LIMIT
+	return world.time > deadline && episode.duration > deadline
+
+/datum/z121_fight_condition/proc/end_knockout(datum/status_effect/incapacitating/unconscious/effect)
+	SIGNAL_HANDLER
+	if(effect != episode)
+		return
+	// 状态也可能先于 AI 在本拍被移除。只锁存结果，不在伤害或清理调用栈内结算对练。
+	if(over_limit())
+		timed_out = TRUE
+	episode = null
+	started_at = null
+
+/datum/z121_fight_condition/proc/defeat_reason(mob/living/body)
+	if(body.stat == DEAD)
+		return "已死亡"
+	if(HAS_TRAIT(body, TRAIT_DEATHCOMA))
+		return "陷入死亡昏迷"
+	if(body.IsSleeping())
+		return "陷入睡眠"
+	// 与 carbon/update_stat 的重危分支一致。定时击昏和失血、缺氧等重危可以同时存在。
+	if(iscarbon(body) && !(body.status_flags & GODMODE) && !HAS_TRAIT(body, TRAIT_NOHARDCRIT))
+		if(body.get_blood_volume() <= BLOOD_VOLUME_SURVIVE && !HAS_TRAIT(body, TRAIT_BLOODLOSS_IMMUNE) && !HAS_TRAIT(body, TRAIT_NO_BLOODLOSS_EFFECTS))
+			return "严重失血"
+		if(body.getOxyLoss() > 75)
+			return "严重缺氧"
+		if(body.health <= HEALTH_THRESHOLD_FULLCRIT)
+			return "伤势过重"
+	// 原生全身瘫痪的重创来源是伤口类型字符串。临时麻痹、单肢残疾和开场旧伤均不在此列。
+	if(HAS_TRAIT(body, TRAIT_PARALYSIS))
+		for(var/source in body.status_traits[TRAIT_PARALYSIS])
+			if(istext(source) && !(source in opening_paralysis) && ispath(text2path(source), /datum/wound))
+				return "重创导致全身瘫痪"
+	if(timed_out || (episode && over_limit()))
+		return "连续晕厥超过 16 秒"
+	if(episode?.duration == -1 || (!episode && body.stat >= UNCONSCIOUS && !body.IsUnconscious()))
+		return "已失去战斗能力"
+
+/datum/z121_ai_fight
+	var/datum/z121_fight_condition/own_condition
+	var/datum/z121_fight_condition/enemy_condition
+	var/waiting_for_wake = FALSE
+
+/datum/z121_ai_fight/proc/defeat_result()
+	var/own_loss = own_condition.defeat_reason(fighter)
+	var/enemy_loss = enemy_condition.defeat_reason(enemy)
+	if(!own_loss && !enemy_loss)
+		return
+	if(own_loss && enemy_loss)
+		return "平局，双方均已失去战斗能力（[own_loss]、[enemy_loss]）。"
+	if(istype(duel, /datum/z121_practice_round/combat_dummy))
+		return own_loss ? "胜利，人偶[own_loss]。" : "落败，你[enemy_loss]。"
+	return own_loss ? "[duel ? "对练副本" : "自身"][own_loss]。" : "目标[enemy_loss]。"
+
+// 不从施伤回调中撤销仍在结算的命中。新晕厥会马上封住后续动作，在下一拍统一收手。
+/datum/z121_ai_fight/proc/knockout_pending()
+	return waiting_for_wake || own_condition?.pending || enemy_condition?.pending
+
+/datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim)
+	return !QDELETED(src) && releasing && !swing_interrupted && victim == enemy && validate()
+
+/mob/living/carbon/human/complete_dualwield_attack(atom/target, params)
+	if(z121_combat_ai?.releasing && (z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_fight_enemy_awake(target)))
+		dualwield_finisher = FALSE
+		return
+	return ..()
+
+// 原生换手可能让出执行权，再次复核后才允许扣耐力和发出第二击。
+/mob/living/carbon/human/fire_dualwield_paired(atom/A, params)
+	if(z121_combat_ai?.releasing && !z121_combat_ai.can_resolve_swing(A))
+		return
+	return ..()
+
+/datum/z121_ai_fight/proc/announce_knockout(recovered)
+	var/opponent = istype(duel, /datum/z121_practice_round/combat_dummy) ? "战斗人偶" : (duel ? "对练副本" : "代打角色")
+	var/list/recipients = list()
+	for(var/client/viewer in list(player, enemy.client, duel?.panel?.admin))
+		if(viewer in recipients)
+			continue
+		recipients += viewer
+		if(recovered)
+			to_chat(viewer, span_notice("双方已恢复意识，[duel ? "对练" : "战斗"]继续！"))
+			continue
+		var/message
+		if(own_condition.episode && enemy_condition.episode)
+			message = "双方暂时失去意识，正在等待苏醒。"
+		else if(own_condition.episode)
+			message = "[viewer == player ? "你" : opponent]暂时失去意识，正在等待苏醒。"
+		else
+			message = "[viewer == enemy.client ? "你" : "目标"]暂时失去意识，[opponent]已停止进攻，等待苏醒。"
+		to_chat(viewer, span_warning("[message]连续晕厥超过 16 秒将判定落败。"))
+
+/datum/z121_ai_fight/proc/interrupt_for_knockout()
+	vision_revision++
+	cancel_extra_turn()
+	if(releasing)
+		swing_interrupted = TRUE
+		fighter.swing_state = FALSE
+	cancel_press()
+	cancel_unseen_cast()
+	if(started_special?.howner == fighter && started_special.is_doing)
+		started_special.cancelled = TRUE
+	interrupt_rise("晕厥中断")
+	if(level_in_flight && !level_in_flight.committed)
+		level_in_flight.interrupted = "晕厥中断"
+		end_level_travel(level_in_flight, level_in_flight.interrupted)
+	stop_short_chase()
+	forget_route()
+	search_path = null
+	close_counter_window("晕厥中断")
+	discard_enemy_opening(lost = TRUE)
+	clear_pursuit()
+	reset_contact_pressure()
+	reset_parry_step()
+	reset_duel_exchange()
+	reset_attack_rhythm()
+	if(own_condition.episode)
+		lower_prepared_guard()
+	release_reactive_guard()
+
+/datum/z121_ai_fight/proc/update_knockout_wait()
+	var/was_waiting = waiting_for_wake
+	waiting_for_wake = !!(own_condition.episode || enemy_condition.episode)
+	if(own_condition.pending || enemy_condition.pending)
+		own_condition.pending = FALSE
+		enemy_condition.pending = FALSE
+		interrupt_for_knockout()
+		if(QDELETED(src))
+			return TRUE
+	if(was_waiting != waiting_for_wake)
+		announce_knockout(!waiting_for_wake)
+		if(!waiting_for_wake)
+			// 不追补等待期间出现的反击机会。让本拍从实际视野、姿态和剩余装备重新决策。
+			discard_enemy_opening(lost = TRUE)
+			clear_pursuit()
+			needs_backup_hand = TRUE
+	return waiting_for_wake
+
+#undef COMSIG_Z121_AI_KNOCKOUT
+#undef Z121_AI_KNOCKOUT_LIMIT

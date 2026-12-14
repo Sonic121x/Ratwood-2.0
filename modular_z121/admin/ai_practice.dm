@@ -97,8 +97,8 @@
 /proc/z121_practice_target(mob/living/carbon/human/body)
 	return z121_practice_candidate(body) && body.stat == CONSCIOUS && z121_practice_participant(body)
 
-/proc/z121_practice_participant(mob/living/carbon/human/body)
-	if(!z121_fight_enemy_awake(body))
+/proc/z121_practice_participant(mob/living/carbon/human/body, require_awake = TRUE)
+	if(QDELETED(body) || (require_awake && !z121_fight_enemy_awake(body)))
 		return FALSE
 	return !!body.client || (!body.world_cleanup_had_player && !body.key && !body.mind?.key && !body.lastKnownIP)
 

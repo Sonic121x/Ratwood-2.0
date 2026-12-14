@@ -46,14 +46,14 @@
 	admin_body = WEAKREF(owner.admin.mob)
 	log_label = "[key_name(panel.admin)] 的 AI 对练，目标 [key_name(target)]"
 
-/datum/z121_practice_round/proc/valid()
+/datum/z121_practice_round/proc/valid(require_awake = TRUE)
 	if(ending || panel?.current != src || !panel.allowed(admin_body?.resolve()))
 		return FALSE
-	if(!z121_fight_enemy_awake(pawn) || pawn.client || pawn.key || pawn.mind?.key || !isturf(pawn.loc))
+	if(QDELETED(pawn) || (require_awake && !z121_fight_enemy_awake(pawn)) || pawn.client || pawn.key || pawn.mind?.key || !isturf(pawn.loc))
 		return FALSE
 	// 开战后只跟踪原参战者。目标进入容器或离开本层时由战斗会话搜索。
 	if(fight)
-		return z121_practice_participant(target)
+		return z121_practice_participant(target, require_awake)
 	return pawn.stat == CONSCIOUS && z121_practice_target(target) && target.z == pawn.z
 
 // 从目标向外沿可通行的地面找空位。优先三格，狭窄场地再退到两格或一格。

@@ -34,8 +34,8 @@
 		return FALSE
 	if(player.eye != fighter || fighter.focus != fighter || fighter.control_object || fighter.remote_control || fighter.buckled)
 		return FALSE
-	// 选敌仍须完全清醒。战中的 SOFT_CRIT 会使本体倒地，但原生仍按有意识处理。
-	return isturf(fighter.loc) && (in_fight || fighter.stat == CONSCIOUS) && z121_fight_enemy_awake(fighter)
+	// 选敌仍须完全清醒。开战后这里只验证控制权，意识和胜负由当前会话分别检查。
+	return isturf(fighter.loc) && (in_fight || (fighter.stat == CONSCIOUS && z121_fight_enemy_awake(fighter)))
 
 /proc/z121_fight_enemy_awake(mob/living/enemy)
 	return isliving(enemy) && !QDELETED(enemy) && enemy.stat < UNCONSCIOUS && !enemy.IsUnconscious() && !enemy.IsSleeping() && !HAS_TRAIT(enemy, TRAIT_DEATHCOMA)

@@ -11,11 +11,13 @@
 	var/datum/z121_practice_charge/npc_charge
 	var/npc_next_move = 0
 
-/datum/z121_ai_fight/proc/has_control()
+/datum/z121_ai_fight/proc/has_control(require_awake = TRUE)
 	if(QDELETED(fighter) || fighter.z121_combat_ai != src)
 		return FALSE
+	if(require_awake && (knockout_pending() || !z121_fight_enemy_awake(fighter) || !z121_fight_enemy_awake(enemy)))
+		return FALSE
 	if(duel)
-		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid()
+		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid(require_awake = FALSE)
 	return z121_can_pilot(player, fighter, in_fight = TRUE) && player.z121_fight == src
 
 /datum/z121_ai_fight/proc/enemy_has_controls()
@@ -49,10 +51,12 @@
 	return facing == direction ? 0 : 0.2 SECONDS
 
 /datum/z121_ai_fight/proc/move_actor(turf/origin, turf/destination)
+	if(!z121_fight_enemy_awake(fighter))
+		return
 	var/direction = get_dir(origin, destination)
 	if(player)
 		return player.Move(destination, direction)
-	if(!has_control() || world.time < npc_next_move || fighter.buckled || fighter.incapacitated())
+	if(!has_control(require_awake = FALSE) || world.time < npc_next_move || fighter.buckled || fighter.incapacitated())
 		return
 	var/penalty = turn_delay(origin, direction, TRUE)
 	var/delay = fighter.cached_multiplicative_slowdown + penalty
@@ -85,6 +89,8 @@
 	return player ? player.chargedprog : npc_charge?.percent
 
 /datum/z121_ai_fight/proc/press_attack(atom/target, button = LEFT_CLICK)
+	if(knockout_pending())
+		return
 	if(target == enemy && (is_searching() || !can_observe_enemy()))
 		return
 	if(player)

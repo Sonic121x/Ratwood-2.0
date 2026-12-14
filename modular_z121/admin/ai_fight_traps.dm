@@ -269,7 +269,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/escape_floor_trap()
-	if(session_valid())
+	if(session_valid(evacuating = TRUE))
 		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap)))
 	if(QDELETED(src))
 		return
@@ -299,13 +299,13 @@
 		var/cost = evasion_step_interval(origin, direction)
 		if(is_blind(fighter) || !chase_tile_visible(step, visible))
 			cost += 10
-		if(last_seen_tile && last_seen_tile.z == origin.z)
+		if(!knockout_pending() && last_seen_tile && last_seen_tile.z == origin.z)
 			cost += get_dist(step, last_seen_tile)
 		if(cost >= best_cost)
 			continue
 		best_cost = cost
 		best = step
-	if(!best || !move_one(best))
+	if(!best || !move_one(best, escaping_trap = TRUE))
 		trap_escape_retry = world.time + 0.3 SECONDS
 
 /datum/z121_ai_fight/proc/clear_trap_route()

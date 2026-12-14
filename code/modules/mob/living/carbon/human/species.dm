@@ -1312,7 +1312,10 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 //				user.do_attack_animation(target, ATTACK_EFFECT_PUNCH)
 
 		var/cached_intent = user.used_intent
+		var/datum/z121_ai_fight/ai_swing = user.z121_combat_ai?.releasing ? user.z121_combat_ai : null // 自定义修改：为徒手前摇保留实际出拳的 AI 会话。
 		sleep(user.used_intent.swingdelay)
+		if(ai_swing && !ai_swing.can_resolve_swing(target)) // 自定义修改：晕厥或接回控制后不再结算旧拳击。
+			return FALSE
 		if(user.a_intent != cached_intent)
 			return FALSE
 		if(!target.Adjacent(user))

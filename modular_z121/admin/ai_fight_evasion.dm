@@ -242,7 +242,7 @@
 		INVOKE_ASYNC(src, PROC_REF(react_to_enemy_telegraph), special, markers)
 
 /datum/z121_ai_fight/proc/react_to_enemy_telegraph(datum/special_intent/special, list/markers)
-	if(!session_valid() || !fighter.cmode)
+	if(!session_valid(evacuating = TRUE) || !fighter.cmode)
 		return
 	// 原生横移会先转身，等 move_one 完成后再检查最终视锥。
 	if(!moving)
@@ -438,9 +438,7 @@
 	return z121_walk_edge(mover, destination, id)
 
 /datum/z121_ai_fight/proc/evade_warning()
-	if(!session_valid())
-		return
-	if(!fighter.cmode)
+	if(!session_valid(evacuating = TRUE) || !fighter.cmode)
 		evading = FALSE
 		return
 	world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_warning)))
@@ -478,7 +476,7 @@
 		if((step && step != origin) || (is_searching() && can_resist_grab(puller, defense_reserve(0))))
 			recap_fire_action("尝试挣脱")
 			resist_combat_grab()
-			if(!session_valid() || fighter.loc != origin)
+			if(!session_valid(evacuating = TRUE) || fighter.loc != origin)
 				return
 			if(fighter.pulledby)
 				step = null

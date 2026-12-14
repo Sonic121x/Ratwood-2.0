@@ -94,18 +94,18 @@
 /datum/z121_practice_round/combat_dummy/can_spawn_at(turf/tile)
 	return in_bounds(tile) && get_dist(station, tile) == 1 && station.Adjacent(tile)
 
-/datum/z121_practice_round/combat_dummy/proc/challenger_ready()
+/datum/z121_practice_round/combat_dummy/proc/challenger_ready(require_awake = TRUE)
 	if(ending || QDELETED(src) || QDELETED(settings) || settings.current != src || !in_bounds(target) || station.current != src || station.obj_broken || !station.anchored)
 		return FALSE
-	if(!z121_fight_enemy_awake(target) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
+	if(QDELETED(target) || (require_awake && !z121_fight_enemy_awake(target)) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
 		return FALSE
 	return (lethal || target.cmode) && !target.z121_combat_ai && !target.remote_control && !target.control_object
 
-/datum/z121_practice_round/combat_dummy/valid()
+/datum/z121_practice_round/combat_dummy/valid(require_awake = TRUE)
 	// 少数原生路径直接清槽，不经过物品移动或掉落信号。交战后只记一次，不再穿回。
 	if(!countdown && shoe_type && !shoe_loss_logged && pawn && (!pawn.shoes || pawn.shoes != training_shoes))
 		log_shoe_loss(training_shoes)
-	return challenger_ready() && z121_fight_enemy_awake(pawn) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && in_bounds(pawn)
+	return challenger_ready(require_awake) && !QDELETED(pawn) && (!require_awake || z121_fight_enemy_awake(pawn)) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && in_bounds(pawn)
 
 /datum/z121_practice_round/combat_dummy/opponent_ready(datum/z121_practice_config/config)
 	var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
@@ -224,13 +224,13 @@
 		fight.started_special.z121_cancel_pending_waves()
 	if(safety?.halted)
 		reason = "落败，人偶已在致命或永久致残前停手。"
-	else if(!QDELETED(target) && !z121_fight_enemy_awake(target))
+	else if(!QDELETED(target) && target.stat == DEAD)
 		reason = "落败，你已失去战斗能力。"
-	else if(!QDELETED(pawn) && !z121_fight_enemy_awake(pawn))
+	else if(!QDELETED(pawn) && pawn.stat == DEAD)
 		reason = "胜利，人偶已失去战斗能力。"
 	else if(!QDELETED(target) && !QDELETED(station) && !in_bounds(target))
 		reason = lethal ? "弃战，你已离开建筑周围 10 格的对练范围。" : "中止，你已离开对练范围。"
-	else if(!lethal && !QDELETED(target) && !target.cmode && announced)
+	else if(!lethal && !QDELETED(target) && !target.cmode && !target.IsSleeping() && announced)
 		reason = "主动结束，已关闭战斗模式。"
 	if(!QDELETED(settings))
 		settings.notice = reason

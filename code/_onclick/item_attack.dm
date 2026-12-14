@@ -152,7 +152,10 @@
 	var/datum/intent/cached_intent = user.used_intent
 	if(swingdelay && cached_intent.swingdelay_type)
 		if(user.add_swingdelay(cached_intent))
+			var/datum/z121_ai_fight/ai_swing = user.z121_combat_ai?.releasing ? user.z121_combat_ai : null // 自定义修改：记录发起本次武器前摇的 AI 会话。
 			sleep(cached_intent.swingdelay)
+			if(ai_swing && !ai_swing.can_resolve_swing(M)) // 自定义修改：晕厥或接管后在双持和架反前截停旧挥击。
+				return TRUE // 自定义修改：终止攻击链，避免继续触发 afterattack。
 
 	// Getting struck w/ /disrupt swingdelay type sets our swing_state to false. 
 	// If we had the effect, but not the bool, we were interrupted. (Or something else went wrong.)

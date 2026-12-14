@@ -1,4 +1,5 @@
 #include "ai_fight_timing.dm"
+#include "ai_fight_consciousness.dm"
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_railings.dm"
@@ -81,6 +82,8 @@
 	original_unarmed_indices = list(fighter.l_ua_index, fighter.r_ua_index)
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
 	RegisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(enemy_lost))
+	if(player && enemy.client)
+		RegisterSignal(enemy, COMSIG_MOB_LOGOUT, PROC_REF(enemy_lost))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
@@ -121,6 +124,8 @@
 		watch_level_evidence()
 	remember_contact()
 	recap_target = "[enemy]"
+	own_condition = new(fighter)
+	enemy_condition = new(enemy)
 	watch_enemy_openings()
 	RegisterSignal(enemy, COMSIG_MOVABLE_MOVED, PROC_REF(observe_enemy_step))
 	RegisterSignal(enemy, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(level_changed))
@@ -156,7 +161,7 @@
 	SIGNAL_HANDLER
 	if(!releasing)
 		return
-	if(swing_interrupted || victim != enemy || !validate())
+	if(!can_resolve_swing(victim))
 		return COMPONENT_ITEM_NO_ATTACK
 	if(istype(outcome_intent, /datum/intent/effect/hobble))
 		// 在原生前摇结束后采样，避免把别人趁前摇施加的减速算给本次攻击。
@@ -167,18 +172,21 @@
 		swing_interrupted = TRUE
 		return COMPONENT_ITEM_NO_ATTACK
 
-// 起身、撤离与持续锁定只依赖会话本身。所有需要锁定目标的操作仍须通过 validate。
-/datum/z121_ai_fight/proc/session_valid()
+// 失去行动资格时仍要处理断线、接管、离场、胜负及已经提交的跨层落地。
+/datum/z121_ai_fight/proc/session_active()
 	if(QDELETED(src))
 		return FALSE
-	if(!QDELETED(fighter) && !z121_fight_enemy_awake(fighter))
-		finish("自身已失去意识或死亡。")
+	// 睡眠会直接关闭战斗模式。先同时检查双方，避免把失能误认成主动退出或控制权变化。
+	if(own_condition && !QDELETED(fighter) && !QDELETED(enemy))
+		var/result = defeat_result()
+		if(result)
+			finish(result)
+			return FALSE
+	if(!has_control(require_awake = FALSE) || QDELETED(enemy))
+		finish("当前身体、对手或管理员权限已失效。")
 		return FALSE
-	if(!z121_fight_enemy_awake(enemy))
-		finish("目标已失去意识或死亡。")
-		return FALSE
-	if(!has_control())
-		finish("当前身体或管理员权限已失效。")
+	if(!own_condition && (!z121_fight_enemy_awake(fighter) || !z121_fight_enemy_awake(enemy)))
+		finish("开战前参战者已失去意识。")
 		return FALSE
 	if(!isnull(last_seen_at) && !fighter.cmode)
 		finish("已退出战斗模式。")
@@ -193,6 +201,12 @@
 		finish("已接回手动移动。")
 		return FALSE
 	return TRUE
+
+// 行动协程被中断时不能停掉 SSfastprocess。紧急避险只要求自身清醒。
+/datum/z121_ai_fight/proc/session_valid(evacuating = FALSE)
+	if(!session_active() || !z121_fight_enemy_awake(fighter))
+		return FALSE
+	return evacuating || (!knockout_pending() && z121_fight_enemy_awake(enemy))
 
 /datum/z121_ai_fight/proc/validate()
 	if(!session_valid() || is_searching())
@@ -274,6 +288,8 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	QDEL_NULL(own_condition)
+	QDEL_NULL(enemy_condition)
 	unwatch_attack_entry()
 	reset_guard_contact()
 	unwatch_level_evidence()
@@ -298,10 +314,12 @@
 			player.z121_fight = null
 	unwatch_enemy_openings()
 	if(enemy)
-		UnregisterSignal(enemy, list(COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
+		UnregisterSignal(enemy, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
 	if(fighter)
 		if(fighter.z121_combat_ai == src)
 			fighter.z121_combat_ai = null
+			if(releasing)
+				fighter.dualwield_finisher = FALSE
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
@@ -344,10 +362,16 @@
 	return poll_fight("regular")
 
 /datum/z121_ai_fight/proc/poll_fight(reason)
-	if(!session_valid())
+	if(!session_active())
 		return PROCESS_KILL
+	var/waiting = update_knockout_wait()
 	// 换层信号先于 Entered / Crossed，落地复核前不能提前恢复攻击。
-	if(level_landing_timer)
+	if(QDELETED(src) || level_landing_timer)
+		return
+	if(waiting)
+		observe_ground_state()
+		if(!QDELETED(src) && z121_fight_enemy_awake(fighter))
+			react_to_warnings()
 		return
 	refresh_contact()
 	if(QDELETED(src))
@@ -966,7 +990,9 @@
 		return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/move_one(turf/destination, allow_fire = FALSE)
+/datum/z121_ai_fight/proc/move_one(turf/destination, allow_fire = FALSE, escaping_trap = FALSE)
+	if(knockout_pending() && !evading && !escaping_trap)
+		return FALSE
 	if(moving || last_stop_at == world.time || world.time < movement_ready_at() || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
 		return FALSE
 	var/turf/origin = get_turf(fighter)
