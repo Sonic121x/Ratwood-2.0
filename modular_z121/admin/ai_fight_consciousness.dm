@@ -91,6 +91,28 @@
 /datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim)
 	return !QDELETED(src) && releasing && !swing_interrupted && victim == enemy && validate()
 
+// 距离检查失败时原生 attack 返回空值。中断的 AI 挥击还必须阻止后续 afterattack。
+/obj/item/rogueweapon/attack(mob/living/M, mob/living/user)
+	var/datum/z121_ai_fight/session = user?.z121_combat_ai
+	if(!session?.releasing || usr != user || session.enemy != M || !session.has_swing_delay(user.used_intent))
+		return ..()
+	. = ..()
+	if(QDELETED(session) || session.swing_interrupted)
+		return TRUE
+
+// 接回身体后没有旧会话可供距离检查。两种前摇都要求缓存的招式仍是当前招式，
+// 只在中途交还身体时重新生成招式实例，保留原生选择和两手各自的徒手记忆。
+/datum/z121_ai_fight/proc/invalidate_pending_swing()
+	fighter.dualwield_finisher = FALSE
+	var/datum/intent/strike = fighter.used_intent
+	if(QDELETED(fighter) || QDELETED(strike) || fighter.a_intent != strike || (!strike.unarmed && !has_swing_delay(strike)))
+		return
+	var/left_index = fighter.l_ua_index
+	var/right_index = fighter.r_ua_index
+	fighter.update_a_intents()
+	fighter.l_ua_index = left_index
+	fighter.r_ua_index = right_index
+
 /mob/living/carbon/human/complete_dualwield_attack(atom/target, params)
 	if(z121_combat_ai?.releasing && (z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_fight_enemy_awake(target)))
 		dualwield_finisher = FALSE

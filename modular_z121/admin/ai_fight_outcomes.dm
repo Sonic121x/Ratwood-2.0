@@ -72,11 +72,21 @@
 	if(z121_combat_ai == session && session.outcome_swing?.resolve() == swing && swing.is_disrupted())
 		session.outcome_disrupted = TRUE
 
-// 原生武器在挥击前摇后重新调用 CanReach，拳击则由被打的人检查 Adjacent。
-// 必须实际走到失败分支，换手、打断或其他原因提前返回都不算距离失误。
+// 原生在前摇后用 CanReach（武器）或目标的 Adjacent（徒手）复核距离。
+// 只拦本次 AI 实际出手，不能把中断算作射程失误，也不能影响一般的相邻查询。
+/datum/z121_ai_fight/proc/block_interrupted_swing(atom/victim, obj/item/weapon)
+	if(!releasing || usr != fighter || victim != enemy || !outcome_intent || fighter.used_intent != outcome_intent || weapon != outcome_weapon)
+		return FALSE
+	if(can_resolve_swing(victim))
+		return FALSE
+	swing_interrupted = TRUE
+	return TRUE
+
 /mob/living/carbon/human/CanReach(atom/ultimate_target, obj/item/tool, view_only = FALSE)
-	. = ..()
 	var/datum/z121_ai_fight/session = z121_combat_ai
+	if(tool && !view_only && session?.block_interrupted_swing(ultimate_target, tool))
+		return FALSE
+	. = ..()
 	if(. || !tool || view_only || session?.outcome_weapon != tool || z != ultimate_target?.z || !session.observing_attack(ultimate_target))
 		return
 	var/distance = get_dist(src, ultimate_target)
@@ -86,10 +96,12 @@
 		session.confirm_attack_outcome(ultimate_target, "blocked")
 
 /mob/living/carbon/human/Adjacent(atom/neighbor)
+	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(usr == neighbor && session?.outcome_intent?.unarmed && session.block_interrupted_swing(src, null))
+		return FALSE
 	. = ..()
 	if(. || usr != neighbor || z != neighbor?.z || get_dist(src, neighbor) <= 1)
 		return
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
 	if(session?.outcome_intent?.unarmed)
 		session.confirm_attack_outcome(src, "range")
 

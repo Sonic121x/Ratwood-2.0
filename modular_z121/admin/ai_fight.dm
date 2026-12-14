@@ -319,7 +319,7 @@
 		if(fighter.z121_combat_ai == src)
 			fighter.z121_combat_ai = null
 			if(releasing)
-				fighter.dualwield_finisher = FALSE
+				invalidate_pending_swing()
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
