@@ -1,3 +1,7 @@
+// 普通配方默认允许制作，有额外要求的配方自行覆写。
+/datum/artificer_recipe/proc/z121_can_craft(mob/user, feedback = FALSE)
+	return TRUE
+
 // 菜单会暂停执行；每次返回都核对原工作件，避免把选择应用到被替换的材料上。
 /obj/machinery/artificer_table/proc/z121_recipe_context_valid(mob/user, obj/item/workpiece)
 	return !QDELETED(src) && !QDELETED(user) && !QDELETED(workpiece) && material == workpiece && workpiece.loc == src && user.Adjacent(src) && !user.incapacitated()
