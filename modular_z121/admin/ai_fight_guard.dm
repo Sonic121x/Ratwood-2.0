@@ -86,7 +86,7 @@
 	var/best_risk = INFINITY
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible) || !safe_footwork_step(step, origin))
+		if(!engagement_step(origin, step, target, visible) || !safe_footwork_step(step, origin))
 			continue
 		if(!step.Adjacent(target, enemy, fighter) || !step.Adjacent(expected, enemy, fighter) || step == expected)
 			continue
@@ -340,36 +340,6 @@
 	var/datum/intent/incoming = observed_intent?.resolve()
 	return interrupt_swing_at == observed_swing_at && incoming && enemy.swing_state && enemy.is_swinging(disrupt_only = TRUE) && enemy.a_intent == incoming && enemy.get_active_held_item() == incoming.masteritem && observed_victim?.resolve() == fighter
 
-/datum/z121_ai_fight/proc/try_interrupt_strike(deadline, reserve)
-	if(dummy_level || !hand_ready() || recovering_stamina || fighter.has_status_effect(/datum/status_effect/buff/clash))
-		return FALSE
-	var/started_at = observed_swing_at
-	var/obj/item/weapon = fighter.get_active_held_item()
-	if(weapon?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon))
-		return FALSE
-	var/list/plan
-	if(pressed_intent)
-		var/remaining = remaining_press_windup()
-		if(pressed_intent != fighter.a_intent || remaining >= deadline - world.time || !strong_reply_reaches(pressed_intent, remaining) || !can_afford_attack())
-			cancel_press()
-	if(!pressed_intent)
-		plan = ranked_reaction_choice(counter_plans(deadline - world.time, reserve, require_contact = TRUE))
-		if(!plan || plan["start_delay"] || !apply_attack_intent(plan))
-			return FALSE
-	if(!validate() || evading || warned_turfs[fighter.loc])
-		return TRUE
-	if(fighter.get_active_held_item() != weapon || world.time + (pressed_intent ? remaining_press_windup() : plan["windup"]) >= deadline || !fighter.CanReach(enemy, weapon) || !can_afford_attack(plan?["mode"]))
-		return FALSE
-	interrupt_swing_at = started_at
-	if(!interrupt_swing_active())
-		cancel_press()
-		return FALSE
-	attack(plan?["zone"], plan?["mode"])
-	if(QDELETED(src) || pressed_intent || !enemy.swing_state)
-		return TRUE
-	// 原生攻击可以落空；只要敌方前摇仍在，立即把剩余时间留给走位。
-	return FALSE
-
 /datum/z121_ai_fight/proc/holding_reactive_guard()
 	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
 	if(!guard || guard.owner != fighter)
@@ -434,38 +404,31 @@
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
 	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
 	var/matched = equal_combat_reach()
-	if(!rigid && !guardable && !matched && incoming.parriable_intent)
+	if(!duel_stepped && !rigid && !guardable && !matched && incoming.parriable_intent)
 		return FALSE
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
-	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
-		return FALSE
 	var/distance = get_dist(fighter, enemy)
-	if(distance > incoming.reach)
-		cancel_press()
-		return TRUE
+	// 同一击已经够不到就守住安全位置。对手跟进后仍按最新攻击线重新判断。
 	if(distance && !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 		cancel_press()
 		return TRUE
+	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+		return FALSE
 	if(world.time > deadline)
 		if(rigid)
 			cancel_press()
 		// 连首步也来不及，保留本拍 update_defense 已选的防御姿态。
 		return TRUE
-	if(rigid && !matched)
-		if(try_interrupt_strike(deadline, reserve))
-			return TRUE
+	if(rigid && pressed_intent)
 		cancel_press()
-		// 出招时目标和武器都可能变化。仅对同一记尚在前摇的攻击寻找退路。
-		if(!validate() || evading || warned_turfs[fighter.loc] || world.time > deadline || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_weapon?.resolve() != weapon)
-			return TRUE
 	var/turf/escape = step_out_of_strike(incoming, deadline)
-	if(matched && escape)
-		var/rushed = try_duel_rush(incoming, escape, deadline, reserve)
+	if((matched && escape) || rigid)
+		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, matched)
 		if(QDELETED(src))
 			return TRUE
 		if(rushed)
 			// 出手可能引发原生反制、换位和预警。旧落点只作预选，不沿用到攻击之后。
-			if(!validate() || evading || react_to_warnings() || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_victim?.resolve() != fighter || enemy.get_active_held_item() != weapon)
+			if(!validate() || evading || react_to_warnings() || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_victim?.resolve() != fighter || enemy.get_active_held_item() != weapon || world.time > deadline)
 				return TRUE
 			if(fighter.incapacitated() || fighter.resting || fighter.doing || fighter.loc == enemy.loc || !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 				return TRUE
@@ -476,13 +439,9 @@
 		if(movement_ready_at() > world.time)
 			return TRUE
 		if(move_one(escape, purpose = "规避挥击", urgent = TRUE) || QDELETED(src))
-			if(matched && !QDELETED(src) && observed_intent?.resolve() == incoming && fighter.loc == escape)
-				duel_stepped = TRUE
 			return TRUE
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE
-	if(matched && rigid && !duel_struck && try_interrupt_strike(deadline, reserve))
-		return TRUE
 	// 已按实际步间冷却搜过所有出口，不再为同一记挥击尝试没有时间走完的侧移。
 	if(guardable)
 		try_raise_guard(reserve)

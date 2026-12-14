@@ -5,6 +5,13 @@
 	var/cooldown_sample_at
 	var/cooldown_adjust
 	var/cooldown_modifier
+	var/early_guard_until = 0
+	var/early_guard_revision
+	var/datum/weakref/failed_guard_intent
+	var/failed_guard_until = 0
+	var/recap_early_guards = 0
+	var/recap_early_parries = 0
+	var/recap_early_failures = 0
 
 /datum/z121_ai_fight/proc/normal_attack_modes()
 	var/current = fighter.rmb_intent?.type
@@ -12,7 +19,7 @@
 		return list(current)
 	// 防御与佯攻的普攻威力、选区精度及耗耐相同。保留原有防御，或在来招期间保留刚切入的招架姿态。
 	var/base = /datum/rmb_intent/feint
-	if(!(base in fighter.possible_rmb_intents) || pre_attack_mode == /datum/rmb_intent/riposte || (current == /datum/rmb_intent/riposte && (!applied_attack_mode || enemy_attack_pending())))
+	if(!(base in fighter.possible_rmb_intents) || pre_attack_mode == /datum/rmb_intent/riposte || (current == /datum/rmb_intent/riposte && (!applied_attack_mode || enemy_attack_pending() || early_guard_active())))
 		base = /datum/rmb_intent/riposte
 	// 只在亲眼见到防御姿态的反击提示后短暂偏向防御，不推断对手的下一次招架冷却。
 	if(world.time < defensive_parry_until && (/datum/rmb_intent/riposte in fighter.possible_rmb_intents) && fighter.mob_can_parry && !HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) && defense_available() && fighter.can_see_cone(enemy))
@@ -24,18 +31,59 @@
 			modes[/datum/rmb_intent/strong] = opening
 	return length(modes) ? modes : list(current)
 
-// 已看见可招架的近身来招时，防御姿态可以在原生招架间隔内再作判定。切姿态不发动右键举架。
+// 原生用上次招架时刻加间隔，胜利辉光则直接存储下次可用时刻。
+/datum/z121_ai_fight/proc/early_guard_active()
+	return early_guard_revision == vision_revision && world.time < early_guard_until
+
+// 只认当前对手在普通招架尚未恢复、仍维持提前准备的姿态时触发的原生回执。
+/datum/z121_ai_fight/proc/observe_early_parry(mob/living/attacker, datum/intent/incoming, succeeded)
+	if(attacker != enemy || !early_guard_active() || fighter.rmb_intent != applied_attack_mode || !istype(fighter.rmb_intent, /datum/rmb_intent/riposte) || !incoming?.parriable_intent)
+		return
+	early_guard_until = 0
+	if(succeeded)
+		recap_early_parries++
+		failed_guard_intent = null
+		return
+	recap_early_failures++
+	if(!QDELETED(incoming) && can_observe_enemy())
+		failed_guard_intent = WEAKREF(incoming)
+		failed_guard_until = world.time + 2 SECONDS
+
+// 切姿态不发动右键举架。未看见挥击时仅看自己尚未恢复的招架和对手可见的装备射程。
 /datum/z121_ai_fight/proc/prepare_parry_mode(datum/intent/incoming, distance, reserve)
-	if(!incoming?.parriable_intent || distance > incoming.reach || pressed_intent || releasing || cast_pending || world.time < special_recovery_until)
+	if(pressed_intent || releasing || cast_pending || world.time < special_recovery_until)
+		return
+	if(incoming ? (!incoming.parriable_intent || distance > incoming.reach) : !!dummy_level)
 		return
 	if(!fighter.mob_can_parry || !length(fighter.held_items) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(enemy))
 		return
-	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte) || !(/datum/rmb_intent/riposte in fighter.possible_rmb_intents))
+	if(!(/datum/rmb_intent/riposte in fighter.possible_rmb_intents))
 		return
-	if(prefer_light_dodge(reserve) && can_dodge_incoming(incoming, TRUE))
+	var/cooling_until
+	if(!incoming)
+		if(fighter.z121_victory_glow_active())
+			// COOLDOWN_FINISHED 严格小于当前时刻，到期当拍仍在冷却。
+			cooling_until = world.time + FLOOR(fighter.last_parry - world.time, world.tick_lag) + world.tick_lag
+		else
+			cooling_until = fighter.dualwield_twoswing ? 0 : fighter.last_parry + fighter.parrydelay
+		if(cooling_until <= world.time || !distance || targeting_disabled() || !(enemy.mobility_flags & MOBILITY_USE) || read_enemy_reach(require_lane = TRUE) < distance || (distance == 1 && !enemy.Adjacent(fighter)))
+			return
+	// 上次防守未奏效时，按已经结算的来招重新比较轻装闪避，不预测对方下一次输入。
+	var/datum/intent/failed = early_guard_revision == vision_revision && world.time < failed_guard_until ? failed_guard_intent?.resolve() : null
+	if(failed?.dodgeable_intent && (!incoming || incoming == failed) && applied_attack_mode == fighter.rmb_intent && istype(applied_attack_mode, /datum/rmb_intent/riposte) && pre_attack_mode != /datum/rmb_intent/riposte && !fighter.is_swinging() && can_dodge_incoming(failed, TRUE))
+		restore_attack_mode()
+		failed_guard_intent = null
+	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte) || (prefer_light_dodge(reserve) && can_dodge_incoming(incoming || failed, TRUE)))
 		return
 	if(apply_attack_mode(/datum/rmb_intent/riposte))
-		recap_parry_switches++
+		if(incoming)
+			recap_parry_switches++
+		else if(!early_guard_active())
+			if(early_guard_revision != vision_revision)
+				failed_guard_intent = null
+			early_guard_until = cooling_until
+			early_guard_revision = vision_revision
+			recap_early_guards++
 
 // changeNext_move 对普通攻击及佯攻的共享冷却使用相同的本体与状态修正。
 /datum/z121_ai_fight/proc/estimate_action_cooldown(base_cd)
@@ -101,10 +149,7 @@
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return 1
 	var/available = max(1, fighter.max_stamina - fighter.stamina - reserve)
-	var/weight = available / (available + cost)
-	if(fighter.stamina > fighter.max_stamina * 0.45)
-		weight /= max(1, cost)
-	return weight
+	return available / (available + cost)
 
 // 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
 /datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode, generic = FALSE)
@@ -154,13 +199,17 @@
 
 // 仅依据本场实际被挡的反馈和可见朝向。侧身和背向不保证绕过对手视锥。
 /datum/z121_ai_fight/proc/parry_pressure_weight(datum/intent/intent, last_parried, impact, turf/position, feint_setup, followup = FALSE)
-	if(!intent?.parriable_intent || !last_parried || (feint_setup && !followup) || confirmed_parry_break(impact, followup))
+	if(!intent?.parriable_intent || (feint_setup && !followup))
 		return 1
-	var/weight = (intent.type == last_parried) ? 0.315 : 0.35
+	var/bound = !dummy_level && pursuit_marker(/datum/status_effect/buff/weapon_binded)
+	if((!last_parried && !bound) || confirmed_parry_break(impact, followup))
+		return 1
+	var/weight = last_parried ? ((intent.type == last_parried) ? 0.315 : 0.35) : 1
 	var/toward = get_dir(enemy, position || fighter)
 	if(toward && !(enemy.dir & toward))
 		weight += (turn(enemy.dir, 180) & toward) ? 0.35 : 0.15
-	return weight
+	// 缠械占优使原生招架增强。仅调整风险估值，保留侧面进攻收益。
+	return min(1, weight) * (bound ? 0.8 : 1)
 
 /datum/z121_ai_fight/proc/dodge_pressure_weight(datum/intent/intent, mode, windup, failed_mode)
 	var/weight = 0.35 / (1 + windup / CLICK_CD_FAST)
@@ -332,9 +381,10 @@
 		if(aiming && penalized)
 			power *= 0.5
 		var/resource = attack_stamina_weight(cost, reserve)
-		// 已确认有足够长的反击窗口，且能再负担同等开销时，降低强力的耗耐折价。
-		if(strong && !press_strong && !fallback && fighter.stamina <= fighter.max_stamina * 0.45 && can_spend_stamina(cost * 2, reserve))
-			resource = (1 + resource) / 2
+		// 按两击之后的余量平滑减轻强力折价，不在某条耐力线上突然改变排序。
+		if(strong && !press_strong && !fallback && can_spend_stamina(cost * 2, reserve))
+			var/spare = fighter.max_stamina - fighter.stamina - reserve - cost * 2
+			resource += (1 - resource) * 0.5 * clamp(spare / max(1, fighter.max_stamina * 0.2), 0, 1)
 		var/score = attack_timing_value(power, windup, recovery, opening) * resource
 		var/follow_score = 0
 		var/follow_power = 0
@@ -359,7 +409,21 @@
 				shield_score += attack_timing_value(shield_wear(paired, shield, follow_power, mode), windup + follow_delay, recovery - follow_delay, opening)
 		var/before_aim
 		if(aiming)
-			var/aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance, keep_alternative = TRUE)
+			// 反击和普通出招可共享相同选区。追加击的相对伤害随出手顺序变化，仍独立评分。
+			var/key = !paired && turn_cache_valid() ? "aim_[REF(intent)]_[distance]_[penetration]_[windup]_[opening]_[mode]_[feint_setup]" : null
+			var/list/cached = key ? armor_by_type[key] : null
+			var/aim_weight
+			if(cached)
+				aim = cached
+				aim_weight = cached["weight"]
+				aim_reuses++
+			else
+				aim = list()
+				aim_weight = best_aim_weight(intent, armor_by_type, penetration, windup, opening, aim, mode = mode, paired = paired, feint_setup = feint_setup, paired_scale = follow_score / max(0.001, score), distance = distance, keep_alternative = TRUE)
+				aim_evaluations++
+				if(key)
+					aim["weight"] = aim_weight
+					armor_by_type[key] = aim
 			if(!aim_weight)
 				continue
 			// 普通收招只确保出手机会。纯磨甲仍按完整攻击周期计算，避免高单击损耗掩盖长冷却。
@@ -375,7 +439,7 @@
 				score += follow_score * armor_feedback_weight(paired, null, paired.masteritem ? paired.masteritem.armor_penetration : paired.penfactor, other_rating)
 		else
 			score += follow_score
-		var/shield_gain = shield_score * resource * 0.35
+		var/shield_gain = shield_score * resource * (!dummy_level && last_parried && !feint_setup ? 0.5 : 0.35)
 		var/overall = swing_weight * late_weight
 		if(world.time + first_impact < defensive_parry_until && ispath(mode, /datum/rmb_intent/riposte))
 			overall *= 1.08

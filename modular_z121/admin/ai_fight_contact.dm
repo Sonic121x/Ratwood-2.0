@@ -24,6 +24,102 @@
 	var/datum/intent/cached_charge
 	var/cached_charge_dir
 	var/charge_line_clear
+	var/cached_contact_distance
+	var/datum/intent/contact_intent
+
+// 射程决定能不能打。只有在近身会损失威力或穿甲的武器上，才需要比较不同距离的收益。
+/datum/z121_ai_fight/proc/preferred_contact_distance()
+	if(pressed_intent)
+		return weapon_spacing(pressed_intent)
+	if(turn_cache_valid() && !isnull(cached_contact_distance) && contact_intent == fighter.a_intent)
+		return cached_contact_distance
+	var/best_distance = 1
+	var/list/options = fighter.possible_a_intents
+	if(enemy.mobility_flags & MOBILITY_STAND)
+		for(var/datum/intent/option as anything in options)
+			if(option.effective_range > 1 && range_penalty(option, 1) && melee_intent(option, fighter.get_active_held_item()))
+				best_distance = best_full_distance(options)
+				break
+	if(turn_cache_valid())
+		cached_contact_distance = best_distance
+		contact_intent = fighter.a_intent
+	return best_distance
+
+/datum/z121_ai_fight/proc/best_full_distance(list/options)
+	var/list/values = list()
+	var/peak = 0
+	var/obj/item/weapon = fighter.get_active_held_item()
+	var/list/ratings = turn_ratings()
+	for(var/datum/intent/option as anything in options)
+		if(!usable_attack_intent(option, weapon) || (dummy_level?.basic && istype(option, /datum/intent/effect)))
+			continue
+		var/delay = attack_windup(option)
+		if(!dummy_level?.basic && protected_swing(option) && !slow_swing_fits(option, delay))
+			continue
+		var/at = weapon_spacing(option)
+		var/recovery = max(0, estimate_attack_clickcd(option.clickcd) - delay)
+		var/value = attack_timing_value(strike_power(option), delay, recovery, 0)
+		if(!dummy_level?.basic && ishuman(enemy))
+			value *= best_aim_weight(option, ratings, option.penfactor, delay, 0, list(), distance = at)
+		values["[at]"] = max(values["[at]"], value)
+		peak = max(peak, value)
+	var/nearest = INFINITY
+	for(var/key in values)
+		if(values[key] >= 0.9 * peak)
+			nearest = min(nearest, text2num(key))
+	return peak ? nearest : 1
+
+// 寻路可能让出执行权，提交前再看本次移动会不会重新进入已经挥出的攻击线。
+/datum/z121_ai_fight/proc/steps_into_swing(turf/origin, turf/step)
+	if(committed_threat())
+		var/datum/intent/incoming = observed_intent?.resolve()
+		if(incoming && attack_lane_clear(enemy.loc, step, incoming, enemy, fighter) && !attack_lane_clear(enemy.loc, origin, incoming, enemy, fighter))
+			return TRUE
+	if(has_secondary_threat())
+		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
+			if(entry != primary_foe && entry.covers(src, step, TRUE) && !entry.covers(src, origin, TRUE))
+				return TRUE
+	return FALSE
+
+// 原地已有攻击线时只走安全的接近步。对角线可先缩短正交路程，不能绕回上一格。
+/datum/z121_ai_fight/proc/try_press_contact(distance)
+	if(distance <= 1 || pressed_intent || releasing || fighter.is_swinging() || !fighter.a_intent || known_enemy_guard())
+		return FALSE
+	if(distance <= preferred_contact_distance() || !chase_available(TRUE) || special_pending())
+		return FALSE
+	move_requested = TRUE
+	if(world.time < movement_ready_at())
+		return TRUE
+	var/datum/intent/intent = dummy_level?.basic ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
+	if(distance > intent.reach || !attack_lane_clear(fighter.loc, enemy.loc, intent))
+		approach(intent)
+		return TRUE
+	var/turf/origin = fighter.loc
+	var/turf/target = enemy.loc
+	var/list/visible = turn_view()
+	var/list/impacts = possible_weapon_impacts()
+	var/list/expected = return_tile ? list(return_tile) : null
+	var/group_risk_here = group_exposure(origin)
+	var/turf/best
+	var/best_score = -INFINITY
+	for(var/direction in GLOB.cardinals)
+		if(!(direction & get_dir(origin, target)))
+			continue
+		var/turf/step = get_step(origin, direction)
+		if(!engagement_step(origin, step, target, visible) || !attack_lane_clear(step, target, intent) || group_exposure(step) > group_risk_here)
+			continue
+		var/score = (distance - get_dist(step, target)) * 16 - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
+		if(expected && covers_followup(step, expected, intent))
+			score += 8
+		if(score > best_score)
+			best_score = score
+			best = step
+	if(!best)
+		return FALSE
+	stop_short_chase()
+	path = null
+	move_one(best, purpose = recovering_stamina ? "回气跟进" : "冷却贴近")
+	return TRUE
 
 /datum/z121_ai_fight/proc/observed_charge_threat()
 	if(isnull(windup_seen_at) || is_searching() || !enemy.atkswinging || enemy.atkswinging != windup_button || enemy.is_swinging())
@@ -68,9 +164,14 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
+	close_tempo_sample()
+	tempo_ready_at = null
+	held_opportunity = FALSE
+	cached_contact_distance = null
+	contact_intent = null
 	reset_stationary_target()
 	clear_retreat("接触中断")
-	rest_challenged = FALSE
+	rest_retreat_target = null
 	if(!isnull(contact_at))
 		recap_contact_time += world.time - contact_at
 	if(!isnull(exclusive_at))
@@ -96,6 +197,7 @@
 		entry_wait_until = null
 		outside_since = null
 	var/distance = get_dist(fighter, enemy)
+	sample_strike_return(distance)
 	sample_exchange(distance, other)
 	if(!dummy_level)
 		sample_stationary_target(distance, own, other)

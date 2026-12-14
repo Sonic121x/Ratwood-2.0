@@ -108,8 +108,7 @@
 		return
 	if(world.time < max(special_recovery_until, movement_ready_at()) || evading || moving || warned_turfs[fighter.loc])
 		return
-	if(should_conserve_stamina(reserve))
-		defer_level_route(route, "耐力不足")
+	if(should_conserve_stamina(reserve) && !switch_to_walk())
 		return
 	var/obj/structure/entrance = route.entrance.resolve()
 	if(!entrance || entrance.loc != route.entry || !route.partner.resolve() || entrance_partner(entrance, route.going_up) != route.partner.resolve())
@@ -133,6 +132,9 @@
 			return
 	var/ladder = istype(entrance, /obj/structure/ladder)
 	if(origin == route.entry || (ladder && near && fighter.Adjacent(entrance) && fighter.CanReach(entrance)))
+		if(recovering_stamina)
+			defer_level_route(route, "耐力不足")
+			return
 		if(!sees(entrance))
 			defer_level_route(route, "入口不可见")
 			return

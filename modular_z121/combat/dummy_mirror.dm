@@ -39,6 +39,8 @@
 	var/list/trait_choices
 	var/list/gear = list()
 	var/list/using_copy
+	// 手动留空也必须锁定，不能仅根据 equipment 里是否有物品来判断。
+	var/list/manual_slots = list()
 	var/list/extra_slots = list()
 	var/list/omissions = list()
 
@@ -54,7 +56,7 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/is_customized()
 	// 即使换成同类型的普通装备，也已丢失原快照的强化值。
-	return length(equipment) != length(gear) || length(using_copy) != length(gear) || attributes_changed()
+	return length(manual_slots) || attributes_changed()
 
 /datum/z121_practice_config/combat_dummy/mirror/editable_skills()
 	return SSskills.all_skills
@@ -79,12 +81,19 @@
 	body_scale = clamp(body.dna.current_body_size, BODY_SIZE_MIN, BODY_SIZE_MAX)
 	species_id = "[race_path]"
 	active_hand = body.active_hand_index
-	original_stats = list()
-	for(var/id in MOBSTATS)
-		original_stats[id] = clamp(round(body.get_stat(id)), 1, 20)
 	original_skills = list()
 	for(var/path in SSskills.all_skills)
 		original_skills["[path]"] = clamp(z121_role_skill_base(body, path), SKILL_LEVEL_NONE, SKILL_LEVEL_LEGENDARY)
+	// 工匠胸甲仅在已通晓对应技能且未满级时实际提高一级，穿戴副本时由原生流程重算。
+	var/obj/item/clothing/suit/roguetown/armor/plate/ancient/artificer/plate = body.wear_armor
+	if(istype(plate) && plate.active_item)
+		var/training
+		if(plate.mode == 1 && !plate.legendaryarcane)
+			training = /datum/skill/magic/arcane
+		if(plate.mode == 2 && !plate.legendaryathletics)
+			training = /datum/skill/misc/athletics
+		if(training && original_skills["[training]"])
+			original_skills["[training]"]--
 	// 种族固有特性由新身体生成。排除法术、临时状态、管理来源和种族禁用特性。
 	trait_choices = allowed_traits | list(TRAIT_LONGSWORDSMAN, TRAIT_SABRIST, TRAIT_BARBARICFIGHTER,
 		TRAIT_TAVERN_FIGHTER, TRAIT_STRONGKICK, TRAIT_CIVILIZEDBARBARIAN, TRAIT_BLOOD_RESISTANCE,
@@ -99,29 +108,62 @@
 		if(permanent(body.status_traits?[id]) && !(id in race.inherent_traits))
 			size_trait = id
 			break
+	capture_gear(body)
+	original_stats = base_attributes(body)
+	restore_original()
+	return validate_config()
+
+/datum/z121_practice_config/combat_dummy/mirror/proc/capture_gear(mob/living/carbon/human/body)
+	var/datum/species/race = body.dna.species
 	var/list/slots = z121_practice_slots()
 	var/list/stock = equipment_options()
+	var/skip_belt = ("[SLOT_BELT]" in manual_slots) && !equipment["[SLOT_BELT]"]
+	var/skip_pockets = ("[SLOT_PANTS]" in manual_slots) && !equipment["[SLOT_PANTS]"]
 	for(var/key in slots)
 		var/slot = text2num(key)
-		if(!(key in stock) && slot != SLOT_BELT && slot != SLOT_RING)
+		if(key in manual_slots)
 			continue
 		var/obj/item/item = slot < 0 ? body.get_item_for_held_index(-slot) : body.get_item_by_slot(slot)
-		if(QDELETED(item) || (item.item_flags & ABSTRACT) || istype(item, /obj/item/grabbing) || (race.mutanthands && istype(item, race.mutanthands)))
+		if(QDELETED(item) || item.loc != body || (item.item_flags & ABSTRACT) || istype(item, /obj/item/grabbing) || (race.mutanthands && istype(item, race.mutanthands)))
 			continue
-		var/datum/z121_mirror_gear/entry = new
-		if(!entry.capture(item, slot, body))
-			omissions += "[slots[key]]未复制，非战斗物品或没有安全的训练替身。"
-			qdel(entry)
+		if((skip_belt && (slot == SLOT_BELT_L || slot == SLOT_BELT_R)) || (skip_pockets && (slot == SLOT_L_STORE || slot == SLOT_R_STORE)))
+			omissions += "[slots[key]]未同步，配置已手动清空对应的穿戴槽。"
 			continue
-		// 训练组件会在装备时重新提高等级。避免将持械加成固化为卸装后仍存在的基础等级。
-		if(slot < 0)
+		// 即使本件装备无法生成训练替身，也不能把暂时的持械技能固化为基础技能。
+		if(slot < 0 && original_skills)
 			var/datum/component/skill_blessed/blessing = item.GetComponent(/datum/component/skill_blessed)
 			if(blessing && blessing.original_user == body && !isnull(blessing.original_skill) && (blessing.weapon_skill in SSskills.all_skills))
 				original_skills["[blessing.weapon_skill]"] = clamp(blessing.original_skill, SKILL_LEVEL_NONE, SKILL_LEVEL_LEGENDARY)
+		var/datum/z121_mirror_gear/entry = new
+		if(!entry.capture(item, slot, body))
+			omissions += "[slots[key]]未复制，没有安全的训练替身。"
+			qdel(entry)
+			continue
 		if(!(key in stock))
 			extra_slots[key] = slots[key]
 		gear[key] = entry
-	restore_original()
+	if(body.glasses || body.s_store || body.back)
+		omissions += "旧版眼部、外衣储物或背部槽位不支持安全穿戴，未复制。"
+
+// 编辑稿与场次分离。只重新读取装备和持物手，不改动已保存的属性、技能、特性或手动装备。
+/datum/z121_practice_config/combat_dummy/mirror/proc/for_round(datum/z121_practice_config/combat_dummy/mirror/saved, mob/living/carbon/human/body)
+	if(QDELETED(saved) || !body.dna?.species || saved.race_path != body.dna.species.type)
+		return "镜像角色或种族已变化，请重新复制。"
+	race_path = saved.race_path
+	species_id = saved.species_id
+	body_scale = saved.body_scale
+	size_trait = saved.size_trait
+	trait_choices = saved.trait_choices.Copy()
+	stats = saved.stats.Copy()
+	skills = saved.skills.Copy()
+	traits = saved.traits.Copy()
+	active_hand = body.active_hand_index
+	manual_slots = saved.manual_slots.Copy()
+	for(var/key in manual_slots)
+		if(saved.equipment[key])
+			equipment[key] = saved.equipment[key]
+	capture_gear(body)
+	load_copies()
 	return validate_config()
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/restore_original()
@@ -129,6 +171,10 @@
 	skills = original_skills.Copy()
 	traits = original_traits.Copy()
 	equipment = list()
+	manual_slots.Cut()
+	load_copies()
+
+/datum/z121_practice_config/combat_dummy/mirror/proc/load_copies()
 	using_copy = list()
 	for(var/key in gear)
 		var/datum/z121_mirror_gear/entry = gear[key]
@@ -159,12 +205,16 @@
 			return
 	// 换成同类型普通装备也会丢弃本槽的强化值。只能通过重置整份镜像取回。
 	using_copy -= key
+	manual_slots |= key
 
 /datum/z121_practice_config/combat_dummy/mirror/panel_data()
 	. = ..()
 	var/list/notes = omissions.Copy()
+	notes += "配置为基础属性。每次开战时按挑战者当时的剩余时间复制可独立生效的战斗增益。"
 	var/list/display = equipment.Copy()
 	var/list/slots = z121_practice_slots()
+	for(var/key in manual_slots)
+		notes += "[slots[key]] · [equipment[key] ? "手动指定" : "手动留空"]，不随开战更新。"
 	for(var/key in using_copy)
 		var/datum/z121_mirror_gear/entry = gear[key]
 		display[key] = "mirror"
@@ -190,6 +240,9 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/prepare(datum/z121_practice_round/duel)
 	var/mob/living/carbon/human/body = duel.pawn
+	// 不沿用新生角色随机的轻度饥渴，避免倒计时里先被扣去意志。
+	body.set_nutrition(NUTRITION_LEVEL_WELL_FED)
+	body.set_hydration((HYDRATION_LEVEL_SMALLTHIRST + HYDRATION_LEVEL_HYDRATED) / 2)
 	// 只取原生常驻缩放，不复制含临时法术、动画和倒地方向的 transform。
 	body.dna.features["body_size"] = body_scale
 	body.dna.update_body_size()
@@ -204,23 +257,104 @@
 	. = ..()
 	if(.)
 		return
-	for(var/key in using_copy)
+	return finish_gear(duel)
+
+/datum/z121_practice_config/combat_dummy/mirror/proc/finish_gear(datum/z121_practice_round/duel, list/updated)
+	var/mob/living/carbon/human/body = duel.pawn
+	body.active_hand_index = active_hand
+	var/list/slots = z121_practice_slots()
+	for(var/key in equipment)
 		var/slot = text2num(key)
-		if(slot >= 0)
+		var/obj/item/item = duel.issued_slots[key]
+		var/obj/item/actual = slot < 0 ? body.get_item_for_held_index(-slot) : body.get_item_by_slot(slot)
+		if(QDELETED(item) || item != actual || item.loc != body || !(item in duel.issued) || "[item.type]" != equipment[key])
+			return "镜像[slots[key]]的装备发生变化，请重新配置。"
+		if(!(key in using_copy) || (updated && !(key in updated)))
 			continue
 		var/datum/z121_mirror_gear/entry = gear[key]
-		var/obj/item/item = body.get_item_for_held_index(-slot)
-		if(QDELETED(item) || !(item in duel.issued) || item.type != entry.item_path)
-			return "镜像的手持装备发生变化，请重新配置。"
-		. = entry.restore_grip(body, item)
-		if(.)
-			return
-	body.active_hand_index = active_hand
-	apply_stats(body)
+		entry.after_equip(body, item)
+		if(slot < 0)
+			. = entry.restore_grip(body, item)
+			if(.)
+				return
+		var/datum/component/z121_item_stat_bonuses/bonus = item.GetComponent(/datum/component/z121_item_stat_bonuses)
+		bonus?.refresh()
 	body.stamina = 0
+	body.updatehealth()
 	body.update_energy()
 	body.energy = body.max_energy
 	body.update_stamina()
+	body.update_move_intent_slowdown()
 	body.update_a_intents()
 	body.regenerate_icons()
 	return null
+
+// 只替换玩家在倒计时内实际改变的自动槽位。不重建身体，也不重复穿戴未变化的附魔装备。
+/datum/z121_practice_round/combat_dummy/proc/sync_mirror_gear()
+	if(settings.mirror_owner?.resolve() != target || !istype(settings.config, /datum/z121_practice_config/combat_dummy/mirror))
+		return "无法确认原镜像角色。"
+	var/datum/z121_practice_config/combat_dummy/mirror/fresh = new
+	try
+		. = fresh.for_round(round_mirror, target)
+		if(!.)
+			. = replace_mirror_slots(fresh)
+	catch(var/exception/error)
+		qdel(fresh)
+		throw error
+	if(.)
+		qdel(fresh)
+		return
+	qdel(round_mirror)
+	round_mirror = fresh
+
+/datum/z121_practice_round/combat_dummy/proc/replace_mirror_slots(datum/z121_practice_config/combat_dummy/mirror/fresh)
+	var/list/slots = z121_practice_slots()
+	var/list/changed = list()
+	synced_slots = list()
+	for(var/key in (round_mirror.using_copy | fresh.using_copy))
+		var/datum/z121_mirror_gear/before = round_mirror.gear[key]
+		var/datum/z121_mirror_gear/after = fresh.gear[key]
+		if(before && after && before.matches(after))
+			continue
+		changed += key
+		synced_slots[slots[key]] = !before ? "新增" : (!after ? "清空" : "更新")
+	pawn.active_hand_index = fresh.active_hand
+	if(!("[SLOT_SHOES]" in changed) && !check_shoes())
+		return "原鞋已失效。"
+	if(!length(changed))
+		return fresh.finish_gear(src, changed)
+	var/list/refit = changed.Copy()
+	// 原生卸腰带会把挂件丢在地上。先取下挂件，腰带换好后复用原实例。
+	if("[SLOT_BELT]" in changed)
+		refit |= list("[SLOT_BELT_L]", "[SLOT_BELT_R]")
+	if("[SLOT_PANTS]" in changed)
+		refit |= list("[SLOT_L_STORE]", "[SLOT_R_STORE]")
+	if("[SLOT_SHOES]" in changed)
+		if(!QDELETED(training_shoes))
+			UnregisterSignal(training_shoes, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_BROKEN, COMSIG_QDELETING))
+		training_shoes = null
+		shoe_type = fresh.equipment["[SLOT_SHOES]"]
+	for(var/i = length(slots), i >= 1, i--)
+		var/key = slots[i]
+		if(!(key in refit) || !round_mirror.equipment[key])
+			continue
+		var/obj/item/item = issued_slots[key]
+		if(QDELETED(item) || !(item in issued) || item.loc != pawn || !pawn.temporarilyRemoveItemFromInventory(item, TRUE, FALSE))
+			return "无法安全卸下[slots[key]]的旧装备。"
+		if(key in changed)
+			issued_slots -= key
+			if(!QDELETED(item))
+				release_contents(item)
+				qdel(item)
+	var/list/previous = issued.Copy()
+	. = fresh.equip_items(src, refit)
+	if(.)
+		return
+	. = fresh.finish_gear(src, refit)
+	if(.)
+		return
+	secure_training_items(issued - previous)
+	if(("[SLOT_SHOES]" in changed) && training_shoes)
+		RegisterSignal(training_shoes, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(log_shoe_loss))
+
+#include "dummy_mirror_buffs.dm"

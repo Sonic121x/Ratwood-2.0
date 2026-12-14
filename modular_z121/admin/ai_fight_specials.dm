@@ -52,9 +52,18 @@
 		weights[other] = max(weights[other], bonus)
 
 // 固定部位的范围攻击复用普攻的可见装备、层数及额定突破成本。不能把被挡下的名义威力算成耗甲。
-/datum/z121_ai_fight/proc/stationary_wear_share(datum/special_intent/special, list/aim, impact)
+/datum/z121_ai_fight/proc/special_wear_share(datum/special_intent/special, list/aim, impact)
 	if(aim?["zone"])
 		return aim["wear_value"] || 0
+	// 腿部战技在两侧随机结算。按原生两侧实际折价的威力比还原一击，不能把两条腿算成两击。
+	if(istype(special, /datum/special_intent/axe_swing) || istype(special, /datum/special_intent/shin_swipe) || istype(special, /datum/special_intent/whip_coil))
+		var/foot = istype(special, /datum/special_intent/whip_coil)
+		var/type_key = istype(special, /datum/special_intent/shin_swipe) ? "stab" : "slash"
+		var/left = foot ? BODY_ZONE_PRECISE_L_FOOT : BODY_ZONE_L_LEG
+		var/right = foot ? BODY_ZONE_PRECISE_R_FOOT : BODY_ZONE_R_LEG
+		var/left_weight = special.z121_fixed_power(fighter, enemy, 1, left, type_key)
+		var/right_weight = special.z121_fixed_power(fighter, enemy, 1, right, type_key)
+		return (left_weight * fixed_wear_share(type_key, left) + right_weight * fixed_wear_share(type_key, right)) / (left_weight + right_weight)
 	var/damage_type = "blunt"
 	var/zone = BODY_ZONE_CHEST
 	if(istype(special, /datum/special_intent/greatsword_swing))
@@ -64,6 +73,9 @@
 			zone = BODY_ZONE_HEAD
 	else if(!istype(special, /datum/special_intent/greatflail_swing) && !istype(special, /datum/special_intent/ground_smash) && !istype(special, /datum/special_intent/flail_sweep))
 		return 0
+	return fixed_wear_share(damage_type, zone)
+
+/datum/z121_ai_fight/proc/fixed_wear_share(damage_type, zone)
 	var/list/cache = turn_ratings()
 	var/list/ratings = cache[damage_type]
 	if(!ratings)

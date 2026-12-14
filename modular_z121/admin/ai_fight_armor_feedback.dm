@@ -174,17 +174,23 @@
 	if(!length(armor_contacts))
 		return
 	var/list/history = dummy_level ? recent_attack_intents : confirmed_armor_hits
-	for(var/i = length(history), i >= 2, i--)
+	var/obj/item/clothing/latest
+	for(var/i = length(history), i >= 1, i--)
 		var/datum/z121_melee_attempt/last = history[i]
 		if(isnull(last.worn_at) || world.time >= last.worn_at + 8 SECONDS)
 			continue
 		var/obj/item/clothing/gear = last.damaged_armor?.resolve()
 		if(!gear || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
 			continue
+		if(!latest)
+			latest = gear
 		for(var/j = i - 1, j >= 1, j--)
 			var/datum/z121_melee_attempt/prior = history[j]
 			if(prior.damaged_armor == last.damaged_armor && !isnull(prior.worn_at) && world.time < prior.worn_at + 8 SECONDS)
 				return gear
+	// 密集招架下能取得的样本较少。优先复用真正受损的装备，不以未命中的原瞄点代替。
+	if(!dummy_level && latest && can_pressure_parry())
+		return latest
 
 /datum/z121_ai_fight/proc/focusing_armor(obj/item/gear)
 	return gear && gear == focus_armor()
@@ -367,6 +373,8 @@
 		if(attempt.dummy_strike)
 			attempt.dummy_strike["集中损耗装备"] = label
 	if(!attempt.damaged_armor)
+		if(attempt.intent_recap)
+			attempt.intent_recap.results["worn"]++
 		confirm_trial_wear(attempt)
 		record_shield_wear(attempt)
 		if(attempt.armor_zone_stats)
@@ -400,6 +408,8 @@
 		attempt.helmet_breach |= armor.body_parts_covered_dynamic
 		recap_helmet_broken++
 	recap_armor_broken++
+	if(attempt.intent_recap)
+		attempt.intent_recap.results["broken"]++
 	if(attempt.armor_zone_stats)
 		attempt.armor_zone_stats.broken++
 	attempt.broken_coverage |= armor.body_parts_covered_dynamic

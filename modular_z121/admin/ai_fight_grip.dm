@@ -139,7 +139,7 @@
 			index += direction
 	return directions
 
-/datum/z121_ai_fight/proc/try_combat_grip(distance, opening, other_hand_ready, threatened, conserving)
+/datum/z121_ai_fight/proc/try_combat_grip(distance, opening, other_hand_ready, threatened)
 	if(dummy_level?.basic || !gripped_weapon || fighter.get_active_held_item() != gripped_weapon)
 		return FALSE
 	distance = max(1, distance)
@@ -151,7 +151,7 @@
 		return FALSE
 	if(world.time < max(next_grip_check, grip_distance_since + 1 SECONDS))
 		return FALSE
-	if(conserving || threatened || other_hand_ready || !grip_hands_ready())
+	if(threatened || other_hand_ready || !grip_hands_ready())
 		return FALSE
 	// 近身换握至少要留出一次原生滚轮动作及下一次决策的时间。远处只按看得见的武器射程判断。
 	var/needed = estimate_action_cooldown(CLICK_CD_RAPID) + SSfastprocess.wait
@@ -204,6 +204,7 @@
 	last_applied_grip = current_grip(weapon)
 	if(last_applied_grip == current)
 		return FALSE
+	clear_turn_cache()
 	hands_changed = TRUE
 	next_grip_check = world.time + 2 SECONDS
 	return TRUE

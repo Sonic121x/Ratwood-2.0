@@ -162,7 +162,12 @@
 
 // 预选不消耗机会。已选出、随时可提交的一组招式记一次，等待、重算和双持追加不重复记。
 /datum/z121_ai_fight/proc/mark_ready_opportunity(list/plan)
-	if(!continue_combat || ready_opportunity || plan?["step"] || plan?["start_delay"] || plan?["feint"] || !secure_strike(plan))
+	if(plan?["step"] || plan?["start_delay"] || plan?["feint"] || !secure_strike(plan))
+		return
+	if(!held_opportunity)
+		eligible_opportunities++
+		held_opportunity = TRUE
+	if(!continue_combat || ready_opportunity)
 		return
 	ready_opportunity = primary_foe
 	pursuit_metrics["有效进攻机会"]++

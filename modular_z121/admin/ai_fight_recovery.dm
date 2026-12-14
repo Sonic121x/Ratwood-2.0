@@ -114,11 +114,14 @@
 		if(world.time >= next_rise_at && !fighter.atkswinging && !(fighter.swing_state && fighter.is_swinging()))
 			rise_from_ground()
 		return
-	// 没有站立资格时只在原格还击。两击都须能立即结算，不能借自动追加打出慢招。
+	stationary_reply()
+
+// 倒地不能起身或剑舞堵死退路时只在原格还击。两击都须能立即结算。
+/datum/z121_ai_fight/proc/stationary_reply(blade_reply = FALSE)
 	if(!validate())
 		return
 	var/distance = get_dist(fighter, enemy)
-	if(distance > 1 || warned_turfs[fighter.loc] || !hand_ready() || world.time < special_recovery_until || fighter.restrained() || !(fighter.mobility_flags & MOBILITY_USE))
+	if(distance > 1 || unsafe_for_reply(blade_reply) || !hand_ready() || world.time < special_recovery_until || fighter.restrained() || !(fighter.mobility_flags & MOBILITY_USE))
 		return
 	var/reserve = defense_reserve(0)
 	if(should_conserve_stamina(reserve) || enemy_attack_pending() || known_enemy_guard() || recovering_from_clash() || !usable_melee_index(fighter.active_hand_index))
@@ -130,18 +133,33 @@
 		if(!dummy_level.attack_ready())
 			return
 		if(dummy_level.basic)
-			dummy_basic_step(stationary = TRUE, ground_reply = TRUE)
+			dummy_basic_step(stationary = TRUE, ground_reply = !blade_reply, blade_reply = blade_reply)
 			return
-	var/list/options = list()
-	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, weapon, distance, FALSE, 0, reserve, FALSE, turn_ratings(), require_contact = TRUE))
-		var/datum/intent/paired = plan["paired"]
-		if(!plan["windup"] && (!paired || !attack_windup(paired)) && counter_strike_reliable(plan))
-			options += list(plan)
-	var/list/reply = ranked_reaction_choice(options)
-	if(!reply || !apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
+	var/list/reply = immediate_reply(distance, reserve)
+	if(!reply || !apply_attack_intent(reply) || !validate() || evading || unsafe_for_reply(blade_reply))
 		return
-	if(rise_blocker() && !fighter.pulledby && !enemy_attack_pending() && can_afford_attack(reply["mode"]))
-		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = TRUE)
+	if((blade_reply ? cornered_by_blades() : rise_blocker()) && !fighter.pulledby && !enemy_attack_pending() && can_afford_attack(reply["mode"]))
+		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = !blade_reply, blade_reply = blade_reply)
+
+// 倒地、剑刃之舞困角、回气均不预支蓄力或追加击的安全时间。
+/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE)
+	var/list/reliable = list()
+	var/list/backup = list()
+	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
+		var/datum/intent/paired = plan["paired"]
+		if(plan["windup"] || (paired && attack_windup(paired)) || plan["gap"] || plan["uncertain"] || plan["score"] <= 0)
+			continue
+		if(!resting)
+			if(counter_strike_reliable(plan))
+				reliable += list(plan)
+			continue
+		if(ispath(plan["mode"], /datum/rmb_intent/strong))
+			continue
+		if(!dummy_level && secure_strike(plan))
+			reliable += list(plan)
+		else if(!rest_reply_used && (!plan["armor_stops"] || (plan["quick_wear"] && (dummy_level || !plan["parry_risk"]))))
+			backup += list(plan)
+	return ranked_reaction_choice(length(reliable) ? reliable : backup)
 
 /datum/z121_ai_fight/proc/resist_combat_grab()
 	var/down = !(fighter.mobility_flags & MOBILITY_STAND)

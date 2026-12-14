@@ -180,6 +180,8 @@
 	var/turf/target_turf = get_ranged_target_turf(origin, user.dir, 15)
 	var/list/beam_segments = list()
 	var/datum/z121_fight_wave/wave = new(name, user, world.time)
+	wave.z121_hold_until = world.time + MOONLIGHT_WAVE_DURATION
+	wave.z121_blocked_by_antimagic = TRUE
 	// 腹内施放的洪流包含宿主所在格，各段分别保存上下文。
 	var/list/path = getline(origin, target_turf)
 	if(!z121_serpent_cast)

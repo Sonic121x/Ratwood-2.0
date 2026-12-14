@@ -241,7 +241,7 @@
 	var/list/ratings = turn_ratings()
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!step || get_dist(step, target) > distance || !clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
+		if(!step || get_dist(step, target) > distance || !engagement_step(origin, step, target, visible))
 			continue
 		var/ready_in = evasion_step_interval(origin, direction)
 		if(forecast_exit_steps(step, impacts, ready_in) == INFINITY)
@@ -283,16 +283,20 @@
 	return istype(fighter.get_inactive_held_item(), /obj/item/rogueweapon/shield) ? pressure_choice(plans) : best_attack_plan(plans)
 
 // 无合法选项时按能观察到的阻碍记录原因。真正就绪前允许再唤醒，不预支任何一次出手。
-/datum/z121_ai_fight/proc/counter_obstacle(opening, reserve, datum/z121_counter_window/window)
+/datum/z121_ai_fight/proc/counter_obstacle(opening, reserve, datum/z121_counter_window/window, resting = FALSE)
 	var/in_range = FALSE
 	var/clear = FALSE
 	var/affordable = FALSE
+	var/reserved = FALSE
 	var/poor_range = FALSE
 	var/short_control = FALSE
+	var/has_immediate = FALSE
 	var/stable = stable_target_time()
 	var/distance = get_dist(fighter, enemy)
 	var/max_reach = 0
 	for(var/swapping in list(FALSE, TRUE))
+		if(resting && swapping)
+			break
 		var/obj/item/weapon = swapping ? fighter.get_inactive_held_item() : fighter.get_active_held_item()
 		if(swapping && (!weapon || weapon.wielded || (istype(weapon, /obj/item/rogueweapon/shield) && !shield_strike_ready())))
 			continue
@@ -310,13 +314,23 @@
 			if(range_penalty(intent, distance))
 				poor_range = TRUE
 				continue
-			if(can_spend_stamina(next_attack_cost(intent, weapon, swapping), reserve))
+			if(resting)
+				var/datum/intent/paired = planned_paired_intent(weapon, swapping)
+				if(attack_windup(intent) || (paired && attack_windup(paired)))
+					continue
+				has_immediate = TRUE
+			var/cost = next_attack_cost(intent, weapon, swapping)
+			if(can_spend_stamina(cost, reserve))
 				affordable = TRUE
+				if(resting)
+					return "主动回气"
 				if(stable && protected_swing(intent) && attack_windup(intent) + world.tick_lag > stable)
 					short_control = TRUE
 					continue
 				if(attack_windup(intent) < opening)
 					return protected_swing(intent) ? "无法确认挥击落点" : "无法可靠命中"
+			else if(can_spend_stamina(cost, 0))
+				reserved = TRUE
 	if(!clear)
 		if(window)
 			window.needs_approach = TRUE
@@ -327,8 +341,12 @@
 		return in_range ? "攻击线受阻" : "距离不足"
 	if(short_control)
 		return "控制剩余时间不足"
-	if(poor_range && !affordable)
+	if(poor_range && !affordable && !has_immediate)
 		return "不在有效距离"
+	if(resting && !has_immediate)
+		return "回气时无即时攻击"
+	if(!affordable && reserved)
+		return "保留防御耐力"
 	return affordable ? "破绽时间不足" : "耐力不足"
 
 // 预选只保存本轮可用的方案。主动等待最多 0.2 秒，期间的高频决策不会重置额度。
@@ -403,7 +421,7 @@
 	if(stationary_active && hand_ready() && !other_hand_ready)
 		note_stationary_decision(direct, now)
 	var/list/immediate = direct?["try_sidestep"] ? direct["fallback"] : direct
-	if(sustained_combat() && !dummy_level && !direct?["try_sidestep"] && secure_strike(immediate))
+	if(!dummy_level && !direct?["try_sidestep"] && secure_strike(immediate))
 		mark_counter_feasible(window)
 		return remember_attack_choice(immediate, now)
 	// 盾牌重招即便有控制价值，也要和能当场磨甲的主手或普通盾击比较。

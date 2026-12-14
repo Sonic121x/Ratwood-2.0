@@ -124,21 +124,21 @@
 	)
 	return special && (special.type in area_strikes)
 
-/datum/z121_ai_fight/proc/play_against_guard(datum/status_effect/buff/clash/guard, distance, reserve, conserving)
+/datum/z121_ai_fight/proc/play_against_guard(datum/status_effect/buff/clash/guard, distance, reserve)
 	stop_short_chase()
 	if(QDELETED(src) || !validate() || guard != watched_guard || evading || warned_turfs[fighter.loc])
 		return
 	blocked_since = null
-	if(!guard_tail && !conserving && !enemy_attack_pending() && handle_enemy_guard(guard, distance, reserve))
+	if(!guard_tail && !enemy_attack_pending() && handle_enemy_guard(guard, distance, reserve))
 		return
 	if(QDELETED(src) || guard != watched_guard || !validate() || evading || warned_turfs[fighter.loc])
 		return
-	if(!conserving && hand_ready() && world.time >= special_recovery_until && distance <= fighter.a_intent?.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
+	if(hand_ready() && world.time >= special_recovery_until && distance <= fighter.a_intent?.reach && fighter.CanReach(enemy, fighter.get_active_held_item()))
 		hold_guard_attack()
 	if(!guard_waited)
 		guard_waited = TRUE
 		guard_waits++
-	if(!guard_tail && !conserving && !enemy_attack_pending())
+	if(!guard_tail && !enemy_attack_pending())
 		strafe_player(distance, FALSE, TRUE)
 
 // 仅在本会话 ClickOn 调用期间监听两手，原生第三击会自行换手并再次走攻击入口。

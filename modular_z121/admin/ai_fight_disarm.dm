@@ -84,30 +84,24 @@
 		return intent_index(fighter.possible_a_intents, weapon, fighter.a_intent)
 	return intent_index(fighter.possible_offhand_intents, weapon, fighter.o_intent)
 
-/datum/z121_ai_fight/proc/ready_disarmed_hand()
-	if(!needs_backup_hand)
-		return FALSE
-	if(pressed_intent)
-		cancel_press()
-	if(fighter.doing || fighter.is_swinging() || fighter.has_status_effect(/datum/status_effect/buff/clash))
+// 原生 swap_hand 会打断挥击或触发破架，临时切盾、追加击期间也不能抢回活动手。
+/datum/z121_ai_fight/proc/prefer_other_hand(obj/item/active, index)
+	if(active?.wielded || weapon_before_shield || offhand_reply_active || pressed_intent || releasing || fighter.atkswinging || fighter.atkreleasing || fighter.dualwield_processing || fighter.doing || fighter.is_swinging() || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
 	var/other = fighter.get_inactive_hand_index()
-	var/obj/item/active = fighter.get_active_held_item()
+	var/obj/item/backup = fighter.get_inactive_held_item()
 	if(!usable_melee_index(other))
-		// 控手期间先保留恢复需求，手臂重新可用后再选择武器。
-		needs_backup_hand = !usable_melee_index(fighter.active_hand_index) || (!active && fighter.get_inactive_held_item() && fighter.check_arm_grabbed(other))
 		return FALSE
-	needs_backup_hand = FALSE
-	if(usable_melee_index(fighter.active_hand_index))
-		if(active)
-			return FALSE
-		if(!fighter.get_inactive_held_item() && (fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) || !fighter.has_hand_for_held_index(other, TRUE)))
-			return FALSE
-	if(active?.wielded)
-		needs_backup_hand = TRUE
+	if(!index)
+		return !istype(backup, /obj/item/rogueweapon/shield) || !prepared_guard
+	if(!active)
+		return backup || (!fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) && fighter.has_hand_for_held_index(other, TRUE))
+	if(!istype(active, /obj/item/rogueweapon/shield) || !backup || backup.wielded || istype(backup, /obj/item/rogueweapon/shield))
 		return FALSE
-	hands_changed = TRUE
-	return fighter.swap_hand(other)
+	for(var/datum/intent/candidate as anything in fighter.possible_offhand_intents)
+		if(usable_attack_intent(candidate, backup, TRUE, FALSE))
+			return TRUE
+	return FALSE
 
 /datum/z121_ai_fight/proc/free_pickup_hand(hand)
 	return !fighter.get_item_for_held_index(hand) && fighter.has_hand_for_held_index(hand, TRUE) && !fighter.check_arm_grabbed(hand)

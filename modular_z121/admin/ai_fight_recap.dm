@@ -576,6 +576,7 @@
 	lines += "未出手 [recap_counter_windows - recap_counter_attacked] 次，原因包括 [format_recap_counts(recap_counter_misses)]。"
 	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
 	lines += warning_recap_lines()
+	lines += spell_recap_lines()
 	if(length(choice_history))
 		lines += "<b>最近 [length(choice_history)] 次可核对的出招</b>　同轮评分 / 预计命中用时，佯攻按后招估算"
 		for(var/list/row as anything in choice_history)
@@ -617,6 +618,7 @@
 	dummy_record?.finish_cast(succeeded)
 	finish_stationary_cast(succeeded)
 	if(succeeded)
+		note_actual_commit(recap_cast_started_at)
 		if(dummy_level)
 			dummy_level.next_attack_at = recap_cast_started_at + dummy_level.attack_interval
 		reset_parry_step()

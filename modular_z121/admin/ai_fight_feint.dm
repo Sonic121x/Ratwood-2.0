@@ -53,6 +53,7 @@
 		weight = 1.5
 	var/list/plan = list(
 		"feint" = TRUE,
+		"break_parry" = resistance == "parry",
 		"score" = reply["score"] * weight,
 		"start_delay" = reply["start_delay"],
 		"windup" = reply["windup"],
@@ -77,8 +78,8 @@
 	return (reply["weak_point"] && reply["body_chance"] > 0) || (reply["quick_wear"] && reply["wear_value"] > 0)
 
 // 从实际位置或安全补步后的落点检查后招。补步占用一拍，佯攻成功才开始计两秒。
-/datum/z121_ai_fight/proc/feint_followup(reserve, turf/position, allow_pressure)
-	var/step_delay = position == fighter.loc ? 0 : world.tick_lag
+/datum/z121_ai_fight/proc/feint_followup(reserve, turf/position, allow_pressure, ready_after = 0)
+	var/step_delay = ready_after + (position == fighter.loc ? 0 : world.tick_lag)
 	var/horizon = step_delay + Z121_FEINT_FOLLOWUP_WINDOW
 	var/start_after = step_delay + max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
 	if(start_after >= horizon)
@@ -151,13 +152,14 @@
 /datum/z121_ai_fight/proc/can_attempt_feint()
 	return !feint_blocker()
 
-/datum/z121_ai_fight/proc/feint_blocker(turf/position)
+/datum/z121_ai_fight/proc/feint_blocker(turf/position, ready_after = 0)
 	// 选招、补步预览和真正按下右键前均从此处复核。
 	if(dummy_level)
 		return "当前人偶难度不使用佯攻"
 	if(targeting_disabled())
 		return "对方已失能"
-	if(fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
+	var/datum/status_effect/cooldown = fighter.has_status_effect(/datum/status_effect/debuff/feintcd)
+	if(cooldown && (!ready_after || cooldown.duration < 0 || cooldown.duration > world.time + ready_after))
 		return "佯攻冷却"
 	if(!fighter.rmb_intent || !(/datum/rmb_intent/feint in fighter.possible_rmb_intents) || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM))
 		return "无法使用佯攻"
@@ -169,14 +171,18 @@
 		return observed_charge_threat() ? "对方正在蓄力" : "对方已挥击"
 	if(world.time < max(fighter.next_move, special_recovery_until) || fighter.next_click >= world.time)
 		return "共享冷却"
-	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable) || enemy.has_status_effect(/datum/status_effect/buff/weapon_binded))
-		return "破绽或缠械已生效"
+	if(enemy.has_status_effect(/datum/status_effect/debuff/exposed))
+		return "对方已暴露"
+	if(enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
+		return "对方已易伤"
 	if(position ? !position.Adjacent(enemy.loc, enemy, fighter) : !fighter.Adjacent(enemy))
 		return "未能贴身"
 	// 举架时可直接破架；其余时候等对手朝自己举起武器，或在首轮交手后扰乱正面防守。
 	if(!visible_enemy_guard(/datum/status_effect/buff/clash))
 		if(known_enemy_guard())
 			return "举架标记消失，等待架势解除"
+		if(enemy.has_status_effect(/datum/status_effect/buff/weapon_binded))
+			return "对方缠械占优"
 		var/defending = enemy.cmode || (!enemy_has_controls() && (enemy.mob_can_parry || enemy.mob_can_dodge))
 		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, position || fighter)))
 			return "对方未正面防守"

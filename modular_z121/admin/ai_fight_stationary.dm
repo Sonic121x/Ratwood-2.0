@@ -145,12 +145,12 @@
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
+		if(!engagement_step(origin, step, target, visible))
 			continue
 		if(has_melee && !counter_lane_clear(step, target, fighter.possible_a_intents))
 			continue
 		var/risk = step_exposure(origin, step, impacts)
-		if(risk >= 12 || telegraph_path_blocked(step, target))
+		if(risk >= 12)
 			continue
 		var/list/options = weapon_special_plans(reserve, 0, delay, counter_position = step)
 		if(!length(options))
@@ -159,6 +159,8 @@
 		if(!choice?["stationary_special"])
 			continue
 		var/score = choice["score"] * (1 + choice["stationary_coverage"]) / (1 + risk / 12) + arena_step_bias(origin, step)
+		if(get_dist(step, target) == preferred_contact_distance())
+			score += abs(score) * 0.1
 		if(score > best_score)
 			best_score = score
 			best = step

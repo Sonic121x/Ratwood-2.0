@@ -69,11 +69,19 @@
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_parry(datum/intent/intenty, mob/living/attacker)
 	if(training?.allow_reply(attacker))
 		return FALSE
+	// 原生判定会立即写入招架冷却，必须在调用前记录资格，不能用失败后的时间反推。
+	var/datum/z121_ai_fight/session = training?.fight
+	var/tracking = session?.dummy_record && training.target == attacker && training.player_swing == intenty
+	var/eligible = tracking && !pulling && !pulledby && !HAS_TRAIT(src, TRAIT_NODEF) && !has_status_effect(/datum/status_effect/debuff/exposed) && !has_status_effect(/datum/status_effect/debuff/vulnerable) && !has_status_effect(/datum/status_effect/debuff/riposted) && session.can_parry_incoming(intenty)
 	. = ..()
 	if(.)
 		training?.record_miss(attacker, intenty, "parry")
-	else if(training?.target == attacker && training?.player_swing == intenty)
-		training?.fight?.dummy_record?.failed_defense(TRUE)
+	else if(tracking && session?.dummy_record)
+		if(eligible)
+			session.dummy_record.failed_defense(TRUE)
+		else
+			session.dummy_record.parry_ineligible++
+			session.dummy_record.event("防守资格不足", "招架")
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_dodge(datum/intent/intenty, mob/living/attacker)
 	if(training?.allow_reply(attacker))

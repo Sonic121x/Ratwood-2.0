@@ -513,7 +513,7 @@ function Equipment() {
       {!!data.mirror && (
         <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
           <Box color={violet}>
-            镜像装备只保留战斗数值，不复制特殊能力、收纳物和消耗品。替换或移除后，重置镜像可还原整份快照。
+            开战前同步当前装备和增益。手动替换或留空的槽位保持原设置，重置镜像后恢复同步。容器内容和液体不复制，特殊效果的差异见下方说明。
           </Box>
           {data.mirror.notes.map((line, index) => (
             <Box key={index} color="#ffd199">{line}</Box>

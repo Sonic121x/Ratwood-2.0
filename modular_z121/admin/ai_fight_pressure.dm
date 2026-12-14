@@ -37,13 +37,24 @@
 	return stats
 
 /datum/z121_ai_fight/proc/record_strike_context(datum/z121_melee_attempt/attempt, datum/intent/intent)
-	note_duel_strike(attempt)
 	var/list/stats = pursuit_context()
+	var/key = "[attempt.distance]格"
+	var/datum/z121_intent_recap/range_stats = distance_attacks[key]
+	if(!range_stats)
+		range_stats = new
+		distance_attacks[key] = range_stats
+	stats += range_stats
+	if(!fighter.dualwield_processing)
+		note_actual_commit(attempt.started_at)
+	note_duel_strike(attempt, stats)
 	if(mutual_exchange())
 		attempt.exchange_id = retreat_id
 		stats += rejoined_strikes
 	if(rest_reply_active && !fighter.dualwield_processing)
 		rest_reply_used = TRUE
+		if(!isnull(rest_resume_reserve))
+			set_recovery(FALSE, rest_resume_reserve)
+			dummy_record?.event("体力管理", "可靠快攻提前复攻")
 		stats += rest_replies
 	add_strike_stats(stats, attempt, intent)
 	add_shield_strike_stats(stats, attempt, intent)

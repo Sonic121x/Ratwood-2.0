@@ -1,0 +1,187 @@
+// 每次施法的凭据由可见标记传递。固定预警可以记住，移动区域与飞弹每次重画。
+/obj/effect/temp_visual
+	var/z121_spell_kind
+
+/datum/z121_fight_wave
+	var/z121_hold_until
+	var/list/z121_spell_hits
+	var/z121_settled_hits = 0
+	var/z121_blocked_by_antimagic = FALSE
+
+/datum/z121_spell_sighting
+	var/datum/z121_fight_wave/wave
+	var/kind
+	var/seen_at
+	var/last_seen
+	var/first_impact
+	var/list/tiles = list()
+	var/was_threat
+	var/in_area = FALSE
+	var/return_counted = FALSE
+	var/moved = FALSE
+	var/exited = FALSE
+	var/hit_at
+	var/hit_count = 0
+	var/contact_wave
+	var/late = FALSE
+	var/overlap = FALSE
+	var/blocked_exit = FALSE
+	var/list/difficulties
+	var/action
+	var/last_wave = 0
+
+/datum/z121_spell_sighting/proc/field()
+	return kind == "持续" || kind == "剑舞"
+
+/datum/z121_ai_fight
+	/// 一次扫描内所有非火持续伤害区，只有完整撤离路线能把它们当过渡格。
+	var/list/spell_fields = list()
+	var/list/spell_sightings = list()
+	var/list/spell_threats = list()
+	var/turf/blade_corner
+
+/datum/z121_ai_fight/proc/spell_visible(atom/effect, list/visible)
+	if(QDELETED(effect) || !isturf(effect.loc) || effect.z != fighter.z || !effect.alpha || effect.invisibility > fighter.see_invisible)
+		return FALSE
+	if(!(effect in visible) || !z121_in_view_cone(fighter, effect))
+		return FALSE
+	var/turf/tile = effect.loc
+	return effect.plane == ABOVE_LIGHTING_PLANE || !fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0
+
+/datum/z121_ai_fight/proc/clear_spell_hazards()
+	clear_spell_projectiles()
+	clear_spell_zones()
+	spell_sightings.Cut()
+	spell_threats.Cut()
+	spell_fields.Cut()
+	blade_corner = null
+	close_spell_exposure()
+
+/datum/z121_ai_fight/proc/begin_spell_scan()
+	spell_fields.Cut()
+	spell_threats.Cut()
+	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
+		var/datum/z121_spell_sighting/event = spell_sightings[wave]
+		if(event.kind == "飞行" || event.kind == "剑舞" || (event.kind == "持续" && !wave.z121_hold_until))
+			event.tiles.Cut()
+
+/datum/z121_ai_fight/proc/note_spell_hazard(datum/z121_fight_wave/wave, turf/tile, deadline, kind)
+	if(!wave || !tile || fighter.z != tile.z || wave.cancelled || !isnull(wave.settled_at) || (wave.z121_blocked_by_antimagic && HAS_TRAIT(fighter, TRAIT_ANTIMAGIC)))
+		return
+	var/datum/z121_spell_sighting/event = spell_sightings[wave]
+	if(!event)
+		event = new
+		event.wave = wave
+		event.seen_at = world.time
+		event.kind = kind
+		spell_sightings[wave] = event
+		log_spell_sighting(event)
+	event.last_seen = world.time
+	if(isnull(deadline))
+		deadline = -1
+	if(isnull(event.first_impact) && deadline >= 0)
+		event.first_impact = deadline
+	// 同一弹的直射和撞点溅射可能落在同一格。
+	if(kind == "飞行" && !isnull(event.tiles[tile]))
+		deadline = min(deadline, event.tiles[tile])
+	event.tiles[tile] = deadline
+
+// 时间来自本次施法的预警参数，伤害动画的显示时长不能替代结算时刻。
+/datum/z121_ai_fight/proc/finish_spell_scan()
+	var/turf/origin = fighter.loc
+	var/in_field = FALSE
+	var/threat_count = 0
+	var/other_warning = !!warned_turfs[origin]
+	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
+		var/datum/z121_spell_sighting/event = spell_sightings[wave]
+		var/field = event.field()
+		var/ended = wave.cancelled || !isnull(wave.settled_at)
+		if(wave.z121_blocked_by_antimagic && HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
+			event.tiles.Cut()
+		if(!wave.cancelled && length(wave.z121_spell_hits))
+			// 原生动量会改变实际连击数。只计已经回调的波次，不把最大预留次数算作结算。
+			spell_wave_count += wave.z121_settled_hits - event.last_wave
+			event.last_wave = wave.z121_settled_hits
+		if(!ended)
+			for(var/turf/tile as anything in event.tiles)
+				var/impact = event.tiles[tile]
+				var/until = wave.z121_hold_until || impact
+				if((until >= 0 && until < world.time) || (until < 0 && event.last_seen != world.time))
+					event.tiles -= tile
+					continue
+				if(field)
+					// 不把持续区写入 other_unknown_warnings，避免在大片迷雾中找不到第一步。
+					spell_fields[tile] = TRUE
+					warned_turfs[tile] = -1
+				else if(length(wave.z121_spell_hits))
+					for(var/index in wave.z121_settled_hits + 1 to length(wave.z121_spell_hits))
+						record_warning(tile, max(world.time, wave.z121_spell_hits[index]))
+				else
+					record_warning(tile, impact)
+		if(ended || !length(event.tiles))
+			// 已脱离视野的移动法术只留短暂回执凭据，不继续跟踪。
+			event.tiles.Cut()
+			event.in_area = FALSE
+			if(ended || world.time >= event.last_seen + 1 SECONDS)
+				spell_sightings -= wave
+			continue
+		var/here = !isnull(event.tiles[origin]) && (field || !length(wave.z121_spell_hits) || wave.z121_spell_hits[length(wave.z121_spell_hits)] >= world.time)
+		if(!here)
+			event.in_area = FALSE
+			continue
+		if(field)
+			in_field = TRUE
+		var/next_hit = event.tiles[origin]
+		if(wave.z121_settled_hits < length(wave.z121_spell_hits))
+			next_hit = wave.z121_spell_hits[wave.z121_settled_hits + 1]
+		notice_spell_threat(event, next_hit)
+		spell_threats += event
+		threat_count++
+	if(in_field && isnull(spell_exposure_at))
+		spell_exposure_at = world.time
+		spell_entries++
+	else if(!in_field)
+		close_spell_exposure()
+	if(threat_count)
+		if(burning_tiles[origin] || other_warning)
+			threat_count++
+		if(threat_count > 1)
+			var/new_overlap = FALSE
+			for(var/datum/z121_spell_sighting/event as anything in spell_threats)
+				if(!event.overlap)
+					new_overlap = TRUE
+				event.overlap = TRUE
+			if(new_overlap)
+				spell_overlaps++
+				dummy_record?.event("法术威胁重叠")
+		if(movement_ready_at() > world.time)
+			spell_obstacle("移动冷却")
+	if(blade_corner && (blade_corner != origin || !only_blade_threat()))
+		blade_corner = null
+
+/datum/z121_ai_fight/proc/only_blade_threat()
+	if(length(spell_threats) != 1 || burning_tiles[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc] || other_unknown_warnings[fighter.loc] || known_trap_on(fighter.loc))
+		return FALSE
+	var/datum/z121_spell_sighting/event = spell_threats[1]
+	return event.kind == "剑舞"
+
+// 只有本轮找不到出口的剑舞死角可以原地还击。危险格和撤离计时器保持有效。
+/datum/z121_ai_fight/proc/cornered_by_blades()
+	return blade_corner && blade_corner == fighter.loc && !is_searching() && !fighter.pulledby && !fighter.resting && !fighter.doing && only_blade_threat()
+
+/datum/z121_ai_fight/proc/unsafe_for_reply(blade_reply)
+	return warned_turfs[fighter.loc] && !(blade_reply && cornered_by_blades())
+
+// 飞弹到达前优先横移，纵向移动有可能仍在下一段轨迹上。
+/datum/z121_ai_fight/proc/spell_exit_bonus(turf/tile)
+	var/score = 0
+	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
+		if(event.kind != "飞行")
+			continue
+		if(event.tiles[tile])
+			score -= 24
+			continue
+		var/direction = get_dir(fighter, tile)
+		if(event.tiles[get_step(fighter, turn(direction, 90))] || event.tiles[get_step(fighter, turn(direction, -90))])
+			score += 6
+	return score

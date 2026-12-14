@@ -37,26 +37,33 @@
 
 // stamina 记录已经花掉的耐力。不同的停手、复攻阈值防止在储备线上来回切换。
 /datum/z121_ai_fight/proc/should_conserve_stamina(reserve)
-	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
-		return FALSE
-	var/previous_recovery = recovering_stamina
 	var/available = fighter.max_stamina - fighter.stamina
+	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		available = INFINITY
 	// 持盾等到确定的空当时，可以提前结束回气；这次出手本身仍须付得起。
 	var/resume_margin = reserve <= fighter.max_stamina * 0.25 ? 0.10 : 0.30
 	if(available <= reserve + fighter.max_stamina * 0.05)
-		recovering_stamina = TRUE
+		set_recovery(TRUE, reserve)
 	else if(available >= reserve + fighter.max_stamina * resume_margin)
-		recovering_stamina = FALSE
-		if(previous_recovery)
-			rest_reply_used = FALSE
-			rest_step_used = FALSE
-			rest_challenged = FALSE
-			if(isnull(retreated_at))
-				blocked_retreat = FALSE
-	dummy_record?.recovery(reserve, previous_recovery, recovering_stamina)
+		set_recovery(FALSE, reserve)
+	else
+		set_recovery(recovering_stamina, reserve)
 	if(recovering_stamina && prepared_guard && world.time >= fighter.toggle_timer)
 		lower_prepared_guard()
 	return recovering_stamina
+
+/datum/z121_ai_fight/proc/set_recovery(active, reserve)
+	dummy_record?.recovery(reserve, recovering_stamina, active)
+	if(active == recovering_stamina)
+		return
+	recovering_stamina = active
+	note_recovery_clock()
+	if(!active)
+		rest_reply_used = FALSE
+		rest_step_used = FALSE
+		rest_retreat_target = null
+		if(isnull(retreated_at))
+			blocked_retreat = FALSE
 
 /datum/z121_ai_fight/proc/can_spend_stamina(cost, reserve)
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
@@ -128,9 +135,10 @@
 		// 带架势主动砍击会触发 bad_guard，额外损失整条耐力的两成。
 		return FALSE
 	var/delay = pressed_intent ? remaining_press_windup() : attack_windup(intent)
-	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), defense_reserve(opening_time_left())))
+	var/reserve = defense_reserve(opening_time_left())
+	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), reserve))
 		return TRUE
-	recovering_stamina = TRUE
+	set_recovery(TRUE, reserve)
 	return FALSE
 
 // 只在原生武器或空手攻击流程开始时计数，反复寻路、预选或取消蓄力不会改变下一招。
@@ -197,7 +205,7 @@
 			priority += 0.5
 		if(plan["rhythm_risk"] || plan["armor_stops"] || plan["gap"])
 			priority = min(0, priority)
-		if((plan["shin_chase"] || plan["axe_pressure"]) && !plan["rhythm_risk"])
+		if((plan["shin_chase"] || plan["axe_pressure"] || plan["break_parry"]) && !plan["rhythm_risk"])
 			priority += 0.5
 		if((plan["stationary_heavy"] || plan["stationary_bypass"]) && !plan["rhythm_risk"])
 			priority += 0.25
@@ -281,6 +289,8 @@
 	var/best_gap = INFINITY
 	var/list/modes = normal_attack_modes()
 	require_contact = require_contact || guard_reply_available() || feint_setup || world.time < feint_opening_until
+	// 只共享同拍、原地、立即出手的基础姿态评分。等待、补步、佯攻后招及实际提交各自复核。
+	var/reuse = opening && !start_after && !feint_setup && (!position || position == fighter.loc) && turn_cache_valid() && armor_by_type == cached_ratings
 	// 只在本手普通进攻中尝试瞬发强力。反击、换手预览和追击不把站桩当作破绽时间。
 	if(stationary_active && !dummy_level && weapon && !swapping && !require_contact && !opening && !position && !start_after && !threatened && !other_hand_ready && !pursuit_time_left())
 		if(stationary_unanswered() && !fighter.pulledby && !fighter.pulling && fighter.stamina <= fighter.max_stamina * 0.45 && (fighter.rmb_intent?.type in fighter.possible_rmb_intents) && (/datum/rmb_intent/strong in fighter.possible_rmb_intents) && !(/datum/rmb_intent/strong in modes))
@@ -331,7 +341,14 @@
 			var/datum/intent/second = planned_paired_intent(weapon, swapping, start_after + windup)
 			if(!second || pair_fits(candidate, second, swapping, start_after + windup, feint_setup, fighter.loc))
 				continue
-		var/list/choices = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
+		var/key = reuse ? "modes_[REF(candidate)]_[opening]_[reserve]_[windup]_[swapping]_[other_hand_ready]" : null
+		var/list/choices = key ? armor_by_type[key] : null
+		if(isnull(choices))
+			choices = score_attack_modes(candidate, distance, windup, opening, reserve, modes, armor_by_type, other_hand_ready, swapping, start_after, feint_setup, position)
+			if(key)
+				armor_by_type[key] = choices || list()
+		else
+			mode_reuses++
 		if(!length(choices))
 			continue
 		if(!opening && threatened)
@@ -351,13 +368,15 @@
 				area_value = 0.45 * min(length(others), candidate.cleave.max_targets || 3, 3)
 			if(windup)
 				group_weight = group_risk(start_after + windup)
-		for(var/list/choice as anything in choices)
+		for(var/list/base as anything in choices)
 			if(istype(candidate, /datum/intent/effect/hobble) && uncertain)
 				// 预判无法覆盖折返落点时，不能靠赌减速压过可靠快攻。
 				continue
 			if(gap < best_gap)
 				plans.Cut()
 				best_gap = gap
+			// 站位折价和落点标志只属于这次比较，不能写回共用候选。
+			var/list/choice = key ? base.Copy() : base
 			choice["index"] = index
 			choice["intent"] = candidate
 			choice["gap"] = gap
@@ -1145,6 +1164,16 @@
 		delay = max(0, delay - 0.5 SECONDS)
 	if(!delay)
 		return list(get_turf(enemy))
+	// 带有实际波次范围的预判要独立检查出口，不能和普通挥击共享。
+	if(wave_tiles || !turn_cache_valid())
+		return predict_impact_tiles(delay, wave_tiles)
+	var/list/ratings = turn_ratings()
+	var/key = "prediction_[delay]"
+	if(isnull(ratings[key]))
+		ratings[key] = predict_impact_tiles(delay)
+	return ratings[key]
+
+/datum/z121_ai_fight/proc/predict_impact_tiles(delay, list/wave_tiles)
 	if(return_tile && observed_step_interval && (enemy.mobility_flags & MOBILITY_MOVE))
 		var/since_step = world.time - observed_step_at
 		if(since_step <= max(0.5 SECONDS, observed_step_interval * 1.5) && since_step + delay >= observed_step_interval && sees(return_tile))
@@ -1310,6 +1339,8 @@
 		plan["zone"] = special_aim["zone"]
 		if(plan["control_followup"] && evaluation)
 			evaluation["reason"] = "控制后招收益较低"
+		else if(plan["pressure_wear"] && evaluation)
+			evaluation["reason"] = "战技耗甲收益较低"
 		plan["armor_stops"] = armor_stops
 		plan["body_chance"] = special_aim["body_chance"]
 		plan["weak_point"] = special_aim["weak_point"]
@@ -1477,11 +1508,17 @@
 
 	// 原地进攻及普通抢位预览共用站桩证据。反击、佯攻后招和低难度仍按原窗口估算。
 	var/list/pressure
-	if((!opening || !counter_position) && !feint_setup && !dummy_level && !backstep && istype(weapon, /obj/item/rogueweapon) && stationary_attack_window())
-		var/blocked = counter_special_blocked(special, start_after + first_delay, special_aim, weapon)
-		pressure = list("discount" = stationary_pressure(), "blocked" = blocked, "push" = istype(special, /datum/special_intent/greatflail_swing))
-		if(blocked)
-			pressure["wear"] = stationary_wear_share(special, special_aim, start_after + first_delay)
+	var/wear_share = 0
+	var/against_parry = FALSE
+	if((!opening || !counter_position) && !feint_setup && !dummy_level && !backstep && istype(weapon, /obj/item/rogueweapon))
+		against_parry = ishuman(enemy) && !targeting_disabled() && !recovering_stamina && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending() && !enemy_hand_may_answer() && !pursuit_time_left() && (can_pressure_parry() || (pursuit_marker(/datum/status_effect/buff/weapon_binded) && !confirmed_parry_break()))
+		var/stationary = stationary_attack_window()
+		if(stationary || against_parry)
+			var/blocked = counter_special_blocked(special, start_after + first_delay, special_aim, weapon)
+			if(stationary)
+				pressure = list("discount" = stationary_pressure(), "blocked" = blocked, "push" = istype(special, /datum/special_intent/greatflail_swing))
+			if(blocked)
+				wear_share = special_wear_share(special, special_aim, start_after + first_delay)
 
 	var/click_lock = special.z121_click_lock()
 	var/commit = click_lock ? max(special.z121_movement_lock(), special.z121_vulnerability(), estimate_action_cooldown(click_lock)) : special.z121_self_commit()
@@ -1506,8 +1543,13 @@
 		if(special.use_clickloc && (click_tile.density || !sees(click_tile)))
 			continue
 		var/list/choice = list("target" = special.use_clickloc ? origin : enemy, "cost" = cost, "start_delay" = start_after)
-		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve, pressure, area_preview)
-		if(require_followup && !choice["control_followup"])
+		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve, pressure, area_preview, wear_share)
+		// 反招架不能假设目标站桩。按每波真实落点覆盖率计算，至少抵一击基础威力才为耗甲单独参选。
+		if(against_parry && choice["expected_wear"] >= ordinary_power)
+			choice["pressure_wear"] = TRUE
+		if(against_parry && (choice["pressure_wear"] || choice["control_followup"]))
+			choice["break_parry"] = TRUE
+		if(require_followup && !choice["control_followup"] && !choice["pressure_wear"])
 			if(waves_value > 0 && evaluation)
 				evaluation["reason"] = "腿甲挡伤且无可靠后招"
 			continue
@@ -1515,7 +1557,7 @@
 			choice["score"] = (waves_value - exposure_cost) * value_multiplier
 			choice["base_score"] = waves_value * resource_weight
 			// 磨甲按覆盖率折算，整次施放至少抵一次普通攻击的基础威力才值得抢先使用。
-			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!pressure["blocked"] || choice["control_followup"] || choice["stationary_wear"] >= ordinary_power))
+			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!pressure["blocked"] || choice["control_followup"] || choice["expected_wear"] >= ordinary_power))
 				choice["stationary_special"] = TRUE
 			if(construct_policy)
 				var/unweighted = max(0, choice["generic_waves"] - exposure_cost) * value_multiplier / aim_weight
@@ -1527,7 +1569,7 @@
 			plans += list(choice)
 	return plans
 
-/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve, list/pressure, list/area_preview)
+/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve, list/pressure, list/area_preview, wear_share = 0)
 	var/value = 0
 	var/wave_number = 0
 	var/list/area_weights = !duel && opponent_count() > 1 ? list() : null
@@ -1581,9 +1623,9 @@
 		var/power = special.z121_wave_power(fighter, enemy, weapon, wave_number, time_to_hit, feint_setup)
 		if(power <= 0 && !axe)
 			continue
-		if(pressure && pressure["wear"] > 0)
-			var/wear = power * pressure["wear"]
-			choice["stationary_wear"] += wear * coverage
+		if(wear_share > 0)
+			var/wear = power * wear_share
+			choice["expected_wear"] += wear * coverage
 			// 装备损耗只占部分进攻收益，与已经折价的原估值取高，不叠加重复计算。
 			power = max(power, wear * 0.35)
 		var/raw_power = power

@@ -118,8 +118,10 @@
 			return option
 	return best
 
-/datum/z121_ai_fight/proc/dummy_basic_step(stationary = FALSE, ground_reply = FALSE)
+/datum/z121_ai_fight/proc/dummy_basic_step(stationary = FALSE, ground_reply = FALSE, blade_reply = FALSE)
 	if(world.time < dummy_level.open_until)
+		if(pending_counter())
+			interrupt_counter_setup("难度间隔")
 		return FALSE
 	var/distance = get_dist(fighter, enemy)
 	var/reserve = defense_reserve(0)
@@ -133,11 +135,14 @@
 		var/opening = opening_time_left()
 		if(try_recover_weapon(opening, first_only = TRUE) || try_recover_weapon(opening))
 			return TRUE
-	if(should_conserve_stamina(reserve) || recovering_from_clash())
+	if(recovering_from_clash())
 		cancel_press()
 		if(!disabled && !stationary && !dummy_level.beginner && distance < 2)
 			make_space(2)
 		return FALSE
+	if(should_conserve_stamina(reserve))
+		cancel_press()
+		return !stationary && recover_in_motion(distance, reserve, enemy_attack_pending())
 	if(!disabled && !stationary && try_predictive_bait(reserve))
 		return TRUE
 	var/obj/item/weapon = fighter.get_active_held_item()
@@ -148,7 +153,7 @@
 	if(!pressed_intent && (intent != fighter.a_intent || intent != fighter.used_intent))
 		if(!apply_attack_intent(list("intent" = intent, "index" = fighter.possible_a_intents.Find(intent))))
 			return FALSE
-	if(!validate() || evading || warned_turfs[fighter.loc])
+	if(!validate() || evading || unsafe_for_reply(blade_reply))
 		return FALSE
 	if(distance > intent.reach || (distance && !attack_lane_clear(fighter.loc, enemy.loc, intent)) || !fighter.CanReach(enemy, weapon))
 		cancel_press()
@@ -157,7 +162,12 @@
 		return FALSE
 	blocked_since = null
 	path = null
-	if(!dummy_level.attack_ready() || !hand_ready() || world.time < special_recovery_until)
+	var/allowed = dummy_level.attack_ready()
+	if(!allowed || !hand_ready() || world.time < special_recovery_until)
+		if(pending_counter())
+			interrupt_counter_setup(allowed ? "冷却未结束" : "难度间隔")
+		if(!stationary && try_press_contact(distance))
+			return TRUE
 		if(!disabled && !stationary && !dummy_level.beginner && !pressed_intent && distance < weapon_spacing(intent) && range_penalty(intent, distance))
 			make_space(weapon_spacing(intent))
 		return FALSE
@@ -167,5 +177,5 @@
 		cancel_press()
 		return FALSE
 	fighter.face_atom(enemy)
-	attack(mode = mode, ground_reply = ground_reply)
+	attack(mode = mode, ground_reply = ground_reply, blade_reply = blade_reply)
 	return TRUE

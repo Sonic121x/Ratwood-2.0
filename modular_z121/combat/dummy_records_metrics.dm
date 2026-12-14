@@ -6,6 +6,7 @@
 /proc/z121_dummy_record_breakdown(list/groups, zones = FALSE)
 	var/list/summary = list()
 	var/static/list/outcomes = list(
+		"worn" = "确认磨甲", "broken" = "击坏护甲件数",
 		"parry" = "被招架", "clash" = "被架反", "limbguard" = "被盾护", "dodge" = "被闪避",
 		"range" = "脱距", "blocked" = "攻击线受阻", "miss" = "落空", "disrupted" = "受击打断",
 		"interrupted" = "主动取消", "unknown" = "未确认", "offset" = "落点偏移", "absorbed" = "护甲全吸收",
@@ -70,6 +71,7 @@
 	)
 	strikes[dummy_record.sustained ? "全场命中率（%）" : "命中率（%）"] = swings ? round(hits * 100 / swings, 0.1) : "无样本"
 	var/list/defense_counts = list(
+		"提前准备防御姿态" = recap_early_guards, "准备后招架成功" = recap_early_parries, "准备后招架未成功" = recap_early_failures,
 		"切入防御姿态" = recap_parry_switches,
 		"主动架反接住来招" = dummy_record.clashes,
 		"盾牌招架" = recap_shield_parried, "主武器招架" = recap_weapon_parried,
@@ -89,6 +91,7 @@
 		defense_counts["招架成功"] = practice.misses["parry"] || 0
 		defense_counts["闪避成功"] = practice.misses["dodge"] || 0
 		defense_counts["招架判定未通过"] = dummy_record.parry_failures
+		defense_counts["招架资格不足"] = dummy_record.parry_ineligible
 		defense_counts["闪避判定未通过"] = dummy_record.dodge_failures
 	// 战技按施放计命中，另列多段回执中的实际落点，不能用落点总数计算命中率。
 	var/list/specials = list(
@@ -122,6 +125,7 @@
 		"出手时机" = recap_counter_methods.Copy(), "出手方式" = recap_counter_actions.Copy(), "错失原因" = recap_counter_misses.Copy(),
 	)
 	var/list/movement = list(
+		"交战节奏" = tempo_metrics(), "撤离续战" = escape_exchange_metrics(),
 		"步行格数" = walked_steps, "跑步格数" = ran_steps, "调整攻击距离" = contact_steps, "寻路失败" = failed_routes,
 		"长凳避障" = list(
 			"发现阻挡" = recap_bench_blocks, "改走其他方向" = recap_bench_avoids, "绕行进入射程" = recap_bench_detours,
@@ -136,6 +140,7 @@
 		"主动搜索" = recap_searches, "重新发现" = recap_reacquired, "丢失目标取消攻击" = recap_lost_attacks,
 	)
 	var/list/hazards = list(
+		"法术规避" = spell_metrics(),
 		"陷阱位置数" = recap_trap_sites, "绕过陷阱" = recap_trap_detours, "主动撤离陷阱" = recap_trap_exits, "陷阱阻路" = recap_trap_waits,
 		"巨石改步行" = recap_chase_skips["巨石改步行"] || 0, "身处范围预警轮数" = recap_warning_entries,
 		"被预警波次命中" = dummy_record.wave_hits,

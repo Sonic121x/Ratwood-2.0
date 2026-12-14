@@ -108,9 +108,10 @@
 	var/current_risk = step_exposure(origin, origin, impacts)
 	var/list/expected = impact_tiles(delay)
 	var/bearing = get_dir(target, origin)
-	var/advantage = has_reach_advantage(distance, other_reach, next_hit)
+	var/preferred = preferred_contact_distance()
 	var/angle = !dummy_level ? parry_angle(bearing) : 0
 	var/has_lane = !dummy_level && counter_lane_clear(origin, target, list(next_hit))
+	var/shield = !dummy_level && pressure_shield()
 	var/covered = !dummy_level && covers_followup(origin, expected, next_hit)
 	var/paused = !dummy_level && world.time < shift_pause_until && shift_revision == vision_revision && last_shift_weapon == (next_hit.masteritem ? WEAKREF(next_hit.masteritem) : null)
 	var/declined
@@ -121,14 +122,11 @@
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible))
+		if(!engagement_step(origin, step, target, visible))
 			continue
 		var/separation = get_dist(step, target)
-		// 短兵贴身后不退回对手独占的射程。长兵已占优时保持距离，贴身时可退回优势圈。
-		var/new_advantage = has_reach_advantage(separation, other_reach, next_hit)
-		if(separation != distance && (advantage || !new_advantage || separation < distance))
-			continue
-		if(!dummy_level && separation > distance && !can_open_distance(origin, step))
+		var/closer = abs(distance - preferred) - abs(separation - preferred)
+		if(closer < 0)
 			continue
 		var/risk = step_exposure(origin, step, impacts)
 		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
@@ -142,7 +140,7 @@
 		var/score
 		if(dummy_level)
 			// 进阶档保留原来的换角倾向。
-			score = 4 + (new_bearing != bearing ? 2 : 0) + (new_advantage ? 5 : 0)
+			score = 4 + (new_bearing != bearing ? 2 : 0) + closer * 5
 			if(!(enemy.dir & new_bearing))
 				score += 4
 			else if(!(enemy.dir & bearing))
@@ -154,14 +152,16 @@
 			// 原地为零，只给相对改善加分。同样能覆盖两格、同样处于优势射程时，不重复奖励移动。
 			var/new_angle = parry_angle(new_bearing)
 			score = new_angle - angle + (current_risk - risk) / 3
-			score += (new_advantage - advantage) * 5 + (step_covers - covered) * 6
+			score += closer * 6 + (step_covers - covered) * 6
 			if(!has_lane)
 				score += 6
 			if(!declined)
 				declined = "原地收益不低"
-			if(paused && has_lane && !(angle < 2 && new_angle >= 2) && risk >= current_risk && !(step_covers && !covered))
+			// 面对盾牌时同一正面内的一次小幅换角不足以抵偿走位开销。
+			var/leaves_front = angle < 2 && new_angle >= 2
+			if(!closer && has_lane && risk >= current_risk && !(step_covers && !covered) && !leaves_front && (paused || (new_angle < 2 && shield)))
 				if(score > 0)
-					declined = "暂停重复换角"
+					declined = paused ? "暂停重复换角" : "仍在盾牌正面"
 				continue
 			if(score <= 0)
 				continue
@@ -191,7 +191,7 @@
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!step || get_dist(step, target) != 1 || !clear_chase_step(origin, step, visible) || !safe_footwork_step(step, origin) || telegraph_path_blocked(step, target))
+		if(!step || get_dist(step, target) != 1 || !engagement_step(origin, step, target, visible) || !safe_footwork_step(step, origin))
 			continue
 		var/risk = step_exposure(origin, step, impacts)
 		if(risk >= 12)

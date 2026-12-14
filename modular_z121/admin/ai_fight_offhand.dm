@@ -38,7 +38,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/perform_pressure_switch(list/plan)
-	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && (!pursuit_time_left() || pending_counter())) || guard_stops_preparation())
+	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && !counter_window?.pursuing && (!pursuit_time_left() || pending_counter())) || guard_stops_preparation())
 		return
 	var/hand = fighter.get_inactive_hand_index()
 	var/obj/item/weapon = fighter.get_inactive_held_item()
@@ -103,8 +103,7 @@
 			return
 		if(HAS_TRAIT(fighter, TRAIT_GNARLYDIGITS) && !istype(weapon, /obj/item/rogueweapon/werewolf_claw) && !istype(weapon, /obj/item/rogueweapon/surgery/cautery/branding))
 			return
-	var/guarding = fighter.has_status_effect(/datum/status_effect/buff/clash)
-	if(guarding)
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return
 	if(swapping)
 		var/obj/item/current = fighter.get_active_held_item()
@@ -112,7 +111,7 @@
 			if(allow_shield_strike && !other_hand_ready)
 				return shield_strike_plans(get_dist(position || fighter, enemy), reserve, armor_by_type, FALSE, opening, start_after, position, feint_setup)
 			return
-		if(weapon?.wielded || current?.wielded || guarding)
+		if(weapon?.wielded || current?.wielded)
 			return
 		if(!grabbed && (!weapon || !current || (!lowering_shield && istype(current, /obj/item/rogueweapon/shield))))
 			return

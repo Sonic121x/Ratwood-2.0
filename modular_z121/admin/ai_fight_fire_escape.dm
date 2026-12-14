@@ -1,8 +1,9 @@
 // 火幕预警没有统一的起火时刻。只把尚未点燃的预警格当作撤离途中的过渡格，
+// 迷雾、移动刃圈等持续伤害区也只能作为过渡格，不能作为撤离终点。
 // 已经身陷火中时才允许穿过连续的火格，且必须先找到一条通往安全格的完整路线。
 /datum/z121_ai_fight/proc/fire_escape_step()
 	var/turf/origin = get_turf(fighter)
-	if(!origin || (!burning_tiles[origin] && !fire_warnings[origin]))
+	if(!origin || (!burning_tiles[origin] && !fire_warnings[origin] && !spell_fields[origin]))
 		return null
 	var/const/search_radius = 8
 	var/const/node_limit = 512
@@ -48,7 +49,7 @@
 			if(!evasion_passage(current.source, next, burning) || !safe_chase_surface(next))
 				continue
 			var/turf/first = current.first_step || next
-			var/transit = burning || fire_warnings[next]
+			var/transit = burning || fire_warnings[next] || spell_fields[next]
 			var/step_interval = evasion_step_interval(current.source, direction)
 			var/arrive_at = current.g
 			var/list/hits = warning_impacts[next]
@@ -57,7 +58,7 @@
 					break
 				var/last_window = window > length(hits)
 				if(last_window && !transit)
-					var/score = footwork_score(next, current.source, enemy_sight, preferred_range)
+					var/score = footwork_score(next, current.source, enemy_sight, preferred_range) + spell_exit_bonus(first)
 					if(first == last_footwork_origin)
 						score--
 					if(arrive_at < best_arrival || score > best_score)

@@ -307,7 +307,7 @@
 	return search_turn(get_step(fighter, turn(fighter.dir, 90)))
 
 /datum/z121_ai_fight/proc/search_step()
-	if(observe_ground_state())
+	if(!isnull(grounded_at))
 		recover_on_ground()
 		return
 	if(fighter.doing || fighter.incapacitated(ignore_restraints = TRUE) || fighter.notransform || releasing || fighter.is_swinging())
@@ -337,7 +337,9 @@
 			return
 		if(expired)
 			search_until = world.time + 6 SECONDS
-	if(!can_walk_for_combat() || fighter.buckled || fighter.confused || fighter.restrained() || fighter.pulling || fighter.pulledby || world.time < max(special_recovery_until, movement_ready_at()) || should_conserve_stamina(reserve))
+	if(should_conserve_stamina(reserve) && !switch_to_walk())
+		return
+	if(!can_walk_for_combat() || fighter.buckled || fighter.confused || fighter.restrained() || fighter.pulling || fighter.pulledby || world.time < max(special_recovery_until, movement_ready_at()))
 		return
 
 	var/turf/origin = fighter.loc

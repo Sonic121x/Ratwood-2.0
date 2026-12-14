@@ -34,12 +34,12 @@
 		return fighter.clan == wall.owner_clan ? 0 : Z121_FIRE_SPECIAL
 	return Z121_FIRE_GROUND
 
-/datum/z121_ai_fight/proc/observe_ground_fire(list/visible)
+/datum/z121_ai_fight/proc/observe_ground_fire(list/visible, list/flames)
+	if(!length(flames) && !length(burning_tiles))
+		return
 	var/list/seen = list()
-	for(var/obj/effect/flame in visible)
-		if(!istype(flame, /obj/effect/curtain_fire) && !istype(flame, /obj/effect/hotspot))
-			continue
-		if(!isturf(flame.loc) || !chase_tile_visible(flame.loc, visible))
+	for(var/obj/effect/flame as anything in flames)
+		if(!chase_tile_visible(flame.loc, visible))
 			continue
 		var/kind = fire_hazard(flame)
 		if(kind)
@@ -67,7 +67,7 @@
 		burning_tiles -= tile
 		avoided_fires -= tile
 		// 落脚前的实时复核也可能在一轮预警扫描之间发现熄火。保留其它来源的预警。
-		if(!fire_warnings[tile] && !other_unknown_warnings[tile])
+		if(!fire_warnings[tile] && !other_unknown_warnings[tile] && !spell_fields[tile])
 			var/list/hits = warning_impacts[tile]
 			if(length(hits))
 				warned_turfs[tile] = hits[1]

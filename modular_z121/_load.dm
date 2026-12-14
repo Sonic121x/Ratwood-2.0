@@ -490,6 +490,12 @@
 #include "admin/ai_fight_chase.dm"
 #include "admin/ai_fight_evasion.dm"
 #include "admin/ai_fight_warning_recap.dm"
+#include "admin/ai_fight_spell_hazards.dm"
+#include "admin/ai_fight_spell_recap.dm"
+#include "admin/ai_fight_spell_delays.dm"
+#undef COMSIG_Z121_SPLASH_WARNING
+#include "admin/ai_fight_spell_zones.dm"
+#include "admin/ai_fight_spell_projectiles.dm"
 #include "admin/ai_fight_sweep.dm"
 #include "admin/ai_practice_input.dm"
 #include "admin/ai_enlighten.dm"

@@ -166,7 +166,7 @@
 	return entry
 
 /datum/z121_ai_fight/proc/setup_opponents(list/selected)
-	combat_trigger = npc_pilot ? ((enemy in fighter.enemies) ? "原生仇恨目标" : (fighter.aggressive ? "原生主动索敌" : "原生受袭还击")) : (duel ? "大师挑战" : "管理员选定")
+	combat_trigger = npc_pilot ? ((enemy in fighter.enemies) ? "原生仇恨目标" : (fighter.aggressive ? "原生主动索敌" : "原生受袭还击")) : (duel ? "[dummy_level?.label || "大师"]挑战" : "管理员选定")
 	primary_foe = register_foe(enemy, TRUE)
 	for(var/mob/living/target in selected)
 		register_foe(target, TRUE)

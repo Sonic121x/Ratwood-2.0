@@ -55,11 +55,13 @@
 	return FALSE
 
 // 复用本轮地面预警的视野，但不把陷阱写进 warned_turfs。踩入才触发的机关不能撤回已经挥出的动作。
-/datum/z121_ai_fight/proc/observe_ground_traps(list/visible)
-	var/list/inspect = list()
-	for(var/obj/hazard in visible)
-		if(isturf(hazard.loc) && hazard.alpha && (istype(hazard, /obj/item/natural/rock) || z121_trap_candidate(hazard)))
-			inspect[hazard.loc] = TRUE
+/datum/z121_ai_fight/proc/observe_ground_traps(list/visible, list/inspect)
+	// 混乱改向前只复核机关，常规轮次则直接使用预警分类时收集到的地格。
+	if(isnull(inspect))
+		inspect = list()
+		for(var/obj/hazard in visible)
+			if(isturf(hazard.loc) && hazard.alpha && (istype(hazard, /obj/item/natural/rock) || z121_trap_candidate(hazard)))
+				inspect[hazard.loc] = TRUE
 	for(var/turf/tile as anything in trap_sites)
 		if(tile.z == fighter.z)
 			inspect[tile] = TRUE

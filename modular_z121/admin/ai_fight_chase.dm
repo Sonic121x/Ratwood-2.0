@@ -49,11 +49,9 @@
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
+		if(!engagement_step(origin, step, target, visible))
 			continue
 		var/separation = get_dist(step, target)
-		if(!can_open_distance(origin, step))
-			continue
 		if(attack_aim)
 			if(attack_position_penalty(current, separation) >= penalty || !counter_lane_clear(step, target, list(current)))
 				continue
@@ -119,9 +117,9 @@
 	var/datum/intent/paired = planned_paired_intent(weapon, FALSE)
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible))
+		if(!engagement_step(origin, step, target, visible))
 			continue
-		if(!can_open_distance(origin, step) || !counter_lane_clear(step, target, intents) || (expected != target && !counter_lane_clear(step, expected, intents)))
+		if(!counter_lane_clear(step, target, intents) || (expected != target && !counter_lane_clear(step, expected, intents)))
 			continue
 		if(paired && (!counter_lane_clear(step, target, list(paired)) || (expected != target && !counter_lane_clear(step, expected, list(paired)))))
 			continue
@@ -167,12 +165,7 @@
 // 巨石只限制跑步。保留短跑之前的潜行或步行，未在追击的跑步姿态则主动降为步行。
 /datum/z121_ai_fight/proc/slow_for_boulder()
 	record_chase_skip("巨石改步行")
-	stop_short_chase()
-	if(QDELETED(src) || QDELETED(fighter))
-		return FALSE
-	if(fighter.m_intent == MOVE_INTENT_RUN && !fighter.get_buckled_animal_mount())
-		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
-	return !QDELETED(src) && !QDELETED(fighter) && fighter.m_intent != MOVE_INTENT_RUN
+	return switch_to_walk()
 
 /datum/z121_ai_fight/proc/first_chase_step()
 	return chase_departure && !isnull(observed_step_at) && world.time <= chase_departure_until
@@ -203,6 +196,18 @@
 	var/turf/open/water/water = tile
 	return !istype(water) || !water.swim_skill || water.platform_atom_count || fighter.is_floor_hazard_immune()
 
+// 游泳在离开深水时扣耐力。只读通行条件，不调用会给游泳经验的消耗结算。
+/datum/z121_ai_fight/proc/rest_walk_edge(turf/origin, turf/destination)
+	if(!destination || !safe_chase_surface(destination))
+		return FALSE
+	var/turf/open/water/water = origin
+	if(istype(water) && water.swim_skill && !water.platform_atom_count && !fighter.is_floor_hazard_immune() && !(fighter.movement_type & FLYING) && !HAS_TRAIT(fighter, TRAIT_ON_BOAT))
+		if(!water.swimdir || get_dir(origin, destination) != water.dir)
+			return FALSE
+	if(destination.x != origin.x && destination.y != origin.y)
+		return safe_chase_surface(locate(destination.x, origin.y, origin.z)) && safe_chase_surface(locate(origin.x, destination.y, origin.z))
+	return TRUE
+
 /datum/z121_ai_fight/proc/can_follow_footsteps(allow_return = FALSE)
 	if(!enemy_has_controls() || (straight_steps < 2 && !(allow_return && return_tile)) || isnull(observed_step_at) || world.time - observed_step_at > max(0.5 SECONDS, observed_step_interval * 1.5))
 		return FALSE
@@ -227,6 +232,12 @@
 
 /datum/z121_ai_fight/proc/clear_chase_step(turf/start, turf/destination, list/visible)
 	return destination && chase_tile_visible(destination, visible) && safe_footwork_step(start, destination) && !(locate(/mob/living) in destination)
+
+// 仅用于主动接敌、换角等单步预选。紧急撤离、后续路径探索和最终移动各自复查通行。
+/datum/z121_ai_fight/proc/engagement_step(turf/origin, turf/step, turf/target, list/visible)
+	if(!clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
+		return FALSE
+	return !telegraph_path_blocked(step, target) && !steps_into_swing(origin, step) && (!recovering_stamina || rest_walk_edge(origin, step))
 
 // 在预计出手位置检查实际可用的普攻。不试切姿态，也不预支回气或体质减耗。
 /datum/z121_ai_fight/proc/can_afford_chase(turf/landing, turf/target, steps)
@@ -310,7 +321,7 @@
 		return
 	var/datum/intent/intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
 	var/distance = get_dist(fighter, enemy)
-	if(!intent || distance <= (intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)) || !chase_triggered(distance))
+	if(!intent || recovering_stamina || distance <= preferred_contact_distance() || !chase_triggered(distance))
 		stop_short_chase()
 
 // 直走只截下一格，连续往返时则守住刚离开的格子。两个位置都要保留攻击线。
@@ -328,13 +339,13 @@
 	var/predicted_range = get_dist(origin, predicted)
 	if(max(distance, predicted_range) > intent.reach + 1)
 		return FALSE
-	var/keep_advantage = has_reach_advantage(distance, other_reach, intent)
+	var/preferred_range = preferred_contact_distance()
 	if(!return_tile)
 		var/dx = abs(target.x - origin.x)
 		var/dy = abs(target.y - origin.y)
 		var/along_axis = (observed_step_dir & (EAST|WEST)) ? dx > dy : dy > dx
-		// 长兵面对主动贴近的短兵也能提前横切。沿直线后撤的目标交给追击。
-		if(along_axis && !(keep_advantage && predicted_range < distance))
+		// 沿直线后撤的目标交给追击。
+		if(along_axis && predicted_range >= distance)
 			return FALSE
 	var/list/visible = turn_view()
 	if(!chase_tile_visible(predicted, visible) || warned_turfs[predicted] || !safe_chase_surface(predicted) || (locate(/mob/living) in predicted) || !target.Adjacent(predicted, null, enemy) || !target.z121_walk_edge(enemy, predicted))
@@ -343,7 +354,7 @@
 	if(stairs && stairs.get_transit_destination(get_dir(target, predicted)) != predicted)
 		return FALSE
 	var/list/intents = list(intent)
-	var/covered = counter_lane_clear(origin, target, intents) && counter_lane_clear(origin, predicted, intents) && (!keep_advantage || has_reach_advantage(predicted_range, other_reach, intent))
+	var/covered = counter_lane_clear(origin, target, intents) && counter_lane_clear(origin, predicted, intents) && predicted_range <= preferred_range
 	if(!return_tile && covered)
 		return FALSE
 	var/turf/best
@@ -354,16 +365,15 @@
 	if(intercepted_step_at == observed_step_at)
 		return hold_position
 	var/list/enemy_sight = dview(combat_view(), target)
-	var/preferred_range = weapon_spacing(intent)
 	// 当前格顾不到两格时，允许承担少量潜在风险抢位；明确的预警仍由通行检查拦截。
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - origin_exposure - (covered ? 0 : 24)
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(step == predicted || !clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
+		if(step == predicted || !engagement_step(origin, step, target, visible))
 			continue
 		if(!counter_lane_clear(step, target, intents) || !counter_lane_clear(step, predicted, intents))
 			continue
-		if(keep_advantage && (!has_reach_advantage(get_dist(step, target), other_reach, intent) || !has_reach_advantage(get_dist(step, predicted), other_reach, intent)))
+		if(distance <= preferred_range && get_dist(step, predicted) > preferred_range)
 			continue
 		// 只剩原路可退的凹角不适合截步，身后原路可能被对手或旁人封住。
 		var/has_exit = FALSE
@@ -397,7 +407,7 @@
 	if(dummy_level?.basic || world.time < movement_ready_at())
 		return FALSE
 	var/distance = get_dist(fighter, enemy)
-	var/desired = intent.effective_range_type == EFF_RANGE_ABOVE ? intent.reach : weapon_spacing(intent)
+	var/desired = preferred_contact_distance()
 	if(!enemy_has_controls() || distance <= desired || !chase_triggered(distance))
 		return decline_chase()
 	// 同一可见脚步或反击机会内，即使因冷却反复评估也只计一次。

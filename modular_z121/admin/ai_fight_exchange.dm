@@ -12,9 +12,10 @@
 	var/rejoined = FALSE
 	var/blocked_retreat = FALSE
 	var/rest_step_used = FALSE
-	var/rest_challenged = FALSE
+	var/turf/rest_retreat_target
 	var/rest_reply_used = FALSE
 	var/rest_reply_active = FALSE
+	var/rest_resume_reserve
 	var/cast_exchange_id
 	var/recap_caught = 0
 	var/recap_engagements = 0
@@ -64,8 +65,6 @@
 	retreat_streak = 0
 
 /datum/z121_ai_fight/proc/observe_spacing_step(before, after)
-	if(recovering_stamina && !dummy_level && after < before && after <= min(pressure_reach(), max(1, visible_enemy_reach())))
-		rest_challenged = TRUE
 	if(isnull(retreated_at))
 		return
 	if(after <= max(retreat_enemy_reach, retreat_own_reach))
@@ -110,35 +109,98 @@
 /datum/z121_ai_fight/proc/retreat_ready()
 	return isnull(retreated_at) && !(recovering_stamina && rest_step_used)
 
-// 只在被追上后还击一次。完整防御预算与余量不因正处于反击窗口而打折。
-/datum/z121_ai_fight/proc/try_rest_reply(distance, reserve)
-	if(dummy_level || rest_reply_used || !(rest_challenged || pursued) || !recovering_stamina || !hand_ready())
+/datum/z121_ai_fight/proc/switch_to_walk()
+	stop_short_chase()
+	if(QDELETED(src) || QDELETED(fighter))
+		return FALSE
+	if(fighter.m_intent == MOVE_INTENT_RUN && !fighter.get_buckled_animal_mount())
+		fighter.toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+	return !QDELETED(src) && !QDELETED(fighter) && fighter.m_intent != MOVE_INTENT_RUN
+
+/datum/z121_ai_fight/proc/recover_in_motion(distance, reserve, threatened)
+	cancel_press()
+	if(!switch_to_walk() || evading || warned_turfs[fighter.loc] || recovering_from_clash())
+		return FALSE
+	blocked_since = null
+	if(world.time < special_recovery_until || fighter.is_swinging() || fighter.doing || known_enemy_guard())
+		if(pending_counter())
+			interrupt_counter_setup(known_enemy_guard() ? "对方举架" : "冷却未结束")
+		return FALSE
+	var/danger = threatened || enemy_hand_may_answer() || enemy_attack_pending()
+	var/budget = max(reserve, defense_reserve(0)) + fighter.max_stamina * 0.05
+	if(!danger && try_rest_reply(distance, budget))
+		return TRUE
+	if(!QDELETED(src) && pending_counter())
+		if(danger)
+			interrupt_counter_setup("来招防守")
+		else if(dummy_level && (!dummy_level.attack_ready() || world.time < dummy_level.open_until))
+			interrupt_counter_setup("难度间隔")
+		else if(!hand_ready())
+			interrupt_counter_setup("冷却未结束")
+		else
+			interrupt_counter_setup(counter_obstacle(opening_time_left(), budget, null, resting = TRUE))
+	if(QDELETED(src) || !validate() || evading || warned_turfs[fighter.loc] || !can_walk_for_combat() || fighter.pulledby || fighter.pulling)
+		return FALSE
+	if(threatened && committed_threat())
+		return !dummy_level?.basic && strafe_player(weapon_spacing(), TRUE)
+	var/shortfall = !can_spend_stamina(0, defense_reserve(0))
+	if(distance == 1 && shortfall && !dummy_level?.beginner && retreat_ready() && !targeting_disabled() && visible_enemy_reach() == 1)
+		if(make_space(2) || QDELETED(src))
+			return TRUE
+	// 刚退一步且对手没移动时，不在同一轮回气里立即走回原格。
+	if(distance == 1 && !fighter.loc.Adjacent(enemy.loc, enemy, fighter) && !threatened)
+		return approach()
+	if(distance > 1 && !(shortfall && rest_retreat_target == enemy.loc))
+		return try_press_contact(distance)
+	if(!dummy_level?.basic && !targeting_disabled() && enemy_has_controls())
+		return strafe_player(1, FALSE, hold_range = TRUE)
+	return FALSE
+
+// 只有可靠快攻实际提交后才能结束回气，普通试探仍然每轮限一次。
+/datum/z121_ai_fight/proc/try_rest_reply(distance, budget)
+	if((dummy_level && (rest_reply_used || !dummy_level.attack_ready() || world.time < dummy_level.open_until)) || !recovering_stamina || !hand_ready())
 		return FALSE
 	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc] || !usable_melee_index(fighter.active_hand_index))
 		return FALSE
-	var/budget = max(reserve, defense_reserve(0)) + fighter.max_stamina * 0.05
-	if(!can_spend_stamina(0, budget) || distance > pressure_reach() || enemy_attack_pending() || known_enemy_guard() || recovering_from_clash())
+	if(!can_spend_stamina(0, budget) || distance > pressure_reach())
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
-	var/list/options = list()
-	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, weapon, distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
-		var/datum/intent/paired = plan["paired"]
-		if(plan["windup"] || (paired && attack_windup(paired)) || ispath(plan["mode"], /datum/rmb_intent/strong))
-			continue
-		if(!plan["gap"] && !plan["uncertain"] && plan["score"] > 0 && (!plan["armor_stops"] || plan["quick_wear"]))
-			options += list(plan)
-	var/list/reply = ranked_reaction_choice(options)
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash))
+		return FALSE
+	if(dummy_level?.basic)
+		var/datum/intent/basic_hit = dummy_basic_intent(distance, TRUE)
+		var/mode = (/datum/rmb_intent/feint in fighter.possible_rmb_intents) ? /datum/rmb_intent/feint : null
+		if(!basic_hit || !attack_lane_clear(fighter.loc, enemy.loc, basic_hit) || !can_spend_stamina(next_attack_cost(basic_hit, weapon, mode = mode), budget))
+			return FALSE
+		if(!apply_attack_intent(list("intent" = basic_hit, "index" = fighter.possible_a_intents.Find(basic_hit))) || !validate() || evading || unsafe_for_reply() || enemy_attack_pending() || !hand_ready() || !fighter.CanReach(enemy, weapon))
+			return FALSE
+		rest_reply_active = TRUE
+		attack(mode = mode)
+		rest_reply_active = FALSE
+		return TRUE
+	var/list/reply = immediate_reply(distance, budget, resting = TRUE)
 	if(!reply || !apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
 		return FALSE
-	if(!hand_ready() || enemy_attack_pending() || enemy_hand_may_answer() || !fighter.CanReach(enemy, weapon) || !can_spend_stamina(next_attack_cost(fighter.a_intent, weapon, mode = reply["mode"]), budget))
+	if(!hand_ready() || enemy_attack_pending() || enemy_hand_may_answer() || known_enemy_guard() || !usable_attack_intent(fighter.a_intent, weapon) || !fighter.CanReach(enemy, weapon) || !can_spend_stamina(next_attack_cost(fighter.a_intent, weapon, mode = reply["mode"]), budget))
 		return FALSE
+	if(!dummy_level && secure_strike(reply))
+		rest_resume_reserve = budget - fighter.max_stamina * 0.05
 	rest_reply_active = TRUE
 	attack(reply["zone"], reply["mode"], FALSE, reply)
 	rest_reply_active = FALSE
+	rest_resume_reserve = null
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step)
-	return dummy_level || retreat_ready() || get_dist(step, enemy) <= get_dist(origin, enemy)
+	var/before = get_dist(origin, enemy)
+	var/after = get_dist(step, enemy)
+	if(after <= before)
+		return TRUE
+	if(!retreat_ready())
+		return FALSE
+	if(recovering_stamina)
+		return before == 1 && !can_spend_stamina(0, defense_reserve(0))
+	return after <= preferred_contact_distance()
 
 // 同一次拉距后，即使连续多拍都能选到退路，也只记一次被拦下的退步。
 /datum/z121_ai_fight/proc/hold_retreat()
@@ -156,13 +218,16 @@
 	var/datum/z121_practice_round/combat_dummy/arena = duel
 	if(dummy_level || !istype(arena) || QDELETED(arena.station))
 		return 0
-	// 越接近最外圈，向外再走一步的代价越高。最后一步的代价略高于取得射程优势的奖励。
+	// 越接近最外圈，向外再走一步的代价越高。
 	var/from_edge = max(0, get_dist(origin, arena.station) - 7)
 	var/to_edge = max(0, get_dist(step, arena.station) - 7)
 	return (from_edge * from_edge - to_edge * to_edge) * 5
 
 /datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other)
 	var/ready_before = retreat_ready()
+	if(recovering_stamina && !urgent && get_dist(step, contact) > get_dist(origin, contact) && purpose)
+		rest_step_used = TRUE
+		rest_retreat_target = contact
 	if(!dummy_level && purpose && get_dist(step, contact) > get_dist(origin, contact))
 		retreat_reasons[purpose]++
 		if(!urgent)
@@ -172,8 +237,6 @@
 			recap_retreat_streak = max(recap_retreat_streak, retreat_streak)
 			retreat_own_reach = own
 			retreat_enemy_reach = other
-			if(recovering_stamina)
-				rest_step_used = TRUE
 	dummy_record?.step_taken(origin, step, contact, fighter.m_intent == MOVE_INTENT_RUN, evading, purpose || "接近寻路", ready_before, retreat_ready())
 
 /datum/z121_ai_fight/proc/exchange_metrics()
@@ -188,6 +251,7 @@
 /datum/z121_ai_fight/proc/exchange_recap()
 	var/delay = recap_engagements ? "[round(recap_engage_delay / recap_engagements / (1 SECONDS), 0.01)] 秒" : "无样本"
 	return list(
+		"贴身占比 [contact_ratio()]%，回气 [z121_dummy_record_seconds(rest_duration, rest_started_at)] 秒，步行跟进 [rest_walks] 格。可靠攻击机会 [eligible_opportunities] 次。",
 		"交战距离　主动后退 [retreat_id] 次，被追上 [recap_caught] 次，重新接战 [recap_engagements] 次，平均耗时 [delay]。阻止连续后退 [recap_held_ground] 次，最长连续主动后退 [recap_retreat_streak] 步。",
 		"拉开原因（含紧急避险）　[format_recap_counts(retreat_reasons)]。实际交锋　[format_recap_counts(engagement_results)]。",
 		"重新接战后　[rejoined_strikes.attack_summary()]，被招架 [rejoined_strikes.results["parry"] || 0]。回气还击　[rest_replies.attack_summary()]。",

@@ -43,8 +43,8 @@
 	if(istype(duel, /datum/z121_practice_round/combat_dummy))
 		var/datum/z121_practice_round/combat_dummy/practice = duel
 		practice.watch_player(COMSIG_Z121_EXHAUSTED)
-		if(practice.record_master)
-			practice.start_master_record()
+		if(practice.record_challenge)
+			practice.start_challenge_record()
 	RegisterSignal(enemy, COMSIG_Z121_EXHAUSTED, PROC_REF(observe_exhaustion))
 	RegisterSignal(enemy, COMSIG_LIVING_STATUS_IMMOBILIZE, PROC_REF(observe_root_attempt))
 	RegisterSignal(enemy, list(COMSIG_LIVING_STATUS_STUN, COMSIG_LIVING_STATUS_PARALYZE), PROC_REF(observe_hard_control))
@@ -148,6 +148,7 @@
 	repeated_feint_until = 0
 
 /datum/z121_ai_fight/proc/clear_observed_swing()
+	escaped_reach_failed = FALSE
 	var/obj/item/weapon = observed_weapon?.resolve()
 	if(weapon)
 		UnregisterSignal(weapon, list(COMSIG_ITEM_ATTACK_SUCCESS, COMSIG_ITEM_AFTERATTACK))
@@ -211,8 +212,9 @@
 			return TRUE
 	return FALSE
 
-/datum/z121_ai_fight/proc/can_observe_enemy()
-	return fighter && fighter.z121_combat_ai == src && (duel || npc_pilot || player?.mob == fighter) && group_can_see(enemy)
+// 只有同步估算射程和走位风险时传入本轮 view。移动、攻击提交及信号回调仍即时复核。
+/datum/z121_ai_fight/proc/can_observe_enemy(list/visible)
+	return fighter && fighter.z121_combat_ai == src && (duel || npc_pilot || player?.mob == fighter) && group_can_see(enemy, visible)
 
 /datum/z121_ai_fight/proc/observe_unarmed_swing(mob/living/attacker, atom/victim, proximity)
 	SIGNAL_HANDLER
@@ -228,7 +230,7 @@
 
 // 看见对手再次出手时，先撤销上一次收招的估计及其待执行反击。
 /datum/z121_ai_fight/proc/observe_new_attack()
-	reset_duel_exchange()
+	reset_duel_exchange(next_strike = TRUE)
 	clear_pursuit()
 	confirmed_enemy_attack()
 	discard_enemy_opening()
@@ -285,6 +287,8 @@
 	var/datum/intent/intent = observed_intent?.resolve()
 	if(intent && sees(victim) && (weapon.wbalance == WBALANCE_HEAVY || intent.clickcd >= CLICK_CD_HEAVY || enemy_has_two_melee_weapons()))
 		record_enemy_recovery(intent)
+	if(duel_stepped && victim == fighter && can_observe_enemy())
+		finish_strike_escape("撤步后仍被命中")
 	clear_observed_swing()
 
 /datum/z121_ai_fight/proc/observe_enemy_miss(mob/living/attacker)
@@ -299,17 +303,23 @@
 			note_duel_miss(attacker.used_intent)
 		clear_observed_swing()
 
-// 目标在不可打断的挥击前摇中走出射程时，原生攻击链直接返回，不会调用 aftermiss。
+// 原生 CanReach 失败时不会调用 aftermiss。可打断招式也会在前摇后复核距离，
+// 但真正受到打断时在 CanReach 之前就已返回，不能把这类中止算为走位避开。
 /datum/z121_ai_fight/proc/observe_enemy_followthrough(obj/item/weapon, atom/victim, mob/living/attacker, proximity)
 	SIGNAL_HANDLER
-	if(attacker != enemy || !proximity || victim != observed_victim?.resolve())
+	if(attacker != enemy || weapon != observed_weapon?.resolve() || !proximity || victim != observed_victim?.resolve())
 		return
 	var/datum/intent/intent = observed_intent?.resolve()
-	if(intent && intent.swingdelay > 0 && (intent.swingdelay_type in list(SWINGDELAY_NORMAL, SWINGDELAY_PENALTY)) && world.time >= observed_swing_at + intent.swingdelay)
-		if(enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated() && victim.z == enemy.z && isturf(victim.loc) && isturf(enemy.loc) && sees(victim) && can_observe_enemy())
+	if(has_swing_delay(intent) && world.time >= observed_swing_at + intent.swingdelay && can_observe_enemy() && sees(victim))
+		var/datum/status_effect/swingdelay/disrupt/rigid = enemy.is_swinging(disrupt_only = TRUE)
+		var/unchanged = enemy.a_intent == intent && enemy.get_active_held_item() == weapon && !enemy.incapacitated()
+		var/completed = !interruptible_swing(intent) || escaped_reach_failed || (rigid && !rigid.is_disrupted())
+		if(unchanged && completed && victim.z == enemy.z && isturf(victim.loc) && isturf(enemy.loc))
 			if(get_dist(enemy, victim) > intent.reach || (victim == fighter && victim.loc != enemy.loc && !attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
 				record_enemy_recovery(intent)
-				note_duel_miss(intent)
+				note_duel_miss(intent, out_of_reach = escaped_reach_failed)
+		if(victim == fighter)
+			finish_strike_escape("挥击结束，未确认避开")
 	clear_observed_swing()
 
 /datum/z121_ai_fight/proc/record_enemy_recovery(datum/intent/intent)

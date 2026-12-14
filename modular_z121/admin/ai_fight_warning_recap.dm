@@ -20,7 +20,7 @@
 // 奥术打击通过护盾/抗魔后、实际伤害前才发此信号，仅在这一击的调用栈内监听。
 /datum/z121_fight_wave/proc/watch_spell_hit(mob/living/victim)
 	var/datum/z121_ai_fight/session = victim?.z121_combat_ai
-	if(!session || session.fighter != victim || !session.foe_entry(caster?.resolve()))
+	if(!session || session.fighter != victim || !caster?.resolve())
 		return FALSE
 	RegisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(spell_landed))
 	return TRUE
@@ -74,6 +74,10 @@
 		waves_here |= wave
 
 /datum/z121_ai_fight/proc/record_recap_hit(datum/z121_fight_wave/wave)
+	if(wave && spell_sightings[wave])
+		confirmed_spell_contact(wave)
+		if(!wave_history[wave])
+			return
 	var/datum/z121_fight_foe/entry = foe_entry(wave?.caster?.resolve())
 	if(!entry)
 		return

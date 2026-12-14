@@ -48,6 +48,7 @@
 		return
 	if(world.time < cast.due)
 		return
+	cast.z121_recap_wave?.z121_finish_impact()
 	cast.release()
 	if(pending != cast || QDELETED(cast))
 		return
@@ -89,8 +90,10 @@
 	var/list/tiles = list()
 	var/list/markers = list()
 	var/list/struck = list()
+	var/datum/z121_fight_wave/z121_recap_wave
 
 /datum/z121_lich_cast/Destroy()
+	z121_recap_wave?.z121_cancel_impact()
 	telegraph_clear(markers)
 	controller = null
 	origin = null
@@ -106,8 +109,12 @@
 	if(!length(tiles))
 		return FALSE
 	due = world.time + delay
+	z121_recap_wave = new(label, controller.boss, world.time, wave, due)
+	z121_recap_wave.z121_blocked_by_antimagic = TRUE
+	var/datum/weakref/cast_ref = WEAKREF(src)
 	for(var/turf/tile as anything in tiles)
 		var/obj/effect/z121_lich_warning/marker = new(tile)
+		marker.z121_lich_cast_ref = cast_ref
 		marker.name = label
 		marker.color = tint
 		markers += marker
@@ -137,6 +144,7 @@
 				return
 
 /datum/z121_lich_cast/proc/hit(mob/living/victim)
+	victim.z121_combat_ai?.confirmed_spell_contact(z121_recap_wave)
 	victim.adjustBruteLoss(damage)
 
 /datum/z121_lich_cast/bolt
@@ -208,6 +216,7 @@
 		conductivity = (human.gloves ? human.gloves.siemens_coefficient : 1) * human.physiology.siemens_coeff * human.dna.species.siemens_coeff
 	if(conductivity > 0)
 		new /obj/effect/temp_visual/thunderstrike_actual(get_turf(victim))
+		victim.z121_combat_ai?.confirmed_spell_contact(z121_recap_wave)
 		victim.adjustFireLoss(damage * conductivity)
 
 /datum/z121_lich_cast/rain
@@ -245,6 +254,7 @@
 	if(HAS_TRAIT(victim, TRAIT_NOFIRE) || HAS_TRAIT(victim, TRAIT_RESISTHEAT))
 		return
 	new /obj/effect/temp_visual/fire/shortduration(get_turf(victim))
+	victim.z121_combat_ai?.confirmed_spell_contact(z121_recap_wave)
 	victim.adjustFireLoss(damage)
 
 /datum/z121_lich_cast/ring

@@ -7,8 +7,14 @@
 	var/pending_move_at
 	var/turf/turn_origin
 	var/turf/turn_goal
+	var/mob/living/turn_target
+	var/turn_revision
+	var/turn_hand
 	var/list/cached_view
 	var/list/cached_ratings
+	var/aim_evaluations = 0
+	var/aim_reuses = 0
+	var/mode_reuses = 0
 	var/list/cached_impacts
 	var/impacts_checked = FALSE
 	var/cached_reach
@@ -58,8 +64,9 @@
 		due = fast_due
 	// 同一个计时器取就绪时间的最小值。仅比下轮更早时才补一拍，不另开轮询。
 	if(due > world.time + world.tick_lag)
-		// 耗尽或控制已经提供了追击依据，无需等上一击造成实伤。
-		if(pursuit_time_left() && !pressed_intent && !releasing && !fighter.doing)
+		// 近战冷却和耗尽追击都不要求上一击已经造成实伤。较低难度仍服从自身决策间隔。
+		var/close_exchange = !dummy_level && !is_searching() && !recovering_stamina && get_dist(fighter, enemy) <= pressure_reach()
+		if((close_exchange || pursuit_time_left()) && !pressed_intent && !releasing && !fighter.doing)
 			for(var/hand in 1 to 2)
 				var/ready = counter_hand_ready_at(hand)
 				if(ready > world.time && ready < due && (hand == fighter.active_hand_index || fighter.get_item_for_held_index(hand)))
@@ -88,13 +95,20 @@
 		return
 	poll_fight(reason)
 
-/datum/z121_ai_fight/proc/begin_turn(reason)
+/datum/z121_ai_fight/proc/begin_turn(reason, fresh)
+	close_tempo_sample()
+	sample_attack_clock()
 	guard_recheck_due = FALSE
 	if(isnull(first_turn_at))
 		first_turn_at = world.time
 	last_combat_turn_at = world.time
 	turn_origin = fighter.loc
 	turn_goal = is_searching() ? search_anchor : enemy.loc
+	turn_target = enemy
+	turn_revision = vision_revision
+	turn_hand = fighter.active_hand_index
+	if(fresh && group_view_origin == turn_origin && group_view_time == world.time)
+		cached_view = group_view
 	switch(reason)
 		if("regular")
 			regular_turns++
@@ -113,31 +127,157 @@
 	move_requested = FALSE
 
 /datum/z121_ai_fight/proc/end_turn()
+	note_turn_delay()
 	if(!is_searching() && move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
 		pending_move_at = world.time + CEILING(movement_ready_at() - world.time, world.tick_lag)
 	// 架势解除时若仍在移动或原生挥击中，第一次唤醒可能赶不上，当前轮结束后再抢下一拍。
 	schedule_extra_turn(urgent = guard_recheck_due)
 	clear_turn_cache()
 
+// 在同一条时间轴上记录手部就绪和回气停留。移动冷却、原生行动限制不算可走却没走。
+/datum/z121_ai_fight
+	var/list/distance_attacks = list()
+	var/list/rest_idle_times = list()
+	var/list/attack_delay_times = list()
+	var/rest_started_at
+	var/rest_duration = 0
+	var/rest_walks = 0
+	var/rest_idle_reason
+	var/tempo_sample_at
+	var/turf/tempo_sample_tile
+	var/attack_delay_reason
+	var/ready_hand
+	var/tempo_ready_at
+	var/ready_samples = 0
+	var/ready_delay = 0
+	var/ready_longest = 0
+	var/eligible_opportunities = 0
+	var/held_opportunity = FALSE
+	var/last_commit_at
+
+/datum/z121_ai_fight/proc/note_recovery_clock()
+	if(recovering_stamina && isnull(rest_started_at))
+		rest_started_at = world.time
+	else if(!recovering_stamina && !isnull(rest_started_at))
+		rest_duration += world.time - rest_started_at
+		rest_started_at = null
+
+/datum/z121_ai_fight/proc/sample_attack_clock()
+	if(is_searching())
+		tempo_ready_at = null
+		held_opportunity = FALSE
+		return
+	var/hand = fighter.active_hand_index
+	var/available = counter_hand_ready_at(hand)
+	if(ready_hand != hand || isnull(tempo_ready_at) || available > world.time)
+		tempo_ready_at = available
+		ready_hand = hand
+		held_opportunity = FALSE
+
+/datum/z121_ai_fight/proc/note_actual_commit(at)
+	if(last_commit_at == at)
+		return
+	close_tempo_sample()
+	last_commit_at = at
+	if(ready_hand == fighter.active_hand_index && !isnull(tempo_ready_at) && at >= tempo_ready_at)
+		var/elapsed = at - tempo_ready_at
+		ready_samples++
+		ready_delay += elapsed
+		ready_longest = max(ready_longest, elapsed)
+	tempo_ready_at = null
+	held_opportunity = FALSE
+
+/datum/z121_ai_fight/proc/close_tempo_sample()
+	if(isnull(tempo_sample_at))
+		return
+	var/elapsed = world.time - tempo_sample_at
+	if(elapsed > 0)
+		if(rest_idle_reason && fighter?.loc == tempo_sample_tile)
+			rest_idle_times[rest_idle_reason] += elapsed
+		if(attack_delay_reason)
+			attack_delay_times[attack_delay_reason] += elapsed
+	tempo_sample_at = null
+	tempo_sample_tile = null
+	rest_idle_reason = null
+	attack_delay_reason = null
+
+/datum/z121_ai_fight/proc/note_turn_delay()
+	note_recovery_clock()
+	sample_attack_clock()
+	if(is_searching() || last_commit_at == world.time)
+		return
+	var/idle = recovering_stamina && movement_ready_at() <= world.time && can_walk_for_combat() && !fighter.doing && !fighter.pulledby && !fighter.incapacitated() && (fighter.mobility_flags & MOBILITY_STAND)
+	var/ready = tempo_ready_at <= world.time && hand_ready()
+	if(!idle && !ready)
+		return
+	tempo_sample_at = world.time
+	tempo_sample_tile = fighter.loc
+	var/reason
+	if(evading || warned_turfs[fighter.loc] || enemy_attack_pending() || watched_guard)
+		reason = "来招或防守"
+	else if(pressed_intent || fighter.doing)
+		reason = "蓄力或动作中"
+	else if(dummy_level && !dummy_level.attack_ready())
+		reason = "难度间隔"
+	else if(fighter.pulledby || !isnull(grounded_at) || fighter.incapacitated())
+		reason = "受控或起身"
+	else if(get_dist(fighter, enemy) > 1)
+		reason = move_requested ? "接近或路线受阻" : "保持距离"
+	else
+		reason = recovering_stamina ? "贴身回气" : "等待出手机会"
+	if(idle)
+		rest_idle_reason = reason
+	if(ready)
+		attack_delay_reason = recovering_stamina ? "耐力恢复" : reason
+
+/datum/z121_ai_fight/proc/tempo_seconds(list/durations)
+	var/list/seconds = list()
+	for(var/key in durations)
+		seconds[key] = round(durations[key] / (1 SECONDS), 0.01)
+	return seconds
+
+/datum/z121_ai_fight/proc/contact_ratio()
+	var/duration = recap_contact_time + (isnull(contact_at) ? 0 : world.time - contact_at)
+	return round(100 * duration / max(world.tick_lag, world.time - recap_clock_start), 0.1)
+
+/datum/z121_ai_fight/proc/tempo_metrics()
+	close_tempo_sample()
+	var/idle_time = 0
+	for(var/reason in rest_idle_times)
+		idle_time += rest_idle_times[reason]
+	return list(
+		"一格交战占比（%）" = contact_ratio(), "各距离普攻" = z121_dummy_record_breakdown(distance_attacks),
+		"回气秒数" = z121_dummy_record_seconds(rest_duration, rest_started_at), "回气步行跟进" = rest_walks,
+		"回气可移动时留步秒数" = z121_dummy_record_seconds(idle_time), "留步原因及秒数" = tempo_seconds(rest_idle_times), "回气快攻" = rest_replies.dummy_record_totals(),
+		"可靠攻击机会" = eligible_opportunities, "就绪至出手样本" = ready_samples,
+		"普攻选区计算" = aim_evaluations, "同轮选区复用" = aim_reuses, "同轮招式复用" = mode_reuses,
+		"平均就绪至出手秒数" = ready_samples ? round(ready_delay / ready_samples / (1 SECONDS), 0.01) : null,
+		"最长就绪至出手秒数" = z121_dummy_record_seconds(ready_longest), "就绪停留秒数" = tempo_seconds(attack_delay_times),
+	)
+
 // 只在这次选招和走位的同步计算中复用。移动、寻路让出执行权和预警回调都可能改变战况。
 /datum/z121_ai_fight/proc/turn_cache_valid()
-	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_goal == (is_searching() ? search_anchor : enemy.loc)
+	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_target == enemy && turn_revision == vision_revision && turn_hand == fighter.active_hand_index && turn_goal == (is_searching() ? search_anchor : enemy.loc)
 
 /datum/z121_ai_fight/proc/clear_turn_cache()
+	SIGNAL_HANDLER
 	turn_origin = null
 	turn_goal = null
+	turn_target = null
 	cached_view = null
 	cached_ratings = null
 	cached_impacts = null
 	impacts_checked = FALSE
 	cached_reach = null
 	cached_charge = null
+	cached_contact_distance = null
+	contact_intent = null
 
 /datum/z121_ai_fight/proc/turn_view()
 	if(!turn_cache_valid())
 		return view(combat_view(), fighter)
 	if(!cached_view)
-		cached_view = (group_view && group_view_origin == fighter.loc && group_view_time == world.time) ? group_view : view(combat_view(), fighter)
+		cached_view = view(combat_view(), fighter)
 	return cached_view
 
 /datum/z121_ai_fight/proc/turn_ratings()

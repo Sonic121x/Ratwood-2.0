@@ -3,7 +3,7 @@
 /client/proc/z121_dummy_records()
 	set name = "AI战斗记录"
 	set category = "MOD"
-	set desc = "查看本局 AI 代打、点化 NPC 和大师人偶各最近 100 场战斗，复制匿名复盘与决策时间线。"
+	set desc = "查看本局 AI 代打、点化 NPC、进阶和大师人偶各最近 100 场战斗，复制匿名复盘与决策时间线。"
 	if(!mob || !check_rights_for(src, R_ADMIN))
 		return
 	QDEL_NULL(z121_records_panel)
@@ -42,45 +42,145 @@
 		onclose(user, window_id, src)
 		send_index()
 		return
-	if(!(action in list("report", "events", "text", "json")))
+	if(!(action in list("summary", "report", "events", "text", "json")))
 		return
 	// 每次复制或切换视图都重新查找场次编号，列表淘汰后不可串到另一场。
 	for(var/list/record as anything in GLOB.z121_dummy_records)
 		if("[record["id"]]" == href_list["match"])
-			var/list/data = record["data"]
-			if(action == "report")
+			var/payload = record["payload"]
+			if(payload && (action == "text" || action == "json"))
+				send_payload(action, payload)
+				return
+			// 只解码打开的一场。旧索引仍能直接读取原来的汇总字段。
+			var/list/data = payload ? json_decode(payload) : record["data"]
+			if(action == "summary")
+				data = summary(data)
+			else if(action == "report")
 				data = data.Copy()
 				data -= "时间线"
 			else if(action == "events")
 				data = list("时间线" = data["时间线"], "事件省略数" = data["事件省略数"])
-			send_data(action, data)
+			send_payload(action, json_encode(data))
 			return
 	send_index("expired")
+
+// 筛选只需少量不可变的文本和数字。列表刷新不解析数百场的决策明细。
+/proc/z121_combat_record_index(list/data)
+	var/list/usage = data["实际使用武器"]
+	var/list/weapons = list()
+	for(var/id in usage)
+		weapons |= usage[id]["名称"]
+	return list(
+		"source" = data["来源"] || "大师人偶", "weapons" = weapons,
+		"weaponLabel" = length(weapons) ? jointext(weapons, "、") : (usage ? "未使用" : "未记录"),
+		"count" = "[data["多人交战"]?["敌人总数"] || "未记录"]",
+		"opponent" = data["模板"] || "未记录", "tier" = data["角色实力"], "config" = data["配置"] || "未记录",
+		"mode" = data["模式"] || "未记录", "result" = data["AI结果"] || "未记录",
+		"duration" = data["时长"] || "未记录", "ended" = data["结束时间"] || "未记录",
+	)
 
 /datum/browser/noclose/z121_dummy_records/proc/send_index(action = "list")
 	var/list/rows = list()
 	for(var/i = length(GLOB.z121_dummy_records), i > 0, i--)
 		var/list/record = GLOB.z121_dummy_records[i]
-		var/list/data = record["data"]
-		var/list/summary = data["实际使用武器"]
-		var/list/weapons = list()
-		for(var/id in summary)
-			weapons |= summary[id]["名称"]
-		var/list/group = data["多人交战"]
-		rows += list(list(
-			"id" = record["id"], "account" = record["account"], "character" = record["character"],
-			"source" = data["来源"] || "大师人偶", "weapons" = weapons,
-			"weaponLabel" = length(weapons) ? jointext(weapons, "、") : (summary ? "未使用" : "未记录"),
-			"count" = "[group?["敌人总数"] || "未记录"]", "age" = isnull(record["ended_at"]) ? null : (world.time - record["ended_at"]) / (1 SECONDS),
-			"opponent" = data["模板"] || "未记录", "tier" = data["角色实力"], "config" = data["配置"] || "未记录",
-			"mode" = data["模式"] || "未记录", "result" = data["AI结果"] || "未记录",
-			"duration" = data["时长"] || "未记录", "ended" = data["结束时间"] || "未记录",
-		))
-	send_data(action, rows)
+		var/list/index = record["index"]
+		var/list/row = index ? index.Copy() : z121_combat_record_index(record["data"])
+		row["id"] = record["id"]
+		row["account"] = record["account"]
+		row["character"] = record["character"]
+		row["age"] = isnull(record["ended_at"]) ? null : (world.time - record["ended_at"]) / (1 SECONDS)
+		rows += list(row)
+	send_payload(action, json_encode(rows))
+
+// 摘要只投影已有汇总，不能从截断的事件表反推整场。区分未记录与有出手但零命中。
+/datum/browser/noclose/z121_dummy_records/proc/summary_fields(list/stats, list/fields)
+	var/list/parts = list()
+	for(var/field in fields)
+		if(!isnull(stats?[field]))
+			parts += "[field] [stats[field]]"
+	return length(parts) ? jointext(parts, "，") : "未记录"
+
+/datum/browser/noclose/z121_dummy_records/proc/summary(list/data)
+	var/list/totals = data["全场统计"]
+	var/list/strikes = totals?["普攻"]
+	var/list/specials = totals?["战技"]
+	var/list/defense = totals?["防守"]
+	var/list/tactics = totals?["战术"]
+	var/list/counters = totals?["反击"]
+	var/list/movement = totals?["走位"]
+	var/list/tempo = movement?["交战节奏"]
+	var/list/result = list(
+		"本场" = summary_fields(data, list("难度", "模式", "AI结果", "时长")),
+		"结束" = data["结束原因（挑战者视角）"] ? "挑战者视角 · [data["结束原因（挑战者视角）"]]" : (data["结束原因"] || "未记录"),
+		"开场持物" = summary_fields(data["AI起始持物"], list("左手", "右手", "当前手")),
+	)
+	var/list/weapons = data["实际使用武器"]
+	for(var/id in weapons)
+		var/list/item = weapons[id]
+		result["[id] [item["名称"]]"] = summary_fields(item, list("普攻", "普攻命中", "普攻实伤", "进攻战技", "成功招架"))
+	result["普攻"] = summary_fields(strikes, list("出手", "命中", "确认实伤", "被招架", "被闪避"))
+	var/list/intents = strikes?["招式"]
+	for(var/label in intents)
+		result["招式·[label]"] = summary_fields(intents[label], list("出手", "命中", "确认实伤", "被招架", "确认磨甲"))
+	if(specials?["进攻施放"])
+		result["战技"] = summary_fields(specials, list("进攻施放", "命中目标", "确认实伤", "确认控制"))
+	if(defense?["挑战者普攻出手"])
+		result["防守"] = summary_fields(defense, list("挑战者普攻出手", "被命中", "招架成功", "闪避成功", "招架资格不足", "招架判定未通过"))
+	if(defense?["盾护发动"])
+		result["盾护"] = summary_fields(defense, list("盾护发动", "盾护生效", "盾护拦截", "盾护反制"))
+	if(tactics?["损耗护甲"] || tactics?["集中破甲"])
+		result["破甲"] = summary_fields(tactics, list("集中破甲", "损耗护甲", "击坏护甲", "破甲后实伤"))
+	if(counters?["识别机会"])
+		result["反击"] = summary_fields(counters, list("识别机会", "可行", "出手", "命中", "普攻确认实伤"))
+	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
+	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
+	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	var/list/delays = tempo?["就绪停留秒数"]
+	var/main_delay
+	for(var/reason in delays)
+		if(delays[reason] > 0 && (!main_delay || delays[reason] > delays[main_delay]))
+			main_delay = reason
+	if(main_delay)
+		result["就绪后主要停顿"] = "[main_delay]，累计 [delays[main_delay]] 秒"
+	var/list/mirror = data["镜像核对"]
+	if(!mirror)
+		return result
+	var/list/hands = mirror["武器与握法"]
+	for(var/hand in hands)
+		var/list/gear = hands[hand]
+		var/line = summary_fields(gear, list("原装备", "训练替身", "实际握法"))
+		if(length(gear["缺失意图"]))
+			line += "，缺少 [jointext(gear["缺失意图"], "、")]"
+		result["镜像·[hand]"] = line
+	var/list/equipment = mirror["全身装备"]
+	for(var/slot in equipment)
+		var/list/details = equipment[slot]
+		if(!islist(details))
+			result["装备·[slot]"] = equipment[slot]
+		else if(details["差异"] && details["差异"] != "无")
+			result["装备·[slot]"] = details["差异"]
+	if(length(mirror["未复制"]))
+		result["未复制装备"] = jointext(mirror["未复制"], "、")
+	result["增益"] = summary_fields(mirror, list("复制成功", "跳过"))
+	var/list/buffs = list()
+	for(var/effect in mirror["挑战者状态"])
+		if(!islist(effect))
+			buffs = list("原记录缺失，无法还原")
+			break
+		buffs += "[effect["名称"]]（[effect["结果"]]）"
+	if(length(buffs))
+		result["增益明细"] = jointext(buffs, "、")
+	var/list/attributes = mirror["开场属性"]
+	var/list/differences = list()
+	for(var/stat in attributes)
+		var/list/row = attributes[stat]
+		if(row["差值"])
+			differences += "[stat] [row["挑战者"]] → [row["人偶"]]"
+	result["属性差异（挑战者 → 人偶）"] = length(differences) ? jointext(differences, "、") : (length(attributes) ? "无" : "未记录")
+	return result
 
 // 浏览器仅在收到完整数据后展示或复制。按字符分段，避免截断中文或过长的单条输出。
-/datum/browser/noclose/z121_dummy_records/proc/send_data(action, list/data)
-	var/payload = json_encode(data)
+/datum/browser/noclose/z121_dummy_records/proc/send_payload(action, payload)
 	var/size = length_char(payload)
 	for(var/start = 1, start <= size, start += 2048)
 		var/part = copytext_char(payload, start, start + 2048)
@@ -127,6 +227,7 @@
 <div id='details' style='display:none'>
 	<h2 id='heading'></h2>
 	<button onclick='requestView("list")'>返回列表</button>
+	<button onclick='requestView("summary")'>关键摘要</button>
 	<button onclick='requestView("report")'>详细复盘</button>
 	<button onclick='requestView("events")'>决策时间线</button>
 	<button onclick='requestView("text")'>复制匿名全文</button>
@@ -158,7 +259,7 @@
 				tr.insertCell(-1).textContent = s;
 			});
 			button.textContent = '查看';
-			button.onclick = function () { if (!busy) { selected = row; requestView('report'); } };
+			button.onclick = function () { if (!busy) { selected = row; requestView('summary'); } };
 			tr.insertCell(-1).appendChild(button);
 		});
 		el('status').textContent = !rows.length ? '本局还没有已结束的 AI 战斗。' : '已显示 ' + table.rows.length + ' 场。人偶显示挑战者，点化 NPC 显示点化管理员账号。';
@@ -191,6 +292,7 @@
 		if (typeof value !== 'object') return String(value);
 		var keys = Object.keys(value);
 		if (!keys.length) return '无';
+		if (keys.length === 1 && keys[0] === '/list' && value['/list'] === null) return '原记录缺失，无法还原';
 		return keys.map(function (key) {
 			var field = value[key], label = Array.isArray(value) ? (Number(key) + 1) + '. ' : key + '　';
 			if (field && typeof field === 'object' && Object.keys(field).length)
@@ -207,13 +309,14 @@
 		return heading + '\n' + describe(event, '  ');
 	}
 	function showReport(action, data, raw) {
-		var box = el('report'), status = el('status'), events = data['时间线'] || [], omitted = data['事件省略数'];
+		var box = el('report'), status = el('status'), events = data['时间线'], omitted = data['事件省略数'];
 		el('index').style.display = 'none';
 		box.style.display = el('details').style.display = '';
 		var tier = selected.tier && selected.tier !== '不适用' ? ' · ' + selected.tier : '';
 		el('heading').textContent = '#' + selected.id + '　' + selected.source + ' · ' + selected.opponent + tier + ' · ' + selected.mode + '　' + selected.weaponLabel;
-		el('view').textContent = {report:'详细复盘',events:'决策时间线',text:'匿名全文',json:'匿名 JSON'}[action];
+		el('view').textContent = {summary:'关键摘要',report:'详细复盘',events:'决策时间线',text:'匿名全文',json:'匿名 JSON'}[action];
 		var parts = [];
+		if (action === 'summary') parts.push(describe(data, ''));
 		if (action === 'report' || action === 'text') {
 			var dummy = data['人偶开场'], challenger = data['挑战者开场'];
 			delete data['时间线'];
@@ -224,8 +327,8 @@
 			if (challenger) parts.push('【挑战者开场】\n' + describe(challenger, ''));
 		}
 		if (action === 'events' || action === 'text') {
-			parts.push('【决策时间线】　' + events.length + ' 条');
-			events.forEach(function (event, i) {
+			parts.push('【决策时间线】　' + (Array.isArray(events) ? events.length + ' 条' : '原记录缺失，无法还原'));
+			if (Array.isArray(events)) events.forEach(function (event, i) {
 				if (i === 32 && omitted) parts.push('…… 中间省略 ' + omitted + ' 条事件 ……');
 				parts.push(describeEvent(event));
 			});

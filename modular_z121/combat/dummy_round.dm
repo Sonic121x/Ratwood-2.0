@@ -36,6 +36,8 @@
 	trap_message = "对练已取消。战斗人偶所在位置出现了危险陷阱。"
 	var/obj/structure/z121_combat_dummy/station
 	var/datum/z121_dummy_settings/settings
+	var/datum/z121_practice_config/combat_dummy/mirror/round_mirror
+	var/list/synced_slots
 	var/lethal
 	var/legendary
 	var/opponent_name
@@ -81,7 +83,7 @@
 	countdown = station.preparation_seconds
 	settings = preferences
 	lethal = settings.lethal
-	record_master = settings.difficulty == "master"
+	record_challenge = (settings.difficulty in list("advanced", "master"))
 	difficulty = new(settings.difficulty)
 	legendary = settings.config.tier == "legendary"
 	opponent_name = settings.config.opponent_label(difficulty.label)
@@ -94,8 +96,19 @@
 	if(!challenger_ready() || !target.cmode)
 		finish("无法进入战斗模式。")
 		return
-	shoe_type = settings.config.equipment["[SLOT_SHOES]"]
-	spawn_opponent(settings.config)
+	var/datum/z121_practice_config/combat_dummy/selected = settings.config
+	if(istype(selected, /datum/z121_practice_config/combat_dummy/mirror))
+		if(settings.mirror_owner?.resolve() != target)
+			finish("无法确认镜像来源，请重新复制。")
+			return
+		round_mirror = new
+		var/problem = round_mirror.for_round(selected, target)
+		if(problem)
+			finish(problem)
+			return
+		selected = round_mirror
+	shoe_type = selected.equipment["[SLOT_SHOES]"]
+	spawn_opponent(selected)
 
 /datum/z121_practice_round/combat_dummy/proc/in_bounds(atom/point)
 	return point && !QDELETED(station) && point.z == station.z && get_dist(point, station) <= Z121_DUMMY_RADIUS
@@ -167,8 +180,19 @@
 	if(!valid() || target.stat != CONSCIOUS || pawn.stat != CONSCIOUS || pawn.loc != origin)
 		finish("倒计时期间无法继续参战。")
 		return
-	if(countdown == 1 && !check_shoes())
-		return
+	if(countdown == 1)
+		if(round_mirror)
+			try
+				var/problem = sync_mirror_gear()
+				if(problem)
+					finish("开战前同步镜像失败。[problem]")
+					return
+			catch(var/exception/error)
+				log_runtime("战斗人偶核对镜像装备失败：[error]")
+				finish("开战前无法安全同步装备，已取消对练。")
+				return
+		if(!check_shoes())
+			return
 	if(!check_spawn_safety())
 		return
 	countdown--
@@ -271,9 +295,9 @@
 	qdel(record)
 
 /datum/z121_practice_round/combat_dummy/save_recap(reason)
-	// 断线后设置可能已经释放，仍在生命恢复前归档独立的大师场次记录。
+	// 断线后设置可能已经释放，仍在生命恢复前按开场难度归档。
 	if(fight.dummy_record)
-		archive_master_record(reason)
+		archive_challenge_record(reason)
 	if(QDELETED(settings))
 		return
 	settings.recap = player_report(reason)
@@ -283,9 +307,11 @@
 		to_chat(target, span_notice(chat_report(settings.recap)))
 
 // 按实例记录原生肢体和器官。被打落的武器仍能由本场人偶捡回。
-/datum/z121_practice_round/combat_dummy/proc/secure_training_items()
-	parts = pawn.bodyparts | pawn.internal_organs
-	for(var/obj/item/item as anything in (issued | parts))
+/datum/z121_practice_round/combat_dummy/proc/secure_training_items(list/new_items)
+	if(!new_items)
+		parts = pawn.bodyparts | pawn.internal_organs
+		new_items = issued | parts
+	for(var/obj/item/item as anything in new_items)
 		if(QDELETED(item))
 			continue
 		item.AddComponent(/datum/component/conjured_item, null, TRUE, null, null, TRUE)
@@ -320,6 +346,16 @@
 /datum/z121_practice_round/combat_dummy/proc/reclaim_transfer(obj/item/item)
 	if(ending || QDELETED(item) || !item.loc || item.loc == pawn || (item.loc in issued) || (item.loc in parts))
 		return
+	// 先让宿主解除嵌入。直接移动会留下指向已回收镜像的伤口记录。
+	if(item.is_embedded)
+		if(isbodypart(item.loc))
+			var/obj/item/bodypart/limb = item.loc
+			limb.remove_embedded_object(item)
+			return
+		if(isliving(item.loc))
+			var/mob/living/host = item.loc
+			host.simple_remove_embedded_object(item)
+			return
 	if(ismob(item.loc))
 		var/mob/holder = item.loc
 		holder.dropItemToGround(item, TRUE)
@@ -353,6 +389,7 @@
 
 /datum/z121_practice_round/combat_dummy/Destroy()
 	training_shoes = null
+	QDEL_NULL(round_mirror)
 	restore_player()
 	if(!QDELETED(pawn))
 		var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn

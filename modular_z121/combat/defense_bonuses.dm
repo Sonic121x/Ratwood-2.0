@@ -7,6 +7,7 @@
 	if(.)
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
 	var/datum/z121_ai_fight/session = z121_combat_ai
+	session?.observe_early_parry(attacker, intenty, .)
 	if(. && session && session.enemy == attacker)
 		session.counter_ready = TRUE
 		session.record_enemy_recovery(intenty)

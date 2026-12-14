@@ -27,6 +27,7 @@
 	var/mob/living/carbon/human/target
 	var/datum/z121_ai_fight/fight
 	var/list/issued = list()
+	var/list/issued_slots = list()
 	var/turf/origin
 	var/no_position_message = "目标附近没有可见且可通行的安全空地。"
 	var/trap_message = "对练已取消。对练副本所在位置出现了危险陷阱。"
@@ -162,16 +163,21 @@
 /datum/z121_practice_round/proc/reclaim()
 	qdel(src)
 
+// 换装和散场都只回收本场发放的实例，不把临时进入训练装备的外来物品一起删除。
+/datum/z121_practice_round/proc/release_contents(obj/item/item)
+	for(var/obj/item/other in item.contents.Copy())
+		if(!(other in issued))
+			other.forceMove(get_turf(item) || origin)
+
 /datum/z121_practice_round/Destroy()
 	QDEL_NULL(fight)
 	target = null
+	issued_slots = null
 	// 先取出后来放入副本容器的外来物品，再按实际引用回收，不能按类型或当前位置删除。
 	for(var/obj/item/item as anything in issued)
 		if(QDELETED(item))
 			continue
-		for(var/obj/item/other in item.contents.Copy())
-			if(!(other in issued))
-				other.forceMove(get_turf(item) || origin)
+		release_contents(item)
 	for(var/obj/item/item as anything in issued)
 		if(!QDELETED(item))
 			qdel(item)

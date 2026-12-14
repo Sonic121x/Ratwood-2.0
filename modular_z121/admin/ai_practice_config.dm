@@ -95,11 +95,27 @@
 			var/list/brackets = holder.get_xp_brackets(level)
 			holder.adjust_experience(path, brackets[1] - (holder.skill_experience[skill] || 0), TRUE)
 	body.active_hand_index = active_hand
+	. = equip_items(duel)
+	if(.)
+		return
+	// 普通人偶配置代表最终值。镜像配置是基础值，不能抹除刚穿戴的装备加成。
+	if(!istype(src, /datum/z121_practice_config/combat_dummy/mirror))
+		apply_stats(body)
+	body.updatehealth()
+	body.update_stamina()
+	body.update_move_intent_slowdown()
+	body.update_a_intents()
+	body.regenerate_icons()
+	return null
+
+// 首次生成和倒计时复核共用原生穿戴顺序。依附于已更换腰带等挂点的原件只重新挂上。
+/datum/z121_practice_config/proc/equip_items(datum/z121_practice_round/duel, list/only_slots)
+	var/mob/living/carbon/human/body = duel.pawn
 	var/list/slots = z121_practice_slots()
 	var/list/catalog = z121_admin_item_catalog()
 	for(var/key in slots)
 		var/id = equipment[key]
-		if(!id)
+		if(!id || (only_slots && !(key in only_slots)))
 			continue
 		if(!(id in catalog))
 			return "[slots[key]]的物品已不在目录中。"
@@ -114,27 +130,26 @@
 			if(equipment[other_hand])
 				return "[slots[key]]的[catalog[id]]需要双手，另一只手必须留空。"
 			body.active_hand_index = -slot
-		var/obj/item/item = new path()
-		if(QDELETED(item))
-			return "[slots[key]]的[catalog[id]]生成失败。"
-		duel.issued |= item.GetAllContents(/obj/item)
-		var/problem = prepare_item(item, key, duel)
-		if(problem)
-			return "[slots[key]]：[problem]"
+		var/obj/item/item = duel.issued_slots[key]
+		var/reusing = !!item
+		if(reusing)
+			if(QDELETED(item) || !(item in duel.issued) || item.type != path || item.loc != body)
+				return "[slots[key]]的原装备已经失效。"
+		else
+			item = new path()
+			if(QDELETED(item))
+				return "[slots[key]]的[catalog[id]]生成失败。"
+			duel.issued_slots[key] = item
+			duel.issued |= item.GetAllContents(/obj/item)
+			var/problem = prepare_item(item, key, duel)
+			if(problem)
+				return "[slots[key]]：[problem]"
 		if(slot < 0)
 			if(!body.put_in_hand(item, -slot) || body.get_item_for_held_index(-slot) != item || (item.twohands_required && !item.wielded))
 				return "[slots[key]]无法持用[catalog[id]]。[equip_error(body, item, slot)]"
 		else if(!body.equip_to_slot_if_possible(item, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE) || body.get_item_by_slot(slot) != item)
 			return "[slots[key]]无法穿戴[catalog[id]]。[equip_error(body, item, slot)]"
-	// 保留左右手的配置，优先以武器为主手，让盾牌走副手防护决策。
-	var/obj/item/offhand = body.get_inactive_held_item()
-	if(istype(offhand, /obj/item/rogueweapon) && !istype(offhand, /obj/item/rogueweapon/shield) && (!body.get_active_held_item() || istype(body.get_active_held_item(), /obj/item/rogueweapon/shield)))
-		body.active_hand_index = body.get_inactive_hand_index()
-	// 配置代表开场实际数值。装备正常登记增减来源，穿戴完成再结算一次差额。
-	apply_stats(body)
-	body.updatehealth()
-	body.update_stamina()
-	body.update_move_intent_slowdown()
-	body.update_a_intents()
-	body.regenerate_icons()
+		// 原件在场内可能已接触外来物品，不将其当前内容重新标为训练道具。
+		if(!reusing && !QDELETED(item))
+			duel.issued |= item.GetAllContents(/obj/item)
 	return null

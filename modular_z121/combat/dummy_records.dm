@@ -4,7 +4,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 #include "ai_records_weapons.dm"
 
 /datum/z121_practice_round/combat_dummy
-	var/record_master = FALSE
+	var/record_challenge = FALSE
 
 /datum/z121_ai_fight
 	var/datum/z121_dummy_record/dummy_record
@@ -37,22 +37,23 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	var/next_exhaustion = 0
 	var/reserve
 	var/parry_failures = 0
+	var/parry_ineligible = 0
 	var/dodge_failures = 0
 	var/list/cast_event
 	var/list/incoming_event
 
 // 统计的异常不能阻止 AI 启动或安全对练归还生命状态。
-/datum/z121_practice_round/combat_dummy/proc/start_master_record()
-	if(!record_master || countdown || ending || !fight || fight.dummy_record)
+/datum/z121_practice_round/combat_dummy/proc/start_challenge_record()
+	if(!record_challenge || countdown || ending || !fight || fight.dummy_record)
 		return
 	try
 		fight.dummy_record = new
 		fight.dummy_record.start(fight, src)
 	catch(var/exception/error)
 		QDEL_NULL(fight.dummy_record)
-		log_runtime("大师战斗人偶记录初始化失败：[error]")
+		log_runtime("战斗人偶记录初始化失败：[error]")
 
-/datum/z121_practice_round/combat_dummy/proc/archive_master_record(reason)
+/datum/z121_practice_round/combat_dummy/proc/archive_challenge_record(reason)
 	var/datum/z121_dummy_record/record = fight.dummy_record
 	try
 		// 父级 finish 已收齐普通攻击和伤害回执。与管理员复盘一致，只收尾一次。
@@ -60,7 +61,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		fight.finish_recap_actions()
 		record.archive(fight, reason, src)
 	catch(var/exception/error)
-		log_runtime("大师战斗人偶记录归档失败：[error]")
+		log_runtime("战斗人偶记录归档失败：[error]")
 	QDEL_NULL(fight.dummy_record)
 
 /datum/z121_ai_fight/proc/start_combat_record()
@@ -92,7 +93,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	account = fight.npc_pilot ? fight.npc_pilot.assigned_by : participant.ckey
 	character_name = participant.real_name
 	sustained = fight.sustained_combat()
-	report = list("版本" = 3, "来源" = practice ? "大师人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 5, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -101,7 +102,9 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		report["流派"] = config.tier ? report["模板"] : "不适用"
 		report["角色实力"] = config.tier_name()
 		report["配置"] = config.is_customized() ? "已调整" : "原始"
-		report["难度"] = "大师"
+		report["难度"] = practice.difficulty.label
+		if(practice.mirror_opening_report)
+			report["镜像核对"] = practice.mirror_opening_report
 		report["模式"] = practice.lethal ? "真实厮杀" : "安全对练"
 		report["人偶开场"] = z121_dummy_record_config(body)
 		report["挑战者开场"] = z121_dummy_record_config(practice.target)
@@ -179,15 +182,16 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	report["全场统计"] = fight.dummy_record_metrics(practice)
 	report["多人交战"] = fight.group_metrics()
 	report["事件省略数"] = omitted
-	report["时间线"] = events
-	// 断开双持、战技协程仍可能持有的回执和各类按招计数表。身份永远不进入可复制数据。
-	var/list/snapshot = deep_copy_list(report)
-	var/list/item = list("id" = serial, "account" = account, "character" = character_name, "data" = snapshot, "ended_at" = world.time)
+	report["时间线"] = ordered_events()
+	// deep_copy_list 会把顺序表里的子表重新写成关联键。只编码一次，计时器之后改写
+	// 回执也不会变更归档。管理员查询所需的身份、索引均不进入匿名快照。
+	var/payload = json_encode(report)
+	var/list/item = list("id" = serial, "account" = account, "character" = character_name, "index" = z121_combat_record_index(report), "payload" = payload, "ended_at" = world.time)
 	// 以来源分别淘汰最早一场，仍按全局递增编号查询，避免旧窗口串场。
 	var/count = 0
 	for(var/i = length(GLOB.z121_dummy_records), i >= 1, i--)
 		var/list/prior = GLOB.z121_dummy_records[i]
-		if((prior["data"]["来源"] || "大师人偶") != snapshot["来源"])
+		if((prior["index"]?["source"] || prior["data"]?["来源"] || "大师人偶") != report["来源"])
 			continue
 		count++
 		if(count >= 100)
@@ -198,7 +202,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		log_runtime("AI战斗记录未写入，当前没有可用的本局日志目录。")
 		return
 	// 跟随本局日志目录，原始日志模式不加时间戳前缀，确保每一行都是独立 JSON。
-	var/error = rustg_log_write("[GLOB.log_directory]/z121_ai_combat.jsonl", "[json_encode(snapshot)]\n", "false")
+	var/error = rustg_log_write("[GLOB.log_directory]/z121_ai_combat.jsonl", "[payload]\n", "false")
 	if(error)
 		log_runtime("AI战斗记录写入失败：[error]")
 
@@ -237,11 +241,19 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	row["剩余精力"] = vitals["结束精力"]
 	if(!isnull(reserve))
 		row["最近防御储备"] = reserve
-	if(length(events) >= 256)
-		events.Cut(33, 34)
+	// 前 32 条固定，余下 224 条原位循环覆盖。只在归档时还原顺序。
+	if(length(events) == 256)
+		events[33 + omitted % 224] = row
 		omitted++
-	events += list(row)
+	else
+		events += list(row)
 	return row
+
+/datum/z121_dummy_record/proc/ordered_events()
+	var/oldest = 33 + omitted % 224
+	if(oldest == 33)
+		return events
+	return events.Copy(1, 33) + events.Copy(oldest) + events.Copy(33, oldest)
 
 /datum/z121_dummy_record/proc/recovery(threshold, previous, current)
 	reserve = threshold

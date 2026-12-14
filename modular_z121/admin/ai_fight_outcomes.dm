@@ -90,6 +90,14 @@
 	if(tool && !view_only && session?.block_interrupted_swing(ultimate_target, tool))
 		return FALSE
 	. = ..()
+	// 原生在前摇后清除 swing_state，再核对本次活物攻击的可达性。只旁听失败回执，
+	// 等对应武器的 afterattack 确认此次挥击已结束，排除选招预览、受击打断和原生闪避。
+	if(!. && tool && !view_only && !swing_state && ishuman(ultimate_target))
+		var/mob/living/carbon/human/defender = ultimate_target
+		var/datum/z121_ai_fight/observer = defender.z121_combat_ai
+		if(observer?.duel_stepped && observer.enemy == src && observer.observed_victim?.resolve() == defender && observer.observed_weapon?.resolve() == tool)
+			if(used_intent && observer.observed_intent?.resolve() == used_intent && world.time >= observer.observed_swing_at + used_intent.swingdelay && observer.can_observe_enemy())
+				observer.escaped_reach_failed = TRUE
 	if(. || !tool || view_only || session?.outcome_weapon != tool || z != ultimate_target?.z || !session.observing_attack(ultimate_target))
 		return
 	var/distance = get_dist(src, ultimate_target)

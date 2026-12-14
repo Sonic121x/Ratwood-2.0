@@ -140,6 +140,7 @@
 	var/evasion_timer
 	var/turf/warning_tile
 	var/spell_scan_pending = FALSE
+	var/last_spell_wake
 	var/turf/blocked_warning_tile
 	var/blocked_warning_deadline
 	var/blocked_warning_exits
@@ -162,6 +163,9 @@
 	forget_old_level_warnings()
 
 /datum/z121_ai_fight/proc/forget_old_level_warnings()
+	clear_spell_hazards()
+	spell_scan_pending = FALSE
+	last_spell_wake = null
 	for(var/datum/weakref/source_ref as anything in observed_wave_starts)
 		var/datum/special_intent/special = source_ref.resolve()
 		if(special)
@@ -178,8 +182,6 @@
 	warned_turfs.Cut()
 	warning_impacts.Cut()
 	waves_here.Cut()
-
-#undef COMSIG_Z121_SPLASH_WARNING
 
 /datum/z121_ai_fight/proc/update_warning_tile(mob/living/source)
 	SIGNAL_HANDLER
@@ -209,14 +211,14 @@
 	if(isobj(effect) && z121_trap_candidate(effect))
 		queue_warning_scan()
 		return
-	if(!istype(effect, /obj/effect/moonlight_wave_segment) && !istype(effect, /obj/effect/curtain_fire) && !istype(effect, /obj/effect/hotspot))
+	if(!istype(effect, /obj/effect/moonlight_wave_segment) && !istype(effect, /obj/effect/curtain_fire) && !istype(effect, /obj/effect/hotspot) && !istype(effect, /obj/effect/temp_visual/frozen_mist_tile) && !istype(effect, /obj/effect/z121_lich_warning))
 		var/obj/effect/temp_visual/marker = effect
 		if(!istype(marker) || isnull(marker.z121_warning_radius) || marker.z121_warning_radius != 0)
 			return
 	queue_warning_scan()
 
 /datum/z121_ai_fight/proc/queue_warning_scan()
-	if(spell_scan_pending)
+	if(spell_scan_pending || QDELETED(src))
 		return
 	spell_scan_pending = TRUE
 	INVOKE_ASYNC(src, PROC_REF(check_spell_wake))
@@ -229,11 +231,12 @@
 	queue_warning_scan()
 
 /datum/z121_ai_fight/proc/check_spell_wake()
-	// 等同批格子生成并写入归属，再统一复查视野和所有重叠预警。信号本身不能触发移动。
-	sleep(0)
+	// 连射、弹射和大范围法印可能在同一拍分批发信号。每拍最多额外唤醒一次。
+	sleep(last_spell_wake == world.time ? world.tick_lag : 0)
 	if(QDELETED(src) || !spell_scan_pending)
 		return
 	spell_scan_pending = FALSE
+	last_spell_wake = world.time
 	react_to_enemy_telegraph()
 
 /datum/z121_ai_fight/proc/enemy_telegraphed(mob/living/source, datum/special_intent/special, list/markers)
@@ -266,6 +269,7 @@
 	react_to_enemy_telegraph()
 
 /datum/z121_ai_fight/proc/react_to_warnings(datum/special_intent/special, list/markers)
+	var/resuming = under_warning
 	refresh_warnings(special, markers)
 	if(!under_warning && warned_turfs[fighter.loc])
 		recap_warning_entries++
@@ -279,6 +283,8 @@
 			evasion_timer = null
 		if(!is_searching())
 			check_short_chase()
+			if(resuming && !QDELETED(src) && !busy && !moving && !evading)
+				schedule_extra_turn(urgent = TRUE)
 		// 常规轮次、反击唤醒和副手蓄力循环都经过此处，陷阱不会走下方的强制中断流程。
 		return prioritize_trap_exit()
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
@@ -306,6 +312,8 @@
 			blocked_since = null
 			recap_evasion_step("等待移动冷却")
 			recap_fire_difficulty("移动冷却")
+			if(length(spell_threats) && warned_turfs[fighter.loc] > 0 && movement_ready_at() >= warned_turfs[fighter.loc])
+				ground_defense()
 			schedule_evasion_step(world.time + world.tick_lag)
 		else if(retry_escape_later())
 			schedule_evasion_step(next_escape_retry)
@@ -320,23 +328,57 @@
 	fire_warnings.Cut()
 	other_unknown_warnings.Cut()
 	waves_here.Cut()
+	begin_spell_scan()
 	if(is_blind(fighter))
+		clear_spell_projectiles()
+		clear_spell_zones()
+		finish_spell_scan()
 		mark_ground_fire()
 		return
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
 	var/list/visible = dview(combat_view(), get_turf(fighter), fighter.see_invisible)
-	observe_ground_fire(visible)
-	observe_ground_traps(visible)
 	// 刚生成的标记有时尚不在视野对象列表中。只补入可见地格上的本次标记，统一经过下方的视锥、亮度等检查。
 	for(var/obj/effect/temp_visual/special_intent/marker as anything in markers)
 		if(!QDELETED(marker) && (marker.loc in visible) && marker.z121_special_ref?.resolve() == new_special)
 			visible |= marker
+	// 整个视野只遍历一次。各组判定仍使用原视野核对地格及障碍，空组也要清理旧记录和信号。
+	var/list/flames
+	var/list/traps = list()
+	var/list/zones
+	var/list/projectiles
+	var/list/beams
+	var/list/warnings
+	for(var/obj/hazard in visible)
+		if(!isturf(hazard.loc) || QDELETED(hazard))
+			continue
+		if(istype(hazard, /obj/projectile))
+			LAZYADD(projectiles, hazard)
+			continue
+		if(hazard.alpha && (istype(hazard, /obj/item/natural/rock) || z121_trap_candidate(hazard)))
+			traps[hazard.loc] = TRUE
+		if(!istype(hazard, /obj/effect))
+			continue
+		if(istype(hazard, /obj/effect/temp_visual))
+			LAZYADD(warnings, hazard)
+			// 雾格也是临时特效，中心不可见时仍可独立识别。
+			if(istype(hazard, /obj/effect/temp_visual/frozen_mist_tile))
+				LAZYADD(zones, hazard)
+		else if(istype(hazard, /obj/effect/curtain_fire) || istype(hazard, /obj/effect/hotspot))
+			LAZYADD(flames, hazard)
+		else if(istype(hazard, /obj/effect/moonlight_wave_segment))
+			LAZYADD(beams, hazard)
+		else if(istype(hazard, /obj/effect/frozen_mist) || istype(hazard, /obj/effect/blade_dance_zone) || istype(hazard, /obj/effect/z121_lich_warning))
+			LAZYADD(zones, hazard)
+	observe_ground_fire(visible, flames)
+	observe_ground_traps(visible, traps)
+	observe_spell_zones(visible, zones)
+	observe_spell_projectiles(visible, projectiles)
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
-	for(var/obj/effect/moonlight_wave_segment/beam in visible)
-		if(beam.alpha && isturf(beam.loc) && beam.creator_ref?.resolve() != fighter && z121_in_view_cone(fighter, beam))
-			record_warning(beam.loc, -1)
+	for(var/obj/effect/moonlight_wave_segment/beam as anything in beams)
+		if(beam.creator_ref?.resolve() != fighter && spell_visible(beam, visible) && !(fighter.status_flags & GODMODE) && !HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
+			note_spell_hazard(beam.z121_recap_wave, beam.loc, -1, "持续")
 			see_recap_wave(beam.z121_recap_wave, null, beam.loc == fighter.loc)
-	for(var/obj/effect/temp_visual/warning in visible)
+	for(var/obj/effect/temp_visual/warning as anything in warnings)
 		if(QDELETED(warning) || !isturf(warning.loc))
 			continue
 		var/radius = warning.z121_get_warning_radius(fighter)
@@ -362,6 +404,18 @@
 		observe_sweep_warning(warning)
 		// 超过预定时刻仍能看到前摇时，结算定时器可能滞后，等标记消失再穿越。
 		var/deadline = warning.z121_impact_at
+		var/kind = warning.z121_spell_kind
+		if(!kind && istype(warning, /obj/effect/temp_visual/falling_boulder) && warning.z121_recap_wave)
+			kind = "延迟"
+		if(kind && warning.z121_recap_wave)
+			if(istype(warning, /obj/effect/temp_visual/falling_boulder) && !(warning.z121_recap_wave.z121_blocked_by_antimagic && HAS_TRAIT(fighter, TRAIT_ANTIMAGIC)))
+				see_recap_wave(warning.z121_recap_wave, deadline, get_dist(center, fighter) <= radius)
+			if(radius)
+				for(var/turf/tile in RANGE_TURFS(radius, center))
+					note_spell_hazard(warning.z121_recap_wave, tile, deadline, kind)
+			else
+				note_spell_hazard(warning.z121_recap_wave, center, deadline, kind)
+			continue
 		if(isnull(deadline) || deadline < world.time)
 			deadline = -1
 		var/at_fighter = get_dist(center, fighter) <= radius
@@ -381,6 +435,7 @@
 	if(qingyun_pierce_mark)
 		record_warning(qingyun_pierce_mark, -1)
 		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
+	finish_spell_scan()
 	mark_ground_fire()
 	if(!is_searching())
 		try_observed_special_reply()
@@ -473,6 +528,7 @@
 	var/turf/step
 	var/mob/living/puller = fighter.pulledby
 	if(isliving(puller) && puller != fighter)
+		spell_obstacle("抓握")
 		recap_evasion_step("正被抓住")
 		recap_fire_difficulty("抓握")
 		// Move 会被 Process_Grab 拦截。只有挣开后确实有退路时才花费防御预留的耐力。
@@ -498,6 +554,7 @@
 	else if(can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
 		step = escape_step()
 	if(step)
+		blade_corner = null
 		if(step == origin)
 			recap_evasion_step("留在原格等上一波结束")
 			// 目前的位置能等到邻格的上一波结束；下一拍重新核对真实预警与冷却。
@@ -511,6 +568,7 @@
 			return
 		var/selected = "选中 ([step.x],[step.y])"
 		var/list/departure_waves = waves_here.Copy()
+		var/list/departure_spells = length(spell_threats) ? spell_threats.Copy() : null
 		var/crossing = burning_tiles[origin] && burning_tiles[step]
 		if(fighter.resting)
 			recap_fire_action("尝试爬离")
@@ -518,11 +576,14 @@
 		if(QDELETED(src))
 			return
 		if(moved)
+			if(departure_spells && isturf(fighter.loc))
+				spell_escape_moved(departure_spells, origin, fighter.loc)
 			recap_evasion_step("[selected]，落在 ([fighter.x],[fighter.y])", departure_waves)
 			blocked_since = null
 			return
 		var/blocked = "原生移动未生效，原因未确认"
 		recap_fire_action("移动未生效")
+		spell_obstacle("移动未生效")
 		for(var/mob/living/body in step)
 			if(sees(body) && !body.CanPass(fighter, origin))
 				blocked = "移动未生效，该格有可见角色阻挡"
@@ -533,7 +594,12 @@
 			blocked_since = null
 			recap_evasion_step("身体无法移动")
 			recap_fire_difficulty("受控")
+			spell_obstacle("受控")
 			return
+		if(only_blade_threat())
+			blade_corner = origin
+		note_blocked_spell_exit()
+		spell_obstacle(warning_exit_mask(origin) ? "没有及时出口" : "地形或角色阻挡")
 		recap_fire_difficulty("出口堵塞")
 		recap_blocked_exits(origin)
 		ground_defense()
@@ -591,9 +657,9 @@
 	if(!intent)
 		intent = fighter.a_intent
 	var/reach = max(1, intent?.reach)
-	if(intent?.effective_range && (enemy.mobility_flags & MOBILITY_STAND))
+	if(intent?.effective_range && range_penalty(intent, 1))
 		return clamp(intent.effective_range, 1, reach)
-	return reach
+	return 1
 
 // 只估计当前能辨认的武器和握法所容许的最远普攻。两手都计入，不读取对手选中的意图。
 /datum/z121_ai_fight/proc/visible_enemy_reach()
@@ -604,7 +670,7 @@
 	return cached_reach
 
 /datum/z121_ai_fight/proc/read_enemy_reach(require_lane = FALSE)
-	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy())
+	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy(turn_cache_valid() ? turn_view() : null))
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
 	var/reach = 1
@@ -626,11 +692,6 @@
 				reach = intent.reach
 	return reach
 
-/datum/z121_ai_fight/proc/has_reach_advantage(distance, opponent_reach, datum/intent/intent)
-	if(!intent)
-		intent = fighter.a_intent
-	return opponent_reach && opponent_reach < distance && distance <= intent.reach && !range_penalty(intent, distance)
-
 // 刚在近处用过短招时，冷却中的绕步也考虑同一武器仍能负担的长招。真正出手时重新选招。
 /datum/z121_ai_fight/proc/spacing_attack_intent(opponent_reach)
 	var/datum/intent/best = fighter.a_intent
@@ -646,7 +707,7 @@
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
 		if(protected_swing(candidate) || (best && candidate.reach <= best.reach))
 			continue
-		var/desired = max(min(opponent_reach + 1, candidate.reach), weapon_spacing(candidate))
+		var/desired = weapon_spacing(candidate)
 		if(range_penalty(candidate, desired) || !usable_attack_intent(candidate, weapon) || !can_spend_stamina(next_attack_cost(candidate, weapon), reserve))
 			continue
 		best = candidate
@@ -714,7 +775,7 @@
 	return cached_impacts
 
 /datum/z121_ai_fight/proc/forecast_weapon_impacts()
-	if(!can_observe_enemy())
+	if(!can_observe_enemy(turn_cache_valid() ? turn_view() : null))
 		return
 	// 玩家已经朝本角色挥出的普通攻击会在前摇结束时再核对触及距离。
 	var/datum/intent/swing = observed_intent?.resolve()
@@ -810,8 +871,8 @@
 	var/other_reach = hold_range ? 0 : visible_enemy_reach()
 	var/datum/intent/footwork_intent = spacing_attack_intent(other_reach)
 	var/own_reach = footwork_intent.reach
-	if(footwork_intent != fighter.a_intent)
-		preferred_range = max(min(other_reach + 1, own_reach), weapon_spacing(footwork_intent))
+	if(!threatened)
+		preferred_range = preferred_contact_distance()
 	var/datum/intent/incoming = threatened && !enemy.used_intent?.tranged ? enemy.used_intent : null
 	var/incoming_reach = incoming?.reach || 0
 	var/list/impacts = possible_weapon_impacts()
@@ -823,58 +884,44 @@
 	var/list/enemy_sight = dview(combat_view(), target)
 	var/distance = get_dist(origin, target)
 	// 未发动的战技只影响同圈落点排序。普通冷却期间不能为躲假想范围走回长兵的独占射程。
-	var/stay_close = distance == 1 && own_reach == 1 && other_reach > own_reach && !recovering_stamina && !threatened && !enemy_hand_may_answer() && (!enemy_attack_pending() || can_press_windup())
+	var/stay_close = distance == 1 && preferred_range == 1 && !urgent
 	if(stay_close)
 		max_distance = 1
 		preferred_range = 1
-	// 对手够得到的最外圈仍有危险。只在当前手冷却足以走回时，允许暂时再退一格。
 	var/matched = other_reach && other_reach == own_reach
-	var/return_by = 0
-	if(dummy_level && matched && !threatened && !safer_only && distance == own_reach && world.time >= duel_retreat_until && !recovering_stamina && !enemy_attack_pending())
-		if(!pressure_hand_ready() && enemy.cmode && (enemy.mobility_flags & MOBILITY_MOVE) && !opening_time_left() && !pursuit_time_left() && safe_chase_surface(origin))
-			return_by = counter_hand_ready_at(fighter.active_hand_index)
-			if(return_by > world.time + SSfastprocess.wait)
-				max_distance = own_reach + 1
 	var/current_exposure = step_exposure(origin, origin, impacts)
 	var/list/expected = (threatened || hold_range || safer_only) ? null : followup_tiles(footwork_intent)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
 	if(covers_followup(origin, expected, footwork_intent))
 		best_score += 14
-	if(has_reach_advantage(distance, other_reach, footwork_intent) && attack_lane_clear(origin, target, footwork_intent))
-		best_score += 24
 	if(incoming_reach && distance > incoming_reach)
 		best_score += 20
 	if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == distance && (fighter.mobility_flags & MOBILITY_STAND))
 		best_score -= 12
 	var/turf/best_step
+	var/resting = recovering_stamina && !urgent
+	var/list/sight = resting ? turn_view() : null
 	for(var/direction in shuffle(GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
-		if(!safe_footwork_step(origin, step) || !(step in enemy_sight))
+		if(!(step in enemy_sight) || !(resting ? engagement_step(origin, step, target, sight) : safe_footwork_step(origin, step)))
 			continue
 		var/separation = get_dist(step, target)
-		if(separation > max_distance || (hold_range && separation != distance) || (recovering_stamina && separation < distance) || telegraph_path_blocked(step, target))
+		if(separation > max_distance || (hold_range && separation != distance) || (!resting && telegraph_path_blocked(step, target)))
 			continue
 		if(separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
+		if(resting && !dummy_level && exposure >= current_exposure && parry_angle(get_dir(target, step)) <= parry_angle(bearing))
+			continue
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
 		if(!urgent)
 			score += arena_step_bias(origin, step)
-		if(return_by && separation > own_reach)
-			var/back_at = world.time + evasion_step_interval(origin, direction)
-			if(back_at + SSfastprocess.wait > return_by || exposure >= 12 || exposure > current_exposure || !safe_footwork_step(step, origin))
-				continue
-			if(forecast_enemy_tile(back_at - world.time) != target || !counter_lane_clear(origin, target, list(footwork_intent)))
-				continue
-			score += 18
 		if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == separation && (fighter.mobility_flags & MOBILITY_STAND))
 			score -= 12
 		if(exposure <= current_exposure && covers_followup(step, expected, footwork_intent))
 			score += 14
-		if(exposure <= current_exposure && has_reach_advantage(separation, other_reach, footwork_intent))
-			score += 24
 		if(get_dir(target, step) != bearing)
 			score += 8
 			if(stay_close && (enemy.dir & bearing) && !(enemy.dir & get_dir(target, step)) && exposure <= current_exposure)
@@ -903,8 +950,6 @@
 	if(best_step)
 		var/purpose = recovering_stamina ? "回气" : (get_dist(best_step, target) == distance ? "侧移" : "射程控制")
 		var/moved = move_one(best_step, purpose = purpose, urgent = urgent)
-		if(moved && return_by && !QDELETED(src) && fighter.loc == best_step && get_dist(fighter, enemy) > own_reach)
-			duel_retreat_until = return_by
 		return moved || QDELETED(src)
 	// 选中原地留步时，本拍也不能让通用拉开距离逻辑重新选一个危险落点。
 	return in_pattern && (dummy_level || distance <= own_reach || threatened || recovering_stamina)
@@ -1001,7 +1046,7 @@
 // 每个节点是在某格两次命中之间停留的机会。较早就绪的路线可以安全等到该窗口内任意时刻。
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
-	if(burning_tiles[origin] || fire_warnings[origin])
+	if(burning_tiles[origin] || fire_warnings[origin] || spell_fields[origin])
 		var/turf/exit_step = fire_escape_step()
 		if(exit_step)
 			return exit_step
@@ -1057,7 +1102,7 @@
 				var/spare = min(current.time_to_spare, current.safe_until - arrive_at)
 				if(window > length(hits))
 					// 最后一波已结束；不必穿到整套范围以外才能安全落脚。
-					var/score = footwork_score(next, current.source, enemy_sight, preferred_range)
+					var/score = footwork_score(next, current.source, enemy_sight, preferred_range) + spell_exit_bonus(first)
 					if(has_evasion_turn(next, direction, arrive_at + step_interval))
 						score += 8
 					if(arrive_at < best_arrival)
