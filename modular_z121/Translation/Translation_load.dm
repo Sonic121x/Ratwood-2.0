@@ -1,6 +1,7 @@
 #include "interface/choices.dm"
 #include "interface/combat_logs.dm"
 #include "interface/gallery.dm"
+#include "interface/reagent_search.dm"
 #include "interface/sound_settings.dm"
 #include "interface/stat_panel.dm"
 

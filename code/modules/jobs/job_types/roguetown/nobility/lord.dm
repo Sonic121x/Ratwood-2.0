@@ -140,7 +140,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 	tutorial = "你是一名高贵的战士。无论是率领部下，还是与他们并肩搏杀，你都是凭借自身的力量与技艺攀上如今的位置。又或者，你并非如此传奇，只是一个训练有素、最终被扶上领主之位的继承人。你受过重甲训练，也深谙剑术之道。"
 	outfit = /datum/outfit/job/roguetown/lord/warrior
 	category_tags = list(CTAG_LORD)
-	traits_applied = list(TRAIT_NOBLE, TRAIT_HEAVYARMOR)
+	traits_applied = list(TRAIT_NOBLE, TRAIT_DNR, TRAIT_HEAVYARMOR)
 	subclass_stats = list(
 		STATKEY_LCK = 5,
 		STATKEY_INT = 3,
@@ -185,7 +185,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 	outfit = /datum/outfit/job/roguetown/lord/merchant
 	category_tags = list(CTAG_LORD)
 	noble_income = 400 // Let's go crazy. This is +400 per day for a total of 2400 per round at the end of a day. This is probably equal to doubling passive incomes of the keep.
-	traits_applied = list(TRAIT_NOBLE, TRAIT_SEEPRICES, TRAIT_CICERONE, TRAIT_KEENEARS, TRAIT_MEDIUMARMOR)
+	traits_applied = list(TRAIT_NOBLE, TRAIT_SEEPRICES, TRAIT_CICERONE, TRAIT_KEENEARS, TRAIT_DNR, TRAIT_MEDIUMARMOR)
 	subclass_stats = list(
 		STATKEY_LCK = 5,
 		STATKEY_INT = 5,
@@ -229,7 +229,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 	tutorial = "一位优秀的统治者背后总该有力量作支撑。而你恰恰掌握着世间最强大的那一种力量：魔法。当然，治理领地意味着你没法像王国中最伟大的巫师那样钻研得无比深透，但正是你精明而狡黠的法术，才让你稳坐于王座之上。"
 	outfit = /datum/outfit/job/roguetown/lord/wizard
 	category_tags = list(CTAG_LORD)
-	traits_applied = list(TRAIT_NOBLE, TRAIT_INTELLECTUAL, TRAIT_ARCYNE)
+	traits_applied = list(TRAIT_NOBLE, TRAIT_DNR, TRAIT_INTELLECTUAL, TRAIT_ARCYNE)
 	subclass_stats = list(
 		STATKEY_LCK = 5,
 		STATKEY_INT = 5,
@@ -268,7 +268,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 	tutorial = "普赛顿 与 阿斯特拉塔 似乎仍对你露出了微笑。尽管你身躯孱弱、血统畸败，家族中也从未停止过想把你排除出继承序列的阴谋，你却还是莫名其妙地坐上了谷地领主之位。愿你的统治长存百年。"
 	outfit = /datum/outfit/job/roguetown/lord/inbred
 	category_tags = list(CTAG_LORD)
-	traits_applied = list(TRAIT_NOBLE, TRAIT_CRITICAL_WEAKNESS, TRAIT_NORUN, TRAIT_HEAVYARMOR, TRAIT_GOODLOVER)
+	traits_applied = list(TRAIT_NOBLE, TRAIT_CRITICAL_WEAKNESS, TRAIT_DNR, TRAIT_NORUN, TRAIT_HEAVYARMOR, TRAIT_GOODLOVER)
 	subclass_stats = list(
 		STATKEY_LCK = 10,
 		STATKEY_INT = -2,

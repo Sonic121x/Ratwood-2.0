@@ -135,8 +135,9 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	// (see modular_z121/species/shadekin_equipment_access.dm); no startup-time injection needed here.
 
 	var/list/custom_admin_verbs = get_custom_admin_verbs()
-	GLOB.admin_verbs_spawn |= /client/proc/z121_monster_nest_panel
-	GLOB.admin_verbs_hideable |= /client/proc/z121_monster_nest_panel
+	var/list/spawn_verbs = list(/client/proc/z121_monster_nest_panel, /client/proc/z121_spawn_reagent)
+	GLOB.admin_verbs_spawn |= spawn_verbs
+	GLOB.admin_verbs_hideable |= spawn_verbs
 	if(islist(GLOB.admin_verbs_admin))
 		GLOB.admin_verbs_admin |= custom_admin_verbs
 	if(islist(GLOB.admin_verbs_hideable))
