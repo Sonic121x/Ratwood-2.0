@@ -218,7 +218,7 @@
 /datum/controller/subsystem/ticker/proc/get_end_reason()
 	var/end_reason
 
-	if(!check_for_lord(forced = TRUE) && had_ruler) // 自定义修改：本轮从未有统治者时保留无主幸存结局
+	if(!check_for_lord(forced = TRUE))
 		end_reason = pick("失去了统治者，他们注定沦为齐佐的奴隶。",
 						"失去了统治者，他们注定葬身夜行怪物之口。",
 						"失去了统治者，他们注定沦为地狱的祭品。",

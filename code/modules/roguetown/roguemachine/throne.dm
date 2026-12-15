@@ -42,21 +42,21 @@ GLOBAL_VAR(king_throne)
 	if(GLOB.lordprimary)
 		lordcolor(GLOB.lordprimary,GLOB.lordsecondary)
 	GLOB.lordcolor += src
-	START_PROCESSING(SSprocessing, src) // 自定义修改：将王座注册到每秒处理的子系统，使继位播报和在座计时生效
+
 /obj/structure/roguethrone/Destroy()
 	if(active_rite)
 		active_rite.fail("王座已被摧毁。")
 	lose_hearing_sensitivity()
 	if(GLOB.king_throne == src)
 		GLOB.king_throne = null
-	GLOB.lordcolor -= src; STOP_PROCESSING(SSprocessing, src) // 自定义修改：销毁王座时解除周期处理
+	GLOB.lordcolor -= src
 	return ..()
 
 /obj/structure/roguethrone/process()
 	var/dt = 1 SECONDS
 	process_rebel_leader_sit(dt)
 	process_rite_announcements()
-	return // 自定义修改：避免默认 process 返回 PROCESS_KILL 使王座只处理一次
+	. = ..()
 
 /obj/structure/roguethrone/proc/process_rebel_leader_sit(dt)
 	if(!length(buckled_mobs))

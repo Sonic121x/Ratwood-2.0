@@ -28,7 +28,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 	var/list/rite_selection_data
 	/// The user the rite selection UI was opened for.
 	var/mob/living/carbon/human/rite_selector
-	var/static/list/rite_prototypes // 自定义修改：复用可选仪式表，在服务端复核所选仪式与发起资格
+
 /obj/structure/roguemachine/titan/obj_break(damage_flag)
 	..()
 	cut_overlays()
@@ -479,7 +479,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 	)
 
 	// One reusable copy of each rite, only for the menu's eligibility checks. can_invoke() doesn't change rite state.
-
+	var/static/list/rite_prototypes
 	if(!rite_prototypes)
 		rite_prototypes = list()
 		for(var/rite_type in available_rites)
@@ -546,7 +546,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 
 /obj/structure/roguemachine/titan/ui_data(mob/user)
 	var/list/data = ..()
-	data["rites"] = user == rite_selector ? rite_selection_data : list() // 自定义修改：避免其他人打开菜单后向旧窗口发送其仪式资格
+	data["rites"] = rite_selection_data
 	return data
 
 /obj/structure/roguemachine/titan/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -554,10 +554,10 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 		return TRUE
 	switch(action)
 		if("choose_rite")
-			var/datum/usurpation_rite/prototype = rite_prototypes?[text2path(params["type_path"])] // 自定义修改：只允许选择服务端登记的继位仪式
-			if(!prototype || !rite_selector || ui.user != rite_selector || rite_selector.loc != loc || !rite_selector.mind || obj_broken || SSgamemode.roundvoteend || !prototype.can_invoke(rite_selector)) // 自定义修改：确认仍是菜单发起人且当前位置、回合与资格允许登基
+			var/type_path = text2path(params["type_path"])
+			if(!type_path)
 				return TRUE
 			var/mob/living/carbon/human/user = ui.user
 			ui.close()
-			on_rite_chosen(user, prototype.type) // 自定义修改：使用已核验的仪式原型
+			on_rite_chosen(user, type_path)
 			return TRUE

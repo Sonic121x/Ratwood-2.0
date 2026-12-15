@@ -755,14 +755,14 @@ Inquisitorial armory down here
 		if(loaded_tallow && !istype(loaded_tallow, /obj/item/reagent_containers/food/snacks/tallow/red))
 			to_chat(user, span_warning("我必须使用审判庭蜡油来签署官方公文。"))
 			return
-		if(heatedup && !QDELETED(loaded_tallow) && remaining_tallow >= 20) // 自定义修改：防止空锅或蜡料耗尽后仍能给印戒蘸蜡
+		if(heatedup)
 			remaining_tallow = max(remaining_tallow - 20, 0)
 			var/obj/item/clothing/ring/signet/ring = I
 			ring.tallowed = TRUE
 			ring.update_icon()
 
 	if(istype(I, /obj/item/seal))
-		if(heatedup && !QDELETED(loaded_tallow) && remaining_tallow >= 20) // 自定义修改：印章蘸蜡同样检查剩余蜡量
+		if(loaded_tallow && heatedup)
 			remaining_tallow = max(remaining_tallow - 20, 0)
 			var/obj/item/seal/seal = I
 			seal.tallowed = TRUE

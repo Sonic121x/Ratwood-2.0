@@ -96,7 +96,7 @@ GLOBAL_LIST_EMPTY(found_lords)
 			
 			// Check if the lord is actually functional
 			if(H.stat != DEAD && !isbrain(H) && H.get_bodypart(BODY_ZONE_HEAD))
-				living_lord_found = TRUE; COOLDOWN_RESET(SSticker, missing_lord_time) // 自定义修改：统治者恢复后清除旧失踪计时，下次失踪重新计满十分钟
+				living_lord_found = TRUE
 				if(hasomen(OMEN_NOLORD))
 					removeomen(OMEN_NOLORD)
 				break

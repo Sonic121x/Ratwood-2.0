@@ -109,7 +109,7 @@
 	if(assenters[supporter])
 		to_chat(supporter, span_warning("你已经表态拥立了。"))
 		return FALSE
-	if(!throne || supporter.z != throne.z || get_dist(supporter, throne) > RITE_ASSENT_RANGE) // 自定义修改：仅允许王座所在楼层的支持者表态
+	if(!throne || get_dist(supporter, throne) > RITE_ASSENT_RANGE)
 		return FALSE
 	return accept_assent(supporter)
 
@@ -165,7 +165,7 @@
 	var/is_regent = (SSticker.regentmob == ruler)
 	if(!is_ruler && !is_regent)
 		return FALSE
-	if(!throne || ruler.z != throne.z || get_dist(ruler, throne) > RITE_ASSENT_RANGE) // 自定义修改：仅允许在王座所在楼层申请退位
+	if(!throne || get_dist(ruler, throne) > RITE_ASSENT_RANGE)
 		return FALSE
 	var/confirm = tgui_alert(ruler, "确定要退位吗？仪式将直接进入争夺阶段。", "退位", list("退位", "取消")) == "退位" ? "Abdicate" : "Cancel"
 	if(confirm != "Abdicate")
@@ -174,7 +174,7 @@
 		return FALSE
 	if(SSticker.rulermob != ruler && SSticker.regentmob != ruler)
 		return FALSE
-	if(stage >= RITE_STAGE_CONTESTING || !throne || throne.active_rite != src || ruler.z != throne.z || get_dist(ruler, throne) > RITE_ASSENT_RANGE) // 自定义修改：退位确认后复核原仪式仍在进行且角色仍在王座附近
+	if(stage >= RITE_STAGE_CONTESTING)
 		return FALSE
 	start_contesting()
 	return TRUE
@@ -203,7 +203,7 @@
 
 /// Called when the contest ends. Succeeds if the claimant is alive, conscious and near the throne.
 /datum/usurpation_rite/proc/complete()
-	if(!invoker?.mind) // 自定义修改：争位者失去心智时终止仪式，避免移交权力时访问空职业记录
+	if(!invoker)
 		fail("争位者不知所踪。")
 		return
 	if(invoker.stat == DEAD)
@@ -212,7 +212,7 @@
 	if(invoker.stat != CONSCIOUS)
 		fail("[invoker.real_name]在继位前失去了意识。")
 		return
-	if(!throne || invoker.z != throne.z || get_dist(invoker, throne) > RITE_CONTEST_PROXIMITY) // 自定义修改：争位者离开王座所在楼层时不得完成登基
+	if(!throne || get_dist(invoker, throne) > RITE_CONTEST_PROXIMITY)
 		fail("胆怯的[invoker.real_name]放弃了王位。")
 		return
 	stage = RITE_STAGE_COMPLETE

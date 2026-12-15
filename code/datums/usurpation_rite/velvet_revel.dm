@@ -70,7 +70,7 @@
 		return FALSE
 	if(QDELETED(ruler) || ruler.stat != CONSCIOUS)
 		return FALSE
-	if(stage != RITE_STAGE_GATHERING || !throne || throne.active_rite != src || ruler.z != throne.z || get_dist(ruler, throne) > RITE_ASSENT_RANGE || !is_intoxicated(ruler)) // 自定义修改：确认后复核仪式、王座距离及醉酒或药物状态，避免过期响应触发争夺
+	if(stage != RITE_STAGE_GATHERING)
 		return FALSE
 	if(SSticker.rulermob != ruler && SSticker.regentmob != ruler)
 		return FALSE
