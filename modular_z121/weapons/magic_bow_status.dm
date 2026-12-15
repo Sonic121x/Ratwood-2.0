@@ -122,6 +122,7 @@
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	var/datum/weakref/victim_ref
 	var/datum/weakref/bow_ref
+	var/datum/z121_fight_wave/z121_anchor_wave
 
 /obj/effect/z121_void_anchor/Initialize(mapload, mob/living/victim, obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/bow)
 	. = ..()
@@ -130,7 +131,9 @@
 		victim_ref = WEAKREF(victim)
 		RegisterSignal(victim, COMSIG_MOVABLE_MOVED, PROC_REF(victim_moved))
 	RegisterSignal(loc, COMSIG_ATOM_EXITED, PROC_REF(anchor_tile_exited))
-	addtimer(CALLBACK(src, PROC_REF(trigger)), 2 SECONDS)
+	var/delay = 2 SECONDS
+	z121_anchor_wave = new("虚空锚", null, world.time, 1, world.time + delay)
+	addtimer(CALLBACK(src, PROC_REF(trigger)), delay)
 
 /obj/effect/z121_void_anchor/proc/victim_moved(mob/living/victim)
 	SIGNAL_HANDLER
@@ -146,10 +149,14 @@
 /obj/effect/z121_void_anchor/proc/trigger()
 	var/mob/living/victim = victim_ref?.resolve()
 	if(victim && victim.stat != DEAD && get_turf(victim) == loc)
-		victim.apply_damage(10, BRUTE, BODY_ZONE_CHEST)
+		if(victim.apply_damage(10, BRUTE, BODY_ZONE_CHEST))
+			victim.z121_combat_ai?.anchor_contact(z121_anchor_wave)
+	z121_anchor_wave.settled_at = world.time
 	qdel(src)
 
 /obj/effect/z121_void_anchor/Destroy()
+	if(z121_anchor_wave && isnull(z121_anchor_wave.settled_at))
+		z121_anchor_wave.cancelled = TRUE
 	var/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/z121_magic/bow = bow_ref?.resolve()
 	if(bow?.void_anchor == src)
 		bow.void_anchor = null

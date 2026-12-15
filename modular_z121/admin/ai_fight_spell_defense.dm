@@ -196,8 +196,11 @@
 		if(best)
 			if(!urgent.cover_found)
 				urgent.cover_found = TRUE
-				spell_tally["找到掩体"]++
-				dummy_record?.event("法术掩体", "[urgent.wave.label]·预计 [depth] 步")
+				if(urgent.ranged_kind)
+					ranged_count("来弹找到掩体")
+				if(!urgent.weapon_flight)
+					spell_tally["找到掩体"]++
+				dummy_record?.event(urgent.weapon_flight ? "远程掩体" : "法术掩体", "[urgent.wave.label]·预计 [depth] 步")
 			cover_event = urgent
 			cover_tile = best
 			return first_step[best]
@@ -210,10 +213,17 @@
 		// 掩体可能正好遮断视野。只确认到达本步刚查验过的位置，不再查询墙后弹体。
 		if(landing == cover_tile && !warned_turfs[landing])
 			cover_event.cover_reached = TRUE
-			spell_tally["抵达掩体"]++
+			if(!cover_event.weapon_flight)
+				spell_tally["抵达掩体"]++
 			cover_event.action = "抵达预计掩体"
+			if(cover_event.ranged_trace)
+				ranged_count("来弹抵达掩体")
+				cover_event.ranged_trace.action = cover_event.action
 		else
-			spell_tally["掩体失效"]++
+			if(!cover_event.weapon_flight)
+				spell_tally["掩体失效"]++
+			if(cover_event.ranged_kind)
+				ranged_count("来弹掩体失效")
 	cover_event = null
 	cover_tile = null
 

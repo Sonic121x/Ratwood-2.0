@@ -199,6 +199,7 @@
 		schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/change_rest_phase(active)
+	finish_ranged_rest(!active)
 	if(active)
 		clear_pace_hold()
 		forget_rhythm_step()

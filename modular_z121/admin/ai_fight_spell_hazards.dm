@@ -15,6 +15,8 @@
 
 /datum/z121_spell_sighting
 	var/datum/z121_fight_wave/wave
+	/// 来弹位置属于本观察者，其他会话重新绘制同一波不能改变这里的来向。
+	var/turf/z121_flight_from
 	var/kind
 	var/seen_at
 	var/last_seen
@@ -44,6 +46,7 @@
 	var/impact_here
 	var/cover_found = FALSE
 	var/cover_reached = FALSE
+	var/cover_lost = FALSE
 
 /datum/z121_spell_sighting/proc/field()
 	return kind == "持续" || kind == "剑舞"
@@ -167,12 +170,22 @@
 		event.impact_here = next_hit
 		if(event.cover_reached && !event.in_area)
 			event.cover_reached = FALSE
-			spell_tally["掩体失效"]++
+			event.cover_lost = TRUE
+			if(event.ranged_kind)
+				ranged_count("来弹掩体失效")
+			if(!event.weapon_flight)
+				spell_tally["掩体失效"]++
 		if(event.splash_threat && !event.counted_splash)
-			spell_tally["溅射威胁"]++
+			if(event.ranged_kind)
+				ranged_count("溅射威胁·[event.ranged_kind]")
+			if(!event.weapon_flight)
+				spell_tally["溅射威胁"]++
 			event.counted_splash = TRUE
 		if(event.pierce_threat && !event.counted_pierce)
-			spell_tally["贯穿威胁"]++
+			if(event.ranged_kind)
+				ranged_count("贯穿威胁·[event.ranged_kind]")
+			if(!event.weapon_flight)
+				spell_tally["贯穿威胁"]++
 			event.counted_pierce = TRUE
 		notice_spell_threat(event, next_hit)
 		spell_threats += event
@@ -191,13 +204,20 @@
 			threat_count++
 		if(threat_count > 1)
 			var/new_overlap = FALSE
+			var/has_weapon = FALSE
 			for(var/datum/z121_spell_sighting/event as anything in spell_threats)
+				if(event.weapon_flight)
+					has_weapon = TRUE
 				if(!event.overlap)
 					new_overlap = TRUE
 				event.overlap = TRUE
 			if(new_overlap)
-				spell_overlaps++
-				dummy_record?.event("法术威胁重叠")
+				if(has_weapon)
+					ranged_count("来弹威胁重叠")
+					ranged_event("威胁重叠", "同时 [threat_count] 项危险")
+				else
+					spell_overlaps++
+					dummy_record?.event("法术威胁重叠")
 		if(movement_ready_at() > world.time)
 			spell_obstacle("移动冷却")
 	if(blade_corner && (blade_corner != origin || !only_blade_threat()))
@@ -226,9 +246,8 @@
 			score -= 24
 			continue
 		var/direction = get_dir(fighter, tile)
-		var/datum/z121_fight_wave/spell_flight/flight = event.wave
-		if(istype(flight) && flight.z121_flight_from)
-			var/approach = get_dir(flight.z121_flight_from, fighter)
+		if(event.z121_flight_from)
+			var/approach = get_dir(event.z121_flight_from, fighter)
 			if(direction == turn(approach, 90) || direction == turn(approach, -90))
 				score += 8
 		if(event.tiles[get_step(fighter, turn(direction, 90))] || event.tiles[get_step(fighter, turn(direction, -90))])

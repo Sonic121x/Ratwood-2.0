@@ -170,6 +170,7 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
+	clear_ranged_approach()
 	reset_rest_route()
 	clear_pace_hold()
 	close_tempo_sample()
@@ -221,6 +222,7 @@
 	var/adjacent = distance == 1 && fighter.loc.Adjacent(enemy.loc, enemy, fighter)
 	if(adjacent)
 		if(isnull(contact_at))
+			ranged_contact_reached()
 			contact_at = world.time
 			recap_entries++
 			if(!isnull(rejoin_from))

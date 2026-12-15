@@ -115,11 +115,16 @@
 	if(duel)
 		return TRUE
 	// 先收齐所有方向的来招，再评估补步。不能因为施法者排在名单前面就忽略侧翼。
+	var/list/shooters = ranged_contacts(group_view)
 	for(var/datum/z121_fight_foe/entry as anything in visible_threats)
 		var/mob/living/other = entry.body.resolve()
 		if(entry.priority < 300 && visible_casts[other] && interrupt_priority(other))
 			entry.priority = max(entry.priority, 215)
 			entry.reason = "可及时打断施法"
+			contested = TRUE
+		else if(entry.priority < 200 && priority_shooter(entry, shooters?[other]))
+			entry.priority = max(entry.priority, 175)
+			entry.reason = "持续远程威胁"
 			contested = TRUE
 		var/position = 1
 		for(var/datum/z121_fight_foe/prior as anything in leaders)
@@ -172,6 +177,34 @@
 			return TRUE
 	change_focus(best)
 	return !QDELETED(src) && !primary_foe.retired
+
+// 只在原有名单内排序。能安全走近才转火，绝不因远程加分跨过 300 分的紧急切换门槛。
+/datum/z121_ai_fight/proc/priority_shooter(datum/z121_fight_foe/candidate, datum/z121_ranged_contact/contact)
+	if(isnull(contact?.repeated_until) || world.time >= contact.repeated_until || recovering_stamina || fighter.pulledby || warned_turfs[fighter.loc])
+		return FALSE
+	var/turf/origin = fighter.loc
+	for(var/datum/z121_fight_foe/other as anything in visible_threats)
+		if(other.covers(src, origin, TRUE))
+			return FALSE
+	if(candidate.covers(src, origin) && get_dist(origin, candidate.sighting) == 1)
+		return TRUE
+	if(!can_walk_for_combat() || !can_spend_stamina(0, defense_reserve(0)) || is_searching())
+		return FALSE
+	// 逐拍复核朝射手缩短距离的安全入口。无法脱离近身缠斗时先处理近敌。
+	for(var/direction in GLOB.cardinals)
+		if(!(direction & get_dir(origin, candidate.sighting)))
+			continue
+		var/turf/step = get_step(origin, direction)
+		if(!clear_chase_step(origin, step, group_view) || !safe_chase_surface(step) || steps_into_swing(origin, step) || group_exposure(step) >= 12)
+			continue
+		var/unsafe = FALSE
+		for(var/datum/z121_fight_foe/other as anything in visible_threats)
+			if(other != candidate && other.covers(src, step))
+				unsafe = TRUE
+				break
+		if(!unsafe)
+			return TRUE
+	return FALSE
 
 /datum/z121_ai_fight/proc/npc_exit_reason()
 	if(primary_foe.observed_state == "假死停手")

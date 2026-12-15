@@ -4,8 +4,6 @@
 /datum/z121_fight_wave/spell_flight
 	var/datum/weakref/impact_source
 	var/datum/weakref/flight_ref
-	/// 最近一次实际看见的弹体所在格，不使用发射点或瞄点。
-	var/turf/z121_flight_from
 
 /datum/z121_flight_sighting
 	var/turf/observer_tile
@@ -34,14 +32,16 @@
 	if(!spell_scan_pending)
 		queue_warning_scan()
 
-/obj/projectile/proc/z121_known_spell_flight()
+// 分类供可见起手后的发射回执和轨迹识别共用。瞬发仅供记账，不能加入预测路线。
+/obj/projectile/proc/z121_ranged_kind()
 	var/static/list/flight_types = typecacheof(list(
 		/obj/projectile/magic/frostbolt, /obj/projectile/magic/frost_shard,
 		/obj/projectile/magic/greater_arcyne_bolt, /obj/projectile/magic/arcyne_salvo,
-		/obj/projectile/magic/arcyne_barrage_bolt, /obj/projectile/magic/arcane_barrage/z121_lich,
+		/obj/projectile/magic/arcyne_barrage_bolt, /obj/projectile/magic/arcane_barrage,
 		/obj/projectile/magic/ice_lance, /obj/projectile/magic/arcyne_lance,
 		/obj/projectile/magic/gravel_blast, /obj/projectile/magic/boulder,
-		/obj/projectile/magic/spitfire, /obj/projectile/magic/aoe/fireball/rogue,
+		/obj/projectile/magic/spitfire, /obj/projectile/magic/aoe/fireball,
+		/obj/projectile/magic/firebolt, /obj/projectile/magic/spellblade,
 		/obj/projectile/magic/ice_burst, /obj/projectile/magic/seeker_orb,
 		/obj/projectile/energy/stygian, /obj/projectile/magic/azurean_pilum,
 		/obj/projectile/magic/skyrend_arrow, /obj/projectile/magic/leyline_arrow,
@@ -49,9 +49,48 @@
 		/obj/projectile/energy/mini_magic_missile, /obj/projectile/energy/pain_spell_bolt,
 		/obj/projectile/energy/aphrodisiac_spell_bolt, /obj/projectile/magic/mockery_note,
 		/obj/projectile/energy/divineblast, /obj/projectile/energy/unholyblast,
-		/obj/projectile/magic/sickness,
+		/obj/projectile/magic/sickness, /obj/projectile/magic/seize, /obj/projectile/magic/rot_leech,
+		/obj/projectile/magic/profane, /obj/projectile/magic/blowingdust, /obj/projectile/magic/zizo_orb,
+		/obj/projectile/magic/lightning, /obj/projectile/magic/arc_bolt, /obj/projectile/magic/astratablast,
+		/obj/projectile/magic/soulshot, /obj/projectile/magic/bloodlightning, /obj/projectile/magic/bloodsteal,
+		/obj/projectile/magic/dream_beam, /obj/projectile/magic/lich/lightning,
+		/obj/projectile/magic/baroness/lightning, /obj/projectile/magic/sissean_jailer_mage/lightning,
 		/obj/projectile/energy/airblade, /obj/projectile/energy/waterbolt))
-	return fired && alpha && !hitscan && !paused && speed > 0 && trajectory && (trajectory.mpx || trajectory.mpy) && range > 0 && is_type_in_typecache(src, flight_types)
+	if(is_type_in_typecache(src, flight_types))
+		return hitscan ? "瞬发法术" : "法术"
+
+/obj/projectile/z121_alpha/z121_ranged_kind()
+	return "魔导枪"
+
+/obj/projectile/bullet/z121_ranged_kind()
+	// 只识别实际有害的类型，灭火箭、灭火弩矢和普通手抛物不触发规避。
+	if(istype(src, /obj/projectile/bullet/z121_magic_arrow))
+		return "嗜血魔弓"
+	if(istype(src, /obj/projectile/bullet/reusable/arrow) || istype(src, /obj/projectile/bullet/arrow/pyro))
+		return "弓箭"
+	if(istype(src, /obj/projectile/bullet/reusable/bolt) || istype(src, /obj/projectile/bullet/bolt/pyro))
+		return "弩矢"
+	if(istype(src, /obj/projectile/bullet/reusable/heavy_bolt/lux))
+		return "圣辉弩矢"
+	if(istype(src, /obj/projectile/bullet/reusable/heavy_bolt))
+		return "重弩矢"
+	if(istype(src, /obj/projectile/bullet/sling_bullet) || istype(src, /obj/projectile/bullet/reusable/sling_bullet))
+		return "投石索"
+
+/obj/projectile/bullet/firearm/z121_ranged_kind()
+	if(hitscan)
+		return "瞬发火器"
+	if(istype(src, /obj/projectile/bullet/firearm/grapeshot))
+		return "散射"
+	if(istype(src, /obj/projectile/bullet/firearm/lead/runelock))
+		return "符文锁"
+	// 直接伤害为零，命中、消失时仍会点燃地面。
+	if(istype(src, /obj/projectile/bullet/firearm/timesoldier_fire))
+		return "黑龙炮"
+	return "原版火器"
+
+/obj/projectile/proc/z121_known_spell_flight()
+	return fired && alpha && !hitscan && !paused && speed > 0 && trajectory && (trajectory.mpx || trajectory.mpy) && (arcshot || range > 0) && z121_ranged_kind()
 
 // 原生 fire() 已在当拍完成首步。只唤醒附近会话做视野复查，不发送目标、方向或落点。
 /obj/projectile/proc/z121_wake_flight_observers()
@@ -85,6 +124,12 @@
 
 // 原生的神术和疫病魔箭不检查普通反魔法。只读本人的确定性免疫，不触发护盾或抗魔判定。
 /datum/z121_ai_fight/proc/spell_flight_harmful(obj/projectile/bolt, antimagic)
+	if(istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha))
+		return TRUE
+	if(istype(bolt, /obj/projectile/magic/zizo_orb))
+		return !is_zizo(fighter)
+	if(istype(bolt, /obj/projectile/magic/profane) || istype(bolt, /obj/projectile/magic/blowingdust))
+		return TRUE
 	if(istype(bolt, /obj/projectile/energy/divineblast))
 		return !(fighter.job in list("Templar", "Acolyte", "Bishop", "Martyr"))
 	if(istype(bolt, /obj/projectile/energy/unholyblast) || istype(bolt, /obj/projectile/magic/sickness))
@@ -93,6 +138,8 @@
 		return fighter.is_noble() && !fighter.on_fire && fighter.fire_stacks <= 0
 	if(antimagic)
 		return FALSE
+	if(istype(bolt, /obj/projectile/magic/seize))
+		return !fighter.anchored
 	if(istype(bolt, /obj/projectile/magic/mockery_note))
 		return !HAS_TRAIT(fighter, TRAIT_HOLY) && fighter.can_hear()
 	if(istype(bolt, /obj/projectile/energy/pain_spell_bolt))
@@ -125,15 +172,18 @@
 			current = list()
 		current[bolt] = sighting
 		if(!bolt.z121_flight_wave)
-			bolt.z121_flight_wave = new(initial(bolt.name), null, world.time)
+			var/label = (istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha)) ? bolt.z121_ranged_kind() : initial(bolt.name)
+			bolt.z121_flight_wave = new(label, null, world.time)
 			bolt.z121_flight_wave.flight_ref = WEAKREF(bolt)
-		bolt.z121_flight_wave.z121_flight_from = bolt.loc
 		forecast_spell_flight(bolt, visible)
 		var/datum/z121_spell_sighting/event = spell_sightings[bolt.z121_flight_wave]
+		if(event)
+			event.z121_flight_from = bolt.loc
 		var/threatened = event && !isnull(event.tiles[fighter.loc])
 		if(event && !event.was_threat)
 			// 当前弹体在别处的占格时间不是对本体的预计命中时间。
 			event.first_impact = event.tiles[fighter.loc]
+		observe_ranged_flight(bolt, event, threatened, visible)
 		if(event && sighting.observer_tile == fighter.loc && sighting.heading != bolt.Angle && sighting.threatened != threatened)
 			spell_obstacle_for(event, "轨迹变化")
 		sighting.observer_tile = fighter.loc
@@ -145,6 +195,15 @@
 
 /obj/projectile/proc/z121_spell_splash()
 	return 0
+
+/obj/projectile/bullet/reusable/heavy_bolt/lux/z121_spell_splash()
+	return 1
+
+/obj/projectile/magic/zizo_orb/z121_spell_splash()
+	return 2
+
+/obj/projectile/magic/aoe/fireball/z121_spell_splash()
+	return max(0, exp_light, exp_heavy, exp_fire)
 
 /obj/projectile/magic/aoe/fireball/rogue/z121_spell_splash()
 	return arcyne_aoe_radius
@@ -162,6 +221,10 @@
 
 // 不调用可能掷骰、改变状态的 CanPass、prehit、Bump。只把确实可见、能挡住这种飞弹的障碍作为掩体。
 /datum/z121_ai_fight/proc/spell_flight_barrier(obj/projectile/bolt, turf/from, turf/tile, list/visible)
+	return ranged_barrier(bolt.pass_flags, from, tile, visible, bolt.firer, istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
+
+// 提前走位只提供可见提示对应的通行标志，不生成模拟弹体，也不访问发射者未公开的配置。
+/datum/z121_ai_fight/proc/ranged_barrier(projectile_flags, turf/from, turf/tile, list/visible, atom/observed_firer, lich_bolt = FALSE)
 	var/static/list/directional = typecacheof(list(/obj/structure/fluff/statue, /obj/structure/fluff/clock, /obj/structure/fluff/psycross))
 	var/static/list/windows = typecacheof(list(/turf/closed/wall/mineral/rogue/stone/window, /turf/closed/wall/mineral/rogue/wood/window, /turf/closed/wall/mineral/rogue/wooddark/window))
 	// 方向性建筑还会从出发格拦截，溅射以障碍物所在格为中心。
@@ -169,8 +232,8 @@
 		if(is_type_in_typecache(barrier, directional) && barrier.dir == get_dir(from, tile) && spell_visible(barrier, visible))
 			return from
 	// 原生窗洞在 CanPass 中单独放行，不能仅靠密度或 pass_flags_self 判断。窗洞内仍可能装有实体窗扇。
-	if(tile.density && !(isclosedturf(tile) && (bolt.pass_flags & PASSCLOSEDTURF)))
-		if(!(bolt.pass_flags & (PASSTABLE | PASSGRILLE)) || !is_type_in_typecache(tile, windows))
+	if(tile.density && !(isclosedturf(tile) && (projectile_flags & PASSCLOSEDTURF)))
+		if(!(projectile_flags & (PASSTABLE | PASSGRILLE)) || !is_type_in_typecache(tile, windows))
 			return tile
 	for(var/obj/obstacle in tile)
 		if(!obstacle.density && !istype(obstacle, /obj/structure/chair/bench) && !is_type_in_typecache(obstacle, directional) && !istype(obstacle, /obj/structure/arrow_ward))
@@ -184,41 +247,61 @@
 		if(istype(obstacle, /obj/structure/arrow_ward))
 			// 结界以发射者所在半平面决定是否放行。看不到发射者时不视为可靠掩体。
 			var/obj/structure/arrow_ward/ward = obstacle
-			if(!bolt.firer || ((bolt.firer in visible) && spell_visible(bolt.firer, visible) && !(get_dir(ward, bolt.firer) & REVERSE_DIR(ward.shield_dir))))
+			if(observed_firer && (observed_firer in visible) && spell_visible(observed_firer, visible) && !(get_dir(ward, observed_firer) & REVERSE_DIR(ward.shield_dir)))
 				return tile
 			continue
-		if(istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich) && !obstacle.opacity && istype(obstacle, /obj/structure/chair))
+		if(lich_bolt && !obstacle.opacity && istype(obstacle, /obj/structure/chair))
 			continue
 		if(istype(obstacle, /obj/structure/chair/bench))
 			if(obstacle.density || get_dir(from, tile) == obstacle.dir)
 				return tile
 			continue
-		if(obstacle.pass_flags_self & bolt.pass_flags)
+		if(istype(obstacle, /obj/structure/closet))
+			var/obj/structure/closet/locker = obstacle
+			if(istype(locker, /obj/structure/closet/crate))
+				var/obj/structure/closet/crate/prior = locate() in from
+				if(prior && !prior.opened && spell_visible(prior, visible))
+					continue
+			if(!locker.wall_mounted)
+				return tile
 			continue
-		if((bolt.pass_flags & PASSTABLE) && (istype(obstacle, /obj/structure/table) || istype(obstacle, /obj/structure/rack) || istype(obstacle, /obj/machinery/light/rogue/firebowl)))
+		if(istype(obstacle, /obj/structure/bars/nopassthrow))
+			return tile
+		if(obstacle.pass_flags_self & projectile_flags)
+			continue
+		if(istype(obstacle, /obj/structure/rack))
+			if(!(projectile_flags & PASSTABLE))
+				return tile
+			continue
+		if(istype(obstacle, /obj/structure/table) || istype(obstacle, /obj/machinery/light/rogue/firebowl))
+			if(!(projectile_flags & PASSTABLE) && !spell_visible(get_table_surface(from), visible))
+				return tile
 			continue
 		if(istype(obstacle, /obj/structure/roguewindow))
 			var/obj/structure/roguewindow/window = obstacle
-			if(window.climbable && (bolt.pass_flags & PASSTABLE))
+			if(window.climbable && (projectile_flags & PASSTABLE))
 				continue
 			return tile
 		if(istype(obstacle, /obj/structure/bars) || istype(obstacle, /obj/gblock))
-			if(!(bolt.pass_flags & PASSGRILLE))
+			if(!(projectile_flags & PASSGRILLE))
 				return tile
+			continue
+		// 原生路障会随机放行投射物，不能预判本次是否会挡下。
+		if(istype(obstacle, /obj/structure/barricade) || istype(obstacle, /obj/structure/fluff/railing))
 			continue
 		if(istype(obstacle, /obj/structure/mineral_door) || obstacle.opacity)
 			return tile
 	return null
 
-/datum/z121_ai_fight/proc/spell_flight_body(obj/projectile/bolt, turf/tile, list/visible)
+/datum/z121_ai_fight/proc/spell_flight_body(obj/projectile/bolt, turf/tile, list/visible, possible_splinter = FALSE)
 	// 弧射及追踪弹不能把中间角色当成掩体，弹射后原发射者也可能被命中。
-	if(bolt.arcshot || bolt.homing || (bolt.pass_flags & PASSMOB) || istype(bolt, /obj/projectile/magic/seeker_orb) || istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
+	if((bolt.arcshot && !possible_splinter) || bolt.homing || (bolt.pass_flags & PASSMOB) || istype(bolt, /obj/projectile/magic/seeker_orb) || istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
 		return null
 	for(var/mob/living/body in tile)
 		if(body == fighter || !body.density || !spell_visible(body, visible))
 			continue
-		// 只验已见的中间人能否被间接命中，不查询原始锁定目标。已结算过的人不能再挡同一发弹射。
-		if(!bolt.can_hit_target(body, bolt.permutated, FALSE, TRUE))
+		// 只看眼前角色，不查询原锁定目标或飞弹在视野外命中过谁。
+		if(!bolt.ignore_source_check && bolt.firer && (body == bolt.firer || body.buckled == bolt.firer || (bolt.firer in body.buckled_mobs)))
 			continue
 		return body
 	return null
@@ -226,6 +309,10 @@
 // 只按招式本身的上限和眼前可见的拦截者计数，不查询弹体在视野外命中过谁。
 /obj/projectile/proc/z121_flight_hit_limit()
 	return 1
+
+/obj/projectile/bullet/z121_magic_arrow/z121_flight_hit_limit()
+	// 穿魂没有独立可见标记，按可能穿过首个目标估计，不读取猎物特性。
+	return 2
 
 /obj/projectile/magic/arcyne_barrage_bolt/z121_flight_hit_limit()
 	return max_hits
@@ -240,7 +327,7 @@
 /datum/z121_ai_fight/proc/spell_flight_cover(datum/z121_fight_wave/spell_flight/wave, turf/landing, list/visible)
 	var/obj/projectile/bolt = wave.flight_ref?.resolve()
 	var/datum/z121_spell_sighting/event = spell_sightings[wave]
-	var/turf/from = wave.z121_flight_from
+	var/turf/from = event?.z121_flight_from
 	if(!landing || !from || !bolt || !event || !isnull(event.tiles[landing]) || !observed_spell_flights?[bolt] || bolt.loc != from || landing.z != from.z || get_dist(from, landing) < 2)
 		return FALSE
 	if(!spell_visible(bolt, visible))
@@ -255,7 +342,7 @@
 		var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
 		if(impact)
 			return get_dist(impact, landing) > bolt.z121_spell_splash()
-		if(spell_flight_body(bolt, tile, visible))
+		if(!istype(bolt, /obj/projectile/bullet/z121_magic_arrow) && spell_flight_body(bolt, tile, visible))
 			if(istype(bolt, /obj/projectile/magic/leyline_arrow))
 				return FALSE
 			remaining--
@@ -268,7 +355,7 @@
 /datum/z121_ai_fight/proc/forecast_leyline_beam(obj/projectile/magic/leyline_arrow/arrow, turf/impact, deadline, list/visible)
 	var/datum/z121_fight_wave/spell_flight/wave = arrow.z121_flight_wave
 	var/remaining = arrow.z121_beam_length()
-	var/turf/start = wave.z121_flight_from
+	var/turf/start = arrow.loc
 	var/turf/far_end = get_ranged_target_turf_direct(start, impact, (get_dist(start, impact) + remaining) * 2)
 	for(var/turf/tile in get_line(impact, far_end))
 		if(tile == impact)
@@ -285,6 +372,19 @@
 			if(event)
 				event.pierce_threat = TRUE
 
+// 骨片与本箭同拍结算，按可见来向只补一格。弧射即使飞越中间人也不能推测实际落点。
+/datum/z121_ai_fight/proc/forecast_magic_splinter(obj/projectile/bolt, turf/impact, deadline, list/visible)
+	var/turf/behind = get_step(impact, angle2dir(bolt.Angle))
+	if(!behind || !(behind in visible) || behind.density || spell_flight_barrier(bolt, impact, behind, visible))
+		return
+	if(diagonally_blocked(impact, behind))
+		return
+	note_spell_hazard(bolt.z121_flight_wave, behind, deadline, "飞行")
+	if(behind == fighter.loc)
+		var/datum/z121_spell_sighting/event = spell_sightings[bolt.z121_flight_wave]
+		if(event)
+			event.splash_threat = TRUE
+
 /datum/z121_ai_fight/proc/forecast_spell_flight(obj/projectile/bolt, list/visible)
 	var/datum/z121_fight_wave/spell_flight/wave = bolt.z121_flight_wave
 	var/turf/previous = bolt.loc
@@ -295,7 +395,11 @@
 	var/pierced = FALSE
 	var/remaining = bolt.z121_flight_hit_limit()
 	var/tracking = bolt.homing || istype(bolt, /obj/projectile/magic/seeker_orb)
-	var/steps = min(bolt.range, tracking ? 2 : 4)
+	var/magic_arrow = istype(bolt, /obj/projectile/bullet/z121_magic_arrow)
+	// 弧射的 range 由鼠标落点计算，不能用于预判其终点。
+	var/steps = tracking ? 2 : 4
+	if(!bolt.arcshot)
+		steps = min(bolt.range, steps)
 	// 正交且每步不超过一格时只需原生终点。斜线可能擦过两个中间格，按相同向量逐像素检查。
 	var/axial = (!bolt.trajectory.mpx || !bolt.trajectory.mpy) && max(abs(bolt.trajectory.mpx), abs(bolt.trajectory.mpy)) * SSprojectiles.global_iterations_per_move <= world.icon_size
 	var/iterations = axial ? 1 : SSprojectiles.global_iterations_per_move
@@ -329,7 +433,11 @@
 			if(!tile || tile.z != fighter.z || !(tile in visible))
 				return
 			var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
-			var/mob/living/interceptor = impact ? null : spell_flight_body(bolt, tile, visible)
+			var/mob/living/interceptor = impact ? null : spell_flight_body(bolt, tile, visible, magic_arrow)
+			if(magic_arrow && interceptor && interceptor.stat != DEAD)
+				forecast_magic_splinter(bolt, tile, deadline, visible)
+			if(bolt.arcshot)
+				interceptor = null
 			if(interceptor)
 				remaining--
 			if(remaining <= 0)

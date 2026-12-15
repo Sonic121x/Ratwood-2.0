@@ -30,10 +30,22 @@
 	var/list/interrupt_problems = list()
 
 // 仅凭图标能辨认的进攻法术。同图标的其他技能若不能同样打断，退回普通施法提示。
-/proc/z121_offensive_rune(obj/effect/spell_rune/rune)
+/proc/z121_offensive_rune(obj/effect/spell_rune/rune, ranged_only = FALSE)
 	var/static/list/by_icon
+	var/static/list/ranged_icons
 	if(!by_icon)
 		by_icon = list()
+		ranged_icons = list()
+		// 认出攻击法印只允许调整走位。是否可抢断仍由原有的独立名单和公开标记决定。
+		var/list/ranged = typecacheof(list(
+			/datum/action/cooldown/spell/projectile/arc_bolt, /datum/action/cooldown/spell/projectile/lightning_bolt,
+			/datum/action/cooldown/spell/projectile/soulshot, /datum/action/cooldown/spell/projectile/spitfire,
+			/datum/action/cooldown/spell/projectile/pyroclasm, /datum/action/cooldown/spell/projectile/fireball,
+			/datum/action/cooldown/spell/projectile/arcyne_barrage, /datum/action/cooldown/spell/projectile/arcyne_lance,
+			/datum/action/cooldown/spell/projectile/arcyne_volley, /datum/action/cooldown/spell/projectile/greater_arcyne_bolt,
+			/datum/action/cooldown/spell/projectile/azurean_pilum, /datum/action/cooldown/spell/projectile/gravel_blast,
+			/datum/action/cooldown/spell/projectile/stygian_efflorescence, /datum/action/cooldown/spell/projectile/frost_bolt,
+			/datum/action/cooldown/spell/projectile/rimecast, /datum/action/cooldown/spell/void_beam))
 		var/list/known = typecacheof(list(
 			/datum/action/cooldown/spell/void_beam, /datum/action/cooldown/spell/mass_crush,
 			/datum/action/cooldown/spell/frozen_mist, /datum/action/cooldown/spell/geas,
@@ -48,6 +60,10 @@
 			if(initial(spell.hide_charge_effect) || !initial(spell.button_icon_state))
 				continue
 			var/key = "[initial(spell.button_icon)]/[initial(spell.button_icon_state)]"
+			if(!ranged[spell])
+				ranged_icons[key] = FALSE
+			else if(isnull(ranged_icons[key]))
+				ranged_icons[key] = TRUE
 			var/delay_type = initial(spell.charge_swingdelay_type)
 			if(!known[spell] || (delay_type != SWINGDELAY_CANCEL && delay_type != SWINGDELAY_CANCELSLOW))
 				by_icon[key] = FALSE
@@ -57,7 +73,7 @@
 				var/datum/action/cooldown/spell/other = by_icon[key]
 				if(initial(other.name) != initial(spell.name))
 					by_icon[key] = FALSE
-	return by_icon["[rune.icon]/[rune.icon_state]"]
+	return ranged_only ? ranged_icons["[rune.icon]/[rune.icon_state]"] : by_icon["[rune.icon]/[rune.icon_state]"]
 
 /datum/z121_ai_fight/proc/clear_cast_sightings()
 	visible_casts.Cut()
@@ -106,6 +122,8 @@
 			var/datum/action/cooldown/spell/profile = rune ? z121_offensive_rune(rune) : null
 			cue.disruptible = !!profile
 			cue.label = volley ? "万箭齐发" : (profile ? initial(profile.name) : "未辨明施法")
+			if(volley || (rune && z121_offensive_rune(rune, TRUE)))
+				observe_ranged_cue(caster, "法术", cast = cue)
 			seen_cast_names[cue.label]++
 			dummy_record?.event("目击施法", "[cue.label]·[volley ? "悬浮兵器" : (rune ? "头顶法印" : "脚下符文")]")
 		current[caster] = cue

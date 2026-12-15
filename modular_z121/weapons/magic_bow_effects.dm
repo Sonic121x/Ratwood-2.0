@@ -111,6 +111,9 @@
 	return ..()
 
 /obj/projectile/bullet/z121_magic_arrow/resolve_impact(atom/target, pointblank = FALSE)
+	// 同格直击在 fired 置位前发生，本类型向父级传 FALSE 以保留穿透判定。
+	if(pointblank)
+		z121_confirm_release()
 	// 同格的第二次碰撞也要恢复正常阻挡，不能借第一次穿透越过墙或盾。
 	if(pierced && temporary_unstoppable_movement)
 		temporary_unstoppable_movement = FALSE
@@ -229,5 +232,6 @@
 	for(var/mob/living/other in behind)
 		if(other != primary && other.stat != DEAD)
 			var/armor = other.run_armor_check(BODY_ZONE_CHEST, "piercing", armor_penetration = PEN_LIGHT, damage = 8)
-			other.apply_damage(8, BRUTE, BODY_ZONE_CHEST, armor)
+			if(other.apply_damage(8, BRUTE, BODY_ZONE_CHEST, armor))
+				other.z121_combat_ai?.ranged_impact(src, "骨片受击")
 			return

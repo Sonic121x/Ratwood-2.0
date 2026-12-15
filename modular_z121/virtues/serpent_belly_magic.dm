@@ -86,7 +86,13 @@
 
 /obj/projectile/fire(angle, atom/direct_target)
 	if(!z121_serpent_cast)
-		return ..()
+		. = ..()
+		if(fired)
+			z121_confirm_release()
+			// 法术和能量弹在各自原有的入口唤醒。
+			if(istype(src, /obj/projectile/bullet) || istype(src, /obj/projectile/z121_alpha))
+				z121_wake_flight_observers()
+		return
 	if(z121_serpent_resolved)
 		return
 	z121_serpent_resolved = TRUE

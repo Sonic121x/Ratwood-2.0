@@ -300,6 +300,7 @@
 			if(doing)
 				return FALSE
 			shoot_intent.prewarning()
+			shoot_intent.z121_observe_ranged_start()
 			changeNext_move(charge_time)
 			if(!do_after(src, charge_time, progress = FALSE))
 				return FALSE

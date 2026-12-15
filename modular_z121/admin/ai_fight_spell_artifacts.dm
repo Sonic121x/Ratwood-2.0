@@ -56,6 +56,18 @@
 	for(var/obj/artifact as anything in artifacts)
 		if(!spell_visible(artifact, visible))
 			continue
+		if(istype(artifact, /obj/effect/z121_void_anchor))
+			var/obj/effect/z121_void_anchor/anchor = artifact
+			if(anchor.loc == fighter.loc && anchor.victim_ref?.resolve() == fighter && anchor.z121_anchor_wave)
+				LAZYSET(current, anchor, COMSIG_QDELETING)
+				var/datum/z121_fight_wave/mark = anchor.z121_anchor_wave
+				note_spell_hazard(mark, anchor.loc, max(world.time, mark.expected_at), "延迟")
+				var/datum/z121_spell_sighting/event = spell_sightings[mark]
+				if(event && !event.ranged_trace)
+					event.ranged_kind = "虚空锚"
+					event.ranged_trace = ranged_trace(event.ranged_kind, event.seen_at, mark.expected_at, anchor.loc)
+					ranged_count("识别虚空锚")
+			continue
 		if(istype(artifact, /obj/effect/timestop_field))
 			var/obj/effect/timestop_field/field = artifact
 			// 时间冻结不经过抗魔判定。只在看见力场时记住固定边界。

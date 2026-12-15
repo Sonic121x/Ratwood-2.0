@@ -251,13 +251,13 @@
 	if(!HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) && fighter.max_stamina - fighter.stamina - (hot ? steps * 3 : run_cost) <= reserve + fighter.max_stamina * 0.05)
 		return FALSE
 	var/datum/intent/paired = planned_paired_intent(weapon, FALSE)
-	if(paired && !counter_lane_clear(landing, target, list(paired)))
+	if(target && paired && !counter_lane_clear(landing, target, list(paired)))
 		return FALSE
 	var/list/modes = normal_attack_modes()
 	var/cheapest = INFINITY
 	for(var/datum/intent/candidate as anything in fighter.possible_a_intents)
 		// 冲刺时尚未确认抵达后的安全窗口，不能靠只在长破绽中才可用的慢招凑足进攻预算。
-		if(protected_swing(candidate) || !usable_attack_intent(candidate, weapon, check_cleave = FALSE) || !counter_lane_clear(landing, target, list(candidate)))
+		if(protected_swing(candidate) || !usable_attack_intent(candidate, weapon, check_cleave = FALSE) || (target && !counter_lane_clear(landing, target, list(candidate))))
 			continue
 		for(var/mode in modes)
 			cheapest = min(cheapest, next_attack_cost(candidate, weapon, mode = mode))
@@ -279,6 +279,16 @@
 			var/bearing = get_dir(fighter, tile)
 			plan["diagonal"] = ISDIAGONALDIR(bearing)
 		return
+	// 射手可能在三步之外。仅在目击释放后允许先跑完一段安全的接近路线，
+	// 仍为后续攻击留耐，不把本段终点当作已经能够命中的位置。
+	if(plan["rush"] && depth == 3 - chase_steps)
+		var/gap = get_dist(tile, target)
+		var/partial_cost = cost + 40 + gap * 10
+		if(gap > desired && gap < get_dist(fighter, target) && partial_cost < plan["cost"] && can_afford_chase(tile, null, depth))
+			plan["cost"] = partial_cost
+			plan["step"] = first
+			plan["diagonal"] = ISDIAGONALDIR(get_dir(fighter, tile))
+		return
 	if(depth >= 3 || cost >= plan["cost"])
 		return
 	var/toward = get_dir(tile, target)
@@ -290,16 +300,24 @@
 		// 规划时往往还在步行，按即将采用的跑步状态检查休眠藤蔓等机关。
 		if(step == target || !clear_chase_step(tile, step, visible) || trap_blocks_step(tile, step, TRUE))
 			continue
+		if(plan["shooters"] && ranged_exposure(step, plan["shooters"], visible) > plan["exposed"])
+			continue
 		if(boulder_on_step(tile, step))
 			plan["boulder"] = TRUE
 			continue
 		var/risk = step_exposure(tile, step, impacts)
+		if(plan["rush"] && (risk >= 12 || steps_into_swing(tile, step)))
+			continue
 		if(risk >= 12 && !safe_footwork_step(step, tile))
 			continue
 		var/step_cost = 8 + risk + evasion_step_interval(tile, direction)
 		plan_chase_route(plan, step, target, intent, desired, visible, impacts, depth + 1, cost + step_cost, first || step)
 
-/datum/z121_ai_fight/proc/chase_triggered(distance)
+/datum/z121_ai_fight/proc/chase_triggered(distance, datum/z121_ranged_contact/release)
+	if(release)
+		return TRUE
+	if(!enemy_has_controls())
+		return FALSE
 	return first_chase_step() || retreating_enemy() || opening_time_left(FALSE) || pursuit_time_left() || (short_reach_pressure() && distance <= visible_enemy_reach() + 1)
 
 /datum/z121_ai_fight/proc/record_chase_skip(reason)
@@ -316,12 +334,12 @@
 /datum/z121_ai_fight/proc/check_short_chase()
 	if(isnull(pre_chase_intent))
 		return
-	if(fighter.m_intent != MOVE_INTENT_RUN || !chase_available(TRUE) || enemy_hand_may_answer() || !enemy_has_controls())
+	if(fighter.m_intent != MOVE_INTENT_RUN || !chase_available(TRUE) || enemy_hand_may_answer())
 		stop_short_chase()
 		return
 	var/datum/intent/intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
 	var/distance = get_dist(fighter, enemy)
-	if(!intent || recovering_stamina || distance <= preferred_contact_distance() || !chase_triggered(distance))
+	if(!intent || recovering_stamina || distance <= preferred_contact_distance() || !chase_triggered(distance, ranged_rush_window(ranged_contacts())))
 		stop_short_chase()
 
 // 直走只截下一格，连续往返时则守住刚离开的格子。两个位置都要保留攻击线。
@@ -408,10 +426,12 @@
 		return FALSE
 	var/distance = get_dist(fighter, enemy)
 	var/desired = preferred_contact_distance()
-	if(!enemy_has_controls() || distance <= desired || !chase_triggered(distance))
+	var/list/shooters = ranged_contacts()
+	var/datum/z121_ranged_contact/release = ranged_rush_window(shooters)
+	if(distance <= desired || !chase_triggered(distance, release))
 		return decline_chase()
 	// 同一可见脚步或反击机会内，即使因冷却反复评估也只计一次。
-	if(isnull(chase_sample_at) || chase_sample_revision != vision_revision || max(observed_step_at, counter_window?.opened_at, stable_target_since) > chase_sample_at)
+	if(isnull(chase_sample_at) || chase_sample_revision != vision_revision || max(observed_step_at, counter_window?.opened_at, stable_target_since, release?.released_at) > chase_sample_at)
 		chase_sample_at = world.time
 		chase_sample_revision = vision_revision
 		chase_skip_logged = FALSE
@@ -427,10 +447,14 @@
 		return decline_chase("装备或移动受限")
 	if(recovering_stamina || fighter.energy <= 0)
 		return decline_chase("耐力或后招不足")
-	if(distance > desired + 3 || !safe_chase_surface(fighter.loc))
+	if((!release && distance > desired + 3) || !safe_chase_surface(fighter.loc))
 		return decline_chase("无安全短路线")
-	var/list/plan = list("cost" = INFINITY)
-	plan_chase_route(plan, fighter.loc, enemy.loc, intent, desired, turn_view(), possible_weapon_impacts())
+	var/list/plan = list("cost" = INFINITY, "rush" = !!release)
+	var/list/visible = turn_view()
+	if(length(shooters))
+		plan["shooters"] = shooters
+		plan["exposed"] = ranged_exposure(fighter.loc, shooters, visible)
+	plan_chase_route(plan, fighter.loc, enemy.loc, intent, desired, visible, possible_weapon_impacts())
 	var/turf/step = plan["step"]
 	if(plan["boulder"] || (step && boulder_on_step(fighter.loc, step, live = TRUE)))
 		// 交回普通接近，允许沿原路穿过巨石，不为保留跑步而横切拦截。
@@ -455,7 +479,9 @@
 			stop_short_chase()
 			return TRUE
 	var/before_run = ran_steps
-	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step, purpose = "短跑追击"))
+	var/mob/living/target = enemy
+	var/released = release?.released_at
+	if(fighter.m_intent != MOVE_INTENT_RUN || !move_one(step, purpose = release ? "远程出手后突进" : "短跑追击"))
 		if(QDELETED(src))
 			return TRUE
 		record_chase_skip("移动未完成")
@@ -468,6 +494,8 @@
 	blocked_since = null
 	if(fighter.loc == step)
 		resume_approach()
+		if(ran_steps > before_run && !isnull(released))
+			note_ranged_rush(target, released)
 		if(ran_steps > before_run && plan["diagonal"] && !chase_diagonal_logged)
 			chase_diagonal_logged = TRUE
 			recap_diagonal_chase++

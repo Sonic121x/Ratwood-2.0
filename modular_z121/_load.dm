@@ -502,6 +502,10 @@
 #undef COMSIG_Z121_SPLASH_WARNING
 #include "admin/ai_fight_spell_zones.dm"
 #include "admin/ai_fight_spell_projectiles.dm"
+#include "admin/ai_fight_ranged.dm"
+#include "admin/ai_fight_ranged_position.dm"
+#include "admin/ai_fight_ranged_receipts.dm"
+#include "admin/ai_fight_ranged_recap.dm"
 #include "admin/ai_fight_sweep.dm"
 #include "admin/ai_practice_input.dm"
 #include "admin/ai_enlighten.dm"

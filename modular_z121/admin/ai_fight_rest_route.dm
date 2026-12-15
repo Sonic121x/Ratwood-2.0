@@ -16,6 +16,7 @@
 	var/rest_sprints = 0
 	var/rest_distance_sum = 0
 	var/rest_max_distance = 0
+	var/rest_cover_goal = FALSE
 
 /datum/z121_ai_fight/proc/begin_rest_route()
 	reset_rest_route()
@@ -30,6 +31,7 @@
 	rest_landing = null
 	rest_landed_at = null
 	rest_landing_distance = null
+	rest_cover_goal = FALSE
 	stop_rest_sprint()
 
 /datum/z121_ai_fight/proc/stop_rest_sprint()
@@ -73,7 +75,7 @@
 
 // 2 表示有掩体或比近战射程多两格，1 表示对手再走一步就能触及。
 // 攻击线仍然畅通时，优先减少能同时出手的敌人数，再比较最近敌人的距离。
-/datum/z121_ai_fight/proc/rest_clearance(turf/tile, reach, datum/intent/longest)
+/datum/z121_ai_fight/proc/rest_clearance(turf/tile, reach, datum/intent/longest, exposed = 0)
 	var/margin = 2
 	var/threats = 0
 	if(reach)
@@ -93,10 +95,11 @@
 					continue
 				threats++
 			margin = min(margin, gap)
-	return margin - threats * 4
+	// 可见射线仍覆盖时，单纯离开近战范围不能视为安全。普通间距收益在两格外封顶。
+	return margin - threats * 4 - exposed * 2
 
 // 只扩展五步内的正交格。找到可休息的位置后只比较同层候选，绕柱时允许先横走。
-/datum/z121_ai_fight/proc/plan_rest_step(turf/origin, reach, datum/intent/longest, current)
+/datum/z121_ai_fight/proc/plan_rest_step(turf/origin, reach, datum/intent/longest, current, list/shooters, exposed)
 	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
 	var/list/first = list()
@@ -106,7 +109,9 @@
 	var/index = 1
 	var/limit = 5
 	var/turf/best
-	var/best_score = current * 60 - group_exposure(origin)
+	var/current_risk = group_exposure(origin)
+	var/best_score = current * 60 - current_risk
+	var/seeking_cover = FALSE
 	var/datum/z121_practice_round/combat_dummy/arena = duel
 	var/at_edge = FALSE
 	while(index <= length(first))
@@ -124,7 +129,8 @@
 				continue
 			if(!clear_chase_step(from, step, visible) || !rest_walk_edge(from, step) || steps_into_swing(from, step))
 				continue
-			var/margin = rest_clearance(step, reach, longest)
+			var/next_exposed = ranged_exposure(step, shooters, visible)
+			var/margin = rest_clearance(step, reach, longest, next_exposed)
 			if(margin < current)
 				continue
 			var/turf/start = from == origin ? step : first[from]
@@ -132,7 +138,11 @@
 			depth[step] = depth[from] + 1
 			if(margin >= 2)
 				limit = depth[step]
-			var/score = margin * 60 - depth[step] * 6 - group_exposure(step)
+			var/risk = group_exposure(step)
+			// 允许沿同等危险的格子绕柱，但没有遮挡也没有降低威胁时不继续直退。
+			if(exposed && margin == current && next_exposed >= exposed && risk >= current_risk)
+				continue
+			var/score = margin * 60 - depth[step] * 6 - risk
 			if(start == last_footwork_origin)
 				score -= 15
 			if(!isnull(impacts?[start]))
@@ -146,8 +156,15 @@
 			if(score > best_score)
 				best_score = score
 				best = start
+				seeking_cover = next_exposed < exposed
 	if(at_edge)
 		rest_obstacle("训练场边界")
+	if(seeking_cover && !rest_cover_goal)
+		ranged_count("回气找到掩体")
+		ranged_event("掩体回气", "发现能减少远程威胁的路线")
+	else if(rest_cover_goal && !seeking_cover && exposed)
+		ranged_count("回气掩体路线失效")
+	rest_cover_goal = seeking_cover
 	return best
 
 // 先走再跑。必须确实观察到对手追回步行取得的距离，且下一格能改善处境。
@@ -169,7 +186,10 @@
 	var/turf/origin = fighter.loc
 	var/reach = targeting_disabled() ? 0 : max(1, visible_enemy_reach())
 	var/datum/intent/longest = rest_longest_intent(reach)
-	var/current = rest_clearance(origin, reach, longest)
+	var/list/shooters = ranged_proactive() ? ranged_contacts() : null
+	var/list/visible = length(shooters) ? turn_view() : null
+	var/exposed = ranged_exposure(origin, shooters, visible)
+	var/current = rest_clearance(origin, reach, longest, exposed)
 	if(current >= 2)
 		stop_rest_sprint()
 		set_pace_phase("安全回气")
@@ -188,25 +208,28 @@
 	if(world.time < movement_ready_at())
 		move_requested = TRUE
 		return TRUE
-	var/turf/step = plan_rest_step(origin, reach, longest, current)
+	var/turf/step = plan_rest_step(origin, reach, longest, current, shooters, exposed)
 	// 视锥遮住正后方且两侧无路时，先转身确认退路。不能因为转头而忘记刚才看见的来敌。
 	if(!step && fighter.cone_showing && !fighter.fixedeye && !fighter.tempfixeye && !enemy_attack_pending())
 		var/turf/rear = get_step(origin, turn(fighter.dir, 180))
 		if(rear && !z121_in_view_cone(fighter, rear))
 			fighter.face_atom(rear)
-			if(clear_chase_step(origin, rear, turn_view()) && rest_walk_edge(origin, rear) && !steps_into_swing(origin, rear) && rest_clearance(rear, reach, longest) > current)
+			if(clear_chase_step(origin, rear, turn_view()) && rest_walk_edge(origin, rear) && !steps_into_swing(origin, rear) && rest_clearance(rear, reach, longest, ranged_exposure(rear, shooters, visible)) > current)
 				step = rear
 			else
 				face_last_contact()
 	if(!step)
 		stop_rest_sprint()
+		if(exposed)
+			rest_obstacle("远程威胁下暂无有效掩体")
 		rest_obstacle("无更安全的通路")
 		return current > 0 || is_searching()
 	var/distance = get_dist(origin, last_seen_tile)
 	var/pursued_now = origin == rest_landing && !isnull(observed_step_at) && observed_step_at >= rest_landed_at && distance < rest_landing_distance
 	if(pursued_now)
 		rest_obstacle("对手持续追击")
-	var/next_margin = rest_clearance(step, reach, longest)
+	var/next_exposed = ranged_exposure(step, shooters, visible)
+	var/next_margin = rest_clearance(step, reach, longest, next_exposed)
 	if(rest_sprint_allowed(origin, step, pursued_now, next_margin > current))
 		if(!rest_sprint_dir)
 			rest_sprint_dir = get_dir(origin, step)
@@ -231,6 +254,12 @@
 		stop_rest_sprint()
 		rest_obstacle("落点受阻")
 		return moved || is_searching()
+	if(exposed && !next_exposed)
+		rest_cover_goal = FALSE
+		ranged_rest_origin = fighter.loc
+		switch_ranged_rest("掩体")
+		ranged_count("回气抵达掩体")
+		ranged_event("掩体回气", "到达能挡住已见射线的位置")
 	if(!rest_departed)
 		rest_departed = TRUE
 		rest_departures++

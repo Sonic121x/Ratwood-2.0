@@ -419,6 +419,9 @@
 	next.switches++
 	next.awaiting_followup = TRUE
 	var/reason = next.seen_now ? next.reason : "按最后目击点搜索"
+	ranged_focus = reason == "持续远程威胁" ? next.number : null
+	if(ranged_focus)
+		ranged_count("转火射手")
 	group_reasons[reason]++
 	dummy_record?.event("切换主攻", "对手[previous] → 对手[next.number]，[reason]")
 	if(npc_pilot)

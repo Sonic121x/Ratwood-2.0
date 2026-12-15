@@ -857,6 +857,8 @@
 		interrupt_counter_setup("难度间隔")
 		if(!state.disabled && (try_offhand_shield(state.opening, state.reserve, null) || try_recover_weapon(state.opening)))
 			return
+		if(!state.threatened && !state.pressing && state.distance <= fighter.a_intent.reach && try_ranged_approach(state.distance, state.reserve))
+			return
 		if(!state.give_ground && keep_shift_position())
 			return
 		if(!state.pressing && !state.threatened && !known_enemy_guard() && can_pressure_parry() && try_parry_adjustment(null, state.reserve, null, state.opening))
@@ -1042,6 +1044,8 @@
 /datum/z121_ai_fight/proc/exchange_footwork(datum/z121_exchange_state/state, list/attack_aim, in_reach, can_hit)
 	if(pressed_intent)
 		return FALSE
+	if(in_reach && !can_hit && !state.ready && !state.threatened && !state.pressing && try_ranged_approach(state.distance, state.reserve))
+		return TRUE
 	// 已有一击就先打。留守、诱招、另一手可能反击都不能长期占用接敌空档。
 	if(!state.give_ground && !can_hit && try_press_contact(state.distance))
 		return TRUE
@@ -1553,6 +1557,8 @@
 	observe_structure_route(fighter.loc, enemy.loc, intent)
 	if(QDELETED(src) || evading || is_searching())
 		return FALSE
+	if(ranged_proactive() && try_ranged_approach(get_dist(fighter, enemy), defense_reserve(0)))
+		return TRUE
 	if((!recovering_stamina && try_chase_step(intent)) || QDELETED(src))
 		return TRUE
 	if(last_stop_at == world.time)

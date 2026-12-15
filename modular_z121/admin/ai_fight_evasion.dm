@@ -163,6 +163,7 @@
 	forget_old_level_warnings()
 
 /datum/z121_ai_fight/proc/forget_old_level_warnings()
+	clear_ranged_memory()
 	clear_spell_hazards()
 	spell_scan_pending = FALSE
 	last_spell_wake = null
@@ -208,7 +209,7 @@
 	SIGNAL_HANDLER
 	if(spell_scan_pending || source != fighter?.loc)
 		return
-	if(isobj(effect) && z121_trap_candidate(effect))
+	if(istype(effect, /obj/effect/z121_void_anchor) || (isobj(effect) && z121_trap_candidate(effect)))
 		queue_warning_scan()
 		return
 	if(!istype(effect, /obj/effect/moonlight_wave_segment) && !istype(effect, /obj/effect/curtain_fire) && !istype(effect, /obj/effect/hotspot) && !istype(effect, /obj/effect/temp_visual/frozen_mist_tile) && !istype(effect, /obj/effect/z121_lich_warning))
@@ -315,6 +316,7 @@
 			if(length(spell_threats) && warned_turfs[fighter.loc] > 0 && movement_ready_at() >= warned_turfs[fighter.loc])
 				if(!try_spell_guard())
 					ground_defense()
+					face_ranged_threat()
 			schedule_evasion_step(world.time + world.tick_lag)
 		else if(retry_escape_later())
 			schedule_evasion_step(next_escape_retry)
@@ -366,7 +368,7 @@
 			traps[hazard.loc] = TRUE
 		if(!istype(hazard, /obj/effect))
 			continue
-		if(istype(hazard, /obj/effect/timestop_field) || istype(hazard, /obj/effect/z121_flying_weapon) || istype(hazard, /obj/effect/z121_arrow_image))
+		if(istype(hazard, /obj/effect/timestop_field) || istype(hazard, /obj/effect/z121_flying_weapon) || istype(hazard, /obj/effect/z121_arrow_image) || istype(hazard, /obj/effect/z121_void_anchor))
 			LAZYADD(artifacts, hazard)
 		else if(istype(hazard, /obj/effect/temp_visual))
 			LAZYADD(warnings, hazard)
@@ -385,6 +387,7 @@
 	observe_spell_artifacts(visible, artifacts)
 	observe_spell_casters(visible)
 	observe_spell_projectiles(visible, projectiles)
+	sample_ranged_rest(visible)
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
 	for(var/obj/effect/moonlight_wave_segment/beam as anything in beams)
 		if(beam.creator_ref?.resolve() != fighter && spell_visible(beam, visible) && !(fighter.status_flags & GODMODE) && !HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
@@ -613,6 +616,7 @@
 			recap_evasion_step("身体无法移动")
 			recap_fire_difficulty("受控")
 			spell_obstacle("受控")
+			face_ranged_threat()
 			return
 		if(only_blade_threat())
 			blade_corner = origin
@@ -622,6 +626,7 @@
 		recap_blocked_exits(origin)
 		if(!try_spell_guard())
 			ground_defense()
+			face_ranged_threat()
 	if(QDELETED(src))
 		return
 	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat())
@@ -909,6 +914,14 @@
 		preferred_range = 1
 	var/matched = other_reach && other_reach == own_reach
 	var/current_exposure = step_exposure(origin, origin, impacts)
+	// 真实来弹已由上层处理。近战期间只用既往实射调整同等安全落点的排序。
+	var/list/shooters = ranged_contacts()
+	for(var/mob/living/source as anything in shooters)
+		var/datum/z121_ranged_contact/contact = shooters[source]
+		if(isnull(contact.last_threat_at))
+			shooters -= source
+	var/list/shooter_view = length(shooters) ? turn_view() : null
+	current_exposure += 10 * ranged_exposure(origin, shooters, shooter_view)
 	var/list/expected = (threatened || hold_range || safer_only) ? null : followup_tiles(footwork_intent)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
 	var/current_coverage = covers_followup(origin, expected, footwork_intent)
@@ -932,6 +945,7 @@
 		if(!volley_cover && separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
+		exposure += 10 * ranged_exposure(step, shooters, shooter_view)
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/coverage = covers_followup(step, expected, footwork_intent)

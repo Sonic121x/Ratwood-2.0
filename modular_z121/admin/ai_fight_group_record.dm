@@ -86,6 +86,13 @@
 	if(!entry)
 		return
 	if(attempt?.after_switch)
+		if(entry.number == ranged_focus)
+			if(!isnull(hit))
+				ranged_count("转火后首击")
+				if(hit)
+					ranged_count("转火后首击命中")
+			if(damaged)
+				ranged_count("转火后首击实伤")
 		if(!isnull(hit))
 			entry.followups++
 			if(hit)

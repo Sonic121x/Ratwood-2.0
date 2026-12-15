@@ -17,6 +17,13 @@
 	var/spell_too_late = 0
 
 /datum/z121_ai_fight/proc/log_spell_sighting(datum/z121_spell_sighting/event)
+	// 弓弩、枪械和法术共用预警图。保留法术记录原来的口径，普通来弹单列在远程复盘。
+	var/datum/z121_fight_wave/spell_flight/flight = event.wave
+	if(istype(flight))
+		var/obj/projectile/bolt = flight.flight_ref?.resolve()
+		event.weapon_flight = istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha)
+		if(event.weapon_flight)
+			return
 	spell_observed[event.kind]++
 	spell_by_name[event.wave.label]++
 	event.last_wave = event.wave.z121_settled_hits
@@ -29,9 +36,12 @@
 /datum/z121_ai_fight/proc/notice_spell_threat(datum/z121_spell_sighting/event, impact)
 	if(!event.was_threat)
 		event.was_threat = TRUE
-		spell_endangered[event.kind]++
-		danger_by_name[event.wave.label]++
-		dummy_record?.event("法术威胁", "[event.kind]·[event.wave.label]")
+		if(event.weapon_flight)
+			ranged_event("轨迹威胁", event.wave.label)
+		else
+			spell_endangered[event.kind]++
+			danger_by_name[event.wave.label]++
+			dummy_record?.event("法术威胁", "[event.kind]·[event.wave.label]")
 		if(impact >= 0 && impact <= world.time)
 			spell_obstacle_for(event, "出现过晚")
 	else if(event.kind == "连续" && !event.in_area && event.exited && !event.return_counted)
@@ -52,7 +62,10 @@
 	if(event.difficulties?[reason])
 		return
 	LAZYSET(event.difficulties, reason, TRUE)
-	spell_problems[reason]++
+	if(event.weapon_flight)
+		ranged_count("规避困难·[reason]")
+	else
+		spell_problems[reason]++
 
 /datum/z121_ai_fight/proc/spell_obstacle(reason)
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
@@ -63,19 +76,22 @@
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
 		if(!event.blocked_exit)
 			event.blocked_exit = TRUE
-			new_block = TRUE
+			if(event.weapon_flight)
+				ranged_count("来弹无安全出口")
+			else
+				new_block = TRUE
 	if(new_block)
 		spell_blocked_exits++
 
 /datum/z121_ai_fight/proc/spell_escape_moved(list/departures, turf/origin, turf/landing)
 	if(!landing || origin == landing || origin.z != landing.z)
 		return
-	spell_egress_pending = TRUE
 	var/left_fields = TRUE
 	for(var/datum/z121_spell_sighting/event as anything in departures)
-		if(!event.moved)
-			spell_moves[event.kind]++
-			event.moved = TRUE
+		if(!event.weapon_flight)
+			spell_egress_pending = TRUE
+			if(!event.moved)
+				spell_moves[event.kind]++
 		switch(get_dir(origin, landing))
 			if(NORTH)
 				event.action = "向北撤离"
@@ -87,13 +103,15 @@
 				event.action = "向西撤离"
 			else
 				event.action = "已换格"
+		ranged_evasion(event, landing)
+		event.moved = TRUE
 		if(!isnull(event.tiles[landing]))
 			if(event.field())
 				left_fields = FALSE
 			continue
 		if(!event.exited)
 			event.exited = TRUE
-			if(event.field() || (event.first_impact && world.time < event.first_impact))
+			if(!event.weapon_flight && (event.field() || (event.first_impact && world.time < event.first_impact)))
 				spell_exits[event.kind]++
 	if(left_fields && !spell_fields[landing])
 		close_spell_exposure()
@@ -107,6 +125,11 @@
 	if(isnull(event.hit_at))
 		event.hit_at = world.time
 	spell_contacts[event.kind]++
+	if(istype(wave, /datum/z121_fight_wave/spell_flight))
+		var/datum/z121_fight_wave/spell_flight/flight = wave
+		var/obj/projectile/bolt = flight.flight_ref?.resolve()
+		if(bolt)
+			ranged_impact(bolt, "确认受击")
 	dummy_record?.event("确认法术命中", wave.label)
 
 /datum/z121_ai_fight/proc/spell_event_lines()

@@ -589,6 +589,7 @@
 	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
 	lines += warning_recap_lines()
 	lines += spell_recap_lines()
+	lines += ranged_recap_lines()
 	if(length(choice_history))
 		lines += "<b>最近 [length(choice_history)] 次可核对的出招</b>　同轮评分 / 预计命中用时，佯攻按后招估算"
 		for(var/list/row as anything in choice_history)
