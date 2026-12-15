@@ -50,6 +50,7 @@
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
 	forget_rhythm_step()
 	if(victim == fighter)
+		bind_incoming = intent.masteritem ? WEAKREF(intent.masteritem) : null
 		begin_shield_round()
 	if(!isnull(rhythm_last_at) && rhythm_last_at == world.time)
 		return

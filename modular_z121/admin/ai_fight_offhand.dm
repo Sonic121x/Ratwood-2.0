@@ -53,7 +53,10 @@
 	// swap_hand 会重建意图列表。只在换手成功后重取同一武器的候选，不沿用旧意图实例。
 	hands_changed = TRUE
 	var/revision = vision_revision
-	if(!fighter.swap_hand(hand) || !validate() || revision != vision_revision || evading || react_to_warnings())
+	if(!fighter.swap_hand(hand))
+		reject_attack("换手失败", plan)
+		return
+	if(!validate() || revision != vision_revision || evading || react_to_warnings())
 		return
 	if(fighter.active_hand_index != hand || fighter.get_active_held_item() != weapon || fighter.get_inactive_held_item() != other || !usable_melee_index(hand) || !hand_ready())
 		return
@@ -66,7 +69,8 @@
 		if(cast?["special"] != plan["special"] || cast["weapon"] != weapon)
 			return
 		switched_cast = TRUE
-		try_weapon_special(reserve, 0, cast)
+		if(!try_weapon_special(reserve, 0, cast))
+			reject_attack("战技未发动", cast)
 		if(!QDELETED(src))
 			switched_cast = FALSE
 		return
@@ -84,7 +88,10 @@
 		option["intent"] = current
 		option["index"] = index
 		option["switch_hand"] = TRUE
-		if(apply_attack_intent(option) && validate() && !evading && !react_to_warnings() && fighter.CanReach(enemy, weapon) && can_afford_attack(option["mode"]))
+		if(!apply_attack_intent(option))
+			reject_attack("意图失效", option)
+			return
+		if(validate() && !evading && !react_to_warnings() && fighter.CanReach(enemy, weapon) && can_afford_attack(option["mode"]))
 			attack(option["zone"], option["mode"], option["strong_reply"], option)
 		return
 
@@ -145,6 +152,10 @@
 	var/other_hand = fighter.get_inactive_hand_index()
 	var/obj/item/main_weapon = fighter.get_active_held_item()
 	var/obj/item/side_weapon = fighter.get_inactive_held_item()
+	if(!index || index > length(fighter.possible_offhand_intents) || (fallback_plan && fallback_plan["intent"] != fighter.possible_offhand_intents[index]))
+		if(fallback_plan)
+			reject_attack("意图失效", fallback_plan)
+		return FALSE
 	var/datum/intent/candidate = fighter.possible_offhand_intents[index]
 	var/chosen_type = candidate.type
 	var/main_unarmed_index = main_hand == 1 ? fighter.l_ua_index : fighter.r_ua_index
@@ -154,6 +165,8 @@
 	var/revision = vision_revision
 	hands_changed = TRUE
 	if(!fighter.swap_hand(other_hand))
+		if(fallback_plan)
+			reject_attack("换手失败", fallback_plan)
 		return !grab_deadline
 	if(!session_valid())
 		return TRUE
@@ -241,6 +254,7 @@
 	aim["intent"] = intent
 	aim["offhand"] = TRUE
 	if(!apply_paired_intent(aim, intent))
+		reject_attack("意图失效", aim)
 		return
 	while(revision == vision_revision && validate() && !evading && !react_to_warnings() && !guard_stops_preparation())
 		if(!fighter.cmode || fighter.get_active_held_item() != weapon || QDELETED(intent) || fighter.a_intent != intent || fighter.incapacitated() || fighter.restrained() || fighter.check_arm_grabbed(fighter.active_hand_index))

@@ -16,10 +16,172 @@
 	var/list/recap_bait_predictions = list()
 	var/list/recap_bait_blocks = list()
 	var/list/bait_round_blocks = list()
+	var/list/bind_contacts = list()
+	var/datum/weakref/bind_incoming
+	var/bind_window_at
+	var/bind_window_zone
+	var/bind_window_block
+	var/bind_opportunities = 0
+	var/bind_predictions = 0
+	var/bind_predicted_hits = 0
+	var/bind_successes = 0
+	var/bind_stamina = 0
+	var/bind_parries = 0
+	var/bind_counters = 0
+	var/bind_counter_hits = 0
+	var/bind_counter_wounds = 0
+	var/datum/weakref/bind_root
+	var/bind_root_until = 0
+	var/list/bind_blocks = list()
+	var/list/bind_defense_skips = list()
+
+/datum/z121_ai_fight/proc/bind_metrics()
+	return list(
+		"可用机会" = bind_opportunities, "预判" = bind_predictions, "预判成功" = bind_predicted_hits,
+		"自然触发" = bind_successes - bind_predicted_hits, "成功" = bind_successes,
+		"实际恢复耐力" = round(bind_stamina, 0.1), "占优期间招架" = bind_parries, "占优期间反击" = bind_counters,
+		"占优反击命中" = bind_counter_hits, "占优反击普攻实伤" = bind_counter_wounds,
+		"未准备原因" = bind_blocks.Copy(), "未进入防御原因" = bind_defense_skips.Copy()
+	)
+
+/datum/z121_ai_fight/proc/bind_recap_lines()
+	var/list/lines = list("武器交缠　可用机会 [bind_opportunities] 次，预判 [bind_predictions] 次，预判成功 [bind_predicted_hits] 次，自然触发 [bind_successes - bind_predicted_hits] 次，实际恢复耐力 [round(bind_stamina, 0.1)] 点。占优期间招架 [bind_parries] 次，反击 [bind_counters] 次，命中 [bind_counter_hits] 次，其中普攻实伤 [bind_counter_wounds] 次。")
+	if(length(bind_blocks))
+		lines += "交缠未准备或失效　[format_recap_counts(bind_blocks)]。"
+	if(length(bind_defense_skips))
+		lines += "对手持械来招未进入防御　[format_recap_counts(bind_defense_skips)]。"
+	return lines
+
+// 占优持续十秒，对手受到的定身却很短，并且可能抵抗。只沿用亲眼确认的这次定身。
+/datum/z121_ai_fight/proc/bind_opening()
+	if(world.time >= bind_root_until || is_searching() || (enemy.mobility_flags & MOBILITY_MOVE))
+		return FALSE
+	var/atom/marker = bind_root?.resolve()
+	return marker && marker == pursuit_marker(STATUS_EFFECT_IMMOBILIZED)
+
+// 只从已确认的持械落点学习。普通头、胸以及偏到大部位的来招只占一轮样本，
+// 不推测玩家原本瞄准了面部、咽喉还是躯干缝隙。
+/datum/z121_ai_fight/proc/expected_bind_zone()
+	var/count = length(bind_contacts)
+	if(count < 2)
+		return
+	var/datum/z121_shield_hit/previous = bind_contacts[count - 1]
+	// 四中三时至少有一轮位于最后两击之内。
+	for(var/i in count to count - 1 step -1)
+		var/datum/z121_shield_hit/sample = bind_contacts[i]
+		if(world.time > sample.at + 12 SECONDS)
+			break
+		var/group = check_bind_subzone(sample.landed_zone)
+		if(!check_bind(group, sample.landed_zone))
+			continue
+		if(i == count && world.time <= previous.at + 12 SECONDS && check_bind(group, previous.landed_zone))
+			return sample.landed_zone
+		if(count < 4)
+			continue
+		var/matches = 0
+		for(var/datum/z121_shield_hit/contact as anything in bind_contacts)
+			if(world.time <= contact.at + 12 SECONDS && check_bind(group, contact.landed_zone))
+				matches++
+		if(matches >= 3)
+			return sample.landed_zone
+
+// 与原生招架同分时取活动手。小圆盾根据现有主手推算熟练度，不在预测中调用 bucklerskill 修改装备。
+/datum/z121_ai_fight/proc/bind_defense_skill()
+	var/obj/item/main = fighter.get_active_held_item()
+	var/best = -INFINITY
+	var/level
+	for(var/obj/item/gear in list(main, fighter.get_inactive_held_item()))
+		if(!gear.can_parry || gear.obj_broken)
+			continue
+		var/skill = gear.associated_skill
+		if(istype(gear, /obj/item/rogueweapon/shield/buckler))
+			skill = main?.can_parry && !istype(main, /obj/item/rogueweapon/shield/buckler) && ispath(main.associated_skill, /datum/skill/combat) ? main.associated_skill : /datum/skill/combat/shields
+		var/actual = skill ? fighter.get_skill_level(skill) : 0
+		var/score = actual * 20 + gear.wdefense_dynamic * 10
+		if(score > best)
+			level = actual
+			best = score
+	return level
+
+// 同一预测窗口内可以因冷却结束而转为可用，只在收尾时记一个最终原因。
+/datum/z121_ai_fight/proc/finish_bind_window(success = FALSE)
+	if(bind_window_zone && !QDELETED(src) && !QDELETED(fighter) && fighter.z121_combat_ai == src && fighter.zone_selected == bind_window_zone && !attack_unresolved())
+		aim_at_zone(BODY_ZONE_CHEST)
+	if(!success && (bind_window_zone || bind_window_block))
+		bind_blocks[bind_window_block || "预测失效"]++
+	bind_window_at = null
+	bind_window_zone = null
+	bind_window_block = null
+
+/datum/z121_ai_fight/proc/reset_bind_evidence()
+	finish_bind_window()
+	bind_contacts.Cut()
+	bind_incoming = null
+	bind_root = null
+	bind_root_until = 0
+
+/datum/z121_ai_fight/proc/bind_preparation_block(datum/intent/incoming, busy)
+	if(busy || is_charging() || offhand_reply_active || bait_dispatching)
+		return "攻击占用"
+	if(fighter.has_status_effect(/datum/status_effect/debuff/bindcd) || fighter.has_status_effect(/datum/status_effect/buff/weapon_binded))
+		return "交缠冷却"
+	if(evading || warned_turfs[fighter.loc] || !defense_available() || fighter.d_intent != INTENT_PARRY || !can_parry_incoming(incoming) || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/debuff/weapon_binded))
+		return "防守受限"
+	var/level = bind_defense_skill()
+	if(isnull(level))
+		return "无可招架装备"
+	if(level < SKILL_LEVEL_JOURNEYMAN)
+		return "熟练度不足"
+
+// 仅在本来就采用招架的空档改变自身选区。没有诱招保护时缩短暴露时间。
+// 既不等待来招，也不让预测代替走位、主动举架、还击和脱离回气。
+/datum/z121_ai_fight/proc/predict_bind(busy)
+	if(dummy_level || length(bind_contacts) < 2 || !ishuman(enemy))
+		return
+	var/datum/intent/incoming
+	var/deadline
+	if(!isnull(observed_swing_at) && committed_threat())
+		incoming = observed_intent?.resolve()
+		if(incoming)
+			deadline = observed_swing_at + incoming.swingdelay
+	else if(rhythm_expected_at && world.time <= rhythm_expected_at && rhythm_expected_at <= world.time + 0.3 SECONDS)
+		// 起手和决策可能落在同一拍。已准备的选区保留到本拍结束，不临时跟读来招选区。
+		if(world.time == rhythm_expected_at && bind_window_zone)
+			incoming = rhythm_intent?.resolve()
+		else
+			incoming = expected_enemy_strike()
+		if(incoming && !has_swing_delay(incoming))
+			deadline = rhythm_expected_at
+	if(!incoming?.parriable_intent || isnull(deadline) || world.time > deadline || deadline > world.time + 0.3 SECONDS || !can_observe_enemy())
+		finish_bind_window()
+		return
+	var/obj/item/weapon = incoming.masteritem
+	if(!weapon || weapon != enemy.get_active_held_item() || !weapon.alpha || weapon.invisibility > fighter.see_invisible || !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
+		finish_bind_window()
+		return
+	var/zone = expected_bind_zone()
+	if(!zone)
+		finish_bind_window()
+		return
+	if(bind_window_at != deadline)
+		finish_bind_window()
+		bind_window_at = deadline
+		bind_opportunities++
+	if(!fighter.has_status_effect(/datum/status_effect/debuff/baited) && deadline - world.time > max(world.tick_lag, 0.15 SECONDS))
+		bind_window_block = "缩短诱招风险窗口"
+		return
+	bind_window_block = bind_preparation_block(incoming, busy)
+	if(bind_window_block)
+		return
+	if(!bind_window_zone)
+		bind_predictions++
+		bind_window_zone = zone
+		dummy_record?.event("交缠预判", parse_zone(zone))
+	return bind_window_zone
 
 /datum/z121_ai_fight/proc/attack_unresolved()
 	// 原生结算后 swingdelay 还会保留两拍，单凭该状态不能认定仍在挥击。
-	if(pressed_intent || releasing || guard_kick || fighter.atkswinging || (fighter.swing_state && fighter.is_swinging()) || cast_pending)
+	if(pressed_intent || releasing || guard_kick || fighter.atkswinging || fighter.dualwield_processing || (fighter.swing_state && fighter.is_swinging()) || cast_pending)
 		return TRUE
 	// 部分战技在 apply_hit 才读取选区。即使预计时间已到，也要等原生结算。
 	if(started_special?.howner == fighter && !started_special.cancelled)
@@ -31,13 +193,17 @@
 
 // 诱招在对手右键的瞬间读取双方选区。只在自己的空档收回瞄点，不响应对方的输入。
 /datum/z121_ai_fight/proc/settle_combat_posture()
-	if(QDELETED(fighter) || fighter.z121_combat_ai != src || QDELETED(enemy) || attack_unresolved())
+	if(QDELETED(fighter) || fighter.z121_combat_ai != src || QDELETED(enemy))
 		return
-	if(pre_attack_mode == /datum/rmb_intent/riposte)
+	var/busy = attack_unresolved()
+	if(!busy && pre_attack_mode == /datum/rmb_intent/riposte)
 		restore_attack_mode()
+	var/forecast = predict_bind(busy)
+	if(busy)
+		return
 	// 脆弱时原生允许猜中来招部位发动交锋。已有诱招保护时可利用近期实际受击部位。
-	var/zone = BODY_ZONE_CHEST
-	if(fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && fighter.has_status_effect(/datum/status_effect/debuff/baited) && istype(fighter.get_active_held_item(), /obj/item/rogueweapon))
+	var/zone = forecast || BODY_ZONE_CHEST
+	if(!forecast && fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && fighter.has_status_effect(/datum/status_effect/debuff/baited) && istype(fighter.get_active_held_item(), /obj/item/rogueweapon))
 		zone = preferred_shield_zone(TRUE) || zone
 	if(zone != fighter.zone_selected)
 		aim_at_zone(zone)
@@ -47,6 +213,12 @@
 	if(enemy.dualwield_twoswing && bait_round_hit)
 		return
 	bait_round_hit = TRUE
+	if(!dummy_level && hit.weapon_ref)
+		var/datum/z121_shield_hit/latest = length(bind_contacts) ? bind_contacts[length(bind_contacts)] : null
+		if(!latest || latest.at != hit.at)
+			bind_contacts += hit
+			if(length(bind_contacts) > 4)
+				bind_contacts.Cut(1, 2)
 	bait_round_blocks.Cut()
 	recap_bait_rounds++
 	recap_bait_zones[hit.zone]++

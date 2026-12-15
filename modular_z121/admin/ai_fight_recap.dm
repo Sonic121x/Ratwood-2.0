@@ -390,11 +390,15 @@
 /datum/z121_counter_window
 	var/hit = FALSE
 	var/missed = FALSE
+	var/bind_advantage = FALSE
 
 /datum/z121_ai_fight/proc/record_counter_attack(datum/z121_counter_window/window, action)
 	if(!window || window.attacked || window.missed)
 		return
 	window.attacked = TRUE
+	if(fighter.has_status_effect(/datum/status_effect/buff/weapon_binded))
+		window.bind_advantage = TRUE
+		bind_counters++
 	if(window.parry_broken)
 		recap_broken_attacks++
 	mark_counter_feasible(window)
@@ -407,6 +411,8 @@
 /datum/z121_ai_fight/proc/record_counter_hit(datum/z121_counter_window/window)
 	if(window?.attacked && !window.hit)
 		window.hit = TRUE
+		if(window.bind_advantage)
+			bind_counter_hits++
 		if(window.parry_broken)
 			recap_broken_hits++
 		recap_counter_hits++
@@ -535,6 +541,9 @@
 		"走位与反制：放弃高风险战技 [recap_unsafe_attacks] 次，成功截步 [recap_intercepts] 次，多段战技结算后额外决策 [recap_wave_turns] 次。",
 	)
 	lines += timing_recap_lines()
+	lines += stall_recap_lines()
+	lines += mobility_recap_lines()
+	lines += bind_recap_lines()
 	if(length(opponents) > 1)
 		var/list/group = group_metrics()
 		lines += "多人交战　敌人 [group["敌人总数"]] 名，最多同时看见 [group_peak] 名，多人交战 [round(group["多人交战秒"], 0.01)] 秒，切换主攻 [group_switches] 次。"

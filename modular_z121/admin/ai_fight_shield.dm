@@ -3,6 +3,7 @@
 	var/datum/weakref/part_ref
 	var/zone
 	var/precise
+	var/landed_zone
 	var/absorbed = FALSE
 	var/damage_type
 	var/at
@@ -32,6 +33,7 @@
 		RegisterSignal(fighter, COMSIG_ATOM_ATTACK_HAND, PROC_REF(shield_hand_contact))
 
 /datum/z121_ai_fight/proc/unwatch_shield_attacks()
+	reset_bind_evidence()
 	bait_contacts.Cut()
 	if(fighter)
 		UnregisterSignal(fighter, list(COMSIG_ITEM_ATTACKED_SUCCESS, COMSIG_ATOM_ATTACK_HAND))
@@ -42,6 +44,8 @@
 	SIGNAL_HANDLER
 	if(attacker != enemy || !weapon || !melee_intent(attacker.used_intent, weapon))
 		return
+	if(bind_incoming?.resolve() == weapon)
+		bind_no_defense("命中前跳过防御")
 	pending_shield_hit = new
 	pending_shield_hit.weapon_ref = WEAKREF(weapon)
 	pending_shield_hit.at = world.time
@@ -86,6 +90,8 @@
 	hit.damage_type = weapon?.d_type || "blunt"
 	hit.zone = zone
 	hit.precise = precise_zone && check_zone(precise_zone) == zone && precise_zone != zone
+	if(hit.precise)
+		hit.landed_zone = precise_zone
 	if(hit.weapon_ref)
 		remember_shield_hit(hit)
 
@@ -111,6 +117,8 @@
 	hit.damage_type = damage_type
 	hit.zone = zone
 	hit.precise = precise_zone != zone
+	if(hit.precise)
+		hit.landed_zone = precise_zone
 	hit.part_ref = WEAKREF(part)
 	pending_shield_hit = null
 	remember_shield_hit(hit)
@@ -396,6 +404,7 @@
 		lower_prepared_guard()
 
 /datum/z121_ai_fight/proc/reset_shield_contact()
+	reset_bind_evidence()
 	bait_contacts.Cut()
 	bait_round_hit = FALSE
 	lower_prepared_guard()

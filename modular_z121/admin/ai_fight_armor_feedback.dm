@@ -582,6 +582,8 @@
 		if(counter_window && !counter_window.wounded)
 			counter_window.wounded = TRUE
 			session.recap_counter_wounded++
+			if(counter_window.bind_advantage)
+				session.bind_counter_wounds++
 
 /mob/living/simple_animal/apply_damage(damage = 0, damagetype = BRUTE, def_zone = null, blocked = 0, forced = FALSE, spread_damage = FALSE)
 	var/datum/z121_melee_attempt/attempt = z121_begin_strike_damage(damage, damagetype, def_zone, blocked)

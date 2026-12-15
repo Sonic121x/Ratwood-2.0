@@ -129,6 +129,7 @@
 /datum/z121_ai_fight/proc/end_turn()
 	sample_pace_phase()
 	note_turn_delay()
+	watch_exchange_progress()
 	if(!is_searching() && move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
 		pending_move_at = world.time + CEILING(movement_ready_at() - world.time, world.tick_lag)
 	// 架势解除时若仍在移动或原生挥击中，第一次唤醒可能赶不上，当前轮结束后再抢下一拍。
@@ -178,6 +179,7 @@
 /datum/z121_ai_fight/proc/note_actual_commit(at)
 	if(last_commit_at == at)
 		return
+	attack_progress()
 	close_tempo_sample()
 	last_commit_at = at
 	if(ready_hand == fighter.active_hand_index && !isnull(tempo_ready_at) && at >= tempo_ready_at)
@@ -224,8 +226,14 @@
 		reason = "受控或起身"
 	else if(recovering_stamina && !dummy_level?.basic)
 		reason = pace_phase
+	else if(mobility_reason)
+		reason = mobility_reason
+	else if(rejection_at == world.time)
+		reason = rejection_reason
+	else if(world.time < movement_ready_at() && get_dist(fighter, enemy) > 1)
+		reason = "移动冷却"
 	else if(get_dist(fighter, enemy) > 1)
-		reason = move_requested ? "接近或路线受阻" : "保持距离"
+		reason = move_requested ? "接近或路线受阻" : (pace_hold_at == world.time ? "保持距离" : "未发起接近")
 	else
 		reason = recovering_stamina ? "贴身回气" : "等待出手机会"
 	if(idle)

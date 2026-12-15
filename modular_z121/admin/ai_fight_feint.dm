@@ -24,6 +24,8 @@
 /datum/z121_ai_fight/proc/feint_plan(list/direct, reserve)
 	feint_evaluated_at = world.time
 	feint_rejection = feint_blocker()
+	if(!feint_rejection && action_rejected(fighter.get_active_held_item(), "feint"))
+		feint_rejection = "佯攻提交连续失败"
 	if(feint_rejection)
 		return
 	var/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
@@ -211,6 +213,7 @@
 		return FALSE
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
+	attack_progress()
 	if(still_duration)
 		stationary_feints++
 	if(after_parries)

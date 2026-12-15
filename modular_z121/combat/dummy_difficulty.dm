@@ -97,6 +97,8 @@
 	for(var/i = 0; i < length(zones); i++)
 		var/zone = zones[1 + ((start + i) % length(zones))]
 		if(enemy.get_bodypart(zone) && posture_allows_zone(zone, weapon))
+			if(rejected_zone && world.time < rejection_until && action_rejected(weapon, fighter.a_intent?.type, rejected_mode, zone))
+				continue
 			if(zone != avoid)
 				return zone
 			fallback = zone
@@ -109,6 +111,8 @@
 	var/avoid = primary_foe?.stalled_hits >= 3 && targeting_disabled() ? primary_foe.last_stalled_intent : null
 	for(var/datum/intent/option as anything in fighter.possible_a_intents)
 		if(!usable_attack_intent(option, weapon) || istype(option, /datum/intent/effect))
+			continue
+		if(!rejected_zone && world.time < rejection_until && action_rejected(weapon, option.type, rejected_mode, null))
 			continue
 		if(immediate && attack_windup(option))
 			continue
@@ -145,13 +149,22 @@
 		return !stationary && recover_in_motion(distance, reserve, enemy_attack_pending())
 	if(!disabled && !stationary && try_predictive_bait(reserve))
 		return TRUE
+	if(!disabled && !stationary && retry_stalled_exchange(distance, reserve))
+		return TRUE
 	var/obj/item/weapon = fighter.get_active_held_item()
-	var/datum/intent/intent = pressed_intent || dummy_basic_intent(distance, stationary)
+	var/datum/intent/intent = pressed_intent
+	if(!intent && progress_event && !stationary)
+		var/datum/intent/quick = dummy_basic_intent(distance, TRUE)
+		if(quick && quick.reach >= distance)
+			intent = quick
+	if(!intent)
+		intent = dummy_basic_intent(distance, stationary)
 	if(!intent || !usable_attack_intent(intent, weapon) || (pressed_intent && pressed_intent != fighter.a_intent))
 		cancel_press()
 		return FALSE
 	if(!pressed_intent && (intent != fighter.a_intent || intent != fighter.used_intent))
 		if(!apply_attack_intent(list("intent" = intent, "index" = fighter.possible_a_intents.Find(intent))))
+			reject_attack("意图失效", list("intent" = intent))
 			return FALSE
 	if(!validate() || evading || unsafe_for_reply(blade_reply))
 		return FALSE

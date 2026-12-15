@@ -253,7 +253,7 @@
 	if(side_step)
 		shift_obstacle = "实际移动受阻"
 	if(!move_one(best, purpose = side_step ? "反招架换角" : "佯攻贴近") || fighter.loc != best)
-		return TRUE
+		return window || step_consumed_turn(origin)
 	path = null
 	repath_at = 0
 	next_footwork = world.time + SSfastprocess.wait

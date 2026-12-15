@@ -73,9 +73,12 @@
 	var/datum/z121_ai_fight/session = training?.fight
 	var/tracking = session?.dummy_record && training.target == attacker && training.player_swing == intenty
 	var/eligible = tracking && !pulling && !pulledby && !HAS_TRAIT(src, TRAIT_NODEF) && !has_status_effect(/datum/status_effect/debuff/exposed) && !has_status_effect(/datum/status_effect/debuff/vulnerable) && !has_status_effect(/datum/status_effect/debuff/riposted) && session.can_parry_incoming(intenty)
+	var/had_bind = has_status_effect(/datum/status_effect/buff/weapon_binded)
 	. = ..()
 	if(.)
-		training?.record_miss(attacker, intenty, "parry")
+		// 交缠在外层 checkdefense 统一结算，不能消耗两次同一挥击的记录。
+		if(had_bind || !has_status_effect(/datum/status_effect/buff/weapon_binded))
+			training?.record_miss(attacker, intenty, "parry")
 	else if(tracking && session?.dummy_record)
 		if(eligible)
 			session.dummy_record.failed_defense(TRUE)
@@ -267,7 +270,7 @@
 		if(player_swings > player_hits)
 			var/other = player_swings - player_hits
 			var/list/causes = list()
-			var/static/list/reasons = list("parry" = "被招架", "dodge" = "被闪避", "unreachable" = "够不到所选部位", "miss" = "失准")
+			var/static/list/reasons = list("parry" = "被招架", "bind" = "被交缠", "dodge" = "被闪避", "unreachable" = "够不到所选部位", "miss" = "失准")
 			for(var/key in reasons)
 				if(misses[key])
 					causes += "[reasons[key]] [misses[key]] 次"

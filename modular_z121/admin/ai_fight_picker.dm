@@ -32,7 +32,9 @@
 /proc/z121_can_pilot(client/player, mob/living/carbon/human/fighter, in_fight = FALSE)
 	if(!ishuman(fighter) || QDELETED(fighter) || !player || player.mob != fighter || fighter.client != player || !check_rights_for(player, R_ADMIN))
 		return FALSE
-	if(player.eye != fighter || fighter.focus != fighter || fighter.control_object || fighter.remote_control || fighter.buckled)
+	if(player.eye != fighter || fighter.focus != fighter || fighter.control_object || fighter.remote_control)
+		return FALSE
+	if(fighter.buckled && (!in_fight || !z121_fight_plain_seat(fighter)))
 		return FALSE
 	// 选敌仍须完全清醒。开战后这里只验证控制权，意识和胜负由当前会话分别检查。
 	return isturf(fighter.loc) && (in_fight || (fighter.stat == CONSCIOUS && z121_fight_enemy_awake(fighter)))

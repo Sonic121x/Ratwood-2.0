@@ -110,7 +110,7 @@
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
-	var/open = !threatened && !enemy_attack_pending() && !known_enemy_guard() && !has_secondary_threat() && !enemy_hand_may_answer() && (observed_opening_covers(0) || stable_target_time())
+	var/open = !threatened && !enemy_attack_pending() && !known_enemy_guard() && !has_secondary_threat() && !enemy_hand_may_answer() && (observed_opening_covers(0) || stable_target_time() || bind_opening())
 	if(pending_counter() && !open)
 		interrupt_counter_setup("脱离回气")
 	if(rest_route_step() || QDELETED(src))

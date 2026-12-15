@@ -1,4 +1,5 @@
 #include "ai_fight_timing.dm"
+#include "ai_fight_progress.dm"
 #include "ai_fight_consciousness.dm"
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
@@ -395,6 +396,9 @@
 		return QDELETED(src) ? PROCESS_KILL : null
 	if(!session_active())
 		return QDELETED(src) ? PROCESS_KILL : null
+	// 预警与起身可跳过本轮选招，不能因此长期停在预判用的精确选区。
+	if(!isnull(bind_window_at) && (world.time > bind_window_at || evading || warned_turfs[fighter.loc]))
+		finish_bind_window()
 	dummy_record?.sample(fighter)
 	if(continue_combat && duel)
 		if(can_observe_enemy())
@@ -406,6 +410,7 @@
 	if(QDELETED(src) || level_landing_timer)
 		return
 	if(waiting)
+		finish_stall("等待恢复意识")
 		observe_ground_state()
 		if(!QDELETED(src) && z121_fight_enemy_awake(fighter))
 			react_to_warnings()
@@ -421,11 +426,17 @@
 	observe_exchange()
 	if(QDELETED(src))
 		return
+	var/mobility_only = FALSE
 	if(react_to_warnings())
+		if(QDELETED(src))
+			return
+		finish_stall("紧急避险")
 		end_ready_opportunity(TRUE)
 		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
-		if(QDELETED(src) || ((isnull(grounded_at) || rise_blocker()) && !cornered_by_blades()))
-			return
+		if((isnull(grounded_at) || rise_blocker()) && !cornered_by_blades())
+			if((fighter.mobility_flags & MOBILITY_MOVE) && !fighter.buckled)
+				return
+			mobility_only = TRUE
 	// 起身协程占用本轮，预警撤离和面对来招的防御仍可独立响应。
 	if(!isnull(rising_hand))
 		if(!moving && !evading && !fighter.pulledby)
@@ -433,7 +444,7 @@
 		return
 	if(!busy && !moving && !evading && last_combat_turn_at != world.time)
 		busy = TRUE
-		INVOKE_ASYNC(src, PROC_REF(take_turn), reason, sample_time, revision)
+		INVOKE_ASYNC(src, PROC_REF(take_turn), reason, sample_time, revision, mobility_only)
 
 /datum/z121_ai_fight/proc/observe_exchange()
 	observe_ground_state()
@@ -449,7 +460,7 @@
 		guard_stops_preparation()
 		handle_offhand_shield()
 
-/datum/z121_ai_fight/proc/take_turn(reason, sample_time, revision)
+/datum/z121_ai_fight/proc/take_turn(reason, sample_time, revision, mobility_only = FALSE)
 	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !session_valid())
 		busy = FALSE
 		return
@@ -468,11 +479,7 @@
 		if(QDELETED(src))
 			return
 	begin_turn(reason, fresh)
-	if(is_searching())
-		world.PushUsr(fighter, CALLBACK(src, PROC_REF(search_step)))
-	else if(validate())
-		sample_contact()
-		world.PushUsr(fighter, CALLBACK(src, PROC_REF(combat_step)))
+	world.PushUsr(fighter, CALLBACK(src, PROC_REF(dispatch_fight_turn), mobility_only))
 	if(QDELETED(src))
 		return
 	if(!is_searching())
@@ -480,6 +487,15 @@
 	end_turn()
 	busy = FALSE
 	resume_counter_wake()
+
+/datum/z121_ai_fight/proc/dispatch_fight_turn(mobility_only)
+	if(review_mobility() || QDELETED(src) || mobility_only)
+		return
+	if(is_searching())
+		search_step()
+	else if(validate())
+		sample_contact()
+		combat_step()
 
 /datum/z121_ai_fight/proc/hand_ready()
 	return fighter.next_move <= world.time && (fighter.active_hand_index == 1 ? fighter.next_lmove : fighter.next_rmove) <= world.time && fighter.next_click < world.time && !fighter.is_swinging()
@@ -829,6 +845,8 @@
 
 // 只在紧急行动、失能追击和回气均未接管时进行选招。
 /datum/z121_ai_fight/proc/choose_exchange(datum/z121_exchange_state/state)
+	if(!state.threatened && !state.other_hand_ready && !state.disabled && retry_stalled_exchange(state.distance, state.reserve))
+		return
 	if(try_tempo_action(state))
 		return
 	var/prioritize_hit = !dummy_level && !state.threatened && !state.other_hand_ready && !pressed_intent
@@ -988,6 +1006,8 @@
 	if(!state.ready || state.guarding)
 		return
 	if(!pressed_intent && !attack_selected)
+		if(!state.threatened && !state.other_hand_ready && !state.disabled)
+			no_candidate_at = world.time
 		if(!state.disabled && !parry_hold_this_turn() && visible_shield_zone())
 			strafe_player(weapon_spacing(), FALSE, TRUE)
 		return
@@ -1007,12 +1027,17 @@
 		use_offhand_counter(attack_aim["index"], allow_wear = attack_aim["quick_wear"], fallback_plan = attack_aim)
 		return TRUE
 	if(attack_aim["feint"])
-		try_offensive_feint()
+		if(!try_offensive_feint() && !QDELETED(src))
+			reject_attack("佯攻未发动", attack_aim)
 		return TRUE
 	if(attack_aim["special"])
-		try_weapon_special(reserve, attack_window, attack_aim)
+		if(!try_weapon_special(reserve, attack_window, attack_aim) && !QDELETED(src))
+			reject_attack("战技未发动", attack_aim)
 		return TRUE
-	return !apply_attack_intent(attack_aim)
+	if(!apply_attack_intent(attack_aim))
+		reject_attack("意图失效", attack_aim)
+		return TRUE
+	return FALSE
 
 /datum/z121_ai_fight/proc/exchange_footwork(datum/z121_exchange_state/state, list/attack_aim, in_reach, can_hit)
 	if(pressed_intent)
@@ -1100,6 +1125,7 @@
 	// 主副手都在松键前核对双方姿势、实际可打部位和可见盾护。
 	zone = review_attack_zone(pressed_intent ? fighter.zone_selected : zone, mode)
 	if(!zone)
+		reject_attack("选区失效", plan)
 		cancel_press()
 		return
 	if(pressed_intent && zone != fighter.zone_selected)
@@ -1107,7 +1133,10 @@
 	if(!pressed_intent)
 		stop_short_chase()
 		aim_at_zone(zone)
-		if(QDELETED(src) || evading || unsafe_for_reply(blade_reply) || !apply_attack_mode(mode, strong_reply))
+		if(QDELETED(src) || evading || unsafe_for_reply(blade_reply))
+			return
+		if(!apply_attack_mode(mode, strong_reply))
+			reject_attack("姿态失败", plan, mode, zone)
 			return
 		cancel_counter_wake()
 		charged_reply = pending_counter()
@@ -1118,10 +1147,12 @@
 		if(QDELETED(src) || !pressed_intent)
 			return
 	if(fighter.atkswinging != LEFT_CLICK || fighter.used_intent != pressed_intent)
+		reject_attack("按下未生效", plan, mode, zone)
 		cancel_press()
 		return
 	if(pressed_intent.get_chargetime())
 		if(!is_charging())
+			reject_attack("蓄力未建立", plan, mode, zone)
 			cancel_press()
 			return
 		if(charge_percent() < 100)
@@ -1151,11 +1182,14 @@
 	swing_interrupted = FALSE
 	releasing = TRUE
 	watch_attack_entry()
+	var/prior_commit = last_commit_at
 	fighter.ClickOn(enemy, "left=1")
 	if(QDELETED(src))
 		return
 	unwatch_attack_entry()
 	finish_attack_outcome()
+	if(prior_commit == last_commit_at && !swing_interrupted && !is_searching() && !watched_guard && !evading)
+		reject_attack("原生拒绝", plan, mode, zone)
 	dummy_level?.finish_strike(fighter, enemy)
 	releasing = FALSE
 	cancel_press()
@@ -1266,6 +1300,8 @@
 	moving = FALSE
 	if(QDELETED(src))
 		return FALSE
+	if(fighter.loc != origin)
+		finish_stall("实际移动")
 	var/ran = fighter.m_intent == MOVE_INTENT_RUN
 	face_last_contact()
 	if(resolve_structure_bump(purpose || (is_searching() ? "搜索" : "接近寻路")))

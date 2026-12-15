@@ -65,17 +65,101 @@
 	if(session.interruptible_swing(session.outcome_intent))
 		session.outcome_swing = WEAKREF(src)
 
+// 只有已目击的本轮持械来招才归类。先于 checkdefense 的脱距、失准等需要独立回执，
+// 不把没有收到结果的起手一律归为防守失败。
+/datum/z121_ai_fight/proc/bind_no_defense(reason)
+	if(!bind_incoming)
+		return
+	bind_incoming = null
+	bind_defense_skips[reason]++
+	finish_bind_window()
+
+/datum/z121_ai_fight/proc/defense_entry_block(datum/intent/incoming)
+	if(fighter.stat)
+		return "失去意识"
+	if(!(fighter.mobility_flags & MOBILITY_MOVE))
+		return "移动资格缺失（[mobility_block_reason() || "原因未确认"]）"
+	if(!fighter.cmode || (!fighter.mob_can_parry && !fighter.mob_can_dodge))
+		return "未开启或无法防御"
+	if(fighter.channeling_spell?.blocks_defense_while_channeling || (fighter.client?.charging && fighter.used_intent?.tranged && !fighter.used_intent.tshield))
+		return "引导或蓄力限制"
+	if(world.time < dummy_level?.open_until)
+		return "人偶反击保护期"
+	if(fighter.d_intent == INTENT_PARRY)
+		if(!incoming.parriable_intent)
+			return "来招不可招架"
+		if(!defense_available())
+			return "抓握或防御受限"
+		if(!can_parry_incoming(incoming))
+			return "招架冷却、朝向或资格不足"
+	else if(fighter.d_intent == INTENT_DODGE)
+		if(!incoming.dodgeable_intent)
+			return "来招不可闪避"
+		if(!fighter.mob_can_dodge || fighter.legcuffed || fighter.dodge_sanity || fighter.stamina >= fighter.max_stamina)
+			return "闪避资格不足"
+		if(!enemy.dualwield_twoswing && world.time < fighter.last_dodge + fighter.dodgetime)
+			return "闪避冷却"
+	else
+		return "未选择防御"
+
+// 普通交缠在 do_parry 之前返回。易伤时还可能绕过 attempt_parry，故只在共同的
+// checkdefense 出口确认本击新建的占优状态，按原生实际回填的疲劳差记账。
+/datum/z121_ai_fight/proc/confirm_bind(mob/living/attacker, datum/intent/incoming, predicted, previous)
+	bind_successes++
+	var/restored = max(0, previous - fighter.stamina)
+	bind_stamina += restored
+	if(restored > 0)
+		forecast_parry_drain = 0
+	if(predicted)
+		bind_predicted_hits++
+	dummy_record?.event("武器交缠", "[predicted ? "预判成功" : "自然触发"]，实际恢复 [round(restored, 0.1)] 点耐力")
+	group_defended(attacker)
+	if(attacker != enemy)
+		return
+	finish_exchange("武器交缠")
+	if(!dummy_level?.basic && !is_searching() && can_observe_enemy())
+		if(new_root_attempt == world.time && !(enemy.mobility_flags & MOBILITY_MOVE))
+			var/atom/marker = pursuit_marker(STATUS_EFFECT_IMMOBILIZED)
+			if(marker)
+				bind_root = WEAKREF(marker)
+				bind_root_until = world.time + 0.3 SECONDS
+		counter_ready = TRUE
+		record_enemy_recovery(incoming)
+		schedule_extra_turn(urgent = TRUE)
+	var/datum/z121_practice_round/combat_dummy/practice = duel
+	if(istype(practice))
+		practice.record_miss(attacker, incoming, "bind")
+
 // 在原生防御判定把前摇打断的当拍记下结果，避免攻击协程恢复时状态已过期。
 /mob/living/carbon/human/checkdefense(datum/intent/intenty, mob/living/attacker)
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	if(!swing_state || !session?.outcome_swing || session.swing_interrupted)
+	if(!session)
 		return ..()
-	var/datum/status_effect/swingdelay/disrupt/swing = session.outcome_swing.resolve()
-	if(!swing || swing.is_disrupted())
-		return ..()
+	var/datum/status_effect/swingdelay/disrupt/swing
+	if(swing_state && !session.swing_interrupted)
+		swing = session.outcome_swing?.resolve()
+		if(swing?.is_disrupted())
+			swing = null
+	var/observed = attacker == session.enemy && intenty?.masteritem && session.bind_incoming?.resolve() == intenty.masteritem
+	var/blocked = observed ? session.defense_entry_block(intenty) : null
+	var/predicted = observed && session.bind_window_zone && session.bind_window_zone == zone_selected && !session.bind_window_block && world.time <= session.bind_window_at + world.tick_lag && !session.attack_unresolved()
+	var/had_bind = has_status_effect(/datum/status_effect/buff/weapon_binded)
+	var/previous = stamina
 	. = ..()
-	if(z121_combat_ai == session && session.outcome_swing?.resolve() == swing && swing.is_disrupted())
+	if(QDELETED(session) || z121_combat_ai != session)
+		return
+	if(swing && session.outcome_swing?.resolve() == swing && swing.is_disrupted())
 		session.outcome_disrupted = TRUE
+		blocked = "自身挥击被打断"
+	var/bound = . && !had_bind && has_status_effect(/datum/status_effect/buff/weapon_binded)
+	if(bound)
+		session.confirm_bind(attacker, intenty, predicted, previous)
+	if(observed)
+		if(blocked && !.)
+			session.bind_no_defense(blocked)
+		else
+			session.bind_incoming = null
+			session.finish_bind_window(bound && predicted)
 
 // 原生在前摇后用 CanReach（武器）或目标的 Adjacent（徒手）复核距离。
 // 只拦本次 AI 实际出手，不能把中断算作射程失误，也不能影响一般的相邻查询。
@@ -97,6 +181,8 @@
 	if(!. && tool && !view_only && !swing_state && ishuman(ultimate_target))
 		var/mob/living/carbon/human/defender = ultimate_target
 		var/datum/z121_ai_fight/observer = defender.z121_combat_ai
+		if(observer?.enemy == src && observer.bind_incoming?.resolve() == tool && observer.observed_victim?.resolve() == defender && observer.observed_intent?.resolve() == used_intent && used_intent)
+			observer.bind_no_defense("来招未通过触及检查")
 		if(observer?.duel_stepped && observer.enemy == src && observer.observed_victim?.resolve() == defender && observer.observed_weapon?.resolve() == tool)
 			if(used_intent && observer.observed_intent?.resolve() == used_intent && world.time >= observer.observed_swing_at + used_intent.swingdelay && observer.can_observe_enemy())
 				observer.escaped_reach_failed = TRUE
@@ -164,6 +250,8 @@
 	. = ..()
 	if(.)
 		user?.z121_combat_ai?.confirm_attack_outcome(src, "miss")
+		if(z121_combat_ai?.enemy == user && user?.used_intent?.masteritem)
+			z121_combat_ai.bind_no_defense("来招失准")
 
 /mob/living/simple_animal/checkmiss(mob/living/user)
 	. = ..()
@@ -172,6 +260,8 @@
 
 /mob/living/carbon/human/lying_attack_check(mob/living/attacker, obj/item/weapon)
 	. = ..()
+	if(!. && z121_combat_ai?.enemy == attacker && weapon && z121_combat_ai.bind_incoming?.resolve() == weapon)
+		z121_combat_ai.bind_no_defense("来招无法触及部位")
 	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
 	if(!. && session && weapon == session.outcome_weapon)
 		session.confirm_attack_outcome(src, "miss")
@@ -184,6 +274,8 @@
 	. = ..()
 	z121_combat_ai?.paid_parry(balance_before, fatigue_before)
 	if(. && z121_combat_ai && attacker)
+		if(has_status_effect(/datum/status_effect/buff/weapon_binded))
+			z121_combat_ai.bind_parries++
 		z121_combat_ai.group_defended(attacker)
 		if(weapon && attacker != z121_combat_ai.enemy)
 			z121_combat_ai.dummy_record?.parried_with(weapon)

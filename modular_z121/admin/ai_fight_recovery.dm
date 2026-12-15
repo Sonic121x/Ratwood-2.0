@@ -10,6 +10,157 @@
 	var/list/recap_rise_interruptions = list()
 	var/recap_ground_resists = 0
 	var/recap_ground_escapes = 0
+	var/mobility_block_at
+	var/mobility_reason
+	var/mobility_retry_at = 0
+	var/turf/mobility_probe_origin
+	var/mobility_probe_at
+	var/mobility_blocks = 0
+	var/mobility_recoveries = 0
+	var/mobility_block_time = 0
+	var/list/mobility_reasons = list()
+	var/mobility_rechecks = 0
+	var/mobility_repairs = 0
+	var/seat_attempts = 0
+	var/seat_escapes = 0
+
+// 只认已实际扣住本人的普通家具。特殊拘束椅、坐骑及载具仍由各自系统处理。
+/proc/z121_fight_plain_seat(mob/living/carbon/human/fighter)
+	var/atom/movable/seat = fighter.buckled
+	if(QDELETED(seat) || seat.loc != fighter.loc || !(fighter in seat.buckled_mobs) || seat.buckle_requires_restraints || seat.buckle_prevents_pull || seat.buckle_blocks_spells)
+		return FALSE
+	if(seat.type == /obj/structure/bed/rogue/bedroll || seat.type == /obj/structure/chair)
+		return TRUE
+	return istype(seat, /obj/structure/chair/bench) || istype(seat, /obj/structure/chair/smallbench) || istype(seat, /obj/structure/chair/wood) || istype(seat, /obj/structure/chair/stool) || istype(seat, /obj/structure/chair/comfy)
+
+// 只读，不能用会清除 doing 的 IsImmobilized() 做探测。移动冷却不属于资格异常。
+/datum/z121_ai_fight/proc/mobility_block_reason()
+	if(QDELETED(fighter))
+		return
+	if(fighter.pulledby || (fighter.pulling && fighter.is_move_blocked_by_grab()))
+		return "抓握"
+	if(!fighter.buckled && !fighter.anchored && can_walk_for_combat())
+		return
+	if(fighter.has_status_effect(STATUS_EFFECT_IMMOBILIZED))
+		return "定身"
+	if(fighter.IsFrozen() || fighter.GetComponent(/datum/component/z121_timestop))
+		return "冻结"
+	if(fighter.IsStun() || fighter.IsParalyzed())
+		return "眩晕或麻痹"
+	if(fighter.stat || fighter.IsUnconscious() || fighter.IsSleeping() || HAS_TRAIT(fighter, TRAIT_DEATHCOMA) || (!fighter.get_num_arms() && !fighter.get_num_legs() && !fighter.get_leg_ignore()))
+		return "身体受限"
+	if(fighter.restrained() || fighter.surrendering || fighter.legcuffed)
+		return "拘束"
+	if(fighter.force_moving || fighter.throwing || fighter.zfalling || fighter.shifting || fighter.incorporeal_move || fighter.has_status_effect(/datum/status_effect/ice_slide))
+		return "强制位移"
+	if(player?.movement_blocked || player?.movement_locked || fighter.notransform || fighter.anchored || !isturf(fighter.loc) || HAS_TRAIT(fighter, TRAIT_IN_FRENZY) || HAS_TRAIT(fighter, TRAIT_MOVEMENT_BLOCKED))
+		return "外部移动限制"
+	if(fighter.buckled)
+		return z121_fight_plain_seat(fighter) ? "落座" : "坐骑、载具或特殊固定"
+	// 原生荆棘、藤蔓和地形推动直接清移动位，不能用 update_mobility 抢先解除。
+	if(!isfloorturf(fighter.loc) || fighter.loc.density || (locate(/obj/structure/flora/roguegrass/bush) in fighter.loc) || (locate(/obj/structure/vine) in fighter.loc) || (locate(/obj/effect/step_trigger) in fighter.loc))
+		return "地形限制"
+	if((fighter.mobility_flags & MOBILITY_MOVE) || !(fighter.mobility_flags & MOBILITY_USE) || fighter.pulling || fighter.buckling || fighter.IsKnockdown())
+		return "其他行动限制"
+	return "移动资格待复核"
+
+/datum/z121_ai_fight/proc/finish_mobility_block()
+	mobility_block_time += world.time - mobility_block_at
+	mobility_recoveries++
+	dummy_record?.event("恢复移动", "[mobility_reason]，受限 [z121_dummy_record_seconds(world.time - mobility_block_at)] 秒")
+	mobility_block_at = null
+	mobility_reason = null
+	mobility_probe_origin = null
+	mobility_probe_at = null
+	forget_route()
+	search_path = null
+	search_retry_at = 0
+	blocked_since = null
+	clear_pace_hold()
+	reset_parry_step()
+	forget_rhythm_step()
+	entry_wait_until = world.time
+	guard_until = null
+	// 新收到的真实破绽仍可利用，旧落点的补步和等待不再有效。
+	if(counter_window && (is_searching() || counter_window.deadline <= world.time || !opening_time_left()))
+		close_counter_window()
+	else if(counter_window?.wait_until || counter_window?.needs_approach)
+		give_up_counter_for_chase(TRUE)
+
+// 在交战和失联搜索之前共用。确有控制时让原有防守、挣脱和起身继续运行。
+/datum/z121_ai_fight/proc/review_mobility()
+	var/reason = mobility_block_reason()
+	if(!reason)
+		if(!isnull(mobility_block_at))
+			finish_mobility_block()
+		return FALSE
+	if(isnull(mobility_block_at))
+		mobility_blocks++
+		mobility_block_at = world.time
+	if(mobility_reason != reason)
+		mobility_reason = reason
+		mobility_reasons[reason]++
+		mobility_probe_at = null
+		mobility_probe_origin = null
+		dummy_record?.event("移动受限", reason)
+	if(reason == "移动资格待复核")
+		// 同一格连续缺位才核实，转移中或原生状态刚开始/结束的这一拍不处理。
+		if(mobility_probe_origin != fighter.loc)
+			mobility_probe_origin = fighter.loc
+			mobility_probe_at = world.time + 0.5 SECONDS
+		if(world.time < mobility_probe_at)
+			return FALSE
+	else if(reason != "落座")
+		return FALSE
+	if(world.time < mobility_retry_at || fighter.doing || !isnull(rising_hand) || attack_unresolved() || !has_control())
+		return FALSE
+	if(reason == "落座")
+		if(fighter.IsKnockdown() || !fighter.can_resist() || fighter.last_special > world.time || !fighter.can_unbuckle() || fighter.pulling)
+			return FALSE
+		mobility_retry_at = world.time + 1 SECONDS
+		seat_attempts++
+		fighter.execute_resist()
+		if(QDELETED(src) || !has_control())
+			return TRUE
+		if(!fighter.buckled)
+			seat_escapes++
+		dummy_record?.event("尝试离座", fighter.buckled ? "尚未解除" : "已离座")
+	else
+		mobility_retry_at = world.time + 1 SECONDS
+		// 推动器能将角色移出触发格后继续推动，受其控制时不刷新移动位。
+		for(var/obj/effect/step_trigger/thrower/trigger in range(3, fighter))
+			if(trigger.immobilize && (fighter in trigger.affecting))
+				return FALSE
+		mobility_rechecks++
+		fighter.update_mobility()
+		if(QDELETED(src) || !has_control())
+			return TRUE
+		if(fighter.mobility_flags & MOBILITY_MOVE)
+			mobility_repairs++
+		dummy_record?.event("复核移动资格", (fighter.mobility_flags & MOBILITY_MOVE) ? "重算恢复" : "仍受限制")
+	observe_ground_state()
+	if(!QDELETED(src) && !mobility_block_reason())
+		finish_mobility_block()
+		schedule_extra_turn(urgent = TRUE)
+	return TRUE
+
+/datum/z121_ai_fight/proc/mobility_metrics()
+	var/duration = mobility_block_time + (isnull(mobility_block_at) ? 0 : world.time - mobility_block_at)
+	return list(
+		"移动受限次数" = mobility_blocks, "受限秒数" = round(duration / (1 SECONDS), 0.01), "恢复移动次数" = mobility_recoveries,
+		"受限原因" = mobility_reasons.Copy(), "定身次数" = mobility_reasons["定身"] || 0, "落座次数" = mobility_reasons["落座"] || 0,
+		"离座尝试" = seat_attempts, "成功离座" = seat_escapes,
+		"资格异常次数" = mobility_reasons["移动资格待复核"] || 0, "重新计算次数" = mobility_rechecks, "重算恢复次数" = mobility_repairs,
+	)
+
+/datum/z121_ai_fight/proc/mobility_recap_lines()
+	if(!mobility_blocks)
+		return list()
+	var/list/stats = mobility_metrics()
+	return list(
+		"移动受限 [mobility_blocks] 次，累计 [stats["受限秒数"]] 秒，恢复 [mobility_recoveries] 次。原因　[format_recap_counts(mobility_reasons)]",
+		"离座尝试 [seat_attempts] 次，成功 [seat_escapes] 次。复核移动资格 [mobility_rechecks] 次，重算恢复 [mobility_repairs] 次。",
+	)
 
 // 路径和撞停记录都依赖通行姿态。例如可匍匐穿过的护栏，站起来后要重新判断。
 /datum/z121_ai_fight/proc/observe_ground_state()
@@ -145,12 +296,16 @@
 		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = !blade_reply, blade_reply = blade_reply)
 
 // 倒地、剑刃之舞困角、回气均不预支蓄力或追加击的安全时间。
-/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE)
+/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE, reselect = FALSE)
 	var/list/reliable = list()
 	var/list/backup
 	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
 		var/datum/intent/paired = plan["paired"]
 		if(plan["windup"] || (paired && attack_windup(paired)) || plan["gap"] || plan["uncertain"] || plan["score"] <= 0)
+			continue
+		if(reselect)
+			if(!plan["armor_stops"] || plan["quick_wear"] || plan["control_followup"])
+				reliable += list(plan)
 			continue
 		if(!resting)
 			if(counter_strike_reliable(plan))
@@ -163,6 +318,12 @@
 			continue
 		if(secure_strike(plan))
 			reliable += list(plan)
+	if(reselect)
+		var/list/choice = pressure_choice(reliable)
+		var/hold = dummy_level ? 0 : pressure_reserve(choice, budget)
+		if(hold && !can_spend_stamina(choice["cost"] + hold, budget))
+			return
+		return remember_attack_choice(choice, reliable)
 	return ranked_reaction_choice(length(reliable) || !backup ? reliable : backup)
 
 /datum/z121_ai_fight/proc/resist_combat_grab()

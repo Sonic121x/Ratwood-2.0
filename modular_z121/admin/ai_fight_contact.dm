@@ -121,8 +121,11 @@
 		return FALSE
 	stop_short_chase()
 	path = null
-	move_one(best, purpose = recovering_stamina ? "回气跟进" : "冷却贴近")
-	return TRUE
+	return move_one(best, purpose = recovering_stamina ? "回气跟进" : "冷却贴近") || step_consumed_turn(origin)
+
+// 选中落点不代表已经移动。原生确实尝试、触发碰撞或上下文变更时才停止本轮。
+/datum/z121_ai_fight/proc/step_consumed_turn(turf/origin)
+	return QDELETED(src) || QDELETED(fighter) || fighter.loc != origin || last_stop_at == world.time || world.time < movement_ready_at() || evading || moving || is_searching() || opening_door
 
 /datum/z121_ai_fight/proc/observed_charge_threat()
 	if(isnull(windup_seen_at) || is_searching() || !enemy.atkswinging || enemy.atkswinging != windup_button || enemy.is_swinging())

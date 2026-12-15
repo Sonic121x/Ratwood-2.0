@@ -128,6 +128,8 @@
 		result["防守"] = summary_fields(defense, list("挑战者普攻出手", "被命中", "招架成功", "闪避成功", "招架资格不足", "招架判定未通过"))
 	if(defense?["盾护发动"])
 		result["盾护"] = summary_fields(defense, list("盾护发动", "盾护生效", "盾护拦截", "盾护反制"))
+	if(totals?["武器交缠"])
+		result["武器交缠"] = summary_fields(totals["武器交缠"], list("可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
 	if(tactics?["损耗护甲"] || tactics?["集中破甲"])
 		result["破甲"] = summary_fields(tactics, list("集中破甲", "损耗护甲", "击坏护甲", "破甲后实伤"))
 	if(counters?["识别机会"])
@@ -135,6 +137,10 @@
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	if(totals?["行动停顿"])
+		result["行动停顿"] = summary_fields(totals["行动停顿"], list("停顿次数", "最长停顿秒数", "重新选招", "恢复出手"))
+	if(totals?["移动资格"])
+		result["移动资格"] = summary_fields(totals["移动资格"], list("移动受限次数", "受限秒数", "恢复移动次数", "重算恢复次数"))
 	var/list/delays = tempo?["就绪停留秒数"]
 	var/main_delay
 	for(var/reason in delays)

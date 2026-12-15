@@ -376,6 +376,8 @@
 			if(windup)
 				group_weight = group_risk(start_after + windup)
 		for(var/list/base as anything in choices)
+			if(!gap && action_rejected(weapon, candidate.type, base["mode"], base["zone"]))
+				continue
 			if(istype(candidate, /datum/intent/effect/hobble) && uncertain)
 				// 预判无法覆盖折返落点时，不能靠赌减速压过可靠快攻。
 				continue
@@ -928,6 +930,8 @@
 		stalled_zone = primary_foe.last_stalled_zone
 	for(var/zone in first["body"])
 		var/parent = check_zone(zone)
+		if(!special && world.time < rejection_until && action_rejected(intent.masteritem, intent.type, mode, zone))
+			continue
 		if(parent == guarded_zone || (leg_strike && !(zone in leg_strike.target_parts)) || (shield_daze && !(zone in shield_daze.target_parts)))
 			continue
 		if(!special && (!posture_allows_zone(zone, intent.masteritem) || (paired && !posture_allows_zone(zone, paired.masteritem))))
@@ -1308,6 +1312,10 @@
 		evaluation = list("at" = world.time, "weapon" = REF(weapon), "unsafe" = recap_unsafe_attacks, "reason" = isnum(cost) ? "无法安全覆盖目标" : cost)
 		special_evaluation = evaluation
 	if(!isnum(cost) || weapon?.obj_broken || fighter.check_arm_grabbed(hand))
+		return
+	if(action_rejected(weapon, special?.type))
+		if(evaluation)
+			evaluation["reason"] = "战技提交连续失败"
 		return
 	var/utility = istype(special, /datum/special_intent/limbguard) || istype(special, /datum/special_intent/dagger_dash)
 	if(utility)

@@ -84,6 +84,7 @@
 /datum/z121_ai_fight/proc/lose_contact(switching = FALSE)
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
+	finish_stall(switching ? "切换目标" : "失去视野")
 	ready_opportunity = null
 	reset_contact_pressure()
 	if(switching)

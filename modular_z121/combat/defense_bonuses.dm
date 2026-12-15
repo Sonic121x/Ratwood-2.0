@@ -1,4 +1,5 @@
 /mob/living/carbon/human/attempt_parry(datum/intent/intenty, mob/living/attacker)
+	var/had_bind = z121_combat_ai && has_status_effect(/datum/status_effect/buff/weapon_binded)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0
 	if(!glory_bonus)
 		. = ..()
@@ -7,6 +8,9 @@
 	if(.)
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
 	var/datum/z121_ai_fight/session = z121_combat_ai
+	if(. && session && !had_bind && has_status_effect(/datum/status_effect/buff/weapon_binded))
+		// 交缠的反击和战果由 checkdefense 统一确认。
+		return
 	session?.observe_early_parry(attacker, intenty, .)
 	if(. && session && session.enemy == attacker)
 		session.counter_ready = TRUE

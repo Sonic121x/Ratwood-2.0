@@ -154,6 +154,7 @@
 	repeated_feint_until = 0
 
 /datum/z121_ai_fight/proc/clear_observed_swing()
+	bind_incoming = null
 	escaped_reach_failed = FALSE
 	var/obj/item/weapon = observed_weapon?.resolve()
 	if(weapon)
@@ -347,6 +348,8 @@
 	else if(!intent.masteritem && intent.swingdelay_type)
 		started_at -= intent.swingdelay
 	var/recovery_end = started_at + shortest_observed_recovery(intent)
+	if(bind_opening())
+		recovery_end = max(recovery_end, bind_root_until)
 	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
 	both_hands_committed = FALSE
 	record_counter_window(melee_resolved = TRUE)

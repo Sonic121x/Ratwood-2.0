@@ -1222,6 +1222,9 @@
 		return FALSE
 	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
 		return FALSE
+	// 已经取得交缠占优时优先用原生招架加成。无法招架的来招仍走独立闪避判断。
+	if(!dummy_level && fighter.has_status_effect(/datum/status_effect/buff/weapon_binded) && bind_defense_skill() >= SKILL_LEVEL_JOURNEYMAN)
+		return FALSE
 	var/strong_parry = HAS_TRAIT(fighter, TRAIT_CIVILIZEDBARBARIAN) && fighter.get_skill_level(/datum/skill/combat/unarmed) >= SKILL_LEVEL_JOURNEYMAN
 	for(var/obj/item/weapon in fighter.held_items)
 		if(weapon.obj_broken || !weapon.can_parry)
