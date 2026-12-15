@@ -27,7 +27,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	for(var/mob/living/body in GLOB.player_list)
 		body.world_cleanup_had_player = TRUE
 	register_z121_ethos()
-	// 接入所有玩家的账号提示存档、角色登录与检视信号。
+	// 接入角色的 OOC 提示存档、登录与检视信号。
 	register_z121_ooc_examine()
 	// 玩家切换战斗模式时的音效与头顶浮字提示。
 	register_z121_combat_readiness()
