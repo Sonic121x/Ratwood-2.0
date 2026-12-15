@@ -219,6 +219,7 @@
 	search_started = FALSE
 	next_look_at = world.time
 	stopped_edges = null
+	clear_obstacle_memory()
 	last_footwork_origin = null
 	blocked_since = null
 	next_escape_retry = 0

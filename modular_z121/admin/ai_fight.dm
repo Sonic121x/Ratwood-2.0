@@ -3,6 +3,7 @@
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_railings.dm"
+#include "ai_fight_obstacles.dm"
 #include "ai_fight_bait.dm"
 #include "ai_fight_recovery.dm"
 #include "ai_fight_pursuit.dm"
@@ -90,13 +91,14 @@
 	original_hand = fighter.active_hand_index
 	original_offhand_active = fighter.oactive
 	original_items = fighter.held_items.Copy()
+	init_weapon_memory()
 	original_indices = list(fighter.l_index, fighter.r_index)
 	original_unarmed_indices = list(fighter.l_ua_index, fighter.r_ua_index)
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
 	setup_opponents(selected)
 	initialize_commitment()
 	start_pacing()
-	RegisterSignal(fighter, COMSIG_MOVABLE_BUMP, PROC_REF(observe_bench_bump))
+	RegisterSignal(fighter, COMSIG_MOVABLE_BUMP, PROC_REF(observe_structure_bump))
 	RegisterSignal(fighter, COMSIG_CARBON_SWAPHANDS, PROC_REF(clear_turn_cache))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
@@ -109,7 +111,7 @@
 	try_wield_weapon()
 	if(!validate())
 		return
-	if(!starting_blocked && !prepare_hands())
+	if(!starting_blocked && !prepare_hands() && !length(weapon_losses))
 		finish("手中没有可用的近战攻击。")
 		return
 	if(!validate())
@@ -320,6 +322,7 @@
 	clear_fire_route()
 	clear_trap_route()
 	clear_bench_route()
+	clear_obstacle_memory()
 	trap_sites.Cut()
 	trap_tiles.Cut()
 	known_boulders.Cut()
@@ -332,7 +335,7 @@
 	clear_equipment_watch()
 	reset_equipment_streak()
 	reset_helmet_pressure()
-	forget_dropped_weapon()
+	close_weapon_memory()
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
@@ -434,6 +437,8 @@
 
 /datum/z121_ai_fight/proc/observe_exchange()
 	observe_ground_state()
+	sample_weapon_recovery()
+	check_opening_door()
 	if(recovering_stamina && !dummy_level?.basic && !(fighter.mobility_flags & MOBILITY_MOVE))
 		watch_rest_lock()
 	if(!is_searching())
@@ -727,7 +732,8 @@
 	var/hand_blocked = active?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index)
 	if(pressed_intent && (hand_blocked || pressed_intent != fighter.a_intent || pressed_intent.masteritem != active))
 		cancel_press()
-		return
+		if(QDELETED(src) || !length(weapon_losses) || !validate())
+			return
 	var/datum/z121_exchange_state/state = exchange_state
 	state.disabled = targeting_disabled()
 	state.opening = state.disabled ? 0 : opening_time_left()
@@ -735,19 +741,25 @@
 	var/resting = !dummy_level?.basic && should_conserve_stamina(state.reserve)
 	if(!resting && !pressed_intent && (needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)))
 		if(!prepare_hands())
-			if(!QDELETED(src))
-				needs_backup_hand = TRUE
+			if(QDELETED(src))
+				return
+			needs_backup_hand = TRUE
+			// 手部可能仍可触碰物品，即使当前没有可用的徒手攻击。
+			if(length(weapon_losses) && (!dummy_level || world.time >= dummy_level.open_until) && !enemy_attack_pending() && !react_to_warnings())
+				try_recover_weapon(state.opening, first_only = TRUE)
 			return
 		needs_backup_hand = FALSE
 		if(!validate() || evading || warned_turfs[fighter.loc])
 			return
 	// 换握会重建原生招式列表。本拍结束后再选招，包含入门和普通档。
-	if(dummy_level && !resting && try_wield_weapon())
+	if((dummy_level || length(pickup_grips)) && !resting && try_wield_weapon())
 		return
 	fighter.face_atom(enemy)
 	if(!resting && state.disabled && (followup_delayed() || (dummy_level?.basic && known_enemy_guard())))
 		cancel_press()
 		stop_short_chase()
+		if(!QDELETED(src) && !group_visible_count)
+			try_recover_weapon(state.opening, first_only = TRUE, adjacent_only = TRUE)
 		return
 	if(dummy_level?.basic)
 		dummy_basic_step()
@@ -772,10 +784,12 @@
 		visible_swing = windup_intent?.resolve()
 	if(avoid_incoming(visible_swing, state))
 		return
-	if(resting)
-		recover_in_motion(state.distance, state.reserve, state.give_ground)
-		return
 	if(try_recover_weapon(state.opening, first_only = TRUE))
+		return
+	if(resting)
+		if(try_recover_weapon(state.opening, adjacent_only = TRUE))
+			return
+		recover_in_motion(state.distance, state.reserve, state.give_ground)
 		return
 	// 有清醒威胁时只允许本手就地立即出招。预选过后位置、装备或防守需要仍可能改变。
 	if(state.disabled && npc_pilot && group_visible_count)
@@ -1185,7 +1199,7 @@
 		return FALSE
 	return TRUE
 
-/datum/z121_ai_fight/proc/move_one(turf/destination, allow_fire = FALSE, escaping_trap = FALSE, purpose, urgent = FALSE)
+/datum/z121_ai_fight/proc/move_one(turf/destination, allow_fire = FALSE, escaping_trap = FALSE, purpose, urgent = FALSE, obj/structure/mineral_door/push_door)
 	if(knockout_pending() && !evading && !escaping_trap)
 		return FALSE
 	if(moving || last_stop_at == world.time || world.time < movement_ready_at() || (fighter.pulledby && fighter.pulledby != fighter) || !can_walk_for_combat())
@@ -1209,10 +1223,15 @@
 	if(fighter.m_intent == MOVE_INTENT_RUN && boulder_on_step(origin, destination, live = TRUE, check_confusion = TRUE))
 		if(!slow_for_boulder() || fighter.loc != origin)
 			return FALSE
-	if(trap_move_risk(origin, destination) || !origin.z121_fight_path_step(fighter, destination, null, evading, crossing))
+	if(trap_move_risk(origin, destination) || !origin.z121_fight_path_step(fighter, destination, null, evading, crossing, plan_door = !!push_door))
+		if(fighter.m_intent == MOVE_INTENT_RUN)
+			var/obj/structure/blocker = origin.z121_step_obstacle(fighter, destination)
+			if(blocker)
+				brake_at_structure(blocker)
 		return FALSE
 	var/turf/contact = !is_searching() ? last_seen_tile : null
 	var/resting_step = recovering_stamina && !dummy_level?.basic && purpose == "脱离回气"
+	var/picking_up = purpose == "拾回武器"
 	var/own
 	var/other
 	if(evading || escaping_trap)
@@ -1220,7 +1239,7 @@
 		purpose = escaping_trap ? "撤离陷阱" : (on_fire ? "撤离火区" : "范围预警")
 	else if(urgent)
 		purpose = purpose || "规避挥击"
-	else if(contact && purpose && get_dist(destination, contact) > get_dist(origin, contact))
+	else if(contact && purpose && !picking_up && !push_door && get_dist(destination, contact) > get_dist(origin, contact))
 		if(!can_open_distance(origin, destination, purpose))
 			hold_retreat()
 			return FALSE
@@ -1229,23 +1248,35 @@
 			other = max(1, visible_enemy_reach())
 	if(urgent && recovering_stamina && !dummy_level?.basic)
 		stop_rest_sprint()
-	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || !dummy_level?.basic))))
+	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || (!dummy_level?.basic && !picking_up)))))
 		return FALSE
 	if(!urgent && contact && steps_into_swing(origin, destination))
 		return FALSE
+	if(push_door && (evading || fighter.m_intent == MOVE_INTENT_RUN || fighter.confused || push_door != walkable_door(destination) || push_door.isSwitchingStates))
+		return FALSE
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
+	door_action = push_door
+	attempted_tile = destination
 	move_actor(origin, destination)
+	attempted_tile = null
+	door_action = null
 	moving = FALSE
 	if(QDELETED(src))
 		return FALSE
 	var/ran = fighter.m_intent == MOVE_INTENT_RUN
 	face_last_contact()
+	if(resolve_structure_bump(purpose || (is_searching() ? "搜索" : "接近寻路")))
+		return fighter.loc != origin
+	if(push_door && opening_door)
+		check_opening_door()
+		return FALSE
 	if(fighter.loc == origin)
 		if(!fighter.incapacitated() && can_walk_for_combat() && !fighter.pulledby)
 			remember_stopped_step(origin, destination)
 		return FALSE
 	if(isturf(fighter.loc))
+		structure_step_taken(origin, fighter.loc)
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		if(known_trap_on(origin) && !known_trap_on(fighter.loc))
 			recap_trap_exits++
@@ -1295,7 +1326,8 @@
 	while(position != target)
 		var/direction = get_dir(position, target)
 		var/turf/next = get_step(position, direction)
-		if(!next || !position.Adjacent(next, victim, attacker))
+		// 试算只检查点击线。传入 mover 会对沿途家具执行带交互副作用的 CanPass。
+		if(!next || !position.Adjacent(next, victim))
 			return FALSE
 		if(next != target)
 			if(next.density || !next.ClickCross(GLOB.reverse_dir[direction], FALSE, victim) || !next.ClickCross(direction, FALSE, victim))
@@ -1383,7 +1415,7 @@
 			if(!(directions & direction))
 				continue
 			var/turf/next = get_step(from, direction)
-			if(next && chase_tile_visible(next, visible) && from.z121_fight_path_step(fighter, next, null))
+			if(next && chase_tile_visible(next, visible) && from.z121_fight_path_step(fighter, next, null, plan_door = TRUE))
 				return FALSE
 	return TRUE
 
@@ -1427,7 +1459,7 @@
 			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]))
 				continue
 			var/past_rail = node.past_rail
-			if(!tile.z121_fight_path_step(fighter, next, null))
+			if(!tile.z121_fight_path_step(fighter, next, null, plan_door = TRUE))
 				blocked[tile] |= direction
 				// 跨栏额外计五步代价，近处有缺口就走过去。普通移动及撤离始终不认这条边。
 				if(past_rail || cost + 5 >= best_score)
@@ -1441,6 +1473,11 @@
 					continue
 				cost += 5
 				past_rail = TRUE
+			else if(walkable_door(next))
+				// 推门占一次行动，近处已有通道时优先绕行。
+				cost += 2
+				if(!isnull(best_cost[next]) && cost >= best_cost[next])
+					continue
 			if(past_rail && !isnull(vault_cost[next]) && vault_cost[next] <= cost)
 				continue
 			// 到射程方框边缘的最少正交步数，允许门边、斜向等所有合法终点。
@@ -1475,6 +1512,9 @@
 	observe_fire_route(fighter.loc, enemy.loc, intent)
 	observe_trap_route(fighter.loc, enemy.loc, intent)
 	observe_bench_route(fighter.loc, enemy.loc, intent)
+	observe_structure_route(fighter.loc, enemy.loc, intent)
+	if(QDELETED(src) || evading || is_searching())
+		return FALSE
 	if((!recovering_stamina && try_chase_step(intent)) || QDELETED(src))
 		return TRUE
 	if(last_stop_at == world.time)
@@ -1488,7 +1528,7 @@
 		path = null
 		repath_at = 0
 	var/turf/destination = length(path) ? path[length(path)] : null
-	if(!destination || !can_step(path[1]) || (recovering_stamina && !safe_chase_surface(path[1])) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
+	if(!destination || !origin.z121_fight_path_step(fighter, path[1], null, plan_door = TRUE) || (recovering_stamina && !safe_chase_surface(path[1])) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
 		var/list/positions = attack_positions(origin, goal, intent)
 		if(route_still_blocked(origin, goal, intent, positions))
 			return FALSE
@@ -1533,6 +1573,10 @@
 			failed_routes++
 			fire_route_stalled()
 			trap_route_stalled()
+			if(route_obstacle && !obstacle_waiting)
+				obstacle_waiting = TRUE
+				structure_waits++
+				dummy_record?.event("建筑阻路等待", route_obstacle.label)
 			if(bench_origin && !bench_waiting)
 				bench_waiting = TRUE
 				recap_bench_waits++
@@ -1550,6 +1594,8 @@
 		var/list/alternative = safer_entry_route(path[1], length(path) == 2 ? path[2] : null, intent)
 		if(alternative)
 			path = alternative
+	if(length(path) && handle_route_door(origin, path[1]))
+		return TRUE
 	if(length(path) && can_step(path[1]) && move_one(path[1]))
 		path?.Cut(1, 2)
 		resume_approach()

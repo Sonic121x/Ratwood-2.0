@@ -68,6 +68,7 @@
 /datum/z121_ai_fight/proc/forget_route()
 	clear_fire_route()
 	clear_bench_route()
+	clear_structure_route()
 	path = null
 	path_goal = null
 	path_intent = null
@@ -201,7 +202,7 @@
 
 // 只规划当前看得见的安全地面。护栏、楼梯、明夹和已撞停的边与正常接近共用检查。
 /datum/z121_ai_fight/proc/search_passage(turf/from, turf/step, list/visible)
-	return step && chase_tile_visible(step, visible) && from.z121_fight_path_step(fighter, step, null) && safe_chase_surface(step) && step.can_traverse_safely(fighter) && from.Adjacent(step, null, fighter) && !step.is_blocked_turf(source_atom = fighter)
+	return step && chase_tile_visible(step, visible) && from.z121_fight_path_step(fighter, step, null, plan_door = TRUE) && safe_chase_surface(step)
 
 // 给出口拐角、岔路和门口加分。同向优先，后续观察点尽量与已走过的位置拉开。
 /datum/z121_ai_fight/proc/lookout_score(turf/tile, exits, steps)
@@ -240,7 +241,7 @@
 		if(TICK_CHECK)
 			break
 		var/turf/tile = frontier[index++]
-		if(!check_points && (tile == goal || (ladder && get_dist(tile, goal) == 1 && tile.Adjacent(goal, null, fighter))))
+		if(!check_points && (tile == goal || (ladder && get_dist(tile, goal) == 1 && tile.Adjacent(goal))))
 			best = tile
 			break
 		var/exits = 0
@@ -318,8 +319,13 @@
 		if(can_resist_grab(puller, reserve))
 			resist_combat_grab()
 		return
+	var/resting = !dummy_level?.basic && should_conserve_stamina(reserve)
+	// 失联不影响取回自己看得见的装备，仍在回气时不离开掩体。
+	if(length(weapon_losses) && (!dummy_level || world.time >= dummy_level.open_until))
+		if(try_recover_weapon(0, first_only = TRUE, adjacent_only = resting) || try_recover_weapon(0, adjacent_only = resting))
+			return
 	// 绕过墙角脱离攻击线后不能立刻沿目击点走回去，也不能用跨层追击打断回气。
-	if(!dummy_level?.basic && should_conserve_stamina(reserve))
+	if(resting)
 		stop_rest_sprint()
 		set_pace_phase("安全回气")
 		if(world.time >= next_look_at)
@@ -380,6 +386,8 @@
 	search_retry_at = 0
 	search_barriers = null
 	if(!session_valid() || evading || moving || warned_turfs[origin] || fighter.loc != origin)
+		return
+	if(handle_route_door(origin, next))
 		return
 	if(!move_one(next))
 		if(!QDELETED(src))

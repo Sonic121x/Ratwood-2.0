@@ -51,7 +51,7 @@
 		var/turf/tile = get_step(landing, direction)
 		if(!tile || !sees(tile) || (locate(/mob/living) in tile))
 			return FALSE
-		if(!landing.Adjacent(tile, null, enemy) || landing.z121_rail_blocker(tile, enemy) || landing.z121_bench_blocker(tile) || tile.is_blocked_turf(source_atom = enemy))
+		if(!landing.z121_walk_edge(enemy, tile))
 			pinned = tile.density
 			for(var/obj/obstacle in tile)
 				if(obstacle.anchored && obstacle.density && obstacle.alpha && sees(obstacle))

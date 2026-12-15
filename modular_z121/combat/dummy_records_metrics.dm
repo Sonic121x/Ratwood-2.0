@@ -128,6 +128,7 @@
 		"交战节奏" = tempo_metrics(), "撤离续战" = escape_exchange_metrics(),
 		"战斗策略" = pace_metrics(),
 		"步行格数" = walked_steps, "跑步格数" = ran_steps, "调整攻击距离" = contact_steps, "寻路失败" = failed_routes,
+		"建筑避障" = obstacle_metrics(),
 		"长凳避障" = list(
 			"发现阻挡" = recap_bench_blocks, "改走其他方向" = recap_bench_avoids, "绕行进入射程" = recap_bench_detours,
 			"无路等待" = recap_bench_waits, "放弃翻栏" = recap_bench_vaults_skipped, "实际碰撞" = recap_bench_bumps, "撤离受限轮数" = recap_bench_exits,
@@ -151,6 +152,7 @@
 	)
 	var/side = 3 - original_hand
 	var/list/recovery = list(
+		"武器找回" = pickup_metrics(),
 		"穿戴装备脱落" = dummy_record.armor_drops,
 		"倒地" = recap_falls, "倒地秒数" = z121_dummy_record_seconds(recap_ground_time, grounded_at),
 		"尝试起身" = recap_rise_attempts, "成功起身" = recap_stood, "起身中断原因" = recap_rise_interruptions.Copy(),

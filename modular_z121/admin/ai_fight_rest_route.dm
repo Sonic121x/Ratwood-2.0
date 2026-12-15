@@ -80,7 +80,7 @@
 		var/gap = get_dist(tile, last_seen_tile) - reach
 		if(gap > 0)
 			margin = min(margin, gap)
-		else if(tile == last_seen_tile || (longest ? attack_lane_clear(last_seen_tile, tile, longest, enemy, fighter) : last_seen_tile.Adjacent(tile, fighter, enemy)))
+		else if(tile == last_seen_tile || (longest ? attack_lane_clear(last_seen_tile, tile, longest, enemy, fighter) : last_seen_tile.Adjacent(tile, fighter)))
 			margin = gap
 			threats++
 	if(has_secondary_threat())

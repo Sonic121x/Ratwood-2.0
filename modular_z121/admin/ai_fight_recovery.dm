@@ -23,10 +23,13 @@
 	guard_until = null
 	if(!down)
 		dummy_record?.event("恢复站立")
+		mark_collision_rise()
 		recap_ground_time += world.time - grounded_at
 		grounded_at = null
+		sample_weapon_recovery()
 		return FALSE
 	grounded_at = world.time
+	mark_collision_fall()
 	lower_prepared_guard()
 	recap_falls++
 	dummy_record?.event("倒地")

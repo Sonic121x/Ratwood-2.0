@@ -462,9 +462,9 @@
 	hits += deadline
 
 // 穿越预警要按波次计时，已发现的陷阱即使在紧急撤离时也不能主动踏入。
-/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE, diagonal_part = FALSE)
+/turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE, diagonal_part = FALSE, plan_door = FALSE)
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
-	if(!session || !destination || destination.z != z || (!crossing_warning && session.warned_turfs[destination]))
+	if(!session || !destination || destination.z != z || get_dist(src, destination) != 1 || (!crossing_warning && session.warned_turfs[destination]))
 		return FALSE
 	// 即使在按波次穿越预警，实火也只允许从相邻的实火格进入。
 	if(session.burning_tiles[destination] && (!allow_fire || !session.burning_tiles[src]))
@@ -492,7 +492,7 @@
 		if(!z121_fight_path_step(mover, horizontal, id, diagonal_part = TRUE) || !z121_fight_path_step(mover, vertical, id, diagonal_part = TRUE))
 			return FALSE
 		return horizontal.z121_fight_path_step(mover, destination, id, crossing_warning) && vertical.z121_fight_path_step(mover, destination, id, crossing_warning)
-	return z121_walk_edge(mover, destination, id)
+	return z121_walk_edge(mover, destination, id, plan_door ? session.walkable_door(destination) : null)
 
 /datum/z121_ai_fight/proc/evade_warning()
 	if(!session_valid(evacuating = TRUE) || !fighter.cmode)
@@ -997,7 +997,7 @@
 // 人形原生 Move 收到斜向输入时可能只移到其中一个正交格。分别规划两个子步，
 // 每拍执行选定的一个方向，下一步从实际落点重新检查墙、角色和每一波预警。
 /datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination, allow_fire = FALSE)
-	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire) && from.Adjacent(destination, null, fighter) && !destination.is_blocked_turf(source_atom = fighter)
+	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire)
 
 /datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
 	var/delay = fighter.cached_multiplicative_slowdown + turn_delay(from, direction)
@@ -1226,7 +1226,7 @@
 	var/best_score = -INFINITY
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!step || !(step in enemy_sight) || !can_step(step) || step.is_blocked_turf(source_atom = fighter))
+		if(!step || !(step in enemy_sight) || !can_step(step))
 			continue
 		var/separation = get_dist(step, target)
 		if(separation < distance || step == target || (!urgent && !can_open_distance(origin, step)))
@@ -1236,7 +1236,7 @@
 			var/exit_found = FALSE
 			for(var/exit_dir in GLOB.cardinals)
 				var/turf/onward = get_step(step, exit_dir)
-				if(onward && get_dist(onward, target) > incoming.reach && (onward in enemy_sight) && step.z121_fight_path_step(fighter, onward, null) && !onward.is_blocked_turf(source_atom = fighter))
+				if(onward && get_dist(onward, target) > incoming.reach && (onward in enemy_sight) && step.z121_fight_path_step(fighter, onward, null))
 					exit_found = TRUE
 					break
 			if(!exit_found)

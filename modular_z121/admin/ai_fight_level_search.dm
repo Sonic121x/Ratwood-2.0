@@ -153,6 +153,8 @@
 	var/turf/next = search_path[1]
 	if(search_turn(next) || level_route != route || !session_valid() || fighter.loc != origin || can_observe_enemy() || evading || moving || warned_turfs[origin])
 		return
+	if(handle_route_door(origin, next))
+		return
 	if(!move_one(next))
 		if(!QDELETED(src) && !level_landing_timer)
 			defer_level_route(route, "入口堵塞")

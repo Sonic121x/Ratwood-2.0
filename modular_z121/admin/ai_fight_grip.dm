@@ -72,8 +72,8 @@
 
 // 常规双手持握不需要战术换握的距离窗口。被控、拾取或冷却中均保留原状态，解禁后再试。
 /datum/z121_ai_fight/proc/try_wield_weapon()
-	// 丢失的原主手可能尚在飞行中，先不把临时顶替的副手登记为原主手。
-	if(lost_main || lost_side)
+	// 只为能安全取回的装备留手，远处的掉落物不能一直阻止换握。
+	if(save_hand_for_recovery())
 		return FALSE
 	if(!gripped_weapon)
 		watch_grip()
@@ -108,7 +108,7 @@
 	if(!gripped_weapon || gripped_weapon.obj_broken || fighter.get_item_for_held_index(gripped_hand) != gripped_weapon)
 		return FALSE
 	// 不覆盖接管中手动更改的握法，也不占用等待拾回原武器或盾牌的手。
-	if(current_grip(gripped_weapon) != last_applied_grip || lost_main || lost_side)
+	if(current_grip(gripped_weapon) != last_applied_grip || save_hand_for_recovery())
 		return FALSE
 	if(!isnull(grounded_at) || fighter.incapacitated() || fighter.restrained() || fighter.notransform || recovering_from_clash())
 		return FALSE

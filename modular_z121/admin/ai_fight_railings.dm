@@ -34,37 +34,101 @@
 			if(seat.density || seat.dir == direction)
 				return seat
 
-// 路线、对手落点预测、对练出生选点共用。
-/turf/proc/z121_walk_edge(mob/living/walker, turf/destination, id)
+// 原生寻路允许攀爬，战斗移动只会走这一步。按假定的正交起终点判断，
+// 不试撞、不调用可能掀翻木椅、触电或消耗防护的 Cross / CanPass。
+// 长凳和护栏在外层单独判断，翻栏也必须通过这里。
+/turf/proc/z121_structure_blocker(mob/living/walker, turf/destination, obj/structure/mineral_door/allowed_door)
+	var/static/list/borders = typecacheof(list(
+		/obj/structure/fluff/clock, /obj/structure/fluff/statue, /obj/structure/fluff/psycross,
+		/obj/structure/fluff/canopy/booth, /obj/structure/flora/rogueshroom, /obj/structure/bondage/gloryhole))
+	var/direction = get_dir(src, destination)
+	var/back = GLOB.reverse_dir[direction]
+	for(var/obj/structure/edge in src)
+		if(edge.dir == direction && is_type_in_typecache(edge, borders))
+			return edge
+		if(edge.dir == back && istype(edge, /obj/structure/chair/wood/rogue))
+			var/obj/structure/chair/wood/rogue/chair = edge
+			if(chair.item_chair && (walker.mobility_flags & MOBILITY_STAND))
+				return chair
+	for(var/obj/structure/obstacle in destination)
+		if(obstacle == allowed_door || istype(obstacle, /obj/structure/chair/bench) || istype(obstacle, /obj/structure/fluff/railing))
+			continue
+		if(is_type_in_typecache(obstacle, borders))
+			if(istype(obstacle, /obj/structure/flora/rogueshroom) && (walker.pass_flags & PASSGRILLE))
+				continue
+			if(obstacle.dir == back || (istype(obstacle, /obj/structure/bondage/gloryhole) && obstacle.has_buckled_mobs()))
+				return obstacle
+			if(istype(obstacle, /obj/structure/fluff/clock) || istype(obstacle, /obj/structure/flora/rogueshroom) || istype(obstacle, /obj/structure/bondage/gloryhole))
+				continue
+		if(obstacle.dir == direction && istype(obstacle, /obj/structure/chair/wood/rogue))
+			var/obj/structure/chair/wood/rogue/chair = obstacle
+			if(chair.item_chair && (walker.mobility_flags & MOBILITY_STAND))
+				return chair
+		if(!obstacle.z121_walkable_from(walker, src, back))
+			return obstacle
+
+/obj/structure/proc/z121_walkable_from(mob/living/walker, turf/from, back)
+	if(istype(src, /obj/structure/glowshroom))
+		return walker.get_mountable_mount() || HAS_TRAIT(walker, TRAIT_KNEESTINGER_IMMUNITY) || HAS_TRAIT(walker, TRAIT_BOGWALKER)
+	if(istype(src, /obj/structure/plasticflaps))
+		return !density && (!(walker.mobility_flags & MOBILITY_STAND) || walker.ventcrawler || walker.mob_size == MOB_SIZE_TINY)
+	if(istype(src, /obj/structure/bars) || istype(src, /obj/structure/rack) || istype(src, /obj/structure/vine))
+		return CanPass(walker, from)
+	if(!density)
+		return !istype(src, /obj/structure/flora/roguegrass/bush) || CanAStarPass(null, back, walker)
+	if(istype(src, /obj/structure/mineral_door))
+		return FALSE
+	if(istype(src, /obj/structure/roguewindow))
+		return climbable && (walker.pass_flags & PASSTABLE)
+	if(istype(src, /obj/structure/table) || istype(src, /obj/structure/flora/roguetree/stump))
+		return (walker.pass_flags & PASSTABLE) || (walker.movement_type & FLYING) || has_table_surface(from)
+	if(istype(src, /obj/structure/barricade))
+		return !!(locate(/obj/structure/barricade) in from)
+	if(istype(src, /obj/structure/closet/crate))
+		if(istype(src, /obj/structure/closet/crate/chest/autosmither) || istype(src, /obj/structure/closet/crate/chest/autogrinder))
+			return TRUE
+		var/obj/structure/closet/crate/next = src
+		var/obj/structure/closet/crate/current = locate(/obj/structure/closet/crate) in from
+		return current && (next.opened || !current.opened)
+	if(istype(src, /obj/structure/closet) || istype(src, /obj/structure/arrow_ward))
+		return CanPass(walker, from)
+	// 法墙只认确定的通行资格，不在寻路试算中触发 anti_magic_check 的装备回执。
+	if(istype(src, /obj/structure/forcefield_weak))
+		var/obj/structure/forcefield_weak/wall = src
+		return HAS_TRAIT(walker, TRAIT_ANTIMAGIC) || (istype(wall, /obj/structure/forcefield_weak/shelter_wall) && walker == wall.caster)
+	if(istype(src, /obj/structure/arcyne_wall/caster))
+		var/obj/structure/arcyne_wall/caster/wall = src
+		return HAS_TRAIT(walker, TRAIT_ANTIMAGIC) || structureclimber == walker || walker == wall.caster?.resolve()
+	if(istype(src, /obj/structure/arcyne_wall/greater/caster))
+		var/obj/structure/arcyne_wall/greater/caster/wall = src
+		return HAS_TRAIT(walker, TRAIT_ANTIMAGIC) || structureclimber == walker || walker == wall.caster?.resolve()
+	return (walker.pass_flags & pass_flags_self) || (walker in buckled_mobs)
+
+// 路线、对手落点预测、对练出生选点共用。开门只允许正交接近，斜步不传递例外。
+/turf/proc/z121_walk_edge(mob/living/walker, turf/destination, id, obj/structure/mineral_door/allowed_door, mob/living/vacating)
 	if(!destination || destination.z != z || get_dist(src, destination) != 1)
 		return FALSE
 	if(destination.x != x && destination.y != y)
 		// 斜移实际可能只走一个正交子步。两种次序都要通，不能斜穿栏角。
 		var/turf/across = locate(destination.x, y, z)
 		var/turf/along = locate(x, destination.y, z)
-		return z121_walk_edge(walker, across, id) && across.z121_walk_edge(walker, destination, id) && z121_walk_edge(walker, along, id) && along.z121_walk_edge(walker, destination, id)
-	if(z121_rail_blocker(destination, walker))
+		return z121_walk_edge(walker, across, id, null, vacating) && across.z121_walk_edge(walker, destination, id, null, vacating) && z121_walk_edge(walker, along, id, null, vacating) && along.z121_walk_edge(walker, destination, id, null, vacating)
+	if(z121_rail_blocker(destination, walker) || z121_bench_blocker(destination))
 		return FALSE
-	var/has_bench = (locate(/obj/structure/chair/bench) in destination)
-	if((has_bench || (locate(/obj/structure/chair/bench) in src)) && z121_bench_blocker(destination))
-		return FALSE
-	if(!has_bench && !(locate(/obj/structure/fluff/railing/fence) in destination))
-		return reachableTurftest(walker, destination, id)
-	return z121_check_destination(walker, destination, id)
+	return z121_check_destination(walker, destination, id, allowed_door, vacating)
 
-// 只在核对过靠背后调用。LinkBlockedWithAccess 传给终点物件的是反方向，
-// 不能再用它对长凳做第二次判断。其他物件、地形及同格角色仍须逐个检查。
-/turf/proc/z121_check_destination(mob/living/walker, turf/destination, id)
-	if(destination.density || !destination.can_traverse_safely(walker))
+// 只在核对过靠背和护栏后调用。建筑已核对实际通行条件，不能再由通用 A* 否决。
+/turf/proc/z121_check_destination(mob/living/walker, turf/destination, id, obj/structure/mineral_door/allowed_door, mob/living/vacating)
+	if(destination.density || !destination.can_traverse_safely(walker) || z121_structure_blocker(walker, destination, allowed_door))
 		return FALSE
 	var/back = get_dir(destination, src)
 	for(var/obj/obstacle in destination)
-		if(istype(obstacle, /obj/structure/fluff/railing/fence) || istype(obstacle, /obj/structure/chair/bench))
+		if(istype(obstacle, /obj/structure))
 			continue
 		if(!obstacle.CanAStarPass(id, back, walker))
 			return FALSE
 	for(var/mob/living/occupant in destination)
-		if(!occupant.CanPass(walker, src))
+		if(occupant != walker && occupant != vacating && !occupant.CanPass(walker, src))
 			return FALSE
 	return TRUE
 
@@ -148,6 +212,8 @@
 
 // 只记本场实际撞停的有向边，不封整格或反方向。下一次撞停时回收过期记录。
 /datum/z121_ai_fight/proc/step_recently_stopped(turf/origin, turf/destination)
+	if(structure_stops && blocked_by_structure(origin, destination))
+		return TRUE
 	var/list/exits = stopped_edges?[origin]
 	return exits && world.time < exits[destination]
 
@@ -230,9 +296,9 @@
 			recap_bench_vaults_skipped++
 			dummy_record?.event("长凳阻挡翻栏")
 		return FALSE
-	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing, null, fighter) || (locate(/obj/structure/stairs) in from))
+	if(!safe_chase_surface(from) || !safe_chase_surface(landing) || !from.Adjacent(landing) || (locate(/obj/structure/stairs) in from))
 		return FALSE
-	if((locate(/obj/structure/chair/bench) in landing) ? !from.z121_check_destination(fighter, landing, null) : !from.reachableTurftest(fighter, landing, null))
+	if(!from.z121_check_destination(fighter, landing, null))
 		return FALSE
 	// 同格可能叠放多段护栏；木栅和其他密实障碍不可借跳跃穿过。
 	for(var/obj/structure/fluff/railing/edge in from)
@@ -269,10 +335,14 @@
 	repath_at = 0
 	moving = TRUE
 	recap_vault_attempts++
+	attempted_tile = landing
 	var/launched = fighter.jump_action(landing)
 	if(QDELETED(src))
 		return TRUE
 	moving = FALSE
+	attempted_tile = null
+	if(resolve_structure_bump("翻越护栏"))
+		return TRUE
 	clear_turn_cache()
 	// 原生跳跃会面向落点。侧向翻越后先恢复面敌，再按视锥复核目标。
 	if(has_control())

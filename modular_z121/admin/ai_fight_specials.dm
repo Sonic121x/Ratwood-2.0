@@ -57,7 +57,7 @@
 				continue
 			if(!step.alpha || step.invisibility > fighter.see_invisible || !chase_tile_visible(step, visible))
 				exits[step] = FALSE // 未见地格按可能脱离处理，不探查障碍。
-			else if(predicted.Adjacent(step, null, subject) && predicted.z121_walk_edge(subject, step) && !step.is_blocked_turf(source_atom = subject, ignore_atoms = (caster && step == fighter.loc) ? list(fighter) : null))
+			else if(predicted.z121_walk_edge(subject, step, vacating = caster ? fighter : null))
 				exits[step] = TRUE
 		escape_exits[predicted] = exits
 	var/covered = 0
@@ -139,7 +139,7 @@
 	var/turf/step = get_step(target, get_dir(caster, target))
 	if(!step || !step.alpha || step.invisibility > fighter.see_invisible || !chase_tile_visible(step, visible))
 		return
-	if(step.density || target.z121_bench_blocker(step) || step.is_blocked_turf(source_atom = enemy, ignore_atoms = step == fighter.loc ? list(fighter) : null) || !target.Adjacent(step, null, enemy))
+	if(!target.z121_walk_edge(enemy, step, vacating = fighter))
 		return target
 	return step
 
@@ -372,7 +372,7 @@
 			var/turf/next = get_step(landing, turn(axis, angle))
 			if(!next || !chase_tile_visible(next, turn_view()))
 				break
-			if(!next.density && landing.Adjacent(next, null, enemy) && !landing.z121_bench_blocker(next) && !next.is_blocked_turf(source_atom = enemy))
+			if(landing.z121_walk_edge(enemy, next))
 				landing = next
 			if(counter_lane_clear(from, landing, list(follow)))
 				covered++

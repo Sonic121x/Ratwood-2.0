@@ -30,6 +30,8 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 /datum/z121_npc_pilot
 	var/mob/living/carbon/human/fighter
 	var/datum/z121_ai_fight/fight
+	// 仅保存这副身体在点化后亲手掉落的实例。待机阶段只接收失效信号，不调用战斗决策。
+	var/list/weapon_traces = list()
 	var/assigned_by
 	var/rts_attacking = FALSE
 
@@ -63,6 +65,7 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_MOB_DEATH, COMSIG_QDELETING))
 	fight?.finish("点化已解除。")
 	fight = null
+	QDEL_LIST(weapon_traces)
 	fighter = null
 	return ..()
 

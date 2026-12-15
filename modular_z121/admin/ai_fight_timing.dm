@@ -306,6 +306,7 @@
 		lines += "障碍处理　实际撞停 [recap_stopped_steps] 次，尝试翻越护栏 [recap_vault_attempts] 次，成功落地 [recap_vaults] 次。"
 	if(recap_bench_blocks || recap_bench_bumps || recap_bench_exits || recap_bench_vaults_skipped)
 		lines += "长凳避障　发现阻挡 [recap_bench_blocks] 次，改走其他方向 [recap_bench_avoids] 次，绕行进入射程 [recap_bench_detours] 次，无路等待 [recap_bench_waits] 次，放弃翻栏 [recap_bench_vaults_skipped] 次，实际碰撞 [recap_bench_bumps] 次，撤离受限 [recap_bench_exits] 轮。"
+	lines += obstacle_recap_lines()
 	lines += chase_recap_line()
 	lines += contact_recap_lines()
 	lines += shield_recap_lines()

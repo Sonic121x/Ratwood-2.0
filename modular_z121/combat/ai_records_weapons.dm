@@ -31,11 +31,7 @@
 	describe_weapon(row, weapon)
 
 /datum/z121_dummy_record/proc/weapon_grip(obj/item/weapon)
-	if(!weapon)
-		return "徒手"
-	var/datum/alt_grip/grip = weapon.current_alt_grip
-	var/label = weapon.wielded ? "双手" : "单手"
-	return grip ? "[label]·[initial(grip.name)]" : label
+	return weapon ? weapon.z121_grip_label() : "徒手"
 
 // 实际手位独立于开战主副手。双手武器的占位物不算一件新装备。
 /datum/z121_dummy_record/proc/record_hands(mob/living/carbon/human/body, opening = FALSE)

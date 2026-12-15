@@ -228,12 +228,12 @@
 	var/from_range = get_dist(origin, contact)
 	var/to_range = get_dist(step, contact)
 	distance_changes["[from_range]→[to_range]"]++
-	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose)
+	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose && purpose != "拾回武器")
 		rest_step_used = TRUE
 		rest_retreat_target = contact
 	if(!dummy_level?.basic && purpose && to_range > from_range)
 		retreat_reasons[purpose]++
-		if(!urgent && purpose != "脱离回气" && !is_searching())
+		if(!urgent && purpose != "脱离回气" && purpose != "拾回武器" && !is_searching())
 			pace_control_steps++
 			retreated_at = world.time
 			retreat_id++

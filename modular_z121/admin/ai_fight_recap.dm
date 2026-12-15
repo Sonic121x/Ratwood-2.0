@@ -489,6 +489,7 @@
 	return jointext(entries, "、")
 
 /datum/z121_ai_fight/proc/finish_recap_actions()
+	close_weapon_memory()
 	reset_stationary_target()
 	// 会话在持续施放中结束时，没有原生成功回执或命中的动作仍是未出手。
 	if(cast_pending)
