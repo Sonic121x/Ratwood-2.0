@@ -10,6 +10,8 @@
 	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
 		return FALSE
 	finish_attack_outcome()
+	if(interrupt_attempt)
+		record_cast_attack(interrupt_attempt)
 	armor_attempt_number++
 	outcome_intent = intent
 	outcome_weapon = weapon

@@ -791,6 +791,8 @@
 			return
 		recover_in_motion(state.distance, state.reserve, state.give_ground)
 		return
+	if(!dummy_level && !state.disabled && !state.threatened && visible_casts[enemy] && try_cast_interrupt(state.reserve))
+		return
 	// 有清醒威胁时只允许本手就地立即出招。预选过后位置、装备或防守需要仍可能改变。
 	if(state.disabled && npc_pilot && group_visible_count)
 		try_contested_followup(state.distance, state.reserve, state.threatened)
@@ -1058,7 +1060,7 @@
 	var/desired = INTENT_PARRY
 	var/hold_parry = FALSE
 	var/distance = get_dist(fighter, enemy)
-	if(defense_available() && (incoming || !fighter.mob_can_parry || distance <= 1 || distance <= visible_enemy_reach()))
+	if(defense_available() && (incoming || !fighter.mob_can_parry || distance <= 1 || distance <= visible_enemy_reach() || live_cast_cue(enemy)))
 		prepare_parry_mode(incoming, distance, reserve)
 		var/can_parry = can_parry_incoming(incoming)
 		hold_parry = consider_entry && can_parry && can_press_windup()

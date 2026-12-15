@@ -7,6 +7,11 @@
 	var/list/z121_spell_hits
 	var/z121_settled_hits = 0
 	var/z121_blocked_by_antimagic = FALSE
+	/// 仅在原生结算实际调用 spell_guard_check 的阶段允许主动举架。
+	var/z121_guardable = FALSE
+	var/z121_redraw = 0
+	var/z121_cover_rule
+	var/turf/z121_origin
 
 /datum/z121_spell_sighting
 	var/datum/z121_fight_wave/wave
@@ -29,6 +34,16 @@
 	var/list/difficulties
 	var/action
 	var/last_wave = 0
+	var/redraw_seen = 0
+	var/splash_threat = FALSE
+	var/pierce_threat = FALSE
+	var/counted_splash = FALSE
+	var/counted_pierce = FALSE
+	var/attempted_guard = FALSE
+	var/defense_result
+	var/impact_here
+	var/cover_found = FALSE
+	var/cover_reached = FALSE
 
 /datum/z121_spell_sighting/proc/field()
 	return kind == "持续" || kind == "剑舞"
@@ -38,6 +53,7 @@
 	var/list/spell_fields = list()
 	var/list/spell_sightings = list()
 	var/list/spell_threats = list()
+	var/list/stasis_tiles = list()
 	var/turf/blade_corner
 
 /datum/z121_ai_fight/proc/spell_visible(atom/effect, list/visible)
@@ -51,6 +67,9 @@
 /datum/z121_ai_fight/proc/clear_spell_hazards()
 	clear_spell_projectiles()
 	clear_spell_zones()
+	clear_spell_artifacts()
+	reset_spell_tactics()
+	stasis_tiles.Cut()
 	spell_sightings.Cut()
 	spell_threats.Cut()
 	spell_fields.Cut()
@@ -58,11 +77,12 @@
 	close_spell_exposure()
 
 /datum/z121_ai_fight/proc/begin_spell_scan()
+	stasis_tiles.Cut()
 	spell_fields.Cut()
 	spell_threats.Cut()
 	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
 		var/datum/z121_spell_sighting/event = spell_sightings[wave]
-		if(event.kind == "飞行" || event.kind == "剑舞" || (event.kind == "持续" && !wave.z121_hold_until))
+		if(wave.z121_redraw || event.kind == "飞行" || event.kind == "剑舞" || (event.kind == "持续" && !wave.z121_hold_until))
 			event.tiles.Cut()
 
 /datum/z121_ai_fight/proc/note_spell_hazard(datum/z121_fight_wave/wave, turf/tile, deadline, kind)
@@ -76,9 +96,17 @@
 		event.kind = kind
 		spell_sightings[wave] = event
 		log_spell_sighting(event)
+		event.redraw_seen = wave.z121_redraw
+	else if(kind != "飞行" && wave.z121_redraw != event.redraw_seen)
+		event.redraw_seen = wave.z121_redraw
+		spell_tally["目击重绘"]++
+		if(event.in_area)
+			spell_tally["重绘后重判"]++
 	event.last_seen = world.time
 	if(isnull(deadline))
 		deadline = -1
+	else if(wave.z121_redraw && deadline >= 0)
+		deadline = max(world.time, deadline)
 	if(isnull(event.first_impact) && deadline >= 0)
 		event.first_impact = deadline
 	// 同一弹的直射和撞点溅射可能落在同一格。
@@ -110,6 +138,8 @@
 					event.tiles -= tile
 					continue
 				if(field)
+					if(wave.z121_cover_rule == "stasis")
+						stasis_tiles[tile] = TRUE
 					// 不把持续区写入 other_unknown_warnings，避免在大片迷雾中找不到第一步。
 					spell_fields[tile] = TRUE
 					warned_turfs[tile] = -1
@@ -134,6 +164,16 @@
 		var/next_hit = event.tiles[origin]
 		if(wave.z121_settled_hits < length(wave.z121_spell_hits))
 			next_hit = wave.z121_spell_hits[wave.z121_settled_hits + 1]
+		event.impact_here = next_hit
+		if(event.cover_reached && !event.in_area)
+			event.cover_reached = FALSE
+			spell_tally["掩体失效"]++
+		if(event.splash_threat && !event.counted_splash)
+			spell_tally["溅射威胁"]++
+			event.counted_splash = TRUE
+		if(event.pierce_threat && !event.counted_pierce)
+			spell_tally["贯穿威胁"]++
+			event.counted_pierce = TRUE
 		notice_spell_threat(event, next_hit)
 		spell_threats += event
 		threat_count++
@@ -142,7 +182,11 @@
 		spell_entries++
 	else if(!in_field)
 		close_spell_exposure()
+	if(!threat_count && spell_egress_pending)
+		spell_egress_pending = FALSE
+		spell_resume_at = world.time
 	if(threat_count)
+		spell_resume_at = null
 		if(burning_tiles[origin] || other_warning)
 			threat_count++
 		if(threat_count > 1)
@@ -178,10 +222,15 @@
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
 		if(event.kind != "飞行")
 			continue
-		if(event.tiles[tile])
+		if(!isnull(event.tiles[tile]))
 			score -= 24
 			continue
 		var/direction = get_dir(fighter, tile)
+		var/datum/z121_fight_wave/spell_flight/flight = event.wave
+		if(istype(flight) && flight.z121_flight_from)
+			var/approach = get_dir(flight.z121_flight_from, fighter)
+			if(direction == turn(approach, 90) || direction == turn(approach, -90))
+				score += 8
 		if(event.tiles[get_step(fighter, turn(direction, 90))] || event.tiles[get_step(fighter, turn(direction, -90))])
 			score += 6
 	return score

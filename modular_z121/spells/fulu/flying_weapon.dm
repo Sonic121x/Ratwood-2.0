@@ -79,6 +79,8 @@
 	var/mob/living/quarry
 	var/next_attack = 0
 	var/hovering = FALSE
+	/// 每次离开盘旋轨道单独记一击，返航前关闭，观察者无需查询追踪对象。
+	var/datum/z121_fight_wave/artifact/z121_attack_wave
 
 /obj/effect/z121_flying_weapon/Initialize(mapload, mob/living/carbon/human/user, obj/item/rogueweapon/weapon, datum/action/cooldown/spell/z121_fulu/ingot/source)
 	. = ..()
@@ -116,6 +118,7 @@
 
 /obj/effect/z121_flying_weapon/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	z121_end_attack_wave()
 	animate(src)
 	if(formula?.flight == src)
 		formula.flight = null
@@ -136,6 +139,10 @@
 /obj/effect/z121_flying_weapon/proc/end_flight()
 	SIGNAL_HANDLER
 	qdel(src)
+
+/obj/effect/z121_flying_weapon/proc/z121_end_attack_wave()
+	z121_attack_wave?.close_flight()
+	z121_attack_wave = null
 
 /obj/effect/z121_flying_weapon/proc/follow_master()
 	SIGNAL_HANDLER
@@ -213,25 +220,38 @@
 		if(!quarry)
 			return
 		hovering = FALSE
+		z121_attack_wave = new("元宝灵符", master, world.time)
+		z121_attack_wave.z121_cover_rule = "orbit"
 		next_attack = world.time + 2 SECONDS
 		glide_size = DELAY_TO_GLIDE_SIZE(SSfastprocess.wait)
 		animate(src, pixel_x = 0, pixel_y = 0, time = SSfastprocess.wait, easing = SINE_EASING)
 	if(quarry && (!is_enemy(quarry) || !isturf(quarry.loc) || quarry.z != home.z || get_dist(master, quarry) > FULU_WEAPON_RANGE))
 		quarry = null
+	if(!quarry && z121_attack_wave)
+		z121_end_attack_wave()
 	var/turf/dest = quarry ? get_turf(quarry) : home
 	if(loc != dest)
 		var/turf/next = get_step_towards(src, dest)
 		if(z != dest.z || !next || next.is_blocked_turf(exclude_mobs = TRUE, source_atom = src))
 			quarry = null
+			z121_end_attack_wave()
 			forceMove(home)
 			rise_into_orbit()
 			return
+		var/turf/previous = loc
 		forceMove(next)
+		z121_attack_wave?.observe_step(previous, src)
 	if(quarry && loc == dest)
 		next_attack = world.time + 2 SECONDS
 		var/datum/intent/attack_style = length(armament.possible_item_intents) ? armament.possible_item_intents[1] : null
 		var/blade_class = attack_style ? initial(attack_style.blade_class) : BCLASS_BLUNT
+		var/datum/z121_fight_wave/wave = z121_attack_wave
+		var/mob/living/victim = quarry
+		var/watching = wave?.watch_spell_hit(victim)
 		arcyne_strike(master, quarry, armament, armament.force_dynamic, BODY_ZONE_CHEST, blade_class, armament.armor_penetration, armament.name, skip_animation = TRUE, allow_shield_check = TRUE, damage_type = armament.damtype)
+		if(watching)
+			wave.UnregisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED)
+		z121_end_attack_wave()
 		quarry = null
 	if(!quarry && loc == home && !QDELETED(src))
 		rise_into_orbit()

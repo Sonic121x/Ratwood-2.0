@@ -493,6 +493,10 @@
 #include "admin/ai_fight_spell_hazards.dm"
 #include "admin/ai_fight_spell_recap.dm"
 #include "admin/ai_fight_spell_delays.dm"
+#include "admin/ai_fight_spell_patterns.dm"
+#include "admin/ai_fight_spell_casts.dm"
+#include "admin/ai_fight_spell_defense.dm"
+#include "admin/ai_fight_spell_artifacts.dm"
 #undef COMSIG_Z121_SPLASH_WARNING
 #include "admin/ai_fight_spell_zones.dm"
 #include "admin/ai_fight_spell_projectiles.dm"

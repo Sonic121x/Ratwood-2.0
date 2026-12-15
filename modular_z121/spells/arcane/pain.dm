@@ -84,6 +84,7 @@
 		to_chat(caster, span_warning("[living_target] 似乎无法承受这道钻心剜骨。"))
 		return BULLET_ACT_HIT
 
+	z121_spell_effect_applied(living_target)
 	living_target.emote("painscream")
 	living_target.visible_message(span_warning("[living_target] 被一枚猩红奥术飞矢击中后猛然抽搐，忍不住发出凄厉痛呼！"))
 	to_chat(living_target, span_userdanger("那道猩红咒矢钻入体内后，剧痛像利钩一样撕扯着我的神经！"))

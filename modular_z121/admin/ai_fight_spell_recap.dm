@@ -18,6 +18,7 @@
 
 /datum/z121_ai_fight/proc/log_spell_sighting(datum/z121_spell_sighting/event)
 	spell_observed[event.kind]++
+	spell_by_name[event.wave.label]++
 	event.last_wave = event.wave.z121_settled_hits
 	if(event.kind == "连续" && !length(event.wave.z121_spell_hits))
 		spell_wave_count++
@@ -29,6 +30,7 @@
 	if(!event.was_threat)
 		event.was_threat = TRUE
 		spell_endangered[event.kind]++
+		danger_by_name[event.wave.label]++
 		dummy_record?.event("法术威胁", "[event.kind]·[event.wave.label]")
 		if(impact >= 0 && impact <= world.time)
 			spell_obstacle_for(event, "出现过晚")
@@ -68,6 +70,7 @@
 /datum/z121_ai_fight/proc/spell_escape_moved(list/departures, turf/origin, turf/landing)
 	if(!landing || origin == landing || origin.z != landing.z)
 		return
+	spell_egress_pending = TRUE
 	var/left_fields = TRUE
 	for(var/datum/z121_spell_sighting/event as anything in departures)
 		if(!event.moved)
@@ -121,11 +124,21 @@
 		else if(event.exited)
 			result = "[event.kind == "飞行" ? "已离开预计轨迹" : "已离开覆盖区"]，命中未确认"
 		var/issue = length(event.difficulties) ? "（[jointext(event.difficulties, "、")]）" : ""
+		if(event.splash_threat)
+			issue += "（溅射）"
+		if(event.pierce_threat)
+			issue += "（贯穿）"
+		if(event.defense_result)
+			issue += "（[event.defense_result]）"
 		lines += "[wave_recap_time(event.seen_at)] [wave.label]·[event.kind]　[due]　[event.action || "未移动"][issue]　[result]"
 	return lines
 
 /datum/z121_ai_fight/proc/spell_metrics()
 	return list(
+		"施法提示" = seen_cast_names.Copy(), "法术名称" = spell_by_name.Copy(), "实际威胁法术" = danger_by_name.Copy(),
+		"主动应对" = spell_tally.Copy(), "打断未确认原因" = interrupt_problems.Copy(),
+		"偏转后追击" = deflect_followups.dummy_record_totals(), "规避后首次进攻" = after_spell_dodge.dummy_record_totals(),
+		"规避后平均复攻秒数" = spell_resume_mean(), "规避后最长复攻秒数" = spell_resume_peak / (1 SECONDS),
 		"识别" = spell_observed.Copy(), "威胁" = spell_endangered.Copy(), "规避移动" = spell_moves.Copy(),
 		"离开预测轨迹或覆盖区" = spell_exits.Copy(), "确认受击" = spell_contacts.Copy(),
 		"进入持续危险区" = spell_entries, "持续区秒数" = z121_dummy_record_seconds(spell_exposure_time, spell_exposure_at),
@@ -134,15 +147,30 @@
 	)
 
 /datum/z121_ai_fight/proc/spell_recap_lines()
-	if(!length(spell_log))
+	if(!length(spell_log) && !length(seen_cast_names) && !length(spell_tally))
 		return list()
 	var/list/lines = list(
+		"<b>施法观察</b>　[format_recap_counts(seen_cast_names)]。实际威胁 [format_recap_counts(danger_by_name)]。",
+		"法术应对　[format_recap_counts(spell_tally)]。打断未确认 [format_recap_counts(interrupt_problems)]。",
 		"<b>法术规避</b>　识别 [format_recap_counts(spell_observed)]，覆盖自身 [format_recap_counts(spell_endangered)]。",
 		"规避移动 [format_recap_counts(spell_moves)]，离开预计轨迹或覆盖区 [format_recap_counts(spell_exits)]，确认受击 [format_recap_counts(spell_contacts)]。",
 		"进入持续区 [spell_entries] 次，累计 [z121_dummy_record_seconds(spell_exposure_time, spell_exposure_at)] 秒。连续波次 [spell_wave_count]，提前返回 [spell_early_returns] 次，预计赶不上结算 [spell_too_late] 次。",
 		"重叠威胁 [spell_overlaps] 次，无安全出口 [spell_blocked_exits] 次，规避困难 [format_recap_counts(spell_problems)]。",
-		"<b>最近 12 次法术危险</b>",
 	)
+	if(spell_tally["规避后再出手"])
+		lines += "规避后首次进攻　[after_spell_dodge.attack_summary()]。平均 [spell_resume_mean()] 秒，最长 [spell_resume_peak / (1 SECONDS)] 秒。"
+	if(deflect_followups.attempts)
+		lines += "偏转后追击　[deflect_followups.attack_summary()]。"
+	if(length(spell_log))
+		lines += "<b>最近 12 次法术危险</b>"
 	for(var/line in spell_event_lines())
 		lines += html_encode(line)
 	return lines
+
+/datum/z121_ai_fight
+	var/list/spell_by_name = list()
+	var/list/danger_by_name = list()
+
+/datum/z121_ai_fight/proc/spell_resume_mean()
+	if(spell_tally["规避后再出手"])
+		return round(spell_resume_delay / spell_tally["规避后再出手"] / (1 SECONDS), 0.01)

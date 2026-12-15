@@ -230,10 +230,15 @@
 
 /obj/effect/z121_arrow_volley/proc/on_caster_lost(datum/source)
 	SIGNAL_HANDLER
+	// 只采信本次原生踢击实际推走施法者、令引导物销毁的回执。
+	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(session?.kick_channel && session.kick_guard_verified && session.guard_kick && session.fighter?.used_intent == session.guard_kick && !QDELETED(caster) && caster.loc == session.planned_kick_landing && caster.loc != origin)
+		session.confirm_spell_break(caster, origin)
 	qdel(src)
 
 /obj/effect/z121_arrow_volley/proc/capture(obj/item/weapon)
 	var/obj/effect/z121_arrow_image/visual = new(origin, weapon)
+	visual.z121_caster = WEAKREF(caster)
 	weapon.forceMove(src)
 	if(QDELETED(src) || QDELETED(weapon) || weapon.loc != src)
 		if(!QDELETED(weapon) && weapon.loc == src)
@@ -262,9 +267,11 @@
 		index++
 		var/obj/effect/z121_arrow_image/visual = weapons[weapon]
 		visual.float_into_position(index, total)
+	z121_wake_artifact_observers(src)
 
 /obj/effect/z121_arrow_volley/proc/launch(atom/target, mob/living/thrower)
 	var/launched = 0
+	z121_wake_artifact_observers(src)
 	for(var/obj/item/weapon as anything in weapons.Copy())
 		if(QDELETED(src) || QDELETED(target) || QDELETED(thrower))
 			break
@@ -289,6 +296,8 @@
 	var/started = FALSE
 	var/launch_pending = TRUE
 	var/finished = FALSE
+	var/datum/weakref/z121_impact_body
+	var/z121_impact_generation
 
 /datum/z121_arrow_flight/proc/launch(obj/item/new_weapon, atom/target, mob/living/thrower)
 	weapon = new_weapon
@@ -307,6 +316,8 @@
 		return
 	started = TRUE
 	flight = throwingdatum
+	flight.z121_volley_wave = new("万箭齐发", throwingdatum.thrower?.resolve(), world.time)
+	flight.z121_volley_wave.z121_cover_rule = "volley"
 	var/mob/living/caster_mob = flight.thrower
 	if(istype(caster_mob))
 		flight.bonus_throwforce += flight.get_effective_throwforce() * (caster_mob.z121_effective_damage_multiplier() - 1)
@@ -314,7 +325,15 @@
 	source.thrownby_ref = throwingdatum.thrower
 	UnregisterSignal(source, COMSIG_MOVABLE_POST_THROW)
 	RegisterSignal(source, COMSIG_MOVABLE_MOVED, PROC_REF(on_weapon_moved))
+	RegisterSignal(source, COMSIG_MOVABLE_IMPACT_ZONE, PROC_REF(on_z121_impact))
 	RegisterSignal(flight, COMSIG_QDELETING, PROC_REF(on_flight_finished))
+
+// 仅抵达目标格时还可能被接住、拨开或盾挡。命中部位后仍要等本次投掷进入伤害流程。
+/datum/z121_arrow_flight/proc/on_z121_impact(obj/item/source, mob/living/victim)
+	SIGNAL_HANDLER
+	if(!finished && victim.z121_combat_ai?.spell_sightings?[flight.z121_volley_wave])
+		z121_impact_body = WEAKREF(victim)
+		z121_impact_generation = victim.z121_damage_generation
 
 /datum/z121_arrow_flight/proc/on_weapon_moved(obj/item/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
@@ -326,6 +345,7 @@
 	// hitcheck 优先处理途中的实体障碍和生物；hit_atom 只执行一次正常 throw_impact。
 	// 命中可能嵌入或删除武器，并同步终止本跟踪器，故命中后直接返回。
 	var/datum/thrownthing/current_flight = flight
+	current_flight.z121_volley_wave?.observe_step(old_loc, source)
 	if(current_flight.hitcheck())
 		return
 	var/atom/movable/selected_target = current_flight.initial_target?.resolve()
@@ -341,9 +361,13 @@
 	if(finished)
 		return
 	finished = TRUE
+	var/mob/living/victim = z121_impact_body?.resolve()
+	if(victim && victim.z121_damage_generation == z121_impact_generation + 1)
+		victim.z121_combat_ai?.confirmed_spell_contact(flight.z121_volley_wave)
 	if(weapon)
-		UnregisterSignal(weapon, list(COMSIG_MOVABLE_POST_THROW, COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
+		UnregisterSignal(weapon, list(COMSIG_MOVABLE_POST_THROW, COMSIG_MOVABLE_MOVED, COMSIG_QDELETING, COMSIG_MOVABLE_IMPACT_ZONE))
 	if(flight)
+		flight.z121_volley_wave?.close_flight()
 		UnregisterSignal(flight, COMSIG_QDELETING)
 	weapon = null
 	flight = null
@@ -353,8 +377,9 @@
 
 /datum/z121_arrow_flight/Destroy()
 	if(weapon)
-		UnregisterSignal(weapon, list(COMSIG_MOVABLE_POST_THROW, COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
+		UnregisterSignal(weapon, list(COMSIG_MOVABLE_POST_THROW, COMSIG_MOVABLE_MOVED, COMSIG_QDELETING, COMSIG_MOVABLE_IMPACT_ZONE))
 	if(flight)
+		flight.z121_volley_wave?.close_flight()
 		UnregisterSignal(flight, COMSIG_QDELETING)
 	weapon = null
 	flight = null
@@ -378,6 +403,7 @@
 
 /obj/effect/z121_arrow_image
 	name = "悬浮的武器"
+	var/datum/weakref/z121_caster
 	anchored = TRUE
 	density = FALSE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT

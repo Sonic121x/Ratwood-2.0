@@ -111,8 +111,16 @@
 		visible_threats += entry
 		if(read_group_threat(entry, other))
 			contested = TRUE
-		if(duel)
-			continue
+	update_group_contact()
+	if(duel)
+		return TRUE
+	// 先收齐所有方向的来招，再评估补步。不能因为施法者排在名单前面就忽略侧翼。
+	for(var/datum/z121_fight_foe/entry as anything in visible_threats)
+		var/mob/living/other = entry.body.resolve()
+		if(entry.priority < 300 && visible_casts[other] && interrupt_priority(other))
+			entry.priority = max(entry.priority, 215)
+			entry.reason = "可及时打断施法"
+			contested = TRUE
 		var/position = 1
 		for(var/datum/z121_fight_foe/prior as anything in leaders)
 			if(entry.priority > prior.priority)
@@ -122,9 +130,6 @@
 			leaders.Insert(position, entry)
 			if(length(leaders) > 3)
 				leaders.Cut(4)
-	update_group_contact()
-	if(duel)
-		return TRUE
 	if(group_visible_count || followup)
 		last_opposition_at = world.time
 	else if(npc_pilot && backup && world.time - last_opposition_at >= 10 SECONDS)

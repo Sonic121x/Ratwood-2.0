@@ -425,6 +425,8 @@
 	if(attempt.result)
 		return
 	attempt.result = kind
+	if(interrupt_attempt?.attempted && !interrupt_attempt.confirmed && !interrupt_attempt.result)
+		interrupt_attempt.result = kind
 	if(attempt.disabled_target)
 		record_disabled_outcome(kind)
 	group_strike(kind == "hit", FALSE, !!attempt.counter_window, attempt.recorded_enemy?.resolve(), attempt)
@@ -621,6 +623,7 @@
 	if(succeeded)
 		note_actual_commit(recap_cast_started_at)
 		resumed_attack(cast_context, recap_cast_started_at)
+		mark_spell_resume(cast_context, recap_cast_started_at, cast_counter_window)
 		if(dummy_level)
 			dummy_level.next_attack_at = recap_cast_started_at + dummy_level.attack_interval
 		reset_parry_step()

@@ -212,7 +212,10 @@
 /obj/projectile/magic/z121_spatial_slash/process()
 	// 弹体每步都会重设位移动画，按发射时间更新透明度以免渐显被位移打断。
 	if(alpha < 255 && world.time > reveal_at)
+		var/hidden = !alpha
 		alpha = min(255, round(255 * (world.time - reveal_at) / (0.3 SECONDS)))
+		if(hidden && alpha)
+			z121_wake_flight_observers()
 	return ..()
 
 /obj/projectile/magic/z121_spatial_slash/arc

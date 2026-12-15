@@ -139,6 +139,10 @@
 	var/swing = enemy.is_swinging()
 	if(!swing)
 		return FALSE
+	// 法印与挥击可以复用 swingdelay。亲眼见到的真实挥击仍优先。
+	// 法术蓄力的 swingdelay.on_apply 同样会设置 swing_state，不能用该布尔值区分。
+	if(isnull(observed_swing_at) && live_cast_cue(enemy))
+		return FALSE
 	if(!enemy.swing_state && duel_resolved_swing?.resolve() == swing)
 		return FALSE
 	return enemy.swing_state || !counter_window || world.time >= counter_window.deadline || counter_window.resolved_swing?.resolve() != swing

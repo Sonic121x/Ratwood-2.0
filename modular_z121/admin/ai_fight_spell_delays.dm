@@ -22,33 +22,38 @@
 			. += mark
 
 // 只写入标记，观察者仍需自行确认视锥、光照与可见性。原生初始化信号可能早于本次绑定。
-/proc/z121_mark_spell_delay(list/markers, title, mob/living/source, delay, splash = 0, ordinal, hits = 1, interval = 0, antimagic = TRUE, exempts_caster = FALSE)
+/proc/z121_mark_spell_delay(list/markers, title, mob/living/source, delay, splash = 0, ordinal, hits = 1, interval = 0, antimagic = TRUE, exempts_caster = FALSE, guardable = FALSE)
 	if(!length(markers))
 		return
 	var/deadline = world.time + max(world.tick_lag, CEILING(delay, world.tick_lag))
 	var/datum/z121_fight_wave/wave = new(title, source, world.time, ordinal, deadline)
 	wave.z121_blocked_by_antimagic = antimagic
 	wave.z121_exempts_caster = exempts_caster
+	wave.z121_guardable = guardable
 	if(hits > 1)
 		wave.z121_spell_hits = list()
 		for(var/index in 1 to hits)
 			wave.z121_spell_hits += deadline + (index - 1) * interval
 		wave.z121_hold_until = wave.z121_spell_hits[hits]
 	for(var/obj/effect/temp_visual/mark as anything in markers)
-		if(QDELETED(mark) || !isturf(mark.loc))
-			continue
-		mark.z121_recap_wave = wave
-		mark.z121_impact_at = deadline
-		mark.z121_warning_radius = splash
-		mark.z121_spell_kind = (hits > 1 || ordinal) ? "连续" : "延迟"
-		if(splash)
-			SEND_GLOBAL_SIGNAL(COMSIG_Z121_SPLASH_WARNING, mark)
-		else
-			for(var/mob/living/carbon/human/body in mark.loc)
-				body.z121_combat_ai?.queue_warning_scan()
+		wave.z121_bind_spell_marker(mark, splash)
 	return wave
 
-// 这两类招式的原生命中循环排除施法者。共用大地预警的巨石术没有这项豁免。
+// 动态招式重画时复用原波次和截止时间，无需重新计时。
+/datum/z121_fight_wave/proc/z121_bind_spell_marker(obj/effect/temp_visual/mark, splash = 0)
+	if(QDELETED(mark) || !isturf(mark.loc))
+		return
+	mark.z121_recap_wave = src
+	mark.z121_impact_at = max(world.time, expected_at)
+	mark.z121_warning_radius = splash
+	mark.z121_spell_kind = (length(z121_spell_hits) || ordinal) ? "连续" : "延迟"
+	if(splash)
+		SEND_GLOBAL_SIGNAL(COMSIG_Z121_SPLASH_WARNING, mark)
+	else
+		for(var/mob/living/carbon/human/body in mark.loc)
+			body.z121_combat_ai?.queue_warning_scan()
+
+// 只有原生命中循环明确排除施法者的招式才设置此项。
 /datum/z121_fight_wave
 	var/z121_exempts_caster = FALSE
 
@@ -108,7 +113,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, 0, /obj/effect/temp_visual/gravity_trap)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay, guardable = TRUE))
 
 /datum/action/cooldown/spell/gravity/gravity_crush(turf/T)
 	var/datum/z121_fight_wave/wave = z121_serpent_cast ? null : z121_take_impact(T)
@@ -120,7 +125,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, aoe_range, /obj/effect/temp_visual/gravity_trap)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay, guardable = TRUE))
 
 /datum/action/cooldown/spell/mass_crush/mass_crush_strike(turf/centerpoint, mob/living/carbon/human/caster)
 	var/datum/z121_fight_wave/wave = z121_take_impact(centerpoint)
@@ -132,7 +137,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, 0, /obj/effect/temp_visual/kinetic_blast)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, telegraph_delay, guardable = TRUE))
 
 /datum/action/cooldown/spell/crush/crush_strike(turf/T, mob/living/carbon/human/caster)
 	var/datum/z121_fight_wave/wave = z121_take_impact(T)
@@ -144,7 +149,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, area_of_effect, /obj/effect/temp_visual/geas)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, delay))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, delay, guardable = TRUE))
 
 // 誓缚不造成奥术打击。仅在通过抗魔和防御后，按原生施加束缚的时机记接触。
 /datum/action/cooldown/spell/geas
@@ -207,7 +212,7 @@
 	if(!length(markers))
 		return
 	var/obj/effect/temp_visual/mark = markers[1]
-	return z121_mark_spell_delay(markers, title, caster, mark.duration, antimagic = antimagic)
+	return z121_mark_spell_delay(markers, title, caster, mark.duration, antimagic = antimagic, guardable = TRUE)
 
 /datum/action/cooldown/spell/greater_thunderstrike/cast(atom/cast_on)
 	var/datum/z121_spell_marks/marks = new(cast_on, aoe_range, /obj/effect/temp_visual/telegraph/pillar/fadein)
@@ -223,7 +228,7 @@
 /datum/action/cooldown/spell/fulmination/cast_heavens_strike(turf/T)
 	var/datum/z121_spell_marks/marks = new(T, 0, /obj/effect/temp_visual/telegraph/thunderstrike)
 	. = ..()
-	z121_queue_impact(T, z121_mark_spell_delay(marks.created(), "天罚", owner, hs_telegraph))
+	z121_queue_impact(T, z121_mark_spell_delay(marks.created(), "天罚", owner, hs_telegraph, guardable = TRUE))
 
 /datum/action/cooldown/spell/fulmination/heavens_strike_damage(turf/T)
 	var/datum/z121_fight_wave/wave = z121_serpent_cast ? null : z121_take_impact(T)
@@ -267,7 +272,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, 0, /obj/effect/temp_visual/telegraph/wall/fire/ultio)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, impact_delay))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, impact_delay, guardable = TRUE))
 
 /datum/action/cooldown/spell/ultio/detonate(turf/target_turf, def_zone)
 	var/datum/z121_fight_wave/wave = z121_serpent_cast ? null : z121_take_impact(target_turf)
@@ -279,7 +284,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, blast_radius, /obj/effect/temp_visual/telegraph/wall/fire)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, impact_delay, antimagic = FALSE))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), name, owner, impact_delay, antimagic = FALSE, guardable = TRUE))
 
 /datum/action/cooldown/spell/z121/self/explosion/fire_impact(turf/center)
 	var/datum/z121_fight_wave/wave = z121_take_impact(center)
@@ -290,7 +295,7 @@
 // 下落阶段和地面标记沿用同一凭据。落石时间包含其自身的下落动画。
 /datum/z121_spell_marks/proc/falling(datum/action/cooldown/spell/spell, delay, splash = 0)
 	var/obj/effect/temp_visual/falling_boulder/rock = /obj/effect/temp_visual/falling_boulder
-	return z121_mark_spell_delay(created(), spell.name, spell.owner, delay + initial(rock.duration), splash, antimagic = !istype(spell, /datum/action/cooldown/spell/fire_strike))
+	return z121_mark_spell_delay(created(), spell.name, spell.owner, delay + initial(rock.duration), splash, antimagic = !istype(spell, /datum/action/cooldown/spell/fire_strike), guardable = !istype(spell, /datum/action/cooldown/spell/meteor_strike))
 
 /datum/action/cooldown/spell/grenzel_meteor/cast(atom/cast_on)
 	var/datum/z121_spell_marks/marks = new(cast_on, blast_radius, /obj/effect/temp_visual/telegraph/meteor)
@@ -324,6 +329,8 @@
 	if(istype(spell, /datum/action/cooldown/spell/meteor_strike))
 		z121_recap_wave = new(spell.name, spell.owner, world.time, null, z121_impact_at)
 		z121_recap_wave.z121_blocked_by_antimagic = TRUE
+		// 整片陨星预告无法确定具体落点，只有看见单枚落石后才适合举架。
+		z121_recap_wave.z121_guardable = TRUE
 		z121_spell_kind = "连续"
 	else if(istype(spell, /datum/action/cooldown/spell/grenzel_meteor) || istype(spell, /datum/action/cooldown/spell/fire_strike) || istype(spell, /datum/action/cooldown/spell/menhir))
 		z121_recap_wave = spell.z121_take_impact(get_turf(src))
@@ -336,7 +343,7 @@
 	var/datum/z121_spell_marks/marks = new(cast_on, 0, /obj/effect/temp_visual/telegraph/geomancy)
 	. = ..()
 	if(.)
-		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), "地动术·石冢", H, telegraph_delay, 1, exempts_caster = TRUE))
+		z121_queue_impact(marks.center, z121_mark_spell_delay(marks.created(), "地动术·石冢", H, telegraph_delay, 1, exempts_caster = TRUE, guardable = TRUE))
 
 /datum/action/cooldown/spell/tumult/erupt_strike(turf/T, mob/living/carbon/human/caster)
 	var/datum/z121_fight_wave/wave = z121_take_impact(T)
@@ -364,7 +371,7 @@
 		if(index < 1)
 			continue
 		var/delay = telegraph_time + (index - 1) * roll_speed
-		z121_roll_marks[mark.loc] = z121_mark_spell_delay(list(mark), "地动术·滚石", H, delay, ordinal = index, exempts_caster = TRUE)
+		z121_roll_marks[mark.loc] = z121_mark_spell_delay(list(mark), "地动术·滚石", H, delay, ordinal = index, exempts_caster = TRUE, guardable = TRUE)
 
 /datum/action/cooldown/spell/tumult/roll_hit(mob/living/carbon/human/H, mob/living/L, dir)
 	var/datum/z121_fight_wave/wave = z121_roll_marks?[get_turf(L)]
@@ -421,8 +428,8 @@
 	if(length(center))
 		var/datum/z121_storm_sequence/sequence = new
 		sequence.center = marks.center
-		sequence.core = z121_mark_spell_delay(center, "剑刃风暴·中心", owner, telegraph_delay, hits = personal_base_cuts + personal_bonus_cuts, interval = cut_delay, antimagic = FALSE, exempts_caster = TRUE)
-		sequence.ring = z121_mark_spell_delay(ring, "剑刃风暴·外圈", owner, telegraph_delay, hits = aoe_base_cuts + aoe_bonus_cuts, interval = cut_delay, antimagic = FALSE, exempts_caster = TRUE)
+		sequence.core = z121_mark_spell_delay(center, "剑刃风暴·中心", owner, telegraph_delay, hits = personal_base_cuts + personal_bonus_cuts, interval = cut_delay, antimagic = FALSE, exempts_caster = TRUE, guardable = TRUE)
+		sequence.ring = z121_mark_spell_delay(ring, "剑刃风暴·外圈", owner, telegraph_delay, hits = aoe_base_cuts + aoe_bonus_cuts, interval = cut_delay, antimagic = FALSE, exempts_caster = TRUE, guardable = TRUE)
 		sequence.RegisterSignal(src, COMSIG_PARENT_QDELETING, TYPE_PROC_REF(/datum/z121_storm_sequence, cancel_sequence))
 		LAZYADD(z121_storms, sequence)
 

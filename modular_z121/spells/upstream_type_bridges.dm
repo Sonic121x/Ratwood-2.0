@@ -29,6 +29,8 @@
 		if(L.anti_magic_check() || (L.status_flags & GODMODE))
 			continue
 		L.apply_status_effect(/datum/status_effect/debuff/z121_acid_residue)
+		if(z121_flight_wave && L.has_status_effect(/datum/status_effect/debuff/z121_acid_residue))
+			z121_spell_effect_applied(L)
 
 /datum/status_effect/debuff/z121_acid_residue
 	id = "z121_acid_residue"

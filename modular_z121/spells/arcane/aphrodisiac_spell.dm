@@ -88,6 +88,8 @@
 
 	// 虚弱部分对所有活物生效。
 	hit_mob.apply_status_effect(/datum/status_effect/debuff/aphrodisiac_weakness)
+	if(z121_flight_wave && hit_mob.has_status_effect(/datum/status_effect/debuff/aphrodisiac_weakness))
+		z121_spell_effect_applied(hit_mob)
 
 // ---------------------------------------------------------------------------
 // 虚弱状态：力量、体质、速度下降。

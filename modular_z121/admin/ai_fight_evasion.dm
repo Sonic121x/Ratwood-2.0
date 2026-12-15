@@ -313,7 +313,8 @@
 			recap_evasion_step("等待移动冷却")
 			recap_fire_difficulty("移动冷却")
 			if(length(spell_threats) && warned_turfs[fighter.loc] > 0 && movement_ready_at() >= warned_turfs[fighter.loc])
-				ground_defense()
+				if(!try_spell_guard())
+					ground_defense()
 			schedule_evasion_step(world.time + world.tick_lag)
 		else if(retry_escape_later())
 			schedule_evasion_step(next_escape_retry)
@@ -332,6 +333,8 @@
 	if(is_blind(fighter))
 		clear_spell_projectiles()
 		clear_spell_zones()
+		clear_spell_artifacts()
+		clear_cast_sightings()
 		finish_spell_scan()
 		mark_ground_fire()
 		return
@@ -346,6 +349,7 @@
 	var/list/traps = list()
 	var/list/zones
 	var/list/projectiles
+	var/list/artifacts
 	var/list/beams
 	var/list/warnings
 	for(var/obj/hazard in visible)
@@ -354,11 +358,17 @@
 		if(istype(hazard, /obj/projectile))
 			LAZYADD(projectiles, hazard)
 			continue
+		if(istype(hazard, /obj/item))
+			var/obj/item/possible_arrow = hazard
+			if(possible_arrow.throwing?.z121_volley_wave)
+				LAZYADD(artifacts, hazard)
 		if(hazard.alpha && (istype(hazard, /obj/item/natural/rock) || z121_trap_candidate(hazard)))
 			traps[hazard.loc] = TRUE
 		if(!istype(hazard, /obj/effect))
 			continue
-		if(istype(hazard, /obj/effect/temp_visual))
+		if(istype(hazard, /obj/effect/timestop_field) || istype(hazard, /obj/effect/z121_flying_weapon) || istype(hazard, /obj/effect/z121_arrow_image))
+			LAZYADD(artifacts, hazard)
+		else if(istype(hazard, /obj/effect/temp_visual))
 			LAZYADD(warnings, hazard)
 			// 雾格也是临时特效，中心不可见时仍可独立识别。
 			if(istype(hazard, /obj/effect/temp_visual/frozen_mist_tile))
@@ -372,6 +382,8 @@
 	observe_ground_fire(visible, flames)
 	observe_ground_traps(visible, traps)
 	observe_spell_zones(visible, zones)
+	observe_spell_artifacts(visible, artifacts)
+	observe_spell_casters(visible)
 	observe_spell_projectiles(visible, projectiles)
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
 	for(var/obj/effect/moonlight_wave_segment/beam as anything in beams)
@@ -464,7 +476,7 @@
 // 穿越预警要按波次计时，已发现的陷阱即使在紧急撤离时也不能主动踏入。
 /turf/proc/z121_fight_path_step(mob/living/carbon/human/mover, turf/destination, id, crossing_warning = FALSE, allow_fire = FALSE, diagonal_part = FALSE, plan_door = FALSE)
 	var/datum/z121_ai_fight/session = mover?.z121_combat_ai
-	if(!session || !destination || destination.z != z || get_dist(src, destination) != 1 || (!crossing_warning && session.warned_turfs[destination]))
+	if(!session || !destination || destination.z != z || get_dist(src, destination) != 1 || session.stasis_tiles[destination] || (!crossing_warning && session.warned_turfs[destination]))
 		return FALSE
 	// 即使在按波次穿越预警，实火也只允许从相邻的实火格进入。
 	if(session.burning_tiles[destination] && (!allow_fire || !session.burning_tiles[src]))
@@ -517,6 +529,8 @@
 /datum/z121_ai_fight/proc/step_out_of_warning()
 	var/turf/origin = fighter.loc
 	if(!warned_turfs[origin])
+		return
+	if(warned_turfs[origin] > 0 && warned_turfs[origin] <= world.time && try_spell_guard())
 		return
 	if(!bench_warning_reported)
 		var/blocked = visible_bench_exits(origin)
@@ -578,9 +592,13 @@
 		if(moved)
 			if(departure_spells && isturf(fighter.loc))
 				spell_escape_moved(departure_spells, origin, fighter.loc)
+				if(cover_event)
+					finish_cover_step(fighter.loc, step)
 			recap_evasion_step("[selected]，落在 ([fighter.x],[fighter.y])", departure_waves)
 			blocked_since = null
 			return
+		if(cover_event)
+			finish_cover_step(fighter.loc, step)
 		var/blocked = "原生移动未生效，原因未确认"
 		recap_fire_action("移动未生效")
 		spell_obstacle("移动未生效")
@@ -602,7 +620,8 @@
 		spell_obstacle(warning_exit_mask(origin) ? "没有及时出口" : "地形或角色阻挡")
 		recap_fire_difficulty("出口堵塞")
 		recap_blocked_exits(origin)
-		ground_defense()
+		if(!try_spell_guard())
+			ground_defense()
 	if(QDELETED(src))
 		return
 	if(fighter.pulledby || world.time < movement_ready_at() || !can_walk_for_combat())
@@ -854,7 +873,7 @@
 /datum/z121_ai_fight/proc/step_exposure(turf/from, turf/destination, list/impacts)
 	var/ready_in = from == destination ? max(0, movement_ready_at() - world.time) : evasion_step_interval(from, get_dir(from, destination))
 	var/risk = strafe_exposure(destination, impacts, ready_in)
-	risk += group_exposure(destination)
+	risk += group_exposure(destination) + phalanx_front[destination]
 	for(var/direction in GLOB.cardinals)
 		var/turf/onward = get_step(destination, direction)
 		if(onward != from && safe_footwork_step(destination, onward))
@@ -904,23 +923,26 @@
 	var/list/sight = resting ? turn_view() : null
 	for(var/direction in shuffle(GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
-		if(!(step in enemy_sight) || !(resting ? engagement_step(origin, step, target, sight) : safe_footwork_step(origin, step)))
+		var/volley_cover = volley_caster == enemy && volley_source && !(step in enemy_sight)
+		if((!(step in enemy_sight) && !volley_cover) || !(resting ? engagement_step(origin, step, target, sight) : safe_footwork_step(origin, step)))
 			continue
 		var/separation = get_dist(step, target)
-		if(separation > max_distance || (hold_range && separation != distance) || (!resting && telegraph_path_blocked(step, target)))
+		if(separation > max_distance || (hold_range && separation != distance) || (!volley_cover && !resting && telegraph_path_blocked(step, target)))
 			continue
-		if(separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
+		if(!volley_cover && separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
 		var/coverage = covers_followup(step, expected, footwork_intent)
-		if(!dummy_level?.basic && !threatened && exposure >= current_exposure && abs(separation - preferred_range) >= abs(distance - preferred_range))
+		if(!volley_cover && !dummy_level?.basic && !threatened && exposure >= current_exposure && abs(separation - preferred_range) >= abs(distance - preferred_range))
 			var/new_angle = parry_angle(get_dir(target, step))
 			var/flank = new_angle > parry_angle(bearing) && new_angle >= 2 && (world.time >= shift_pause_until || new_angle >= 3)
 			if(!flank && (!coverage || current_coverage) && attack_lane_clear(origin, target, footwork_intent))
 				continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
+		if(volley_cover && exposure <= current_exposure)
+			score += 52
 		if(!urgent)
 			score += arena_step_bias(origin, step)
 		if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == separation && (fighter.mobility_flags & MOBILITY_STAND))
@@ -1051,10 +1073,16 @@
 // 每个节点是在某格两次命中之间停留的机会。较早就绪的路线可以安全等到该窗口内任意时刻。
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
+	cover_event = null
+	cover_tile = null
 	if(burning_tiles[origin] || fire_warnings[origin] || spell_fields[origin])
 		var/turf/exit_step = fire_escape_step()
 		if(exit_step)
 			return exit_step
+	else if(length(spell_threats))
+		var/turf/covered_step = spell_cover_step()
+		if(covered_step)
+			return covered_step
 	var/const/search_radius = 8
 	var/start_at = max(world.time, movement_ready_at())
 	var/margin = world.tick_lag

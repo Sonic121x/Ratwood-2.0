@@ -145,8 +145,9 @@
 		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = !blade_reply, blade_reply = blade_reply)
 
 // 倒地、剑刃之舞困角、回气均不预支蓄力或追加击的安全时间。
-/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE)
+/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE)
 	var/list/reliable = list()
+	var/list/backup
 	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
 		var/datum/intent/paired = plan["paired"]
 		if(plan["windup"] || (paired && attack_windup(paired)) || plan["gap"] || plan["uncertain"] || plan["score"] <= 0)
@@ -154,12 +155,15 @@
 		if(!resting)
 			if(counter_strike_reliable(plan))
 				reliable += list(plan)
+			else if(disrupt_cast && !plan["utility"] && (plan["weak_point"] || plan["quick_wear"]))
+				// 可中断引导按原生受击信号判定，护甲吸收也有机会打断。
+				LAZYADD(backup, list(plan))
 			continue
 		if(ispath(plan["mode"], /datum/rmb_intent/strong))
 			continue
 		if(secure_strike(plan))
 			reliable += list(plan)
-	return ranked_reaction_choice(reliable)
+	return ranked_reaction_choice(length(reliable) || !backup ? reliable : backup)
 
 /datum/z121_ai_fight/proc/resist_combat_grab()
 	var/down = !(fighter.mobility_flags & MOBILITY_STAND)

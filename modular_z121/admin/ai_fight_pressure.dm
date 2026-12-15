@@ -25,6 +25,8 @@
 // 归属在原生出手时确定。命中或实伤回执可能晚于定身结束，不再按回执时的状态判断。
 /datum/z121_ai_fight/proc/pursuit_context()
 	var/list/stats = list()
+	if(deflected_opening && deflected_opening == guard_opening_effect && guard_reply_available())
+		stats += deflect_followups
 	if(is_fatigue_pursuit())
 		stats += fatigue_attacks
 	if((shield_root && stable_marker == shield_root && stable_target_time()) || (counter_window?.shield_reply && guard_reply_available()))
@@ -47,6 +49,7 @@
 	if(!fighter.dualwield_processing)
 		note_actual_commit(attempt.started_at)
 		resumed_attack(stats, attempt.started_at)
+		mark_spell_resume(stats, attempt.started_at, attempt.counter_window)
 	note_duel_strike(attempt, stats)
 	if(mutual_exchange())
 		attempt.exchange_id = retreat_id

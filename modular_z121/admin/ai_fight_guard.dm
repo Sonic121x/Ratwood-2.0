@@ -155,24 +155,24 @@
 	guard_broken_at = null
 
 // 原生踢击可推移敌人；身后的落点被第三人占用时，改用佯攻或绕位。
-/datum/z121_ai_fight/proc/guard_kick_landing(turf/position)
+/datum/z121_ai_fight/proc/guard_kick_landing(turf/position, mob/living/target = enemy)
 	if(position == fighter.loc)
-		if(!fighter.can_kick(enemy, FALSE))
+		if(!fighter.can_kick(target, FALSE))
 			return
-	else if(fighter.get_num_legs() < 2 || fighter.IsOffBalanced() || !position.Adjacent(enemy.loc, enemy, fighter))
+	else if(fighter.get_num_legs() < 2 || fighter.IsOffBalanced() || !position.Adjacent(target.loc, target))
 		return
-	if(fighter.IsKnockdown() || fighter.legcuffed || fighter.check_leg_grabbed(1) || fighter.check_leg_grabbed(2) || get_dist(position, enemy) != 1)
+	if(fighter.IsKnockdown() || fighter.legcuffed || fighter.check_leg_grabbed(1) || fighter.check_leg_grabbed(2) || get_dist(position, target) != 1)
 		return
 	if(fighter.pulledby || fighter.pulling || fighter.doing || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
 		return
-	var/direction = get_dir(position, enemy)
-	var/turf/landing = enemy.loc
+	var/direction = get_dir(position, target)
+	var/turf/landing = target.loc
 	var/steps = HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL) ? 2 : 1
 	for(var/i in 1 to steps)
 		var/turf/tile = get_step(landing, direction)
 		if(!tile || !sees(tile) || (locate(/mob/living) in tile))
 			return
-		if(!landing.z121_walk_edge(enemy, tile))
+		if(!landing.z121_walk_edge(target, tile))
 			break
 		landing = tile
 	return landing
@@ -219,14 +219,20 @@
 	if(value > 0)
 		return list("landing" = landing, "score" = value)
 
-/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing)
+/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing, datum/z121_cast_sighting/channel)
 	if(dummy_level || !validate() || evading || react_to_warnings() || visible_enemy_guard(/datum/status_effect/buff/clash) != guard || guard_kick_landing(fighter.loc) != landing)
+		return FALSE
+	if(channel && (!can_interrupt_cue(enemy, channel) || landing == enemy.loc))
 		return FALSE
 	planned_kick_landing = landing
 	aim_at_zone(BODY_ZONE_CHEST)
 	// try_kick 在前摇后检查意图是否仍存在，因此只传本会话的临时意图，接回或出现预警可立即撤销。
 	guard_kick = new(fighter)
-	last_kicked_guard = WEAKREF(guard)
+	if(channel)
+		kick_channel = channel
+		interrupt_attempt = channel
+	else
+		last_kicked_guard = WEAKREF(guard)
 	before_kick_middle = fighter.mmb_intent
 	before_kick_used = fighter.used_intent
 	fighter.mmb_intent = guard_kick
@@ -236,9 +242,11 @@
 	if(fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
 		RegisterSignal(fighter, COMSIG_MOB_ON_KICK, PROC_REF(guard_kick_started))
 		fighter.ClickOn(enemy, "middle=1")
+	if(!QDELETED(src) && channel)
+		finish_interrupt_attempt(channel)
 	if(!QDELETED(src) && guard_kick)
 		// 前摇期间自然消失的架势不会通过 checkmiss 前的复核。踢击即使被招架也可能已破架。
-		if(kick_guard_verified && QDELETED(guard))
+		if(!channel && kick_guard_verified && QDELETED(guard))
 			record_guard_break(TRUE, null, during_stationary)
 		cancel_press()
 	return TRUE
@@ -246,6 +254,8 @@
 /datum/z121_ai_fight/proc/guard_kick_started(mob/living/source)
 	SIGNAL_HANDLER
 	if(guard_kick && source.used_intent == guard_kick)
+		if(kick_channel)
+			record_cast_attack(kick_channel)
 		reset_parry_step()
 
 /datum/z121_ai_fight/proc/cancel_guard_kick()
@@ -261,12 +271,16 @@
 	before_kick_used = null
 	planned_kick_landing = null
 	kick_guard_verified = FALSE
+	kick_channel = null
 	QDEL_NULL(guard_kick)
 
 // checkmiss 是原生踢击在前摇后、通知目标破架前的最后一次检查。
 /datum/z121_ai_fight/proc/guard_kick_still_valid()
 	if(!validate() || targeting_disabled() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing || !can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
 		return FALSE
+	if(kick_channel)
+		kick_guard_verified = can_interrupt_cue(enemy, kick_channel) && !known_enemy_guard() && !warned_turfs[planned_kick_landing]
+		return kick_guard_verified
 	var/datum/status_effect/buff/clash/guard = last_kicked_guard?.resolve()
 	kick_guard_verified = guard && visible_enemy_guard(/datum/status_effect/buff/clash) == guard
 	return kick_guard_verified
@@ -355,6 +369,8 @@
 	// 提前起架后不能以“尚无挥击”为由直接撤架。由原生反制、破架或自然到期结算。
 	if(guard == forecast_guard)
 		return TRUE
+	if(guard == spell_guard && guarded_spell?.in_area && !guarded_spell.wave.resolved)
+		return TRUE
 	if(reactive_guard_swing_at == observed_swing_at && enemy.swing_state && enemy.is_swinging() && enemy.a_intent == observed_intent?.resolve() && enemy.get_active_held_item() == observed_weapon?.resolve())
 		return TRUE
 	release_reactive_guard()
@@ -362,6 +378,7 @@
 
 /datum/z121_ai_fight/proc/release_reactive_guard()
 	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
+	forget_spell_guard()
 	if(forecast_guard)
 		UnregisterSignal(forecast_guard, COMSIG_QDELETING)
 		forecast_guard = null
@@ -462,11 +479,13 @@
 		try_raise_guard(reserve)
 	return !recovering_stamina
 
-/datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE)
+/datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
 	if(!fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
 		return FALSE
-	if(forecast)
+	if(spell)
+		spell.attempted_guard = TRUE
+	else if(forecast)
 		if(forecast_attempt_at == rhythm_expected_at)
 			return FALSE
 		forecast_attempt_at = rhythm_expected_at
@@ -480,7 +499,7 @@
 	if(!guard)
 		return FALSE
 	reactive_guard_ref = WEAKREF(guard)
-	reactive_guard_swing_at = forecast ? null : observed_swing_at
+	reactive_guard_swing_at = (forecast || spell) ? null : observed_swing_at
 	cancel_press()
 	stop_short_chase()
 	return TRUE

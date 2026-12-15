@@ -54,6 +54,7 @@
 	var/mob/living/exempt_partner
 	var/expires_at
 	var/list/affected_turfs
+	var/datum/z121_fight_wave/z121_field_wave
 	/// 同一目标只持有一份冻结状态，各力场独立持有它直到离场或到期。
 	var/list/affected_atoms = list()
 
@@ -70,11 +71,17 @@
 		RegisterSignal(affected_turf, COMSIG_ATOM_ENTERED, PROC_REF(on_turf_entered))
 
 	expires_at = world.time + field_duration
+	z121_field_wave = new("时间暂停", caster, world.time, 1)
+	z121_field_wave.z121_cover_rule = "stasis"
+	// 力场由 fastprocess 实际移除时才恢复通行，不按隐藏的剩余时间预判消散。
+	z121_field_wave.z121_hold_until = INFINITY
 	refresh_field()
+	z121_wake_artifact_observers(src)
 	START_PROCESSING(SSfastprocess, src)
 
 /obj/effect/timestop_field/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	z121_field_wave?.z121_finish_impact()
 	for(var/turf/affected_turf as anything in affected_turfs)
 		UnregisterSignal(affected_turf, COMSIG_ATOM_ENTERED)
 	for(var/atom/target as anything in affected_atoms.Copy())
@@ -110,6 +117,9 @@
 		return
 	affected_atoms[target] = stasis
 	stasis.fields[src] = TRUE
+	if(ishuman(target))
+		var/mob/living/carbon/human/victim = target
+		victim.z121_combat_ai?.confirmed_spell_contact(z121_field_wave)
 
 /obj/effect/timestop_field/proc/release_target(atom/target)
 	var/datum/component/z121_timestop/stasis = affected_atoms[target]

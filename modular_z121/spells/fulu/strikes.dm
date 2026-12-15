@@ -14,24 +14,25 @@
 		return FALSE
 	var/facing = telegraph_cardinal(user.dir)
 	var/list/tiles = list()
-	var/datum/z121_fight_wave/wave = new(name, user, world.time, 1, world.time + 2 SECONDS)
+	var/list/markers = list()
+	var/delay = 2 SECONDS
 	for(var/forward in near_edge to far_edge)
 		for(var/side in left to right)
 			var/list/offset = telegraph_rotate_offset(side, forward, facing)
 			var/turf/tile = locate(origin.x + offset[1], origin.y + offset[2], origin.z)
 			if(tile)
 				tiles += tile
-				var/obj/effect/temp_visual/mark = new warning_type(tile, 2 SECONDS)
-				mark.z121_recap_wave = wave
+				markers += new warning_type(tile, delay)
 	if(!length(tiles))
 		return FALSE
-	addtimer(CALLBACK(src, PROC_REF(strike), user, tiles, origin, wave), 2 SECONDS)
+	// 地印和霜纹与其他法术共用外观，只有这次绘制的地格使用符阵的结算时刻。
+	var/datum/z121_fight_wave/wave = z121_mark_spell_delay(markers, name, user, delay, exempts_caster = TRUE, guardable = TRUE)
+	addtimer(CALLBACK(src, PROC_REF(strike), user, tiles, origin, wave), delay)
 	return TRUE
 
 /datum/action/cooldown/spell/z121_fulu/pattern/proc/strike(mob/living/carbon/human/caster, list/tiles, turf/origin, datum/z121_fight_wave/wave)
-	if(wave)
-		wave.resolved = TRUE
 	if(QDELETED(caster))
+		wave?.z121_cancel_impact()
 		return
 	playsound(origin, impact_sound, 75, TRUE)
 	var/list/struck = list()
@@ -48,6 +49,7 @@
 			if(watching)
 				wave.UnregisterSignal(victim, COMSIG_ATOM_WAS_ATTACKED)
 			caster.log_message("以[name]击中了 [key_name(victim)]。", LOG_ATTACK)
+	wave?.z121_finish_impact()
 
 /datum/action/cooldown/spell/z121_fulu/pattern/proc/strike_tile(turf/tile)
 	new tile_strike_visual(tile)
@@ -131,8 +133,8 @@
 	impact_sound = 'sound/magic/webspin.ogg'
 
 /datum/action/cooldown/spell/z121_fulu/earth/hit(mob/living/carbon/human/caster, mob/living/victim, datum/z121_fight_wave/wave)
-	victim?.z121_combat_ai?.record_recap_hit(wave)
-	victim.Immobilize(3 SECONDS)
+	if(victim.Immobilize(3 SECONDS))
+		victim?.z121_combat_ai?.record_recap_hit(wave)
 	new /obj/effect/temp_visual/geas/long(get_turf(victim))
 
 /datum/action/cooldown/spell/z121_fulu/water
