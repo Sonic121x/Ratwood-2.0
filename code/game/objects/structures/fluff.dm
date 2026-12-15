@@ -39,6 +39,117 @@
 /obj/structure/fluff/pillow/black
 	color = CLOTHING_BLACK
 
+/// Small decorative odds and ends that can be pushed around.
+/obj/structure/fluff/clutter
+	name = "杂物"
+	icon = 'icons/roguetown/misc/structure.dmi'
+	icon_state = "clutter_books"
+	anchored = FALSE
+
+/obj/structure/fluff/clutter/books
+	name = "书堆与墨水瓶"
+	desc = "几摞书旁摆着墨水瓶和羽毛笔，静候灵感降临。"
+	icon_state = "clutter_books"
+
+/obj/structure/fluff/clutter/teapot
+	name = "茶壶与茶杯"
+	desc = "垫子上摆着一把茶壶和几只配套的茶杯。"
+	icon_state = "clutter_teapot"
+
+/obj/structure/fluff/clutter/sewing
+	name = "针线包"
+	desc = "一小把纤维和几块布。"
+	icon_state = "clutter_sewing"
+
+/obj/structure/fluff/clutter/tablecloth
+	name = "月亮纹桌布"
+	desc = "一块饰有月亮图案的桌布。"
+	icon_state = "tablecloth_moon"
+
+/obj/structure/fluff/clutter/tablecloth/sun
+	name = "太阳纹桌布"
+	desc = "一块饰有太阳图案的桌布。"
+	icon_state = "tablecloth_sun"
+
+/obj/structure/fluff/clutter/shrub
+	name = "盆栽灌木"
+	desc = "石盆里栽着一丛秋叶通红的灌木。"
+	icon_state = "pottedshrub_red"
+	density = TRUE
+
+/obj/structure/fluff/clutter/shrub/tundra
+	desc = "石盆里栽着一丛来自寒冷苔原的灌木。"
+	icon_state = "pottedshrub_tundra"
+
+/obj/structure/fluff/clutter/woodbucket_rosa
+	name = "木桶玫瑰盆栽"
+	desc = "木桶里种满了开得正盛的玫瑰。"
+	icon = 'icons/roguetown/misc/domotan/plantpots.dmi'
+	icon_state = "woodbucket_rosa"
+	density = TRUE
+
+/obj/structure/fluff/clutter/woodbucket_rosa/blue
+	name = "木桶蔚蓝玫瑰盆栽"
+	desc = "木桶里开满了身价不菲的蔚蓝玫瑰，尽显主人财力。"
+	icon_state = "woodbucket_bluerosa"
+
+/// Festive decorations that hang overhead, drawn above anyone walking beneath them.
+/obj/structure/fluff/celebration
+	name = "花绳挂饰"
+	desc = "鲜花、藤蔓和花环紧紧缠在细绳上，真喜庆！"
+	icon = 'icons/roguetown/misc/domotan/festival.dmi'
+	icon_state = "garland_flower"
+	layer = ABOVE_MOB_LAYER
+	plane = GAME_PLANE_UPPER
+	resistance_flags = FLAMMABLE
+
+/obj/structure/fluff/celebration/canopy
+	name = "翠绿花环拱门"
+	desc = "青翠的花环一圈圈绕紧木柱，洋溢着神圣的欢欣！"
+	icon_state = "canopy_garland_l"
+
+/obj/structure/fluff/celebration/canopy/right
+	icon_state = "canopy_garland_r"
+
+/obj/structure/fluff/celebration/canopy/flowers
+	name = "翠绿鲜花拱门"
+	icon_state = "canopy_flowers_l"
+
+/obj/structure/fluff/celebration/canopy/flowers/right
+	icon_state = "canopy_flowers_r"
+
+/// Decorative rugs and mats that lie flat on the floor.
+/obj/structure/fluff/floor_mat
+	name = "圆形纤维垫"
+	desc = "一张用纤维编成的朴素地垫。"
+	icon = 'icons/roguetown/misc/structure.dmi'
+	icon_state = "fibermat_round"
+	plane = FLOOR_PLANE
+	resistance_flags = FLAMMABLE
+
+/obj/structure/fluff/floor_mat/square
+	name = "方形纤维垫"
+	icon = 'icons/roguetown/misc/64x64.dmi'
+	icon_state = "fibermat"
+	pixel_x = -16
+	pixel_y = -16
+
+/obj/structure/fluff/floor_mat/moon
+	name = "月相地毯"
+	desc = "一张描绘月亮阴晴圆缺的装饰地毯。"
+	icon = 'icons/roguetown/misc/64x64.dmi'
+	icon_state = "moonrug"
+	pixel_x = -16
+	pixel_y = -16
+
+/obj/structure/fluff/floor_mat/sun
+	name = "太阳纹地毯"
+	desc = "一张饰有太阳图案的地毯。"
+	icon = 'icons/roguetown/misc/64x64.dmi'
+	icon_state = "sunrug"
+	pixel_x = -16
+	pixel_y = -16
+
 /obj/structure/fluff/drake_statue //Ash drake status spawn on either side of the necropolis gate in lavaland.
 	name = "龙兽雕像"
 	desc = "这大概会是你此生唯一一次能近距离看见它的模样，还能活着讲出来。"
@@ -375,6 +486,17 @@
 
 /obj/structure/bars/chainlink
 	icon_state = "chainlink"
+
+/obj/structure/bars/wood
+	name = "木围栏"
+	desc = "一道装饰木围栏，既能围住里面的东西，也能挡住外面的东西。"
+	icon_state = "wooden_barrier"
+	max_integrity = 300
+	damage_deflection = 0
+	integrity_failure = 0 // No broken sprite, so it is simply destroyed.
+	resistance_flags = FLAMMABLE
+	attacked_sound = list('sound/combat/hits/onwood/woodimpact (1).ogg', 'sound/combat/hits/onwood/woodimpact (2).ogg')
+	destroy_sound = 'sound/combat/hits/onwood/destroyfurniture.ogg'
 
 /obj/structure/bars/steel
 	name = "钢铁栏杆"
@@ -1002,6 +1124,55 @@
 
 /obj/structure/fluff/statue/gargoyle/moss/candles
 	icon_state = "mgargoyle_candles"
+
+/obj/structure/fluff/statue/topiary
+	name = "赛加羚羊造型灌木"
+	desc = "一丛精心修剪成赛加羚羊模样的灌木。"
+	icon = 'icons/roguetown/misc/domotan/topiary.dmi'
+	icon_state = "topiary_saiga"
+	blade_dulling = DULLING_BASHCHOP
+	max_integrity = 100
+	resistance_flags = FLAMMABLE
+
+/obj/structure/fluff/statue/topiary/sphere
+	name = "球形灌木"
+	desc = "一丛精心修剪成浑圆球形的灌木。"
+	icon_state = "topiary_sphere"
+
+/obj/structure/fluff/statue/topiary/spiral
+	name = "螺旋形灌木"
+	desc = "一丛精心修剪成盘旋上升的螺旋形状的灌木。"
+	icon_state = "topiary_spiral"
+
+/obj/structure/fluff/statue/topiary/stack
+	name = "叠层灌木"
+	desc = "一丛精心修剪的灌木，层层叠叠，每一层都圆润饱满。"
+	icon_state = "topiary_stack"
+
+/obj/structure/fluff/statue/topiary/spear
+	name = "矛形灌木"
+	desc = "一丛精心修剪成高挑尖矛形状的灌木。"
+	icon_state = "topiary_spear"
+
+/obj/structure/fluff/statue/topiary/man
+	name = "人形灌木"
+	desc = "一丛精心修剪成人形的灌木。"
+	icon_state = "topiary_man"
+
+/obj/structure/fluff/statue/topiary/man/flowers
+	name = "缀花人形灌木"
+	desc = "一丛精心修剪成人形的灌木，枝叶间点缀着鲜花。"
+	icon_state = "topiary_man_flowers"
+
+/obj/structure/fluff/statue/topiary/bunny
+	name = "兔形灌木"
+	desc = "一丛精心修剪成小兔模样的灌木。"
+	icon_state = "topiary_bunny"
+
+/obj/structure/fluff/statue/topiary/bunny/flowers
+	name = "缀花兔形灌木"
+	desc = "一丛精心修剪成小兔模样的灌木，枝叶间点缀着鲜花。"
+	icon_state = "topiary_bunny_flowers"
 
 /obj/structure/fluff/statue/knight
 	name = "圣堂武士雕像"
@@ -1726,6 +1897,18 @@
 	name = "发光诺克雕像"
 	desc = "在雕像法杖的冷光中，你能短暂窥见这个世界的真相——过去千年来的疯狂而无序的变迁，以及残存的那一丝微渺希望。而当你移开目光时，你便会遗忘。"
 	icon_state = "noc_guard"
+
+/obj/structure/fluff/statue/noc/reclining
+	name = "诺克卧像"
+	desc = "月之王子诺克执掌魔法。学者们无不折服于祂驾驭魔法织网的本领。"
+	icon = 'icons/roguetown/misc/tallandwide.dmi'
+	icon_state = "noc_reclining"
+
+/obj/structure/fluff/statue/noc/standing
+	name = "诺克立像"
+	desc = "月之王子诺克执掌魔法。学者们无不折服于祂驾驭魔法织网的本领。"
+	icon = 'icons/roguetown/misc/statues/statue_noc_standing.dmi'
+	icon_state = "noc_standing"
 
 /obj/structure/fluff/statue/eora
 	name = "伊欧拉雕像"

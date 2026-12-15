@@ -43,7 +43,7 @@
 		return
 	in_use = FALSE
 	update_icon()
-	var/dat = "[ADMIN_LOOKUPFLW(user)] has despawned [departing_mob == user ? "themselves" : departing_mob], job [departing_mob.job], at [AREACOORD(src)]. Contents despawned along:"
+	var/dat = "[ADMIN_LOOKUPFLW(user)]在[AREACOORD(src)]送走了[departing_mob == user ? "自己" : departing_mob]，职业为[html_encode(departing_mob.get_role_title_override() || get_job_title_display(departing_mob.job) || "未知")]。一同移除的物品："
 	if(departing_mob.mind)
 		mob_job = SSjob.GetJob(departing_mob.mind.assigned_role)
 		if(mob_job)
@@ -52,14 +52,14 @@
 			if(target_job)
 				SSrole_class_handler.adjust_class_amount(target_job, -1)
 	if(!length(departing_mob.contents))
-		dat += " none."
+		dat += "无。"
 	else
 		var/atom/movable/content = departing_mob.contents[1]
-		dat += " [content.name]"
+		dat += "[html_encode(content.name == initial(content.name) ? z121_game_catalog_display(content.type, content.name, TRUE) : content.name)]"
 		for(var/i in 2 to length(departing_mob.contents))
 			content = departing_mob.contents[i]
-			dat += ", [content.name]"
-		dat += "."
+			dat += "、[html_encode(content.name == initial(content.name) ? z121_game_catalog_display(content.type, content.name, TRUE) : content.name)]"
+		dat += "。"
 	if(departing_mob.mind)
 		departing_mob.mind.unknow_all_people()
 		for(var/datum/mind/MF in get_minds())
@@ -67,6 +67,10 @@
 		for(var/datum/bounty/removing_bounty in GLOB.head_bounties)
 			if(removing_bounty.target == departing_mob.real_name)
 				GLOB.head_bounties -= removing_bounty
+	if(SSticker.rulermob == departing_mob)
+		SSticker.rulermob = null
+	if(SSticker.regentmob == departing_mob)
+		SSticker.regentmob = null
 	GLOB.chosen_names -= departing_mob.real_name
 	if(!mob_job)
 		LAZYREMOVE(GLOB.actors_list[SSjob.bitflag_to_department(WANDERERS, FALSE)], departing_mob.mobid)
@@ -86,3 +90,4 @@
 		// Move players to lobby/new_player so they can choose if they want to spectate. For potential latency reduction
 		departing_mob.returntolobby()
 	QDEL_NULL(departing_mob)
+

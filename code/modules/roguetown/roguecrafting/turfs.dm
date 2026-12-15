@@ -226,6 +226,24 @@
 	reqs = list(/obj/item/natural/stoneblock = 2)
 	craftdiff = 3
 
+/datum/crafting_recipe/roguetown/turfs/stone/masonicmoondark
+	name = "地面（石匠暗月纹）"
+	result = /turf/open/floor/rogue/tile/masonic/moondark
+	reqs = list(/obj/item/natural/stoneblock = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/turfs/stone/masonicmoonbw
+	name = "地面（石匠黑白月纹）"
+	result = /turf/open/floor/rogue/tile/masonic/moonbw
+	reqs = list(/obj/item/natural/stoneblock = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/turfs/stone/masonicsun
+	name = "地面（石匠太阳纹）"
+	result = /turf/open/floor/rogue/tile/masonic/suntile
+	reqs = list(/obj/item/natural/stoneblock = 2)
+	craftdiff = 3
+
 /datum/crafting_recipe/roguetown/turfs/stone/bluelargetile
 	name = "地面（蓝色大砖）"
 	result = /turf/open/floor/rogue/tile/bfloorz
@@ -487,6 +505,110 @@
 	result = /obj/structure/roguetent/leather
 	reqs = list(/obj/item/grown/log/tree/stick = 1,
 				/obj/item/natural/hide/cured = 1)
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/blue
+	name = "蓝色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/blue
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/cyan
+	name = "青色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/cyan
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/brown
+	name = "棕色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/brown
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/green
+	name = "绿色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/green
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/purple
+	name = "紫色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/purple
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/red
+	name = "红色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/red
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/bluedeco
+	name = "金纹蓝色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/bluedeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/cyandeco
+	name = "金纹青色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/cyandeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/browndeco
+	name = "金纹棕色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/browndeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/greendeco
+	name = "金纹绿色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/greendeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/purpledeco
+	name = "金纹紫色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/purpledeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/reddeco
+	name = "金纹红色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/reddeco
+
+/datum/crafting_recipe/roguetown/turfs/tentwall/noc
+	name = "银纹藏蓝色篷墙（1 根木棍、1 块布）"
+	result = /turf/closed/wall/mineral/rogue/tent/noc
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/blue
+	name = "蓝色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/cyan
+	name = "青色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/cyan
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/brown
+	name = "棕色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/brown
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/green
+	name = "绿色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/green
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/purple
+	name = "紫色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/purple
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/red
+	name = "红色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/red
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/bluedeco
+	name = "金纹蓝色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/bluedeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/cyandeco
+	name = "金纹青色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/cyandeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/browndeco
+	name = "金纹棕色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/browndeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/greendeco
+	name = "金纹绿色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/greendeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/purpledeco
+	name = "金纹紫色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/purpledeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/reddeco
+	name = "金纹红色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/reddeco
+
+/datum/crafting_recipe/roguetown/turfs/tentdoor/noc
+	name = "银纹藏蓝色帐篷门帘（1 根木棍、1 块布）"
+	result = /obj/structure/roguetent/colored/noc
 
 // Normal, non-openable window
 /datum/crafting_recipe/roguetown/turfs/roguewindow

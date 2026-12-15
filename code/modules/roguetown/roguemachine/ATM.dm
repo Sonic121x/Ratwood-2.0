@@ -52,10 +52,7 @@
 			icon_state = "atm-b"
 		H.fullscreen_redflash("redflash3")
 		playsound(H, 'sound/combat/hits/bladed/genstab (1).ogg', 100, FALSE, -1)
-		if(!SStreasury.create_bank_account(H)) // 自定义修改：开户成功后才发放收入并播报
-			to_chat(H, span_warning("神经锁未能为你建立账户。"))
-			return
-		H.register_bank_role_title() // 鼠木修改：建立账户时记录称号
+		if(!H.open_nervelock_account()) return // 自定义修改：开户成功并登记称号后才发放收入和播报
 		if(H.mind)
 			var/datum/job/target_job = SSjob.GetJob(H.mind.assigned_role)
 			if(target_job && target_job.noble_income)
@@ -64,8 +61,7 @@
 				SStreasury.grant_estate_income(H, target_job.noble_income, !already_has_income)
 		addtimer(CALLBACK(src, PROC_REF(announce_new_account)), 5)
 		return
-	// Step 16: legacy input() withdrawal menu replaced by the MeisterPanel TGUI (atm_tgui.dm).
-	H.register_bank_role_title() // 鼠木修改：本人正常使用神经锁时刷新称号
+	H.register_bank_role_title() // 自定义修改：本人正常使用神经锁时刷新称号
 	open_meister_tgui(H)
 
 /obj/structure/roguemachine/atm/proc/announce_new_account()
@@ -90,19 +86,16 @@
 
 		if(istype(P, /obj/item/roguecoin))
 			var/mob/living/carbon/human/H = user
-			if(!SStreasury.has_account(H))
-				say("未找到账户。请放入手指进行检查。")
+			if(SStreasury.has_account(H)) // 自定义修改：使用本地角色账户判定
+				var/amount = P.get_real_price()
+				if(!SStreasury.generate_money_account(amount, H)) return to_chat(H, span_warning("神经锁未接受这笔存款。")) // 自定义修改：入账失败时保留硬币
+				qdel(P)
+				playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
+				H.register_bank_role_title() // 自定义修改：本人存款成功后刷新称号
+				record_round_statistic(STATS_MAMMONS_DEPOSITED, amount)
+				// 自定义修改：按本地规则结算未缴人头税，防止只清除欠税记录而没有扣款
+				SStreasury.settle_poll_tax_arrears(H)
 				return
-			var/amount = P.get_real_price()
-			if(!SStreasury.generate_money_account(amount, H)) // 自定义修改：仅在存款入账后收走硬币并处理欠税
-				to_chat(H, span_warning("神经锁未接受这笔存款。"))
-				return
-			H.register_bank_role_title() // 鼠木修改：本人存款成功后刷新称号
-			record_round_statistic(STATS_MAMMONS_DEPOSITED, amount)
-			qdel(P)
-			playsound(src, 'sound/misc/coininsert.ogg', 100, FALSE, -1)
-			SStreasury.settle_poll_tax_arrears(H)
-			return
 
 		if(istype(P, /obj/item/coveter))
 			var/mob/living/carbon/human/H = user
@@ -132,8 +125,10 @@
 						drilling = TRUE
 						drill(src)
 						qdel(P)
-						message_admins("[usr.key] has applied the Crustacean to a Nervelock.")
+						message_admins("[usr.key]将贪婪之冠装在了一台神经锁上。")
 						return
+		else if(istype(P, /obj/item/roguecoin)) // 自定义修改：只有持币存款且未开户时才提示开户
+			say("未找到账户。请放入手指进行检查。"); return
 	return ..()
 
 /obj/structure/roguemachine/atm/examine(mob/user)
@@ -255,9 +250,9 @@
 				return
 			var/turf/T = get_turf(H)
 			var/sum
-			var/choice = alert(user,"你想怎么取走它？迅猛张扬，还是缓慢安静？","选择","迅猛","缓慢","算了")
+			var/choice = translation_button_alert(user, "你想怎么取走它？迅猛张扬，还是缓慢安静？", "选择", list("迅猛" = "Fast", "缓慢" = "Slow", "算了" = "Nevermind"))
 			switch(choice)
-				if("迅猛")
+				if("Fast")
 					is_active = TRUE
 					needed_cycles = round(SStreasury.get_balance(H) / fast_drain)
 					if(needed_cycles == 0)	//If you have less than 50 mammon, you'll still get drained at least once.
@@ -290,7 +285,7 @@
 							if(sum)
 								send_ooc_note("有一名自由民的寄生虫从神经主 [H.real_name] 的血脉中抽走了 [sum]。", job = list("Grand Duke", "Steward", "Clerk"))
 							break
-				if("缓慢")
+				if("Slow")
 					is_active = TRUE
 					needed_cycles = round(SStreasury.get_balance(H) / slow_drain)
 					if(needed_cycles == 0)	//If you have less than 10 mammon, you'll still get drained at least once.
@@ -322,7 +317,7 @@
 							if(sum)
 								send_ooc_note("有一名自由民的寄生虫从神经主 [H.real_name] 的血脉中抽走了 [sum]。", job = list("Grand Duke", "Steward", "Clerk"))
 							break
-				if("算了")
+				if("Nevermind")
 					return
 				else
 					return
@@ -331,7 +326,7 @@
 			return
 
 	else
-		to_chat(user,span_info("对方的血未受公国神经主宰污染。没有什么可拿的。"))
+		to_chat(user,span_info("对方的血未受[SSticker.realm_type_short]的神经主污染。没有什么可拿的。"))
 		return
 /obj/item/coveter/proc/drain_effect_fast(mob/living/carbon/human/H)
 	var/consequence = pick(fast_effects)

@@ -163,3 +163,93 @@
 	stockpile_amount = 5
 	stockpile_limit = 50
 	category = "Vegetable"
+
+/datum/roguestock/stockpile/beans
+	name = "红豆"
+	desc = "饱满的红豆，便宜又顶饱。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/beans
+	trade_good_id = TRADE_GOOD_BEANS
+	importexport_amt = 10
+	stockpile_amount = 10
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/lentils
+	name = "小扁豆"
+	desc = "小粒豆子，纳莱迪人家中常备的主食。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/lentils
+	trade_good_id = TRADE_GOOD_LENTILS
+	importexport_amt = 10
+	stockpile_amount = 10
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/maize
+	name = "玉米"
+	desc = "金灿灿的玉米棒，可以磨成玉米粉，也可以整根烤。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/maize
+	trade_good_id = TRADE_GOOD_MAIZE
+	importexport_amt = 10
+	stockpile_amount = 10
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/borowiki
+	name = "牛肝菌"
+	desc = "肉质厚实，有坚果香，炖菜和做派的上好食材。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/borowiki
+	trade_good_id = TRADE_GOOD_BOROWIKI
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/waddle
+	name = "摇步菇"
+	desc = "色泽鲜艳的林中蘑菇，据说吃起来像烤禽肉。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/waddle
+	trade_good_id = TRADE_GOOD_WADDLE
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/merkel
+	name = "羊肚菌"
+	desc = "罕见的香菌，深受格伦泽尔霍夫特人喜爱。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/merkel
+	trade_good_id = TRADE_GOOD_MERKEL
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/caveweep
+	name = "洞泪菌"
+	desc = "生长在潮湿洞窟深处的菌子，味道咸中带甜。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/caveweep
+	trade_good_id = TRADE_GOOD_CAVEWEEP
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/drowsbane
+	name = "卓尔克星菇"
+	desc = "辣得烧嘴的蘑菇，黑暗精灵最好离它远点。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/drowsbane
+	trade_good_id = TRADE_GOOD_DROWSBANE
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"
+
+/datum/roguestock/stockpile/capillus
+	name = "尸帽菇"
+	desc = "一种毒菇，晾干的菌褶可以织成裹尸布。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/mushroom/capillus
+	trade_good_id = TRADE_GOOD_CAPILLUS
+	importexport_amt = 10
+	stockpile_amount = 5
+	stockpile_limit = 50
+	category = "Vegetable"

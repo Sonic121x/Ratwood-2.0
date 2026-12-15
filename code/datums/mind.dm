@@ -204,11 +204,10 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		if(!known_people[H.real_name])
 			known_people[H.real_name] = list()
 		known_people[H.real_name]["VCOLOR"] = H.voice_color
-		// 鼠木修改：称号按最近一次实际检视记录
+		// 自定义修改：称号按最近一次实际检视记录
 		var/list/record = known_people[H.real_name]
 		if(observed_role_title || record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
 			record["FJOB"] = observed_role_title || H.get_interaction_role_title() || "未知"
-		// 鼠木修改：称号按最近一次实际检视记录结束
 		var/referred_gender
 		switch(H.pronouns)
 			if(HE_HIM)
@@ -247,11 +246,10 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 				if(!M.known_people[H.real_name])
 					M.known_people[H.real_name] = list()
 				M.known_people[H.real_name]["VCOLOR"] = H.voice_color
-				// 鼠木修改：自动认识时保留已有的检视称号
+				// 自定义修改：自动认识时保留已有的检视称号
 				var/list/record = M.known_people[H.real_name]
 				if(record["FMOB"] != WEAKREF(H) || isnull(record["FJOB"]))
 					record["FJOB"] = H.get_interaction_role_title() || "未知"
-				// 鼠木修改：自动认识时保留已有的检视称号结束
 				var/referred_gender
 				switch(H.pronouns)
 					if(HE_HIM)
@@ -1282,6 +1280,11 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 	var/max_majors = LAZYLEN(mage_aspect_config) ? mage_aspect_config["major"] : MAX_MAJOR_ASPECTS
 	var/max_minors = LAZYLEN(mage_aspect_config) ? mage_aspect_config["minor"] : MAX_MINOR_ASPECTS
 	var/has_mastery = LAZYLEN(mage_aspect_config) ? mage_aspect_config["mastery"] : FALSE
+	for(var/datum/magic_aspect/existing in list() + major_aspects + minor_aspects)
+		if(aspect.is_incompatible_with(existing.type)) // just to be safe we'll check again... in the mind!!
+			if(current)
+				to_chat(current, span_warning("我无法同时协调[aspect.name]和[existing.name]。"))
+			return FALSE
 	switch(aspect.aspect_type)
 		if(ASPECT_MAJOR)
 			if(LAZYLEN(major_aspects) >= max_majors)

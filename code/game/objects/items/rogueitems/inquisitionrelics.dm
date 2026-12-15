@@ -696,8 +696,7 @@ Inquisitorial armory down here
 	intdamage_factor = 0
 	embedding = null
 	var/obj/item/reagent_containers/food/snacks/tallow/loaded_tallow
-	var/loaded_inquisitorial_tallow = FALSE
-	var/remaining
+	var/remaining_tallow
 	var/heatedup
 	var/messageshown = 1
 	sellprice = 0
@@ -714,61 +713,57 @@ Inquisitorial armory down here
 /obj/item/inqarticles/tallowpot/process()
 	if(loaded_tallow && QDELETED(loaded_tallow))
 		loaded_tallow = null
-		loaded_inquisitorial_tallow = FALSE
-		remaining = 0
+		remaining_tallow = 0
 		update_icon()
 
 	if(heatedup > 0)
 		heatedup -= 4
-		remaining = max(remaining - -20, 0)
 		messageshown = 0
 	else
 		if(loaded_tallow)
 			if(!messageshown)
-				visible_message(span_info("[src]中的[loaded_tallow]再次凝固了。"))
+				visible_message(span_info("[src.name]中的[loaded_tallow.name]再次凝固了。"))
 				messageshown = 1
 			update_icon()
-	if(remaining == 0)
+	if(remaining_tallow == 0)
 		if(loaded_tallow && !QDELETED(loaded_tallow))
 			QDEL_NULL(loaded_tallow)
 		else
 			loaded_tallow = null
-		loaded_inquisitorial_tallow = FALSE
 		update_icon()
+
+/obj/item/inqarticles/tallowpot/proc/load_tallow(obj/item/reagent_containers/food/snacks/tallow/tallow_to_load)
+	loaded_tallow = tallow_to_load
+	remaining_tallow = 300
+	update_icon()
 
 /obj/item/inqarticles/tallowpot/attacked_by(obj/item/I, mob/living/user)
 	. = ..()
 	if(istype(I, /obj/item/reagent_containers/food/snacks/tallow))
 		if(!loaded_tallow)
 			if(user.transferItemToLoc(I, src, TRUE))
-				loaded_tallow = I
-				loaded_inquisitorial_tallow = istype(I, /obj/item/reagent_containers/food/snacks/tallow/red)
-				remaining = 300
-				update_icon()
+				load_tallow(I)
 		else
-			to_chat(user, span_info("[src]里已经有 [loaded_tallow]了。"))
+			to_chat(user, span_info("[src.name]里已经有[loaded_tallow.name]了。"))
 
-	if(istype(I, /obj/item/flashlight/flare/torch/))
+	if(istype(I, /obj/item/flashlight/flare/torch/) || istype(I, /obj/item/candle/))
 		heatedup = 28
-		visible_message(span_info("[user]用[I]加热着[src]。"))
-		update_icon()
-
-	if(istype(I, /obj/item/candle/)) //Could optimize this, probably. Allows candles to be used in lighting up the tallow, too.	Remove if torches and lampterns suddenly stop working for this.
-		heatedup = 28
-		visible_message(span_info("[user]用[I]加热着[src]。"))
+		visible_message(span_info("[user]用[I]加热着[src.name]。"))
 		update_icon()
 
 	if(istype(I, /obj/item/clothing/ring/signet))
-		if(loaded_tallow && !loaded_inquisitorial_tallow)
+		if(loaded_tallow && !istype(loaded_tallow, /obj/item/reagent_containers/food/snacks/tallow/red))
 			to_chat(user, span_warning("我必须使用审判庭蜡油来签署官方公文。"))
 			return
-		if(heatedup)
+		if(heatedup && !QDELETED(loaded_tallow) && remaining_tallow >= 20) // 自定义修改：防止空锅或蜡料耗尽后仍能给印戒蘸蜡
+			remaining_tallow = max(remaining_tallow - 20, 0)
 			var/obj/item/clothing/ring/signet/ring = I
 			ring.tallowed = TRUE
 			ring.update_icon()
 
 	if(istype(I, /obj/item/seal))
-		if(loaded_tallow && heatedup)
+		if(heatedup && !QDELETED(loaded_tallow) && remaining_tallow >= 20) // 自定义修改：印章蘸蜡同样检查剩余蜡量
+			remaining_tallow = max(remaining_tallow - 20, 0)
 			var/obj/item/seal/seal = I
 			seal.tallowed = TRUE
 			seal.update_icon()
@@ -778,12 +773,8 @@ Inquisitorial armory down here
 	if(!loaded_tallow || QDELETED(loaded_tallow))
 		. += span_info("它是空的。")
 		return
-	if(loaded_inquisitorial_tallow)
-		. += span_info("它当前装有审判庭火漆。")
-	else if(istype(loaded_tallow, /obj/item/reagent_containers/food/snacks/tallow/soft))
-		. += span_info("它当前装有软动物脂。")
 	else
-		. += span_info("它当前装有动物脂。")
+		. += span_info("锅里装着[loaded_tallow.name]。")
 	if(heatedup)
 		. += span_notice("火漆已融化，可以进行盖印。")
 	else
@@ -804,6 +795,17 @@ Inquisitorial armory down here
 	else
 		icon_state = "[initial(icon_state)]"
 
+/obj/item/inqarticles/tallowpot/prefilled
+	var/obj/item/reagent_containers/food/snacks/tallow/prefilled_tallow_type = null
+
+/obj/item/inqarticles/tallowpot/prefilled/Initialize(mapload)
+	. = ..()
+	if(prefilled_tallow_type)
+		var/obj/item/reagent_containers/food/snacks/tallow/T = new prefilled_tallow_type(src)
+		load_tallow(T)
+
+/obj/item/inqarticles/tallowpot/prefilled/soft
+	prefilled_tallow_type = /obj/item/reagent_containers/food/snacks/tallow/soft
 
 /obj/item/rope/inqarticles/inquirycord
 	name = "审讯绳索"

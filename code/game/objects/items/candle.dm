@@ -218,4 +218,42 @@
 	icon_state = "scandle_lit"
 	start_lit = TRUE
 
+/obj/item/candle/gold/holder
+	name = "金烛台"
+	desc = "一支小蜡烛插在锃亮的金烛台上。"
+	icon_state = "goldcandleholder"
+
+/obj/item/candle/gold/holder/update_icon()
+	icon_state = "goldcandleholder[lit ? "_lit" : ""]"
+
+/obj/item/candle/gold/holder/lit
+	icon_state = "goldcandleholder_lit"
+	start_lit = TRUE
+
+/obj/item/candle/silver/holder
+	name = "银烛台"
+	desc = "一支小蜡烛插在擦得发亮的银烛台上。"
+	icon_state = "silvercandleholder"
+
+/obj/item/candle/silver/holder/update_icon()
+	icon_state = "silvercandleholder[lit ? "_lit" : ""]"
+
+/obj/item/candle/silver/holder/lit
+	icon_state = "silvercandleholder_lit"
+	start_lit = TRUE
+
+/obj/item/candle/incense
+	name = "线香"
+	desc = "小香座上插着一支线香，点燃后香烟袅袅。"
+	icon = 'icons/roguetown/items/lighting.dmi'
+	icon_state = "incense"
+	infinite = TRUE
+
+/obj/item/candle/incense/update_icon()
+	icon_state = "incense[lit ? "_lit" : ""]"
+
+/obj/item/candle/incense/lit
+	icon_state = "incense_lit"
+	start_lit = TRUE
+
 #undef CANDLE_LUMINOSITY

@@ -29,6 +29,8 @@
 	if(motd)
 		to_chat(src, "<div class=\"motd\">[motd]</div>", handle_whitespace=FALSE)
 
+	to_chat(src, span_notice("欢迎来到[SSmapping.map_adjustment?.realm_name || SSticker.realm_name][SSticker.realm_type]。"))
+
 	if(GLOB.rogue_round_id)
 		to_chat(src, span_info("回合编号：[GLOB.rogue_round_id]"))
 

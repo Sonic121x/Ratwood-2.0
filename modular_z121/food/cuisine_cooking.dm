@@ -26,7 +26,7 @@
 		return "你一时无法专心料理，或还未熟悉这道菜的做法。"
 	if(QDELETED(H) || QDELETED(P) || !H.Adjacent(user) || !H.on || H.attachment != P || P.loc != H)
 		return "需要在身旁点燃的炉灶上架好锅，并一直照看火候。"
-	if((H.z121_cuisine_batch && H.z121_cuisine_batch != src) || (P.z121_cuisine_batch && P.z121_cuisine_batch != src) || (H.food && H.food != src))
+	if((H.z121_cuisine_batch && H.z121_cuisine_batch != src) || (P.z121_cuisine_batch && P.z121_cuisine_batch != src))
 		return "这口锅正在处理别的食物。"
 	if(!z121_cuisine_fresh(src) || eat_effect != /datum/status_effect/debuff/uncookedfood)
 		return "这份食材已经变质、烧坏或被吃过，不宜再拿来做菜。"
@@ -42,7 +42,7 @@
 	if(P.reagents.chem_temp < 374)
 		return "锅还不够热，请等待水沸腾或油烧热。"
 	if(underway)
-		if(loc != H || H.food != src || H.z121_cuisine_batch != src || P.z121_cuisine_batch != src)
+		if(loc != H || H.z121_cuisine_batch != src || P.z121_cuisine_batch != src)
 			return "食材已经离锅，无法继续照料火候。"
 		if(needs_bowl && (QDELETED(cuisine_bowl) || cuisine_bowl.loc != src || cuisine_bowl.reagents.total_volume))
 			return "盛装的空碗已经不在手边。"
@@ -87,7 +87,6 @@
 	if(!user.transferItemToLoc(src, H))
 		cuisine_release()
 		return TRUE
-	H.food = src
 	H.update_icon()
 	to_chat(user, span_notice("你将[name]下锅，开始细心[cuisine_verb]。"))
 	var/duration = cuisine_time / get_cooktime_divisor(user.get_skill_level(/datum/skill/craft/cooking))
@@ -124,8 +123,6 @@
 /obj/item/reagent_containers/food/snacks/rogue/z121_cuisine_raw/proc/cuisine_release()
 	var/turf/T = get_turf(src)
 	if(!QDELETED(cuisine_hearth))
-		if(cuisine_hearth.food == src)
-			cuisine_hearth.food = null
 		if(cuisine_hearth.z121_cuisine_batch == src)
 			cuisine_hearth.z121_cuisine_batch = null
 		cuisine_hearth.update_icon()

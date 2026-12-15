@@ -126,7 +126,7 @@
 	log_game("The round has ended.")
 	dump_chronicle_stats() // weekly economy-stats disk dump (data/chronicle_stats/)
 
-	to_chat(world, "<BR><BR><BR><span class='reallybig'>腐木要塞的这段故事就此落幕。</span>")
+	to_chat(world, "<BR><BR><BR><span class='reallybig'>[realm_name]的这段故事就此落幕。</span>")
 	get_end_reason()
 
 	var roundend_music = pick('sound/music/roundend.ogg','sound/music/roundend2.ogg','sound/music/roundend3.ogg')
@@ -218,28 +218,53 @@
 /datum/controller/subsystem/ticker/proc/get_end_reason()
 	var/end_reason
 
-	if(!check_for_lord())
-		end_reason = pick("没有公爵，他们注定沦为齐佐的奴隶。",
-						"没有公爵，他们注定被夜间怪物吞食。",
-						"没有公爵，他们注定成为地狱的受害者。",
-						"没有公爵，他们注定走向集体自尽。",
-						"没有公爵，巫妖将他们变成了自己的玩物。",
-						"没有公爵，嫉妒的对手实行了暴政。",
-						"没有公爵，小镇遭到了遗弃。")
+	if(!check_for_lord(forced = TRUE) && had_ruler) // 自定义修改：本轮从未有统治者时保留无主幸存结局
+		end_reason = pick("失去了统治者，他们注定沦为齐佐的奴隶。",
+						"失去了统治者，他们注定葬身夜行怪物之口。",
+						"失去了统治者，他们注定沦为地狱的祭品。",
+						"失去了统治者，他们注定流亡荒野。",
+						"失去了统治者，巫妖把他们变成了自己的玩物。",
+						"失去了统治者，心怀妒意的对手掌权施暴。",
+						"失去了统治者，侏儒们最终用炸药把小镇夷为平地。",
+						"失去了统治者，交际花们榨干了小镇，又转往下一座城镇。",
+						"失去了统治者，小镇就此荒废。")
 
 	if(vampire_werewolf() == "vampire")
 		end_reason = "吸血鬼榨干小镇后，转向了下一个目标。"
 	if(vampire_werewolf() == "werewolf")
-		end_reason = "狼人组成了亵渎的族群，劫掠腐木要塞直至其末日。"
+		end_reason = "狼人结成邪恶的氏族，劫掠[realm_name]直至其末日。"
 
 	if(SSmapping.retainer.head_rebel_decree)
 		end_reason = "农民起义军夺取了王座，向新共同体致敬！"
 
 
 	if(end_reason)
-		to_chat(world, span_bigbold("[end_reason]."))
+		to_chat(world, span_bigbold("[end_reason]"))
 	else
-		to_chat(world, span_bigbold("小镇又成功熬过了一周。"))
+		var/mob/living/ruler = rulermob
+		var/good_ending
+		if(ruler?.real_name)
+			var/ruler_name = ruler.real_name
+			var/title = rulertype || "统治者"
+			good_ending = pick( \
+				"在[title][ruler_name]的统治下，这片领土依然屹立。", \
+				"在[title][ruler_name]的守望下，[realm_name]迎来了新的一天。", \
+				"蒙[title][ruler_name]恩泽，[realm_name]的百姓又熬过了一周。", \
+				"[title][ruler_name]又维系了领地一周的团结。", \
+				"[title][ruler_name]的统治依旧稳固，[realm_name]安然无恙。", \
+				"纷争不断，艰难重重，[title][ruler_name]仍保住了[realm_name]的统一。")
+		else
+			// No ruler this round (e.g. nobody joined as Duke)
+			good_ending = pick( \
+				"没有统治者指引，[realm_name]竟也撑过了这一周。", \
+				"王座空悬，[realm_name]的百姓却又熬过了一周。", \
+				"王冠无人佩戴，[realm_name]仍迎来了新的一天。", \
+				"纵然群龙无首，[realm_name]的百姓依然顽强地团结在一起，又撑过了一周。")
+		to_chat(world, span_bigbold("[good_ending]"))
+
+	// Epilogue — additional flavor text set by usurpation rites
+	if(roundend_epilogue)
+		to_chat(world, "<BR><b><i>[roundend_epilogue]</i></b>")
 
 /datum/controller/subsystem/ticker/proc/gamemode_report()
 	var/list/all_teams = list()

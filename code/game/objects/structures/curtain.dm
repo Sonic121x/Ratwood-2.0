@@ -171,6 +171,177 @@
 
 /obj/structure/curtain/directional/yellow
 	color = "#a18727"
-	
+
 /obj/structure/curtain/directional/drab
 	color = CLOTHING_DRAB
+
+// Fancy curtains have their own sprites instead of being tinted.
+/obj/structure/curtain/fancy
+	name = "华美的蓝色帘子"
+	desc = "用上等蓝布制成的装饰帘。"
+	icon_type = "curtain_blue"
+	icon_state = "curtain_blue-open"
+	color = null
+
+/obj/structure/curtain/fancy/cyan
+	name = "华美的青色帘子"
+	desc = "用上等青布制成的装饰帘。"
+	icon_type = "curtain_cyan"
+	icon_state = "curtain_cyan-open"
+
+/obj/structure/curtain/fancy/brown
+	name = "华美的棕色帘子"
+	desc = "用上等棕色布料制成的装饰帘。"
+	icon_type = "curtain_brown"
+	icon_state = "curtain_brown-open"
+
+/obj/structure/curtain/fancy/green
+	name = "华美的绿色帘子"
+	desc = "用上等绿布制成的装饰帘。"
+	icon_type = "curtain_green"
+	icon_state = "curtain_green-open"
+
+/obj/structure/curtain/fancy/purple
+	name = "华美的紫色帘子"
+	desc = "用上等紫布制成的装饰帘。"
+	icon_type = "curtain_purple"
+	icon_state = "curtain_purple-open"
+
+/obj/structure/curtain/fancy/red
+	name = "华美的红色帘子"
+	desc = "用上等红布制成的装饰帘。"
+	icon_type = "curtain_red"
+	icon_state = "curtain_red-open"
+
+/obj/structure/curtain/fancy/noc
+	name = "华美的藏蓝色帘子"
+	desc = "深受诺克信徒喜爱的藏蓝色装饰帘。"
+	icon_type = "curtain_noc"
+	icon_state = "curtain_noc-open"
+
+/obj/structure/curtain/fancy/old
+	name = "棕色旧帘子"
+	desc = "一幅落满灰尘的棕色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_brown"
+	icon_state = "old_curtain_brown-open"
+
+/obj/structure/curtain/fancy/old/beige
+	name = "米色旧帘子"
+	desc = "一幅落满灰尘的米色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_beige"
+	icon_state = "old_curtain_beige-open"
+
+/obj/structure/curtain/fancy/old/red
+	name = "红色旧帘子"
+	desc = "一幅落满灰尘的红色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_red"
+	icon_state = "old_curtain_red-open"
+
+/obj/structure/curtain/fancy/old/blue
+	name = "蓝色旧帘子"
+	desc = "一幅落满灰尘的蓝色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_blue"
+	icon_state = "old_curtain_blue-open"
+
+/obj/structure/curtain/fancy/old/green
+	name = "绿色旧帘子"
+	desc = "一幅落满灰尘的绿色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_green"
+	icon_state = "old_curtain_green-open"
+
+/obj/structure/curtain/fancy/old/purple
+	name = "紫色旧帘子"
+	desc = "一幅落满灰尘的紫色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_purple"
+	icon_state = "old_curtain_purple-open"
+
+/obj/structure/curtain/fancy/sun
+	name = "太阳帘"
+	desc = "用暖色丝线织成的帘子，把寒意挡在外面。"
+	icon_type = "sun_curtain"
+	icon_state = "sun_curtain-open"
+
+/obj/structure/curtain/directional/fancy
+	name = "华美的蓝色帘子"
+	desc = "用上等蓝布制成的装饰帘。"
+	icon_type = "curtain_blue"
+	icon_state = "curtain_bluedir"
+	color = null
+
+/obj/structure/curtain/directional/fancy/cyan
+	name = "华美的青色帘子"
+	desc = "用上等青布制成的装饰帘。"
+	icon_type = "curtain_cyan"
+	icon_state = "curtain_cyandir"
+
+/obj/structure/curtain/directional/fancy/brown
+	name = "华美的棕色帘子"
+	desc = "用上等棕色布料制成的装饰帘。"
+	icon_type = "curtain_brown"
+	icon_state = "curtain_browndir"
+
+/obj/structure/curtain/directional/fancy/green
+	name = "华美的绿色帘子"
+	desc = "用上等绿布制成的装饰帘。"
+	icon_type = "curtain_green"
+	icon_state = "curtain_greendir"
+
+/obj/structure/curtain/directional/fancy/purple
+	name = "华美的紫色帘子"
+	desc = "用上等紫布制成的装饰帘。"
+	icon_type = "curtain_purple"
+	icon_state = "curtain_purpledir"
+
+/obj/structure/curtain/directional/fancy/red
+	name = "华美的红色帘子"
+	desc = "用上等红布制成的装饰帘。"
+	icon_type = "curtain_red"
+	icon_state = "curtain_reddir"
+
+/obj/structure/curtain/directional/fancy/noc
+	name = "华美的藏蓝色帘子"
+	desc = "深受诺克信徒喜爱的藏蓝色装饰帘。"
+	icon_type = "curtain_noc"
+	icon_state = "curtain_nocdir"
+
+/obj/structure/curtain/directional/fancy/old
+	name = "棕色旧帘子"
+	desc = "一幅落满灰尘的棕色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_brown"
+	icon_state = "old_curtain_browndir"
+
+/obj/structure/curtain/directional/fancy/old/beige
+	name = "米色旧帘子"
+	desc = "一幅落满灰尘的米色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_beige"
+	icon_state = "old_curtain_beigedir"
+
+/obj/structure/curtain/directional/fancy/old/red
+	name = "红色旧帘子"
+	desc = "一幅落满灰尘的红色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_red"
+	icon_state = "old_curtain_reddir"
+
+/obj/structure/curtain/directional/fancy/old/blue
+	name = "蓝色旧帘子"
+	desc = "一幅落满灰尘的蓝色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_blue"
+	icon_state = "old_curtain_bluedir"
+
+/obj/structure/curtain/directional/fancy/old/green
+	name = "绿色旧帘子"
+	desc = "一幅落满灰尘的绿色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_green"
+	icon_state = "old_curtain_greendir"
+
+/obj/structure/curtain/directional/fancy/old/purple
+	name = "紫色旧帘子"
+	desc = "一幅落满灰尘的紫色旧帘子，满是虫蛀的破洞。"
+	icon_type = "old_curtain_purple"
+	icon_state = "old_curtain_purpledir"
+
+/obj/structure/curtain/directional/fancy/sun
+	name = "太阳帘"
+	desc = "用暖色丝线织成的帘子，把寒意挡在外面。"
+	icon_type = "sun_curtain"
+	icon_state = "sun_curtaindir"

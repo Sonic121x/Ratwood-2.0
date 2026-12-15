@@ -33,27 +33,31 @@
 
 /obj/item/reagent_containers/food/snacks/rogue/examine(mob/user)
 	. = ..()
-	if(active_recipe && current_step <= active_recipe.ingredients.len)
-		var/next_path = active_recipe.ingredients[current_step]
-		. += span_smallnotice("配方：<b>[active_recipe.name]</b>。下一步：加入 [initial(next_path:name)]。")
+	if(active_recipe && current_step <= length(active_recipe.ingredients))
+		. += span_smallnotice("配方：<b>[active_recipe.name]</b>。下一步需要[active_recipe.step_label(current_step)]。")
 
-	var/list/possible = SScooking.recipe_index[src.type]
-	if(possible && possible.len)
+	var/list/possible = SScooking.recipe_index[type]
+	if(length(possible))
 		var/list/recipe_names = list()
-		for(var/datum/food_recipe/R in possible)
-			var/ingredient = R.ingredients[1]
-			recipe_names += "[R.name]（以 [initial(ingredient:name)] 开头）"
-		. += span_smallnotice("可以用它来制作：[recipe_names.Join(", ")]。")
+		for(var/datum/food_recipe/recipe as anything in possible)
+			recipe_names += "[recipe.name]（第一步需要[recipe.step_label(1)]）"
+		. += span_smallnotice("可以用它来制作：[recipe_names.Join("、")]。")
 
 	if(cooked_type)
-		var/obj/item/CT = cooked_type
-		. += span_smallnotice("它已准备就绪，可以被<b>烘烤</b>成 [initial(CT.name)]。")
+		var/obj/item/cooked_result = cooked_type
+		. += span_smallnotice("已经准备好了，可以<b>烘烤</b>成[initial(cooked_result.name)]。")
 	if(fried_type)
-		var/obj/item/FT = fried_type
-		. += span_smallnotice("它已准备就绪，可以被<b>煎制</b>成 [initial(FT.name)]。")
+		var/obj/item/fried_result = fried_type
+		. += span_smallnotice("已经准备好了，可以<b>煎制</b>成[initial(fried_result.name)]。")
+	if(boiled_type)
+		var/obj/item/boiled_result = boiled_type
+		. += span_smallnotice("已经准备好了，可以<b>水煮</b>成[initial(boiled_result.name)]。")
+	if(smoked_type)
+		var/obj/item/smoked_result = smoked_type
+		. += span_smallnotice("已经准备好了，可以<b>烟熏</b>成[initial(smoked_result.name)]。")
 	if(slice_path)
-		var/obj/item/ST = slice_path
-		. += span_smallnotice("它已准备就绪，可以被<b>切片</b>成 [initial(ST.name)]。")
+		var/obj/item/slice_result = slice_path
+		. += span_smallnotice("已经准备好了，可以<b>切片</b>制成[initial(slice_result.name)]。")
 
 /obj/item/reagent_containers/food/snacks/rogue/MiddleClick(mob/user)
 	. = ..()
@@ -71,73 +75,74 @@
 	current_step = 1
 	cut_overlays()
 
-/obj/item/reagent_containers/food/snacks/rogue/attackby(obj/item/I, mob/living/user)
+/obj/item/reagent_containers/food/snacks/rogue/attackby(obj/item/ingredient, mob/living/user, params)
 	if(!active_recipe)
-		var/datum/food_recipe/R = SScooking.get_recipe(src, I)
-		if(R)
-			active_recipe = R
-		else
+		active_recipe = SScooking.get_recipe(src, ingredient)
+		if(!active_recipe)
 			return ..()
 
-	var/obj/structure/table/T = locate() in loc
-	if(!T)
-		to_chat(user, span_warning("你需要一张桌子来制作 [src.name]。"))
+	if(!(locate(/obj/structure/table) in loc))
+		to_chat(user, span_warning("你需要一张桌子来制作[src.name]。"))
+		if(current_step == 1)
+			active_recipe = null
+		return
+
+	if(active_recipe.step_match(current_step, ingredient))
+		do_cooking_step(ingredient, user)
 		return
 
 	var/requirement = active_recipe.ingredients[current_step]
-
 	if(ispath(requirement, /datum/reagent))
-		var/amt = active_recipe.ingredients[requirement]
-		if(I.reagents && I.reagents.has_reagent(requirement, amt))
-			do_cooking_step(I, user, requirement, amt)
-			return
-		else
-			to_chat(user, span_warning("你至少需要 [amt] 单位的 [initial(requirement:name)]！"))
-			return
-
-	if(current_step <= active_recipe.ingredients.len && istype(I, active_recipe.ingredients[current_step]))
-		do_cooking_step(I, user)
+		to_chat(user, span_warning("你至少需要[active_recipe.step_label(current_step)]！"))
 		return
 
 	return ..()
 
-/obj/item/reagent_containers/food/snacks/rogue/proc/do_cooking_step(obj/item/I, mob/living/user, req_reagent, req_amt)
+/obj/item/reagent_containers/food/snacks/rogue/proc/do_cooking_step(obj/item/ingredient, mob/living/user)
+	var/datum/food_recipe/started_recipe = active_recipe
+	var/started_step = current_step
 	if(!do_after(user, get_cooking_do_time(user, active_recipe.time_per_step), target = src))
 		if(current_step == 1)
 			active_recipe = null
 		return
-	if(!active_recipe || QDELETED(I))
+	// The recipe may have been reset or advanced, and the ingredient used up, while the timer ran
+	if(active_recipe != started_recipe || current_step != started_step || QDELETED(ingredient) || !active_recipe.step_match(current_step, ingredient))
 		return
 
-	playsound(src, 'sound/foley/dropsound/gen_drop.ogg', 30, TRUE)
-	
+	var/requirement = active_recipe.ingredients[current_step]
+	var/uses_reagent = ispath(requirement, /datum/reagent)
+	var/uses_tool = active_recipe.step_is_tool(current_step)
+
 	if(ishuman(user))
-		var/mob/living/carbon/human/H = user
-		H.mind.add_sleep_experience(/datum/skill/craft/cooking, H.STAINT * active_recipe.experience_per_step)
-	if(req_reagent)
-		// Re-verify reagent exists after the timer
-		if(!I.reagents || !I.reagents.has_reagent(req_reagent, req_amt))
-			return
-		I.reagents.remove_reagent(req_reagent, req_amt)
+		user.mind?.add_sleep_experience(/datum/skill/craft/cooking, user.STAINT * active_recipe.experience_per_step)
+	if(uses_reagent)
+		ingredient.reagents.remove_reagent(requirement, active_recipe.ingredients[requirement])
 		playsound(src, 'modular/Creechers/sound/milking1.ogg', 50, TRUE)
 	else
 		playsound(src, 'sound/foley/dropsound/gen_drop.ogg', 30, TRUE)
-		I.moveToNullspace()
 
-	if(current_step < active_recipe.ingredients.len || active_recipe.needs_cooking)
-		var/image/over = image(I.icon, I.icon_state)
-		over.transform = matrix() * 0.7 
+	if(!uses_tool && (current_step < length(active_recipe.ingredients) || active_recipe.needs_cooking))
+		var/image/topping = image(ingredient.icon, ingredient.icon_state)
+		topping.transform = matrix() * 0.7
 		switch(current_step)
-			if(1) { over.pixel_x = -7; over.pixel_y = 7 }   // NW
-			if(2) { over.pixel_x = 7;  over.pixel_y = 7 }   // NE
-			if(3) { over.pixel_x = 7;  over.pixel_y = -7 }  // SE
-			if(4) { over.pixel_x = -7; over.pixel_y = -7 }  // SW
-		add_overlay(over)
+			if(1) // NW
+				topping.pixel_x = -7
+				topping.pixel_y = 7
+			if(2) // NE
+				topping.pixel_x = 7
+				topping.pixel_y = 7
+			if(3) // SE
+				topping.pixel_x = 7
+				topping.pixel_y = -7
+			if(4) // SW
+				topping.pixel_x = -7
+				topping.pixel_y = -7
+		add_overlay(topping)
 
-	if(!req_reagent)
-		qdel(I)
+	if(!uses_reagent && !uses_tool)
+		qdel(ingredient)
 	current_step++
-	if(current_step > active_recipe.ingredients.len)
+	if(current_step > length(active_recipe.ingredients))
 		if(!active_recipe.needs_cooking)
 			finalize_cooking()
 		else
@@ -148,10 +153,10 @@
 			current_step = 1
 
 /obj/item/reagent_containers/food/snacks/rogue/proc/finalize_cooking()
-	var/res_type = active_recipe.result_type
-	var/turf/T = get_turf(src)
+	var/turf/result_turf = get_turf(src)
 	cut_overlays()
-	new res_type(T)
+	for(var/made in 1 to active_recipe.result_amount)
+		new active_recipe.result_type(result_turf)
 	active_recipe = null
 	qdel(src)
 
@@ -345,40 +350,41 @@
 	sellprice = 3
 	var/water_added
 
-/obj/item/reagent_containers/food/snacks/grown/rice/attackby(obj/item/I, mob/living/user, params)
-	var/obj/item/reagent_containers/R = I
-	if(istype(R) && wet(I, user))
+/obj/item/reagent_containers/food/snacks/grown/rice/attackby(obj/item/attacking_item, mob/living/user, params)
+	var/obj/item/reagent_containers/water_source = attacking_item
+	if(istype(water_source) && wet(attacking_item, user))
 		return TRUE
 	return ..()
 
-/obj/item/reagent_containers/food/snacks/grown/rice/proc/wet(obj/item/I, mob/living/user)
+/obj/item/reagent_containers/food/snacks/grown/rice/proc/wet(obj/item/attacking_item, mob/living/user)
 	var/found_table = locate(/obj/structure/table) in (loc)
-	var/obj/item/reagent_containers/R = I
-	var/is_container = istype(R)
+	var/obj/item/reagent_containers/water_source = attacking_item
+	var/is_container = istype(water_source)
 	update_cooktime(user)
 	if(water_added)
 		return FALSE
 	if(isturf(loc)&& (!found_table))
 		to_chat(user, "<span class='notice'>需要一张桌子......</span>")
 		return FALSE
-	if(is_container && (!R.reagents.has_reagent(/datum/reagent/water, 10)))
+	if(is_container && (!water_source.reagents.has_reagent(/datum/reagent/water, 10)))
 		to_chat(user, "<span class='notice'>还需要更多水才能淘洗。</span>")
 		return TRUE
 	to_chat(user, "<span class='notice'>加好水了，现在该用手淘洗了......</span>")
 	playsound(get_turf(user), 'modular/Neu_Food/sound/splishy.ogg', 100, TRUE, -1)
-	if(do_after(user,2 SECONDS, target = src))
+	if(do_after(user, short_cooktime, target = src))
 		user.adjust_experience(/datum/skill/craft/cooking, user.STAINT * 0.8)
 		name = "湿米"
 		if(is_container)
-			R.reagents.remove_reagent(/datum/reagent/water, 10)
+			water_source.reagents.remove_reagent(/datum/reagent/water, 10)
 		water_added = TRUE
 		color = "#d9d0cb"
 	return TRUE
 
 /obj/item/reagent_containers/food/snacks/grown/rice/attack_hand(mob/living/user)
 	if(water_added)
+		update_cooktime(user)
 		playsound(get_turf(user), 'modular/Neu_Food/sound/kneading_alt.ogg', 90, TRUE, -1)
-		if(do_after(user,3 SECONDS, target = src))
+		if(do_after(user, long_cooktime, target = src))
 			user.adjust_experience(/datum/skill/craft/cooking, user.STAINT * 0.8)
 			new /obj/item/reagent_containers/food/snacks/rogue/ricewet(loc)
 			qdel(src)

@@ -73,6 +73,31 @@
 		/datum/action/cooldown/spell/conjure_arcyne_ward/crystalhide,
 	)
 
+/datum/magic_aspect/armigery
+	name = "披甲术"
+	latin_name = "次法相·披甲"
+	desc = "修习此道，功夫全在身上。披甲者身穿钢甲反复操练施法手势，直到甲胄的重量\
+	再也碍不着施法。多数法师嫌这练法粗俗，披甲者却觉得挨上一支弩箭可粗俗多了。\
+	此法相不授予新法术，只让你摆脱护甲对手势的束缚。这才叫法师的灵巧！\
+	无法与自御术或炼铁术同时绑定。"
+	aspect_type = ASPECT_MINOR
+	school_color = GLOW_COLOR_METAL
+	binding_chants = list(
+		"愿钢铁不再牵累我的双手。",
+		"钢铁，莫阻我行！",
+	)
+	unbinding_chants = list(
+		"我卸下甲胄，也卸下它的重负。",
+		"披甲者，此刻解甲！",
+	)
+	incompatible_aspects = list(
+		/datum/magic_aspect/autowardry,
+		/datum/magic_aspect/ferramancy,
+	)
+	passive_effects = list(
+		"自在施法" = "若你拥有“法师敏捷”，该特质将暂时失效。不合身的护甲不再延长蓄力时间，也不会增加施法消耗。",
+	)
+
 /datum/magic_aspect/lesser_augmentation
 	name = "次级增幅术"
 	latin_name = "次法相·增幅"

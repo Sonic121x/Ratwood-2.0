@@ -326,3 +326,18 @@
 	name = "药草种子（玫瑰）"
 	valid_input = /obj/item/alch/rosa
 	valid_outputs = list(/obj/item/herbseed/rosa = 1)
+
+/datum/alch_grind_recipe/azurosa_seed
+	name = "药草种子（蔚蓝玫瑰）"
+	valid_input = /obj/item/alch/azurosa
+	valid_outputs = list(/obj/item/herbseed/azurosa = 1)
+
+/datum/alch_grind_recipe/azalea_blue_seed
+	name = "药草种子（蓝杜鹃）"
+	valid_input = /obj/item/alch/azalea
+	valid_outputs = list(/obj/item/herbseed/azalea_blue = 1)
+
+/datum/alch_grind_recipe/azalea_pink_seed
+	name = "药草种子（粉杜鹃）"
+	valid_input = /obj/item/alch/azalea/pink
+	valid_outputs = list(/obj/item/herbseed/azalea_pink = 1)

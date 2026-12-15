@@ -201,7 +201,7 @@
 
 /turf/closed/wall/mineral/rogue/tent
 	name = "帐篷"
-	desc = "由结实耐用的布料撑在木枝上制成。用原搭建一侧的桩子即可将其拆下。"
+	desc = "用木枝撑起结实耐用的布料制成。从搭建时所在的一侧用尖木棍就能拆下。"
 	icon = 'icons/turf/roguewall.dmi'
 	icon_state = "tent"
 	smooth = SMOOTH_FALSE
@@ -227,7 +227,7 @@
 		dir = get_dir(src, get_turf(user))
 
 /turf/closed/wall/mineral/rogue/tent/ShiftClick(mob/user)
-	to_chat(user, span_warning("我需要一根木桩才能拆下这面篷墙。"))
+	to_chat(user, span_warning("我需要一根尖木棍才能拆下这面篷墙。"))
 	return TRUE
 
 /turf/closed/wall/mineral/rogue/tent/attackby(obj/item/I, mob/user, params, multiplier)
@@ -255,6 +255,71 @@
 	color = "#7a4a2b"
 	sheet_type = /obj/item/natural/hide/cured
 	refund_material = /obj/item/natural/hide/cured
+
+/turf/closed/wall/mineral/rogue/tent/blue
+	name = "蓝色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_blue"
+
+/turf/closed/wall/mineral/rogue/tent/cyan
+	name = "青色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_cyan"
+
+/turf/closed/wall/mineral/rogue/tent/brown
+	name = "棕色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_brown"
+
+/turf/closed/wall/mineral/rogue/tent/green
+	name = "绿色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_green"
+
+/turf/closed/wall/mineral/rogue/tent/purple
+	name = "紫色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_purple"
+
+/turf/closed/wall/mineral/rogue/tent/red
+	name = "红色篷墙"
+	desc = "一面色彩鲜艳的篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_red"
+
+/turf/closed/wall/mineral/rogue/tent/bluedeco
+	name = "金纹蓝色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_blue_deco"
+
+/turf/closed/wall/mineral/rogue/tent/cyandeco
+	name = "金纹青色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_cyan_deco"
+
+/turf/closed/wall/mineral/rogue/tent/browndeco
+	name = "金纹棕色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_brown_deco"
+
+/turf/closed/wall/mineral/rogue/tent/greendeco
+	name = "金纹绿色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_green_deco"
+
+/turf/closed/wall/mineral/rogue/tent/purpledeco
+	name = "金纹紫色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_purple_deco"
+
+/turf/closed/wall/mineral/rogue/tent/reddeco
+	name = "金纹红色篷墙"
+	desc = "一面压有金色花纹的彩布篷墙。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_red_deco"
+
+/turf/closed/wall/mineral/rogue/tent/noc
+	name = "银纹藏蓝色篷墙"
+	desc = "一面压有银色花纹的藏蓝色篷墙，深受诺克信徒喜爱。从搭建时所在的一侧用尖木棍就能拆下。"
+	icon_state = "tent_noc"
 
 /turf/closed/wall/mineral/rogue/wooddark
 	name = "深色木墙"

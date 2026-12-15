@@ -216,6 +216,17 @@
 	pixel_y = 32
 	pixel_x = -16
 
+/obj/structure/fluff/walldeco/bigpainting/rainuponthevalley
+	name = "画作《山谷骤雨》"
+	desc = "画中，翻滚的雨云正压向山谷。"
+	icon_state = "rain_upon_the_valley"
+
+/obj/structure/fluff/walldeco/bigpainting/relic
+	name = "画作《破碎的遗物》"
+	desc = "画中，一柄古剑碎落在红丝绒上。相传这柄剑对谷地意义非凡。"
+	icon_state = "relicpainting"
+	pixel_y = 0 // Tall enough to stand on the floor against the wall.
+
 /obj/structure/fluff/walldeco/bigpainting/lake
 	name = "深红湖畔灯塔"
 	desc = "由旅行学者约翰·格吕恩瓦尔德在游历各地时所作，这幅画描绘了奥塔瓦乡间一湾宁静的月下湖泊。此画在富人圈中颇受欢迎，即便是上好的复制品也能卖出可观的价钱。"

@@ -64,8 +64,7 @@
 		/obj/item/roguegem/yellow=10,
 		/obj/item/roguecoin/silver/pile=4,
 		/obj/item/rogueweapon/pick=23,
-		/obj/item/riddleofsteel=2,
-		/obj/item/teleport_stone=1, // 自定义修改：将炉石作为稀有物品加入普通宝箱的随机池
+		/obj/item/riddleofsteel=2, /obj/item/teleport_stone=1, // 自定义修改：将炉石作为稀有物品加入普通宝箱的随机池
 		/obj/item/clothing/neck/roguetown/talkstone=2)
 	if(prob(70))
 		var/I = pickweight(loot)
@@ -181,6 +180,34 @@
 	open_sound = 'sound/items/book_open.ogg'
 	open_sound = 'sound/items/book_close.ogg'
 	close_sound = 'sound/items/book_close.ogg'
+
+/obj/structure/closet/crate/chest/wickertrunk
+	name = "藤编箱"
+	desc = "用纤维交错编成的箱子，还算结实。"
+	base_icon_state = "wickertrunk"
+	icon_state = "wickertrunk"
+	open_sound = 'sound/items/book_open.ogg'
+	close_sound = 'sound/items/book_close.ogg'
+
+/obj/structure/closet/crate/chest/wickertrunk/blue
+	name = "装饰藤编箱"
+	desc = "还算结实的藤编箱，上面铺着一条蓝色亚麻盖毯，古朴雅致。"
+	base_icon_state = "bluewickertrunk"
+	icon_state = "bluewickertrunk"
+
+/obj/structure/closet/crate/chest/wickertrunk/red
+	name = "装饰藤编箱"
+	desc = "还算结实的藤编箱，上面铺着一条红色亚麻盖毯，古朴雅致。"
+	base_icon_state = "redwickertrunk"
+	icon_state = "redwickertrunk"
+
+/obj/structure/closet/crate/chest/shippingcrate
+	name = "货运木箱"
+	desc = "用青铜钉钉牢的结实木箱。"
+	base_icon_state = "shippingcrate"
+	icon_state = "shippingcrate"
+	open_sound = 'sound/foley/doors/windowup.ogg'
+	close_sound = 'sound/foley/doors/shittyclose.ogg'
 
 /obj/structure/closet/crate/chest/neu
 	name = "结实橡木箱"

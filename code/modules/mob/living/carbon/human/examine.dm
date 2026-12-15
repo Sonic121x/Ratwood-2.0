@@ -1053,7 +1053,9 @@
 			else
 				. += span_notice("她们身上有些……不同之处。")
 
-		if(GLOB.lord_titles[name])
+		if(SSticker.rulermob == src)
+			. += span_notice("<b>这片土地的统治者。</b>")
+		else if(GLOB.lord_titles[name])
 			. += span_notice("[m1]被授予了\"[GLOB.lord_titles[name]]\"的称号。")
 
 		// Agents of the Bathhouse (granted by a token of the Bathhouse) are a discreet roll:

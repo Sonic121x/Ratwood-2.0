@@ -363,34 +363,37 @@
 	cooked_smell = /datum/pollutant/food/bun
 	w_class = WEIGHT_CLASS_NORMAL
 
-/obj/item/reagent_containers/food/snacks/rogue/doughslice/attackby(obj/item/I, mob/living/user, params)
+/obj/item/reagent_containers/food/snacks/rogue/doughslice/attackby(obj/item/attacking_item, mob/living/user, params)
 	var/found_table = locate(/obj/structure/table) in (loc)
 	update_cooktime(user)
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/cheese))
+	// Datumized recipes come first, so that their amulets are not mistaken for a plain psycross
+	if(SScooking.get_recipe(src, attacking_item))
+		return ..()
+	if(istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/cheese))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/kneading_alt.ogg', 90, TRUE, -1)
 			to_chat(user, span_notice("加入新鲜奶酪……"))
 			if(do_after(user,short_cooktime, target = src))
 				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/cheesebun_raw(get_turf(src))
-				qdel(I)
+				qdel(attacking_item)
 				qdel(src)
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/doughslice))
+	if(istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/doughslice))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/kneading.ogg', 100, TRUE, -1)
 			to_chat(user, span_notice("把面团并在一起……"))
 			if(do_after(user,short_cooktime, target = src))
 				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 				new /obj/item/reagent_containers/food/snacks/rogue/dough(get_turf(src))
-				qdel(I)
+				qdel(attacking_item)
 				qdel(src)
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/clothing/neck/roguetown/psicross/astrata))
+	if(istype(attacking_item, /obj/item/clothing/neck/roguetown/psicross/astrata))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/kneading_alt.ogg', 90, TRUE, -1)
 			to_chat(user, span_notice("把阿斯特拉塔十字印进面坯里……"))
@@ -401,7 +404,7 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/clothing/neck/roguetown/psicross)) // This is gonna be messy cuz other are subtypes
+	if(istype(attacking_item, /obj/item/clothing/neck/roguetown/psicross)) // This is gonna be messy cuz other are subtypes
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/kneading_alt.ogg', 90, TRUE, -1)
 			to_chat(user, span_notice("把普赛圣十字压进面坯里……"))
@@ -412,14 +415,14 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/dough))
+	if(istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/dough))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/kneading.ogg', 100, TRUE, -1)
 			to_chat(user, span_notice("把面团揉成长条形……"))
 			if(do_after(user,short_cooktime, target = src))
 				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 				new /obj/item/reagent_containers/food/snacks/rogue/strudeldough(get_turf(src))
-				qdel(I)
+				qdel(attacking_item)
 				qdel(src)
 				return TRUE
 		else
@@ -708,10 +711,10 @@
 	w_class = WEIGHT_CLASS_NORMAL
 
 // Dough + rolling pin on table = flat dough. RT got some similar proc for this.
-/obj/item/reagent_containers/food/snacks/rogue/butterdoughslice/attackby(obj/item/I, mob/living/user, params)
+/obj/item/reagent_containers/food/snacks/rogue/butterdoughslice/attackby(obj/item/attacking_item, mob/living/user, params)
 	var/found_table = locate(/obj/structure/table) in (loc)
 	update_cooktime(user)
-	if(istype(I, /obj/item/kitchen/rollingpin))
+	if(istype(attacking_item, /obj/item/kitchen/rollingpin))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'modular/Neu_Food/sound/rollingpin.ogg', 100, TRUE, -1)
 			to_chat(user, span_notice("把[src]擀平……"))
@@ -722,7 +725,7 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/kitchen/spoon))
+	if(istype(attacking_item, /obj/item/kitchen/spoon))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
 			to_chat(user, span_notice("在[src]上压出一个凹窝……"))
@@ -733,45 +736,19 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能擀开！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/fruit/pumpkin_sliced) || istype(I, /obj/item/reagent_containers/food/snacks/rogue/preserved/pumpkin_mashed) || istype(I, /obj/item/reagent_containers/food/snacks/pumpkinspice))
+	if(istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/fruit/pumpkin_sliced) || istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/preserved/pumpkin_mashed) || istype(attacking_item, /obj/item/reagent_containers/food/snacks/pumpkinspice))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
 			to_chat(user, span_notice("往黄油面团里加入南瓜……"))
 			if(do_after(user,short_cooktime, target = src))
 				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/pumpkinball_raw(get_turf(src))
-				qdel(I)
+				qdel(attacking_item)
 				qdel(src)
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能准备它！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/grown/fruit/tangerine))
-		if(isturf(loc)&& (found_table))
-			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
-			to_chat(user, span_notice("往黄油面团里加入蜜橘……"))
-			if(do_after(user,short_cooktime, target = src))
-				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/tangerinebiscuit_raw(get_turf(src))
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/tangerinebiscuit_raw(get_turf(src))
-				qdel(I)
-				qdel(src)
-				return TRUE
-		else
-			to_chat(user, span_warning("你得先把[src]放到桌上才能填进水果！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/grown/fruit/plum))
-		if(isturf(loc)&& (found_table))
-			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
-			to_chat(user, span_notice("往黄油面团里加入葡萄干……"))
-			if(do_after(user,short_cooktime, target = src))
-				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/plumbiscuit_raw(get_turf(src))
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/plumbiscuit_raw(get_turf(src))
-				qdel(I)
-				qdel(src)
-				return TRUE
-		else
-			to_chat(user, span_warning("你得先把[src]放到桌上才能填进水果！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/raisins))
+	if(istype(attacking_item, /obj/item/reagent_containers/food/snacks/rogue/raisins))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
 			to_chat(user, span_notice("往面团里加入葡萄干……"))
@@ -779,25 +756,12 @@
 				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/biscuit_raw(get_turf(src))
 				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/biscuit_raw(get_turf(src))
-				qdel(I)
+				qdel(attacking_item)
 				qdel(src)
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能填进水果！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/chocolate) || istype(I, /obj/item/reagent_containers/food/snacks/chocolate/slice))
-		if(isturf(loc)&& (found_table))
-			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
-			to_chat(user, span_notice("往面团里加入巧克力……"))
-			if(do_after(user,short_cooktime, target = src))
-				add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/chocolatebiscuit_raw(get_turf(src))
-				new /obj/item/reagent_containers/food/snacks/rogue/foodbase/chocolatebiscuit_raw(get_turf(src))
-				qdel(I)
-				qdel(src)
-				return TRUE
-		else
-			to_chat(user, span_warning("你得先把[src]放到桌上才能填进巧克力！"))
-	if(I.get_sharpness())
+	if(attacking_item.get_sharpness())
 		if(!isdwarf(user) && !HAS_TRAIT(user, TRAIT_DWARVEN_CHEF))
 			to_chat(user, span_warning("你不懂矮人点心的做法！"))
 			return

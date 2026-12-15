@@ -87,3 +87,93 @@
 	desc = "一幅描绘铺着桌布的桌上放有枝形烛台和人头骨的画作，既适度阴森又不失品味。勿忘人终有一死。"
 	icon_state = "skullpainting_deployed"
 	stolen_painting = /obj/item/rogue/painting/skullzhg
+
+/obj/item/rogue/painting/moon
+	icon_state = "moonpainting"
+	name = "画作《月下海岸》"
+	desc = "画中，月光洒在崎岖的海岸上。"
+	sellprice = 40
+	deployed_structure = /obj/structure/fluff/walldeco/painting/moon
+
+/obj/structure/fluff/walldeco/painting/moon
+	name = "画作《月下海岸》"
+	desc = "画中，月光洒在崎岖的海岸上。"
+	icon_state = "moonpainting_deployed"
+	stolen_painting = /obj/item/rogue/painting/moon
+
+/obj/item/rogue/painting/flower
+	icon_state = "flowerpainting"
+	name = "画作《瓶花》"
+	desc = "画中，灯笼映亮了一瓶鲜花。"
+	sellprice = 40
+	deployed_structure = /obj/structure/fluff/walldeco/painting/flower
+
+/obj/structure/fluff/walldeco/painting/flower
+	name = "画作《瓶花》"
+	desc = "画中，灯笼映亮了一瓶鲜花。"
+	icon_state = "flowerpainting_deployed"
+	stolen_painting = /obj/item/rogue/painting/flower
+
+/obj/item/rogue/painting/dawn
+	icon_state = "dawnpainting"
+	name = "画作《灿烂黎明》"
+	desc = "画中是阿斯特拉塔带来的灿烂黎明。"
+	sellprice = 40
+	deployed_structure = /obj/structure/fluff/walldeco/painting/dawn
+
+/obj/structure/fluff/walldeco/painting/dawn
+	name = "画作《灿烂黎明》"
+	desc = "画中是阿斯特拉塔带来的灿烂黎明。"
+	icon_state = "dawnpainting_deployed"
+	stolen_painting = /obj/item/rogue/painting/dawn
+
+/obj/item/rogue/painting/vamp
+	name = "威廉·德拉戈维拉画像"
+	desc = "一幅古老的肖像画。画中的男人面目可怖，看上去倒是颇有生气。"
+	icon = 'icons/roguetown/misc/domotan/painting_vamp.dmi'
+	icon_state = "painting_vamp1"
+	sellprice = 90
+	deployed_structure = /obj/structure/fluff/walldeco/painting/vamp
+
+/obj/structure/fluff/walldeco/painting/vamp
+	name = "威廉·德拉戈维拉画像"
+	desc = "一幅古老的肖像画。画中的男人面目可怖，看上去倒是颇有生气。"
+	icon = 'icons/roguetown/misc/domotan/painting_vamp.dmi'
+	icon_state = "painting_vamp1_deployed"
+	stolen_painting = /obj/item/rogue/painting/vamp
+
+/obj/item/rogue/painting/vamp/two
+	name = "伊翁·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中是一位早已被世人遗忘的领主。"
+	icon_state = "painting_vamp2"
+	deployed_structure = /obj/structure/fluff/walldeco/painting/vamp/two
+
+/obj/structure/fluff/walldeco/painting/vamp/two
+	name = "伊翁·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中是一位早已被世人遗忘的领主。"
+	icon_state = "painting_vamp2_deployed"
+	stolen_painting = /obj/item/rogue/painting/vamp/two
+
+/obj/item/rogue/painting/vamp/three
+	name = "乌尔苏拉·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中女子有一头乌黑的秀发。"
+	icon_state = "painting_vamp3"
+	deployed_structure = /obj/structure/fluff/walldeco/painting/vamp/three
+
+/obj/structure/fluff/walldeco/painting/vamp/three
+	name = "乌尔苏拉·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中女子有一头乌黑的秀发。"
+	icon_state = "painting_vamp3_deployed"
+	stolen_painting = /obj/item/rogue/painting/vamp/three
+
+/obj/item/rogue/painting/vamp/four
+	name = "安东·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中是一位早已被世人遗忘的领主。"
+	icon_state = "painting_vamp4"
+	deployed_structure = /obj/structure/fluff/walldeco/painting/vamp/four
+
+/obj/structure/fluff/walldeco/painting/vamp/four
+	name = "安东·德拉戈维拉画像"
+	desc = "一幅古老的肖像画，画中是一位早已被世人遗忘的领主。"
+	icon_state = "painting_vamp4_deployed"
+	stolen_painting = /obj/item/rogue/painting/vamp/four

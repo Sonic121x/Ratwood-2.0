@@ -503,6 +503,66 @@
 	sleepy = 3
 	debris = list(/obj/item/grown/log/tree/small = 1)
 
+/// A large pillow laid on the floor that can be slept on like a bed.
+/obj/structure/bed/rogue/pillow
+	name = "大坐垫"
+	desc = "好大一只坐垫。就连你这惊人的身板也能舒舒服服地躺上去。"
+	icon = 'icons/roguetown/misc/pillows.dmi'
+	icon_state = "large"
+	max_integrity = 50
+	density = FALSE
+	sleepy = 2
+	debris = list(/obj/item/natural/cloth = 1)
+	metalizer_result = null
+
+/obj/structure/bed/rogue/pillow/red
+	name = "红色大坐垫"
+	icon_state = "redl"
+
+/obj/structure/bed/rogue/pillow/red/regal
+	name = "金边红色大坐垫"
+	icon_state = "redlr"
+
+/obj/structure/bed/rogue/pillow/blue
+	name = "蓝色大坐垫"
+	icon_state = "bluel"
+
+/obj/structure/bed/rogue/pillow/blue/regal
+	name = "金边蓝色大坐垫"
+	icon_state = "bluelr"
+
+/obj/structure/bed/rogue/pillow/cyan
+	name = "青色大坐垫"
+	icon_state = "cyanl"
+
+/obj/structure/bed/rogue/pillow/cyan/regal
+	name = "金边青色大坐垫"
+	icon_state = "cyanlr"
+
+/obj/structure/bed/rogue/pillow/orange
+	name = "橙色大坐垫"
+	icon_state = "orangel"
+
+/obj/structure/bed/rogue/pillow/orange/regal
+	name = "金边橙色大坐垫"
+	icon_state = "orangelr"
+
+/obj/structure/bed/rogue/pillow/purple
+	name = "紫色大坐垫"
+	icon_state = "purplel"
+
+/obj/structure/bed/rogue/pillow/purple/regal
+	name = "金边紫色大坐垫"
+	icon_state = "purplelr"
+
+/obj/structure/bed/rogue/pillow/navy
+	name = "藏蓝色大坐垫"
+	icon_state = "navyl"
+
+/obj/structure/bed/rogue/pillow/navy/regal
+	name = "金边藏蓝色大坐垫"
+	icon_state = "navylr"
+
 /obj/structure/bed/rogue/inn/pileofshit
 	icon_state = "shitbed2"
 	icon = 'icons/roguetown/misc/beds.dmi'

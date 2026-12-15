@@ -80,6 +80,8 @@
 	return TRUE
 
 /obj/item/reagent_containers/food/snacks/grown/wheat
+	slice_path = /obj/item/reagent_containers/food/snacks/rogue/bulgur_raw
+	slices_num = 1
 	seed = /obj/item/seeds/wheat
 	name = "小麦谷粒"
 	desc = "小麦谷粒，准备好被磨成粉。"
@@ -210,10 +212,12 @@
 	eat_effect = null
 
 /obj/item/reagent_containers/food/snacks/grown/apple
+	juice_results = list(/datum/reagent/consumable/juice/apple = JUICE_YIELD)
 	seed = /obj/item/seeds/apple
 	name = "苹果"
 	desc = "可口爽脆，香气扑鼻。据说弓箭手有时会将这种绯红色的果实放在他人头顶，\
-	以炫耀自己长弓的准头。若一击命中，众人便鼓掌喝彩，无人受伤；但若偏差丝毫，\
+	以炫耀自己长弓的准头。若一击命中，众人便鼓掌喝彩，无人受伤；\
+	但若偏差丝毫，\
 	便有人要被拖进教堂了。"
 	icon_state = "apple"
 	filling_color = "#FF4500"
@@ -292,6 +296,7 @@
 	splat_type = /obj/effect/decal/cleanable/food/plant_smudge
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/pear
+	juice_results = list(/datum/reagent/consumable/juice/pear = JUICE_YIELD)
 	name = "梨"
 	seed = /obj/item/seeds/pear
 	desc = "多汁、钟形水果，带有细腻甜味和柔软略带颗粒感的果肉。"
@@ -300,6 +305,7 @@
 	splat_color = "#D2B48C"
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/lemon
+	juice_results = list(/datum/reagent/consumable/juice/lemon = JUICE_YIELD)
 	name = "柠檬"
 	seed = /obj/item/seeds/lemon
 	desc = "一种明亮黄色的柑橘类水果，以其酸爽清新的果汁和芳香的果皮而备受青睐。"
@@ -308,6 +314,7 @@
 	splat_color = "#FFFF00"
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/lime
+	juice_results = list(/datum/reagent/consumable/juice/lime = JUICE_YIELD)
 	name = "青柠"
 	seed = /obj/item/seeds/lime
 	desc = "一种小巧的绿色柑橘类水果，味道酸爽浓烈，常用于烹饪和调制饮品。"
@@ -327,6 +334,7 @@
 		)
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/tangerine
+	juice_results = list(/datum/reagent/consumable/juice/orange = JUICE_YIELD)
 	name = "橘子"
 	seed = /obj/item/seeds/tangerine
 	desc = "一种小型易剥的柑橘类水果，色泽鲜亮橙黄，果肉分瓣，甜美多汁。\
@@ -347,6 +355,7 @@
 	eat_effect = /datum/status_effect/buff/sweet
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/plum
+	juice_results = list(/datum/reagent/consumable/juice/plum = JUICE_YIELD)
 	name = "李子"
 	seed = /obj/item/seeds/plum
 	desc = "一种表皮光滑的水果，果肉多汁，酸甜适中，呈深紫或红色。"
@@ -355,6 +364,7 @@
 	splat_color = "#8B008B"
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/strawberry
+	juice_results = list(/datum/reagent/consumable/juice/strawberry = JUICE_YIELD)
 	name = "草莓"
 	seed = /obj/item/seeds/strawberry
 	desc = "小型红色水果，味道甜，常用于甜点。"
@@ -374,6 +384,7 @@
 		)
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/blackberry
+	juice_results = list(/datum/reagent/consumable/juice/blackberry = JUICE_YIELD)
 	name = "黑莓"
 	seed = /obj/item/seeds/blackberry
 	desc = "一种小型深色水果，味道甜中带微酸，常用于甜点制作。或——当裹上糖并用沸腾的油脂浇淋后——制成美味的果酱。"
@@ -404,6 +415,7 @@
 	eat_effect = /datum/status_effect/buff/sweet
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/raspberry
+	juice_results = list(/datum/reagent/consumable/juice/raspberry = JUICE_YIELD)
 	name = "覆盆子"
 	seed = /obj/item/seeds/raspberry
 	desc = "一种小型红色水果，味道甜中带微酸，常用于甜点制作。"
@@ -412,6 +424,8 @@
 	splat_color = "#A01600"
 
 /obj/item/reagent_containers/food/snacks/grown/fruit/tomato
+	mill_result = /obj/item/reagent_containers/food/snacks/grown/fruit/tomato_sauce
+	juice_results = list(/datum/reagent/consumable/juice/tomato = JUICE_YIELD)
 	name = "番茄"
 	seed = /obj/item/seeds/tomato
 	desc = "一颗饱满的红色果实，果肉多汁，酸甜适中。可生食，也可烹饪使用。经验丰富的厨师知道总要把番茄切开，以制作出最顺滑的酱汁。"
@@ -430,6 +444,7 @@
 	splat_color = "#CD5320"
 
 /obj/item/reagent_containers/food/snacks/grown/berries/rogue
+	juice_results = list(/datum/reagent/consumable/juice/jackberry = JUICE_YIELD)
 	seed = /obj/item/seeds/berryrogue
 	name = "杰克莓"
 	desc = "一小簇深色的杰克莓，汁液浓郁。"
@@ -488,6 +503,7 @@
 	add_overlay(item_overlay)
 
 /obj/item/reagent_containers/food/snacks/grown/berries/rogue/poison
+	juice_results = list(/datum/reagent/consumable/juice/jackberry = JUICE_YIELD, /datum/reagent/berrypoison = 5)
 	seed = /obj/item/seeds/berryrogue/poison
 	icon_state = "berries"
 	tastes = list("浆果味" = 1)

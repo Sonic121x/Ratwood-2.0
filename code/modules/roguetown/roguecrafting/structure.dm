@@ -695,8 +695,8 @@
 	reqs = list(/obj/item/grown/log/tree/stick = 2)
 	structurecraft = /obj/machinery/light/rogue/campfire
 	ignoredensity = TRUE
-	verbage_simple = "set up"
-	verbage = "sets up"
+	verbage_simple = "架设"
+	verbage = "架设"
 	craftdiff = 0
 
 /datum/crafting_recipe/roguetown/structure/wooden_spit/TurfCheck(mob/user, turf/T)
@@ -1581,3 +1581,387 @@
 	reqs = list(/obj/item/natural/cloth = 2)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
+
+/datum/crafting_recipe/roguetown/structure/smooth_table
+	name = "木桌（拼接）"
+	result = /obj/structure/table/wood/smooth
+	reqs = list(/obj/item/grown/log/tree/stick = 2,
+				/obj/item/natural/wood/plank = 1)
+	verbage_simple = "建造"
+	verbage = "建造"
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/wooden_barrier
+	name = "木围栏"
+	result = /obj/structure/bars/wood
+	reqs = list(/obj/item/grown/log/tree/stick = 2,
+				/obj/item/natural/wood/plank = 1)
+	verbage_simple = "建造"
+	verbage = "建造"
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain
+	name = "华美帘子（蓝色）"
+	result = /obj/structure/curtain/fancy
+	reqs = list(/obj/item/grown/log/tree/stick = 1,
+				/obj/item/natural/cloth = 2)
+	tools = list(/obj/item/needle)
+	skillcraft = /datum/skill/craft/sewing
+	craftdiff = 2
+	ignoredensity = TRUE
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/cyan
+	name = "华美帘子（青色）"
+	result = /obj/structure/curtain/fancy/cyan
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/brown
+	name = "华美帘子（棕色）"
+	result = /obj/structure/curtain/fancy/brown
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/green
+	name = "华美帘子（绿色）"
+	result = /obj/structure/curtain/fancy/green
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/purple
+	name = "华美帘子（紫色）"
+	result = /obj/structure/curtain/fancy/purple
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/red
+	name = "华美帘子（红色）"
+	result = /obj/structure/curtain/fancy/red
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/noc
+	name = "华美帘子（藏蓝色）"
+	result = /obj/structure/curtain/fancy/noc
+
+/datum/crafting_recipe/roguetown/structure/wickertrunk
+	name = "藤编箱"
+	result = /obj/structure/closet/crate/chest/wickertrunk
+	reqs = list(/obj/item/grown/log/tree/stick = 1,
+				/obj/item/natural/fibers = 2)
+	verbage_simple = "编织"
+	verbage = "编织"
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/wickertrunk/blue
+	name = "藤编箱（蓝色盖毯）"
+	result = /obj/structure/closet/crate/chest/wickertrunk/blue
+	reqs = list(/obj/item/grown/log/tree/stick = 1,
+				/obj/item/natural/fibers = 2,
+				/obj/item/natural/cloth = 1)
+
+/datum/crafting_recipe/roguetown/structure/wickertrunk/red
+	name = "藤编箱（红色盖毯）"
+	result = /obj/structure/closet/crate/chest/wickertrunk/red
+	reqs = list(/obj/item/grown/log/tree/stick = 1,
+				/obj/item/natural/fibers = 2,
+				/obj/item/natural/cloth = 1)
+
+/datum/crafting_recipe/roguetown/structure/shippingcrate
+	name = "货运木箱"
+	result = /obj/structure/closet/crate/chest/shippingcrate
+	reqs = list(/obj/item/grown/log/tree/stick = 3)
+	tools = list(/obj/item/rogueweapon/hammer)
+	verbage_simple = "建造"
+	verbage = "建造"
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/navy_carpet
+	name = "地毯（藏蓝色）"
+	result = /obj/structure/carpet/navy
+	reqs = list(/obj/item/natural/silk = 2)
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/moon_rug
+	name = "月相地毯"
+	result = /obj/structure/fluff/floor_mat/moon
+	reqs = list(/obj/item/natural/cloth = 3)
+	tools = list(/obj/item/needle)
+	skillcraft = /datum/skill/craft/sewing
+	craftdiff = 2
+
+/datum/crafting_recipe/roguetown/structure/fiber_mat
+	name = "纤维垫（圆形）"
+	result = /obj/structure/fluff/floor_mat
+	reqs = list(/obj/item/natural/fibers = 2)
+	tools = list(/obj/item/needle)
+	skillcraft = /datum/skill/craft/sewing
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/fiber_mat/square
+	name = "纤维垫（方形）"
+	result = /obj/structure/fluff/floor_mat/square
+
+/datum/crafting_recipe/roguetown/structure/clutter_books
+	name = "杂物（书堆与墨水瓶）"
+	result = /obj/structure/fluff/clutter/books
+	reqs = list(/obj/item/natural/fibers = 2,
+				/obj/item/natural/hide/cured = 1)
+	craftdiff = 0
+	ignoredensity = TRUE // Meant to sit on tables.
+
+/datum/crafting_recipe/roguetown/structure/clutter_teapot
+	name = "杂物（茶壶与茶杯）"
+	result = /obj/structure/fluff/clutter/teapot
+	reqs = list(/obj/item/natural/stone = 2)
+	craftdiff = 0
+	ignoredensity = TRUE // Meant to sit on tables.
+
+/datum/crafting_recipe/roguetown/structure/potted_shrub
+	name = "盆栽灌木（红叶）"
+	result = /obj/structure/fluff/clutter/shrub
+	reqs = list(/obj/item/natural/stone = 2,
+				/obj/item/natural/dirtclod = 1)
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/potted_shrub/tundra
+	name = "盆栽灌木（苔原）"
+	result = /obj/structure/fluff/clutter/shrub/tundra
+
+/datum/crafting_recipe/roguetown/structure/fancytablenavy
+	name = "华饰木桌（藏蓝色）"
+	result = /obj/structure/table/wood/fancy/navy
+	reqs = list(/obj/item/natural/wood/plank = 1, /obj/item/natural/silk = 1)
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 4
+
+/datum/crafting_recipe/roguetown/structure/round_table
+	name = "圆木桌"
+	result = /obj/structure/table/wood/round
+	reqs = list(/obj/item/grown/log/tree/stick = 2,
+				/obj/item/natural/wood/plank = 1)
+	verbage_simple = "建造"
+	verbage = "建造"
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/draped_table
+	name = "木桌（棕色桌布）"
+	result = /obj/structure/table/wood/cloth
+	reqs = list(/obj/item/grown/log/tree/stick = 2,
+				/obj/item/natural/wood/plank = 1,
+				/obj/item/natural/cloth = 2)
+	verbage_simple = "建造"
+	verbage = "建造"
+	skillcraft = /datum/skill/craft/carpentry
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/draped_table/beige
+	name = "木桌（米色桌布）"
+	result = /obj/structure/table/wood/cloth/beige
+
+/datum/crafting_recipe/roguetown/structure/draped_table/red
+	name = "木桌（红色桌布）"
+	result = /obj/structure/table/wood/cloth/red
+
+/datum/crafting_recipe/roguetown/structure/draped_table/blue
+	name = "木桌（蓝色桌布）"
+	result = /obj/structure/table/wood/cloth/blue
+
+/datum/crafting_recipe/roguetown/structure/draped_table/green
+	name = "木桌（绿色桌布）"
+	result = /obj/structure/table/wood/cloth/green
+
+/datum/crafting_recipe/roguetown/structure/draped_table/purple
+	name = "木桌（紫色桌布）"
+	result = /obj/structure/table/wood/cloth/purple
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old
+	name = "旧帘子（棕色）"
+	result = /obj/structure/curtain/fancy/old
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old/beige
+	name = "旧帘子（米色）"
+	result = /obj/structure/curtain/fancy/old/beige
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old/red
+	name = "旧帘子（红色）"
+	result = /obj/structure/curtain/fancy/old/red
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old/blue
+	name = "旧帘子（蓝色）"
+	result = /obj/structure/curtain/fancy/old/blue
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old/green
+	name = "旧帘子（绿色）"
+	result = /obj/structure/curtain/fancy/old/green
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/old/purple
+	name = "旧帘子（紫色）"
+	result = /obj/structure/curtain/fancy/old/purple
+
+/datum/crafting_recipe/roguetown/structure/fancy_curtain/sun
+	name = "太阳帘"
+	result = /obj/structure/curtain/fancy/sun
+
+/datum/crafting_recipe/roguetown/structure/moon_rug/sun
+	name = "太阳纹地毯"
+	result = /obj/structure/fluff/floor_mat/sun
+
+/datum/crafting_recipe/roguetown/structure/clutter_sewing
+	name = "杂物（针线包）"
+	result = /obj/structure/fluff/clutter/sewing
+	reqs = list(/obj/item/natural/fibers = 1,
+				/obj/item/natural/cloth = 2)
+	craftdiff = 0
+	ignoredensity = TRUE // Meant to sit on tables.
+
+/datum/crafting_recipe/roguetown/structure/tablecloth
+	name = "桌布（月亮纹）"
+	result = /obj/structure/fluff/clutter/tablecloth
+	reqs = list(/obj/item/natural/cloth = 2)
+	craftdiff = 0
+	ignoredensity = TRUE // Meant to sit on tables.
+
+/datum/crafting_recipe/roguetown/structure/tablecloth/sun
+	name = "桌布（太阳纹）"
+	result = /obj/structure/fluff/clutter/tablecloth/sun
+
+/datum/crafting_recipe/roguetown/structure/large_pillow
+	name = "大坐垫"
+	result = /obj/structure/bed/rogue/pillow
+	reqs = list(/obj/item/natural/cloth = 2,
+				/obj/item/natural/feather = 2)
+	tools = list(/obj/item/needle)
+	verbage_simple = "缝制"
+	verbage = "缝制"
+	skillcraft = /datum/skill/craft/sewing
+	craftdiff = 2
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/red
+	name = "大坐垫（红色）"
+	result = /obj/structure/bed/rogue/pillow/red
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/red/regal
+	name = "大坐垫（金边红色）"
+	result = /obj/structure/bed/rogue/pillow/red/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/blue
+	name = "大坐垫（蓝色）"
+	result = /obj/structure/bed/rogue/pillow/blue
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/blue/regal
+	name = "大坐垫（金边蓝色）"
+	result = /obj/structure/bed/rogue/pillow/blue/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/cyan
+	name = "大坐垫（青色）"
+	result = /obj/structure/bed/rogue/pillow/cyan
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/cyan/regal
+	name = "大坐垫（金边青色）"
+	result = /obj/structure/bed/rogue/pillow/cyan/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/purple
+	name = "大坐垫（紫色）"
+	result = /obj/structure/bed/rogue/pillow/purple
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/purple/regal
+	name = "大坐垫（金边紫色）"
+	result = /obj/structure/bed/rogue/pillow/purple/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/navy
+	name = "大坐垫（藏蓝色）"
+	result = /obj/structure/bed/rogue/pillow/navy
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/navy/regal
+	name = "大坐垫（金边藏蓝色）"
+	result = /obj/structure/bed/rogue/pillow/navy/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/orange
+	name = "大坐垫（橙色）"
+	result = /obj/structure/bed/rogue/pillow/orange
+
+/datum/crafting_recipe/roguetown/structure/large_pillow/orange/regal
+	name = "大坐垫（金边橙色）"
+	result = /obj/structure/bed/rogue/pillow/orange/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/structure/topiary
+	name = "造型灌木（赛加羚羊）"
+	result = /obj/structure/fluff/statue/topiary
+	reqs = list(/obj/item/grown/log/tree/small = 1,
+				/obj/item/natural/thorn = 2,
+				/obj/item/natural/fibers = 3)
+	tools = list(/obj/item/rogueweapon/huntingknife/scissors)
+	verbage_simple = "修剪"
+	verbage = "修剪"
+	skillcraft = /datum/skill/labor/farming
+	craftdiff = 1
+
+/datum/crafting_recipe/roguetown/structure/topiary/sphere
+	name = "造型灌木（球形）"
+	result = /obj/structure/fluff/statue/topiary/sphere
+
+/datum/crafting_recipe/roguetown/structure/topiary/spiral
+	name = "造型灌木（螺旋形）"
+	result = /obj/structure/fluff/statue/topiary/spiral
+
+/datum/crafting_recipe/roguetown/structure/topiary/stack
+	name = "造型灌木（叠层）"
+	result = /obj/structure/fluff/statue/topiary/stack
+
+/datum/crafting_recipe/roguetown/structure/topiary/spear
+	name = "造型灌木（矛形）"
+	result = /obj/structure/fluff/statue/topiary/spear
+
+/datum/crafting_recipe/roguetown/structure/topiary/man
+	name = "造型灌木（人形）"
+	result = /obj/structure/fluff/statue/topiary/man
+
+/datum/crafting_recipe/roguetown/structure/topiary/man/flowers
+	name = "造型灌木（缀花人形）"
+	result = /obj/structure/fluff/statue/topiary/man/flowers
+	reqs = list(/obj/item/grown/log/tree/small = 1,
+				/obj/item/natural/thorn = 2,
+				/obj/item/natural/fibers = 3,
+				/obj/item/alch/salvia = 1,
+				/obj/item/alch/matricaria = 1)
+
+/datum/crafting_recipe/roguetown/structure/topiary/bunny
+	name = "造型灌木（兔形）"
+	result = /obj/structure/fluff/statue/topiary/bunny
+
+/datum/crafting_recipe/roguetown/structure/topiary/bunny/flowers
+	name = "造型灌木（缀花兔形）"
+	result = /obj/structure/fluff/statue/topiary/bunny/flowers
+	reqs = list(/obj/item/grown/log/tree/small = 1,
+				/obj/item/natural/thorn = 2,
+				/obj/item/natural/fibers = 3,
+				/obj/item/alch/salvia = 1,
+				/obj/item/alch/matricaria = 1)
+
+/datum/crafting_recipe/roguetown/structure/rosa_tub
+	name = "木桶玫瑰盆栽"
+	result = /obj/structure/fluff/clutter/woodbucket_rosa
+	reqs = list(/obj/item/grown/log/tree/small = 1,
+				/obj/item/natural/thorn = 2,
+				/obj/item/natural/fibers = 3,
+				/obj/item/alch/rosa = 4)
+	verbage_simple = "栽种"
+	verbage = "栽种"
+	skillcraft = /datum/skill/labor/farming
+	craftdiff = 0
+
+/datum/crafting_recipe/roguetown/structure/rosa_tub/blue
+	name = "木桶蔚蓝玫瑰盆栽"
+	result = /obj/structure/fluff/clutter/woodbucket_rosa/blue
+	reqs = list(/obj/item/grown/log/tree/small = 1,
+				/obj/item/natural/thorn = 2,
+				/obj/item/natural/fibers = 3,
+				/obj/item/alch/azurosa = 4)

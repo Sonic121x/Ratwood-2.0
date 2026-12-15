@@ -213,6 +213,17 @@
 	verbage = "风干"
 	craftsound = null
 
+/datum/crafting_recipe/roguetown/cooking/dryazurosa
+	name = "风干蔚蓝玫瑰花瓣"
+	display_category = ITEM_CAT_FOODSTUFF_PRESERVED
+	result = /obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals_dried/azurosa
+	reqs = list(/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals/azurosa = 1)
+	structurecraft = /obj/machinery/tanningrack
+	time = 2 SECONDS
+	verbage_simple = "风干"
+	verbage = "风干"
+	craftsound = null
+
 /datum/crafting_recipe/roguetown/cooking/sigsweet/cheroot
 	name = "沼叶雪茄小卷"
 	display_category = ITEM_CAT_FOODSTUFF_PRESERVED

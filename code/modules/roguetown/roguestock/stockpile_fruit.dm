@@ -132,3 +132,73 @@
 	stockpile_amount = 0
 	stockpile_limit = 40
 	category = "Fruit"
+
+/datum/roguestock/stockpile/ollie
+	name = "橄榄"
+	desc = "小巧的青果，最适合榨油或盐渍。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/ollie
+	trade_good_id = TRADE_GOOD_OLLIE
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/avocado
+	name = "牛油果"
+	desc = "果皮青绿，果肉细腻，口感如奶油般柔滑。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/avocado
+	trade_good_id = TRADE_GOOD_AVOCADO
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/mangga
+	name = "芒果"
+	desc = "金黄的热带水果，果肉饱满香甜。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/mango
+	trade_good_id = TRADE_GOOD_MANGGA
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/mangosteen
+	name = "山竹"
+	desc = "紫色果皮厚实的热带水果。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/mangosteen
+	trade_good_id = TRADE_GOOD_MANGOSTEEN
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/piyata
+	name = "火龙果"
+	desc = "粉红的果皮上翘着尖鳞，果肉清甜爽口。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/dragonfruit
+	trade_good_id = TRADE_GOOD_PIYATA
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/ananas
+	name = "菠萝"
+	desc = "外皮金黄带刺，吃起来酸甜可口。"
+	item_type = /obj/item/reagent_containers/food/snacks/grown/fruit/pineapple
+	trade_good_id = TRADE_GOOD_ANANAS
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"
+
+/datum/roguestock/stockpile/cocaudo
+	name = "椰果"
+	desc = "异域来的蔬果，外壳坚硬如石。"
+	item_type = /obj/item/natural/cocaudo
+	trade_good_id = TRADE_GOOD_COCAUDO
+	importexport_amt = 5
+	stockpile_amount = 5
+	stockpile_limit = 40
+	category = "Fruit"

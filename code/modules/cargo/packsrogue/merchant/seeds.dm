@@ -313,3 +313,131 @@
 					/obj/item/seeds/rice,
 					/obj/item/seeds/rice
 					)
+
+/datum/supply_pack/rogue/seeds/beans
+	name = "红豆种子"
+	cost = 3
+	contains = list(
+					/obj/item/seeds/beans,
+					/obj/item/seeds/beans,
+				)
+
+/datum/supply_pack/rogue/seeds/lentils
+	name = "小扁豆种子"
+	cost = 3
+	contains = list(
+					/obj/item/seeds/lentils,
+					/obj/item/seeds/lentils,
+				)
+
+/datum/supply_pack/rogue/seeds/maize
+	name = "玉米种子"
+	cost = 3
+	contains = list(
+					/obj/item/seeds/maize,
+					/obj/item/seeds/maize,
+				)
+
+/datum/supply_pack/rogue/seeds/avocado
+	name = "牛油果种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/avocado,
+					/obj/item/seeds/avocado,
+				)
+
+/datum/supply_pack/rogue/seeds/mango
+	name = "芒果种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/mango,
+					/obj/item/seeds/mango,
+				)
+
+/datum/supply_pack/rogue/seeds/mangosteen
+	name = "山竹种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/mangosteen,
+					/obj/item/seeds/mangosteen,
+				)
+
+/datum/supply_pack/rogue/seeds/ollie
+	name = "橄榄种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/ollie,
+					/obj/item/seeds/ollie,
+				)
+
+/datum/supply_pack/rogue/seeds/dragonfruit
+	name = "火龙果种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/dragonfruit,
+					/obj/item/seeds/dragonfruit,
+				)
+
+/datum/supply_pack/rogue/seeds/pineapple
+	name = "菠萝种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/pineapple,
+					/obj/item/seeds/pineapple,
+				)
+
+/datum/supply_pack/rogue/seeds/cocaudo
+	name = "椰果种子"
+	cost = 6
+	contains = list(
+					/obj/item/seeds/cocaudo,
+					/obj/item/seeds/cocaudo,
+				)
+
+/datum/supply_pack/rogue/seeds/borowiki
+	name = "牛肝菌孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/borowiki,
+					/obj/item/seeds/spore/borowiki,
+				)
+
+/datum/supply_pack/rogue/seeds/capillus
+	name = "尸帽菇孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/capillus,
+					/obj/item/seeds/spore/capillus,
+				)
+
+/datum/supply_pack/rogue/seeds/caveweep
+	name = "洞泪菌孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/caveweep,
+					/obj/item/seeds/spore/caveweep,
+				)
+
+/datum/supply_pack/rogue/seeds/drowsbane
+	name = "卓尔克星菇孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/drowsbane,
+					/obj/item/seeds/spore/drowsbane,
+				)
+
+/datum/supply_pack/rogue/seeds/merkel
+	name = "羊肚菌孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/merkel,
+					/obj/item/seeds/spore/merkel,
+				)
+
+/datum/supply_pack/rogue/seeds/waddle
+	name = "摇步菇孢子"
+	cost = 5
+	contains = list(
+					/obj/item/seeds/spore/waddle,
+					/obj/item/seeds/spore/waddle,
+				)

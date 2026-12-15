@@ -36,25 +36,7 @@
 /obj/structure/bookcase/random/Initialize(mapload)
 	. = ..()
 	if(category)
-		// 数据库与分类匹配仍使用英文原值 category，这里只做显示层的中文映射。
-		var/category_display = category
-		if(category == PLAYER_BOOK_DEFAULT_CATEGORY)
-			// 默认分类常量统一显示为“其他”。
-			category_display = "其他"
-		else
-			switch(category)
-				if("Fiction")
-					category_display = "小说"
-				if("Non-fiction")
-					category_display = "纪实"
-				if("Religion")
-					category_display = "宗教"
-				if("Adult")
-					category_display = "成人"
-				if("Reference")
-					category_display = "参考"
-				// 未匹配的分类保持原值，避免显示空白。
-		name = "书架 ([category_display])"
+		name = "[name]（[get_player_archive_display(category)]）"
 	if(book_count && isnum(book_count))
 		book_count += pick(-5,-5,-5,-5,-5,-4,-4,-4,-4,-3,-3,-3,-2,-2,-1,-1,0,)
 		SSlibrarian.pending_random_books += CALLBACK(src, PROC_REF(stock_books))
@@ -107,16 +89,12 @@
 
 
 /obj/structure/bookcase/random/fiction
-	name = "书架(小说)"
 	category = "Fiction"
 /obj/structure/bookcase/random/nonfiction
-	name = "书架(非虚构)"
 	category = "Non-fiction"
 /obj/structure/bookcase/random/religion
-	name = "书架(宗教)"
 	category = "Religion"
 /obj/structure/bookcase/random/adult
-	name = "书架(成人)"
 	category = "Adult"
 
 /// No premade books are filed under Misc, so this is stocked from the archive alone.
@@ -124,9 +102,29 @@
 	category = PLAYER_BOOK_DEFAULT_CATEGORY
 
 /obj/structure/bookcase/random/reference
-	name = "书架(参考)"
 	category = "Reference"
 	var/ref_book_prob = 20
+
+/obj/structure/bookcase/random/fancy
+	name = "精美书架"
+	icon = 'icons/roguetown/misc/fancybookshelf.dmi'
+	icon_state = "fancybookcase"
+	empty_icon_state = "fancybookcase"
+
+/obj/structure/bookcase/random/fancy/fiction
+	category = "Fiction"
+/obj/structure/bookcase/random/fancy/nonfiction
+	category = "Non-fiction"
+/obj/structure/bookcase/random/fancy/religion
+	category = "Religion"
+/obj/structure/bookcase/random/fancy/adult
+	category = "Adult"
+
+/obj/structure/bookcase/random/fancy/misc
+	category = PLAYER_BOOK_DEFAULT_CATEGORY
+
+/obj/structure/bookcase/random/fancy/reference
+	category = "Reference"
 
 /// Bookcase filled only with a random selection of archived player books. These do not count as placed, so the same books can still turn up in other bookcases.
 /obj/structure/bookcase/player_archive
@@ -143,6 +141,12 @@
 		new /obj/item/book/rogue/playerbook(src, FALSE, null, null, pick_n_take(player_titles))
 	update_icon()
 
+/obj/structure/bookcase/player_archive/fancy
+	name = "精美书架（档案）"
+	icon = 'icons/roguetown/misc/fancybookshelf.dmi'
+	icon_state = "fancybookcase"
+	empty_icon_state = "fancybookcase"
+
 /obj/structure/bookcase/random_recipes
 	name = "书架 (食谱)"
 
@@ -158,3 +162,9 @@
 		var/obj/item/recipe_book/book = pick_n_take(books)
 		new book(src)
 	update_icon()
+
+/obj/structure/bookcase/random_recipes/fancy
+	name = "精美书架（食谱）"
+	icon = 'icons/roguetown/misc/fancybookshelf.dmi'
+	icon_state = "fancybookcase"
+	empty_icon_state = "fancybookcase"

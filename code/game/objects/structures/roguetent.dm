@@ -14,8 +14,12 @@
 	var/obj/item/refund_material = /obj/item/natural/cloth
 
 /obj/structure/roguetent/update_icon()
-	icon_state = density ? "[base_state][pick("1","2")]" : "[base_state]0"
+	icon_state = get_door_state()
 	return ..()
+
+/// Returns the icon state matching whether the flap is open or closed.
+/obj/structure/roguetent/proc/get_door_state()
+	return density ? "[base_state][pick("1","2")]" : "[base_state]0"
 
 /obj/structure/roguetent/OnCrafted(dirin, mob/user)
 	. = ..()
@@ -24,7 +28,7 @@
 
 /obj/structure/roguetent/ShiftClick(mob/user)
 	if(!parent_tent || !parent_tent.assembled)
-		to_chat(user, span_warning("我需要一根木桩才能拆下这块门帘。"))
+		to_chat(user, span_warning("我需要一根尖木棍才能拆下这块门帘。"))
 		return TRUE
 	
 	var/turf/T = get_turf(user)
@@ -48,7 +52,7 @@
 
 /obj/structure/roguetent/proc/try_dismantle(mob/user, obj/item/I)
 	if(!istype(I, /obj/item/grown/log/tree/stake))
-		to_chat(user, span_warning("我需要一根木桩才能拆下这块门帘。"))
+		to_chat(user, span_warning("我需要一根尖木棍才能拆下这块门帘。"))
 		return TRUE
 	if(!dismantle_dir)
 		dismantle_dir = get_dir(src, get_turf(user))
@@ -70,6 +74,83 @@
 /obj/structure/roguetent/leather
 	color = "#7a4a2b"
 	refund_material = /obj/item/natural/hide/cured
+
+/// Coloured tent doors, which use "-closed" and "-open" sprites.
+/obj/structure/roguetent/colored
+	name = "蓝色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘。"
+	icon_state = "tentdoor_blue-closed"
+	base_state = "tentdoor_blue"
+
+/obj/structure/roguetent/colored/get_door_state()
+	return "[base_state]-[density ? "closed" : "open"]"
+
+/obj/structure/roguetent/colored/cyan
+	name = "青色帐篷门帘"
+	icon_state = "tentdoor_cyan-closed"
+	base_state = "tentdoor_cyan"
+
+/obj/structure/roguetent/colored/brown
+	name = "棕色帐篷门帘"
+	icon_state = "tentdoor_brown-closed"
+	base_state = "tentdoor_brown"
+
+/obj/structure/roguetent/colored/green
+	name = "绿色帐篷门帘"
+	icon_state = "tentdoor_green-closed"
+	base_state = "tentdoor_green"
+
+/obj/structure/roguetent/colored/purple
+	name = "紫色帐篷门帘"
+	icon_state = "tentdoor_purple-closed"
+	base_state = "tentdoor_purple"
+
+/obj/structure/roguetent/colored/red
+	name = "红色帐篷门帘"
+	icon_state = "tentdoor_red-closed"
+	base_state = "tentdoor_red"
+
+/obj/structure/roguetent/colored/bluedeco
+	name = "金纹蓝色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_bluedeco-closed"
+	base_state = "tentdoor_bluedeco"
+
+/obj/structure/roguetent/colored/cyandeco
+	name = "金纹青色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_cyandeco-closed"
+	base_state = "tentdoor_cyandeco"
+
+/obj/structure/roguetent/colored/browndeco
+	name = "金纹棕色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_browndeco-closed"
+	base_state = "tentdoor_browndeco"
+
+/obj/structure/roguetent/colored/greendeco
+	name = "金纹绿色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_greendeco-closed"
+	base_state = "tentdoor_greendeco"
+
+/obj/structure/roguetent/colored/purpledeco
+	name = "金纹紫色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_purpledeco-closed"
+	base_state = "tentdoor_purpledeco"
+
+/obj/structure/roguetent/colored/reddeco
+	name = "金纹红色帐篷门帘"
+	desc = "用彩布和木架搭成的帐篷门帘，压有金色花纹。"
+	icon_state = "tentdoor_reddeco-closed"
+	base_state = "tentdoor_reddeco"
+
+/obj/structure/roguetent/colored/noc
+	name = "银纹藏蓝色帐篷门帘"
+	desc = "用藏蓝色布料和木架搭成的帐篷门帘，压有银色花纹，深受诺克信徒喜爱。"
+	icon_state = "tentdoor_noc-closed"
+	base_state = "tentdoor_noc"
 
 /obj/structure/roguetent/proc/open_up(mob/user)
 	visible_message(span_info("[user]打开了[src]。"))

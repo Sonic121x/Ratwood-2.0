@@ -24,6 +24,103 @@
 	anvilrepair = /datum/skill/craft/weaponsmithing
 	obj_flags = CAN_BE_HIT
 
+/obj/item/cooking/pan/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/storage/concrete/grid/pan)
+
+/obj/item/cooking/pan/update_icon()
+	. = ..()
+	if(istype(loc, /obj/machinery/light/rogue/hearth))
+		loc.update_icon()
+
+/obj/item/cooking/pan/update_overlays()
+	. = ..()
+	var/food_count = length(contents)
+	var/food_index = 0
+	for(var/obj/item/frying_item in contents)
+		var/mutable_appearance/food_overlay = mutable_appearance(frying_item.icon, frying_item.icon_state)
+		food_overlay.color = frying_item.color
+		// A lone item is drawn at full size, several items are shrunk and spread over the four corners of the pan.
+		if(food_count > 1)
+			food_overlay.transform *= 0.6
+			food_overlay.pixel_x = (food_index % 2) ? 5 : -5
+			food_overlay.pixel_y = (food_index % 4 < 2) ? 4 : -4
+		. += food_overlay
+		food_index++
+
+/obj/item/cooking/pan/attackby(obj/item/attacking_item, mob/living/user, params)
+	if(!user.cmode && place_food(attacking_item, user))
+		return TRUE
+	return ..()
+
+/obj/item/cooking/pan/attack_hand(mob/user)
+	// Clicking a loaded pan held in the other hand opens it instead of swapping hands.
+	if(loc == user && length(contents))
+		SEND_SIGNAL(src, COMSIG_TRY_STORAGE_SHOW, user)
+		return TRUE
+	return ..()
+
+/obj/item/cooking/pan/attack_self(mob/user)
+	if(length(contents))
+		flip_contents(user)
+		return
+	return ..()
+
+/obj/item/cooking/pan/throw_impact(atom/hit_atom, datum/thrownthing/throwingdatum)
+	. = ..()
+	if(!length(contents))
+		return
+	scatter_contents(get_turf(src))
+
+/// Tries to put an item in the pan. Returns TRUE if the item was something the pan can fry, even if there was no room for it.
+/obj/item/cooking/pan/proc/place_food(obj/item/ingredient, mob/living/user)
+	var/datum/component/storage/pan_storage = GetComponent(/datum/component/storage)
+	if(!pan_storage || !is_type_in_typecache(ingredient, pan_storage.can_hold))
+		return FALSE
+	if(!SEND_SIGNAL(src, COMSIG_TRY_STORAGE_INSERT, ingredient, user, TRUE))
+		to_chat(user, span_warning("[src]里放不下[ingredient]了。"))
+		return TRUE
+	user.visible_message(span_notice("[user]把[ingredient]放进了[src]。"), span_notice("我把[ingredient]放进了[src]。"))
+	return TRUE
+
+/// Cooks everything in the pan by one step. The result of each item takes its place in the pan.
+/obj/item/cooking/pan/proc/cook_contents(cook_input, burn_input, atom/heat_source)
+	for(var/obj/item/frying_item in contents.Copy())
+		if(istype(frying_item, /obj/item/reagent_containers/food/snacks/egg) && frying_item.icon_state != "rawegg")
+			playsound(get_turf(src), 'modular/Neu_Food/sound/eggbreak.ogg', 100, TRUE, -1)
+			frying_item.icon_state = "rawegg"
+		var/obj/item/cooked_item = frying_item.cooking(cook_input, burn_input, heat_source)
+		if(!cooked_item)
+			continue
+		SEND_SIGNAL(src, COMSIG_TRY_STORAGE_TAKE, frying_item, null)
+		qdel(frying_item)
+		if(SEND_SIGNAL(src, COMSIG_TRY_STORAGE_CAN_INSERT, cooked_item, null, TRUE))
+			SEND_SIGNAL(src, COMSIG_TRY_STORAGE_INSERT, cooked_item, null, TRUE)
+		else
+			cooked_item.forceMove(get_turf(src))
+	update_icon()
+
+/// Tips everything in the pan onto the tile in front of the user, or onto a tray if there is one.
+/obj/item/cooking/pan/proc/flip_contents(mob/user)
+	var/turf/target_turf = get_step(user, user.dir)
+	if(!target_turf || target_turf.density || !user.CanReach(target_turf))
+		to_chat(user, span_warning("那里没有足够的空间翻转[src]。"))
+		return
+	var/obj/item/storage/bag/tray/serving_tray = locate() in target_turf
+	var/obj/structure/table/serving_table = locate() in target_turf
+	scatter_contents(target_turf, serving_tray)
+	playsound(user, 'sound/foley/dropsound/shovel_drop.ogg', 40, TRUE, -1)
+	user.visible_message(span_notice("[user]将[src]里的食物倒在了[serving_tray || serving_table || target_turf]上。"), span_notice("我将[src]里的食物倒在了[serving_tray || serving_table || target_turf]上。"))
+
+/// Moves the contents of the pan to a turf, filling the given tray first while it has room.
+/obj/item/cooking/pan/proc/scatter_contents(turf/target_turf, obj/item/storage/bag/tray/serving_tray)
+	for(var/obj/item/spilled_item in contents.Copy())
+		SEND_SIGNAL(src, COMSIG_TRY_STORAGE_TAKE, spilled_item, target_turf)
+		if(serving_tray && SEND_SIGNAL(serving_tray, COMSIG_TRY_STORAGE_INSERT, spilled_item, null, TRUE))
+			continue
+		spilled_item.pixel_x = spilled_item.base_pixel_x + rand(-8, 8)
+		spilled_item.pixel_y = spilled_item.base_pixel_y + rand(-8, 8)
+
 /obj/item/cooking/pan/getonmobprop(tag)
 	. = ..()
 	if(tag)
@@ -37,7 +134,9 @@
 
 /obj/item/cooking/pan/get_mechanics_examine(mob/user)
 	. = ..()
-	. += span_info("左键点击炉膛，即可将煎锅放置其上。在炉膛点燃的情况下，左键点击放好的煎锅与食材，即可开始煎制。")
+	. += span_info("手持煎锅左键点击炉膛，将煎锅放在上面。炉火点燃后，手持食材左键点击锅，就能开始煎制。")
+	. += span_info("一口锅最多可以同时煎四份食材。左键点击炉膛上装有食物的煎锅，取出食物；中键点击炉膛，取下整口锅。")
+	. += span_info("使用手中装有食物的煎锅，可以把食物倒在面前的地格上。那里若有托盘，食物会落在托盘里。")
 	. += span_info("肉类、蛋和切好的蔬菜是煎制的最佳选择。其他食材与配方则可能需要烤箱的温柔呵护。")
 	. += span_info("煎好的食物在锅里放太久会烧焦殆尽。")
 

@@ -23,6 +23,12 @@
 			if (upd)
 				M.update_damage_overlays()
 
+/datum/reagent/water/rosewater/azurosa
+	name = "蔚蓝玫瑰茶"
+	description = "用蔚蓝玫瑰花瓣泡成的茶，能缓缓恢复少许生命值，还有轻微的解毒功效。"
+	color = "#5b7fd6"
+	taste_description = "清凉甘甜，略带海盐味"
+
 /datum/reagent/water/rosewater_spiced
 	name = "五香玫瑰茶"
 	description = "以五香玫瑰花瓣泡制而成，有助于重振体内的体液，提供适度的生命恢复与解毒效果。"

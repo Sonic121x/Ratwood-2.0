@@ -117,6 +117,28 @@
 	verbage_simple = "整理"
 	verbage = "整理"
 
+/datum/crafting_recipe/roguetown/survival/bouquet_rosa/alt
+	name = "玫瑰花束（另一款）"
+	result = /obj/item/bouquet/rosa/alt
+
+/datum/crafting_recipe/roguetown/survival/bouquet_azurosa
+	display_category = ITEM_CAT_TAILOR_MISC
+	name = "蔚蓝玫瑰花束"
+	category = "Clothes"
+	result = /obj/item/bouquet/azurosa
+	reqs = list(
+		/obj/item/alch/azurosa = 4,
+		/obj/item/natural/fibers = 2,
+		/obj/item/paper/scroll = 1,
+		)
+	craftdiff = 0
+	verbage_simple = "整理"
+	verbage = "整理"
+
+/datum/crafting_recipe/roguetown/survival/bouquet_azurosa/alt
+	name = "蔚蓝玫瑰花束（另一款）"
+	result = /obj/item/bouquet/rosa/blue
+
 /datum/crafting_recipe/roguetown/survival/bouquet_salvia
 	display_category = ITEM_CAT_TAILOR_MISC
 	name = "鼠尾草花束"
@@ -179,6 +201,59 @@
 	result = /obj/item/flowercrown/salvia
 	reqs = list(
 		/obj/item/alch/salvia = 4,
+		/obj/item/natural/fibers = 2,
+		)
+	craftdiff = 0
+	verbage_simple = "系扎"
+	verbage = "系扎"
+
+/datum/crafting_recipe/roguetown/survival/flowercrown_azurosa
+	display_category = ITEM_CAT_TAILOR_MISC
+	name = "蔚蓝玫瑰花冠"
+	category = "Clothes"
+	result = /obj/item/flowercrown/azurosa
+	reqs = list(
+		/obj/item/alch/azurosa = 4,
+		/obj/item/natural/fibers = 2,
+		)
+	craftdiff = 0
+	verbage_simple = "系扎"
+	verbage = "系扎"
+
+/datum/crafting_recipe/roguetown/survival/flowercrown_azalea_blue
+	display_category = ITEM_CAT_TAILOR_MISC
+	name = "蓝杜鹃花冠"
+	category = "Clothes"
+	result = /obj/item/flowercrown/azalea_blue
+	reqs = list(
+		/obj/item/alch/azalea = 4,
+		/obj/item/natural/fibers = 2,
+		)
+	craftdiff = 0
+	verbage_simple = "系扎"
+	verbage = "系扎"
+
+/datum/crafting_recipe/roguetown/survival/flowercrown_azalea_pink
+	display_category = ITEM_CAT_TAILOR_MISC
+	name = "粉杜鹃花冠"
+	category = "Clothes"
+	result = /obj/item/flowercrown/azalea_pink
+	reqs = list(
+		/obj/item/alch/azalea/pink = 4,
+		/obj/item/natural/fibers = 2,
+		)
+	craftdiff = 0
+	verbage_simple = "系扎"
+	verbage = "系扎"
+
+/datum/crafting_recipe/roguetown/survival/flowercrown_azalea_mixed
+	display_category = ITEM_CAT_TAILOR_MISC
+	name = "双色杜鹃花冠"
+	category = "Clothes"
+	result = /obj/item/flowercrown/azalea_mixed
+	reqs = list(
+		/obj/item/alch/azalea = 2,
+		/obj/item/alch/azalea/pink = 2,
 		/obj/item/natural/fibers = 2,
 		)
 	craftdiff = 0

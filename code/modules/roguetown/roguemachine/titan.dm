@@ -24,7 +24,11 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 	max_integrity = 0
 	anchored = TRUE
 	var/mode = 0
-
+	/// Rite menu entries for the open rite selection UI.
+	var/list/rite_selection_data
+	/// The user the rite selection UI was opened for.
+	var/mob/living/carbon/human/rite_selector
+	var/static/list/rite_prototypes // 自定义修改：复用可选仪式表，在服务端复核所选仪式与发起资格
 /obj/structure/roguemachine/titan/obj_break(damage_flag)
 	..()
 	cut_overlays()
@@ -141,10 +145,15 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 			say("钥匙已被召来！")
 			playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 			playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
+
+	if(findtext(message, "i ascend") || findtext(message, "我要登基")) // 自定义修改：保留原始口令并接受中文登基口令
+		start_ascension(H)
+		return
+
 	switch(mode)
 		if(0)
 			if(findtext(message, "咽喉的秘密"))
-				say("我能执行的指令有：颁布政令、发布公告、设定税率、修订特许状、宣告法外之徒、召唤王冠、召唤钥匙、设定法律、颁布法律、清除法律、清除政令、成为摄政、更改配色、算了")
+				say("我能执行的指令有：颁布政令、发布公告、设定税率、修订特许状、宣告法外之徒、召唤王冠、召唤钥匙、设定法律、颁布法律、清除法律、清除政令、成为摄政、更改配色、我要登基、算了")
 				playsound(src, 'sound/misc/machinelong.ogg', 100, FALSE, -1)
 			if(findtext(message, "发布公告"))
 				if(nocrown)
@@ -423,9 +432,132 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 	priority_announce("领地先前颁布的所有政令均已清除！", "政令已清除", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain")
 
 /proc/become_regent(mob/living/carbon/human/H)
-	// 鼠木修改：自定义职业名称
-	priority_announce("[H.real_name]（[html_encode(H.get_display_role_title())]）现已担任领地摄政。", "新摄政就任", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain")
-	// 鼠木修改：自定义职业名称结束
+	priority_announce("[H.real_name]（[html_encode(H.get_display_role_title())]）现已担任领地摄政。", "新摄政就任", pick('sound/misc/royal_decree.ogg', 'sound/misc/royal_decree2.ogg'), "Captain") // 自定义修改：摄政公告保留玩家自定义职业名称
 	SSticker.regentmob = H
 	SSticker.regentday = GLOB.dayspassed
 
+/// Handles 'I ascend'. Checks the throne can be claimed, then opens the rite menu.
+/obj/structure/roguemachine/titan/proc/start_ascension(mob/living/carbon/human/user)
+	var/obj/structure/roguethrone/throne = GLOB.king_throne
+	if(!throne)
+		say("此地没有可争夺的王座。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	if(throne.active_rite)
+		say("已有一场继位仪式正在进行。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	if(!SSticker.had_ruler)
+		say("此地尚无统治者，何来篡位之说？")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	if(SSticker.rulermob == user)
+		say("你已是王座之主。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	if(SSgamemode.roundvoteend)
+		say("领地的命运已定，此时再想易主，为时已晚。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	// One rite per day, whether or not it succeeded
+	if(SSticker.rite_day == GLOB.dayspassed)
+		say("今日已有人发起过继位仪式。且待尘埃落定。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+
+	var/static/list/available_rites = list(
+		/datum/usurpation_rite/solar_succession,
+		/datum/usurpation_rite/lunar_ascension,
+		/datum/usurpation_rite/martial_supercession,
+		/datum/usurpation_rite/golden_accord,
+		/datum/usurpation_rite/sacred_supercession,
+		/datum/usurpation_rite/progressive_dominion,
+		/datum/usurpation_rite/popular_acclaim,
+		/datum/usurpation_rite/psydonian_tribunal,
+		/datum/usurpation_rite/stolen_crown,
+		/datum/usurpation_rite/velvet_revel,
+	)
+
+	// One reusable copy of each rite, only for the menu's eligibility checks. can_invoke() doesn't change rite state.
+
+	if(!rite_prototypes)
+		rite_prototypes = list()
+		for(var/rite_type in available_rites)
+			rite_prototypes[rite_type] = new rite_type()
+
+	var/list/all_rites = list()
+	var/any_eligible = FALSE
+	for(var/rite_type in available_rites)
+		var/datum/usurpation_rite/prototype = rite_prototypes[rite_type]
+		var/can_use = prototype.can_invoke(user)
+		if(can_use)
+			any_eligible = TRUE
+		all_rites += list(list(
+			"name" = prototype.name,
+			"desc" = prototype.desc,
+			"explanation" = prototype.get_explanation(),
+			"type_path" = "[rite_type]",
+			"eligible" = can_use,
+		))
+
+	if(!any_eligible)
+		say("你不符合任何继位仪式的发起条件。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+
+	rite_selection_data = all_rites
+	rite_selector = user
+	ui_interact(user)
+
+/// Starts the chosen rite, after checking nothing changed while the menu was open.
+/obj/structure/roguemachine/titan/proc/on_rite_chosen(mob/living/carbon/human/user, rite_type_path)
+	rite_selection_data = null
+	rite_selector = null
+
+	if(QDELETED(user) || user.stat != CONSCIOUS)
+		return
+	var/obj/structure/roguethrone/throne = GLOB.king_throne
+	if(!throne)
+		return
+	if(throne.active_rite)
+		say("已有仪式开始。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+	// Re-check: another rite may have started and ended while this one was being chosen
+	if(SSticker.rite_day == GLOB.dayspassed)
+		say("今日已有人发起过继位仪式。且待尘埃落定。")
+		playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+		return
+
+	SSticker.rite_day = GLOB.dayspassed
+	var/datum/usurpation_rite/new_rite = new rite_type_path()
+	throne.active_rite = new_rite
+	new_rite.begin(user)
+	say("仪式就此开始。")
+	playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
+
+/obj/structure/roguemachine/titan/ui_interact(mob/user, datum/tgui/ui)
+	if(!rite_selection_data)
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "RiteSelection", "继位仪式")
+		ui.open()
+
+/obj/structure/roguemachine/titan/ui_data(mob/user)
+	var/list/data = ..()
+	data["rites"] = user == rite_selector ? rite_selection_data : list() // 自定义修改：避免其他人打开菜单后向旧窗口发送其仪式资格
+	return data
+
+/obj/structure/roguemachine/titan/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(..())
+		return TRUE
+	switch(action)
+		if("choose_rite")
+			var/datum/usurpation_rite/prototype = rite_prototypes?[text2path(params["type_path"])] // 自定义修改：只允许选择服务端登记的继位仪式
+			if(!prototype || !rite_selector || ui.user != rite_selector || rite_selector.loc != loc || !rite_selector.mind || obj_broken || SSgamemode.roundvoteend || !prototype.can_invoke(rite_selector)) // 自定义修改：确认仍是菜单发起人且当前位置、回合与资格允许登基
+				return TRUE
+			var/mob/living/carbon/human/user = ui.user
+			ui.close()
+			on_rite_chosen(user, prototype.type) // 自定义修改：使用已核验的仪式原型
+			return TRUE

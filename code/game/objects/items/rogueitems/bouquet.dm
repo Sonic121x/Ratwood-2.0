@@ -17,6 +17,22 @@
 	item_state = "bouquet_rosa"
 	icon_state = "bouquet_rosa"
 
+/obj/item/bouquet/rosa/alt
+	icon = 'icons/roguetown/misc/domotan/misc.dmi'
+	icon_state = "bouquet_rosa2"
+
+/obj/item/bouquet/rosa/blue
+	name = "蔚蓝玫瑰花束"
+	desc = "一大束华美的蔚蓝玫瑰，尽显财力与风采。"
+	icon = 'icons/roguetown/misc/domotan/misc.dmi'
+	icon_state = "bouquet_bluerosa"
+
+/obj/item/bouquet/azurosa
+	name = "蔚蓝玫瑰花束"
+	desc = "用细绳扎成一束的蔚蓝玫瑰，是罕见又昂贵的定情信物。"
+	item_state = "bouquet_azurosa"
+	icon_state = "bouquet_azurosa"
+
 /obj/item/bouquet/salvia
 	name = "鼠尾草花束"
 	desc = ""
@@ -78,6 +94,27 @@
 	name = "鼠尾草花冠"
 	item_state = "salvia_crown"
 	icon_state = "salvia_crown"
+
+/obj/item/flowercrown/azurosa
+	name = "蔚蓝玫瑰花冠"
+	item_state = "azurosa_crown"
+	icon_state = "azurosa_crown"
+
+/obj/item/flowercrown/azalea_blue
+	name = "蓝杜鹃花冠"
+	item_state = "azalea_blue_crown"
+	icon_state = "azalea_blue_crown"
+
+/obj/item/flowercrown/azalea_pink
+	name = "粉杜鹃花冠"
+	item_state = "azalea_pink_crown"
+	icon_state = "azalea_pink_crown"
+
+/obj/item/flowercrown/azalea_mixed
+	name = "双色杜鹃花冠"
+	desc = "一顶由蓝杜鹃和粉杜鹃编成的花冠。"
+	item_state = "azalea_mixed_crown"
+	icon_state = "azalea_mixed_crown"
 
 /obj/item/flowercrown/rosa/thorns
 	name = "带刺玫瑰花冠"

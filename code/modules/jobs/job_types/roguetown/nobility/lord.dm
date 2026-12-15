@@ -62,7 +62,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 		to_chat(world, "<b><span class='notice'><span class='big'>[L.real_name]现为[realmname]的[SSticker.rulertype]。</span></span></b>")
 		if(istype(SSticker.regentmob, /mob/living/carbon/human))
 			var/mob/living/carbon/human/regentbuddy = SSticker.regentmob
-			to_chat(L, span_notice("我在归途中便已得知，[regentbuddy.real_name]，那位[regentbuddy.job]，曾在我离席时代理摄政。"))
+			to_chat(L, span_notice("我在归途中便已得知，[html_encode(regentbuddy.get_display_role_title() || get_job_title_display(regentbuddy.job))][regentbuddy.real_name]曾在我离席时代理摄政。"))
 		SSticker.regentmob = null //Time for regent to give up the position.
 
 		addtimer(CALLBACK(L, TYPE_PROC_REF(/mob, lord_marriage_choice)), 50)
@@ -109,7 +109,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 	else if(should_wear_masc_clothes(H))
 		pants = /obj/item/clothing/under/roguetown/tights/black
 		shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/black
-		armor = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/royal
+		armor = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/house_colored/royal
 		shoes = /obj/item/clothing/shoes/roguetown/boots
 		if(SSmapping.current_map.map_name == "Rockhill")
 			armor = /obj/item/clothing/suit/roguetown/armor/leather/newkeep/duke

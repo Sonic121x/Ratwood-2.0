@@ -2813,3 +2813,137 @@
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
 	display_category = ITEM_CAT_ARMOR_BELTS
+
+/datum/crafting_recipe/roguetown/sewing/pillow
+	name = "小靠枕"
+	result = /obj/item/pillow
+	reqs = list(/obj/item/natural/cloth = 1,
+				/obj/item/natural/feather = 1)
+	craftdiff = 2
+	display_category = ITEM_CAT_DECORATION
+
+/datum/crafting_recipe/roguetown/sewing/pillow/red
+	name = "小靠枕（红色）"
+	result = /obj/item/pillow/red
+
+/datum/crafting_recipe/roguetown/sewing/pillow/red/regal
+	name = "小靠枕（金边红色）"
+	result = /obj/item/pillow/red/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/blue
+	name = "小靠枕（蓝色）"
+	result = /obj/item/pillow/blue
+
+/datum/crafting_recipe/roguetown/sewing/pillow/blue/regal
+	name = "小靠枕（金边蓝色）"
+	result = /obj/item/pillow/blue/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/cyan
+	name = "小靠枕（青色）"
+	result = /obj/item/pillow/cyan
+
+/datum/crafting_recipe/roguetown/sewing/pillow/cyan/regal
+	name = "小靠枕（金边青色）"
+	result = /obj/item/pillow/cyan/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/purple
+	name = "小靠枕（紫色）"
+	result = /obj/item/pillow/purple
+
+/datum/crafting_recipe/roguetown/sewing/pillow/purple/regal
+	name = "小靠枕（金边紫色）"
+	result = /obj/item/pillow/purple/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/navy
+	name = "小靠枕（藏蓝色）"
+	result = /obj/item/pillow/navy
+
+/datum/crafting_recipe/roguetown/sewing/pillow/navy/regal
+	name = "小靠枕（金边藏蓝色）"
+	result = /obj/item/pillow/navy/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/orange
+	name = "小靠枕（橙色）"
+	result = /obj/item/pillow/orange
+
+/datum/crafting_recipe/roguetown/sewing/pillow/orange/regal
+	name = "小靠枕（金边橙色）"
+	result = /obj/item/pillow/orange/regal
+	reqs = list(/obj/item/natural/cloth = 2, /obj/item/natural/feather = 2, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium
+	name = "厚靠枕"
+	result = /obj/item/pillow/medium
+	reqs = list(/obj/item/natural/cloth = 2,
+				/obj/item/natural/feather = 1)
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/red
+	name = "厚靠枕（红色）"
+	result = /obj/item/pillow/medium/red
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/red/regal
+	name = "厚靠枕（金边红色）"
+	result = /obj/item/pillow/medium/red/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/blue
+	name = "厚靠枕（蓝色）"
+	result = /obj/item/pillow/medium/blue
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/blue/regal
+	name = "厚靠枕（金边蓝色）"
+	result = /obj/item/pillow/medium/blue/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/cyan
+	name = "厚靠枕（青色）"
+	result = /obj/item/pillow/medium/cyan
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/cyan/regal
+	name = "厚靠枕（金边青色）"
+	result = /obj/item/pillow/medium/cyan/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/purple
+	name = "厚靠枕（紫色）"
+	result = /obj/item/pillow/medium/purple
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/purple/regal
+	name = "厚靠枕（金边紫色）"
+	result = /obj/item/pillow/medium/purple/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/navy
+	name = "厚靠枕（藏蓝色）"
+	result = /obj/item/pillow/medium/navy
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/navy/regal
+	name = "厚靠枕（金边藏蓝色）"
+	result = /obj/item/pillow/medium/navy/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/orange
+	name = "厚靠枕（橙色）"
+	result = /obj/item/pillow/medium/orange
+
+/datum/crafting_recipe/roguetown/sewing/pillow/medium/orange/regal
+	name = "厚靠枕（金边橙色）"
+	result = /obj/item/pillow/medium/orange/regal
+	reqs = list(/obj/item/natural/cloth = 3, /obj/item/natural/feather = 3, /obj/item/alch/golddust = 2)
+	craftdiff = 3

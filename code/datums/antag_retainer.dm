@@ -81,9 +81,10 @@ GLOBAL_LIST_EMPTY(found_lords)
 				GLOB.found_lords -= ckey
 
 /proc/check_for_lord(forced = FALSE)
-	if(!SSticker.next_lord_check || world.time < SSticker.next_lord_check)
+	// Forced checks (round end) always run. Otherwise wait out the cooldown, once one has started. This HOPEFULLY also fixes the duke death bad omen not triggering
+	if(!forced && COOLDOWN_STARTED(SSticker, next_lord_check) && !COOLDOWN_FINISHED(SSticker, next_lord_check))
 		return
-	SSticker.next_lord_check = world.time + 1 MINUTES
+	COOLDOWN_START(SSticker, next_lord_check, 1 MINUTES)
 	
 	var/living_lord_found = FALSE
 	
@@ -95,7 +96,7 @@ GLOBAL_LIST_EMPTY(found_lords)
 			
 			// Check if the lord is actually functional
 			if(H.stat != DEAD && !isbrain(H) && H.get_bodypart(BODY_ZONE_HEAD))
-				living_lord_found = TRUE
+				living_lord_found = TRUE; COOLDOWN_RESET(SSticker, missing_lord_time) // 自定义修改：统治者恢复后清除旧失踪计时，下次失踪重新计满十分钟
 				if(hasomen(OMEN_NOLORD))
 					removeomen(OMEN_NOLORD)
 				break
@@ -106,11 +107,13 @@ GLOBAL_LIST_EMPTY(found_lords)
 			var/mob/living/carbon/human/dead_lord = locate(ckey) in GLOB.human_list
 			if(!dead_lord || dead_lord.stat == DEAD || dead_lord.stat == 3 || !dead_lord.get_bodypart(BODY_ZONE_HEAD))
 				// Found a dead/missing lord, handle missing lord logic
-				if(!SSticker.missing_lord_time)
-					SSticker.missing_lord_time = world.time
-				
-				if(forced || (world.time > SSticker.missing_lord_time + 10 MINUTES))
-					SSticker.missing_lord_time = world.time
+				// The omen waits 10 minutes after the lord is first found missing.
+				if(!COOLDOWN_STARTED(SSticker, missing_lord_time))
+					COOLDOWN_START(SSticker, missing_lord_time, 10 MINUTES)
+
+				// A forced check only reports. It shouldn't raise the omen at round end.
+				if(!forced && COOLDOWN_FINISHED(SSticker, missing_lord_time))
+					COOLDOWN_START(SSticker, missing_lord_time, 10 MINUTES)
 					addomen(OMEN_NOLORD)
 					// Announce the omen to players
 					var/datum/round_event_control/R = new()

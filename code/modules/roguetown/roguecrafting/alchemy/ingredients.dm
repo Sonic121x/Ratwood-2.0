@@ -522,6 +522,67 @@
 		icon_state = "rosa"
 		user.update_icon()
 
+/obj/item/alch/azurosa
+	name = "蔚蓝玫瑰"
+	icon_state = "azurosa"
+	item_state = "azurosa"
+	desc = "一朵深蓝色的玫瑰。园丁们信誓旦旦地说，它原本是红色的，直到为大海落了泪。"
+	icon = 'icons/roguetown/misc/alchemy.dmi'
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/head_items.dmi'
+	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK|ITEM_SLOT_MOUTH
+	body_parts_covered = NONE
+	w_class = WEIGHT_CLASS_TINY
+	spitoutmouth = FALSE
+	muteinmouth = FALSE
+	alternate_worn_layer  = 8.9 //On top of helmet
+	mill_result = /obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals/azurosa
+	major_pot = /datum/alch_cauldron_recipe/mana_potion
+	med_pot = /datum/alch_cauldron_recipe/lck_potion
+	minor_pot = /datum/alch_cauldron_recipe/aphrodisiac
+
+/// Swaps to the mouth sprite when held in the teeth.
+/obj/item/alch/azurosa/equipped(mob/living/carbon/human/user, slot)
+	. = ..()
+	if(slot == SLOT_MOUTH)
+		icon_state = "azurosa_mouth"
+		user.update_inv_mouth()
+	else
+		icon_state = "azurosa"
+		user.update_icon()
+
+/obj/item/alch/azalea
+	name = "蓝杜鹃"
+	icon_state = "azalea_blue"
+	item_state = "azalea_blue"
+	desc = "这种鲜艳的花总是密密地开成一簇。人们常把它别在耳后，胆子大的还会戴在眼前。"
+	icon = 'icons/roguetown/misc/alchemy.dmi'
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/head_items.dmi'
+	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
+	body_parts_covered = NONE
+	w_class = WEIGHT_CLASS_TINY
+	alternate_worn_layer  = 8.9 //On top of helmet
+	major_pot = /datum/alch_cauldron_recipe/end_potion
+	med_pot = /datum/alch_cauldron_recipe/spd_potion
+	minor_pot = /datum/alch_cauldron_recipe/antidote
+
+/// Swaps to the over-the-eye sprite when worn in the mask slot, like an eyepatch.
+/obj/item/alch/azalea/equipped(mob/living/carbon/human/user, slot)
+	. = ..()
+	if(slot == SLOT_WEAR_MASK)
+		icon_state = "[initial(icon_state)]_eye"
+		user.update_inv_wear_mask()
+	else
+		icon_state = initial(icon_state)
+		user.update_icon()
+
+/obj/item/alch/azalea/pink
+	name = "粉杜鹃"
+	icon_state = "azalea_pink"
+	item_state = "azalea_pink"
+	major_pot = /datum/alch_cauldron_recipe/aphrodisiac
+	med_pot = /datum/alch_cauldron_recipe/health_potion
+	minor_pot = /datum/alch_cauldron_recipe/spd_potion
+
 //dust mix crafting
 /datum/crafting_recipe/roguetown/alch/feaudust
 	name = "焦尘粉"

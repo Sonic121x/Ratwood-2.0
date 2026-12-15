@@ -28,6 +28,7 @@
 // 腔内蒸馏装置：配方、人工器官、工匠台制作及专用胸部手术。
 #include "food/internal_distiller_recipes.dm"
 #include "food/saigamilk_brewing.dm"
+#include "food/berry_blends.dm"
 #include "items/internal_distiller.dm"
 #include "crafting/internal_distiller.dm"
 #include "bootstrap/custom_bootstrap.dm"

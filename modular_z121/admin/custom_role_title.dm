@@ -174,6 +174,13 @@
 /mob/living/carbon/human/get_interaction_role_title()
 	return get_examine_role_title(FALSE) || get_mouseover_role_title()
 
+/mob/living/carbon/human/proc/open_nervelock_account()
+	if(!SStreasury.create_bank_account(src))
+		to_chat(src, span_warning("神经锁未能为你建立账户。"))
+		return FALSE
+	register_bank_role_title()
+	return TRUE
+
 /mob/living/carbon/human/proc/register_bank_role_title()
 	var/datum/fund/account = SStreasury.get_account(src)
 	if(account)

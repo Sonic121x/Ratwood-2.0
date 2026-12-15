@@ -65,15 +65,25 @@ SUBSYSTEM_DEF(ticker)
 	var/list/royals_readied = list()
 
 	/// Realm name, the location name of the current map
-	var/realm_name = "Rotwood Vale"
+	var/realm_name = "腐木谷"
+	/// Formal realm type (e.g. "Grand Duchy", "Most Serene Republic"). Changed by usurpation rites.
+	var/realm_type = "大公国"
+	/// Short form for casual references (e.g. "Duchy", "Republic"). Changed by usurpation rites.
+	var/realm_type_short = "公国"
 	/// Reports the current ruler's display name
-	var/rulertype = "Grand Duke"
+	var/rulertype = "大公"
 	/// The current ruling mob
 	var/rulermob = null
 	/// Current regent mob
 	var/regentmob = null
 	/// Prevent regent shuffling
 	var/regentday = -1
+	/// One rite per day: the in-game day a rite of succession was last invoked, whether it succeeded or not
+	var/rite_day = -1
+	/// Optional epilogue text displayed at round end after a usurpation. Set by rites in on_complete().
+	var/roundend_epilogue
+	/// TRUE once a ruler has been assigned at least once (distinguishes "never had a ruler" from "ruler got qdeleted")
+	var/had_ruler = FALSE
 	var/failedstarts = 0
 	var/list/manualmodes = list()
 
@@ -148,6 +158,7 @@ SUBSYSTEM_DEF(ticker)
 
 
 	// TODO: 使音乐地图相关
+	// 自定义修改：沿用上方配置的登录音乐，不再用固定曲目覆盖
 
 	if(!GLOB.syndicate_code_phrase)
 		GLOB.syndicate_code_phrase	= generate_code_phrase(return_list=TRUE)
@@ -180,7 +191,7 @@ SUBSYSTEM_DEF(ticker)
 			for(var/client/C in GLOB.clients)
 				window_flash(C, ignorepref = TRUE) //let them know lobby has opened up.
 //			to_chat(world, span_boldnotice("Welcome to [station_name()]!"))
-			send2chat(new /datum/tgs_message_content("New round starting on [SSmapping.current_map.map_name]!"), CONFIG_GET(string/chat_announce_new_game))
+			send2chat(new /datum/tgs_message_content("[z121_map_display_name(SSmapping.current_map.map_name)]的新回合即将开始！"), CONFIG_GET(string/chat_announce_new_game))
 			current_state = GAME_STATE_PREGAME
 			//Everyone who wants to be an observer is now spawned
 			create_observers()
@@ -309,7 +320,7 @@ SUBSYSTEM_DEF(ticker)
 	var/isrogueworld = FALSE
 
 /datum/controller/subsystem/ticker/proc/setup()
-	message_admins(span_boldannounce("Starting game..."))
+	message_admins(span_boldannounce("正在开始游戏……"))
 	var/init_start = world.timeofday
 
 	if(SSmapping.map_adjustment)
@@ -470,10 +481,10 @@ SUBSYSTEM_DEF(ticker)
 	for(var/i in GLOB.new_player_list)
 		var/mob/dead/new_player/player = i
 		if(!player)
-			message_admins("THERES A FUCKING NULL IN THE NEW_PLAYER_LIST, REPORT IT TO RATWOOD DEVELOPMENT STAFF NOW!")
+			message_admins("新玩家列表中出现空值，请立即向 Ratwood 开发组报告！")
 			continue
 		if(!player.mind)
-			message_admins("THERES A MIND LACKING PLAYER IN THE NEW_PLAYER_LIST, REPORT IT TO RATWOOD DEVELOPMENT STAFF NOW!")
+			message_admins("新玩家列表中有玩家缺少心智数据，请立即向 Ratwood 开发组报告！")
 			continue
 		if(player.ready == PLAYER_READY_TO_PLAY)
 			GLOB.joined_player_list += player.ckey
@@ -762,6 +773,7 @@ SUBSYSTEM_DEF(ticker)
 /// Wrapper for setting rulermob and rulertype
 /datum/controller/subsystem/ticker/proc/set_ruler_mob(mob/newruler)
 	rulermob = newruler
+	had_ruler = TRUE
 	var/datum/job/lord_job = SSjob.GetJob("Grand Duke")
 	if(should_wear_femme_clothes(rulermob))
 		SSticker.rulertype = lord_job?.f_title || lord_job.title

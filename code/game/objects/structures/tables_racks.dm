@@ -451,6 +451,44 @@
 /obj/structure/table/wood/poker/narsie_act()
 	..(FALSE)
 
+/obj/structure/table/wood/smooth
+	name = "拼接木桌"
+	desc = "一张结实的木桌，能和同款木桌严丝合缝地拼在一起。"
+	icon = 'icons/obj/smooth_structures/tablewood_smooth.dmi'
+	icon_state = "tablewood_smooth"
+	smooth = SMOOTH_TRUE
+	canSmoothWith = list(/obj/structure/table/wood/smooth)
+
+/obj/structure/table/wood/round
+	name = "圆木桌"
+	desc = "一张结实的圆形木桌。"
+	icon_state = "tablewood_round"
+
+/obj/structure/table/wood/cloth
+	name = "铺棕色桌布的木桌"
+	desc = "一张铺着桌布的结实木桌。"
+	icon_state = "tablecloth_brown"
+
+/obj/structure/table/wood/cloth/beige
+	name = "铺米色桌布的木桌"
+	icon_state = "tablecloth_beige"
+
+/obj/structure/table/wood/cloth/red
+	name = "铺红色桌布的木桌"
+	icon_state = "tablecloth_red"
+
+/obj/structure/table/wood/cloth/blue
+	name = "铺蓝色桌布的木桌"
+	icon_state = "tablecloth_blue"
+
+/obj/structure/table/wood/cloth/green
+	name = "铺绿色桌布的木桌"
+	icon_state = "tablecloth_green"
+
+/obj/structure/table/wood/cloth/purple
+	name = "铺紫色桌布的木桌"
+	icon_state = "tablecloth_purple"
+
 /obj/structure/table/wood/fancy
 	name = "华美桌"
 	desc = ""
@@ -466,7 +504,8 @@
 		/obj/structure/table/wood/fancy/purple,
 		/obj/structure/table/wood/fancy/red,
 		/obj/structure/table/wood/fancy/royalblack,
-		/obj/structure/table/wood/fancy/royalblue)
+		/obj/structure/table/wood/fancy/royalblue,
+		/obj/structure/table/wood/fancy/navy)
 	var/smooth_icon = 'icons/obj/smooth_structures/fancy_table.dmi' // see Initialize()
 
 /obj/structure/table/wood/fancy/Initialize(mapload)
@@ -512,6 +551,10 @@
 /obj/structure/table/wood/fancy/royalblue
 	icon_state = "fancy_table_royalblue"
 	smooth_icon = 'icons/obj/smooth_structures/fancy_table_royalblue.dmi'
+
+/obj/structure/table/wood/fancy/navy
+	icon_state = "fancy_table_navy"
+	smooth_icon = 'icons/obj/smooth_structures/fancy_table_navy.dmi'
 
 /obj/structure/table/wood/folding
 	name = "折叠桌"

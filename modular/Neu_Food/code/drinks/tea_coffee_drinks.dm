@@ -32,6 +32,16 @@
 	rotprocess = null
 	w_class = WEIGHT_CLASS_TINY
 
+/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals/azurosa
+	name = "新鲜蔚蓝玫瑰花瓣"
+	desc = "碾碎的蔚蓝玫瑰花瓣，有平衡体液的功效，再风干些便能散发出馥郁的香气。"
+	icon_state = "azurosamatter"
+
+/obj/item/reagent_containers/food/snacks/grown/rogue/rosa_petals_dried/azurosa
+	name = "干蔚蓝玫瑰花瓣"
+	desc = "风干的蔚蓝玫瑰花瓣，适合泡一杯清凉淡雅、有助于平衡体液的花茶。"
+	icon_state = "azurosamatter_dried"
+
 /obj/item/reagent_containers/food/snacks/grown/coffeebeans
 	name = "咖啡豆"
 	desc = "刚取出的咖啡豆，质地坚硬，最好先烘焙。"
