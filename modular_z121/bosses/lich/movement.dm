@@ -12,6 +12,7 @@
 /datum/z121_lich_controller
 	var/next_stride = 0
 	var/stuck_since
+	var/list/failed_steps = list()
 	var/next_blink_at = 0
 	var/turf/blink_destination
 	var/turf/blink_origin
@@ -23,44 +24,71 @@
 	next_blink_at = 0
 	next_stride = 0
 	stuck_since = null
+	failed_steps.Cut()
 
-// 接近最后可见位置后，向能看到拐角后方的邻格移动。只检查地形，绝不向隐藏目标寻路。
-/datum/z121_lich_controller/proc/search_last_position()
-	if(!last_seen || world.time >= search_until)
-		last_seen = null
-		return
-	if(world.time < next_stride)
-		return
-	var/turf/origin = get_turf(boss)
-	if(get_dist(origin, last_seen) > 1)
-		maneuver(last_seen, TRUE)
-		return
-	var/turf/best
-	var/most_revealed = 0
-	for(var/direction in GLOB.cardinals)
-		var/turf/step = get_step(origin, direction)
-		if(!vacant(step) || get_dist(step, last_seen) > 2 || !origin.reachableTurftest(boss, step))
+// 火柱残留和普通火幕都使用 curtain_fire。只观察现存火格，不根据施法者或预警推算位置。
+/datum/z121_lich_controller/proc/fire_at(turf/tile)
+	for(var/obj/effect/curtain_fire/flame in tile)
+		if(QDELETED(flame))
 			continue
-		var/revealed = 0
-		for(var/turf/open/tile in range(2, last_seen))
-			if(clear_path(step, tile) && !clear_path(origin, tile))
-				revealed++
-		if(revealed > most_revealed)
-			most_revealed = revealed
-			best = step
-	if(best)
-		maneuver(best, TRUE)
-	else if(origin != last_seen)
-		maneuver(last_seen, TRUE)
-	else
+		if(tile == boss.loc || (flame.alpha && flame.invisibility <= boss.see_invisible && sight_clear(boss.loc, tile)))
+			return TRUE
+	return FALSE
+
+/datum/z121_lich_controller/proc/can_stride()
+	return !boss.anchored && !boss.buckled && (boss.mobility_flags & MOBILITY_MOVE)
+
+/datum/z121_lich_controller/proc/pace_stride()
+	next_stride = world.time + max(5, boss.move_to_delay - 2 * (phase - 1))
+
+// 雕像等物体还会在离开地格时单向拦截。实际走不通的第一步暂时跳过，改走其他出口。
+/datum/z121_lich_controller/proc/take_stride(turf/origin, turf/destination)
+	if(!destination)
+		return FALSE
+	boss.Move(destination, get_dir(origin, destination))
+	if(QDELETED(src) || !active())
+		return FALSE
+	if(boss.loc == origin)
+		failed_steps[destination] = world.time + 3 SECONDS
+		return FALSE
+	failed_steps.Cut()
+	return TRUE
+
+/datum/z121_lich_controller/proc/escape_fire()
+	if(!can_stride())
+		return FALSE
+	if(world.time < next_stride)
+		return TRUE
+	pace_stride()
+	var/turf/origin = get_turf(boss)
+	var/turf/destination = choose_stride(origin, null, TRUE, TRUE, null, TRUE)
+	// 四邻都在燃烧时，优先闪现。冷却期间才沿最短逃生路线逐格移动，仍然承受沿路伤害。
+	if(!destination || fire_at(destination))
+		var/turf/goal = (focus || searching()) ? last_seen : null
+		if(begin_blink(origin, goal, !focus, null, TRUE))
+			return TRUE
+	if(!destination)
+		return FALSE
+	if(take_stride(origin, destination))
+		stuck_since = null
+		return TRUE
+	return QDELETED(src) || !active()
+
+// 即使从未看见攻击者，也可在有限的搜索时间内探索附近盲区。
+/datum/z121_lich_controller/proc/search_last_position()
+	if(!searching() || world.time < next_stride)
+		return
+	search_visited |= boss.loc
+	if(last_seen && (get_dist(boss, last_seen) <= 1 || !in_arena(last_seen)))
 		last_seen = null
+	maneuver(last_seen, TRUE)
 
 // 正常走位后仍可起手施法。搜索时只用最后已知位置，不能因目标藏在墙后就跟着它转向。
 /datum/z121_lich_controller/proc/maneuver(turf/goal, searching)
-	if(!in_arena(goal) || world.time < next_stride || boss.anchored || boss.buckled || !(boss.mobility_flags & MOBILITY_MOVE))
+	if((goal && !in_arena(goal)) || world.time < next_stride || !can_stride())
 		return searching
 	var/turf/origin = get_turf(boss)
-	var/distance = get_dist(origin, goal)
+	var/distance = goal ? get_dist(origin, goal) : 0
 	// 仇恨表每秒更新，走位前重新确认视野，以免引用已经离场或潜行的玩家坐标。
 	var/list/threats = list()
 	var/nearby = 0
@@ -70,22 +98,32 @@
 		threats += get_turf(player)
 		if(get_dist(origin, player) <= 2)
 			nearby++
-	if(searching ? origin == goal : (!nearby && distance >= 4 && distance <= 7 && clear_path(origin, goal)))
+	var/blocked_shot = !searching && !bolt_clear(origin, goal)
+	if(!searching && !nearby && distance >= 4 && distance <= 7 && !blocked_shot)
 		stuck_since = null
-		return searching
+		return FALSE
 
-	next_stride = world.time + max(5, boss.move_to_delay - 2 * (phase - 1))
+	pace_stride()
 	var/stuck = !isnull(stuck_since) && world.time >= stuck_since + 3 SECONDS
-	if(nearby >= 2 && begin_blink(origin, goal, searching, threats))
+	if((nearby >= 2 || (stuck && blocked_shot)) && begin_blink(origin, goal, searching, threats))
 		return TRUE
 
-	var/turf/destination = choose_stride(origin, goal, searching, stuck || searching, threats)
-	var/moved = destination && boss.Move(destination, get_dir(origin, destination))
+	var/turf/destination = choose_stride(origin, goal, searching, stuck || searching || blocked_shot, threats)
+	if(searching && goal && !destination)
+		// 旧位置已无法接近，利用本轮剩余时间探索可见范围以外的拐角。
+		last_seen = null
+		goal = null
+		destination = choose_stride(origin, goal, TRUE, TRUE, threats)
+	var/moved = take_stride(origin, destination)
 	// 踩入玩家布设的火幕后可能就在本次 Move 内死亡或失去行动能力。
 	if(QDELETED(src) || !active())
 		return TRUE
 	if(moved)
-		if(!stuck || position_score(destination, goal, searching, threats) > position_score(origin, goal, searching, threats))
+		if(blocked_shot && !bolt_clear(get_turf(boss), goal))
+			if(isnull(stuck_since))
+				stuck_since = world.time
+		else if(!stuck || searching || position_score(destination, goal, FALSE, threats) > position_score(origin, goal, FALSE, threats))
+			// 绕路第一步可能暂时远离目标，此时下一步仍需向前搜索四格。
 			stuck_since = null
 		return searching
 	if(isnull(stuck_since))
@@ -97,13 +135,13 @@
 
 // 取最短路径的第一步。平时只看相邻格，受阻或搜索时向四周扩展至多四步，
 // 允许绕开柱子或护卫。避免从 SSfastprocess 调用可能休眠的全图寻路。
-/datum/z121_lich_controller/proc/choose_stride(turf/origin, turf/goal, searching, detour, list/threats)
+/datum/z121_lich_controller/proc/choose_stride(turf/origin, turf/goal, searching, detour, list/threats, escaping = FALSE)
 	var/list/queue = list(origin)
 	var/list/depth = list()
 	var/list/first_step = list()
 	depth[origin] = 0
 	var/turf/chosen
-	var/best = position_score(origin, goal, searching, threats)
+	var/best = escaping ? 0 : position_score(origin, goal, searching, threats)
 	var/index = 1
 	while(index <= length(queue))
 		var/turf/current = queue[index++]
@@ -111,11 +149,20 @@
 			break
 		for(var/direction in GLOB.cardinals)
 			var/turf/tile = get_step(current, direction)
-			if(!tile || !isnull(depth[tile]) || !vacant(tile) || !current.reachableTurftest(boss, tile))
+			if(!tile || !isnull(depth[tile]) || (current == origin && world.time < failed_steps[tile]))
+				continue
+			if(!vacant(tile) || !tile.can_traverse_safely(boss) || !current.reachableTurftest(boss, tile))
+				continue
+			var/burning = fire_at(tile)
+			if(burning && !escaping)
 				continue
 			queue += tile
 			depth[tile] = depth[current] + 1
 			first_step[tile] = current == origin ? tile : first_step[current]
+			if(escaping)
+				if(!burning)
+					return first_step[tile]
+				continue
 			var/score = position_score(tile, goal, searching, threats) - 0.05 * depth[tile]
 			if(score > best)
 				chosen = first_step[tile]
@@ -123,28 +170,36 @@
 	return chosen
 
 /datum/z121_lich_controller/proc/position_score(turf/tile, turf/goal, searching, list/threats)
+	if(searching && !goal)
+		// 优先探索能揭开新视野的拐角，空旷地带也避免在相邻两格反复折返。
+		var/revealed = (tile in search_visited) ? -5 : 0
+		for(var/direction in GLOB.cardinals)
+			var/turf/edge = get_step(tile, direction)
+			if(open_tile(edge, path_sight) && !sight_clear(boss.loc, edge))
+				revealed++
+		return revealed
 	var/distance = get_dist(tile, goal)
 	var/axis_distance = abs(tile.x - goal.x) + abs(tile.y - goal.y)
 	if(searching)
 		return -axis_distance
 	// 斜向接近时，走一步可能仍在同一格距上，用两轴距离打破平局。
 	var/score = -8 * abs(distance - 5) + 0.25 * (distance < 4 ? axis_distance : -axis_distance)
-	if(clear_path(tile, goal))
-		score += 12
+	if(bolt_clear(tile, goal))
+		score += 36
 	for(var/turf/threat as anything in threats)
 		score -= 15 * max(0, 3 - get_dist(tile, threat))
 	return score
 
 /datum/z121_lich_controller/proc/blink_allowed(turf/origin, turf/tile)
-	if(!vacant(tile) || !tile.can_traverse_safely(boss))
+	if(!vacant(tile) || !tile.can_traverse_safely(boss) || (locate(/obj/effect/curtain_fire) in tile))
 		return FALSE
 	var/distance = get_dist(origin, tile)
 	return distance >= 3 && distance <= 6 && clear_path(origin, tile)
 
-/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats)
+/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE)
 	if(world.time < next_blink_at || HAS_TRAIT(boss, TRAIT_NO_TELEPORT))
 		return FALSE
-	var/best = position_score(origin, goal, searching, threats)
+	var/best = escaping ? -INFINITY : position_score(origin, goal, searching, threats)
 	var/turf/chosen
 	for(var/turf/open/tile in range(6, origin))
 		if(!blink_allowed(origin, tile))
@@ -154,7 +209,8 @@
 			continue
 		var/exits = 0
 		for(var/direction in GLOB.cardinals)
-			if(vacant(get_step(tile, direction)))
+			var/turf/neighbor = get_step(tile, direction)
+			if(vacant(neighbor) && !fire_at(neighbor))
 				exits++
 		if(!exits)
 			continue
@@ -193,6 +249,7 @@
 	playsound(destination, 'sound/magic/blink.ogg', 65, TRUE)
 	next_blink_at = world.time + 12 SECONDS
 	stuck_since = null
+	failed_steps.Cut()
 	recover_until = max(recover_until, world.time + 0.4 SECONDS)
 
 /datum/z121_lich_controller/proc/cancel_blink()

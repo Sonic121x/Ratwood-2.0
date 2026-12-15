@@ -166,6 +166,9 @@
 	recovery = 0.8 SECONDS
 	angles = list(-30, -15, 0, 15, 30)
 
+/datum/z121_lich_cast/bolt/reachable(turf/tile)
+	return controller.bolt_clear(origin, tile)
+
 /datum/z121_lich_cast/bolt/select_tiles()
 	if(aim != origin && reachable(aim))
 		aimed_unit = WEAKREF(controller.focus)

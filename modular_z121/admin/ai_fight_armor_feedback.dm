@@ -504,7 +504,9 @@
 		var/obj/item/bodypart/part = def_zone
 		if(part.body_zone == BODY_ZONE_HEAD)
 			SEND_SIGNAL(src, COMSIG_Z121_HELMET_ABSORB, part, damagetype)
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(!isliving(usr) || QDELETED(usr))
+		return
+	var/datum/z121_ai_fight/session = usr.z121_combat_ai
 	if(session?.armor_damage_intent && session.enemy == src && session.armor_damage_blocked == blocked)
 		return session.sample_strike_damage(src, damage, damagetype, def_zone)
 
@@ -565,7 +567,9 @@
 	return victim.getBruteLoss()
 
 /datum/z121_melee_attempt/proc/confirm_damage(mob/living/victim)
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(!isliving(usr) || QDELETED(usr))
+		return
+	var/datum/z121_ai_fight/session = usr.z121_combat_ai
 	if(!session?.releasing || session.swing_interrupted || session.fighter != usr || session.enemy != victim || session.recent_attack_intents[length(session.recent_attack_intents)] != src)
 		return
 	if(isnull(damage_confirmed_at) && damage_generation == victim.z121_damage_generation && damage_amount(victim) > damage_before)

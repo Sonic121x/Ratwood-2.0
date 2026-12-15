@@ -5,6 +5,7 @@
 	var/mob/living/focus
 	var/turf/last_seen
 	var/search_until = 0
+	var/list/search_visited = list()
 	var/next_evaluation = 0
 	var/next_decay = 0
 	var/awaiting_hit = TRUE
@@ -26,22 +27,47 @@
 	return valid_player(player_owner(unit))
 
 /datum/z121_lich_controller/proc/can_see_unit(mob/living/unit)
-	if(!can_hit(unit) || unit.invisibility > boss.see_invisible || (!unit.alpha && unit.rogue_sneaking))
-		return FALSE
-	return clear_path(get_turf(boss), get_turf(unit))
+	return can_see_from(boss, unit)
 
-/datum/z121_lich_controller/proc/clear_focus()
-	if(focus && last_seen)
-		search_until = world.time + search_duration
+// 只在每秒索敌时主动侦测。受击、移动和挥击复核不额外掷潜行侦测。
+/datum/z121_lich_controller/proc/can_see_from(mob/living/simple_animal/observer, mob/living/unit, detect_sneak = FALSE)
+	if(QDELETED(observer) || !isturf(observer.loc) || !can_hit(unit) || unit.invisibility > observer.see_invisible)
+		return FALSE
+	var/hidden = !unit.alpha && unit.rogue_sneaking
+	if(hidden && !detect_sneak)
+		return FALSE
+	if(!sight_clear(observer.loc, unit.loc))
+		return FALSE
+	return !hidden || observer.npc_detect_sneak(unit, observer.simple_detect_bonus)
+
+/datum/z121_lich_controller/proc/searching()
+	return world.time < search_until
+
+// 只有亲眼丢失目标时才传入坐标。火幕伤害和护卫警戒只触发搜索，不提供目标位置。
+/datum/z121_lich_controller/proc/begin_search(turf/observed)
+	if(focus || searching() || !started || !isnull(empty_since))
+		return
+	last_seen = observed
+	search_until = world.time + search_duration
+	search_visited.Cut()
+	stuck_since = null
+
+/datum/z121_lich_controller/proc/clear_focus(search = TRUE)
+	var/turf/observed = last_seen
 	focus = null
 	boss.target = null
 	protected_until = 0
 	awaiting_hit = TRUE
+	if(search)
+		begin_search(observed)
+	else
+		last_seen = null
+		search_until = 0
+		search_visited.Cut()
+		stuck_since = null
 
 /datum/z121_lich_controller/proc/reset_targets()
-	clear_focus()
-	last_seen = null
-	search_until = 0
+	clear_focus(FALSE)
 	next_evaluation = 0
 	next_decay = 0
 	threat.Cut()
@@ -54,6 +80,8 @@
 	boss.target = unit
 	last_seen = get_turf(unit)
 	search_until = 0
+	search_visited.Cut()
+	stuck_since = null
 
 /datum/z121_lich_controller/proc/credit_damage(mob/living/unit, amount)
 	if(amount <= 0 || !started || !isnull(empty_since) || QDELETED(unit))
@@ -71,6 +99,8 @@
 		lock_target(player)
 		protected_until = world.time + first_hit_lock
 		awaiting_hit = FALSE
+	else if(!focus)
+		begin_search()
 
 /datum/z121_lich_controller/proc/score(mob/living/player)
 	var/value = threat[player]
@@ -80,8 +110,9 @@
 		value += focus_threat
 	return value
 
-/datum/z121_lich_controller/proc/evaluate_threat()
-	next_evaluation = world.time + 1 SECONDS
+/datum/z121_lich_controller/proc/evaluate_threat(detect_sneak = TRUE)
+	if(detect_sneak)
+		next_evaluation = world.time + 1 SECONDS
 	visible_players.Cut()
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
 		if(!valid_player(player))
@@ -89,9 +120,7 @@
 		if(isnull(threat[player]))
 			threat[player] = entry_threat
 			recent_attackers |= player
-		if(player.invisibility > boss.see_invisible || !clear_path(get_turf(boss), get_turf(player)))
-			continue
-		if(!player.alpha && player.rogue_sneaking && !boss.npc_detect_sneak(player, boss.simple_detect_bonus))
+		if(!can_see_from(boss, player, detect_sneak))
 			continue
 		visible_players += player
 	if(world.time >= next_decay)

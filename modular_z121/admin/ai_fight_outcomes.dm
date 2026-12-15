@@ -107,7 +107,9 @@
 		session.confirm_attack_outcome(ultimate_target, "blocked")
 
 /mob/living/carbon/human/Adjacent(atom/neighbor)
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(!isliving(usr) || QDELETED(usr))
+		return ..()
+	var/datum/z121_ai_fight/session = usr.z121_combat_ai
 	if(usr == neighbor && session?.outcome_intent?.unarmed && session.block_interrupted_swing(src, null))
 		return FALSE
 	. = ..()
@@ -119,7 +121,9 @@
 // 人形目标在精准命中、部位存在、姿势及格挡判定后，以实际部位查询护甲；
 // 此时尚未施加伤害，也能记录最终一击。护甲承伤仍属于命中。
 /mob/living/carbon/human/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(!isliving(usr) || QDELETED(usr))
+		return ..()
+	var/datum/z121_ai_fight/session = usr.z121_combat_ai
 	var/datum/intent/strike
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
 		strike = session.confirm_attack_outcome(src, "hit", def_zone)
@@ -138,7 +142,9 @@
 
 // 怪物的查询使用物种自有部位表，人形部位的命中统计不适用。
 /mob/living/simple_animal/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
-	var/datum/z121_ai_fight/session = usr?.z121_combat_ai
+	if(!isliving(usr) || QDELETED(usr))
+		return ..()
+	var/datum/z121_ai_fight/session = usr.z121_combat_ai
 	var/datum/intent/strike
 	if(session?.outcome_intent && isnum(damage) && used_weapon == session.outcome_weapon && isnull(def_zone) && attack_flag == (used_weapon ? session.outcome_intent.blade_class : session.outcome_intent.item_d_type))
 		strike = session.confirm_attack_outcome(src, "hit")

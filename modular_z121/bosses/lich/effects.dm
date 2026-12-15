@@ -25,6 +25,7 @@
 	bolt.fire()
 
 /datum/z121_lich_controller/proc/clear_projectiles()
+	QDEL_NULL(bolt_probe)
 	for(var/obj/projectile/bolt as anything in projectiles.Copy())
 		qdel(bolt)
 
@@ -44,10 +45,16 @@
 	return ..()
 
 /obj/projectile/magic/arcane_barrage/z121_lich/Move(atom/newloc, dir = NONE)
-	if(!controller?.active() || !isturf(newloc) || !controller.clear_path(get_turf(src), newloc))
+	if(!controller?.active() || !isturf(newloc) || !controller.bolt_clear(get_turf(src), newloc))
 		qdel(src)
 		return FALSE
 	return ..()
+
+// 有人坐下的椅子和长凳会在原生 Cross 中拦截投射物。只放行已经通过弹道检查的王座魔箭。
+/obj/structure/chair/Cross(atom/movable/mover)
+	. = ..()
+	if(!. && !opacity && istype(mover, /obj/projectile/magic/arcane_barrage/z121_lich))
+		return TRUE
 
 /obj/projectile/magic/arcane_barrage/z121_lich/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
 	if(!isliving(target) || !controller?.can_hit(target) || (target in struck))

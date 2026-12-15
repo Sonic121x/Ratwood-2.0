@@ -47,6 +47,10 @@
 	cancel_spell()
 	cancel_blink()
 	clear_projectiles()
+	clear_focus(FALSE)
+	visible_players.Cut()
+	next_evaluation = 0
+	command_guards()
 	walk(boss, 0)
 
 /datum/z121_lich_controller/process()
@@ -54,11 +58,8 @@
 		qdel(src)
 		return
 	if(!automatic())
-		if(started && (pending || blink_destination || focus))
+		if(started && (pending || blink_destination || focus || next_evaluation || search_until || length(projectiles)))
 			interrupt_combat()
-			clear_focus()
-			visible_players.Cut()
-			command_guards()
 		set_ward(FALSE)
 		return
 	if(!started && world.time < next_idle_check)
@@ -93,19 +94,28 @@
 	if(blink_destination)
 		advance_blink()
 		return
-	if(!can_see_unit(focus))
-		if(focus)
-			clear_focus()
-			evaluate_threat()
-		if(!focus)
-			search_last_position()
-			return
-	last_seen = get_turf(focus)
-	boss.target = focus
-	boss.face_atom(focus)
+	if(focus && !can_see_unit(focus))
+		clear_focus()
+		evaluate_threat(FALSE)
+	if(focus)
+		last_seen = get_turf(focus)
+		boss.target = focus
+		boss.face_atom(focus)
+	else if(!searching() && guards_engaged())
+		begin_search()
+	// 既不打断已有动作，也不在失去目标或距离理想时继续站在火中。
+	if(fire_at(boss.loc) && escape_fire())
+		return
+	if(!focus && !searching())
+		return
 	if(try_summon())
 		return
+	if(!focus)
+		search_last_position()
+		return
 	if(maneuver(last_seen, FALSE))
+		return
+	if(!can_see_unit(focus))
 		return
 	if(boss.melee_damage_upper && boss.Adjacent(focus) && world.time >= next_melee)
 		next_melee = world.time + 2 SECONDS
