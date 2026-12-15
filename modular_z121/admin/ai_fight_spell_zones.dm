@@ -54,18 +54,10 @@
 
 // 同一次扇形齐射的所有箭共用命中名单。不能为预测调用会消耗护盾或改写名单的 resolve_impact。
 /obj/projectile/magic/arcane_barrage/z121_lich/proc/z121_can_threaten(mob/living/body)
-	return controller?.can_hit(body) && !(body in struck) && !HAS_TRAIT(body, TRAIT_ANTIMAGIC)
+	return controller?.can_hit(body) && !(body in struck) && !body.z121_has_spatial_barrier() && !HAS_TRAIT(body, TRAIT_ANTIMAGIC)
 
 /datum/z121_lich_cast/proc/z121_can_threaten(mob/living/carbon/human/body)
-	if(!controller?.can_hit(body) || (body in struck))
-		return FALSE
-	if(istype(src, /datum/z121_lich_cast/rain))
-		return !HAS_TRAIT(body, TRAIT_NOFIRE) && !HAS_TRAIT(body, TRAIT_RESISTHEAT)
-	if(istype(src, /datum/z121_lich_cast/lightning))
-		if(HAS_TRAIT(body, TRAIT_SHOCKIMMUNE))
-			return FALSE
-		return (body.gloves ? body.gloves.siemens_coefficient : 1) * body.physiology.siemens_coeff * body.dna.species.siemens_coeff > 0
-	return TRUE
+	return !harmless && controller?.can_hit(body) && !(body in struck) && !body.z121_has_spatial_barrier() && damage_factor(body) > 0
 
 /datum/z121_ai_fight
 	/// 同一片法术只监听一个可见物件，防止大范围标记同时消失时重复唤醒。

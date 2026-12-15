@@ -1,22 +1,49 @@
 /mob/living/simple_animal/hostile/boss/lich
 	var/datum/z121_lich_controller/z121_lich
 
-// 在 /boss/Initialize 注册行动点技能之前接管该实例。保留原版闪现、银弱点和死亡奖励的初始化链。
+// 先让原生初始化完整授予银弱点、闪现和行动点技能，再在同一轮初始化结束时接管。
 /mob/living/simple_animal/hostile/boss/lich/ComponentInitialize()
 	. = ..()
-	if(type != /mob/living/simple_animal/hostile/boss/lich || !isturf(loc) || !istype(get_area(src), /area/rogue/under/cave/licharena/bossroom))
+	if(type == /mob/living/simple_animal/hostile/boss/lich && isturf(loc))
+		RegisterSignal(src, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZE, PROC_REF(z121_lich_initialized))
+
+/mob/living/simple_animal/hostile/boss/lich/proc/z121_lich_initialized()
+	SIGNAL_HANDLER
+	UnregisterSignal(src, COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZE)
+	z121_try_lich_controller(loc)
+
+/mob/living/simple_animal/hostile/boss/lich/proc/z121_try_lich_controller(turf/spawn_tile, retry = TRUE)
+	if(QDELETED(src) || stat == DEAD || z121_lich || !isturf(spawn_tile) || loc != spawn_tile)
 		return
-	var/datum/map_config/map = SSmapping.current_map
-	if(!map || z < SSmapping.station_start || z >= SSmapping.station_start + length(map.traits))
-		return
-	var/map_name = islist(map.map_file) ? map.map_file[1] : map.map_file
-	if(!(map_name in list("dun_world.dmm", "dun_worldredux.dmm", "dun_world_old.dmm", "deserttown.dmm")))
-		return
-	var/turf/spawn_tile = loc
 	if(spawn_tile.teleport_restricted || (locate(/obj/effect/oneway/lich) in spawn_tile))
 		return
+	var/area/spawn_area = get_area(spawn_tile)
+	if(spawn_area && !istype(spawn_area, /area/rogue/under/cave/licharena/bossroom))
+		return
+	var/datum/map_config/map = SSmapping?.current_map
+	var/map_name = map?.map_file
+	if(islist(map_name))
+		map_name = length(map_name) ? map_name[1] : null
+	if(!spawn_area || !map_name || !SSmapping.station_start)
+		if(retry)
+			addtimer(CALLBACK(src, PROC_REF(z121_try_lich_controller), spawn_tile, FALSE), 1 SECONDS)
+		return
+	if(!(map_name in list("dun_world.dmm", "dun_worldredux.dmm", "dun_world_old.dmm", "deserttown.dmm")))
+		return
+	// 未显式配置 traits 的地图由 LoadGroup 在实际楼层上补 ZTRAITS_STATION。
+	if(z < SSmapping.station_start || (length(map.traits) ? z >= SSmapping.station_start + length(map.traits) : !is_station_level(z)))
+		return
+
+	// 行动点计时器会复制并打乱技能列表。先停止它，再移除本体持有的动作实例。
+	if(atb)
+		STOP_PROCESSING(SSobj, atb)
+		atb.boss = null
+		QDEL_NULL(atb)
+	for(var/datum/action/boss/ability in boss_abilities)
+		ability.boss = null
+		qdel(ability)
+	boss_abilities.Cut()
 	next_cast = INFINITY
-	boss_abilities = list()
 	ranged_ignores_vision = FALSE
 	z121_lich = new(src)
 

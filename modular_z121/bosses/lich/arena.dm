@@ -7,6 +7,8 @@
 	var/const/path_sight = 1
 	var/const/path_bolt = 2
 	var/const/path_occupy = 3
+	var/const/path_ground = 4
+	var/const/path_breach = 5
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt_probe
 
 // 单向门外的走廊也被地图标为 bossroom，须同时过滤禁传送地毯和屏障。
@@ -15,24 +17,28 @@
 	return tile && throne && tile.z == throne.z && get_area(tile) == arena && !tile.teleport_restricted && !(locate(/obj/effect/oneway/lich) in tile)
 
 // 复用一枚从不发射、不放入地图的魔箭查询原生 CanPass，避免逐个复制火盆、窗和铁栏的通行规则。
-/datum/z121_lich_controller/proc/bolt_passes(atom/obstacle, turf/from)
+/datum/z121_lich_controller/proc/bolt_passes(atom/obstacle, turf/from, atom/firer)
 	if(istype(obstacle, /obj/structure/chair))
 		return TRUE
+	// 箭矢结界按发射者所在的半平面判定。选位时发射点是假想的落脚格，不能取魔箭的上一格。
+	if(istype(obstacle, /obj/structure/arrow_ward))
+		var/obj/structure/arrow_ward/ward = obstacle
+		return firer && (get_dir(ward, firer) & REVERSE_DIR(ward.shield_dir))
 	// 固定路障会随机格挡远处的投射物。选位及预警时只接受确定能通过的角度。
 	if(istype(obstacle, /obj/structure/barricade))
 		var/obj/structure/barricade/barrier = obstacle
-		return !barrier.anchored || barrier.Adjacent(boss)
+		return !barrier.anchored || (firer && barrier.Adjacent(firer))
 	if(QDELETED(bolt_probe))
 		bolt_probe = new(null)
 		bolt_probe.firer = boss
 	return obstacle.CanPass(bolt_probe, from)
 
-// 普通范围技能、闪现和召唤沿用原来的通道限制。视觉、魔箭和落脚各自判断密集物。
-/datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous)
+// 震环与闪现仍用默认通道。地面法术可越过透明召唤墙，崩解只能到达迎面第一段墙体。
+/datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous, atom/firer, obj/structure/forcefield_weak/breach_target)
 	if(!in_arena(tile) || tile.opacity)
 		return FALSE
 	if(mode != path_sight && (!isopenturf(tile) || tile.density))
-		if(mode != path_bolt || !bolt_passes(tile, tile))
+		if(mode != path_bolt || !bolt_passes(tile, tile, firer))
 			return FALSE
 	// 王座厅雕像本身没有密度，但会从正面拦截进入和离开的投射物。
 	if(mode == path_bolt)
@@ -40,18 +46,29 @@
 			if(get_dir(previous, tile) == statue.dir)
 				return FALSE
 	for(var/obj/obstacle in tile)
+		if(mode == path_breach && obstacle == breach_target)
+			continue
 		if(obstacle.opacity)
+			return FALSE
+		if(mode != path_sight && istype(obstacle, /obj/effect/forcefield/z121_spatial_barrier))
 			return FALSE
 		if(mode == path_bolt && istype(obstacle, /obj/structure/fluff/statue) && get_dir(tile, previous) == obstacle.dir)
 			return FALSE
-		if(mode == path_occupy && istype(obstacle, /obj/machinery/light/rogue/firebowl))
-			return FALSE
+		if(istype(obstacle, /obj/machinery/light/rogue/firebowl))
+			if(mode == path_occupy)
+				return FALSE
+			if(mode == path_ground || mode == path_breach)
+				continue
+		if(mode == path_bolt)
+			// 箭矢结界没有密度，但仍会拦截正面飞来的投射物。
+			if((obstacle.density || istype(obstacle, /obj/structure/arrow_ward)) && !bolt_passes(obstacle, previous, firer))
+				return FALSE
+			continue
 		if(mode == path_sight || !obstacle.density)
 			continue
-		if(mode == path_bolt)
-			if(!bolt_passes(obstacle, previous))
-				return FALSE
-		else if(mode == path_occupy || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
+		if(mode == path_ground && (obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice))
+			continue
+		if(mode == path_occupy || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
 			return FALSE
 	return TRUE
 
@@ -61,20 +78,23 @@
 /datum/z121_lich_controller/proc/sight_clear(turf/start, turf/end)
 	return clear_path(start, end, path_sight)
 
-/datum/z121_lich_controller/proc/bolt_clear(turf/start, turf/end)
-	return clear_path(start, end, path_bolt)
+/datum/z121_lich_controller/proc/bolt_clear(turf/start, turf/end, atom/firer = src.boss)
+	return clear_path(start, end, path_bolt, firer)
 
-/datum/z121_lich_controller/proc/clear_path(turf/start, turf/end, mode)
+/datum/z121_lich_controller/proc/ground_clear(turf/start, turf/end)
+	return clear_path(start, end, path_ground)
+
+/datum/z121_lich_controller/proc/clear_path(turf/start, turf/end, mode, atom/firer)
 	if(!in_arena(start) || !in_arena(end))
 		return FALSE
 	var/turf/previous = start
 	for(var/turf/tile as anything in get_line(start, end))
 		if(tile == start)
 			continue
-		if(!open_tile(tile, mode, previous))
+		if(!open_tile(tile, mode, previous, firer))
 			return FALSE
 		if(tile.x != previous.x && tile.y != previous.y)
-			if(!open_tile(locate(previous.x, tile.y, tile.z), mode, previous) && !open_tile(locate(tile.x, previous.y, tile.z), mode, previous))
+			if(!open_tile(locate(previous.x, tile.y, tile.z), mode, previous, firer) && !open_tile(locate(tile.x, previous.y, tile.z), mode, previous, firer))
 				return FALSE
 		previous = tile
 	return TRUE
@@ -150,8 +170,7 @@
 	reset_targets()
 	phase = 1
 	recover_until = 0
-	next_wave = 0
-	elite_due = FALSE
+	reset_summons()
 	next_melee = 0
 	return_home()
 	if(QDELETED(src) || QDELETED(boss))

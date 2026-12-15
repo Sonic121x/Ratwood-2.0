@@ -17,6 +17,7 @@
 	var/turf/blink_destination
 	var/turf/blink_origin
 	var/blink_due
+	var/blink_restore_shot = FALSE
 	var/obj/effect/z121_lich_warning/blink_mark
 
 /datum/z121_lich_controller/proc/reset_movement()
@@ -61,7 +62,7 @@
 		return TRUE
 	pace_stride()
 	var/turf/origin = get_turf(boss)
-	var/turf/destination = choose_stride(origin, null, TRUE, TRUE, null, TRUE)
+	var/turf/destination = choose_stride(origin, null, TRUE, 4, null, TRUE)
 	// 四邻都在燃烧时，优先闪现。冷却期间才沿最短逃生路线逐格移动，仍然承受沿路伤害。
 	if(!destination || fire_at(destination))
 		var/turf/goal = (focus || searching()) ? last_seen : null
@@ -73,6 +74,20 @@
 		stuck_since = null
 		return TRUE
 	return QDELETED(src) || !active()
+
+// 紧急脱困先于召唤和攻击，但不能打断已经开始的预警。
+/datum/z121_lich_controller/proc/escape_surround()
+	if(world.time < next_blink_at || !can_stride() || length(visible_players) < 2)
+		return FALSE
+	var/list/threats = list()
+	var/nearby = 0
+	for(var/mob/living/player in visible_players)
+		if(!can_see_unit(player))
+			continue
+		threats += get_turf(player)
+		if(get_dist(boss, player) <= 2)
+			nearby++
+	return nearby >= 2 && begin_blink(boss.loc, last_seen, FALSE, threats)
 
 // 即使从未看见攻击者，也可在有限的搜索时间内探索附近盲区。
 /datum/z121_lich_controller/proc/search_last_position()
@@ -105,15 +120,22 @@
 
 	pace_stride()
 	var/stuck = !isnull(stuck_since) && world.time >= stuck_since + 3 SECONDS
-	if((nearby >= 2 || (stuck && blocked_shot)) && begin_blink(origin, goal, searching, threats))
+	// 被包围时优先保命。仅为重新取得射线而闪现时，不能把冷却浪费在另一处死角。
+	var/restore_shot = blocked_shot && !nearby && distance > 2
+	if(stuck && blocked_shot && begin_blink(origin, goal, searching, threats, restore_shot = restore_shot))
 		return TRUE
 
-	var/turf/destination = choose_stride(origin, goal, searching, stuck || searching || blocked_shot, threats)
+	// 相距五格时，绕过紧贴目标的五格宽力墙需要横移三格、前进五格。
+	// 墙与目标同格时不存在通射角度，不为此扩大寻路范围。
+	var/max_steps = (stuck || searching) ? 4 : 1
+	if(blocked_shot && !(locate(/obj/structure/forcefield_weak) in goal))
+		max_steps = 8
+	var/turf/destination = choose_stride(origin, goal, searching, max_steps, threats)
 	if(searching && goal && !destination)
 		// 旧位置已无法接近，利用本轮剩余时间探索可见范围以外的拐角。
 		last_seen = null
 		goal = null
-		destination = choose_stride(origin, goal, TRUE, TRUE, threats)
+		destination = choose_stride(origin, goal, TRUE, 4, threats)
 	var/moved = take_stride(origin, destination)
 	// 踩入玩家布设的火幕后可能就在本次 Move 内死亡或失去行动能力。
 	if(QDELETED(src) || !active())
@@ -129,13 +151,12 @@
 	if(isnull(stuck_since))
 		stuck_since = world.time
 	if(stuck || nearby || (!searching && distance <= 2))
-		if(begin_blink(origin, goal, searching, threats))
+		if(begin_blink(origin, goal, searching, threats, restore_shot = restore_shot))
 			return TRUE
 	return searching
 
-// 取最短路径的第一步。平时只看相邻格，受阻或搜索时向四周扩展至多四步，
-// 允许绕开柱子或护卫。避免从 SSfastprocess 调用可能休眠的全图寻路。
-/datum/z121_lich_controller/proc/choose_stride(turf/origin, turf/goal, searching, detour, list/threats, escaping = FALSE)
+// 取有限步数内最优落点的第一步，不从 SSfastprocess 调用可能休眠的全图寻路。
+/datum/z121_lich_controller/proc/choose_stride(turf/origin, turf/goal, searching, max_steps, list/threats, escaping = FALSE)
 	var/list/queue = list(origin)
 	var/list/depth = list()
 	var/list/first_step = list()
@@ -145,7 +166,7 @@
 	var/index = 1
 	while(index <= length(queue))
 		var/turf/current = queue[index++]
-		if(depth[current] >= (detour ? 4 : 1))
+		if(depth[current] >= max_steps)
 			break
 		for(var/direction in GLOB.cardinals)
 			var/turf/tile = get_step(current, direction)
@@ -184,7 +205,7 @@
 		return -axis_distance
 	// 斜向接近时，走一步可能仍在同一格距上，用两轴距离打破平局。
 	var/score = -8 * abs(distance - 5) + 0.25 * (distance < 4 ? axis_distance : -axis_distance)
-	if(bolt_clear(tile, goal))
+	if(bolt_clear(tile, goal, tile))
 		score += 36
 	for(var/turf/threat as anything in threats)
 		score -= 15 * max(0, 3 - get_dist(tile, threat))
@@ -196,13 +217,15 @@
 	var/distance = get_dist(origin, tile)
 	return distance >= 3 && distance <= 6 && clear_path(origin, tile)
 
-/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE)
+/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE, restore_shot = FALSE)
 	if(world.time < next_blink_at || HAS_TRAIT(boss, TRAIT_NO_TELEPORT))
 		return FALSE
-	var/best = escaping ? -INFINITY : position_score(origin, goal, searching, threats)
+	var/best = (escaping || restore_shot) ? -INFINITY : position_score(origin, goal, searching, threats)
 	var/turf/chosen
 	for(var/turf/open/tile in range(6, origin))
 		if(!blink_allowed(origin, tile))
+			continue
+		if(restore_shot && !bolt_clear(tile, goal, tile))
 			continue
 		var/score = position_score(tile, goal, searching, threats)
 		if(score + 0.8 <= best)
@@ -224,6 +247,7 @@
 	blink_origin = origin
 	blink_destination = chosen
 	blink_due = world.time + 0.6 SECONDS
+	blink_restore_shot = restore_shot
 	blink_mark = new(chosen)
 	blink_mark.name = "大巫妖的闪现落点"
 	blink_mark.color = GLOW_COLOR_ZIZO
@@ -238,16 +262,19 @@
 		return
 	var/turf/origin = blink_origin
 	var/turf/destination = blink_destination
+	var/restore_shot = blink_restore_shot
 	cancel_blink()
 	// 玩家可以抢占预警格阻止闪现，不能在结算时改换一个未经预告的落点。
 	if(!blink_allowed(origin, destination))
 		return
+	if(restore_shot && (!can_see_unit(focus) || bolt_clear(origin, focus.loc) || !bolt_clear(destination, focus.loc, destination)))
+		return
 	if(!do_teleport(boss, destination, channel = TELEPORT_CHANNEL_MAGIC) || QDELETED(boss) || boss.loc != destination)
 		return
-	new /obj/effect/temp_visual/small_smoke/halfsecond(origin)
-	new /obj/effect/temp_visual/small_smoke/halfsecond(destination)
+	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(origin))
+	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(destination))
 	playsound(destination, 'sound/magic/blink.ogg', 65, TRUE)
-	next_blink_at = world.time + 12 SECONDS
+	next_blink_at = world.time + (phase == 4 ? 9 SECONDS : 12 SECONDS)
 	stuck_since = null
 	failed_steps.Cut()
 	recover_until = max(recover_until, world.time + 0.4 SECONDS)
@@ -257,3 +284,4 @@
 	blink_destination = null
 	blink_origin = null
 	blink_due = null
+	blink_restore_shot = FALSE

@@ -2,6 +2,7 @@
 	var/list/threat = list()
 	var/list/recent_attackers = list()
 	var/list/visible_players = list()
+	var/list/still_since = list()
 	var/mob/living/focus
 	var/turf/last_seen
 	var/search_until = 0
@@ -68,12 +69,26 @@
 
 /datum/z121_lich_controller/proc/reset_targets()
 	clear_focus(FALSE)
+	clear_observations()
 	next_evaluation = 0
 	next_decay = 0
 	threat.Cut()
 	recent_attackers.Cut()
 	visible_players.Cut()
 	clear_damage_source()
+
+// 只观察已发现的玩家。移动信号仅重置时间，不能为巫妖提供视野外的坐标。
+/datum/z121_lich_controller/proc/observe_step(mob/living/player)
+	SIGNAL_HANDLER
+	still_since[player] = world.time
+
+/datum/z121_lich_controller/proc/clear_observations()
+	for(var/mob/living/player in still_since)
+		UnregisterSignal(player, COMSIG_MOVABLE_MOVED)
+	still_since.Cut()
+
+/datum/z121_lich_controller/proc/standing_still(mob/living/player)
+	return !isnull(still_since[player]) && world.time >= still_since[player] + 2 SECONDS
 
 /datum/z121_lich_controller/proc/lock_target(mob/living/unit)
 	focus = unit
@@ -123,6 +138,13 @@
 		if(!can_see_from(boss, player, detect_sneak))
 			continue
 		visible_players += player
+		if(isnull(still_since[player]))
+			still_since[player] = world.time
+			RegisterSignal(player, COMSIG_MOVABLE_MOVED, PROC_REF(observe_step))
+	for(var/mob/living/player in still_since.Copy())
+		if(!(player in visible_players))
+			UnregisterSignal(player, COMSIG_MOVABLE_MOVED)
+			still_since -= player
 	if(world.time >= next_decay)
 		next_decay = world.time + 1 SECONDS
 		for(var/mob/living/player as anything in threat.Copy())
