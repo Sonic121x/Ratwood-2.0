@@ -6,10 +6,13 @@
 // snapshot records stay separate: opening the UI must never normalize old items.
 /obj/item/void_cube
 	name = "虚空魔方"
-	desc = "一枚刻满虚空纹路的黄铜魔方。将手持杂物化为可堆叠的数据；衣服、武器、卷轴、技能书和容器则保留原有状态完整封存。"
+	desc = "一枚刻满虚空纹路的黄铜魔方。可收纳手中或地上的物品。普通物资会合并计数，取出时恢复默认状态。装备、卷轴、技能书和容器则完整封存。"
 	icon = 'modular_z121/icon/item.dmi'
 	icon_state = "void_cube"
 	w_class = WEIGHT_CLASS_SMALL
+	dropshrink = 0.65
+	grid_width = 32
+	grid_height = 32
 	var/list/stored_data = list()
 	var/next_record_id = 1
 	var/obj/effect/z121_void_cube_vault/vault
@@ -20,14 +23,6 @@
 	name = "虚空封存空间"
 	invisibility = INVISIBILITY_ABSTRACT
 	mouse_opacity = 0
-
-/datum/z121_void_cube_session
-	var/query = ""
-	var/filter = "all"
-	var/page = 1
-	var/selected_id
-	var/message = "仅可存入手持物品。数据化会重置物品状态；封存保留原物品。"
-	var/list/expanded = list()
 
 /obj/item/void_cube/Initialize(mapload)
 	. = ..()
@@ -61,42 +56,28 @@
 		return FALSE
 	return loc == user || (isturf(loc) && user.Adjacent(src))
 
-/obj/item/void_cube/attack_self(mob/user)
-	ui_interact(user)
+/obj/item/void_cube/proc/can_use_cube(mob/user)
+	return can_operate(user) && ui_status(user, ui_state(user)) == UI_INTERACTIVE
 
-/obj/item/void_cube/ui_status(mob/user, datum/ui_state/state)
-	if(!can_operate(user))
-		return UI_CLOSE
-	return min(..(), user.shared_ui_interaction(src))
-
-/obj/item/void_cube/ui_interact(mob/user, datum/tgui/ui)
-	if(!can_operate(user))
-		return
-	get_session(user)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "VoidCube", name)
-		ui.open()
-
-/obj/item/void_cube/ui_close(mob/user)
-	var/datum/z121_void_cube_session/session = cube_sessions[user]
-	cube_sessions -= user
-	if(session)
-		qdel(session)
-
-/obj/item/void_cube/proc/get_session(mob/user)
-	if(!cube_sessions[user])
-		cube_sessions[user] = new /datum/z121_void_cube_session
-	return cube_sessions[user]
-
-/obj/item/void_cube/proc/prepare_records()
+// Build once per UI refresh. Other consumers can remove records directly.
+// Only records that reach the UI need an ID, including pre-ID snapshots.
+/obj/item/void_cube/proc/index_records()
+	var/list/by_id = list()
+	var/list/unassigned = list()
 	for(var/list/record in stored_data)
-		if(!record["id"])
-			var/new_id
-			do
-				new_id = "entry_[next_record_id++]"
-			while(find_record(new_id))
-			record["id"] = new_id
+		var/id = record["id"]
+		if(istext(id) && length(id) && !by_id[id])
+			by_id[id] = record
+		else
+			unassigned += list(record)
+	for(var/list/record in unassigned)
+		var/id
+		do
+			id = "entry_[next_record_id++]"
+		while(by_id[id])
+		record["id"] = id
+		by_id[id] = record
+	return by_id
 
 /obj/item/void_cube/proc/find_record(id)
 	if(!istext(id))
@@ -108,18 +89,22 @@
 
 /obj/item/void_cube/proc/record_name(list/record)
 	var/obj/item/I = record["item"]
-	if(!QDELETED(I))
+	if(!QDELETED(I) && I.loc == vault)
 		return I.name
 	if(record["mode"] == "counted")
 		var/item_path = record["type"]
 		return initial(item_path:name)
 	return record["name"]
 
-/obj/item/void_cube/proc/storage_reason(obj/item/target, mob/user)
+/obj/item/void_cube/proc/storage_reason(obj/item/target, mob/user, ground = FALSE)
 	if(!can_operate(user))
 		return "现在无法操作虚空魔方。"
-	if(QDELETED(target) || target.loc != user || !user.is_holding(target))
+	if(QDELETED(target))
+		return "物品已不在原处。"
+	if(!ground && (target.loc != user || !user.is_holding(target)))
 		return "只能存入此刻拿在手上的物品。"
+	if(istype(target, /obj/item/void_cube))
+		return "虚空魔方不能收纳自身或另一枚魔方。"
 	if(target.item_flags & (ABSTRACT | DROPDEL))
 		return "这件物品无法安全存入。"
 	if(HAS_TRAIT(target, TRAIT_NODROP))
@@ -199,11 +184,11 @@
 			S.set_locked(src, lock_record["locked"])
 	record["locks"] = null
 
-// Called under ui_act's operation lock; old hrefs have no mutation handler.
+// All callers hold the cube's operation lock, including click-based transfers.
 /obj/item/void_cube/proc/store_item(obj/item/target, mob/user)
 	var/reason = storage_reason(target, user)
 	if(reason)
-		return reason
+		return cube_result(reason)
 	if(QDELETED(vault))
 		vault = new(null)
 	var/list/record = list("name" = target.name, "item" = target)
@@ -222,20 +207,18 @@
 	if(!transferred || QDELETED(target) || target.loc != vault)
 		if(!QDELETED(target) && target.loc == vault)
 			stored_data += list(record)
-			prepare_records()
-			return "脱手回调发生异常；原物品已保留为封存记录，可完整取回。"
+			return cube_result("转移异常，已改为封存[record["name"]]原件。", 1)
 		unseal_record(record)
-		return "物品无法转移，未建立记录。"
+		return cube_result("无法转移[record["name"]]，未存入。")
 	// Keep a recovery record until normalization commits. A failed callback must
 	// not leave an unreachable object in the private vault.
 	stored_data += list(record)
-	prepare_records()
 	// Re-evaluate after dropped()/movement callbacks, before deleting anything.
 	if(should_seal(target))
-		return "已封存原物品，内部内容和液体均保留。"
+		return cube_result("已封存[target.name]，保留原物品及内容。", 1, "success")
 	var/list/spec = counted_spec(target)
 	if(!spec)
-		return "物品数量发生变化，原物品已保留为封存记录。"
+		return cube_result("[target.name]数量发生变化，已改为封存原件。", 1)
 	var/list/existing
 	for(var/list/candidate in stored_data)
 		if(candidate["mode"] == "counted" && candidate["type"] == spec["type"])
@@ -243,13 +226,12 @@
 			break
 	var/old_count = existing ? existing["count"] : 0
 	var/new_count = old_count + spec["count"]
-	if(new_count - old_count != spec["count"])
-		return "数量超出可精确记录的范围，原物品已保留为封存记录。"
+	if(new_count > SHORT_REAL_LIMIT || new_count - old_count != spec["count"])
+		return cube_result("[target.name]数量超出可精确记录的范围，已改为封存原件。", 1)
 	if(existing)
 		existing["count"] = new_count
 	else
 		stored_data += list(spec)
-	prepare_records()
 	try
 		qdel(target)
 	catch(var/exception/deletion_error)
@@ -259,54 +241,76 @@
 			existing["count"] = old_count
 		else
 			stored_data -= list(spec)
-		return "物品无法数据化，原物品已保留为封存记录。"
+		return cube_result("[record["name"]]无法数据化，已改为封存原件。", 1)
 	stored_data -= list(record)
-	return "已存入 [spec["count"]] 个基础单位；提取时恢复默认状态。"
+	// Keep the most recently deposited record last, retaining its stable ID.
+	if(existing)
+		stored_data -= list(existing)
+		stored_data += list(existing)
+	return cube_result("已存入[record_name(spec)] × [spec["count"]]，库存 [new_count]。", spec["count"], "success")
 
-/obj/item/void_cube/proc/retrieve_item(id, mob/user, amount)
-	if(!can_operate(user))
-		return "现在无法操作虚空魔方。"
+/obj/item/void_cube/proc/retrieve_item(id, mob/user, amount, floor_only = FALSE)
+	if(!can_use_cube(user))
+		return cube_result("现在无法操作虚空魔方。")
 	var/list/record = find_record(id)
 	if(!record)
-		return "记录已被提取或不存在，请刷新。"
+		return cube_result("物品已被取走，请重新选择。")
 	var/turf/destination = get_turf(user)
 	if(!destination)
-		return "当前位置无法释放物品。"
+		return cube_result("当前位置无法释放物品。")
+	var/label = record_name(record)
+	if(!valid_amount(record, amount))
+		return cube_result("[label]的提取数量无效或库存不足。")
+	var/released = 0
+	var/in_hands = 0
 	if(record["mode"] == "counted")
-		if(!isnum(amount) || amount < 1 || amount > Z121_CUBE_EXTRACT_LIMIT || amount != round(amount) || amount > record["count"])
-			return "提取数量必须为 1～100 的整数，且不能超过库存。"
-		var/released = 0
-		while(released < amount && can_operate(user))
+		while(released < amount && can_operate(user) && get_turf(user) == destination)
 			var/list/created = z121_void_cube_materialize(record, amount - released)
 			if(!created)
 				break
 			var/obj/item/I = created["item"]
-			if(!z121_void_cube_place(I, destination, user))
+			// Older records can be larger than the single-unit precision limit.
+			var/after = record["count"] - created["count"]
+			if(record["count"] - after != created["count"])
 				qdel(I)
 				break
+			var/placement = z121_void_cube_place(I, destination, user, floor_only)
+			if(!placement)
+				if(!QDELETED(I))
+					qdel(I)
+				break
+			// A coin pile may already have merged on the floor. Count the original units.
 			released += created["count"]
-			record["count"] -= created["count"]
+			record["count"] = after
+			if(placement == "hand")
+				in_hands += created["count"]
 		if(record["count"] <= 0)
 			stored_data -= list(record)
-		if(released < amount)
-			return "成功提取 [released] / [amount] 个单位；未成功部分仍保留在魔方中。"
-		return "已提取 [released] 个单位；手中放不下的已放在脚下。"
-	var/obj/item/I
-	if("item" in record)
-		I = record["item"]
-		if(QDELETED(I) || QDELETED(vault) || I.loc != vault)
-			return "封存物品已失效，记录保留供检查。"
 	else
-		I = z121_void_cube_restore_legacy(record)
-		if(QDELETED(I))
-			return "旧数据无法完整还原，记录仍被保留。"
-	if(!z121_void_cube_place(I, destination, user))
-		if(!("item" in record))
-			qdel(I)
-		return "释放失败，记录仍被保留。"
-	unseal_record(record)
-	stored_data -= list(record)
-	return "已取回物品；没有空手时放在脚下。"
+		var/obj/item/I
+		if("item" in record)
+			I = record["item"]
+			if(QDELETED(I) || QDELETED(vault) || I.loc != vault)
+				return cube_result("封存的[label]已失效，记录保留供检查。")
+		else
+			I = z121_void_cube_restore_legacy(record)
+			if(QDELETED(I))
+				return cube_result("[label]的旧快照无法完整还原，记录仍被保留。")
+		var/placement = z121_void_cube_place(I, destination, user, floor_only)
+		if(!placement)
+			if(!("item" in record) && !QDELETED(I))
+				qdel(I)
+			return cube_result("[label]取回失败，记录仍被保留。")
+		stored_data -= list(record)
+		unseal_record(record)
+		released = 1
+		in_hands = placement == "hand" ? 1 : 0
+	var/summary = "已取出[label] × [released]（手中 [in_hands]，脚下 [released - in_hands]）"
+	if(record["mode"] == "counted")
+		summary += "，库存 [record["count"]]"
+	if(released < amount)
+		summary += "，另有 [amount - released] 未能取出"
+	return cube_result("[summary]。", released, released == amount ? "success" : "warning", in_hands, released - in_hands)
 
 // Produces one normal object/stack and reports how many base units it represents.
 // No runtime item/reagent/component state is copied into counted records.
@@ -357,17 +361,18 @@
 		return null
 	return list("item" = I, "count" = units)
 
-/proc/z121_void_cube_place(obj/item/I, turf/destination, mob/user)
+// Return the actual placement, including successful native coin merges.
+/proc/z121_void_cube_place(obj/item/I, turf/destination, mob/user, floor_only = FALSE)
 	if(QDELETED(I) || !destination)
 		return FALSE
 	try
 		// Try hands without first crossing a turf (which can merge coins).
-		if(user)
-			if(user.put_in_active_hand(I))
-				return TRUE
-			for(var/hand_index = 1, hand_index <= length(user.held_items), hand_index++)
-				if(!user.held_items[hand_index] && user.put_in_hand(I, hand_index))
-					return TRUE
+		if(user && !floor_only)
+			if(!user.get_active_held_item() && user.put_in_active_hand(I))
+				return "hand"
+			for(var/hand_index = 1, !QDELETED(I) && hand_index <= length(user.held_items), hand_index++)
+				if(hand_index != user.active_hand_index && !user.held_items[hand_index] && user.put_in_hand(I, hand_index))
+					return "hand"
 		if(!QDELETED(I))
 			I.forceMove(destination)
 	catch(var/exception/placement_error)
@@ -376,9 +381,9 @@
 		log_runtime("Void cube placement callback failed: [placement_error]")
 	if(QDELETED(I))
 		// Coins can be deleted by a successful native merge during forceMove.
-		return istype(I, /obj/item/roguecoin) && I:quantity <= 0
+		return (istype(I, /obj/item/roguecoin) && I:quantity <= 0) ? "floor" : FALSE
 	if(user && I.loc == user && user.is_holding(I))
-		return TRUE
+		return "hand"
 	if(I.loc != destination)
 		return FALSE
 	I.layer = initial(I.layer)
@@ -389,7 +394,7 @@
 		catch(var/exception/drop_error)
 			// Placement already succeeded; retrying would duplicate an item.
 			log_runtime("Void cube floor drop callback failed: [drop_error]")
-	return TRUE
+	return "floor"
 
 // Compatibility only: new liquid containers always keep their original object.
 /proc/z121_void_cube_restore_legacy(list/record)
@@ -462,196 +467,9 @@
 	else
 		qdel(src)
 
-/obj/item/void_cube/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	if(..())
-		return TRUE
-	var/mob/user = ui.user
-	if(usr != user || !can_operate(user))
-		return TRUE
-	var/datum/z121_void_cube_session/session = get_session(user)
-	if(busy)
-		session.message = "魔方正在处理另一项操作。"
-		return TRUE
-	prepare_records()
-	busy = TRUE
-	try
-		switch(action)
-			if("store")
-				var/obj/item/target
-				for(var/obj/item/I in user.held_items)
-					if(REF(I) == params["item"])
-						target = I
-						break
-				session.message = store_item(target, user)
-			if("extract")
-				session.message = retrieve_item(params["id"], user, params["amount"])
-			if("inspect")
-				session.selected_id = find_record(params["id"]) ? params["id"] : null
-				session.expanded.Cut()
-			if("expand")
-				var/list/record = find_record(session.selected_id)
-				var/obj/item/root = record ? record["item"] : null
-				if(!QDELETED(root) && root.loc == vault)
-					for(var/obj/item/I in root.GetAllContents())
-						if(REF(I) == params["node"])
-							if(session.expanded[REF(I)])
-								session.expanded -= REF(I)
-							else
-								session.expanded[REF(I)] = TRUE
-							break
-			if("search")
-				if(istext(params["query"]))
-					session.query = copytext_char(params["query"], 1, 101)
-					session.page = 1
-			if("filter")
-				if(params["filter"] in list("all", "counted", "sealed"))
-					session.filter = params["filter"]
-					session.page = 1
-			if("page")
-				if(isnum(params["page"]))
-					session.page = max(1, round(params["page"]))
-			if("refresh")
-				session.message = "已刷新库存与手持物品。"
-	catch(var/exception/error)
-		log_runtime("Void cube operation failed: [error]")
-		session.message = "操作发生异常，请检查当前库存后再试。"
-	busy = FALSE
-	return TRUE
-
-/obj/item/void_cube/proc/item_ui(obj/item/I)
-	var/quantity = 1
-	if(hasvar(I, "quantity"))
-		quantity = I.vars["quantity"]
-	else if(hasvar(I, "amount"))
-		quantity = I.vars["amount"]
-	var/children = 0
-	for(var/obj/item/child in I.contents)
-		children++
-	var/list/liquids = list()
-	if(I.reagents)
-		for(var/datum/reagent/R in I.reagents.reagent_list)
-			liquids += list(list("name" = R.name, "volume" = round(R.volume, 0.01)))
-	return list(
-		"name" = I.name,
-		"description" = I.desc,
-		"icon" = "[I.icon]",
-		"icon_state" = I.icon_state,
-		"quantity" = quantity,
-		"children" = children,
-		"volume" = I.reagents ? round(I.reagents.total_volume, 0.01) : 0,
-		"liquids" = liquids,
-		"integrity" = I.obj_integrity,
-		"max_integrity" = I.max_integrity,
-	)
-
-/obj/item/void_cube/proc/record_ui(list/record)
-	var/list/data
-	var/obj/item/I = record["item"]
-	if(!QDELETED(I) && I.loc == vault)
-		data = item_ui(I)
-	else
-		data = list("name" = record_name(record), "quantity" = 1, "children" = 0, "volume" = 0, "liquids" = list())
-		var/item_path = record["type"]
-		if(ispath(item_path, /obj/item))
-			data["icon"] = "[initial(item_path:icon)]"
-			data["icon_state"] = initial(item_path:icon_state)
-			data["description"] = record["mode"] == "counted" ? initial(item_path:desc) : record["desc"]
-		if("item" in record)
-			data["error"] = "封存物品已失效，记录保留供检查。"
-		else if(record["mode"] != "counted")
-			data["legacy"] = TRUE
-			data["quantity"] = record["amount"] ? record["amount"] : 1
-			data["integrity"] = record["integrity"]
-			var/list/liquids = list()
-			for(var/list/R in record["reagents"])
-				var/datum/reagent/reagent = GLOB.chemical_reagents_list[R["type"]]
-				liquids += list(list("name" = reagent ? reagent.name : "未知试剂", "volume" = R["volume"]))
-				data["volume"] += R["volume"]
-			data["liquids"] = liquids
-	data["id"] = record["id"]
-	data["mode"] = record["mode"] == "counted" ? "counted" : "sealed"
-	if(record["mode"] == "counted")
-		data["quantity"] = record["count"]
-	return data
-
-/obj/item/void_cube/proc/contents_ui(obj/item/root, datum/z121_void_cube_session/session, list/budget, depth = 0)
-	var/list/nodes = list()
-	if(depth >= 20)
-		return nodes
-	for(var/obj/item/I in root.contents)
-		if(budget["remaining"]-- <= 0)
-			break
-		var/list/node = item_ui(I)
-		node["id"] = REF(I)
-		node["expanded"] = !!session.expanded[REF(I)]
-		node["contents"] = list()
-		if(node["expanded"])
-			node["contents"] = contents_ui(I, session, budget, depth + 1)
-		nodes += list(node)
-	return nodes
-
-/obj/item/void_cube/ui_data(mob/user)
-	if(!can_operate(user))
-		return list()
-	prepare_records()
-	var/datum/z121_void_cube_session/session = get_session(user)
-	var/list/hands = list()
-	for(var/obj/item/I in user.held_items)
-		if(I == src)
-			continue
-		var/list/hand = item_ui(I)
-		hand["id"] = REF(I)
-		hand["mode"] = should_seal(I) ? "sealed" : "counted"
-		hand["error"] = storage_reason(I, user)
-		hands += list(hand)
-	var/list/matches = list()
-	var/kinds = 0
-	var/units = 0
-	var/sealed = 0
-	for(var/list/record in stored_data)
-		var/mode = record["mode"] == "counted" ? "counted" : "sealed"
-		if(mode == "counted")
-			kinds++
-			units += record["count"]
-		else
-			sealed++
-		if(session.filter != "all" && session.filter != mode)
-			continue
-		if(length(session.query) && !findtext(record_name(record), session.query))
-			continue
-		matches += list(record)
-	var/pages = max(1, CEILING(length(matches) / Z121_CUBE_PAGE_SIZE, 1))
-	session.page = clamp(session.page, 1, pages)
-	var/list/entries = list()
-	var/first = (session.page - 1) * Z121_CUBE_PAGE_SIZE + 1
-	for(var/i = first, i <= min(length(matches), first + Z121_CUBE_PAGE_SIZE - 1), i++)
-		entries += list(record_ui(matches[i]))
-	var/list/selected = find_record(session.selected_id)
-	var/list/detail
-	if(selected)
-		detail = record_ui(selected)
-		detail["contents"] = list()
-		var/obj/item/root = selected["item"]
-		if(!QDELETED(root) && root.loc == vault)
-			var/list/budget = list("remaining" = 200)
-			detail["contents"] = contents_ui(root, session, budget)
-			detail["tree_limited"] = budget["remaining"] <= 0
-	return list(
-		"hands" = hands,
-		"entries" = entries,
-		"detail" = detail,
-		"kinds" = kinds,
-		"units" = units,
-		"sealed" = sealed,
-		"query" = session.query,
-		"filter" = session.filter,
-		"page" = session.page,
-		"pages" = pages,
-		"matches" = length(matches),
-		"message" = session.message,
-		"busy" = busy,
-		"extract_limit" = Z121_CUBE_EXTRACT_LIMIT,
-	)
+#include "void_cube_actions.dm"
+#include "void_cube_gather.dm"
+#include "void_cube_ui.dm"
 
 #undef Z121_CUBE_PAGE_SIZE
 #undef Z121_CUBE_EXTRACT_LIMIT
