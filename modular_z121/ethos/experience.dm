@@ -9,6 +9,9 @@
 	var/mob/living/carbon/human/H = ishuman(mind?.current) ? mind.current : null
 	if(!H)
 		return ..()
+	// 在即时经验、睡眠积累、关联技能和浮字分流之前拦截。
+	if(H.z121_dummy_blocks_experience(skill, amt))
+		return
 	var/level_before = H.get_skill_level(skill)
 	if(level_before >= SKILL_LEVEL_APPRENTICE || is_considered_sleeping())
 		return ..(skill, H.z121_genius_experience(H.z121_ethos_experience(skill, amt)), silent, _show_xp)

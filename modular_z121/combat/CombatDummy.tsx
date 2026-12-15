@@ -815,7 +815,7 @@ function Challenge() {
         </Box>
       )}
       <Box color="#a7bad1">
-        对手在建筑旁就位，{data.preparationSeconds} 秒后开战。请留在同层 10 格内。正常获得战斗经验，无战利品。
+        对手在建筑旁就位，{data.preparationSeconds} 秒后开战。请留在同层 10 格内。对练期间不获得战斗或运动技能经验，无战利品。
       </Box>
     </Section>
   );

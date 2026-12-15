@@ -106,6 +106,9 @@
 //   确保除"放大经验"外的所有原有行为（升级提示、学徒同步等）保持不变。
 // ----------------------------------------------------------------------------
 /mob/living/carbon/human/adjust_experience(skill, amt, silent = FALSE, check_apprentice = TRUE)
+	// 直接发放技能经验的操作不会经过睡眠经验入口。
+	if(z121_dummy_blocks_experience(skill, amt))
+		return
 	amt = z121_ethos_experience(skill, amt)
 	// 仅当：①确实持有【天才】特性；②本次是"正向经验获取"（amt > 0）时才放大。
 	//   为什么要求 amt > 0：adjust_experience 也可能被传入负值用于"扣减/惩罚"经验，

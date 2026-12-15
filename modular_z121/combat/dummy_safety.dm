@@ -181,4 +181,4 @@
 		complete = FALSE
 		log_runtime("战斗人偶恢复生命状态失败：[condition_error]")
 	recovery.Insert(1, complete ? "生命状态恢复完成" : "生命状态未能完整恢复，请联系管理员")
-	recovery += "装备损耗及战斗经验已保留。"
+	recovery += "装备损耗已保留。本场对练未发放战斗或运动技能经验。"

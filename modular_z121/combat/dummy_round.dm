@@ -50,6 +50,13 @@
 	var/shoe_type
 	var/shoe_loss_logged = FALSE
 
+// 只限制正式开战的挑战者。保留至原生攻击结算完、人偶回收，避免最后一击在 finish 后才发放经验。
+/mob/living/carbon/human/proc/z121_dummy_blocks_experience(skill, amount)
+	if(amount <= 0 || !(ispath(skill, /datum/skill/combat) || skill == /datum/skill/misc/athletics))
+		return FALSE
+	var/datum/z121_practice_round/combat_dummy/duel = client?.z121_dummy_settings?.current
+	return duel?.target == src && duel.announced && !duel.countdown
+
 /datum/z121_practice_config/combat_dummy/prepare_item(obj/item/item, key, datum/z121_practice_round/combat_dummy/duel)
 	if(key == "[SLOT_SHOES]")
 		duel.training_shoes = item
