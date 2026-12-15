@@ -1,3 +1,49 @@
+/datum/z121_ai_fight
+	var/datum/z121_intent_recap/ring_cast_results = new
+	var/datum/z121_intent_recap/parry_art_results = new
+
+// 只给实际提交的战技挂接原有命中及实伤回执，不在反击补步、佯攻后招或落点预选时记账。
+/datum/z121_ai_fight/proc/note_art_choice(datum/special_intent/special, list/plan)
+	var/list/row = dummy_record?.cast_event
+	if(plan["break_parry"])
+		cast_context += parry_art_results
+	if(istype(special, /datum/special_intent/greatsword_swing))
+		cast_context += ring_cast_results
+		if(row)
+			for(var/wave in 1 to 3)
+				row["预计第[wave]波覆盖率（%）"] = round(100 * plan["ring_wave_[wave]"], 0.1)
+			row["预计有效耗甲"] = round(plan["expected_wear"] || 0, 0.1)
+			row["预计自身定身秒数"] = special.z121_movement_lock() / (1 SECONDS)
+	if(!row)
+		return
+	if(plan["shin_chase"])
+		row["战技取舍"] = "限制后撤并衔接追击"
+	else if(plan["break_parry"])
+		row["战技取舍"] = plan["pressure_wear"] ? "绕过招架磨甲" : "绕过招架衔接控制"
+	else if(plan["control_followup"])
+		row["战技取舍"] = plan["follow_wear_only"] ? "控制后集中磨甲" : "控制后追击"
+	else if(plan["pressure_wear"])
+		row["战技取舍"] = "预计有效磨甲"
+	else if(plan["stationary_special"])
+		row["战技取舍"] = "压制站桩"
+
+/datum/z121_ai_fight/proc/art_choice_metrics()
+	return list(
+		"后招仅磨甲而保留盾护" = recap_special_skips["后招仅磨甲，保留盾护"] || 0,
+		"持续受伤优先盾护" = recap_shield_choices["持续受伤，优先盾护"] || 0,
+		"盾护发动" = recap_shield_started,
+		"盾护拦截" = recap_shield_blocks,
+		"盾护反击实伤" = shield_replies.damaging_hits,
+		"胫部突刺命中" = recap_shin_hits,
+		"胫部突刺后确认易伤" = recap_shin_controls,
+		"战技破招架出手" = parry_art_results.attempts,
+		"战技破招架命中" = parry_art_results.results["hit"] || 0,
+		"战技破招架实伤" = parry_art_results.damaging_hits,
+		"巨剑环扫出手" = ring_cast_results.attempts,
+		"巨剑环扫命中" = ring_cast_results.results["hit"] || 0,
+		"巨剑环扫实伤" = ring_cast_results.damaging_hits,
+	)
+
 // 估计目标在本波预警期间变向的余地。连续脚步用于预测落点，周围可走格用于估计该预测有多可靠。
 /datum/z121_ai_fight/proc/wave_coverage(turf/predicted, list/tiles, impact, list/escape_exits, list/visible, stationary_discount = 0, turf/caster, mob/living/subject = enemy)
 	if(!(subject.mobility_flags & MOBILITY_MOVE) || impact < world.tick_lag)
@@ -203,7 +249,7 @@
 	return z121_lunge_power(user, weapon)
 
 // 控制效果与护甲伤害独立。只估计本手能安全接上的普通攻击，不递归预选战技。
-/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after, stationary = FALSE)
+/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after, stationary, list/choice)
 	var/turf/target = expected[1]
 	if(!weapon || !ishuman(enemy) || !target || !origin || enemy_attack_pending() || stable_target_time() > impact)
 		return 0
@@ -247,6 +293,9 @@
 		if(protected_swing(follow) || !usable_attack_intent(follow, weapon, swapping, FALSE))
 			continue
 		var/delay = max(world.tick_lag, ready_after - impact)
+		if(dummy_level)
+			// 进阶不会在战技后立即出手，后招也必须赶在原生控制结束前。
+			delay = max(delay, choice["start_delay"] + dummy_level.attack_interval - impact)
 		var/turf/from = origin
 		var/swing_delay = attack_windup(follow)
 		if(shin || sweeping)
@@ -286,13 +335,20 @@
 			// 横扫命中后有定身窗口。第二次出手仍须付得起且赶得上，不能重复计算首次破防。
 			var/follow_power = strike_power(follow, /datum/rmb_intent/feint) * weight
 			var/confidence = has_opening ? 0.2 : 0.65
+			// 易伤不等于暴露。纯磨甲不预支穿透收益，优先保留已确认损耗的同一件防具。
+			if(shin && aim["armor_stops"])
+				confidence *= aim["focus"] ? 0.75 : 0.35
 			if(sweeping && can_pressure_parry())
 				confidence = 1
 			if(stationary && sweeping && !planned_paired_intent(weapon, swapping, impact + first))
 				var/repeat_after = max(estimate_action_cooldown(follow.clickcd), swing_delay)
 				if(first + repeat_after + world.tick_lag <= window && can_spend_stamina(cost + 2 * cost_each, reserve))
 					follow_power *= 1.35
-			best = max(best, follow_power * confidence / (1 + first / CLICK_CD_MELEE))
+			var/follow_score = follow_power * confidence / (1 + first / CLICK_CD_MELEE)
+			if(follow_score > best)
+				best = follow_score
+				choice["follow_wear_only"] = aim["armor_stops"]
+				choice["follow_focus"] = aim["focus"]
 			continue
 		var/cycle = swing_delay + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
 		var/hits = 1

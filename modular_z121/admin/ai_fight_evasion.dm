@@ -892,7 +892,8 @@
 	var/current_exposure = step_exposure(origin, origin, impacts)
 	var/list/expected = (threatened || hold_range || safer_only) ? null : followup_tiles(footwork_intent)
 	var/best_score = footwork_score(origin, null, enemy_sight, preferred_range) - current_exposure
-	if(covers_followup(origin, expected, footwork_intent))
+	var/current_coverage = covers_followup(origin, expected, footwork_intent)
+	if(current_coverage)
 		best_score += 14
 	if(incoming_reach && distance > incoming_reach)
 		best_score += 20
@@ -911,16 +912,20 @@
 		if(separation <= own_reach && !attack_lane_clear(step, target, footwork_intent))
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
-		if(resting && !dummy_level && exposure >= current_exposure && parry_angle(get_dir(target, step)) <= parry_angle(bearing))
-			continue
 		if(safer_only && (exposure >= current_exposure || step == last_footwork_origin))
 			continue
+		var/coverage = covers_followup(step, expected, footwork_intent)
+		if(!dummy_level?.basic && !threatened && exposure >= current_exposure && abs(separation - preferred_range) >= abs(distance - preferred_range))
+			var/new_angle = parry_angle(get_dir(target, step))
+			var/flank = new_angle > parry_angle(bearing) && new_angle >= 2 && (world.time >= shift_pause_until || new_angle >= 3)
+			if(!flank && (!coverage || current_coverage) && attack_lane_clear(origin, target, footwork_intent))
+				continue
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
 		if(!urgent)
 			score += arena_step_bias(origin, step)
 		if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == separation && (fighter.mobility_flags & MOBILITY_STAND))
 			score -= 12
-		if(exposure <= current_exposure && covers_followup(step, expected, footwork_intent))
+		if(exposure <= current_exposure && coverage)
 			score += 14
 		if(get_dir(target, step) != bearing)
 			score += 8

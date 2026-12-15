@@ -5,11 +5,13 @@
 // 饥渴导致心脏病的提前返回不算。观察者只收到事件，不接收耐力或点击冷却。
 /mob/living/carbon/stamina_add(added as num, emote_override, force_emote = TRUE)
 	var/datum/z121_dummy_safety/safety = z121_dummy_safety
+	var/previous = stamina
 	safety?.before_exertion(added)
 	. = ..()
 	if(!QDELETED(safety))
 		safety.after_exertion()
 	z121_combat_ai?.dummy_record?.sample(src)
+	z121_combat_ai?.observe_own_stamina(previous, !. && last_fatigued == world.time + 3 SECONDS)
 	if(!. && ishuman(src) && last_fatigued == world.time + 3 SECONDS)
 		z121_combat_ai?.dummy_record?.exhausted(src)
 		SEND_SIGNAL(src, COMSIG_Z121_EXHAUSTED)
@@ -295,6 +297,7 @@
 	SIGNAL_HANDLER
 	if(attacker == enemy)
 		if(can_observe_enemy())
+			observe_rhythm_miss(attacker.used_intent)
 			// 对地挥空没有起手信号。重复的同拍 aftermiss 仍只确认同一次收招。
 			if(!observed_intent && (pending_special_until || (counter_window && counter_window.opened_at < world.time)))
 				discard_enemy_opening()
@@ -322,6 +325,10 @@
 			finish_strike_escape("挥击结束，未确认避开")
 	clear_observed_swing()
 
+// 诱步回切和真实收招共用可见招式的最短基础冷却，不读取对方的右键姿态。
+/datum/z121_ai_fight/proc/shortest_observed_recovery(datum/intent/intent)
+	return min(intent.clickcd, max(round(intent.clickcd * CLICK_CD_MOD_SWIFT), CLICK_CD_INTENTCAP))
+
 /datum/z121_ai_fight/proc/record_enemy_recovery(datum/intent/intent)
 	if(!intent || intent.no_attack || intent.noaa || intent.tranged || intent.tshield || !can_observe_enemy() || guard_reply_available())
 		return
@@ -335,8 +342,7 @@
 		started_at = observed_swing_at
 	else if(!intent.masteritem && intent.swingdelay_type)
 		started_at -= intent.swingdelay
-	// 按同一招式采用快攻时的最短基础收招估算，不读取对方的右键姿态。
-	var/recovery_end = started_at + min(intent.clickcd, max(round(intent.clickcd * CLICK_CD_MOD_SWIFT), CLICK_CD_INTENTCAP))
+	var/recovery_end = started_at + shortest_observed_recovery(intent)
 	enemy_opening_until = world.time + clamp(recovery_end - world.time, 0, 2 SECONDS)
 	both_hands_committed = FALSE
 	record_counter_window(melee_resolved = TRUE)

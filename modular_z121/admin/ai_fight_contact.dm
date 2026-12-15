@@ -40,6 +40,7 @@
 			if(option.effective_range > 1 && range_penalty(option, 1) && melee_intent(option, fighter.get_active_held_item()))
 				best_distance = best_full_distance(options)
 				break
+	best_distance = tempo_spacing(best_distance)
 	if(turn_cache_valid())
 		cached_contact_distance = best_distance
 		contact_intent = fighter.a_intent
@@ -85,6 +86,8 @@
 /datum/z121_ai_fight/proc/try_press_contact(distance)
 	if(distance <= 1 || pressed_intent || releasing || fighter.is_swinging() || !fighter.a_intent || known_enemy_guard())
 		return FALSE
+	if((!hand_ready() || (dummy_level && !dummy_level.attack_ready())) && keep_shift_position())
+		return TRUE
 	if(distance <= preferred_contact_distance() || !chase_available(TRUE) || special_pending())
 		return FALSE
 	move_requested = TRUE
@@ -164,6 +167,8 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
+	reset_rest_route()
+	clear_pace_hold()
 	close_tempo_sample()
 	tempo_ready_at = null
 	held_opportunity = FALSE

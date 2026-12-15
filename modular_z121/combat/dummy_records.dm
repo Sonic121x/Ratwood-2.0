@@ -114,6 +114,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		report["模式"] = fight.npc_pilot ? "点化持续进攻" : "实战"
 		report["AI开场"] = z121_dummy_record_config(body)
 	report["进攻策略"] = sustained ? report["模式"] : "普通策略"
+	report["作战风格"] = fight.style_name()
 	record_hands(body, TRUE)
 	sample(body)
 	vitals["开场耐力"] = vitals["结束耐力"]
@@ -233,6 +234,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	var/datum/z121_ai_fight/fight = session_ref?.resolve()
 	if(fight)
 		row[sustained ? "可见威胁数" : "可见敌人数"] = fight.group_visible_count
+		row["交锋阶段"] = fight.pace_phase
 		if(fight.enemy)
 			row["当前目标"] = fight.foe_label(fight.enemy)
 	if(detail)
@@ -267,14 +269,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		return
 	var/before = get_dist(origin, contact)
 	var/after = get_dist(destination, contact)
-	// 斜向接近或后撤有时不会改变格距，按相对目标的移动方向区分。
-	var/direction = get_dir(origin, destination)
-	var/facing = get_dir(origin, contact)
-	var/motion = "横移"
-	if(!facing)
-		motion = "后撤"
-	else if(direction != turn(facing, 90) && direction != turn(facing, -90))
-		motion = (direction & facing) ? "接近" : "后撤"
+	var/motion = after == before ? "横移" : (after < before ? "接近" : "后撤")
 	steps[motion]++
 	var/list/row = event("走位", "[evading ? "避险" : ""][running ? "短跑" : "步行"]·[motion]")
 	row["移动前距离"] = before

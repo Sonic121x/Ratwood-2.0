@@ -293,13 +293,21 @@
 		prior_exposure = opponent.has_status_effect(/datum/status_effect/debuff/exposed)
 		prior_lock = opponent.has_status_effect(/datum/status_effect/debuff/clickcd)
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
-	if(observed)
+	// 接收者的举架信号先于攻击者的起手信号，预判命中无法依赖 observed_swing_at。
+	var/predicted = observed && session.forecast_guard == guard && !is_bite && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	if(predicted)
+		session.forecast_clashing = TRUE
+	else if(observed)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	var/datum/z121_dummy_safety/counter = istype(opponent) ? opponent.z121_dummy_safety?.enter_counter(src) : null
 	. = ..()
 	counter?.leave_counter()
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
 		attacking.confirm_enemy_clash(seen_at, prior_exposure, prior_lock)
+	if(predicted && !QDELETED(session))
+		session.forecast_clashing = FALSE
+		if(QDELETED(guard) && session.forecast_guard == guard)
+			session.finish_forecast_guard(z121_combat_ai == session && revision == session.vision_revision && !QDELETED(opponent) && session.can_observe_enemy())
 	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
 		session.dummy_record?.defended("架反")
 		session.finish_exchange("架反")
@@ -344,6 +352,9 @@
 	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
 	if(!guard || guard.owner != fighter)
 		return FALSE
+	// 提前起架后不能以“尚无挥击”为由直接撤架。由原生反制、破架或自然到期结算。
+	if(guard == forecast_guard)
+		return TRUE
 	if(reactive_guard_swing_at == observed_swing_at && enemy.swing_state && enemy.is_swinging() && enemy.a_intent == observed_intent?.resolve() && enemy.get_active_held_item() == observed_weapon?.resolve())
 		return TRUE
 	release_reactive_guard()
@@ -351,6 +362,10 @@
 
 /datum/z121_ai_fight/proc/release_reactive_guard()
 	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
+	if(forecast_guard)
+		UnregisterSignal(forecast_guard, COMSIG_QDELETING)
+		forecast_guard = null
+		forecast_clashing = FALSE
 	reactive_guard_ref = null
 	reactive_guard_swing_at = null
 	// 只撤下本次会话举起的架势。原生 on_remove 仍结算举架冷却。
@@ -411,7 +426,7 @@
 	// 同一击已经够不到就守住安全位置。对手跟进后仍按最新攻击线重新判断。
 	if(distance && !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 		cancel_press()
-		return TRUE
+		return !recovering_stamina
 	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	if(world.time > deadline)
@@ -443,24 +458,29 @@
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE
 	// 已按实际步间冷却搜过所有出口，不再为同一记挥击尝试没有时间走完的侧移。
-	if(guardable)
+	if(guardable && !recovering_stamina)
 		try_raise_guard(reserve)
-	return TRUE
+	return !recovering_stamina
 
-/datum/z121_ai_fight/proc/try_raise_guard(reserve)
+/datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
 	if(!fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
 		return FALSE
-	if(reactive_guard_attempt_at == observed_swing_at)
-		return FALSE
-	reactive_guard_attempt_at = observed_swing_at
+	if(forecast)
+		if(forecast_attempt_at == rhythm_expected_at)
+			return FALSE
+		forecast_attempt_at = rhythm_expected_at
+	else
+		if(reactive_guard_attempt_at == observed_swing_at)
+			return FALSE
+		reactive_guard_attempt_at = observed_swing_at
 	if(!fighter.try_guard())
 		return FALSE
 	var/datum/status_effect/buff/clash/guard = fighter.has_status_effect(/datum/status_effect/buff/clash)
 	if(!guard)
 		return FALSE
 	reactive_guard_ref = WEAKREF(guard)
-	reactive_guard_swing_at = observed_swing_at
+	reactive_guard_swing_at = forecast ? null : observed_swing_at
 	cancel_press()
 	stop_short_chase()
 	return TRUE

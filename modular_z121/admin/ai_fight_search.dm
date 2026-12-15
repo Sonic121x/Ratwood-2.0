@@ -318,6 +318,14 @@
 		if(can_resist_grab(puller, reserve))
 			resist_combat_grab()
 		return
+	// 绕过墙角脱离攻击线后不能立刻沿目击点走回去，也不能用跨层追击打断回气。
+	if(!dummy_level?.basic && should_conserve_stamina(reserve))
+		stop_rest_sprint()
+		set_pace_phase("安全回气")
+		if(world.time >= next_look_at)
+			next_look_at = world.time + 1 SECONDS
+			search_turn(get_step(fighter, turn(fighter.dir, 90)))
+		return
 	if(level_landing_timer || !search_anchor || fighter.z != search_anchor.z || is_blind(fighter))
 		keep_watch()
 		return
@@ -337,7 +345,7 @@
 			return
 		if(expired)
 			search_until = world.time + 6 SECONDS
-	if(should_conserve_stamina(reserve) && !switch_to_walk())
+	if(dummy_level?.basic && should_conserve_stamina(reserve) && !switch_to_walk())
 		return
 	if(!can_walk_for_combat() || fighter.buckled || fighter.confused || fighter.restrained() || fighter.pulling || fighter.pulledby || world.time < max(special_recovery_until, movement_ready_at()))
 		return

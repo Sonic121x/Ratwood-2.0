@@ -193,15 +193,35 @@
 	shield_round_available = FALSE
 	shield_round_used = !!prepared_guard
 
-// 共用战技冷却时，仅由同一件可见武器的近期实伤决定是否保留护位机会。
-/datum/z121_ai_fight/proc/sustained_shield_pressure()
+// 偶尔被甲挡下不打断对同部位的判断，但只挨过护甲吸收时仍让位给有把握的进攻战技。
+/datum/z121_ai_fight/proc/sustained_shield_pressure(zone)
 	var/obj/item/weapon = enemy.get_active_held_item()
 	var/datum/weakref/source = weapon ? WEAKREF(weapon) : null
 	var/count = 0
+	var/same_zone = 0
+	var/hurt_here = FALSE
 	for(var/datum/z121_shield_hit/hit as anything in recent_shield_hits)
-		if(!hit.absorbed && hit.weapon_ref == source && world.time < hit.at + 6 SECONDS && hit.part_ref.resolve() == fighter.get_bodypart(hit.zone))
+		if(hit.weapon_ref != source || world.time >= hit.at + 6 SECONDS || hit.part_ref.resolve() != fighter.get_bodypart(hit.zone))
+			continue
+		if(hit.zone == zone)
+			same_zone++
+			if(!hit.absorbed)
+				hurt_here = TRUE
+		if(!hit.absorbed)
 			count++
-	return count >= 2
+	return count >= 2 || (hurt_here && same_zone >= 2)
+
+// 近身时，腿甲挡伤且后招只能磨甲，先留出观察来招的机会。盾技不可用或对方已远离时不留。
+/datum/z121_ai_fight/proc/save_shield_cooldown(obj/item/weapon, reserve)
+	var/obj/item/rogueweapon/shield/shield = fighter.get_inactive_held_item()
+	if(!istype(shield) || weapon != fighter.get_active_held_item() || weapon?.wielded || shield.wielded || shield.obj_broken || !istype(shield.special, /datum/special_intent/limbguard))
+		return FALSE
+	var/hand = fighter.get_inactive_hand_index()
+	if(!fighter.has_hand_for_held_index(hand, TRUE) || fighter.check_arm_grabbed(hand) || isnull(ready_special_cost(shield.special, shield, reserve)))
+		return FALSE
+	if(!fighter.Adjacent(enemy) || !shield_threat(0) || stationary_unanswered())
+		return FALSE
+	return length(recent_attack_intents) < 2 || preferred_shield_zone(predict = TRUE)
 
 /datum/z121_ai_fight/proc/shield_attack_expected()
 	if(expected_enemy_strike())
@@ -284,11 +304,11 @@
 	var/hold_for_pressure = FALSE
 	if(direct && !direct["feint"] && !direct["step"] && !direct["start_delay"])
 		if(direct["stationary_special"])
-			hold_for_pressure = sustained_shield_pressure()
+			hold_for_pressure = sustained_shield_pressure(zone)
 			if(!hold_for_pressure)
 				return shield_declined("优先战技压制站桩")
 		else if(direct["special"] && direct["control_followup"] && !direct["uncertain"])
-			hold_for_pressure = sustained_shield_pressure()
+			hold_for_pressure = sustained_shield_pressure(zone)
 			if(!hold_for_pressure)
 				return shield_declined("优先控制战技接追击")
 		else if(secure_strike(direct))
@@ -372,7 +392,7 @@
 		shield_quiet_since = null
 	else if(isnull(shield_quiet_since))
 		shield_quiet_since = world.time
-	if(world.time >= fighter.toggle_timer && ((!isnull(shield_quiet_since) && world.time >= shield_quiet_since + 0.8 SECONDS) || !can_spend_stamina(0, defense_reserve(0) + fighter.max_stamina * 0.05)))
+	if(world.time >= fighter.toggle_timer && (recovering_stamina || (!isnull(shield_quiet_since) && world.time >= shield_quiet_since + 0.8 SECONDS) || !can_spend_stamina(0, defense_reserve(0) + fighter.max_stamina * 0.05)))
 		lower_prepared_guard()
 
 /datum/z121_ai_fight/proc/reset_shield_contact()

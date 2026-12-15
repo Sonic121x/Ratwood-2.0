@@ -126,6 +126,7 @@
 	)
 	var/list/movement = list(
 		"交战节奏" = tempo_metrics(), "撤离续战" = escape_exchange_metrics(),
+		"战斗策略" = pace_metrics(),
 		"步行格数" = walked_steps, "跑步格数" = ran_steps, "调整攻击距离" = contact_steps, "寻路失败" = failed_routes,
 		"长凳避障" = list(
 			"发现阻挡" = recap_bench_blocks, "改走其他方向" = recap_bench_avoids, "绕行进入射程" = recap_bench_detours,

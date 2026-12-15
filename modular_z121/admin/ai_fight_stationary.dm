@@ -176,6 +176,7 @@
 	next_footwork = world.time + SSfastprocess.wait
 	if(validate() && enemy.loc == target && stationary_pressure())
 		parry_step_tile = best
+		parry_target_tile = target
 		stationary_shift_ready = TRUE
 	return TRUE
 

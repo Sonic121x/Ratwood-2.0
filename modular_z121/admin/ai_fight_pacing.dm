@@ -1,0 +1,281 @@
+// 风格只影响交锋决策，不能改变对练的胜负保护、索敌和失能后的交战资格。
+/datum/z121_ai_fight
+	var/tempo_style = FALSE
+	var/pace_phase
+	var/phase_since
+	var/list/phase_durations = list()
+	var/list/distance_changes = list()
+	var/pace_holds = 0
+	var/pace_returns = 0
+	var/turf/pace_hold_tile
+	var/turf/pace_hold_target
+	var/pace_hold_attack
+	var/pace_hold_at
+	var/pace_control_steps = 0
+	var/last_parry_paid_at
+	var/last_parry_balance
+	var/forecast_parry_drain = 0
+	var/first_gain_at
+	var/last_rest_end
+	var/last_rest_spend
+	var/datum/status_effect/rest_lock
+	var/first_gain_delay = 0
+	var/gain_samples = 0
+	var/first_exhaustions = 0
+	var/repeated_exhaustions = 0
+	var/rest_parry_resets = 0
+	var/rest_parry_delay = 0
+	var/rest_wait_total = 0
+	var/rest_completions = 0
+	var/rest_end_delay = 0
+	var/resume_delay = 0
+	var/datum/z121_intent_recap/resume_attacks = new
+
+/datum/z121_ai_fight/proc/start_pacing()
+	var/datum/z121_practice_round/combat_dummy/arena = duel
+	tempo_style = !dummy_level?.basic && !npc_pilot && (!istype(arena) || !arena.lethal)
+	phase_since = world.time
+	pace_phase = "交锋"
+
+/datum/z121_ai_fight/proc/uses_tempo_style()
+	return tempo_style
+
+/datum/z121_ai_fight/proc/style_name()
+	return dummy_level?.basic ? "基础训练" : (uses_tempo_style() ? "攻防变速" : "贴身压制")
+
+/datum/z121_ai_fight/proc/set_pace_phase(phase)
+	if(phase == pace_phase || dummy_level?.basic || isnull(phase_since))
+		return
+	phase_durations[pace_phase] += world.time - phase_since
+	phase_since = world.time
+	pace_phase = phase
+
+/datum/z121_ai_fight/proc/clear_pace_hold()
+	pace_hold_tile = null
+	pace_hold_target = null
+	pace_hold_attack = null
+	pace_hold_at = null
+
+/datum/z121_ai_fight/proc/sample_pace_phase()
+	if(dummy_level?.basic)
+		return
+	if(evading || warned_turfs[fighter.loc] || known_trap_on(fighter.loc))
+		set_pace_phase("紧急避险")
+	else if(recovering_stamina)
+		if(pace_phase != "安全回气")
+			set_pace_phase("脱离回气")
+	else if(is_searching())
+		set_pace_phase("搜索")
+	else if(rhythm_origin || forecast_guard)
+		set_pace_phase("预判攻防")
+	else if(pace_hold_at != world.time)
+		set_pace_phase("交锋")
+
+// 同一落点、同一次出手之间的留位只记一次。
+/datum/z121_ai_fight/proc/hold_attack_range(distance)
+	if(!uses_tempo_style() || distance < 2 || distance > preferred_contact_distance() || enemy_attack_pending())
+		return FALSE
+	var/datum/intent/intent = spacing_attack_intent(visible_enemy_reach())
+	if(!intent || range_penalty(intent, distance) || !attack_lane_clear(fighter.loc, enemy.loc, intent))
+		return FALSE
+	if(pace_hold_tile != fighter.loc || pace_hold_target != enemy.loc || pace_hold_attack != last_commit_at)
+		pace_hold_tile = fighter.loc
+		pace_hold_target = enemy.loc
+		pace_hold_attack = last_commit_at
+		pace_holds++
+		dummy_record?.event("保持攻击距离", "当前 [distance] 格仍有攻击线")
+	pace_hold_at = world.time
+	set_pace_phase("控距")
+	return TRUE
+
+// 保留已有的全效攻击距离。双方都能打到时，从一格退到两格本身不能避险。
+/datum/z121_ai_fight/proc/tempo_spacing(base)
+	if(!uses_tempo_style() || recovering_stamina || is_searching() || !fighter.a_intent || !enemy_has_controls() || pursuit_time_left() || confirmed_parry_break())
+		return base
+	var/other = visible_enemy_reach()
+	var/datum/intent/option = spacing_attack_intent(other)
+	if(!option || option.reach <= base || protected_swing(option) || !usable_attack_intent(option, fighter.get_active_held_item(), check_cleave = FALSE))
+		return base
+	var/distance = get_dist(fighter, enemy)
+	var/desired = min(distance, option.reach)
+	if(distance == 1 && other && option.reach > other && retreat_ready() && !can_pressure_parry())
+		desired = 2
+	if(desired <= base || range_penalty(option, desired) || !can_spend_stamina(next_attack_cost(option, option.masteritem), defense_reserve(0)))
+		return base
+	if(distance == desired && !attack_lane_clear(fighter.loc, enemy.loc, option))
+		return base
+	return desired
+
+/datum/z121_ai_fight/proc/disengage_for_rest(distance, reserve, threatened)
+	blocked_since = null
+	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until)
+		return FALSE
+	var/open = !threatened && !enemy_attack_pending() && !known_enemy_guard() && !has_secondary_threat() && !enemy_hand_may_answer() && (observed_opening_covers(0) || stable_target_time())
+	if(pending_counter() && !open)
+		interrupt_counter_setup("脱离回气")
+	if(rest_route_step() || QDELETED(src))
+		return TRUE
+	// 只在没有安全出口时考虑一次就地反击，脱离攻击线后不为磨甲重新进入。
+	if(open && !rest_reply_used && try_rest_reply(distance, max(reserve, defense_reserve(0)) + fighter.max_stamina * 0.05))
+		return TRUE
+	if(!QDELETED(src) && pending_counter())
+		interrupt_counter_setup("脱离回气")
+	return FALSE
+
+// 以实际扣除后的可用量估算下一轮开销，不能用对方的属性或未来招架结果预支消耗。
+/datum/z121_ai_fight/proc/paid_parry(balance_before, previous_fatigue)
+	if(dummy_level?.basic || QDELETED(fighter))
+		return
+	var/balance = fighter.max_stamina - fighter.stamina
+	if(balance_before <= balance)
+		return
+	forecast_parry_drain = 0
+	if(!isnull(last_parry_paid_at) && world.time <= last_parry_paid_at + 2 SECONDS && balance < last_parry_balance)
+		forecast_parry_drain = max(last_parry_balance - balance, 2 * (balance_before - balance))
+	last_parry_paid_at = world.time
+	last_parry_balance = balance
+	if(recovering_stamina && fighter.last_fatigued > previous_fatigue)
+		rest_parry_resets++
+		// 只计被打断的实际等待，不把整段未回气时间推定为招架造成。
+		rest_parry_delay += max(0, world.time - max(rest_started_at, previous_fatigue))
+
+/datum/z121_ai_fight/proc/anticipate_rest(balance, reserve)
+	return forecast_parry_drain && world.time <= last_parry_paid_at + 2 SECONDS && balance < fighter.max_stamina * 0.5 && balance - forecast_parry_drain <= reserve
+
+// 空耐力时原生闪避在支付前就会失败，招架则可能再走一次力竭分支。
+// 只切换自己的原生防御选择；不能取消已发生的伤害、冷却、定身和疲劳。
+/datum/z121_ai_fight/proc/empty_stamina_defense()
+	if(dummy_level?.basic || fighter.stamina < fighter.max_stamina || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		return FALSE
+	if(defense != INTENT_DODGE || fighter.d_intent != INTENT_DODGE)
+		defense = INTENT_DODGE
+		fighter.def_intent_change(defense)
+		dummy_record?.event("力竭防守", "停止无法支付的招架")
+	return TRUE
+
+/datum/z121_ai_fight/proc/observe_own_stamina(previous, exhausted)
+	if(dummy_level?.basic || QDELETED(src) || QDELETED(fighter) || fighter.z121_combat_ai != src)
+		return
+	if(exhausted)
+		if(previous >= fighter.max_stamina)
+			repeated_exhaustions++
+		else
+			first_exhaustions++
+		empty_stamina_defense()
+	if(fighter.stamina > previous || exhausted)
+		last_rest_spend = world.time
+	if(!recovering_stamina || fighter.stamina >= previous)
+		return
+	if(fighter.stamina <= fighter.max_stamina * 0.2 && previous > fighter.max_stamina * 0.2)
+		schedule_extra_turn(urgent = TRUE)
+	if(isnull(first_gain_at))
+		first_gain_at = world.time
+		gain_samples++
+		first_gain_delay += world.time - rest_started_at
+		rest_wait_total += world.time - max(rest_started_at, last_rest_spend)
+		dummy_record?.event("首次回气", "脱离后 [z121_dummy_record_seconds(world.time - rest_started_at)] 秒")
+
+// 只监听自己的实际定身实例。原生解除并刷新移动能力后，下一拍再核对退路。
+/datum/z121_ai_fight/proc/watch_rest_lock()
+	rest_obstacle("受控或行动受限")
+	if(rest_lock)
+		return
+	var/datum/status_effect/lock = fighter.has_status_effect(STATUS_EFFECT_IMMOBILIZED)
+	if(!QDELETED(lock))
+		rest_lock = lock
+		RegisterSignal(lock, COMSIG_QDELETING, PROC_REF(rest_lock_ended))
+
+/datum/z121_ai_fight/proc/unwatch_rest_lock()
+	if(rest_lock)
+		UnregisterSignal(rest_lock, COMSIG_QDELETING)
+		rest_lock = null
+
+/datum/z121_ai_fight/proc/rest_lock_ended(datum/status_effect/lock)
+	SIGNAL_HANDLER
+	if(rest_lock != lock)
+		return
+	unwatch_rest_lock()
+	if(recovering_stamina)
+		schedule_extra_turn(urgent = TRUE)
+
+/datum/z121_ai_fight/proc/change_rest_phase(active)
+	if(active)
+		clear_pace_hold()
+		forget_rhythm_step()
+		last_rest_end = null
+		first_gain_at = null
+		set_pace_phase("脱离回气")
+		path = null
+		repath_at = 0
+		blocked_since = null
+		begin_rest_route()
+		if(!(fighter.mobility_flags & MOBILITY_MOVE))
+			watch_rest_lock()
+	else
+		unwatch_rest_lock()
+		rest_completions++
+		rest_end_delay += world.time - rest_started_at
+		last_rest_end = world.time
+		forecast_parry_drain = 0
+		last_parry_paid_at = null
+		reset_rest_route()
+		set_pace_phase("交锋")
+		entry_wait_until = world.time
+		dummy_record?.event("恢复进攻", "耐力已恢复至八成")
+
+/datum/z121_ai_fight/proc/resumed_attack(list/stats, at)
+	if(isnull(last_rest_end) || at < last_rest_end)
+		return
+	resume_delay += at - last_rest_end
+	stats += resume_attacks
+	dummy_record?.event("回气后首次进攻", "恢复后 [z121_dummy_record_seconds(at - last_rest_end)] 秒")
+	last_rest_end = null
+
+/datum/z121_ai_fight/proc/pace_metrics()
+	var/list/durations = phase_durations.Copy()
+	if(!isnull(phase_since))
+		durations[pace_phase] += world.time - phase_since
+	return list(
+		"作战风格" = style_name(), "阶段秒数" = tempo_seconds(durations),
+		"实际格距变化" = distance_changes.Copy(), "保持攻击距离" = pace_holds, "主动控距" = pace_control_steps, "回切" = pace_returns,
+		"回气脱困" = rest_route_metrics(), "恢复至八成" = rest_completions,
+		"首次恢复样本" = gain_samples, "平均首次恢复秒数" = gain_samples ? z121_dummy_record_seconds(first_gain_delay / gain_samples) : null,
+		"末次消耗至首次恢复平均等待秒数" = gain_samples ? z121_dummy_record_seconds(rest_wait_total / gain_samples) : null,
+		"平均恢复至八成秒数" = rest_completions ? z121_dummy_record_seconds(rest_end_delay / rest_completions) : null,
+		"首次力竭" = first_exhaustions, "零耐力重复力竭" = repeated_exhaustions,
+		"回气中招架刷新等待" = rest_parry_resets, "招架打断等待秒数" = z121_dummy_record_seconds(rest_parry_delay),
+		"恢复后首击平均等待秒数" = resume_attacks.attempts ? z121_dummy_record_seconds(resume_delay / resume_attacks.attempts) : null,
+		"恢复后首击" = resume_attacks.dummy_record_totals(),
+		"预判攻防" = rhythm_metrics(), "战技取舍" = art_choice_metrics(),
+	)
+
+// 与匿名记录共用同一组计数。省去没有发生的细项，不把嵌套列表作为字符串交给浏览器。
+/datum/z121_ai_fight/proc/pace_detail_text(list/stats)
+	var/list/items = list()
+	for(var/key in stats)
+		var/value = stats[key]
+		if(islist(value))
+			value = pace_detail_text(value)
+		if(value)
+			items += "[html_encode(key)] [value]"
+	return jointext(items, "、")
+
+/datum/z121_ai_fight/proc/pacing_recap_lines()
+	var/list/stats = pace_metrics()
+	var/list/lines = list(
+		"作战风格　[style_name()]。各阶段用时（秒）　[pace_detail_text(stats["阶段秒数"])]。",
+		"距离控制　主动控距 [pace_control_steps] 次，保持攻击距离 [pace_holds] 次，回切 [pace_returns] 次。格距变化　[format_recap_counts(distance_changes)]",
+	)
+	for(var/category in list("预判攻防", "战技取舍", "回气脱困"))
+		var/detail = pace_detail_text(stats[category])
+		if(detail)
+			lines += "[category]　[detail]。"
+	if(gain_samples || rest_completions || first_exhaustions || repeated_exhaustions || rest_parry_resets)
+		lines += "回气　首次力竭 [first_exhaustions] 次，零耐力重复力竭 [repeated_exhaustions] 次。招架刷新回气等待 [rest_parry_resets] 次，打断等待共 [stats["招架打断等待秒数"]] 秒。"
+	if(gain_samples)
+		lines += "首次恢复　[gain_samples] 次，脱离后平均 [stats["平均首次恢复秒数"]] 秒开始恢复，距末次消耗平均 [stats["末次消耗至首次恢复平均等待秒数"]] 秒。"
+	if(rest_completions)
+		lines += "恢复到八成　[rest_completions] 次，平均 [stats["平均恢复至八成秒数"]] 秒。"
+	if(resume_attacks.attempts)
+		lines += "恢复后首击　平均等待 [stats["恢复后首击平均等待秒数"]] 秒，[resume_attacks.attack_summary()]。"
+	return lines

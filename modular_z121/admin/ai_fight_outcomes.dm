@@ -171,7 +171,10 @@
 // 普通招架与本地加成招架都会在选定防具并支付耐力后返回这里。
 // 后续耗盾由 attempt_parry 原生结算，仍由其现有回执记录一次被招架。
 /mob/living/carbon/human/do_parry(obj/item/weapon, parrydrain, mob/living/attacker)
+	var/balance_before = max_stamina - stamina
+	var/fatigue_before = last_fatigued
 	. = ..()
+	z121_combat_ai?.paid_parry(balance_before, fatigue_before)
 	if(. && z121_combat_ai && attacker)
 		z121_combat_ai.group_defended(attacker)
 		if(weapon && attacker != z121_combat_ai.enemy)
@@ -205,7 +208,7 @@
 /mob/living/carbon/attempt_dodge(datum/intent/intenty, mob/living/attacker)
 	// 原生闪避会先移动再返回成功。双方在移动前核实攻击线，移动后只核对该次交锋是否仍有效。
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	var/turf/previous = session && !session.dummy_level && session.enemy == attacker && !session.is_searching() ? get_turf(src) : null
+	var/turf/previous = session && !session.dummy_level?.basic && session.enemy == attacker && !session.is_searching() ? get_turf(src) : null
 	var/turf/contact = previous ? session.last_seen_tile : null
 	var/sequence = (session && attacker && session.enemy == attacker && session.mutual_exchange()) ? session.retreat_id : null
 	var/datum/z121_ai_fight/attacking = attacker?.z121_combat_ai

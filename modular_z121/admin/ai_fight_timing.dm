@@ -127,6 +127,7 @@
 	move_requested = FALSE
 
 /datum/z121_ai_fight/proc/end_turn()
+	sample_pace_phase()
 	note_turn_delay()
 	if(!is_searching() && move_requested && movement_ready_at() > world.time && !evading && !warned_turfs[fighter.loc])
 		pending_move_at = world.time + CEILING(movement_ready_at() - world.time, world.tick_lag)
@@ -221,6 +222,8 @@
 		reason = "难度间隔"
 	else if(fighter.pulledby || !isnull(grounded_at) || fighter.incapacitated())
 		reason = "受控或起身"
+	else if(recovering_stamina && !dummy_level?.basic)
+		reason = pace_phase
 	else if(get_dist(fighter, enemy) > 1)
 		reason = move_requested ? "接近或路线受阻" : "保持距离"
 	else
@@ -295,8 +298,10 @@
 		"移动　步行 [walked_steps] 格，短跑 [ran_steps] 格，调整出手距离 [contact_steps] 次，移动就绪提前唤醒 [move_wakes] 次，就绪后累计等待 [round(move_wait / (1 SECONDS), 0.01)] 秒，寻路失败 [failed_routes] 次。",
 		"反击可行性　观察 [recap_counter_windows] 次，找到可行攻击 [recap_counter_feasible] 次，转入普通追击 [recap_counter_chases] 次。",
 	)
-	if(rhythm_forecasts || followup_wakes)
-		lines += "交手节奏　预测下次出手 [rhythm_forecasts] 次，观察到按时出招 [rhythm_matches] 次，诱招走位 [rhythm_steps] 次，连攻就绪提前唤醒 [followup_wakes] 次。"
+	if(!dummy_level?.basic)
+		lines += pacing_recap_lines()
+	if(followup_wakes)
+		lines += "连攻就绪提前唤醒 [followup_wakes] 次。"
 	if(recap_stopped_steps || recap_vault_attempts)
 		lines += "障碍处理　实际撞停 [recap_stopped_steps] 次，尝试翻越护栏 [recap_vault_attempts] 次，成功落地 [recap_vaults] 次。"
 	if(recap_bench_blocks || recap_bench_bumps || recap_bench_exits || recap_bench_vaults_skipped)

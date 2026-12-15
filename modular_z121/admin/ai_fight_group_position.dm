@@ -362,7 +362,7 @@
 	if(!risk || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat())
 		return FALSE
 	var/urgent = current["swings"] || current["flanked"]
-	if(!urgent && (pressed_intent || hand_ready() || world.time < next_footwork))
+	if(!urgent && (recovering_stamina || pressed_intent || hand_ready() || world.time < next_footwork))
 		return FALSE
 	var/our_reach = exchange_reach()
 	var/turf/best

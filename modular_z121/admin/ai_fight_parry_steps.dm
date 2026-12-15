@@ -1,6 +1,7 @@
 // 两次实际出手之间只允许一次主动调整。只记落脚点，不保留预计使用的招式。
 /datum/z121_ai_fight
 	var/turf/parry_step_tile
+	var/turf/parry_target_tile
 	var/feint_step_until
 	var/recap_feint_steps = 0
 	var/recap_step_feints = 0
@@ -23,11 +24,19 @@
 
 // 留守只阻止本拍再次尝试普通绕位。新的脚步、预警和实际挥击仍可立即改变决策。
 /datum/z121_ai_fight/proc/parry_hold_this_turn()
-	return !dummy_level && !isnull(parry_hold_at) && parry_hold_at == world.time
+	return !isnull(parry_hold_at) && parry_hold_at == world.time
+
+// 出手前只保留仍有用的落点。敌人已经换格时不沿用旧的攻击线。
+/datum/z121_ai_fight/proc/keep_shift_position()
+	if(!parry_step_tile || fighter.loc != parry_step_tile || enemy.loc != parry_target_tile || enemy_attack_pending() || pursuit_time_left())
+		return FALSE
+	if(stationary_shift_ready && !stationary_attack_window())
+		return FALSE
+	return counter_lane_clear(fighter.loc, enemy.loc, fighter.possible_a_intents)
 
 // 只学习原落点发起的真实首击，双持追加、取消蓄力和预选均不产生换角反馈。
 /datum/z121_ai_fight/proc/learn_parry_shift(datum/z121_melee_attempt/attempt, kind)
-	if(dummy_level || !(parry_shift_strikes in attempt.strike_context))
+	if(dummy_level?.basic || !(parry_shift_strikes in attempt.strike_context))
 		return
 	if(kind != "parry")
 		last_shift_parry = null
@@ -48,6 +57,7 @@
 		recap_shift_skips[shift_obstacle]++
 		shift_obstacle = null
 	parry_step_tile = null
+	parry_target_tile = null
 	parry_hold_tile = null
 	parry_hold_at = null
 	feint_step_until = null
@@ -109,11 +119,11 @@
 	var/list/expected = impact_tiles(delay)
 	var/bearing = get_dir(target, origin)
 	var/preferred = preferred_contact_distance()
-	var/angle = !dummy_level ? parry_angle(bearing) : 0
-	var/has_lane = !dummy_level && counter_lane_clear(origin, target, list(next_hit))
-	var/shield = !dummy_level && pressure_shield()
-	var/covered = !dummy_level && covers_followup(origin, expected, next_hit)
-	var/paused = !dummy_level && world.time < shift_pause_until && shift_revision == vision_revision && last_shift_weapon == (next_hit.masteritem ? WEAKREF(next_hit.masteritem) : null)
+	var/angle = parry_angle(bearing)
+	var/has_lane = counter_lane_clear(origin, target, list(next_hit))
+	var/shield = pressure_shield()
+	var/covered = covers_followup(origin, expected, next_hit)
+	var/paused = world.time < shift_pause_until && shift_revision == vision_revision && last_shift_weapon == (next_hit.masteritem ? WEAKREF(next_hit.masteritem) : null)
 	var/declined
 	var/turf/best
 	var/best_score = 0
@@ -126,7 +136,7 @@
 			continue
 		var/separation = get_dist(step, target)
 		var/closer = abs(distance - preferred) - abs(separation - preferred)
-		if(closer < 0)
+		if(closer < 0 && !uses_tempo_style())
 			continue
 		var/risk = step_exposure(origin, step, impacts)
 		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
@@ -137,35 +147,25 @@
 			continue
 		var/new_bearing = get_dir(target, step)
 		var/step_covers = covers_followup(step, expected, next_hit)
-		var/score
-		if(dummy_level)
-			// 进阶档保留原来的换角倾向。
-			score = 4 + (new_bearing != bearing ? 2 : 0) + closer * 5
-			if(!(enemy.dir & new_bearing))
-				score += 4
-			else if(!(enemy.dir & bearing))
-				score -= 3
-			if(step_covers)
-				score += 6
-			score -= max(0, risk - current_risk) / 3
-		else
-			// 原地为零，只给相对改善加分。同样能覆盖两格、同样处于优势射程时，不重复奖励移动。
-			var/new_angle = parry_angle(new_bearing)
-			score = new_angle - angle + (current_risk - risk) / 3
-			score += closer * 6 + (step_covers - covered) * 6
-			if(!has_lane)
-				score += 6
-			if(!declined)
-				declined = "原地收益不低"
-			// 面对盾牌时同一正面内的一次小幅换角不足以抵偿走位开销。
-			var/leaves_front = angle < 2 && new_angle >= 2
-			if(!closer && has_lane && risk >= current_risk && !(step_covers && !covered) && !leaves_front && (paused || (new_angle < 2 && shield)))
-				if(score > 0)
+		// 原地是比较基准。单纯缩短距离或换到同一正面的另一格不算有效改善。
+		var/new_angle = parry_angle(new_bearing)
+		var/leaves_front = angle < 2 && new_angle >= 2
+		var/better_line = !has_lane || (step_covers && !covered)
+		var/safer = risk < current_risk || (distance <= other_reach && separation > other_reach)
+		if(!declined)
+			declined = "原地收益不低"
+		if(!better_line && !safer && !leaves_front)
+			if(paused || shield || new_angle <= angle || new_angle < 2)
+				if(paused || shield)
 					declined = paused ? "暂停重复换角" : "仍在盾牌正面"
 				continue
-			if(score <= 0)
-				continue
-			score += arena_step_bias(origin, step)
+		var/score = new_angle - angle + (current_risk - risk) / 3
+		score += (step_covers - covered) * 6 + (has_lane ? 0 : 6) + (leaves_front ? 3 : 0)
+		if(safer)
+			score += 3
+		if(score <= 0)
+			continue
+		score += closer * 2 + arena_step_bias(origin, step)
 		if(step == last_footwork_origin)
 			score -= 3
 		if(score > best_score)
@@ -215,7 +215,7 @@
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
 	var/distance = get_dist(origin, target)
-	var/ready_at = counter_hand_ready_at(fighter.active_hand_index)
+	var/ready_at = max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at)
 	var/can_shift = ready_at > world.time && distance > 0 && distance <= pressure_reach()
 	if(!can_shift && distance != 2)
 		return FALSE
@@ -225,7 +225,7 @@
 			shift_obstacle = "移动冷却"
 		return FALSE
 	var/turf/best
-	if(distance == 2)
+	if(distance == 2 && !dummy_level)
 		best = parry_feint_tile(origin, target, direct, reserve)
 	var/side_step = !best
 	if(side_step)
@@ -268,6 +268,7 @@
 	if(!validate())
 		return TRUE
 	parry_step_tile = best
+	parry_target_tile = target
 	parry_shift = side_step
 	contact_shift = side_step && distance == 1 && get_dist(best, target) == 1
 	if(react_to_warnings() || enemy_attack_pending() || known_enemy_guard())

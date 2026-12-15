@@ -15,7 +15,6 @@
 	var/turf/rest_retreat_target
 	var/rest_reply_used = FALSE
 	var/rest_reply_active = FALSE
-	var/rest_resume_reserve
 	var/cast_exchange_id
 	var/recap_caught = 0
 	var/recap_engagements = 0
@@ -119,6 +118,8 @@
 
 /datum/z121_ai_fight/proc/recover_in_motion(distance, reserve, threatened)
 	cancel_press()
+	if(!dummy_level?.basic)
+		return disengage_for_rest(distance, reserve, threatened)
 	if(!switch_to_walk() || evading || warned_turfs[fighter.loc] || recovering_from_clash())
 		return FALSE
 	blocked_since = null
@@ -152,11 +153,9 @@
 		return approach()
 	if(distance > 1 && !(shortfall && rest_retreat_target == enemy.loc))
 		return try_press_contact(distance)
-	if(!dummy_level?.basic && !targeting_disabled() && enemy_has_controls())
-		return strafe_player(1, FALSE, hold_range = TRUE)
 	return FALSE
 
-// 只有可靠快攻实际提交后才能结束回气，普通试探仍然每轮限一次。
+// 只有真实出手消耗还击机会。进阶以上的被困还击不提前结束回气。
 /datum/z121_ai_fight/proc/try_rest_reply(distance, budget)
 	if((dummy_level && (rest_reply_used || !dummy_level.attack_ready() || world.time < dummy_level.open_until)) || !recovering_stamina || !hand_ready())
 		return FALSE
@@ -183,21 +182,22 @@
 		return FALSE
 	if(!hand_ready() || enemy_attack_pending() || enemy_hand_may_answer() || known_enemy_guard() || !usable_attack_intent(fighter.a_intent, weapon) || !fighter.CanReach(enemy, weapon) || !can_spend_stamina(next_attack_cost(fighter.a_intent, weapon, mode = reply["mode"]), budget))
 		return FALSE
-	if(!dummy_level && secure_strike(reply))
-		rest_resume_reserve = budget - fighter.max_stamina * 0.05
 	rest_reply_active = TRUE
 	attack(reply["zone"], reply["mode"], FALSE, reply)
 	rest_reply_active = FALSE
-	rest_resume_reserve = null
 	return TRUE
 
-/datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step)
+/datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step, purpose)
 	var/before = get_dist(origin, enemy)
 	var/after = get_dist(step, enemy)
 	if(after <= before)
 		return TRUE
+	if(recovering_stamina && !dummy_level?.basic)
+		return purpose == "脱离回气"
 	if(!retreat_ready())
 		return FALSE
+	if(purpose == "节奏诱招" && uses_tempo_style())
+		return after == before + 1
 	if(recovering_stamina)
 		return before == 1 && !can_spend_stamina(0, defense_reserve(0))
 	return after <= preferred_contact_distance()
@@ -216,28 +216,34 @@
 // 只给已通过通行和避险检查的普通落点排序，场地边界仍由训练场判定。
 /datum/z121_ai_fight/proc/arena_step_bias(turf/origin, turf/step)
 	var/datum/z121_practice_round/combat_dummy/arena = duel
-	if(dummy_level || !istype(arena) || QDELETED(arena.station))
+	if(dummy_level?.basic || !istype(arena) || QDELETED(arena.station))
 		return 0
 	// 越接近最外圈，向外再走一步的代价越高。
 	var/from_edge = max(0, get_dist(origin, arena.station) - 7)
 	var/to_edge = max(0, get_dist(step, arena.station) - 7)
 	return (from_edge * from_edge - to_edge * to_edge) * 5
 
-/datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other)
+/datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other, ran)
 	var/ready_before = retreat_ready()
-	if(recovering_stamina && !urgent && get_dist(step, contact) > get_dist(origin, contact) && purpose)
+	var/from_range = get_dist(origin, contact)
+	var/to_range = get_dist(step, contact)
+	distance_changes["[from_range]→[to_range]"]++
+	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose)
 		rest_step_used = TRUE
 		rest_retreat_target = contact
-	if(!dummy_level && purpose && get_dist(step, contact) > get_dist(origin, contact))
+	if(!dummy_level?.basic && purpose && to_range > from_range)
 		retreat_reasons[purpose]++
-		if(!urgent)
+		if(!urgent && purpose != "脱离回气" && !is_searching())
+			pace_control_steps++
 			retreated_at = world.time
 			retreat_id++
 			retreat_streak++
 			recap_retreat_streak = max(recap_retreat_streak, retreat_streak)
 			retreat_own_reach = own
 			retreat_enemy_reach = other
-	dummy_record?.step_taken(origin, step, contact, fighter.m_intent == MOVE_INTENT_RUN, evading, purpose || "接近寻路", ready_before, retreat_ready())
+	if(!urgent && to_range < from_range && (purpose == "节奏回切" || (!isnull(retreated_at) && !rejoined && to_range <= min(retreat_own_reach, retreat_enemy_reach))))
+		pace_returns++
+	dummy_record?.step_taken(origin, step, contact, ran, evading, purpose || "接近寻路", ready_before, retreat_ready())
 
 /datum/z121_ai_fight/proc/exchange_metrics()
 	return list(

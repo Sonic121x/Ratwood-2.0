@@ -144,7 +144,6 @@
 // 倒地、剑刃之舞困角、回气均不预支蓄力或追加击的安全时间。
 /datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE)
 	var/list/reliable = list()
-	var/list/backup = list()
 	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
 		var/datum/intent/paired = plan["paired"]
 		if(plan["windup"] || (paired && attack_windup(paired)) || plan["gap"] || plan["uncertain"] || plan["score"] <= 0)
@@ -155,11 +154,9 @@
 			continue
 		if(ispath(plan["mode"], /datum/rmb_intent/strong))
 			continue
-		if(!dummy_level && secure_strike(plan))
+		if(secure_strike(plan))
 			reliable += list(plan)
-		else if(!rest_reply_used && (!plan["armor_stops"] || (plan["quick_wear"] && (dummy_level || !plan["parry_risk"]))))
-			backup += list(plan)
-	return ranked_reaction_choice(length(reliable) ? reliable : backup)
+	return ranked_reaction_choice(reliable)
 
 /datum/z121_ai_fight/proc/resist_combat_grab()
 	var/down = !(fighter.mobility_flags & MOBILITY_STAND)

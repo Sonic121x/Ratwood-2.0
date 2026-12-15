@@ -40,9 +40,12 @@
 	var/available = fighter.max_stamina - fighter.stamina
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		available = INFINITY
-	// 持盾等到确定的空当时，可以提前结束回气；这次出手本身仍须付得起。
+	// 进阶以上在脱离后等实际回到八成。短暂破绽不能降低本轮的恢复目标。
 	var/resume_margin = reserve <= fighter.max_stamina * 0.25 ? 0.10 : 0.30
-	if(available <= reserve + fighter.max_stamina * 0.05)
+	if(!dummy_level?.basic)
+		var/enter = available <= reserve + fighter.max_stamina * 0.05 || anticipate_rest(available, reserve)
+		set_recovery(recovering_stamina ? available < fighter.max_stamina * 0.8 : enter, reserve)
+	else if(available <= reserve + fighter.max_stamina * 0.05)
 		set_recovery(TRUE, reserve)
 	else if(available >= reserve + fighter.max_stamina * resume_margin)
 		set_recovery(FALSE, reserve)
@@ -57,6 +60,8 @@
 	if(active == recovering_stamina)
 		return
 	recovering_stamina = active
+	if(!dummy_level?.basic)
+		change_rest_phase(active)
 	note_recovery_clock()
 	if(!active)
 		rest_reply_used = FALSE
@@ -138,7 +143,9 @@
 	var/reserve = defense_reserve(opening_time_left())
 	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), reserve))
 		return TRUE
-	set_recovery(TRUE, reserve)
+	// 负担不起一招高消耗攻击不代表必须退出交锋。
+	if(dummy_level?.basic || fighter.stamina > fighter.max_stamina * 0.5)
+		set_recovery(TRUE, reserve)
 	return FALSE
 
 // 只在原生武器或空手攻击流程开始时计数，反复寻路、预选或取消蓄力不会改变下一招。
@@ -1328,7 +1335,7 @@
 	var/controls = shin || axe || istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)
 	if(counter_position && opening && armor_stops && !controls)
 		return
-	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, (shin || axe) && armor_stops, special_aim)
+	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, armor_stops, special_aim)
 	if(!length(plans))
 		return
 	if(evaluation)
@@ -1405,6 +1412,8 @@
 		contact = last_seen_tile
 		escaping_swing = committed_threat()
 	var/guarding = istype(special, /datum/special_intent/limbguard)
+	if(guarding && recovering_stamina)
+		return FALSE
 	var/atom/click_target = plan["target"]
 	next_special_check = world.time + 1 SECONDS
 	aim_at_zone(guarding ? (plan["zone"] || preferred_shield_zone()) : plan["zone"])
@@ -1417,6 +1426,7 @@
 	if(!plan["utility"])
 		cancel_counter_wake()
 		begin_offensive_cast(special)
+		note_art_choice(special, plan)
 	fighter.try_special_attack(click_target, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
@@ -1457,7 +1467,7 @@
 	var/side = user.used_hand == 1 ? -1 : 1
 	return list(list(-side, 0), list(0, 0, 0.2 SECONDS), list(side, 0, 0.4 SECONDS))
 
-/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position, list/evaluation, require_followup = FALSE, list/special_aim)
+/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position, list/evaluation, armor_stops, list/special_aim)
 	var/backstep = istype(special, /datum/special_intent/polearm_backstep)
 	if(backstep && counter_position && counter_position != fighter.loc)
 		return
@@ -1506,19 +1516,20 @@
 	if(start_after && opening)
 		value_multiplier *= remaining / opening
 
-	// 原地进攻及普通抢位预览共用站桩证据。反击、佯攻后招和低难度仍按原窗口估算。
+	// 原地进攻及普通抢位预览共用站桩证据。进阶也按已观察到的招架比较自身可用战技。
 	var/list/pressure
 	var/wear_share = 0
 	var/against_parry = FALSE
-	if((!opening || !counter_position) && !feint_setup && !dummy_level && !backstep && istype(weapon, /obj/item/rogueweapon))
+	var/ring = istype(special, /datum/special_intent/greatsword_swing)
+	var/shin = istype(special, /datum/special_intent/shin_swipe)
+	var/require_followup = armor_stops && (shin || istype(special, /datum/special_intent/axe_swing))
+	if((!opening || !counter_position) && !feint_setup && !dummy_level?.basic && !backstep && istype(weapon, /obj/item/rogueweapon))
 		against_parry = ishuman(enemy) && !targeting_disabled() && !recovering_stamina && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending() && !enemy_hand_may_answer() && !pursuit_time_left() && (can_pressure_parry() || (pursuit_marker(/datum/status_effect/buff/weapon_binded) && !confirmed_parry_break()))
 		var/stationary = stationary_attack_window()
-		if(stationary || against_parry)
-			var/blocked = counter_special_blocked(special, start_after + first_delay, special_aim, weapon)
-			if(stationary)
-				pressure = list("discount" = stationary_pressure(), "blocked" = blocked, "push" = istype(special, /datum/special_intent/greatflail_swing))
-			if(blocked)
-				wear_share = special_wear_share(special, special_aim, start_after + first_delay)
+		if(stationary)
+			pressure = list("discount" = stationary_pressure(), "push" = istype(special, /datum/special_intent/greatflail_swing))
+		if(armor_stops && ishuman(enemy) && (stationary || against_parry || ring))
+			wear_share = special_wear_share(special, special_aim, start_after + first_delay)
 
 	var/click_lock = special.z121_click_lock()
 	var/commit = click_lock ? max(special.z121_movement_lock(), special.z121_vulnerability(), estimate_action_cooldown(click_lock)) : special.z121_self_commit()
@@ -1529,6 +1540,9 @@
 	// 扣除无法防守或走位这段时间的反击风险；同一战技只计一次，不能因波次多而重复扣。
 	var/ordinary_power = max(1, weapon ? weapon.force_dynamic : fighter.get_punch_dmg())
 	var/exposure_cost = ordinary_power * 0.25 * max(0, commit - remaining) / CLICK_CD_MELEE
+	if(ring && !remaining)
+		// 各波已按整个定身及易伤周期折算为单位时间收益，风险也按同一周期折算。
+		exposure_cost *= CLICK_CD_MELEE / max(CLICK_CD_MELEE, ready_after)
 	var/list/plans = list()
 
 	var/list/visible = turn_view()
@@ -1544,20 +1558,38 @@
 			continue
 		var/list/choice = list("target" = special.use_clickloc ? origin : enemy, "cost" = cost, "start_delay" = start_after)
 		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve, pressure, area_preview, wear_share)
+		if(waves_value <= 0)
+			continue
+		var/weak_followup = shin && armor_stops && !choice["shin_chase"] && (!choice["control_followup"] || (choice["follow_wear_only"] && !choice["follow_focus"]))
+		if(weak_followup)
+			if(!start_after && !feint_setup && (!counter_position || counter_position == fighter.loc) && save_shield_cooldown(weapon, reserve))
+				if(evaluation)
+					evaluation["reason"] = "后招仅磨甲，保留盾护"
+				continue
+			// 仍然允许以易伤衔接磨甲，但低价值后招本身没有站桩或破招架优先权。
+			waves_value *= 0.55
+			if(construct_policy)
+				choice["generic_waves"] *= 0.55
 		// 反招架不能假设目标站桩。按每波真实落点覆盖率计算，至少抵一击基础威力才为耗甲单独参选。
-		if(against_parry && choice["expected_wear"] >= ordinary_power)
+		if((against_parry || ring) && choice["expected_wear"] >= ordinary_power)
 			choice["pressure_wear"] = TRUE
-		if(against_parry && (choice["pressure_wear"] || choice["control_followup"]))
+		if(against_parry && (choice["pressure_wear"] || (choice["control_followup"] && !weak_followup)))
 			choice["break_parry"] = TRUE
+		if(ring && armor_stops && !choice["pressure_wear"] && !choice["area_value"])
+			if(evaluation)
+				evaluation["reason"] = "环扫预计耗甲不足一击"
+			continue
 		if(require_followup && !choice["control_followup"] && !choice["pressure_wear"])
-			if(waves_value > 0 && evaluation)
+			if(evaluation)
 				evaluation["reason"] = "腿甲挡伤且无可靠后招"
 			continue
+		if(ring && waves_value <= exposure_cost && evaluation)
+			evaluation["reason"] = "环扫收益不足以承担定身"
 		if(waves_value > exposure_cost)
 			choice["score"] = (waves_value - exposure_cost) * value_multiplier
 			choice["base_score"] = waves_value * resource_weight
 			// 磨甲按覆盖率折算，整次施放至少抵一次普通攻击的基础威力才值得抢先使用。
-			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!pressure["blocked"] || choice["control_followup"] || choice["expected_wear"] >= ordinary_power))
+			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!armor_stops || (choice["control_followup"] && !weak_followup) || choice["expected_wear"] >= ordinary_power))
 				choice["stationary_special"] = TRUE
 			if(construct_policy)
 				var/unweighted = max(0, choice["generic_waves"] - exposure_cost) * value_multiplier / aim_weight
@@ -1578,6 +1610,7 @@
 	var/needs_adjacent = initial(special.respect_adjacency)
 	var/shin = istype(special, /datum/special_intent/shin_swipe)
 	var/axe = istype(special, /datum/special_intent/axe_swing)
+	var/ring = istype(special, /datum/special_intent/greatsword_swing)
 	// 普通链枷在范围结算时锁定受击者，随后才施加效果。走位预测用前者，反击期限用后者。
 	var/effect_delay = istype(special, /datum/special_intent/flail_sweep) ? max(world.tick_lag, CEILING(0.1 SECONDS, world.tick_lag)) : 0
 	for(var/impact in wave_offsets)
@@ -1626,14 +1659,14 @@
 		if(wear_share > 0)
 			var/wear = power * wear_share
 			choice["expected_wear"] += wear * coverage
-			// 装备损耗只占部分进攻收益，与已经折价的原估值取高，不叠加重复计算。
-			power = max(power, wear * 0.35)
+			// 环扫确认被甲挡伤时只看耗甲收益。其他战技保留原有折价估值，二者不叠加。
+			power = ring ? wear * 0.35 : max(power, wear * 0.35)
 		var/raw_power = power
 		if(construct_policy)
 			power *= fixed_species_weight(special, weapon, time_to_hit, feint_setup, choice)
 		var/can_control = (shin || axe) ? !length(expected - tiles) : (length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
 		if(can_control && !choice["control_followup"] && !feint_setup && !targeting_disabled())
-			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after, !!pressure)
+			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after, !!pressure, choice)
 			if(bonus > 0)
 				power += bonus
 				raw_power += bonus
@@ -1644,11 +1677,20 @@
 					choice["axe_pressure"] = TRUE
 		if(power <= 0)
 			continue
+		if(ring)
+			// 只有本波覆盖的概率增加才追加减速收益。内圈重复命中不会重复计入完整控制。
+			var/improvement = max(0, coverage - choice["ring_coverage"])
+			if(improvement && (enemy.mobility_flags & MOBILITY_MOVE) && !targeting_disabled())
+				var/slow_value = weapon.force_dynamic * 0.15 * improvement / coverage
+				power += slow_value
+				raw_power += slow_value
+			choice["ring_coverage"] = max(coverage, choice["ring_coverage"])
+			choice["ring_wave_[wave_number]"] = coverage
 		if(pressure)
 			if(projected == enemy.loc && !choice["stationary_coverage"])
 				choice["stationary_coverage"] = coverage
 				// 单人环扫只有减速价值，不按波数叠加，更不预支多人命中的定身和暴露。
-				if(pressure["push"] || istype(special, /datum/special_intent/greatsword_swing))
+				if(pressure["push"])
 					power += weapon.force_dynamic * 0.1
 					raw_power += weapon.force_dynamic * 0.1
 			if(pressure["push"])

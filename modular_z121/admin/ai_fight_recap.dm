@@ -619,6 +619,7 @@
 	finish_stationary_cast(succeeded)
 	if(succeeded)
 		note_actual_commit(recap_cast_started_at)
+		resumed_attack(cast_context, recap_cast_started_at)
 		if(dummy_level)
 			dummy_level.next_attack_at = recap_cast_started_at + dummy_level.attack_interval
 		reset_parry_step()
