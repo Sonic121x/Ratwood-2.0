@@ -151,6 +151,8 @@
 			nearby |= obstacle.building_label_display("name", initial(obstacle.name))
 		else if(locate(/obj/structure/bed/rogue/bedroll) in tile)
 			nearby |= "铺盖卷（邻格）"
+		else if(locate(/obj/structure/bed/rogue/pillow) in tile)
+			nearby |= "大坐垫（邻格）"
 	stall_count++
 	if(progress_reason == "无有效候选")
 		submission_failures[progress_reason]++

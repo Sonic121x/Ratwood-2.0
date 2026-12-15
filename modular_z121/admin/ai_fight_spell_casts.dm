@@ -18,7 +18,6 @@
 	var/attempted = FALSE
 	var/confirmed = FALSE
 	var/result
-	var/approach_until
 
 /datum/z121_ai_fight
 	var/list/visible_casts = list()
@@ -107,8 +106,6 @@
 			var/datum/action/cooldown/spell/profile = rune ? z121_offensive_rune(rune) : null
 			cue.disruptible = !!profile
 			cue.label = volley ? "万箭齐发" : (profile ? initial(profile.name) : "未辨明施法")
-			// 只用公开的基础时长限制补步，不推断持法者实际还剩多少时间。
-			cue.approach_until = world.time + (volley ? 2 SECONDS : (profile ? initial(profile.charge_time) : 0))
 			seen_cast_names[cue.label]++
 			dummy_record?.event("目击施法", "[cue.label]·[volley ? "悬浮兵器" : (rune ? "头顶法印" : "脚下符文")]")
 		current[caster] = cue
@@ -141,18 +138,21 @@
 			return
 	return cue
 
-/datum/z121_ai_fight/proc/can_interrupt_cue(mob/living/caster, datum/z121_cast_sighting/cue)
+/datum/z121_ai_fight/proc/can_interrupt_cue(mob/living/caster, datum/z121_cast_sighting/cue, step_delay = 0)
 	if(!cue || live_cast_cue(caster) != cue)
 		return FALSE
 	if(cue.volley)
 		var/datum/intent/kick/kick_type = INTENT_KICK
-		return ishuman(caster) && (kick_channel == cue || world.time + initial(kick_type.swingdelay) < cue.approach_until)
+		return ishuman(caster) && (kick_channel == cue || world.time + step_delay + initial(kick_type.swingdelay) < cue.first_seen + 2 SECONDS)
+	// 护甲会延长蓄力，蓄满后也能继续持法。以同轮可见法印和可打断标记为准。
 	var/atom/disrupt = cue.disruptible ? pursuit_marker(/datum/status_effect/swingdelay/disrupt, caster) : null
 	return disrupt && disrupt.icon_state == "eff_swingdelay_cancel"
 
 // 多人粗选不切换 enemy 试算，不把陌生施法者加入敌人列表。
 /datum/z121_ai_fight/proc/cast_interrupt_step(mob/living/caster, datum/z121_cast_sighting/cue, reserve)
-	if(cue.stepped || world.time + world.tick_lag >= cue.approach_until || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.confused || fighter.pulling || fighter.pulledby)
+	if(cue.stepped || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.confused || fighter.pulling || fighter.pulledby)
+		return
+	if(cue.volley && !can_interrupt_cue(caster, cue, world.tick_lag))
 		return
 	var/turf/origin = fighter.loc
 	var/turf/best

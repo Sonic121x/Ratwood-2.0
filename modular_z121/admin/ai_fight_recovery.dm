@@ -29,7 +29,7 @@
 	var/atom/movable/seat = fighter.buckled
 	if(QDELETED(seat) || seat.loc != fighter.loc || !(fighter in seat.buckled_mobs) || seat.buckle_requires_restraints || seat.buckle_prevents_pull || seat.buckle_blocks_spells)
 		return FALSE
-	if(seat.type == /obj/structure/bed/rogue/bedroll || seat.type == /obj/structure/chair)
+	if(seat.type == /obj/structure/bed/rogue/bedroll || istype(seat, /obj/structure/bed/rogue/pillow) || seat.type == /obj/structure/chair)
 		return TRUE
 	return istype(seat, /obj/structure/chair/bench) || istype(seat, /obj/structure/chair/smallbench) || istype(seat, /obj/structure/chair/wood) || istype(seat, /obj/structure/chair/stool) || istype(seat, /obj/structure/chair/comfy)
 

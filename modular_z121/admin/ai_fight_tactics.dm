@@ -684,6 +684,24 @@
 		return !weapon && HAS_TRAIT(fighter, TRAIT_CIVILIZEDBARBARIAN)
 	return (zone in major_zones) || (zone in standing_subzones)
 
+// get_pen_info 会读当前 used_intent。预选可发生在换手前，按候选武器只计算一次与部位无关的修正。
+/datum/z121_ai_fight/proc/armor_pen_info_bonus(obj/item/weapon)
+	var/bonus = 0
+	if(weapon.sharpness && weapon.max_blade_int)
+		var/sharpness = weapon.blade_int / weapon.max_blade_int
+		if(sharpness <= SHARPNESS_TIER1_FLOOR)
+			return 0
+		if(sharpness > SHARPNESS_TIER1_THRESHOLD)
+			bonus++
+	switch(weapon.wbalance)
+		if(WBALANCE_HEAVY)
+			bonus += fighter.STASTR - 10 + 2
+		if(WBALANCE_NORMAL)
+			bonus += min(fighter.STASTR - 10, 4)
+		if(WBALANCE_SWIFT)
+			bonus += min(max(fighter.STASPD, fighter.STASTR) - 10, 4)
+	return bonus
+
 // 普攻和追加击共用瞄准部位，分别按各自的伤害类型、精度和攻击距离结算期望。
 // 护甲资料只在本轮预选内复用。反馈和损耗都归到实际覆盖装备，不比较对手的剩余耐久。
 /datum/z121_ai_fight/proc/aim_profile(datum/intent/intent, list/cache, penetration, windup, opening, datum/special_intent/special, mode, feint_setup, followup = FALSE)
@@ -735,6 +753,7 @@
 			profile["bonus"] = bonus
 		return profile
 	var/dull = weapon?.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD && !(damage_type in ARMOR_DR_TYPES)
+	var/pen_bonus = weapon && penetration && (damage_type == "slash" || damage_type == "stab") ? armor_pen_info_bonus(weapon) : 0
 	var/factor = special ? 1 : intent.intent_intdamage_factor
 	if(!special && weapon)
 		var/higher = max(weapon.intdamage_factor, factor)
@@ -772,12 +791,17 @@
 			if(damage_type in ARMOR_DR_PIERCE_TYPES)
 				through = 1 / (1 + 0.2 * rating)
 				integrity *= 1 - through
-			else if((damage_type in ARMOR_DBLOCK_TYPES) && penetration >= rating && !dull)
+			else if((damage_type in ARMOR_DBLOCK_TYPES) && penetration >= rating)
+				// checkarmor 先结算装备损耗，随后 run_armor_check 才按刃口状态决定能否造成实伤。
 				if(damage_type == "piercing")
 					through = penetration == rating ? PEN_PASSTHROUGH_PROJ_EQUAL : PEN_PASSTHROUGH_PROJ_MORE
+					integrity *= through
 				else
 					through = PEN_PASSTHROUGH_MINIMUM + penetration * PEN_PASSTHROUGH_RATIO
-				integrity *= 1 - through
+					// spec_attacked_by 用精确落点判穿透，用所属大部位防护算 pen_info。
+					var/tier_gap = penetration - ratings[check_zone(zone)]
+					var/pen_info = clamp((tier_gap ? 2 * tier_gap : 1) + pen_bonus, 1, PEN_PASSTHROUGH_CAP)
+					integrity *= max(0.5, 1 - pen_info * PEN_PASSTHROUGH_RATIO)
 			else if(opened && !(damage_type in ARMOR_DR_TYPES))
 				integrity *= exposed ? EXPOSED_INTEG_MOD : VULN_INTEG_MOD
 		if(!special)
