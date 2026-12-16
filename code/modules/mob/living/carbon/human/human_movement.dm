@@ -182,7 +182,7 @@
 
 /// Called only after a disabling effect has actually been applied.
 /mob/living/carbon/human/proc/dismount_on_forced_fall()
-	if(!HAS_TRAIT(src, TRAIT_PONYGIRL_RIDEABLE) || !has_buckled_mobs())
+	if(!HAS_TRAIT(src, TRAIT_PONYGIRL_RIDEABLE) || !has_buckled_mobs() || sling_rack) // 自定义修改：载人束带由独立的解绑流程处理，避免四足角色倒地时强制落马
 		return
 	if(!IsKnockdown() && !IsParalyzed())
 		return
@@ -192,7 +192,7 @@
 		to_chat(src, span_warning("你倒下时，[rider]从你身上跌落！"))
 
 /mob/living/carbon/human/attackby(obj/item/I, mob/living/user, params)
-	if(buckled && istype(buckled, /mob/living/carbon/human))
+	if(!sling_passage && buckled && istype(buckled, /mob/living/carbon/human)) // 自定义修改：对束带乘客的物品交互不转移给携带者
 		var/mob/living/carbon/human/mount = buckled
 		if(HAS_TRAIT(mount, TRAIT_PONYGIRL_RIDEABLE))
 			visible_message(span_warning("[user]的攻击被转移到了[mount]的胸部！"))
@@ -201,7 +201,7 @@
 	return ..()
 
 /mob/living/carbon/human/attack_animal(mob/living/simple_animal/M)
-	if(buckled && istype(buckled, /mob/living/carbon/human))
+	if(!sling_passage && buckled && istype(buckled, /mob/living/carbon/human)) // 自定义修改：束带乘客不触发坐骑的动物攻击转移
 		var/mob/living/carbon/human/mount = buckled
 		if(HAS_TRAIT(mount, TRAIT_PONYGIRL_RIDEABLE))
 			visible_message(span_warning("[M]的攻击被转移到了[mount]身上！"))
@@ -210,7 +210,7 @@
 	return ..()
 
 /mob/living/carbon/human/bullet_act(obj/projectile/P)
-	if(buckled && istype(buckled, /mob/living/carbon/human))
+	if(!sling_passage && buckled && istype(buckled, /mob/living/carbon/human)) // 自定义修改：束带乘客不触发坐骑的命中转移
 		var/mob/living/carbon/human/mount = buckled
 		if(HAS_TRAIT(mount, TRAIT_PONYGIRL_RIDEABLE))
 			visible_message(span_warning("[P]被转移到了[mount]身上！"))
