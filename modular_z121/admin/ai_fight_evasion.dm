@@ -184,10 +184,12 @@
 	warning_impacts.Cut()
 	waves_here.Cut()
 
-/datum/z121_ai_fight/proc/update_warning_tile(mob/living/source)
+/datum/z121_ai_fight/proc/update_warning_tile(mob/living/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
 	if(warning_tile == source.loc)
 		return
+	if(length(weapon_losses) && !moving && isturf(old_loc) && isturf(source.loc) && (forced || source.force_moving || source.moving_from_pull || (source.throwing && source.throwing.get_thrower() != source)))
+		interrupt_pickup_routes("外力移位")
 	if(warning_tile)
 		UnregisterSignal(warning_tile, list(COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON, COMSIG_Z121_WEAPON_TELEGRAPH))
 	warning_tile = isturf(source.loc) ? source.loc : null
@@ -770,6 +772,28 @@
 			continue
 		best = candidate
 	return best || fighter.a_intent
+
+// 接近时看最远射程，诱步和换角则看当前格能兑现的后招。先比前摇，再比覆盖，
+// 避免上一击刚用过的长柄突刺令同手可用的短招失去走位机会。
+/datum/z121_ai_fight/proc/footwork_reply_intent(reserve, ready_in = 0, offhand = FALSE)
+	var/obj/item/weapon = offhand ? fighter.get_inactive_held_item() : fighter.get_active_held_item()
+	var/list/intents = offhand ? fighter.possible_offhand_intents : fighter.possible_a_intents
+	var/distance = get_dist(fighter, enemy)
+	var/datum/intent/best
+	var/fastest = INFINITY
+	for(var/datum/intent/option as anything in intents)
+		if(distance > option.reach || protected_swing(option) || !usable_attack_intent(option, weapon, offhand, FALSE))
+			continue
+		var/windup = attack_windup(option)
+		if((offhand && windup) || (best && (windup > fastest || (windup == fastest && option.reach <= best.reach))))
+			continue
+		if(!counter_lane_clear(fighter.loc, enemy.loc, list(option)) || !can_spend_stamina(next_attack_cost(option, weapon, offhand, delay = ready_in + windup), reserve))
+			continue
+		if(offhand)
+			return option
+		best = option
+		fastest = windup
+	return best
 
 /datum/z121_ai_fight
 	var/entry_wait_until

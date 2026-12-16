@@ -273,8 +273,6 @@
 				continue
 			if(!clear_chase_step(from, step, visible) || !rest_walk_edge(from, step) || (!searching && steps_into_swing(from, step)))
 				continue
-			if(from == origin && enters_charge_lane(origin, step))
-				continue
 			var/next_exposed = ranged_exposure(step, shooters, visible)
 			var/margin = rest_margins(step, chasers, next_exposed, goal, known, visible)
 			if(margin < current)
@@ -440,7 +438,7 @@
 		if(rear && !z121_in_view_cone(fighter, rear))
 			fighter.face_atom(rear)
 			var/list/rear_view = turn_view()
-			if(clear_chase_step(origin, rear, rear_view) && rest_walk_edge(origin, rear) && !steps_into_swing(origin, rear) && !enters_charge_lane(origin, rear))
+			if(clear_chase_step(origin, rear, rear_view) && rest_walk_edge(origin, rear) && !steps_into_swing(origin, rear))
 				var/rear_exposed = ranged_exposure(rear, shooters, rear_view)
 				known[rear] = TRUE
 				if(rest_margins(rear, chasers, rear_exposed, goal, known, rear_view) > current)

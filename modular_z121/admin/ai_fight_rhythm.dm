@@ -195,8 +195,8 @@
 		rhythm_options++
 		rhythm_checked_at = rhythm_expected_at
 		rhythm_blocked = null
-	var/datum/intent/ours = spacing_attack_intent(visible_enemy_reach())
-	if(!ours || protected_swing(ours) || !usable_attack_intent(ours, fighter.get_active_held_item(), check_cleave = FALSE) || !counter_lane_clear(fighter.loc, enemy.loc, list(ours)) || !can_spend_stamina(next_attack_cost(ours, ours.masteritem), state.reserve))
+	var/datum/intent/ours = footwork_reply_intent(state.reserve, ready_at - world.time)
+	if(!ours)
 		rhythm_decline("当前无有效交锋位置")
 		return try_forecast_guard(seen, state.reserve)
 	var/datum/z121_rhythm_route/route = rhythm_escape_route(seen, ours, ready_at, cadence)

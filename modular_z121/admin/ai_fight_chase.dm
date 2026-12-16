@@ -231,7 +231,10 @@
 	return (tile in visible) && z121_in_view_cone(fighter, tile) && (!fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0)
 
 /datum/z121_ai_fight/proc/clear_chase_step(turf/start, turf/destination, list/visible)
-	return destination && chase_tile_visible(destination, visible) && safe_footwork_step(start, destination) && !(locate(/mob/living) in destination)
+	if(!destination || !chase_tile_visible(destination, visible) || !safe_footwork_step(start, destination) || (locate(/mob/living) in destination))
+		return FALSE
+	// 移动中的人只限制眼前这一步。后续步骤到达后再复核，不把临时冲刺线当作永久障碍。
+	return start != fighter.loc || !enters_charge_lane(start, destination, visible)
 
 // 共用有方向的短步通行结果。回切试算允许返回现在的站位，实际移动仍经 move_one 复核。
 /datum/z121_ai_fight/proc/tactical_step(turf/from, turf/step)

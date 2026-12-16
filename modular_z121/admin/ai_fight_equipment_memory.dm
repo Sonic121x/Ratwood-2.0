@@ -66,7 +66,6 @@
 	var/dropped_hand
 	var/dropped_at
 	var/next_attempt = 0
-	var/steps_taken = 0
 	var/attempts = 0
 	var/last_reason
 	var/list/delays = list()
@@ -74,11 +73,12 @@
 	var/skipped_unsafe = FALSE
 	var/had_opportunity = FALSE
 	// 只有另一件物品实际入手才建立接续关系。仅记录实例，不能按同名武器认领。
-	var/datum/weakref/recovered_partner
 	var/partner_at
 
 /datum/z121_weapon_drop/proc/partner_held(mob/living/carbon/human/body)
-	var/obj/item/partner = recovered_partner?.resolve()
+	if(isnull(partner_at))
+		return FALSE
+	var/obj/item/partner = trace.held_with?.resolve()
 	return partner && !partner.obj_broken && body.get_held_index_of_item(partner)
 
 /datum/z121_ai_fight
@@ -249,8 +249,8 @@
 /datum/z121_ai_fight/proc/pickup_step_taken(datum/z121_weapon_drop/loss)
 	if(!(loss in weapon_losses))
 		return
-	loss.steps_taken++
-	loss.detail["补步格数"] = loss.steps_taken
+	loss.route_steps++
+	loss.detail["补步格数"]++
 	pickup_steps++
 
 /datum/z121_ai_fight/proc/pickup_confirmed(datum/z121_weapon_drop/loss, obj/item/weapon)
@@ -281,9 +281,11 @@
 		for(var/datum/z121_weapon_drop/other as anything in weapon_losses)
 			if(other == loss || (other.trace.held_with != loss.weapon_ref && loss.trace.held_with != other.weapon_ref))
 				continue
-			if(!other.recovered_partner)
+			if(isnull(other.partner_at))
 				paired_pickups++
-			other.recovered_partner = loss.weapon_ref
+			// 先掉落的一件可能是唯一见过同持关系的记录。把证据传给留下的追踪，
+			// 这样刚捡回的物品再度脱手、两件拾取顺序对调时仍能认出原配对。
+			other.trace.held_with = loss.weapon_ref
 			other.partner_at = world.time
 			other.detail["另一件已拾回"] = loss.detail["武器编号"] || initial(weapon.name)
 			dummy_record?.weapon_change("接续拾取", other.weapon_ref.resolve(), "等另一手可用后复核")
@@ -423,5 +425,7 @@
 					detail += "，首件拾回后 [row["补齐双手耗时秒"]] 秒补齐双手"
 			else if(row["最近暂缓"])
 				detail += "（[row["最近暂缓"]]）"
+			if(row["路线中断次数"])
+				detail += "，路线中断 [row["路线中断次数"]] 次，最近因[row["最近中断原因"]]"
 			lines += "[detail]。"
 	return jointext(lines, "<br>")

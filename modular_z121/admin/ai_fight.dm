@@ -1341,6 +1341,8 @@
 		return FALSE
 	if(fighter.loc != origin)
 		finish_stall("实际移动")
+		if(urgent && length(weapon_losses))
+			interrupt_pickup_routes("紧急避让")
 	var/ran = fighter.m_intent == MOVE_INTENT_RUN
 	face_last_contact()
 	if(resolve_structure_bump(purpose || (is_searching() ? "搜索" : "接近寻路")))

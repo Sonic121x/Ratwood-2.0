@@ -1197,12 +1197,12 @@
 	observed_step_at = world.time
 	observed_step_dir = step_dir
 	last_seen_direction = step_dir
-	var/charging_in = observe_charge_step(source, old_loc, step_dir)
+	var/wake_for_run = observe_charge_step(source, old_loc, step_dir)
 	if(chase_departure)
 		// 重甲移动尚未恢复时保留这次跟进机会；新的脚步、强制位移或失联仍会立刻覆盖。
 		chase_departure_until = max(world.time + max(0.5 SECONDS, observed_step_interval * 1.5), movement_ready_at() + SSfastprocess.wait)
 		schedule_extra_turn(urgent = TRUE)
-	else if(charging_in || (recovering_stamina && !dummy_level?.basic && closing && world.time >= movement_ready_at()))
+	else if(wake_for_run || (recovering_stamina && !dummy_level?.basic && closing && world.time >= movement_ready_at()))
 		schedule_extra_turn(urgent = TRUE)
 	else if(!busy && !extra_turn_timer)
 		schedule_extra_turn()

@@ -37,6 +37,21 @@
 	var/attempt_error
 	var/turf/previous_step
 	var/turf/step_goal
+	var/route_steps = 0
+	var/approach_after = 0
+
+// 脱险后须从实际落点重新找到完整短路。保留上次可见的装备位置，普通追击或换角不刷新步数。
+/datum/z121_weapon_drop/proc/interrupt_route(reason)
+	if(!route_steps)
+		return
+	route_steps = 0
+	previous_step = null
+	detail["路线中断次数"]++
+	detail["最近中断原因"] = reason
+
+/datum/z121_ai_fight/proc/interrupt_pickup_routes(reason)
+	for(var/datum/z121_weapon_drop/loss as anything in weapon_losses)
+		loss.interrupt_route(reason)
 
 /datum/z121_ai_fight/proc/weapon_pickup_hand(obj/item/weapon, preferred, check_cooldown = TRUE, plan_ungrip = FALSE)
 	var/obj/item/active = fighter.get_active_held_item()
@@ -80,6 +95,9 @@
 		return "暂不可见"
 	if(weapon.throwing || weapon.pulledby)
 		return "正在移动"
+	// 原生 put_in_hand_check 会直接造成灼伤、麻痹和倒地，不能用它试拿。
+	if((weapon.is_silver || weapon.smeltresult == /obj/item/ingot/silver) && HAS_TRAIT(fighter, TRAIT_SILVER_WEAK) && fighter.get_vampire_generation() < GENERATION_METHUSELAH)
+		return "物品危险"
 	if(weapon.anchored || weapon.obj_broken || !(weapon.interaction_flags_item & INTERACT_ITEM_ATTACK_HAND_PICKUP) || weapon.w_class >= WEIGHT_CLASS_GIGANTIC || (weapon.resistance_flags & ON_FIRE) || weapon.acid_level > 20)
 		return "物品危险"
 	var/turf/tile = weapon.loc
@@ -133,9 +151,9 @@
 			var/turf/step = get_step(from, direction)
 			if(!step || first[step] || get_dist(step, weapon) > budget - spent + 1)
 				continue
-			if(from == origin && step == loss.previous_step && weapon.loc == loss.step_goal)
+			if(from == origin && step == loss.previous_step)
 				continue
-			if(!chase_tile_visible(step, visible) || (locate(/mob/living) in step) || !rest_walk_edge(from, step) || !from.z121_fight_path_step(fighter, step, null))
+			if(!clear_chase_step(from, step, visible) || !rest_walk_edge(from, step))
 				continue
 			var/elapsed = delay[from] + evasion_step_interval(from, direction)
 			if(!pickup_window(step, opening, first_only, elapsed))
@@ -151,6 +169,11 @@
 	var/blocked = pickup_item_blocker(weapon)
 	if(blocked)
 		return blocked
+	if(loss.step_goal && loss.step_goal != weapon.loc)
+		loss.interrupt_route("装备落点改变")
+		// 补步途中物品被反复挪动时不追着折返。移到手边仍可立即拾取。
+		loss.step_goal = weapon.loc
+		loss.approach_after = world.time + 0.5 SECONDS
 	var/hand = weapon_pickup_hand(weapon, loss.hand, plan_ungrip = TRUE)
 	if(!hand)
 		if(weapon_pickup_hand(weapon, loss.hand, FALSE, TRUE))
@@ -168,7 +191,9 @@
 		// 脱离期间只允许伸手拾取，首件武器与预留手位的试算也不例外。
 		if(adjacent_only || (recovering_stamina && !dummy_level?.basic))
 			return "回气脱离"
-		var/budget = (first_only ? 3 : 1) - loss.steps_taken
+		if(world.time < loss.approach_after)
+			return "等待装备落稳"
+		var/budget = (first_only ? 3 : 1) - loss.route_steps
 		if(budget <= 0)
 			return "补步次数用尽"
 		if(get_dist(origin, weapon) > budget + 1)

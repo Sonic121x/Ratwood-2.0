@@ -107,21 +107,26 @@
 // 敌人可能临时折返，预测只给能兼顾更多落点的位置加分。冷却中打破对攻时再考虑短暂断线和过渡步。
 /datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at, break_trade = FALSE)
 	var/other_reach = visible_enemy_reach()
-	var/datum/intent/next_hit = spacing_attack_intent(other_reach)
-	if(!next_hit || (!break_trade && protected_swing(next_hit)) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
-		shift_obstacle = "无合适后招"
-		return
-	var/delay = ready_at - world.time + attack_windup(next_hit)
-	if(!can_spend_stamina(next_attack_cost(next_hit, next_hit.masteritem, delay = delay), reserve))
-		shift_obstacle = "耐力储备不足"
-		return
+	var/delay = ready_at - world.time
+	var/datum/intent/next_hit = footwork_reply_intent(reserve, delay)
+	var/has_lane = !!next_hit
+	if(!has_lane)
+		// 原地受阻时仍允许靠换位恢复射程或攻击线。
+		next_hit = spacing_attack_intent(other_reach)
+		if(!next_hit || (!break_trade && protected_swing(next_hit)) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
+			shift_obstacle = "无合适后招"
+			return
+		if(!can_spend_stamina(next_attack_cost(next_hit, next_hit.masteritem, delay = delay + attack_windup(next_hit)), reserve))
+			shift_obstacle = "耐力储备不足"
+			return
+		has_lane = counter_lane_clear(origin, target, list(next_hit))
+	delay += attack_windup(next_hit)
 	var/list/impacts = possible_weapon_impacts()
 	var/current_risk = step_exposure(origin, origin, impacts)
 	var/list/expected = impact_tiles(delay)
 	var/bearing = get_dir(target, origin)
 	var/preferred = preferred_contact_distance()
 	var/angle = parry_angle(bearing)
-	var/has_lane = counter_lane_clear(origin, target, list(next_hit))
 	var/shield = pressure_shield()
 	var/covered = covers_followup(origin, expected, next_hit)
 	var/paused = world.time < shift_pause_until && shift_revision == vision_revision && last_shift_weapon == (next_hit.masteritem ? WEAKREF(next_hit.masteritem) : null)

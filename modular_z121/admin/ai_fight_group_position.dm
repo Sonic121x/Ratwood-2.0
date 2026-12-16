@@ -412,6 +412,11 @@
 			continue
 		var/list/proposal = list()
 		var/cost = group_exposure(tile, proposal)
+		if(enters_charge_lane(origin, tile))
+			if(!urgent)
+				continue
+			// 真实挥击的危险仍高于可能发生的冲撞，有其他出口时优先侧让。
+			cost += 30
 		if(proposal["swings"] > current["swings"] || (proposal["swings"] == current["swings"] && proposal["count"] >= current["count"] && (!current["flanked"] || proposal["flanked"])))
 			continue
 		if(get_dist(tile, enemy) > our_reach)

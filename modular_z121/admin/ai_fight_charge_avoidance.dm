@@ -57,11 +57,13 @@
 	run.tile = source.loc
 	run.stepped_at = world.time
 	run.steps++
-	if(run.vacated == source.loc && fighter.loc != run.vacated)
+	var/passed = run.vacated == source.loc && fighter.loc != run.vacated
+	if(passed)
 		run_passes++
 		run.vacated = null
 		dummy_record?.event("冲刺越位", "观察到对方跑过原站位")
-	return source == enemy && get_dir(source, fighter) == direction && get_dist(source, fighter) <= 4 && !busy
+	// 跑过原位时往往已不再正对我方。仍唤醒一次普通决策，不能把越位当作已确认的破绽。
+	return source == enemy && !busy && (passed || (get_dir(source, fighter) == direction && get_dist(source, fighter) <= 4))
 
 // 直线只投影到近期脚步能到达的位置。检查经过的每条边，墙、长凳靠背和人墙都可能挡住冲刺。
 /datum/z121_ai_fight/proc/run_reaches(datum/z121_observed_run/run, mob/living/runner, turf/target)
@@ -81,10 +83,9 @@
 	return from == target
 
 // 侧移后不立即截回同一条冲刺线；原本就在冲刺线内时仍可沿通道向远处脱困。
-/datum/z121_ai_fight/proc/enters_charge_lane(turf/origin, turf/destination)
+/datum/z121_ai_fight/proc/enters_charge_lane(turf/origin, turf/destination, list/visible)
 	if(!length(observed_runs))
 		return FALSE
-	var/list/visible
 	for(var/datum/weakref/key as anything in observed_runs)
 		var/datum/z121_observed_run/run = observed_runs[key]
 		if(!run.direction || get_dir(run.tile, destination) != run.direction)
@@ -108,7 +109,7 @@
 		var/turf/step = get_step(origin, turn(direction, angle))
 		if(searching)
 			// 失联时只评估眼前的通路，不借用主目标的当前坐标、意图或攻击线。
-			if(!clear_chase_step(origin, step, turn_view()) || enters_charge_lane(origin, step))
+			if(!clear_chase_step(origin, step, turn_view()))
 				continue
 		else if(!tactical_step(origin, step))
 			continue
