@@ -9,6 +9,7 @@
 	windup = 1.4 SECONDS
 	cooldown = 12 SECONDS
 	damage = 40
+	armor_bypass = 0.3
 
 /datum/z121_lich_cast/wither/select_tiles()
 	for(var/mob/living/player in ground_targets())

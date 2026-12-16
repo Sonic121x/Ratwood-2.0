@@ -4,6 +4,8 @@
 	var/next_idle_check = 0
 	var/recover_until = 0
 	var/next_melee = 0
+	var/last_bolt_at = 0
+	var/next_regeneration = 0
 
 /datum/z121_lich_controller/New(mob/living/simple_animal/hostile/boss/lich/owner)
 	..()
@@ -41,6 +43,18 @@
 /datum/z121_lich_controller/proc/active()
 	return started && isnull(empty_since) && automatic() && !boss.binded && !boss.incapacitated() && !HAS_TRAIT(boss, TRAIT_PACIFISM) && isturf(boss.loc) && in_arena(boss)
 
+/datum/z121_lich_controller/proc/refresh_contact()
+	next_regeneration = world.time + regeneration_delay
+
+// 仅从有挑战者的战斗分支调用。正常治疗不触发回防、阶段回退或召唤额度重置。
+/datum/z121_lich_controller/proc/update_regeneration()
+	if(focus || guards_engaged())
+		refresh_contact()
+	else if(world.time >= next_regeneration)
+		next_regeneration = world.time + 1 SECONDS
+		if(boss.health < boss.maxHealth)
+			boss.adjustHealth(-min(regeneration_amount, boss.maxHealth - boss.health))
+
 /datum/z121_lich_controller/proc/interrupt_combat()
 	cancel_spell()
 	cancel_blink()
@@ -77,6 +91,7 @@
 		stand_down()
 		return
 	engage()
+	update_elites()
 	if(!active())
 		cancel_spell()
 		cancel_blink()
@@ -84,6 +99,9 @@
 	if(world.time >= next_evaluation)
 		evaluate_threat()
 		command_guards()
+	else if(!focus)
+		// 绕过拐角后即可重获目标，不额外掷潜行侦测。
+		evaluate_threat(FALSE)
 	// 蓄力和恢复期间也记录实际可见的最后位置与连续受阻时间。
 	if(focus && !can_see_unit(focus))
 		clear_focus()
@@ -91,8 +109,10 @@
 	if(focus)
 		last_seen = get_turf(focus)
 		boss.target = focus
-	else if(!searching() && guards_engaged())
+	else if(!search_until)
+		// 只在首次失去接触时启动短搜索，护卫持续交战不延长这一轮。
 		begin_search()
+	update_regeneration()
 	track_barrier()
 	if(world.time < recover_until || boss.swinging)
 		return
@@ -115,9 +135,15 @@
 	if(try_summon() || try_breach())
 		return
 	if(!focus)
-		search_last_position()
+		if(searching())
+			search_last_position()
+		else
+			patrol_arena()
 		return
 	boss.face_atom(focus)
+	// 仍走同一调度器。若无合法弹道或处于冷却，继续尝试其它技能和走位。
+	if(phase >= 3 && world.time >= last_bolt_at + bolt_interval && begin_spell(/datum/z121_lich_cast/bolt))
+		return
 	if(try_spell())
 		return
 	if(maneuver(last_seen, FALSE))

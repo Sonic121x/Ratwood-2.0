@@ -181,6 +181,9 @@
 	bolt.fired_from = boss
 	bolt.preparePixelProjectile(aim, boss, spread = offset)
 	bolt.fire()
+	// 取消的预警、失去视野和未能发射的投射物都不重置补箭计时。
+	if(bolt?.fired)
+		last_bolt_at = world.time
 
 /datum/z121_lich_controller/proc/clear_projectiles()
 	QDEL_NULL(bolt_probe)
@@ -196,6 +199,12 @@
 	cannot_cross_z = TRUE
 	var/datum/z121_lich_controller/controller
 	var/list/struck
+
+// 原生先按完整伤害结算装备耐久。仅王座魔箭和弹幕减少护甲吸收，盾挡仍在查甲前生效。
+/mob/living/run_armor_check(def_zone = null, attack_flag = "blunt", absorb_text = null, soften_text = null, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon = null, pen_info, no_debuff = FALSE)
+	. = ..()
+	if(attack_flag == "fire" && istype(used_weapon, /obj/projectile/magic/arcane_barrage/z121_lich) && damage > 0)
+		. = z121_lich_armor_block(., damage, 0.2)
 
 /obj/projectile/magic/arcane_barrage/z121_lich/Destroy()
 	if(controller)

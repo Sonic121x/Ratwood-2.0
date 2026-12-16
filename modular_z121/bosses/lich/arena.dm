@@ -141,12 +141,14 @@
 		return
 	empty_since = null
 	set_ward(FALSE)
+	refresh_contact()
 	next_evaluation = 0
 	awaiting_hit = TRUE
 	if(started)
 		announce(span_danger("王座的护盾消散了，大巫妖再次迎战！"))
 		return
 	started = TRUE
+	last_bolt_at = world.time
 	recover_until = world.time + opening_delay
 	announce(span_boldwarning("大巫妖喝道：“谁敢惊扰我的王座？”"))
 
@@ -170,6 +172,8 @@
 	reset_targets()
 	phase = 1
 	recover_until = 0
+	last_bolt_at = 0
+	next_regeneration = 0
 	reset_summons()
 	next_melee = 0
 	return_home()

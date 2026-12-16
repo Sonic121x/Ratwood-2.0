@@ -18,7 +18,7 @@
 	health = 300
 	melee_damage_lower = 25
 	melee_damage_upper = 40
-	ai_controller = /datum/ai_controller/simple_skeleton/z121_lich
+	ai_controller = /datum/ai_controller/simple_skeleton/z121_lich/elite
 
 // 保留原生寻路和近战行为，取消自行索敌、反击、拆障碍及闲逛。
 /datum/ai_controller/simple_skeleton/z121_lich
@@ -112,6 +112,10 @@
 	guard_refs += WEAKREF(guard)
 	RegisterSignal(guard, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_guard_step))
 	RegisterSignal(guard, COMSIG_HOSTILE_PRE_ATTACKINGTARGET, PROC_REF(check_guard_attack))
+	if(istype(guard_ai, /datum/ai_controller/simple_skeleton/z121_lich/elite))
+		// 原生 AI 用横纵距离之和取消追击。斜向九格可达 18，实际追击范围仍由 valid_order 限制。
+		guard_ai.max_target_distance = 2 * guard.aggro_vision_range
+		RegisterSignal(guard, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(on_elite_damage))
 	// 刚出现就能接战。潜行侦测仍只在每秒的常规索敌时进行。
 	if(guard_ai.can_fight())
 		guard_ai.order_attack(choose_guard_target(guard, null, FALSE))
@@ -177,13 +181,16 @@
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
 		if(!istype(guard_ai))
 			continue
+		var/datum/ai_controller/simple_skeleton/z121_lich/elite/elite_ai = guard_ai
 		if(!can_command || !guard_ai.can_fight() || !in_arena(guard))
+			if(istype(elite_ai))
+				elite_ai.forget_target()
 			guard_ai.regrouping = FALSE
 			guard_ai.order_attack(null)
 			continue
 		var/mob/living/chosen = choose_guard_target(guard, guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET], TRUE)
 		guard_ai.order_attack(chosen)
-		if(chosen || get_dist(guard, boss) <= 2)
+		if(chosen || get_dist(guard, boss) <= 2 || (istype(elite_ai) && elite_ai.search_until > world.time))
 			guard_ai.regrouping = FALSE
 			continue
 		if(guard.anchored || guard.buckled || guard.pulledby || guard.swinging || !(guard.mobility_flags & MOBILITY_MOVE))

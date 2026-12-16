@@ -51,6 +51,10 @@
 	. = ..()
 	if(QDELETED(fight) || bruteloss <= before)
 		return
+	// 即便伤害没有可认领的来源，也要中止回血。受击本身不提供攻击者坐标。
+	fight.refresh_contact()
+	if(!fight.focus)
+		fight.begin_search()
 	if(fight.damage_source)
 		fight.credit_damage(fight.damage_source, bruteloss - before)
 	else

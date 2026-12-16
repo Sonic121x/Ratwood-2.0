@@ -49,6 +49,7 @@
 	if(focus || searching() || !started || !isnull(empty_since))
 		return
 	last_seen = observed
+	patrol_path.Cut()
 	search_until = world.time + search_duration
 	search_visited.Cut()
 	stuck_since = null
@@ -63,6 +64,7 @@
 		begin_search(observed)
 	else
 		last_seen = null
+		reset_patrol()
 		search_until = 0
 		search_visited.Cut()
 		stuck_since = null
@@ -91,6 +93,8 @@
 	return !isnull(still_since[player]) && world.time >= still_since[player] + 2 SECONDS
 
 /datum/z121_lich_controller/proc/lock_target(mob/living/unit)
+	patrol_path.Cut()
+	refresh_contact()
 	focus = unit
 	boss.target = unit
 	last_seen = get_turf(unit)

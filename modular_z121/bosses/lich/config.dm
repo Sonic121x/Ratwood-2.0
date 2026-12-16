@@ -6,6 +6,11 @@
 	var/const/reinforcement_delay = 35 SECONDS
 	var/const/first_hit_lock = 5 SECONDS
 	var/const/search_duration = 5 SECONDS
+	var/const/patrol_tile_limit = 256
+	var/const/patrol_step_limit = 32
+	var/const/regeneration_delay = 20 SECONDS
+	var/const/regeneration_amount = 33
+	var/const/bolt_interval = 6 SECONDS
 	var/const/entry_threat = 20
 	var/const/close_threat = 30
 	var/const/focus_threat = 25

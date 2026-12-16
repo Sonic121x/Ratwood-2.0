@@ -112,6 +112,7 @@
 	var/cooldown
 	var/recovery = 0.8 SECONDS
 	var/damage
+	var/armor_bypass = 0
 	var/due
 	var/wave = 1
 	var/waves = 1
@@ -212,10 +213,16 @@
 /datum/z121_lich_cast/proc/hit(mob/living/victim, factor)
 	area_damage(victim, damage, BRUTE)
 
+// 只折减护甲实际吸收的部分。无甲时不增伤，超额格挡也只按本次伤害计算。
+/proc/z121_lich_armor_block(blocked, amount, bypass)
+	return clamp(blocked, 0, amount) * (1 - bypass)
+
 // 沿用范围伤害的全身分配，同时让钝击和火焰经过装备减伤及耐久结算。
 /datum/z121_lich_cast/proc/area_damage(mob/living/victim, amount, damage_type)
 	var/burning = damage_type == BURN
 	var/blocked = victim.run_armor_check(BODY_ZONE_CHEST, burning ? "fire" : "blunt", damage = amount, blade_dulling = burning ? BCLASS_BURN : BCLASS_BLUNT, intdamfactor = burning ? 1 : BLUNT_DEFAULT_INT_DAMAGEFACTOR, no_debuff = TRUE)
+	if(armor_bypass)
+		blocked = z121_lich_armor_block(blocked, amount, armor_bypass)
 	victim.apply_damage(amount, damage_type, BODY_ZONE_CHEST, blocked, spread_damage = TRUE)
 
 /datum/z121_lich_cast/bolt
@@ -388,6 +395,7 @@
 	windup = 1.5 SECONDS
 	cooldown = 14 SECONDS
 	damage = 75
+	armor_bypass = 0.3
 	waves = 2
 	interval = 1.5 SECONDS
 
