@@ -246,10 +246,10 @@
 
 /datum/z121_distiller_recipe/misc/lemon
 	name = "柠檬汁"
-	output_reagent = /datum/reagent/consumable/soup/lemon
+	output_reagent = /datum/reagent/consumable/juice/lemon
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/fruit/lemon, /obj/item/reagent_containers/food/snacks/rogue/lemoncoppiette)
 
 /datum/z121_distiller_recipe/misc/lime
 	name = "青柠汁"
-	output_reagent = /datum/reagent/consumable/soup/lime
+	output_reagent = /datum/reagent/consumable/juice/lime
 	input_items = list(/obj/item/reagent_containers/food/snacks/grown/fruit/lime)

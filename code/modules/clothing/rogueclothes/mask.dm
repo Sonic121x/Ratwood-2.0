@@ -110,8 +110,9 @@
 	resistance_flags = FIRE_PROOF
 	body_parts_covered = EYES
 	anvilrepair = /datum/skill/craft/armorsmithing
-	adjustable = CAN_CADJUST
 	var/active_item = FALSE
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/spectacles/golden/equipped(mob/user, slot)
 	..()
@@ -130,9 +131,6 @@
 			return
 	else
 		return
-
-/obj/item/clothing/mask/rogue/spectacles/golden/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
 
 /obj/item/clothing/mask/rogue/spectacles/golden/dropped(mob/user, slot)
 	..()
@@ -566,14 +564,12 @@
 	flags_inv = HIDEFACE|HIDEFACIALHAIR|HIDESNOUT
 	block2add = null
 	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_HIP
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	experimental_onhip = TRUE
 	sewrepair = TRUE
 	nudist_approved = TRUE
-
-/obj/item/clothing/mask/rogue/shepherd/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/shepherd/shadowmask
 	name = "紫色半面具"
@@ -636,14 +632,12 @@
 	icon_state = "ragmask"
 	flags_inv = HIDEFACE|HIDEFACIALHAIR|HIDESNOUT
 	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_HIP
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	experimental_onhip = TRUE
 	sewrepair = TRUE
 	nudist_approved = TRUE
-
-/obj/item/clothing/mask/rogue/ragmask/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/ragmask/red //predyed mask for NPCs
 	color = CLOTHING_RED
@@ -717,14 +711,12 @@
 	flags_inv = HIDEFACE|HIDEFACIALHAIR
 	slot_flags = ITEM_SLOT_MASK|ITEM_SLOT_HIP
 	sewrepair = TRUE
-	adjustable = CAN_CADJUST
 	toggle_icon_state = FALSE
 	nudist_approved = TRUE
 	salvage_result = /obj/item/natural/silk
 	salvage_amount = 2
-
-/obj/item/clothing/mask/rogue/exoticsilkmask/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/blindfold
 	name = "蒙眼布"
@@ -961,13 +953,11 @@
 	max_integrity = ARMOR_INT_MASK_IRON_MAILLE
 	body_parts_inherent = EYES//no peeling these
 	armor = ARMOR_PLATE
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	anvilrepair = /datum/skill/craft/armorsmithing
 	smeltresult = /obj/item/ash
-
-/obj/item/clothing/mask/rogue/spectacles/duelist/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/spectacles/duelist/steel
 	name = "钢制决斗者护目镜"
@@ -993,14 +983,15 @@
 	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
 	max_integrity = ARMOR_INT_MASK_CLOTH
 	armor = ARMOR_PADDED
-	adjustable = CAN_CADJUST
 	sewrepair = TRUE
 	salvage_result = /obj/item/natural/fibers
 	salvage_amount = 1
 	smeltresult = /obj/item/ash
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/facemask/padded/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	return
 
 /obj/item/clothing/mask/rogue/facemask/leather
 	name = "软垫皮面罩"
@@ -1011,14 +1002,15 @@
 	drop_sound = 'sound/foley/dropsound/chain_drop.ogg'
 	max_integrity = ARMOR_INT_MASK_LEATHER //slightly more durable than the padded mask
 	armor = ARMOR_LEATHER
-	adjustable = CAN_CADJUST
 	sewrepair = TRUE
 	salvage_result = /obj/item/natural/hide/cured
 	salvage_amount = 1
 	smeltresult = /obj/item/ash
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/facemask/leather/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	return
 
 //chainmaille masks = pretty much like a normal mask except is made to protect against cutting damage instead of blunt damage.
 
@@ -1032,11 +1024,12 @@
 	equip_sound = 'sound/foley/equip/equip_armor_chain.ogg'
 	max_integrity = ARMOR_INT_MASK_IRON_MAILLE
 	armor = ARMOR_MAILLE
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/chain_equip.ogg'
 
 /obj/item/clothing/mask/rogue/facemask/maille/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/chain_equip.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	return
 
 /obj/item/clothing/mask/rogue/facemask/steel/maille
 	name = "钢锁甲面罩"
@@ -1048,27 +1041,26 @@
 	equip_sound = 'sound/foley/equip/equip_armor_chain.ogg'
 	max_integrity = ARMOR_INT_MASK_STEEL_MAILLE //maille's get less defense but more durability than fullplate masks
 	armor = ARMOR_MAILLE
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/chain_equip.ogg'
 
 /obj/item/clothing/mask/rogue/facemask/steel/maille/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/chain_equip.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	return
 
 /obj/item/clothing/mask/rogue/facemask/steel/maille/fluted
 	name = "钢制棱纹锁甲面罩"
 	desc = "带衬垫的锁甲面罩，能抵挡部分伤害，也可以向下卷起以露出面容。棱纹设计有助于偏转打击并提升耐用性。"
 	icon_state = "sflutedmask"
-
-/obj/item/clothing/mask/rogue/facemask/steel/maille/fluted/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/chain_equip.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/chain_equip.ogg'
 
 /obj/item/clothing/mask/rogue/facemask/maille/fluted
 	name = "铁制棱纹锁甲面罩"
 	desc = "带衬垫的锁甲面罩，能抵挡部分伤害，也可以向下卷起以露出面容。棱纹设计有助于偏转打击并提升耐用性。"
 	icon_state = "iflutedmask"
-
-/obj/item/clothing/mask/rogue/facemask/maille/fluted/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/chain_equip.ogg', null, (UPD_HEAD|UPD_MASK))	//Standard mask
+	adjust_states = /datum/clothing_adjust_state/pulled_down	//Standard mask
+	adjust_sound = 'sound/foley/equip/chain_equip.ogg'
 
 /obj/item/clothing/mask/rogue/spectacles/fancy/dark
 	name = "精致染色眼镜"
@@ -1149,15 +1141,13 @@
 	desc = "极其朴素的遮面纱……戴上它，一阵风就足以暴露你的身份。"
 	icon_state = "faceveil"
 	flags_inv = HIDEFACE|HIDESNOUT
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	grid_width = 32
 	grid_height = 32
 	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/masks.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/masks.dmi'
-
-/obj/item/clothing/mask/rogue/faceveil/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, NECK, null, null, 'sound/foley/equip/rummaging-03.ogg', null, (UPD_HEAD|UPD_MASK))
+	adjust_states = /datum/clothing_adjust_state/pulled_down
+	adjust_sound = 'sound/foley/equip/rummaging-03.ogg'
 
 /obj/item/clothing/mask/rogue/physician/feld
 	name = "外科医师面具"

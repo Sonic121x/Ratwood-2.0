@@ -741,7 +741,6 @@
 	icon = 'icons/roguetown/clothing/special/martyr.dmi'
 	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/martyrhelmets.dmi'
 	bloody_icon = 'icons/effects/blood64.dmi'
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	flags_cover = HEADCOVERSEYES | HEADCOVERSMOUTH
@@ -752,6 +751,11 @@
 	armor = ARMOR_PLATE
 	sellprice = 1000
 	smeltresult = null
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
+
+/obj/item/clothing/head/roguetown/helmet/heavy/holysee/ComponentInitialize()
+	return
 
 /obj/item/clothing/head/roguetown/helmet/heavy/holysee/mob_can_equip(mob/living/M, mob/living/equipper, slot, disable_warning = FALSE, bypass_equip_delay_self = FALSE)
 	. = ..()
@@ -788,16 +792,12 @@
 	else
 		return FALSE
 
-/obj/item/clothing/head/roguetown/helmet/heavy/holysee/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
-
 /obj/item/clothing/head/roguetown/helmet/heavy/holysee/alt
 	name = "圣银闭面盔"
 	desc = "这些头盔烙有圣座印记，由其钦选战士佩戴，是黑夜中希望的堡垒。"
 	icon = 'icons/roguetown/clothing/special/martyr.dmi'
 	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/martyrhelmets.dmi'
 	bloody_icon = 'icons/effects/blood64.dmi'
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	flags_cover = HEADCOVERSEYES | HEADCOVERSMOUTH

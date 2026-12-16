@@ -5,7 +5,7 @@
 	gender = PLURAL
 	icon_state = "trou"
 	item_state = "trou"
-//	adjustable = CAN_CADJUST
+	adjust_states = /datum/clothing_adjust_state/pants_down
 	sewrepair = TRUE
 	armor = ARMOR_PADDED_BAD
 	blocksound = SOFTHIT
@@ -23,6 +23,7 @@
 	max_integrity = ARMOR_INT_LEG_LEATHER
 	resistance_flags = FIRE_PROOF
 	salvage_result = /obj/item/natural/hide/cured
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/leather/ComponentInitialize()
 	AddComponent(/datum/component/armour_filtering/positive, TRAIT_FENCERDEXTERITY)
@@ -43,24 +44,28 @@
 	heat_protection = GROIN | LEG_RIGHT | LEG_LEFT
 	max_heat_protection_temperature = BODYTEMP_HEAT_LEVEL_ONE_MAX
 	fiber_salvage = FALSE
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/beltpants
 	name = "多扣皮裤"
 	desc = "深色皮裤上点缀着多到不实用的皮带扣。"
 	icon_state = "beltpants"
 	item_state = "beltpants"
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/apothecary
 	name = "药剂师长裤"
 	desc = "加了厚垫的长裤，上面沾满了无数草药留下的痕迹。"
 	icon_state = "apothpants"
 	item_state = "apothpants"
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/artipants
 	name = "工匠长裤"
 	desc = "厚实的皮裤，旨在保护穿戴者免受火花和飞散齿轮碎片伤害。看这些磨痕，它显然已经用过很多次了。"
 	icon_state = "artipants"
 	item_state = "artipants"
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/leathertights
 	name = "皮质紧身裤"
@@ -68,6 +73,7 @@
 	icon_state = "leathertights"
 	item_state = "leathertights"
 	salvage_result = /obj/item/natural/hide/cured
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/leathertights/kneelpads
 	name = "皮革护膝"
@@ -91,6 +97,7 @@
 	detail_color = CLOTHING_BLACK
 	cold_protection = null
 	min_cold_protection_temperature = BODYTEMP_NORMAL_MIN
+	adjust_states = null
 
 /obj/item/clothing/under/roguetown/trou/formal/shorts
 	name = "礼装短裤"

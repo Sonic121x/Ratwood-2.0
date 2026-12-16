@@ -186,7 +186,7 @@
 		/datum/reagent/consumable/juice/blackberry = "juice of blackberry",
 		/datum/reagent/consumable/juice/raspberry = "juice of raspberry",
 		/datum/reagent/consumable/juice/jackberry = "juice of jacksberry",
-		/datum/reagent/consumable/juice/orange = "juice of orange",
+		/datum/reagent/consumable/juice/orange = "juice of orange | juice of tangerine | 柑橘汁",
 		/datum/reagent/consumable/oil/seed = "seed oil",
 
 		// 粥品、汤和炖菜
@@ -213,11 +213,6 @@
 		/datum/reagent/consumable/soup/veggie/thickfrycabbage = "roasted cabbage soup",
 		/datum/reagent/consumable/soup/veggie/turnip = "turnip soup",
 		/datum/reagent/consumable/soup/veggie/thickturnip = "thick turnip soup",
-		/datum/reagent/consumable/soup/lemon = "juice of lemon",
-		/datum/reagent/consumable/soup/lime = "juice of lime",
-		/datum/reagent/consumable/soup/pear = "juice of pear",
-		/datum/reagent/consumable/soup/apple = "juice of apple",
-		/datum/reagent/consumable/soup/tangerine_marmalade = "juice of tangerine",
 		/datum/reagent/consumable/soup/stew = "thick stew",
 		/datum/reagent/consumable/soup/stew/hardtack = "hardtack stew",
 		/datum/reagent/consumable/soup/stew/hardtacksalo = "balefire stew",

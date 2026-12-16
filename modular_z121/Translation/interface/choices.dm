@@ -18,6 +18,16 @@
 		return get_building_display(value)
 	return get_update_map_display(value)
 
+// 研磨日志同时保留产物路径，方便管理员区分同名物品。
+/proc/z121_grind_outputs_display(list/outputs)
+	var/list/labels = list()
+	for(var/obj/item/product as anything in outputs)
+		if(ispath(product, /obj/item) && initial(product.name))
+			labels += "[z121_game_catalog_display(product, initial(product.name), TRUE)]（[product]）"
+		else
+			labels += "[product]"
+	return english_list(labels, "无", "和", "、")
+
 /proc/z121_game_panel_categories()
 	var/static/list/labels = list(
 		"[/obj]" = "全部物体",

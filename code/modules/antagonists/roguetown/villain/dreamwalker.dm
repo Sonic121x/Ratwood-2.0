@@ -670,7 +670,6 @@
 /obj/item/clothing/head/roguetown/helmet/bascinet/dreamwalker
 	name = "异界鱿盔"
 	desc = "一顶异界的鱿鱼头盔。它反射光线的样子就像表面覆着一层发亮的油膜。"
-	adjustable = CAN_CADJUST
 	icon_state = "dreamsquidhelm"
 	max_integrity = ARMOR_INT_HELMET_ANTAG
 	item_flags = DREAM_ITEM

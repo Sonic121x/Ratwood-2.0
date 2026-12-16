@@ -1,103 +1,502 @@
 2026-12-01:
   AlucardHellsingChapel:
-  - rscadd: Added scroll of mirror transformation
-  - bugfix: Fixed hairpin stab
-  - rscadd: Added Golden Serpent new Iconoclast subclass!
-  - rscadd: Added Raze (fire breath miracle)
-  - rscadd: Added Wings of Freedom dragon form is cool!
-  - rscadd: People's Banner miracle to inspire your fellow matthiosians
-  - rscadd: Skulduggery Golden serpent unique t4 (CQC)
-  - rscadd: Freeman's Tools new T0
-  - balance: Transact T0 -> T1
-  - image: added new sprites
-  - rscadd: New Longsword and Katar (Darkkyrmaw, and Emancipator)
-  - balance: Adventurer Missionary of Matthios does not get dragon transform
-  - balance: rebalanced avantyne weapon durability
+  - rscadd: 新增镜像变形术卷轴。
+  - bugfix: 修复发簪的刺击动作。
+  - rscadd: 破像者新增分支「金蛇」。
+  - rscadd: 新增喷火神迹「焚尽」。
+  - rscadd: 新增「自由之翼」，可以化身为龙！
+  - rscadd: 新增神迹「民众之旗」，可鼓舞同为马西奥斯信徒的伙伴。
+  - rscadd: 金蛇新增专属四阶近身格斗神迹「诡斗术」。
+  - rscadd: 新增零阶神迹「自由民的工具」。
+  - balance: 「交易」从零阶升为一阶。
+  - image: 新增一批图像。
+  - rscadd: 新增长剑「解放者」与拳刃「金龙之口」。
+  - balance: 冒险者中的马西奥斯传教士无法化龙。
+  - balance: 重新调整阿凡泰因武器的耐久度。
   CentralSmith:
-  - balance: Absolvers now have the Expert Homesteader trait.
-  - qol: Absolvers can now fully repair and polish equipment.
-  - bugfix: Cosmetic items attached to cloak hoods now drop on the ground when the
-      hood is lowered or the cloak is removed, instead of being deleted.
+  - balance: 赦罪师现在拥有「拓荒专家」特质。
+  - qol: 赦罪师现在可以彻底修好装备并为其抛光。
+  - bugfix: 放下披风兜帽或脱下披风时，
+      兜帽上的饰品会掉到地上，不再凭空消失。
   IronDragoon:
-  - rscadd: Big rework of prosthetics. They act like you would expect now, can be
-      repaired, don't bleed, can't be healed with miracles or be absolved. Single
-      limb prosthetics added as quirks, the Golem virtue now costs 10 triumphs but
-      gives 2+ engineering and replaces all four limbs
+  - rscadd: 重做义肢。义肢可以修理，不会流血，
+      也无法接受神迹治疗或赦罪。新增替换单条肢体的怪癖。
+      「青铜魔像」美德现在消耗 10 凯旋点，
+      为角色换上四条义肢，并使工程技能提高 2 级。
   Kaolin1234:
-  - rscadd: Arachnids can weave silk bedding and upgrade it with a second weave for
-      better comfort and a translucent veil.
-  - rscadd: Arachnids can weave rescue cocoons that suppress bleeding, support slow
-      recovery, and smother flames on the occupant.
-  - rscadd: Opened cocoons leave cut or broken shells that can be harvested for silk.
-  - qol: Weave Web lays thin webbing and continues into a second pass to reinforce
-      it.
+  - rscadd: 蛛形族可以编织蛛丝床。再织一层能让床更舒适，
+      还会添上一层半透明的纱帐。
+  - rscadd: 蛛形族可以编织救护茧，帮茧内的人止血、缓慢恢复，
+      还能扑灭他们身上的火焰。
+  - rscadd: 割开或挣破茧后，可以从残留的茧壳上收取蛛丝。
+  - qol: 使用「织蛛网」会先铺一层薄网，
+      随后继续编织第二层以加固蛛网。
   SirSwagmeyer:
-  - bugfix: readds revive potion from inqshop and fixes the 2-slot inquisitor bug
-  - rscadd: Added new loadout options to Inquisition
-  - rscadd: Added new marque options and additional gear
-  - balance: Reworked Arbiter
-  - rscadd: Added ENDURING BLAST - the Psydonic equivalent of a Divine Bolt.
-  - rscadd: Added a framework for custom-holster items - go nuts.
-  - rscadd: Expanded the weapons repertoire of the Inquisition - say hello to the
-      Psydonic Tomahawk, flanged mace, handmace, grand maul, arming sword, and siegebow.
-  - bugfix: Updated existing tomahawk behaviors to apply proper throwing damage.
-  - bugfix: Adjusted a variety of psydonite descriptions to have proper, coherent
-      prose.
+  - bugfix: 宗教审判所商店重新供应圣伊欧拉的复生灵药，修复审判官有两个名额的问题。
+  - rscadd: 宗教审判所新增多种配装选项。
+  - rscadd: 新增印记兑换选项和额外装备。
+  - balance: 重做裁决官。
+  - rscadd: 新增「坚忍轰击」，普赛顿信徒也有了自己的「神圣冲击」。
+  - rscadd: 现在可以为物品自定义收纳鞘。
+  - rscadd: 宗教审判所扩充了武备，新增普赛顿战斧、翼棱锤、
+      手锤、巨型钉头锤、骑士剑和攻城弩。
+  - bugfix: 修正现有战斧的投掷伤害。
+  - bugfix: 润色多处普赛顿信徒相关的描述，
+      使行文更通顺。
   ThatReformedEngineer:
-  - bugfix: masks now work for sunlight sensitivity if they reduce vision
+  - bugfix: 会限制视野的面具现在能缓解日光敏感。
   jgDarkWolf:
-  - rscadd: Better name to revive spell
-  - rscadd: added invocation shout to casting it
-  - rscadd: Added new zizo T4 miracle
+  - rscadd: 为复活法术换了更贴切的名字。
+  - rscadd: 施放该法术时会高声念诵咒语。
+  - rscadd: 齐佐新增一项四阶神迹。
   ophaq:
-  - rscadd: Several new lowtown additions like a dye bin near the bakery, some soilery
-      peddler carts, a new well and brewer, lowtown inn improvements and fixes, and
-      a stable.
-  - rscadd: Secret Noc Shrine room behind a waterfall at the mage tower. Mage tower's
-      alchemy area revamped to be more convenient. Adds a stone table in the summoning
-      room too.
-  - qol: Necran portal and A Way Out now supports fireman carrying. You can just carry
-      corpses through the portal with you.
-  - qol: Changes scoop intent to the third option on two-handing the necran shovel.
-      Adds it in as option three on one-handing it as well.
-  - balance: Locate corpse's CD is now 5 seconds, costs 15 (about half less) devotion.
-  - qol: Made locate corpse a bit more intuitive. It tells you their general location
-      in the list when you cast it. When you confirm your choice, it tells you the
-      directions as usual in addition to how many paces you need to walk! Sort of
-      like quest scrolls but you have to re-cast it to check again. Locate corpse
-      also reminds you of the name of the person such as 'Middling Person' in the
-      information box in case you forgot after selecting.
-  - rscadd: Replaced the C variables so it is not a single letter var in necra.dm
-      (not player-facing).
+  - rscadd: 下城区面包房附近添了染缸，农庄添了几辆货郎车，
+      另增一口水井、一台酿酒器和一座马厩，
+      并改进和修整了下城区旅店。
+  - rscadd: 法师塔的瀑布后藏着一间供奉诺克的密室。
+      塔里的炼金区重新布置过，使用起来更方便，
+      召唤室也添了一张石桌。
+  - qol: 内克拉的传送门和「出路」现在允许扛人通行，
+      可以直接把尸体扛在肩上带过去。
+  - qol: 双手持内克拉之铲时，「铲取」移到了第三项。
+      单手持铲时，第三项也能选「铲取」了。
+  - balance: 「寻尸」冷却时间改为 5 秒，消耗降至 15 点虔诚，约为原来的一半。
+  - qol: 「寻尸」的目标列表现在会显示尸体所在的大致区域。
+      确认目标后，除了方向，还会告诉你要走多少步。
+      这和任务卷轴的指引类似，
+      但想再次查看就得重新施放。
+      提示框也会列出所选目标的称呼，
+      例如「中等身材的人」，方便你核对。
+  - rscadd: 将 necra.dm 中名为 C 的变量改为更具体的名称，
+      不影响游戏体验。
   ronfino:
-  - rscadd: Attacked creatures play a flinching animation when they are hit.
-  - rscadd: You can drag items between turfs, turfs occupied by tables and such included.
-  - qol: Item-dragging is smoothly animated.
+  - rscadd: 生物受到攻击时会播放受击退缩动画。
+  - rscadd: 现在可将物品拖到其他地格，包括摆着桌子等物件的地格。
+  - qol: 拖动物品时的动画更流畅了。
   wikimody:
-  - balance: Sawbones is no longer luckiest man in the duthy, instead they can actualy
-      aim with their rapier
+  - balance: 锯骨郎中不再是全公国最走运的人了，
+      不过他们用刺剑时总算能瞄准了。
 2026-12-02:
   IronDragoon:
-  - rscadd: Adds a quirk providing a custom seal, tallow pot and lump of soft tallow.
-      Also adds these items to the intellectual virtue
+  - rscadd: 新增一个怪癖，提供自定义印封、封蜡锅和一块软板油。
+      选择「学识渊博」美德也会获得这些物品。
   Nightily:
-  - rscadd: Revenants can now select the Zorgoia tail during character creation.
+  - rscadd: 还魂者现在可以在创建角色时选择佐尔戈娅尾巴。
   SirSwagmeyer:
-  - bugfix: fixed STR not scaling with swift balance as intended.
+  - bugfix: 修复「迅捷平衡」未按预期受力量影响的问题。
   Xander3359:
-  - rscadd: Added a slower option than slow for the ERP panel
+  - rscadd: ERP 面板新增一档比慢速更慢的选项。
   chemistrymain3:
-  - rscadd: You can now cure werewolves/.vampires without bloodied fyritius flowers
-      or silver dust. Only one of the two is needed.
+  - rscadd: 治愈狼人或吸血鬼时，染血的焰蕊花和银粉
+      只需任选其一。
   envoyin:
-  - balance: sawbones has legendary alchemy, from jman
-  - balance: sawbones can now buy medium armor
+  - balance: 锯骨郎中的炼金术从熟练升至传奇。
+  - balance: 锯骨郎中现在可以购买中甲。
   jgDarkWolf:
-  - bugfix: fixed tame deadite + adjusted casttime and cooldown
+  - bugfix: 修复「驯服亡灵」，并调整其施法和冷却时间。
   wikimody:
-  - rscadd: Pestrian cure rot miracle now also heal tox damage and purgess all chems
-      from the target (its aslo bit cheaper to cast)
-  - balance: Bishop version doesnt do that and now deal minor burn damage on succesfull
-      removal (Astarta is not a plesant goddes)
-  - qol: Pestra denies all conotetions to light and leaves mass flashbanging people
-      to Astarta
+  - rscadd: 佩斯特拉的「祛腐」神迹现在还能治疗毒素伤害并清除目标体内的所有试剂，
+      施放消耗也略有降低。
+  - balance: 主教版「祛腐」没有上述效果，成功祛腐时还会造成轻微灼伤。
+      阿斯特拉塔可不是位温柔的女神。
+  - qol: 佩斯特拉的神迹不再发出强光，
+      让一群人眼前一白的事就交给阿斯特拉塔了。
+2026-12-15:
+  AllCorruptingWyrm:
+  - rscadd: 半兽裔现在可以选择「卵生」怪癖。
+  AlucardHellsingChapel:
+  - rscadd: 使用「安眠」药剂时会询问对方是否同意。
+  - rscadd: 鎏金巨龙获得「临战就绪」和「长足者」特质。
+  - rscadd: 新增带刺刀的「修院长」。
+  - qol: 「修院长」新增握法，方便切换模式。
+  - image: 为「修院长」的刺刀新增了图像。
+  - rscadd: 整套马具的各个部件都新增了皮革工艺配方。
+  - rscadd: 现在可以通过浴场主的黄铜面购买马具套装。
+  - bugfix: 「修院长」现在能撕裂亡灵。
+  Arturlang:
+  - rscadd: 男性瓷偶改用男性精灵的外观。
+  - rscadd: 以「薄血之躯」取代「噬血者」。
+  CVSthePharmacy:
+  - rscadd: 驻军新增燧枪手职业。
+  - balance: 火绳枪的伤害调整为 140。
+  CentralSmith:
+  - bugfix: 同时按住 Ctrl 和 Shift 时，松开其中任意一键即可恢复移动。
+  - bugfix: 「像素偏移」等需要按住按键的操作改绑后，
+      松开按键就会正常停止。
+  Ducky-Momo:
+  - rscadd: 巴奥莎新增仪式「堕落微尘」。
+  - bugfix: 修复齐加烟引用不存在的图像的问题。
+      现在和其他卷烟一样，使用 spliffon 和 spliffoff 图标状态。
+  Gamma:
+  - rscadd: 新增巨富钱袋和装满金币的钱袋。
+  - rscadd: 男爵现在自带专属印章和封蜡锅。
+  - rscadd: 封地骑士现在可以从华饰军刀、长剑和阔剑中
+      选择一把作为佩剑。
+  - bugfix: 修复封蜡锅因扣除负数而导致板油越用越多的问题。
+      现在只在给戒指或印章蘸蜡时消耗板油，
+      锅冷却时不会改变剩余用量。
+      每团板油可蘸取十五次。
+  - code_imp: 整理了封蜡锅的部分代码。
+  - code_imp: 将皇家绗缝护甲衣归入按家族配色的重型绗缝护甲衣类型「house_colored」。
+      新增的男爵家族绗缝护甲衣也继承这个类型。
+  - bugfix: 封地骑士现在按原设计穿着绗缝护甲衣登场。
+      这件护甲衣与皇家绗缝护甲衣属性相同，另有专属名称和描述，
+      配色随男爵家族，不再沿用公爵的配色。
+  IronDragoon:
+  - rscadd: 角色表新增选项，可在开局前添加烙印。
+  - map: 修正腐木谷地图上的 ATM 标签。
+  - map: 修正岩丘和腐木谷地图的几处细节，调整岩丘教堂锻炉，
+      并让腐木谷大学的布局更接近岩丘大学。
+  IsaacTheSharkWolf:
+  - code_imp: 调整了阴茎尺寸怪癖所需的凯旋点。
+  JustMeTheIInd:
+  - bugfix: "修复角色本身已是贵族时\
+      会跳过「贵族」怪癖的问题。" # 自定义修改：将误收进日志正文的 PR 模板说明保留为注释，避免在游戏内显示
+      # <!-- Both :cl:'s are required for the changelog to work! You can put your name
+      # to the right of the first :cl: if you want to overwrite your GitHub username as author ingame. -->
+      # <!-- You can use multiple of the same prefix (they're only used for the icon ingame)
+      # and delete the unneeded ones. Despite some of the tags, changelogs should generally
+      # represent how a player might be affected by the changes rather than a summary of the PR's contents. -->
+      # <!-- By contributing to this codebase, you confirm that any code and
+      # sprites you provide are legal to share and will be licensed under the terms
+      # specified in README.md — AGPLv3 for code and CC-BY-SA 3.0 for assets,
+      # unless otherwise stated. You acknowledge that the project maintainers are
+      # under no obligation to remove any materials that do not violate these licenses.
+      # -->
+  Kaolin1234:
+  - qol: 完成角色设置后五分钟内主动远行，可退还创建角色时自动扣除的凯旋点。
+      角色必须从未死亡，
+      也没有取出过任何藏匿物品。
+  - rscadd: 新增「凯旋点返还」状态图标，显示剩余的返还时限
+      和可退还的点数。
+  - bugfix: 不妨碍通行的地面装饰不再阻止玩家编织蛛丝床
+      或展开铺盖卷。
+  - rscadd: 现在可以在稳固的树枝上编织并升级蛛丝床。
+      失去最后一处支撑时，床会坍塌，睡在上面的人也会脱离床铺。
+  - balance: 使用「织蛛网」时，若只织完薄网就停手，冷却时间减半，
+      基础冷却为 15 秒。织成厚网则维持原有冷却时间。
+  - bugfix: 蛛形族现在可以选择「身体描述」，
+      它会显示在匿名名称中的身材描述之前。
+  Kroto-Ker:
+  - bugfix: 修复了带吻部头盔的问题。
+  Maggotbait:
+  - image: 吻部外观新增「沃尔夫颅骨」，与「骷髅犬」造型不同。
+      喜欢原有造型的玩家仍可选择「骷髅犬」。
+  MrShibaa:
+  - balance: 普赛顿异端密探选择正统派时，会获得一把威力较低的符文锁手枪
+      和一个轻型召弹囊。
+  - balance: 同时拥有「火枪手」和「普赛顿坚毅」特质的角色现在可以使用符文锁手枪。
+  - rscadd: 新增轻型召弹囊，只能装一种弹药，
+      最多容纳 8 发。
+  - code_imp: '异端密探选择匕首时，会把一把匕首和配套刀鞘放进挎包，
+      不再把两副刀鞘都挂在腰带上。
+      这样可避免开局时腰间栏位已满，导致符文锁手枪消失。'
+  - balance: 钢制野太刀新增「撕裂顺劈」。
+  - balance: 巴奥莎的剑矛和薙刀现在都具有迅捷平衡特性。
+  - balance: 薙刀的「撕裂」改为剑矛的「撕裂斩」，
+      「猛击」改为「突刺」。
+  - balance: 薙刀的刀刃耐久上限从 150 提高到 200。
+  Nightily:
+  - rscadd: 还魂者现在可以选择半人兽体型。
+  SirSwagmeyer:
+  - bugfix: 修复信奉任意神祇都能选择阿特格维萨满的问题。
+      现在只能信奉指定的六位神祇之一。
+  - bugfix: 选择「古老魔法」的女巫现在和其他专职施法者一样，
+      拥有「法师敏捷」特质。
+  - bugfix: 修复轻型板甲衣误获板甲级防护的问题。
+  - balance: 无血种族不再能选择游历武伶、武僧、圣痕者
+      和赦罪师。
+  - rscadd: 新增长袜裤的锁甲款和衬垫款，
+      目前配发给主堡和男爵领。
+  - rscadd: 现在居然可以把床单围在腰上了！
+  - rscadd: 新增盾牌纹章选择系统。
+  - rscadd: 先锋换上全新行头，身披自家男爵的纹章，
+      这下总算有征召兵的派头了。
+  - rscadd: 为信奉阿斯特拉塔和拉沃克斯的圣堂武士及异端新增头盔和长袍。
+  - rscadd: 圣堂武士和殉道者新增专属护甲，包括圣堂武士半身板甲、
+      带沟槽的教廷胸甲和教廷巴尔布特盔。
+  - rscadd: 新增带板甲的重型板甲衣。
+      目前配发给骑士、失节骑士及其他身穿重甲的贵族，
+      冒险者和佣兵除外。
+      日后可能还会调整配发范围。
+  - rscadd: 根据各职业的身份，为更多适合穿戴这些护甲的角色
+      配发了新护甲。
+  - rscadd: 改写了殉道者的职业说明，让职责更清楚。
+  - image: 重绘了游戏中所有铁制物品和武器的配色。
+      如有遗漏，请在 Discord 上告诉我！
+  - image: 重绘了武装短衣，终于有了武装短衣该有的样子。
+      现在还可以染色！
+  - image: 根据游戏中的背景描述重绘了旧版板甲衣，
+      使其更接近历史上的米兰式板甲衣。
+  - rscadd: 双手剑及其各款变体重新获得「撕裂顺劈」。
+  - rscadd: 逃兵现在可在加厚绗缝护甲衣和锁子甲之间选择。
+  - rscadd: 逃兵新增「异域半身板甲」选项。
+  - rscadd: 逃兵新增长剑和短剑选项。
+  - rscadd: 更新异端的头盔选项，现可选择巴尔布特盔和蛙嘴盔。
+  - bugfix: 修复逃兵选择胸甲后
+      却拿到半身板甲的问题。
+  - bugfix: 检视具有迅捷平衡特性的武器时，
+      提示会正确说明力量或速度均可提供加成。
+  - bugfix: 无血种族现在也无法选择破像者，
+      与其他擅长纯徒手战斗且能抵抗失血的职业一致。
+  - rscdel: 移除「学识渊博」提供的 1 点智力加成。
+  - bugfix: 修复「脆弱」或「破绽大开」效果被消耗后，
+      目标身上仍有相应标记的问题。
+  - bugfix: 修复体质检定直接失败时，
+      角色立即消耗自身「破绽大开」效果的问题。
+  - balance: 重型穿透攻击对护甲造成的伤害提高。
+  - balance: 流血速度现随攻击造成的伤害变化。
+  - rscadd: 钢制长柄战斧现在除了锻造获得外，
+      也可由多个驻军相关职业在配装时选择。
+  - balance: 所有长柄战斧现在都按原设计
+      受斧类技能加成。
+  - rscadd: 为轻型突刺匕首新增攻击意图。
+  - balance: 圆盘匕首、「缄默」和穿甲匕首
+      现在都能使用上述新攻击意图。
+  - bugfix: 修正库克里匕首物品描述中的措辞。
+  - rscdel: 移除上下楼梯时绊倒的机制。
+  - bugfix: 修复手持盾牌时
+      部分纹章无法显示的问题。
+  - bugfix: 补上卡尔格伦德巨槌缺失的图像。
+  - refactor: 重写了原先归在「格隆恩」名下的所有北欧风格职业和物品，
+      使其符合铁锤堡的设定。
+  - rscadd: 新增佣兵职业「铁锤堡私掠者」。
+      想扮演铁锤堡人又不想显得像个异端的玩家有了新选择。
+  - rscadd: 根据修订后的设定，阿特格维不再属于格隆恩。
+      为此新增了一个格隆恩佣兵职业。
+  - rscadd: 为格隆恩劫掠佣兵新增了多种武器和护甲。
+  - rscadd: 新增钢制长柄战斧。
+      后续 PR 还会扩充相关内容。
+  - bugfix: 瞄准手或脚时，必须选对左侧或右侧的对应肢体，
+      才能触发兵刃交缠。
+  Skuyno:
+  - qol: 生殖器的各部位现在可以分别切换「标准」和「半人兽」外观。
+  - rscadd: 所有半人兽体型都可以使用半人兽外观。
+  Teragen:
+  - bugfix: 为钢巨斧、黑钢巨斧和双头钢巨斧补上了「劈砍」意图。
+      铁巨斧本来就有这个意图。
+  Teragenic:
+  - rscadd: 立即生成兹班图埃米尔使团时会一同生成一头骆驼。
+      耶尼切里护卫现在可以自选武器。
+  - rscadd: 新增雾兽用赤心鞍饰毯。
+  - qol: 钥匙环现在可以挂封蜡锅。
+  - qol: 赤心领主开局自带铁灯笼。
+  - balance: 移民中的使团、赤心宫廷和兹瓦尔特基随行队现在都配有印章。
+      他们携带的铁刀也换成了钢刀。
+  - qol: 赤心宫廷开局携带的赛加羚羊现在都披着赤心鞍饰毯。
+  UntoldTactics:
+  - code_imp: 现在是普赛顿纪元 700 年。
+      历法已同步更新，能正确显示这一年份。
+  Useroth:
+  - bugfix: 更新日志应该能正常生成了。
+      本月早些时候因 GitHub 配置变更而漏掉的条目也已补齐。
+  - bugfix: 自动打标签时遇到未知标签不再报错，现在也能处理地图标签了。
+  Witch Lilly:
+  - rscadd: 新增 131 道烹饪配方。
+  - rscadd: 新增 62 种饮品，详情见对应 PR。
+  - rscadd: 引入蔚蓝峰的熏炉。
+  - rscadd: 新增 16 种作物，商人出售相应的种子和孢子。
+      这些作物在仓库中有专属货位，也会受到封锁影响。
+  - rscadd: 宰杀荆棘獠猪和家猪现在可以获得整扇肋排。
+      现在也能钓到剑鱼了。
+  - qol: 煎锅一次可以烹制四份食物。
+  - qol: 引入蔚蓝峰的和面槽，装满一次就能做出 20 份面团。
+  - qol: 烹饪技能越高，淘米越快。
+  - rscdel: 李子、蜜橘和巧克力饼干改为相应口味的司康饼。
+      在一小块黄油面团里加糖即可制作司康饼。
+  - bugfix: 修复煎锅还在炉膛上时就能直接取用锅内物品的问题。
+  - bugfix: 补上了漏掉的番茄片图标。
+  WitchLilly:
+  - rscadd: 从 Vanderlin 引入了多款家具。
+      详情见对应 PR。
+  - map: 在岩丘放置了部分上述新物品。
+  - rscadd: 现在可以吃玻璃碎片了（退出战斗模式，瞄准嘴部后点击自己）……
+      可你为什么要这么做？
+  - rscadd: 土之子现在可以开渠灌溉。
+      在露天水源旁使用铁锹的「开渠」意图即可。
+  - rscadd: 可以往挖到墓穴深度的土坑里泼一桶水，造出一格蓄水坑。
+      这样造出的水源会在 30 分钟后干涸。
+  - balance: 破像者开局可在长剑和长杖之间选择。
+  - rscadd: 新增「心脏虚弱」缺陷（+2 特质点）。
+      不休息时耐力恢复较慢，过度用力会引发胸痛和昏厥。
+      压力越大，症状出现得越早。
+  - rscadd: 「心脏虚弱」的角色在精疲力竭时更容易心脏病发作，
+      触发所需的压力值从 30 降至 20。
+  - rscadd: 查看即将心脏病发作的角色时，能看出对方明显不适。
+      掌握医术的医师还能更早察觉「心脏虚弱」者呼吸吃力，
+      但需要近距离查看。
+  - bugfix: 角色一生中现在可能多次心脏病发作。
+      此前，首次发作后，后续发作都会悄然失效，
+      连齐佐的诅咒引发的心脏病也不例外。
+  - rscadd: 引入蔚蓝峰的王座与王冠登基机制。
+  Xander3359:
+  - qol: LOOC 和 SLOOC 新增独立于普通 OOC 的聊天过滤选项。
+  - balance: 将楼梯跌落惩罚的幸运门槛从 9 降至 8。
+  - qol: 隐藏的生殖器不再显示在 ERP 面板上。
+  - bugfix: 修复束身衣无法修补的问题。
+  - rscadd: 叼着点燃的香烟亲吻别人时，
+      现在可以顺便点燃对方的香烟。
+  - bugfix: 补齐了一名骷髅 NPC 缺少的技能。
+  acssination:
+  - rscadd: 手套新增外观槽。
+  - rscadd: 裤子新增外观槽。
+  - rscadd: 靴子新增外观槽。
+  - rscadd: 现在可以隐藏护腕。
+  - rscadd: 现在可以隐藏原本穿着的裤子，
+      前提是外观槽里装有另一条裤子。
+  - rscadd: 现在可以隐藏原本穿着的鞋子，
+      前提是外观槽里装有另一双鞋子。
+  - code_imp: 将尾巴藏进裤子的操作从 Shift 加右键改为点击鼠标中键。
+  - bugfix: 银质普赛圣十字现在能防止吸血鬼吸血和施展「摄心」。
+  awwlie:
+  - bugfix: 在拉沃克斯竞技场中死亡后，不会再长时间隐形了。
+  eirenxiv:
+  - rscadd: 雾行者现在可以放弃「浓血」，改选「闪避专家」。
+  - rscadd: 雾行者开局可选长弓。
+  - rscadd: 「旅程终点」进入新阶段时会显示头顶提示。
+  - qol: 改善了查看雾行者时的文字可读性。
+  - balance: 雾行者获得「沼行者」特性。
+  - balance: 选择「浓血」的雾行者不再因受伤而减速。
+  - balance: 雾行者的两套属性加权总值分别调整为 10 和 12，
+      基础属性也重新分配。
+  - balance: 微调雾行者的初始装备。
+  - balance: 重新调整「旅程终点」各阶段的属性加成。
+  - balance: 「旅程终点」第二阶段新增「坚毅」，第三阶段新增「指引」和「难肢解」。
+  - bugfix: 修复雾行者未能获得专属能力「血潮」的问题。
+  fabuloustwink:
+  - rscadd: 新增巴奥莎的圣典《狂欢之书》。
+  - image: 新增《狂欢之书》的图标。
+  jgDarkWolf:
+  - qol: 齐佐的复活术现在也能复活尸鬼和远古勇士，复活时还会治疗目标。
+  - bugfix: 修复 NPC 在敌对目标后来加入己方阵营后，
+      仍会将其视为敌人的问题。
+  mushy:
+  - rscadd: 「法师敏捷」现在会提示哪些物品会妨碍施法，哪些不会。
+  - rscadd: '新增次法相「披甲术」。'
+  - balance: 放宽了「法师敏捷」对装备的限制。
+  - balance: 炼铁术现在可以免除「法师敏捷」的限制。
+  - rscadd: 魔剑士现在可以储存奥术动量。
+  - balance: 远程魔剑士现在更容易积攒奥术动量。
+  - rscadd: 年迈的宫廷法师获得「奥术贤者」特性。计算法术冷却缩减时，智力上限提高至 20 点。
+  ophaq:
+  - rscadd: 现在可以在开关菜单中关闭回合结束音乐。
+  - bugfix: 开启「祝福庄稼」后，仍可正常点击其他目标。
+      耗尽所有充能后，这项神迹也会像其他法术一样
+      显示冷却倒计时。
+  - rscadd: 将「居民」从美德改为怪癖。
+  - rscdel: 移除「居民」和「可靠管家」两项美德。
+  - balance: 调整了蜜蛛和泥沼蛛形态。蜜蛛失去「闪避专家」特性，
+      摔跤技能也略有下调。泥沼蛛获得「闪避专家」并补齐了先前缺失的特性，
+      更适合盗贼式的打法。
+  - rscadd: 蜜蛛和泥沼蛛形态现在都能像蛛形族一样
+      吐丝织网。
+  - rscadd: 信奉登多尔的侍僧和冒险者中的传教士
+      获得熟练级德鲁伊秘术。
+  - balance: 德鲁伊获得专家级德鲁伊秘术。
+  - qol: 现在可以直接用麻袋给庄稼施肥。把堆肥或灰烬装进麻袋，
+      施肥时就会从袋中取用。
+  - qol: 现在可以用「祈祷」的「装填」意图给田地浇水。
+  - bugfix: 德鲁伊变形时，挂在颈部的束口袋会留在原位，
+      不再掉到地上。
+  - qol: 调整了锄地速度。农耕未达熟练级时，每次锄地仍需 3 秒。
+      熟练级需 2 秒，专家级需 1.5 秒，大师级需 1 秒。
+      传奇级仍为 0.5 秒。
+  - qol: 石锄的锄地时间现在取决于农耕技能，不再固定为 15 秒。
+      每次锄地消耗的耐久从 25% 降至 10%。
+      现在还可以用锤子修理石锄。
+  - qol: 补种庄稼所需的农耕技能降至大师级。
+  - qol: 搜寻灌木丛和其他采集操作的速度翻倍，
+      并会自动重复直到采完为止。
+  - rscadd: 中键点击堆肥箱即可自动取出堆肥，
+      堆肥会落在脚边。
+  - rscadd: 修复镜像变形术，使其恢复到引入蔚蓝峰魔法系统前的效果。
+  - rscadd: 整理了镜像变形术代码中以单个字母命名的变量。
+  - bugfix: 修复了召出尾口后，亲密互动菜单中没有相应动作的问题。
+  petwir1:
+  - qol: 沙泉游民选择「神迹行者」路线时，
+      现在会获得一件适合自己的武器。
+  ronfino:
+  - config: 将每个地格的图标数量上限从 25 提高到 40。
+  - qol: 站立时也能调整像素层级了。
+  - bugfix: 修复了客户端显示自身角色时图层顺序不正确的问题。
+  - rscadd: 在 IC 标签页新增「躺下时翻身」，可改变躺下时的朝向。
+  - rscadd: 奥塔瓦巡战骑士获得熟练级骑术。
+  - rscadd: 奥塔瓦巡战骑士获得「骑术精湛」特性。
+  - rscadd: 为奥塔瓦巡战骑士的相应流派配发银饰剑鞘。
+  - rscadd: 奥塔瓦巡战骑士新增「击剑士」流派，专用穿甲刺剑。
+  - rscadd: 奥塔瓦巡战骑士新增「重弩手」流派，身穿轻甲。
+  - spellcheck: 奥塔瓦巡战骑士的「徒步枪骑兵」更名为「枪骑兵」，
+      现在配有坐骑。
+  - rscadd: 为奥塔瓦巡战骑士的「枪骑兵」流派配发钢短剑。
+  - sound: 手持法槌左键点击槌座，会响起一声槌响。
+  - sound: 手持法槌右键点击槌座，
+      会连响两声。
+  - sound: 采用「迅捷」姿态，手持法槌左键点击槌座，
+      会连响三声。
+  - sound: 采用「强力」姿态，手持法槌左键点击槌座，
+      会响起一声重击。
+  - qol: 润色了法槌和槌座的描述。
+  - rscadd: 新增法槌和槌座的制作配方。
+  - rscadd: 新增青铜手推车，容量很大，
+      比木制手推车更耐用。
+  - rscadd: 新增铁制手推车，耐久度高，容量也略有提升。
+  - rscadd: 新增钢制手推车，耐久度极高，
+      容量比青铜手推车更大。
+  - rscadd: 增加了升级槽位，钢制手推车最多可安装两项升级。
+      强行超额升级可能有危险。
+  - qol: 可用锤子修理木制手推车，木工技能能提高修理效果。
+  - qol: 可用护甲板、金属废料套件或锤子修理金属手推车。
+      铁匠和工程技能能提高用锤子修理的效果。
+  - qol: 为各类手推车补充了操作说明。
+  - qol: 尝试往已装满的手推车里放东西时，聊天栏会显示提示。
+  - qol: 建筑修理工具包现在有使用次数限制。
+  - qol: 制作物品时可直接取用手推车里的材料。
+  - qol: 可用锤子或建筑修理工具包修理木制手推车，
+      木工技能能提高修理效果。
+  - qol: 手推车现在可以装酒桶和箱子。
+  - spellcheck: 为便于区分，将「手推车」改名为「木制手推车」。
+  - spellcheck: 润色了木制手推车的描述。
+  - balance: 手推车的容量上限会加上已安装升级提供的额外容量。
+  - refactor: 小幅重构了手推车代码。
+  - sound: 新增木制手推车受击和损毁时的音效。
+  - sound: 新增铁制手推车受击和损毁时的音效。
+  - sound: 新增钢制手推车受击和损毁时的音效。
+  - sound: 新增青铜手推车受击和损毁时的音效。
+  - image: 新增铁制手推车图像。
+  - image: 新增钢制手推车图像。
+  - image: 新增青铜手推车图像。
+  - balance: 轻装弩手的钝器技能从熟练级提升至专家级。
+  - balance: 长弓手的斧术和匕首战斗技能
+      从熟练级提升至专家级。
+  - balance: 长弓手的投石索技能从专家级下调至熟练级。
+  string-thing:
+  - rscadd: 守护人和德鲁伊获得「神圣冲击」。
+  - rscadd: 新增美德「水陆两栖」。
+  wikimody:
+  - rscadd: 宗教审判所的忧郁手摇匣如今更擅长折磨人了，
+      越发邪恶可怖。
+  - rscdel: 下楼时即使在楼梯上绊倒，也不会再跌落一层。
+  - rscadd: 运气不佳、失去平衡或醉酒时，走楼梯有可能绊倒。
+  - bugfix: 在楼梯上绊倒时，当事人和旁观者现在会分别看到正确的提示。
+  - rscadd: 手杖剑更隐蔽、更结实，也能当普通手杖使用。
+      执政之手的手杖还可辅助施法。
+  - rscadd: 黑医的帽子现在提供护甲，锯骨郎中也能获得带护甲的瘟疫医生套装。
+      两者都能获得与宫廷医师同款的手杖剑。
+2026-12-16:
+  IronDragoon:
+  - bugfix: 修复不满足法术条件时仍能使用法师之手相关 ERP 动作的问题。
+  SirSwagmeyer:
+  - bugfix: 修复衬垫腿铠染色后
+      第二层装饰色显示不正确的问题。
+  WitchLilly:
+  - bugfix: 无论角色说话带什么口音，
+      王座和咽喉都能识别口令。
+  - rscadd: 现在可以在没生火的锅里压碎浆果榨汁，
+      每颗果子需要 30 打兰清水。
+  - qol: 右键点击磨石可批量研磨身边的原料，
+      烹饪技能越高，研磨越快。
+  - balance: 用研钵榨汁时不再额外加入营养物质。
+  - bugfix: 现在可以把鲜榨柠檬汁和清水倒入锅中，
+      再加糖调成柠檬水。
+  - bugfix: 修复切开番茄后图像显示异常的问题。
+  - bugfix: 瓷茶壶终于看得见了。

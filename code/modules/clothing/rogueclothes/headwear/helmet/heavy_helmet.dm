@@ -114,14 +114,11 @@
 	icon_state = "barbute_visor"
 	item_state = "barbute_visor"
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	block2add = FOV_BEHIND
-
-/obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/ComponentInitialize()
-	..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)
+	adjust_states = /datum/clothing_adjust_state/visor_raised
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great
 	name = "重型巴尔布特盔"
@@ -289,19 +286,19 @@
 	desc = "一顶贵族间当下流行款式的高贵骑士头盔。插上一根羽毛，展示你的家族或效忠色彩。"
 	icon_state = "knight"
 	item_state = "knight"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	block2add = FOV_BEHIND
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/black
 	color = CLOTHING_GREY
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/attackby(obj/item/W, mob/living/user, params)
@@ -372,16 +369,13 @@
 	虐威权。 虽然没有可调节的面甲，但带翼的冠环与羽饰可以从头盔上拆下，单独佩戴。"
 	item_state = "gildeddrowhelm"
 	icon_state = "gildeddrowhelm"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	body_parts_covered = FULL_HEAD
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	flags_cover = HEADCOVERSEYES
 	body_parts_covered = HEAD|EARS|HAIR|NOSE|EYES|MOUTH
-
-/obj/item/clothing/head/roguetown/helmet/heavy/knight/shadowplate/ComponentInitialize()
-	..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS), null, 'sound/items/visor.ogg', null, UPD_HEAD)
+	adjust_states = /datum/clothing_adjust_state/visor_raised/ears_hidden
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/shadowplate/attackby(obj/item/W, mob/living/user, params)
 	..()
@@ -525,7 +519,7 @@
 	icon_state = "skettle"
 	item_state = "skettle"
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL
-	adjustable = CANT_CADJUST
+	adjust_states = null
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle/attackby(obj/item/W, mob/living/user, params)
 	..()
@@ -556,9 +550,10 @@
 	name = "阿米特盔"
 	desc = "神圣的羔羊、牺牲的英雄、受祝的痴人，普赛顿仍在。你愿作为人类的骑士与祂一同坚守，还是在诱惑面前崩溃？"
 	icon_state = "armet"
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/attackby(obj/item/W, mob/living/user, params)
@@ -734,9 +729,10 @@
 	icon_state = "psydonarmet"
 	item_state = "psydonarmet"
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
-	adjustable = CAN_CADJUST
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	smeltresult = /obj/item/ingot/silver
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm/getonmobprop(tag)
 	if(tag)
@@ -747,7 +743,6 @@
 				return list("shrink" = 0.32,"sx" = -3,"sy" = -8,"nx" = 6,"ny" = -8,"wx" = -1,"wy" = -8,"ex" = 3,"ey" = -8,"nturn" = 180,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 1,"sflip" = 0,"wflip" = 0,"eflip" = 8,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/psydonhelm/attackby(obj/item/W, mob/living/user, params)
@@ -800,7 +795,6 @@
 	worn_x_dimension = 64
 	worn_y_dimension = 64
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
-	adjustable = CAN_CADJUST
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	smeltresult = /obj/item/ingot/silver
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
@@ -851,14 +845,14 @@
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/64x64/head.dmi'
 	bloody_icon = 'icons/effects/blood64.dmi'
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
-	adjustable = CAN_CADJUST
 	smeltresult = /obj/item/ingot/silverblessed
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	is_silver = TRUE
 	var/plumed = FALSE
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/ordinatorhelm/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/ordinatorhelm/attackby(obj/item/W, mob/living/user, params)
@@ -910,7 +904,6 @@
 	icon_state = "psybucket"
 	item_state = "psybucket"
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
-	adjustable = CAN_CADJUST
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL
 	smeltresult = /obj/item/ingot/silver
 
@@ -960,7 +953,6 @@
 	icon_state = "psysallet"
 	item_state = "psysallet"
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR
-	adjustable = CAN_CADJUST
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL
 	smeltresult = /obj/item/ingot/silver
 
@@ -1000,10 +992,11 @@
 	desc = "它如佩戴者的面容般阴沉肃穆。因为他们知晓此生唯一的真理，故其职责亦神圣无比。终有一死的，不止是他们，也包括你。"
 	icon_state = "necrahelm_hooded"
 	item_state = "necrahelm_hooded"
-	adjustable = CAN_CADJUST
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/necrahelm/hooded/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
+	return
 
 /obj/item/clothing/head/roguetown/helmet/heavy/dendorhelm
 	name = "登多尔头盔"
@@ -1061,10 +1054,11 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
-	adjustable = CAN_CADJUST
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/ravox_visor/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
+	return
 
 /obj/item/clothing/head/roguetown/helmet/heavy/ravoxhelm/cleric
 	name = "拉沃克斯头盔"
@@ -1077,7 +1071,6 @@
 	desc = "一顶带沃尔夫式面罩的钢制盆盔，可保护头部、耳朵、眼睛、鼻子与口部。"
 	icon_state = "volfplate"
 	item_state = "volfplate"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	flags_cover = HEADCOVERSEYES | HEADCOVERSMOUTH
@@ -1085,9 +1078,10 @@
 	smeltresult = /obj/item/ingot/steel
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	armor_class = null	//Needs no armor class, snowflake merc gear.
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -1125,7 +1119,7 @@
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/32x40/head.dmi'
 	worn_x_dimension = 32
 	worn_y_dimension = 40
-	adjustable = CANT_CADJUST
+	adjust_states = null
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL
 	smeltresult = /obj/item/ingot/silver
 
@@ -1382,20 +1376,17 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/zizo
 	name = "阿凡泰因巴尔布特盔"
 	desc = "<font color='A50021'>在一片古老的土地上，两条巨大的、无躯干的石腿矗立在沙漠之中。</font>"
-	adjustable = CAN_CADJUST
 	icon_state = "zizobarbute"
 	max_integrity = ARMOR_INT_HELMET_ANTAG
 	armor = ARMOR_PLATE_BSTEEL
 	chunkcolor = "#363030"
 	material_category = ARMOR_MAT_PLATE
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/zizo/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "头盔")
-
-/obj/item/clothing/head/roguetown/helmet/heavy/zizo/ComponentInitialize()
-	. = ..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 
 /obj/item/clothing/head/roguetown/helmet/heavy/aventail
 	name = "护颈帘犬面盔"
@@ -1403,7 +1394,6 @@
 	护颈帘盆盔则适合战场上的骑士；防护范围、耐用性与重量都无与伦比。"
 	icon_state = "visaventail"
 	item_state = "visaventail"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	body_parts_covered = FULL_HEAD|NECK
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
@@ -1412,10 +1402,8 @@
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
 	armor_class = ARMOR_CLASS_HEAVY //For the worthy - or in this case, the knightly.
-
-/obj/item/clothing/head/roguetown/helmet/heavy/aventail/ComponentInitialize()
-	..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR|MOUTH|NECK), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)
+	adjust_states = /datum/clothing_adjust_state/visor_raised/aventail
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/aventail/attackby(obj/item/W, mob/living/user, params)
 	..()
@@ -1460,7 +1448,7 @@
 /obj/item/clothing/head/roguetown/helmet/heavy/knight/zizo
 	name = "阿凡泰因护鼻盔"
 	desc = "<font color='A50021'>在一片古老的土地上，两条巨大的、无躯干的石腿矗立在沙漠之中。</font>"
-	adjustable = CANT_CADJUST
+	adjust_states = null
 	icon_state = "zizobascinet"
 	item_state = "zizobascinet"
 	max_integrity = ARMOR_INT_HELMET_ANTAG
@@ -1472,14 +1460,9 @@
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "头盔")
 
-/obj/item/clothing/head/roguetown/helmet/heavy/knight/zizo/ComponentInitialize()
-	. = ..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)
-
 /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/zizo
 	name = "阿凡泰因狼面护鼻盔"
 	desc = "<font color='A50021'>在一片古老的土地上，两条巨大的、无躯干的石腿矗立在沙漠之中。</font>"
-	adjustable = CAN_CADJUST
 	icon_state = "volfplate_avantyne"
 	item_state = "volfplate_avantyne"
 	max_integrity = ARMOR_INT_HELMET_ANTAG
@@ -1488,14 +1471,12 @@
 	armor_class = ARMOR_CLASS_MEDIUM
 	chunkcolor = "#363030"
 	material_category = ARMOR_MAT_PLATE
+	adjust_states = /datum/clothing_adjust_state/visor_raised
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/zizo/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "头盔")
-
-/obj/item/clothing/head/roguetown/helmet/heavy/volfplate/zizo/ComponentInitialize()
-	. = ..()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)
 
 /obj/item/clothing/head/roguetown/helmet/heavy/bucket/iron
 	name = "铁桶盔"
@@ -1516,14 +1497,15 @@
 	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/captain.dmi'
 	icon_state = "capbarbute"
 	armor = ARMOR_PLATE // Unique armor, uniquely good value coverage.
-	adjustable = CAN_CADJUST
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	max_integrity = ARMOR_INT_HELMET_HEAVY_STEEL - ARMOR_INT_HELMET_HEAVY_ADJUSTABLE_PENALTY
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/heavy/captain/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
+	return
 
 /obj/item/clothing/head/roguetown/helmet/heavy/captain/sallet
 	name = "队长带吻部萨雷特盔"
@@ -1688,4 +1670,4 @@
 	block2add = FOV_BEHIND
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
 	icon_state = "gronnstag"
-	adjustable = CANT_CADJUST
+	adjust_states = null

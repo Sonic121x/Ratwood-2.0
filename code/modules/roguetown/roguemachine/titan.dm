@@ -51,7 +51,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 //	add_overlay(eye_lights)
 	set_light(5)
 
-/obj/structure/roguemachine/titan/Hear(message, atom/movable/speaker, message_language, raw_message, radio_freq, list/spans, message_mode, message)
+/obj/structure/roguemachine/titan/Hear(message, atom/movable/speaker, message_language, raw_message, radio_freq, list/spans, message_mode, original_message)
 //	. = ..()
 	if(speaker == src)
 		return
@@ -61,58 +61,59 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 		return
 	if(!ishuman(speaker))
 		return
-	var/mob/living/carbon/human/H = speaker
+	var/mob/living/carbon/human/speaker_human = speaker
 	var/nocrown
-	if(!istype(H.head, /obj/item/clothing/head/roguetown/crown/serpcrown))
+	if(!istype(speaker_human.head, /obj/item/clothing/head/roguetown/crown/serpcrown))
 		nocrown = TRUE
 	var/notlord = TRUE
-	if(SSticker.rulermob == H || SSticker.regentmob == H)
+	if(SSticker.rulermob == speaker_human || SSticker.regentmob == speaker_human)
 		notlord = FALSE
 
+	// original_message is the text as typed, before accents and stutters change it
 	if(mode)
-		if(findtext(message, "算了"))
+		if(findtext(original_message, "nevermind") || findtext(original_message, "算了")) // 自定义修改：兼容中英文取消口令
 			mode = 0
 			return
-	if(findtext(message, "召唤王冠")) //This must never fail, thus place it before all other modestuffs.
+	if(findtext(original_message, "summon crown") || findtext(original_message, "召唤王冠")) // 自定义修改：兼容中英文召唤王冠口令。This must never fail, thus place it before all other modestuffs.
 		if(!SSroguemachine.crown)
 			new /obj/item/clothing/head/roguetown/crown/serpcrown(src.loc)
 			say("王冠已被召来！")
 			playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 			playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
 		if(SSroguemachine.crown)
-			var/obj/item/clothing/head/roguetown/crown/serpcrown/I = SSroguemachine.crown
-			if(!I)
-				I = new /obj/item/clothing/head/roguetown/crown/serpcrown(src.loc)
-			if(I && !ismob(I.loc))//You MUST MUST MUST keep the Crown on a person to prevent it from being summoned (magical interference)
-				var/area/crown_area = get_area(I)
+			var/obj/item/clothing/head/roguetown/crown/serpcrown/summoned_crown = SSroguemachine.crown
+			if(!summoned_crown)
+				summoned_crown = new /obj/item/clothing/head/roguetown/crown/serpcrown(src.loc)
+			if(summoned_crown && !ismob(summoned_crown.loc))//You MUST MUST MUST keep the Crown on a person to prevent it from being summoned (magical interference)
+				var/area/crown_area = get_area(summoned_crown)
 				if(crown_area && istype(crown_area, /area/rogue/indoors/town/vault) && notlord) //Anti throat snipe from vault
 					say("王冠位于宝库之中。")
 					playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 					return
-				I.anti_stall()
-				I = new /obj/item/clothing/head/roguetown/crown/serpcrown(src.loc)
+				summoned_crown.anti_stall()
+				summoned_crown = new /obj/item/clothing/head/roguetown/crown/serpcrown(src.loc)
 				say("王冠已被召来！")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 				playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
 				return
-			if(ishuman(I.loc))
-				var/mob/living/carbon/human/HC = I.loc
-				if(HC.stat != DEAD)
-					if(I in HC.held_items)
-						say("[HC.real_name]正持有王冠！")
+			if(ishuman(summoned_crown.loc))
+				var/mob/living/carbon/human/holder = summoned_crown.loc
+				if(holder.stat != DEAD)
+					if(summoned_crown in holder.held_items)
+						say("[holder.real_name]正持有王冠！")
 						playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 						return
-					if(HC.head == I)
-						say("[HC.real_name]正戴着王冠！")
+					if(holder.head == summoned_crown)
+						say("[holder.real_name]正戴着王冠！")
 						playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 						return
 				else
-					HC.dropItemToGround(I, TRUE) //If you're dead, forcedrop it, then move it.
-			I.forceMove(src.loc)
+					holder.dropItemToGround(summoned_crown, TRUE) //If you're dead, forcedrop it, then move it.
+			summoned_crown.forceMove(src.loc)
 			say("王冠已被召来！")
 			playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 			playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
-	if(findtext(message, "召唤钥匙"))
+	if(findtext(original_message, "summon key") || findtext(original_message, "召唤钥匙")) // 自定义修改：兼容中英文召唤钥匙口令
 		if(nocrown)
 			say("你需要王冠。")
 			playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
@@ -123,39 +124,39 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 			playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 			playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
 		if(SSroguemachine.key)
-			var/obj/item/roguekey/lord/I = SSroguemachine.key
-			if(!I)
-				I = new /obj/item/roguekey/lord(src.loc)
-			if(I && !ismob(I.loc))
-				I.anti_stall()
-				I = new /obj/item/roguekey/lord(src.loc)
+			var/obj/item/roguekey/lord/summoned_key = SSroguemachine.key
+			if(!summoned_key)
+				summoned_key = new /obj/item/roguekey/lord(src.loc)
+			if(summoned_key && !ismob(summoned_key.loc))
+				summoned_key.anti_stall()
+				summoned_key = new /obj/item/roguekey/lord(src.loc)
 				say("钥匙已被召来！")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 				playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
 				return
-			if(ishuman(I.loc))
-				var/mob/living/carbon/human/HC = I.loc
-				if(HC.stat != DEAD)
-					say("[HC.real_name]正持有钥匙！")
+			if(ishuman(summoned_key.loc))
+				var/mob/living/carbon/human/holder = summoned_key.loc
+				if(holder.stat != DEAD)
+					say("[holder.real_name]正持有钥匙！")
 					playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 					return
 				else
-					HC.dropItemToGround(I, TRUE) //If you're dead, forcedrop it, then move it.
-			I.forceMove(src.loc)
+					holder.dropItemToGround(summoned_key, TRUE) //If you're dead, forcedrop it, then move it.
+			summoned_key.forceMove(src.loc)
 			say("钥匙已被召来！")
 			playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 			playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
 
-	if(findtext(message, "i ascend") || findtext(message, "我要登基")) // 自定义修改：保留原始口令并接受中文登基口令
-		start_ascension(H)
+	if(findtext(original_message, "i ascend") || findtext(original_message, "我要登基")) // 自定义修改：保留原始口令并接受中文登基口令
+		start_ascension(speaker_human)
 		return
 
 	switch(mode)
 		if(0)
-			if(findtext(message, "咽喉的秘密"))
+			if(findtext(original_message, "secrets of the throat") || findtext(original_message, "咽喉的秘密")) // 自定义修改：兼容中英文帮助口令
 				say("我能执行的指令有：颁布政令、发布公告、设定税率、修订特许状、宣告法外之徒、召唤王冠、召唤钥匙、设定法律、颁布法律、清除法律、清除政令、成为摄政、更改配色、我要登基、算了")
 				playsound(src, 'sound/misc/machinelong.ogg', 100, FALSE, -1)
-			if(findtext(message, "发布公告"))
+			if(findtext(original_message, "make announcement") || findtext(original_message, "发布公告")) // 自定义修改：兼容中英文发布公告口令
 				if(nocrown)
 					say("你需要王冠。")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
@@ -163,15 +164,15 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				if (world.time < GLOB.last_crown_announcement_time + 2 MINUTES)
 					say(("主君，尚未到再次发布公告的时候。"))
 					return
-				if(!SScommunications.can_announce(H))
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					return
 				say("说吧，众人将聆听。")
 				playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
 				mode = 1
 				return
-			if(findtext(message, "颁布政令"))
-				if(!SScommunications.can_announce(H))
+			if(findtext(original_message, "make decree") || findtext(original_message, "颁布政令")) // 自定义修改：兼容中英文颁布政令口令
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -183,8 +184,8 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
 				mode = 2
 				return
-			if(findtext(message, "清除政令"))
-				if(!SScommunications.can_announce(H))
+			if(findtext(original_message, "purge decrees") || findtext(original_message, "清除政令")) // 自定义修改：兼容中英文清除政令口令
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -196,8 +197,8 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
 				purge_decrees()
 				return
-			if(findtext(message, "颁布法律"))
-				if(!SScommunications.can_announce(H))
+			if(findtext(original_message, "make law") || findtext(original_message, "颁布法律")) // 自定义修改：兼容中英文颁布法律口令
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -209,8 +210,8 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
 				mode = 4
 				return
-			if(findtext(message, "设定法律"))
-				if(!SScommunications.can_announce(H))
+			if(findtext(original_message, "set laws") || findtext(original_message, "设定法律")) // 自定义修改：兼容中英文设定法律口令
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -220,10 +221,10 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 					return
 				say("新的法律将规定如下……")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
-				give_law_popup(H)
+				give_law_popup(speaker_human)
 				return
-			if(findtext(message, "清除法律"))
-				if(!SScommunications.can_announce(H))
+			if(findtext(original_message, "purge laws") || findtext(original_message, "清除法律")) // 自定义修改：兼容中英文清除法律口令
+				if(!SScommunications.can_announce(speaker_human))
 					say("我必须积蓄力量！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -235,7 +236,7 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				playsound(src, 'sound/misc/machineyes.ogg', 100, FALSE, -1)
 				purge_laws()
 				return
-			if(findtext(message, "宣告法外之徒"))
+			if(findtext(original_message, "declare outlaw") || findtext(original_message, "宣告法外之徒")) // 自定义修改：兼容中英文宣告法外之徒口令
 				if(notlord || nocrown)
 					say("你不是我的主人！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
@@ -244,30 +245,30 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 				playsound(src, 'sound/misc/machinequestion.ogg', 100, FALSE, -1)
 				mode = 3
 				return
-			if(findtext(message, "设定税率"))
+			if(findtext(original_message, "set taxes") || findtext(original_message, "设定税率")) // 自定义修改：兼容中英文设定税率口令
 				if(notlord || nocrown)
 					say("你不是我的主人！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
 				say("新的税率将设为……")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
-				give_tax_popup(H)
+				give_tax_popup(speaker_human)
 				return
-			if(findtext(message, "修订特许状"))
+			if(findtext(original_message, "revise charter") || findtext(original_message, "修订特许状")) // 自定义修改：兼容中英文修订特许状口令
 				if(notlord || nocrown)
 					say("你不是我的主人！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
 				say("领地的特许状已呈在你面前……")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
-				give_decree_popup(H)
+				give_decree_popup(speaker_human)
 				return
-			if(findtext(message, "成为摄政"))
+			if(findtext(original_message, "become regent") || findtext(original_message, "成为摄政")) // 自定义修改：兼容中英文成为摄政口令
 				if(nocrown)
 					say("你需要王冠。")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
-				if(SSticker.rulermob && SSticker.rulermob == H) //failsafe for edge cases
+				if(SSticker.rulermob && SSticker.rulermob == speaker_human) //failsafe for edge cases
 					say("主人，无人与你共享王座。")
 					playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 					SSticker.regentmob = null
@@ -277,11 +278,11 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 					say("真正的领主已在领地之中。")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
-				if(!(HAS_TRAIT(H, TRAIT_NOBLE)))
+				if(!(HAS_TRAIT(speaker_human, TRAIT_NOBLE)))
 					say("你不具备成为摄政所需的贵族血统。")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
-				if(!(H.job in GLOB.noble_positions))
+				if(!(speaker_human.job in GLOB.noble_positions))
 					say("你与这片领地的关系过于疏远，无法担任摄政。")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
@@ -289,30 +290,32 @@ GLOBAL_VAR_INIT(last_crown_announcement_time, -1000)
 					say("今日已经任命过一位摄政了！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
-				if(SSticker.regentmob == H)
+				if(SSticker.regentmob == speaker_human)
 					say("你已经是摄政了！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
-				become_regent(H)
+				become_regent(speaker_human)
 				return
-			if(findtext(message, "更改配色"))
+			if(findtext(original_message, "change colors") || findtext(original_message, "更改配色")) // 自定义修改：兼容中英文更改配色口令
 				if(notlord || nocrown)
 					say("你不是我的主人！")
 					playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
 					return
 				say("主君，请为你的领地选择配色。")
 				playsound(src, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
-				H.lord_color_choice()
+				speaker_human.lord_color_choice()
 				return
 
 		if(1)
-			make_announcement(H, raw_message)
+			make_announcement(speaker_human, raw_message)
 			mode = 0
 		if(2)
-			make_decree(H, raw_message)
+			make_decree(speaker_human, raw_message)
 			mode = 0
 		if(3)
-			declare_outlaw(H, raw_message)
+			// The name must match exactly, so use the typed text. If it has a prefix or escape brackets, use raw_message, which has them removed.
+			var/has_markup = message_mode || copytext(original_message, 1, 2) == "," || findtext(original_message, "\[")
+			declare_outlaw(speaker_human, (original_message && !has_markup) ? original_message : raw_message)
 			mode = 0
 		if(4)
 			if(!SScommunications.can_announce(speaker))

@@ -105,11 +105,12 @@ GLOBAL_VAR(king_throne)
 	if(!active_rite)
 		return
 	var/mob/living/carbon/human/speaker_human = speaker
-	if(active_rite.stage == RITE_STAGE_GATHERING && (findtext(raw_message, "i assent") || findtext(raw_message, "我愿拥立"))) // 自定义修改：兼容中英文拥立口令
+	// original_message is the text as typed, before accents and stutters change it
+	if(active_rite.stage == RITE_STAGE_GATHERING && (findtext(original_message, "i assent") || findtext(original_message, "我愿拥立"))) // 自定义修改：兼容中英文拥立口令
 		active_rite.try_assent(speaker_human)
-	else if(active_rite.stage <= RITE_STAGE_GATHERING && (findtext(raw_message, "i abdicate") || findtext(raw_message, "我愿退位"))) // 自定义修改：兼容中英文退位口令
+	else if(active_rite.stage <= RITE_STAGE_GATHERING && (findtext(original_message, "i abdicate") || findtext(original_message, "我愿退位"))) // 自定义修改：兼容中英文退位口令
 		active_rite.try_abdication(speaker_human)
-	else if(active_rite.stage == RITE_STAGE_CONTESTING && (findtext(raw_message, "stop ascent") || findtext(raw_message, "阻止登基"))) // 自定义修改：兼容中英文阻止登基口令
+	else if(active_rite.stage == RITE_STAGE_CONTESTING && (findtext(original_message, "stop ascent") || findtext(original_message, "阻止登基"))) // 自定义修改：兼容中英文阻止登基口令
 		if(!(speaker_human in buckled_mobs))
 			to_chat(speaker_human, span_warning("你必须坐上王座才能阻止继位。"))
 			return

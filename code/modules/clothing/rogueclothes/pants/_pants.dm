@@ -83,27 +83,14 @@
 	. += span_notice("装有装饰裤时，中键点击可隐藏裤子。")
 	. += span_notice("没有装饰裤时，中键点击可隐藏尾巴。")
 
-/obj/item/clothing/under/roguetown/AdjustClothes(mob/user)
-#ifdef MATURESERVER
-	if(is_worn_or_stored_by(user))
-		if(adjustable == CAN_CADJUST)
-			adjustable = CADJUSTED
-			icon_state = "[initial(icon_state)]_t"
-			body_parts_covered = null
-			slowdown += 2
-			if(ishuman(user))
-				var/mob/living/carbon/H = user
-				H.update_inv_pants()
-		else if(adjustable == CADJUSTED)
-			ResetAdjust(user)
-			if(user)
-				if(ishuman(user))
-					var/mob/living/carbon/H = user
-					H.update_inv_pants()
-#else
-	return
-#endif
-	
+/datum/clothing_adjust_state/pants_down
+
+/obj/item/clothing/under/roguetown/on_adjusted(state_type)
+	slowdown = initial(slowdown) + (state_type == /datum/clothing_adjust_state/pants_down ? 2 : 0)
+	if(ismob(loc))
+		var/mob/M = loc
+		M.update_equipment_speed_mods()
+
 /obj/item/clothing/under/roguetown/MiddleClick(mob/user)
 	var/mob/living/carbon/H = user
 	if(!ishuman(user))
@@ -118,7 +105,7 @@
 		flags_inv &= ~HIDETAIL
 	else
 		flags_inv |= HIDETAIL
-	persist_inv_flags(HIDETAIL)	//AdjustClothes() calls ResetAdjust() directly, which wipes flags_inv
+	persist_inv_flags(HIDETAIL)
 	H.update_inv_pants()
 
 /obj/item/clothing/under/roguetown/ShiftRightClick(mob/user)

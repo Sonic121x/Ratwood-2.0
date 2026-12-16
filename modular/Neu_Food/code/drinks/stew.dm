@@ -229,51 +229,6 @@
 	metabolization_rate = 4
 	alpha = 222
 
-/datum/reagent/consumable/soup/lemon
-	name = "柠檬汁"
-	color = "#FFE88F"
-	taste_description = "酸得让人皱脸的明亮柠檬味"
-	hydration = 8
-	nutriment_factor = 8
-	metabolization_rate = 1.2
-	quality = DRINK_NICE
-
-/datum/reagent/consumable/soup/lime
-	name = "青柠汁"
-	color = "#BAE88F"
-	taste_description = "酸得让人皱脸的明亮青柠味"
-	hydration = 8
-	nutriment_factor = 8
-	metabolization_rate = 1.2
-	quality = DRINK_NICE
-
-/datum/reagent/consumable/soup/pear
-	name = "梨汁"
-	color = "#BAAE8F"
-	taste_description = "清爽脆甜的梨味"
-	hydration = 8
-	nutriment_factor = 8
-	metabolization_rate = 1.2
-	quality = DRINK_NICE
-
-/datum/reagent/consumable/soup/apple
-	name = "苹果汁"
-	color = "#E0BE6D"
-	taste_description = "清爽脆甜的苹果味"
-	hydration = 8
-	nutriment_factor = 8
-	metabolization_rate = 1.2
-	quality = DRINK_NICE
-
-/datum/reagent/consumable/soup/tangerine_marmalade
-	name = "柑橘汁"
-	color = "#f0935d"
-	taste_description = "甜到极致的柑橘味"
-	hydration = 8
-	nutriment_factor = 8
-	metabolization_rate = 1.2
-	quality = DRINK_NICE
-
 /datum/reagent/consumable/soup/bone_broth
 	name = "骨头汤"
 	color = "#7F6556"

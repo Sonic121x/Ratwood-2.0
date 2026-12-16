@@ -199,18 +199,22 @@
 	name = "带面罩萨勒盔"
 	desc = "一顶保护耳朵、鼻子与眼睛的钢盔。"
 	icon_state = "sallet_visor"
-	adjustable = CAN_CADJUST
 	flags_inv = HIDEFACE|HIDEHAIR
 	flags_cover = HEADCOVERSEYES
 	body_parts_covered = HEAD|EARS|HAIR|NOSE|EYES
 	block2add = FOV_BEHIND
 	smelt_bar_num = 2
 	armor = ARMOR_PLATE
+	adjust_states = /datum/clothing_adjust_state/visor_raised/hair_hidden	//Sallet. Does not hide anything when opened.
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/sallet/visored/ComponentInitialize()
 	..()
 	AddComponent(/datum/component/armour_filtering/positive, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
+
+/obj/item/clothing/head/roguetown/helmet/sallet/visored/ComponentInitialize()
+	return
 
 /obj/item/clothing/head/roguetown/helmet/sallet/visored/gilded
 	name = "镀金面甲萨莱特盔"
@@ -241,9 +245,6 @@
 	body_parts_covered = HEAD|EARS|HAIR|NECK
 	max_integrity = ARMOR_INT_HELMET_STEEL + 50
 	icon_state = "hussarhelm"
-
-/obj/item/clothing/head/roguetown/helmet/sallet/visored/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), HIDEHAIR, null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Sallet. Does not hide anything when opened.
 
 /obj/item/clothing/head/roguetown/helmet/sallet/visored/attackby(obj/item/W, mob/living/user, params)
 	..()
@@ -417,7 +418,6 @@
 	desc = "一顶奥塔瓦制式的头盔，结构类似赛顿式阿米特盔，但配有棱角分明的开缝面罩。"
 	icon_state = "otavahelm"
 	item_state = "otavahelm"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	body_parts_covered = FULL_HEAD
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
@@ -425,6 +425,8 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+	adjust_states = /datum/clothing_adjust_state/visor_raised/ears_hidden	//Otavan. Only hides ears when open.
+	adjust_sound = 'sound/items/visor.ogg'
 
 	detail_tag = "_detail"
 	color = "#FFFFFF"
@@ -448,7 +450,6 @@
 				return list("shrink" = 0.32,"sx" = -3,"sy" = -8,"nx" = 6,"ny" = -8,"wx" = -1,"wy" = -8,"ex" = 3,"ey" = -8,"nturn" = 180,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 1,"sflip" = 0,"wflip" = 0,"eflip" = 8,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
 
 /obj/item/clothing/head/roguetown/helmet/otavan/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), HIDEEARS, null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Otavan. Only hides ears when open.
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -584,7 +585,6 @@
 	desc = "一顶带猪面面罩的钢制盆盔，可保护整个头部与面部。插上一根羽毛，展示你的家族或效忠色彩。"
 	icon_state = "hounskull"
 	item_state = "hounskull"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	body_parts_covered = FULL_HEAD
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
@@ -592,9 +592,10 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -624,10 +625,10 @@
 	name = "犬首盆盔"
 	desc = "一顶带锥形面罩的盆盔，深受有吻部和须毛者喜爱。可在边缘插上一根羽毛以展示你的效忠色彩。"
 	icon_state = "bascinet"
-
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -687,9 +688,10 @@
 	bloody_icon = 'icons/effects/blood64.dmi'
 	worn_x_dimension = 64
 	worn_y_dimension = 64
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/roundface/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -746,7 +748,6 @@
 	desc = "一顶带直式面罩的钢制盆盔，也就是\"掀面式盆盔\"，会大幅限制视野。它虽最早诞生于伊特鲁斯卡，如今也在格伦泽尔霍夫特广为使用。"
 	icon_state = "klappvisier"
 	item_state = "klappvisier"
-	adjustable = CAN_CADJUST
 	emote_environment = 3
 	body_parts_covered = FULL_HEAD
 	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDESNOUT
@@ -754,6 +755,8 @@
 	block2add = FOV_BEHIND
 	smeltresult = /obj/item/ingot/steel
 	smelt_bar_num = 2
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/attackby(obj/item/W, mob/living/user, params)
 	..()
@@ -780,7 +783,6 @@
 		add_overlay(pic)
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -854,7 +856,6 @@
 	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/warden64.dmi'
 	bloody_icon = 'icons/effects/blood64.dmi'
 	icon_state = "wardenhelm"
-	adjustable = CAN_CADJUST
 	worn_x_dimension = 64
 	worn_y_dimension = 64
 	body_parts_covered = FULL_HEAD
@@ -865,9 +866,10 @@
 	smelt_bar_num = 2
 	experimental_inhand = FALSE
 	experimental_onhip = FALSE
+	adjust_states = /datum/clothing_adjust_state/visor_raised	//Standard helmet
+	adjust_sound = 'sound/items/visor.ogg'
 
 /obj/item/clothing/head/roguetown/helmet/bascinet/antler/ComponentInitialize()
-	AddComponent(/datum/component/adjustable_clothing, (HEAD|EARS|HAIR), (HIDEEARS|HIDEHAIR), null, 'sound/items/visor.ogg', null, UPD_HEAD)	//Standard helmet
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_FENCERDEXTERITY)
 	AddComponent(/datum/component/armour_filtering/negative, TRAIT_MAGEDEXTERITY)
 
@@ -942,7 +944,6 @@
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
 	dynamic_hair_suffix = ""
 	edelay_type = 1
-	adjustable = CAN_CADJUST
 	toggle_icon_state = TRUE
 	max_integrity = 200
 

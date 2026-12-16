@@ -28,7 +28,7 @@
 			html += "<li>[icon2html(new A, user)] [initial(A.name)]</li>"
 		html += "</ul>"
 
-	html += "<p>炖菜每加入一种材料约需炖煮 [cooktime / 10] 秒。每转化一种材料，锅会消耗 30dr 的水。</p>"
+	html += "<p>每份食材约需炖煮 [cooktime / 10] 秒，消耗 30 打兰水。</p>"
 	return html
 
 // DO NOT SORT the list unless you know what you're doing (refactor it) - I ordered specific recipe before generic one for a reason!!
@@ -374,19 +374,19 @@
 
 /datum/stew_recipe/lemon
 	inputs = list(/obj/item/reagent_containers/food/snacks/grown/fruit/lemon, /obj/item/reagent_containers/food/snacks/rogue/lemoncoppiette)
-	output = /datum/reagent/consumable/soup/lemon
+	output = /datum/reagent/consumable/juice/lemon
 
 /datum/stew_recipe/lime
 	inputs = list(/obj/item/reagent_containers/food/snacks/grown/fruit/lime)
-	output = /datum/reagent/consumable/soup/lime
+	output = /datum/reagent/consumable/juice/lime
 
 /datum/stew_recipe/pear
 	inputs = list(/obj/item/reagent_containers/food/snacks/grown/fruit/pear)
-	output = /datum/reagent/consumable/soup/pear
+	output = /datum/reagent/consumable/juice/pear
 
 /datum/stew_recipe/apple
 	inputs = list(/obj/item/reagent_containers/food/snacks/grown/apple, /obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced)
-	output = /datum/reagent/consumable/soup/apple
+	output = /datum/reagent/consumable/juice/apple
 
 /datum/stew_recipe/parmesan
 	inputs = list(/obj/item/reagent_containers/food/snacks/rogue/cheddarwedge/aged, /obj/item/reagent_containers/food/snacks/rogue/cheddarslice/aged)
@@ -472,7 +472,7 @@
 
 /datum/stew_recipe/tangerine_marmalade
 	inputs = list(/obj/item/reagent_containers/food/snacks/grown/fruit/tangerine)
-	output = /datum/reagent/consumable/soup/tangerine_marmalade
+	output = /datum/reagent/consumable/juice/orange
 
 /datum/stew_recipe/squash_soup
 	inputs = list(/obj/item/reagent_containers/food/snacks/rogue/fruit/pumpkin_sliced)

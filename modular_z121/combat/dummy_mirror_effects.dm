@@ -17,7 +17,10 @@
 			note += "已独立模拟当前装备属性加成。"
 	var/datum/component/adjustable_clothing/adjust = source.GetComponent(/datum/component/adjustable_clothing)
 	if(adjust)
-		effects["开合"] = list("open" = adjust.toggled_open, "lost" = adjust.flags_removed)
+		effects["开合"] = list("stage" = adjust.stage, "lost" = adjust.flags_removed)
+	if(item_path == source_type && istype(source, /obj/item/clothing/head/roguetown/helmet/leather/shaman_hood))
+		var/obj/item/clothing/head/roguetown/helmet/leather/shaman_hood/hood = source
+		effects["兜帽灯光"] = list(hood.lux_consumed, hood.light_outer_range, hood.light_power, hood.light_color)
 	var/datum/component/skill_blessed/skill = source.GetComponent(/datum/component/skill_blessed)
 	if(skill && ispath(skill.weapon_skill, /datum/skill) && item_path == source_type)
 		effects["持械技能"] = list(skill.required_trait, skill.weapon_skill, skill.skill_amount, skill.unique)
@@ -61,6 +64,13 @@
 			effects["符文冷却"] = lock.duration
 
 /datum/z121_mirror_gear/proc/restore_effects(obj/item/item)
+	var/list/hood_light = effects["兜帽灯光"]
+	if(hood_light)
+		// 同步兜帽注能及光源，不触发手动切换时的音效和火花。
+		var/obj/item/clothing/head/roguetown/helmet/leather/shaman_hood/hood = item
+		hood.lux_consumed = hood_light[1]
+		hood.set_light_range_power_color(hood_light[2], hood_light[3], hood_light[4])
+		hood.set_light_on(values["on"])
 	var/list/skill = effects["持械技能"]
 	if(skill && !item.GetComponent(/datum/component/skill_blessed))
 		item.AddComponent(/datum/component/skill_blessed, skill[1], skill[2], skill[3], skill[4])

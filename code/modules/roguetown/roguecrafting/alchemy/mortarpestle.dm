@@ -71,8 +71,7 @@
 /obj/item/reagent_containers/glass/mortar/MiddleClick(mob/user)
 	if(!ishuman(user))
 		return
-	var/mob/living/carbon/human/H = user
-	var/pestle = H.get_active_held_item()
+	var/pestle = user.get_active_held_item()
 	if(!istype(pestle, /obj/item/pestle))
 		to_chat(user, "<span class='warning'>你需要一根研杵来研磨！</span>")
 		return
@@ -86,6 +85,10 @@
 		to_grind.on_juice()
 		reagents.add_reagent_list(to_grind.juice_results)
 		to_chat(user, span_notice("我把[to_grind]榨成了细腻的汁液。"))
+		// Only the juice comes out of food, along with anything that was slipped into it
+		if(istype(to_grind, /obj/item/reagent_containers/food/snacks))
+			var/obj/item/reagent_containers/food/snacks/juiced_food = to_grind
+			juiced_food.remove_natural_reagents()
 		if(to_grind.reagents) //food and pills
 			to_grind.reagents.trans_to(src, to_grind.reagents.total_volume, transfered_by = user)
 			onfill(to_grind, user, silent = FALSE)
@@ -124,7 +127,7 @@
 		user.visible_message("<span class='info'>[user]开始研磨[to_grind]。</span>")
 		playsound(loc, 'sound/foley/mortarpestle.ogg', 100, FALSE)
 		if(do_after(user, 10, target = src))
-			user.log_message("ground [to_grind] into [english_list(foundrecipe.valid_outputs, "nothing")] with [src]", LOG_GAME)
+			user.log_message("用[src]研磨了[to_grind]，产物为[z121_grind_outputs_display(foundrecipe.valid_outputs)]。", LOG_GAME)
 			for(var/output in foundrecipe.valid_outputs)
 				for(var/i in 1 to foundrecipe.valid_outputs[output])
 					new output(get_turf(src))

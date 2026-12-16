@@ -134,7 +134,8 @@
 		"armor_class", "material_category", "slowdown", "blocking_behavior", "nudist_approved", "shoddy_repair",
 		"l_sleeve_status", "r_sleeve_status", "icon", "icon_state", "item_state", "mob_overlay_icon",
 		"detail_color", "detail_tag", "altdetail_color", "altdetail_tag", "alternate_worn_layer", "color",
-		"flags_inv", "flags_cover", "block2add", "snouting", "sleeved", "sleevetype", "adjustable",
+		"flags_inv", "flags_cover", "block2add", "snouting", "sleeved", "sleevetype",
+		"adjusted_inv_mask", "adjusted_inv_value", "swapped_color",
 		"visor_up", "visor_toggletwo", "toggle_icon_state", "hidesnout", "slot_flags", "w_class",
 		"lefthand_file", "righthand_file", "experimental_inhand", "experimental_onhip", "experimental_onback",
 		"grid_width", "grid_height", "weight", "powered", "mode", "charge", "charges", "on", "uses", "cooldowny",
@@ -253,7 +254,8 @@
 	result["穿戴图标"] = item.icon_state
 	var/datum/component/adjustable_clothing/adjust = item.GetComponent(/datum/component/adjustable_clothing)
 	if(adjust)
-		result["已打开"] = adjust.toggled_open
+		result["调节档位"] = adjust.stage
+		result["已打开"] = adjust.stage != 1
 	if(istype(item, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = item
 		result["原战技"] = "[special_type]"
@@ -308,19 +310,24 @@
 /datum/z121_mirror_gear/proc/after_equip(mob/living/carbon/human/body, obj/item/item)
 	if(QDELETED(body) || QDELETED(item) || item.loc != body || item.type != item_path)
 		return
-	// 原生穿戴信号总会先关闭面甲。等组件完成初始化后，恢复开合和已损坏的覆盖位。
+	// 穿戴信号会重置档位。先按默认档还原破损，避免把放下头巾露出的部位误记为破损。
 	var/list/adjustment = effects["开合"]
 	if(adjustment && istype(item, /obj/item/clothing))
 		var/datum/component/adjustable_clothing/adjust = item.GetComponent(/datum/component/adjustable_clothing)
 		if(adjust)
-			adjust.flags_removed = adjustment["lost"]
-			if(adjustment["open"])
-				adjust.toggle_open(item, TRUE)
+			var/previous_obscured = body.obscured_flags
+			var/saved_stage = adjustment["stage"]
+			if(item_path == source_type && saved_stage >= 1 && saved_stage <= length(adjust.states))
+				adjust.flags_removed = adjustment["lost"]
+				item.body_parts_covered_dynamic = adjust.states[adjust.stage].coverage & ~adjust.flags_removed
+				adjust.set_stage(saved_stage)
 			for(var/field in list("body_parts_covered_dynamic", "flags_cover", "flags_inv", "icon_state", "block2add"))
 				if(field in values)
 					item.vars[field] = values[field]
+			item.update_icon()
+			item.update_slot_icon()
+			body.refresh_obscured(previous_obscured)
 			body.update_fov_angles()
-			adjust.update_inv(body)
 	var/until = effects["符文冷却"]
 	if(until > world.time && !body.has_status_effect(/datum/status_effect/debuff/enchantmenttriggered))
 		body.apply_status_effect(/datum/status_effect/debuff/enchantmenttriggered, until - world.time)
