@@ -146,7 +146,7 @@
 
 // 最多三步。中间格必须在下一次可移动前安全，第一步走出威胁时不再强制走完整条路。
 /datum/z121_ai_fight/proc/spell_cover_step()
-	if(!length(spell_threats) || fighter.pulledby || fighter.confused || known_trap_on(fighter.loc))
+	if(!length(spell_threats) || fighter.pulledby || fighter.confused || other_trap_on(fighter.loc))
 		return
 	var/datum/z121_spell_sighting/urgent
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)

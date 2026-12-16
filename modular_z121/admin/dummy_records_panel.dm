@@ -137,6 +137,9 @@
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	var/list/fires = totals?["避险"]?["接触火源"]
+	if(length(fires))
+		result["接触火源"] = summary_fields(fires, fires)
 	if(totals?["行动停顿"])
 		result["行动停顿"] = summary_fields(totals["行动停顿"], list("停顿次数", "最长停顿秒数", "重新选招", "恢复出手"))
 	if(totals?["移动资格"])

@@ -13,12 +13,17 @@
 #define Z121_TRAP_VINE_DORMANT (1<<11)
 #define Z121_TRAP_MANEATER (1<<12)
 #define Z121_TRAP_MANEATER_RUN (1<<13)
+#define Z121_TRAP_CAMPFIRE (1<<14)
+#define Z121_TRAP_MAGIC_CAMPFIRE (1<<15)
+#define Z121_TRAP_FIRE_FIXTURE (1<<16)
+#define Z121_TRAP_CONTACT_FIRE (Z121_TRAP_CAMPFIRE | Z121_TRAP_MAGIC_CAMPFIRE | Z121_TRAP_FIRE_FIXTURE)
 
-// 全视野扫描只作类型查表。白名单排除警报符文、空压板、假地雷、增益拾取物及普通草木。
+// 扫描先查类型表，只有接触火源需要同时核对当前点燃条件。
 /proc/z121_trap_candidate(obj/hazard)
 	var/static/list/kinds
 	if(!kinds)
 		var/list/families = list(
+			/obj/machinery/light/rogue = Z121_TRAP_FIRE_FIXTURE,
 			/obj/structure/rune_ward/stun = Z121_TRAP_RUNE,
 			/obj/structure/rune_ward/fire = Z121_TRAP_RUNE,
 			/obj/structure/rune_ward/chill = Z121_TRAP_RUNE,
@@ -52,7 +57,19 @@
 		for(var/family in families)
 			for(var/path in typesof(family))
 				kinds[path] = families[family]
-	return kinds[hazard.type]
+	var/kind = kinds[hazard.type]
+	if(kind != Z121_TRAP_FIRE_FIXTURE)
+		return kind
+	// 原生 Crossed 只在踩入时点燃。烤炉覆写为空，壁炉和烛火等由 crossfire 排除。
+	// 不缓存开关状态，制作、雨水、踢熄和重新点火都可以改变同一个实例。
+	var/obj/machinery/light/rogue/source = hazard
+	if(!source.on || !source.crossfire || istype(source, /obj/machinery/light/rogue/oven))
+		return 0
+	if(istype(source, /obj/machinery/light/rogue/campfire/create_campfire))
+		return Z121_TRAP_MAGIC_CAMPFIRE
+	if(istype(source, /obj/machinery/light/rogue/campfire))
+		return Z121_TRAP_CAMPFIRE
+	return kind
 
 // 显形只解除距离要求，视线、光照和隐形等级仍由调用者检查。
 /proc/z121_trap_hidden(obj/hazard, mob/living/carbon/human/observer)

@@ -559,6 +559,8 @@
 	if(can_track_levels())
 		lines += level_recap_lines()
 	lines += fire_recap_lines()
+	if(length(contact_fire_stats))
+		lines += "接触火源　[format_recap_counts(contact_fire_stats)]。"
 	lines += "地面避险　发现陷阱 [recap_trap_sites] 处，成功绕行 [recap_trap_detours] 次，主动撤离 [recap_trap_exits] 次，通路受阻 [recap_trap_waits] 次。"
 	lines += pressure_recap()
 	if(length(recap_shin_choices))

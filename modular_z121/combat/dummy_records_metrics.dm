@@ -144,6 +144,7 @@
 	var/list/hazards = list(
 		"法术规避" = spell_metrics(),
 		"远程攻防" = ranged_metrics(),
+		"接触火源" = contact_fire_stats.Copy(),
 		"陷阱位置数" = recap_trap_sites, "绕过陷阱" = recap_trap_detours, "主动撤离陷阱" = recap_trap_exits, "陷阱阻路" = recap_trap_waits,
 		"巨石改步行" = recap_chase_skips["巨石改步行"] || 0, "身处范围预警轮数" = recap_warning_entries,
 		"被预警波次命中" = dummy_record.wave_hits,

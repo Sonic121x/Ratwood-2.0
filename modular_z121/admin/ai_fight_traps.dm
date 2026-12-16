@@ -5,6 +5,7 @@
 // 只保存发现时的地格与类别，不持有机关实例，也不在失去视野后查询它的状态。
 /datum/z121_trap_site
 	var/mask = 0
+	var/fire_avoided = FALSE
 	var/list/concealed
 	var/list/exposed
 	var/list/vine_area
@@ -19,6 +20,8 @@
 	var/turf/trap_route_blocker
 	var/turf/trap_route_goal
 	var/trap_route_waiting = FALSE
+	var/trap_route_fire = FALSE
+	var/trap_route_reopened = FALSE
 	var/recap_trap_sites = 0
 	var/recap_trap_detours = 0
 	var/recap_trap_waits = 0
@@ -28,6 +31,9 @@
 	return max(0, FLOOR((observer.STAPER - 4) / 4, 1))
 
 /proc/z121_trap_risk(mask, mob/living/carbon/human/walker, running)
+	// 记忆保留火源本身，免疫按实际行动者实时判断。生成前不借用挑战者的免疫。
+	if((mask & Z121_TRAP_CONTACT_FIRE) && walker && (HAS_TRAIT(walker, TRAIT_NOFIRE) || ("lava" in walker.weather_immunities)))
+		mask &= ~Z121_TRAP_CONTACT_FIRE
 	if(isnull(running))
 		running = walker?.m_intent == MOVE_INTENT_RUN
 	if(!running)
@@ -77,6 +83,7 @@
 	// 战阵同时落下整排符文时只合并一次范围、作废一次路线。
 	if(changed)
 		rebuild_trap_tiles()
+	sample_contact_fire()
 
 // 只在看清地格时更新。矿石巨石同样能绊倒跑者，小石子和角色携带的物品不参与。
 /datum/z121_ai_fight/proc/observe_boulders(turf/tile, list/visible)
@@ -149,7 +156,13 @@
 			return
 		site = new
 		trap_sites[tile] = site
+	if((mask & ~Z121_TRAP_CONTACT_FIRE) && !(site.mask & ~Z121_TRAP_CONTACT_FIRE))
 		recap_trap_sites++
+	var/new_fires = mask & ~site.mask & Z121_TRAP_CONTACT_FIRE
+	if(new_fires)
+		observe_contact_fire(new_fires)
+	if(!(mask & Z121_TRAP_CONTACT_FIRE))
+		site.fire_avoided = FALSE
 	site.concealed = concealed
 	site.exposed = exposed
 	var/list/area_tiles = site.vine_area
@@ -180,18 +193,29 @@
 	trap_escape_retry = 0
 	next_escape_retry = 0
 	repath_at = 0
-	if(trap_route_blocker && !known_trap_on(trap_route_blocker))
-		clear_trap_route()
+	search_retry_at = 0
+	// 只有先前确实堵路的火源熄灭、同格无其他危险且随后实际前进才记恢复。
+	if(trap_route_blocker)
+		if(trap_route_fire && !(trap_tiles[trap_route_blocker] & Z121_TRAP_CONTACT_FIRE))
+			if(trap_route_waiting && !known_trap_on(trap_route_blocker) && !burning_tiles[trap_route_blocker])
+				trap_route_reopened = TRUE
+			else
+				clear_trap_route()
+		else if(!known_trap_on(trap_route_blocker))
+			clear_trap_route()
+		else
+			trap_route_reopened = FALSE
 	if(trap_on_route(path))
 		path = null
 	if(trap_on_route(search_path))
 		search_path = null
-		search_retry_at = 0
 
 /datum/z121_ai_fight/proc/trap_on_route(list/route)
 	var/turf/from = fighter.loc
 	for(var/turf/step as anything in route)
-		if(trap_blocks_step(from, step))
+		var/turf/blocked = trap_blocks_step(from, step)
+		if(blocked)
+			note_contact_fire_avoidance(blocked)
 			return TRUE
 		from = step
 	return FALSE
@@ -199,7 +223,14 @@
 // 展开寻路节点只读位图；即使转身、失明或跨层也保留上次看清的结果。
 /datum/z121_ai_fight/proc/known_trap_on(turf/tile, running = null)
 	var/mask = trap_tiles[tile]
-	return mask && z121_trap_risk(mask, fighter, running)
+	return mask ? z121_trap_risk(mask, fighter, running) : 0
+
+/datum/z121_ai_fight/proc/contact_fire_on(turf/tile)
+	return known_trap_on(tile) & Z121_TRAP_CONTACT_FIRE
+
+// 已经站在营火上不会重复点燃。仅禁止再踏入，不能因此停用格挡、反击和恢复判定。
+/datum/z121_ai_fight/proc/other_trap_on(turf/tile)
+	return known_trap_on(tile) & ~Z121_TRAP_CONTACT_FIRE
 
 // 落脚前只重看相关格及其相邻藤蔓，不在 A* 展开时反复扫描视野。
 /datum/z121_ai_fight/proc/visible_trap_on(turf/tile, running = null)
@@ -242,12 +273,17 @@
 
 // client.Move 轻度混乱时会偏转 45° 或 90°，重度混乱时可能走向任一方向。
 /datum/z121_ai_fight/proc/trap_move_risk(turf/origin, turf/destination)
-	if(!player || !fighter.confused)
-		return trap_blocks_step(origin, destination, live = TRUE)
-	// 所有偏转方向共用一次实时视野，不能为每个斜向子步各扫一遍。
-	if(!is_blind(fighter))
-		observe_ground_traps(dview(combat_view(), origin, fighter.see_invisible))
-	return trap_blocks_step(origin, destination) || confused_trap_risk(origin, destination)
+	var/turf/blocked
+	if(player && fighter.confused)
+		// 所有偏转方向共用一次实时视野，不能为每个斜向子步各扫一遍。
+		if(!is_blind(fighter))
+			observe_ground_traps(dview(combat_view(), origin, fighter.see_invisible))
+		blocked = trap_blocks_step(origin, destination) || confused_trap_risk(origin, destination)
+	else
+		blocked = trap_blocks_step(origin, destination, live = TRUE)
+	if(blocked)
+		note_contact_fire_avoidance(blocked)
+	return blocked
 
 /datum/z121_ai_fight/proc/confusion_can_redirect(planned, direction)
 	return direction != planned && (fighter.confused > 40 || (direction & planned) || direction == turn(planned, 90) || direction == turn(planned, -90))
@@ -255,8 +291,10 @@
 /datum/z121_ai_fight/proc/confused_trap_risk(turf/origin, turf/destination)
 	var/planned = get_dir(origin, destination)
 	for(var/direction in GLOB.alldirs)
-		if(confusion_can_redirect(planned, direction) && trap_blocks_step(origin, get_step(origin, direction)))
-			return TRUE
+		if(confusion_can_redirect(planned, direction))
+			var/turf/blocked = trap_blocks_step(origin, get_step(origin, direction))
+			if(blocked)
+				return blocked
 	return FALSE
 
 // 与主动决策分开调度。保留已经松键的挥击、踢击和已发动的战技，起身和挣脱照常处理。
@@ -265,41 +303,71 @@
 		return FALSE
 	if(!isnull(grounded_at) || !isnull(rising_hand) || fighter.pulledby || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND))
 		return FALSE
+	// 营火只在进入时触发。先找到实际退路再占用本轮，无路时允许正常防守、出手。
+	var/turf/exit
+	if(!other_trap_on(fighter.loc))
+		if(busy || moving || evading || cast_pending || (started_special?.howner == fighter && started_special.is_doing))
+			return FALSE
+		if(!trap_exit_ready() || (!pressed_intent && attack_unresolved()))
+			return FALSE
+		exit = choose_trap_exit(TRUE)
+		if(!exit)
+			trap_escape_retry = world.time + 0.3 SECONDS
+			if(!contact_fire_cornered)
+				contact_fire_cornered = TRUE
+				record_contact_fire("无安全出口")
+			return FALSE
 	if(!busy && !moving && !evading)
 		busy = TRUE
-		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap))
+		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap), exit)
 	return TRUE
 
-/datum/z121_ai_fight/proc/escape_floor_trap()
+/datum/z121_ai_fight/proc/escape_floor_trap(turf/planned)
 	if(session_valid(evacuating = TRUE))
-		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap)))
+		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap), planned))
 	if(QDELETED(src))
 		return
 	busy = FALSE
 	pending_move_at = movement_ready_at() > world.time ? movement_ready_at() : null
 	schedule_extra_turn()
 
-/datum/z121_ai_fight/proc/step_out_of_trap()
+/datum/z121_ai_fight/proc/trap_exit_ready()
+	return world.time >= max(trap_escape_retry, movement_ready_at(), special_recovery_until) && can_walk_for_combat() && !fighter.incapacitated() && !fighter.buckled && !fighter.doing
+
+/datum/z121_ai_fight/proc/step_out_of_trap(turf/planned)
 	if(releasing || cast_pending || (started_special?.howner == fighter && started_special.is_doing))
 		return
+	if(planned && (!visible_trap_on(fighter.loc) || !trap_exit_ready() || !safe_footwork_step(fighter.loc, planned) || (locate(/mob/living) in planned)))
+		return
 	if(pressed_intent)
-		interrupt_counter_setup("脚下陷阱")
+		interrupt_counter_setup(planned ? "脚下火源" : "脚下陷阱")
 		cancel_press()
 	stop_short_chase()
-	if(QDELETED(src) || !known_trap_on(fighter.loc) || attack_unresolved())
+	if(QDELETED(src) || !known_trap_on(fighter.loc) || attack_unresolved() || !trap_exit_ready())
 		return
-	if(world.time < max(trap_escape_retry, movement_ready_at(), special_recovery_until) || !can_walk_for_combat() || fighter.incapacitated() || fighter.buckled || fighter.doing)
-		return
+	var/turf/step = planned || choose_trap_exit()
+	if(!step || !move_one(step, escaping_trap = TRUE))
+		trap_escape_retry = world.time + 0.3 SECONDS
+
+/datum/z121_ai_fight/proc/choose_trap_exit(contact_only = FALSE)
 	var/turf/origin = fighter.loc
 	var/turf/best
 	var/best_cost = INFINITY
 	var/list/visible = turn_view()
+	var/engaged = contact_only && !is_searching() && !knockout_pending()
 	for(var/direction in GLOB.alldirs)
 		var/turf/step = get_step(origin, direction)
 		if(!safe_footwork_step(origin, step) || (locate(/mob/living) in step))
 			continue
 		var/cost = evasion_step_interval(origin, direction)
+		if(engaged)
+			var/exposure = group_exposure(step)
+			if(steps_into_swing(origin, step) || exposure >= 20)
+				continue
+			cost += exposure
 		if(is_blind(fighter) || !chase_tile_visible(step, visible))
+			if(contact_only)
+				continue
 			cost += 10
 		if(!knockout_pending() && last_seen_tile && last_seen_tile.z == origin.z)
 			cost += get_dist(step, last_seen_tile)
@@ -307,17 +375,18 @@
 			continue
 		best_cost = cost
 		best = step
-	if(!best || !move_one(best, escaping_trap = TRUE))
-		trap_escape_retry = world.time + 0.3 SECONDS
+	return best
 
 /datum/z121_ai_fight/proc/clear_trap_route()
 	trap_route_goal = null
 	trap_route_blocker = null
 	trap_route_waiting = FALSE
+	trap_route_fire = FALSE
+	trap_route_reopened = FALSE
 
 // 复盘只追踪确实挡在射程外的机关。能隔格出手时不需要走到对方脚下。
 /datum/z121_ai_fight/proc/observe_trap_route(turf/origin, turf/goal, datum/intent/intent)
-	if(trap_route_goal && (trap_route_goal != goal || !known_trap_on(trap_route_blocker)))
+	if(trap_route_goal && (trap_route_goal != goal || (!trap_route_reopened && !known_trap_on(trap_route_blocker))))
 		clear_trap_route()
 	if(!length(trap_tiles) || trap_route_blocker || !origin || !goal || origin.z != goal.z)
 		return
@@ -326,10 +395,15 @@
 		trap_route_blocker = trap_blocks_step(origin, next)
 		if(trap_route_blocker)
 			trap_route_goal = goal
+			trap_route_fire = !!contact_fire_on(trap_route_blocker)
+			if(trap_route_fire)
+				note_contact_fire_avoidance(trap_route_blocker)
 			return
 		origin = next
 
 /datum/z121_ai_fight/proc/trap_route_stalled()
+	if(trap_route_reopened)
+		clear_trap_route()
 	if(trap_route_waiting || !length(trap_tiles))
 		return
 	// 同一段等待只计一次，不能把寻路遍历的每条边或每秒重试算成新的阻挡。
@@ -342,17 +416,32 @@
 				trap_route_blocker = tile
 				trap_route_goal = path_goal
 				trap_route_waiting = TRUE
-				recap_trap_waits++
-				dummy_record?.event("陷阱阻路")
+				trap_route_fire = !!contact_fire_on(tile)
+				if(trap_route_fire)
+					note_contact_fire_avoidance(tile)
+					record_contact_fire("火源阻路")
+				else
+					recap_trap_waits++
+					dummy_record?.event("陷阱阻路")
 				return
 
 /datum/z121_ai_fight/proc/trap_route_advanced(datum/intent/intent)
-	if(is_searching() || last_seen_tile != trap_route_goal || !known_trap_on(trap_route_blocker))
+	if(is_searching() || last_seen_tile != trap_route_goal)
+		clear_trap_route()
+	else if(trap_route_reopened && !known_trap_on(trap_route_blocker) && !burning_tiles[trap_route_blocker] && !warned_turfs[trap_route_blocker])
+		record_contact_fire("火灭后恢复通行")
+		clear_trap_route()
+	else if(!known_trap_on(trap_route_blocker))
 		clear_trap_route()
 	else if(attack_lane_clear(fighter.loc, trap_route_goal, intent))
-		recap_trap_detours++
-		dummy_record?.event("成功绕过陷阱")
+		if(trap_route_fire)
+			record_contact_fire("成功绕行")
+		else
+			recap_trap_detours++
+			dummy_record?.event("成功绕过陷阱")
 		clear_trap_route()
+
+#include "ai_fight_contact_fire.dm"
 
 #undef Z121_TRAP_VINES
 #undef Z121_TRAP_RUNE
@@ -369,3 +458,7 @@
 #undef Z121_TRAP_VINE_DORMANT
 #undef Z121_TRAP_MANEATER
 #undef Z121_TRAP_MANEATER_RUN
+#undef Z121_TRAP_CAMPFIRE
+#undef Z121_TRAP_MAGIC_CAMPFIRE
+#undef Z121_TRAP_FIRE_FIXTURE
+#undef Z121_TRAP_CONTACT_FIRE

@@ -327,6 +327,7 @@
 	clear_obstacle_memory()
 	trap_sites.Cut()
 	trap_tiles.Cut()
+	contact_fire_origin = null
 	known_boulders.Cut()
 	burning_tiles.Cut()
 	avoided_fires.Cut()
@@ -1277,7 +1278,7 @@
 	var/other
 	if(evading || escaping_trap)
 		urgent = TRUE
-		purpose = escaping_trap ? "撤离陷阱" : (on_fire ? "撤离火区" : "范围预警")
+		purpose = escaping_trap ? (contact_fire_on(origin) ? "离开接触火源" : "撤离陷阱") : (on_fire ? "撤离火区" : "范围预警")
 	else if(urgent)
 		purpose = purpose || "规避挥击"
 	else if(contact && purpose && !picking_up && !push_door && get_dist(destination, contact) > get_dist(origin, contact))
@@ -1321,8 +1322,7 @@
 	if(isturf(fighter.loc))
 		structure_step_taken(origin, fighter.loc)
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
-		if(known_trap_on(origin) && !known_trap_on(fighter.loc))
-			recap_trap_exits++
+		record_trap_exit(origin, fighter.loc)
 	if(fighter.loc == destination)
 		if(recovering_stamina && !urgent && !ran && contact && get_dist(destination, contact) < get_dist(origin, contact))
 			rest_walks++

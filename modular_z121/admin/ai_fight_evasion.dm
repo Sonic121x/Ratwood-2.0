@@ -197,6 +197,11 @@
 		// 外力移位后统一复查脚下与周围藤蔓，不能依赖新效果的初始化信号。
 		if((!moving && !evading && !isnull(last_seen_at)) || current_fire_episode || (locate(/obj/effect/curtain_fire) in warning_tile) || (locate(/obj/effect/hotspot) in warning_tile))
 			queue_warning_scan()
+		else
+			for(var/obj/machinery/light/rogue/source_fire in warning_tile)
+				if(z121_trap_candidate(source_fire))
+					queue_warning_scan()
+					break
 	if(!moving && !evading && source == fighter && !isnull(last_seen_at))
 		INVOKE_ASYNC(src, PROC_REF(observe_displacement))
 

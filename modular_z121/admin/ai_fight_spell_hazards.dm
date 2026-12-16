@@ -224,7 +224,7 @@
 		blade_corner = null
 
 /datum/z121_ai_fight/proc/only_blade_threat()
-	if(length(spell_threats) != 1 || burning_tiles[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc] || other_unknown_warnings[fighter.loc] || known_trap_on(fighter.loc))
+	if(length(spell_threats) != 1 || burning_tiles[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc] || other_unknown_warnings[fighter.loc] || other_trap_on(fighter.loc))
 		return FALSE
 	var/datum/z121_spell_sighting/event = spell_threats[1]
 	return event.kind == "剑舞"

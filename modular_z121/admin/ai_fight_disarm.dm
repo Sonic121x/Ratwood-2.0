@@ -66,7 +66,7 @@
 		return "暂不可操作"
 	if(releasing || fighter.atkreleasing || fighter.is_swinging() || fighter.dualwield_processing || weapon_before_shield || offhand_reply_active || fighter.pulling || fighter.doing || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return "暂不可操作"
-	if(evading || moving || warned_turfs[fighter.loc] || known_trap_on(fighter.loc) || burning_tiles[fighter.loc])
+	if(evading || moving || warned_turfs[fighter.loc] || other_trap_on(fighter.loc) || burning_tiles[fighter.loc])
 		return "来招或预警"
 	if(world.time < max(fighter.next_move, special_recovery_until, dummy_level?.open_until) || fighter.next_click >= world.time)
 		return "原生冷却"

@@ -59,7 +59,7 @@
 /datum/z121_ai_fight/proc/sample_pace_phase()
 	if(dummy_level?.basic)
 		return
-	if(evading || warned_turfs[fighter.loc] || known_trap_on(fighter.loc))
+	if(evading || warned_turfs[fighter.loc] || other_trap_on(fighter.loc))
 		set_pace_phase("紧急避险")
 	else if(recovering_stamina)
 		if(pace_phase != "安全回气")

@@ -103,7 +103,7 @@
 		return "动作进行中"
 	if((mobility_reason && mobility_reason != "移动资格待复核") || fighter.pulledby || fighter.buckled || fighter.notransform || fighter.restrained() || !isnull(grounded_at) || fighter.incapacitated() || !(fighter.mobility_flags & MOBILITY_USE))
 		return "受控或起身"
-	if(known_trap_on(fighter.loc) || fire_at_step(fighter.loc))
+	if(other_trap_on(fighter.loc) || fire_at_step(fighter.loc))
 		return "紧急避险"
 	if(known_enemy_guard() || fighter.has_status_effect(/datum/status_effect/buff/clash) || recovering_from_clash() || enemy_attack_pending())
 		return "来招或防守"

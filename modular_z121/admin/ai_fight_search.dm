@@ -67,6 +67,7 @@
 
 /datum/z121_ai_fight/proc/forget_route()
 	clear_fire_route()
+	clear_trap_route()
 	clear_bench_route()
 	clear_structure_route()
 	path = null

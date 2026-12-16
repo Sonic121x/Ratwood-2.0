@@ -32,8 +32,8 @@
 
 /datum/z121_practice_round/combat_dummy
 	pawn_type = /mob/living/carbon/human/species/z121_practice/combat_dummy
-	no_position_message = "战斗人偶附近存在危险机关或缺少安全空地，请清理周围环境后重试。"
-	trap_message = "对练已取消。战斗人偶所在位置出现了危险陷阱。"
+	no_position_message = "战斗人偶附近缺少安全空地，请检查周围的障碍、陷阱和火源后重试。"
+	trap_message = "对练已取消。战斗人偶所在位置出现了危险陷阱或燃烧的火源。"
 	var/obj/structure/z121_combat_dummy/station
 	var/datum/z121_dummy_settings/settings
 	var/datum/z121_practice_config/combat_dummy/mirror/round_mirror
