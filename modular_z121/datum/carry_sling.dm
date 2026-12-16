@@ -16,13 +16,13 @@
 	var/datum/component/riding/riding = GetComponent(/datum/component/riding)
 	return riding && (riding.type != /datum/component/riding/human || riding.driver)
 
-/proc/z121_attach_sling(mob/living/carbon/human/carrier, mob/living/carbon/human/passenger, obj/item/carry_sling/sling, is_front)
-	if(isnull(is_front) || !sling.can_bind(carrier, passenger, is_front))
+/proc/z121_attach_sling(mob/living/carbon/human/carrier, mob/living/carbon/human/passenger, obj/item/carry_sling/sling, position, reverse_facing)
+	if(!(position in list(SLING_FRONT, SLING_BACK, SLING_BELLY)) || !sling.can_bind(carrier, passenger, position))
 		return FALSE
 	// 放开抓握会强制解开同一目标，须在扣上束带前完成。
 	if(passenger.pulledby)
 		passenger.pulledby.stop_pulling()
-	if(!sling.can_bind(carrier, passenger, is_front))
+	if(!sling.can_bind(carrier, passenger, position))
 		return FALSE
 	var/datum/component/riding/human/carry_sling/rack = carrier.sling_rack
 	if(!rack)
@@ -37,17 +37,18 @@
 	trip.carrier = carrier
 	trip.passenger = passenger
 	trip.sling = sling
-	trip.is_front = is_front
+	trip.position = position
+	trip.reverse_facing = reverse_facing
 	trip.capture_pose()
 	rack.boarding = passenger
 	// 对角相邻已通过 Adjacent 的边界和拐角检查。用零方向直接尝试进入目标格，
 	// 仍走 Exit/Enter 和移动信号，避免 step_towards 拆步后将人留在中间格。
 	if(passenger.x != carrier.x && passenger.y != carrier.y)
 		passenger.Move(carrier.loc, NONE)
-		if(QDELETED(rack) || passenger.loc != carrier.loc || !sling.can_bind(carrier, passenger, is_front))
+		if(QDELETED(rack) || passenger.loc != carrier.loc || !sling.can_bind(carrier, passenger, position))
 			if(!QDELETED(rack))
 				rack.boarding = null
-				if(!rack.front && !rack.back)
+				if(!length(rack.links))
 					qdel(rack)
 			qdel(trip)
 			return FALSE
@@ -61,14 +62,11 @@
 		if(passenger.buckled == carrier)
 			carrier.unbuckle_mob(passenger, TRUE)
 		qdel(trip)
-		if(!rack.front && !rack.back)
+		if(!length(rack.links))
 			qdel(rack)
 		return FALSE
 
-	if(is_front)
-		rack.front = trip
-	else
-		rack.back = trip
+	rack.links += trip
 	passenger.sling_passage = trip
 	sling.link = trip
 	ADD_TRAIT(sling, TRAIT_NODROP, REF(trip))
@@ -82,10 +80,11 @@
 	var/mob/living/carbon/human/carrier
 	var/mob/living/carbon/human/passenger
 	var/obj/item/carry_sling/sling
-	var/is_front
+	var/position
+	var/reverse_facing
 
 /datum/carry_sling_link/proc/is_current()
-	return !QDELETED(src) && !QDELETED(carrier) && !QDELETED(passenger) && !QDELETED(sling) && sling.link == src && passenger.sling_passage == src && passenger.buckled == carrier && carrier.sling_rack?.get_link(is_front) == src
+	return !QDELETED(src) && !QDELETED(carrier) && !QDELETED(passenger) && !QDELETED(sling) && sling.link == src && passenger.sling_passage == src && passenger.buckled == carrier && (src in carrier.sling_rack?.links)
 
 /datum/carry_sling_link/proc/watch_binding()
 	RegisterSignal(passenger, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH), PROC_REF(on_lost))
@@ -128,14 +127,15 @@
 
 /datum/component/riding/human/carry_sling
 	del_on_unbuckle_all = FALSE
-	var/datum/carry_sling_link/front
-	var/datum/carry_sling_link/back
+	/// 每个背槽只穿一条束带。身前、身后、腹下三选二，不额外增加载人数。
+	var/list/links = list()
 	var/mob/living/carbon/human/boarding
 	var/old_blocks_spells
 	var/old_prevents_pull
 	var/old_buckle_lying
 	var/old_dodge
 	var/turf/step_destination
+	var/move_count = 0
 
 /datum/component/riding/human/carry_sling/Initialize()
 	var/mob/living/carbon/human/wearer = parent
@@ -151,6 +151,7 @@
 	wearer.buckle_prevents_pull = TRUE
 	RegisterSignal(wearer, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(release_all))
 	RegisterSignal(wearer, COMSIG_ATOM_DIR_CHANGE, PROC_REF(on_turn))
+	RegisterSignal(wearer, COMSIG_MOB_UPDATE_SIGHT, PROC_REF(on_sling_sight))
 	RegisterSignal(wearer, COMSIG_LIVING_LIFE, PROC_REF(check_load))
 	RegisterSignal(wearer, COMSIG_PARENT_EXAMINE, PROC_REF(on_examine))
 	add_verb(wearer, /mob/living/carbon/human/proc/help_release_sling)
@@ -159,6 +160,7 @@
 	var/mob/living/carbon/human/wearer = parent
 	if(wearer?.sling_rack == src)
 		release_all()
+		clear_front_vision()
 		wearer.sling_rack = null
 		wearer.buckle_blocks_spells = old_blocks_spells
 		wearer.buckle_prevents_pull = old_prevents_pull
@@ -168,21 +170,22 @@
 		remove_verb(wearer, /mob/living/carbon/human/proc/help_release_sling)
 	return ..()
 
-/datum/component/riding/human/carry_sling/proc/get_link(is_front)
-	return is_front ? front : back
+/datum/component/riding/human/carry_sling/proc/get_link(position)
+	for(var/datum/carry_sling_link/trip as anything in links)
+		if(trip.position == position)
+			return trip
 
 /datum/component/riding/human/carry_sling/proc/release_all()
 	SIGNAL_HANDLER
-	front?.release()
-	back?.release()
+	for(var/datum/carry_sling_link/trip as anything in links.Copy())
+		trip.release()
 
 /datum/component/riding/human/carry_sling/proc/detach(datum/carry_sling_link/trip)
-	if(front == trip)
-		front = null
-	else if(back == trip)
-		back = null
+	links -= trip
+	if(trip.position == SLING_FRONT)
+		clear_front_vision()
 	qdel(trip)
-	if(!front && !back)
+	if(!length(links))
 		if(!QDELETED(src))
 			qdel(src)
 		return
@@ -191,16 +194,16 @@
 /datum/component/riding/human/carry_sling/proc/update_load()
 	var/mob/living/carbon/human/wearer = parent
 	wearer.mob_can_dodge = FALSE
-	var/delay = (wearer.STASTR < 10 ? 3 : 1) * (front && back ? 2 : 1)
+	var/delay = (wearer.STASTR < 10 ? 3 : 1) * length(links)
 	wearer.add_movespeed_modifier(MOVESPEED_ID_HUMAN_CARRYING, override = TRUE, multiplicative_slowdown = delay)
 
 /datum/component/riding/human/carry_sling/proc/check_load()
 	SIGNAL_HANDLER
 	var/mob/living/carbon/human/wearer = parent
-	for(var/datum/carry_sling_link/trip as anything in list(front, back))
+	for(var/datum/carry_sling_link/trip as anything in links.Copy())
 		if(QDELETED(trip))
 			continue
-		if(!trip.is_current() || !trip.sling.is_worn_by(wearer) || trip.passenger.loc != wearer.loc || !z121_has_sling_restraints(trip.passenger))
+		if(!trip.is_current() || !trip.sling.is_worn_by(wearer) || trip.passenger.loc != wearer.loc || !z121_has_sling_restraints(trip.passenger) || (trip.position == SLING_BELLY && !wearer.can_use_sling_belly()))
 			trip.release()
 			continue
 		trip.check_interaction()
@@ -210,10 +213,8 @@
 
 /datum/component/riding/human/carry_sling/proc/on_examine(mob/living/carbon/human/wearer, mob/viewer, list/lines)
 	SIGNAL_HANDLER
-	if(front)
-		lines += span_notice("[wearer]身前的束带上系着[front.passenger]。")
-	if(back)
-		lines += span_notice("[wearer]身后的束带上系着[back.passenger]。")
+	for(var/datum/carry_sling_link/trip as anything in links)
+		lines += span_notice("[trip.passenger]被[trip.reverse_facing ? "反绑" : "正绑"]在[wearer][z121_sling_position_name(trip.position)]。")
 	if(ishuman(viewer) && viewer != wearer && wearer.Adjacent(viewer) && !viewer.incapacitated())
 		lines += "<a href='?src=[REF(src)];help_release_sling=1'>帮忙解开载人束带</a>"
 
@@ -244,19 +245,21 @@
 
 /datum/component/riding/human/carry_sling/proc/on_turn(datum/source, old_dir, new_dir)
 	SIGNAL_HANDLER
-	front?.refresh_pose(new_dir)
-	back?.refresh_pose(new_dir)
+	for(var/datum/carry_sling_link/trip as anything in links)
+		trip.refresh_pose(new_dir)
 
 /datum/component/riding/human/carry_sling/handle_vehicle_layer()
 	var/mob/living/carbon/human/wearer = parent
-	front?.refresh_pose(wearer.dir)
-	back?.refresh_pose(wearer.dir)
+	for(var/datum/carry_sling_link/trip as anything in links)
+		trip.refresh_pose(wearer.dir)
 
 /datum/component/riding/human/carry_sling/handle_vehicle_offsets(mob/living/driver)
 	handle_vehicle_layer()
 
 /datum/component/riding/human/carry_sling/vehicle_moved(datum/source, atom/old_loc, direction, forced)
 	var/mob/living/carbon/human/wearer = parent
+	if(old_loc != wearer.loc)
+		move_count++
 	step_destination = null
 	if(!isturf(wearer.loc))
 		release_all()
@@ -264,7 +267,7 @@
 	// 原生 Move 先通知携带者移动，之后才逐个移动乘客。只有 forceMove 需要补上同步。
 	if(!forced && isturf(old_loc) && old_loc != wearer.loc && old_loc.z == wearer.z && get_dist(old_loc, wearer) == 1)
 		step_destination = wearer.loc
-	for(var/datum/carry_sling_link/trip as anything in list(front, back))
+	for(var/datum/carry_sling_link/trip as anything in links.Copy())
 		if(!trip?.is_current())
 			continue
 		var/mob/living/carbon/human/passenger = trip.passenger
@@ -287,12 +290,18 @@
 	. = ..()
 	if(!QDELETED(rack) && mob == wearer && wearer.loc != origin && rack.step_destination == wearer.loc)
 		rack.step_destination = null
-		rack.front?.count_step()
-		rack.back?.count_step()
+		for(var/datum/carry_sling_link/trip as anything in rack.links.Copy())
+			trip.count_step()
+
+/datum/component/riding/human/carry_sling/proc/passengers_at(atom/destination)
+	for(var/datum/carry_sling_link/trip as anything in links)
+		if(trip.passenger.loc != destination)
+			return FALSE
+	return TRUE
 
 /mob/living/carbon/human/handle_buckled_mob_movement(newloc, direct, glide_size_override)
 	// 斜向输入的内层 step 已移动过全部乘客，不能再向同一格 Move 一次。
-	if(sling_rack && (!sling_rack.front || sling_rack.front.passenger.loc == newloc) && (!sling_rack.back || sling_rack.back.passenger.loc == newloc))
+	if(sling_rack?.passengers_at(newloc))
 		sling_rack.handle_vehicle_layer()
 		return TRUE
 	. = ..()
@@ -367,16 +376,53 @@
 	if(sling_passage && !z121_has_sling_restraints(src))
 		sling_passage.release()
 
+// 躺下、起身、翻身以及匍匐换向都会更新变换矩阵，后两者不一定经过 update_mobility。
+/mob/living/carbon/human/update_transform(forcepixel)
+	. = ..()
+	if(sling_rack && buckle_lying != lying)
+		buckle_lying = lying
+		sling_rack.handle_vehicle_layer()
+	else if(sling_rack)
+		sling_rack.update_front_vision()
+	else if(sling_passage?.position == SLING_FRONT)
+		sling_passage.carrier?.sling_rack?.update_front_vision()
+
+// 点击转身早于原生束缚检查。由束带统一设置乘客朝向，避免点击覆盖正绑或反绑。
+/mob/living/carbon/human/face_atom(atom/A)
+	if(sling_passage)
+		return FALSE
+	return ..()
+
+/mob/living/carbon/human/swap_lying_direction()
+	if(sling_passage)
+		to_chat(src, span_warning("束带固定着我，没法独自翻身。"))
+		return FALSE
+	return ..()
+
 /mob/living/carbon/human/update_mobility()
+	// 原生强制躺卧会写入 resting。起身或解带时先恢复乘客意愿，再由原生逻辑处理昏迷等状态。
+	if(sling_passage)
+		if(buckled && buckled.buckle_lying)
+			if(isnull(sling_passage.prior_resting))
+				sling_passage.prior_resting = resting
+		else if(!isnull(sling_passage.prior_resting))
+			resting = sling_passage.prior_resting
+			sling_passage.prior_resting = null
 	. = ..()
 	if(!sling_rack && !sling_passage)
 		return
+	if(sling_passage && buckled && lying)
+		layer = sling_passage.lying_layer()
 	if(sling_rack && buckled)
 		sling_rack.release_all()
 	if(stat != CONSCIOUS || IsUnconscious() || IsSleeping() || HAS_TRAIT(src, TRAIT_DEATHCOMA))
 		sling_passage?.reset_interaction()
-		sling_rack?.front?.reset_interaction()
-		sling_rack?.back?.reset_interaction()
+		for(var/datum/carry_sling_link/trip in sling_rack?.links)
+			trip.reset_interaction()
+
+// 即使两次读条检查之间携带者已经回到原格，移动仍会打断挣扎。
+/datum/carry_sling_link/proc/can_keep_struggling(start_move_count)
+	return is_current() && carrier.sling_rack.move_count == start_move_count && passenger.loc == carrier.loc
 
 // 挣脱只解开束带。手脚原有的绳索/铁链仍归各自的束缚槽管理。
 /mob/living/carbon/human/resist_buckle()
@@ -393,8 +439,8 @@
 	changeNext_move(CLICK_CD_BREAKOUT)
 	last_special = world.time + CLICK_CD_BREAKOUT
 	visible_message(span_warning("[src]开始挣扎，试图从束带中脱身。"), span_notice("我开始挣脱束带。"))
-	// 不传 target，否则 do_after 即使允许移动也会因目标换格而中断。
-	if(delay && !do_after(src, delay, needhand = FALSE, extra_checks = CALLBACK(trip, TYPE_PROC_REF(/datum/carry_sling_link, is_current)), allow_movement = TRUE))
+	var/datum/callback/checks = CALLBACK(trip, TYPE_PROC_REF(/datum/carry_sling_link, can_keep_struggling), trip.carrier.sling_rack.move_count)
+	if(delay && (!do_after(src, delay, needhand = FALSE, target = trip.carrier, extra_checks = checks) || !checks.Invoke()))
 		if(sling_passage == trip)
 			to_chat(src, span_warning("我没能挣脱束带。"))
 		return FALSE
@@ -408,6 +454,7 @@
 /datum/carry_sling_link
 	var/original_pose_layer
 	var/original_pose_dir
+	var/prior_resting
 	var/pose_scale = 1
 	var/pose_angle = 0
 	var/matrix/pose_base
@@ -418,15 +465,17 @@
 	original_pose_dir = passenger.dir
 
 // 兽形下身也包含鱼尾、蛇尾和双足山羊腿，只有蹄、爪四足适合腹下悬挂。
-/datum/carry_sling_link/proc/uses_belly_pose()
-	if(!is_front)
-		return FALSE
-	var/obj/item/bodypart/taur/body = carrier.get_taur_tail()
+/mob/living/carbon/human/proc/can_use_sling_belly()
+	var/obj/item/bodypart/taur/body = get_taur_tail()
 	if(!body)
 		return FALSE
 	var/static/list/quadrupeds = typecacheof(list(
 		/obj/item/bodypart/taur/horse,
 		/obj/item/bodypart/taur/deer,
+		/obj/item/bodypart/taur/drake,
+		/obj/item/bodypart/taur/dragon,
+		/obj/item/bodypart/taur/noodle,
+		/obj/item/bodypart/taur/sloog,
 		/obj/item/bodypart/taur/otie,
 		/obj/item/bodypart/taur/canine,
 		/obj/item/bodypart/taur/venard,
@@ -439,6 +488,11 @@
 		/obj/item/bodypart/taur/tiger,
 	))
 	return is_type_in_typecache(body, quadrupeds)
+
+/datum/carry_sling_link/proc/lying_layer()
+	if(position == SLING_BELLY)
+		return carrier.layer - 0.08
+	return carrier.layer + (position == SLING_FRONT ? 0.04 : -0.04)
 
 // 反复转向时从同一底图矩阵计算，避免累计旋转误差。若期间有其他变形，只撤销背带施加的部分。
 /datum/carry_sling_link/proc/apply_pose_transform(new_scale, new_angle)
@@ -475,9 +529,16 @@
 /datum/carry_sling_link/proc/refresh_pose(facing)
 	if(!is_current())
 		return
+	if(passenger.lying != carrier.lying)
+		passenger.update_mobility()
+		if(!is_current())
+			return
 	if(passenger.is_shifted)
 		passenger.unpixel_shift()
-	var/belly = uses_belly_pose()
+		if(passenger.lying)
+			passenger.update_transform()
+	var/is_front = position == SLING_FRONT
+	var/belly = position == SLING_BELLY
 	var/carrier_size = carrier.dna?.current_body_size || BODY_SIZE_NORMAL
 	var/passenger_size = passenger.dna?.current_body_size || BODY_SIZE_NORMAL
 	var/side = facing & EAST ? 1 : (facing & WEST ? -1 : 0)
@@ -485,8 +546,18 @@
 	var/offset_x = carrier.pixel_x
 	var/offset_y = carrier.pixel_y
 	var/pose_layer
-	var/pose_dir = is_front && !belly ? facing : turn(facing, 180)
-	if(belly)
+	var/pose_dir = reverse_facing ? turn(facing, 180) : facing
+	if(carrier.lying)
+		// 双方已有相同的原生躺卧旋转和落地偏移，避免重复叠加腹下悬挂角度。
+		apply_pose_transform(belly ? 0.8 : 1, 0)
+		offset_y = carrier.get_standard_pixel_y_offset()
+		if(belly)
+			offset_x -= (carrier.lying == 90 ? 4 : -4) * carrier_size
+			offset_y -= 10 * carrier_size
+		else
+			offset_y += (is_front ? -5 : 5) * carrier_size
+		pose_layer = lying_layer()
+	else if(belly)
 		var/under_body = 4 + (carrier_size - 1) * 10
 		offset_x -= side * under_body
 		offset_y -= 12 - (carrier_size - 1) * 3 + depth * under_body
@@ -509,13 +580,18 @@
 		passenger.setDir(pose_dir)
 	if(passenger.layer != pose_layer)
 		passenger.layer = pose_layer
+	if(is_front)
+		carrier.sling_rack.update_front_vision(facing)
 
 /datum/carry_sling_link/proc/restore_pose()
 	if(QDELETED(passenger) || isnull(original_pose_layer))
 		return
 	apply_pose_transform(1, 0)
 	passenger.reset_offsets("carry_sling")
-	passenger.layer = original_pose_layer
+	if(passenger.lying)
+		passenger.layer = LYING_MOB_LAYER
+	else
+		passenger.layer = original_pose_layer == LYING_MOB_LAYER ? initial(passenger.layer) : original_pose_layer
 	if(passenger.dir != original_pose_dir)
 		passenger.setDir(original_pose_dir)
 	original_pose_layer = null

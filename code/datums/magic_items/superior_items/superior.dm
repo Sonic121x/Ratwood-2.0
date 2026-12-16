@@ -1,4 +1,7 @@
 ///T2 Enchantments
+/datum/magic_item/superior/proc/worn_trait_source(obj/item/item) // 自定义修改：让两条束带的同类附魔独立生效和撤销
+	return istype(item, /obj/item/carry_sling) ? REF(src) : "[type]" // 自定义修改：其他装备沿用原有附魔来源
+
 /datum/magic_item/superior/nightvision
 	name = "夜视"
 	description = "其上刻有诺克之眼的印记。"
@@ -11,14 +14,14 @@
 	if(active_item)
 		return
 	else
-		ADD_TRAIT(user, TRAIT_DARKVISION, "[type]")
+		ADD_TRAIT(user, TRAIT_DARKVISION, worn_trait_source(i)) // 自定义修改：按束带附魔实例授予夜视
 		active_item = TRUE
 		to_chat(user, span_notice("我能看得清楚多了！"))
 
 
 /datum/magic_item/superior/nightvision/on_drop(obj/item/i, mob/living/user)
 	if(active_item)
-		REMOVE_TRAIT(user, TRAIT_DARKVISION, "[type]")
+		REMOVE_TRAIT(user, TRAIT_DARKVISION, worn_trait_source(i)) // 自定义修改：仅撤销本条束带的夜视
 		active_item = FALSE
 		to_chat(user, span_notice("我又恢复平凡了。"))
 
@@ -69,13 +72,13 @@
 		return
 	else
 		active_item = TRUE
-		ADD_TRAIT(user, TRAIT_NOFIRE, "[type]")
+		ADD_TRAIT(user, TRAIT_NOFIRE, worn_trait_source(i)) // 自定义修改：按束带附魔实例授予抗火
 		to_chat(user, span_notice("我感觉自己更耐火了！"))
 
 /datum/magic_item/superior/fireresist/on_drop(obj/item/i, mob/living/user)
 	if(active_item)
 		active_item = FALSE
-		REMOVE_TRAIT(user, TRAIT_NOFIRE, "[type]")
+		REMOVE_TRAIT(user, TRAIT_NOFIRE, worn_trait_source(i)) // 自定义修改：仅撤销本条束带的抗火
 		to_chat(user, span_notice("我又恢复平凡了。"))
 
 /datum/magic_item/superior/climbing
@@ -100,6 +103,8 @@
 			masterclimber = TRUE
 			user.adjust_skillrank(/datum/skill/misc/climbing, 1, TRUE)
 		else
+			if(istype(i, /obj/item/carry_sling)) // 自定义修改：束带转交给攀爬等级较低的人后重新记录本次加成
+				masterclimber = FALSE // 自定义修改：卸下束带时完整扣除本次提升的两级
 			user.adjust_skillrank(/datum/skill/misc/climbing, 2, TRUE)
 		to_chat(user, span_notice("我感觉自己几乎像蜘蛛一样灵巧！"))
 

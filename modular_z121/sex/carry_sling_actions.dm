@@ -25,7 +25,8 @@
 	var/enabled = owner == link.carrier ? link.carrier_consent : link.passenger_consent
 	var/active = link.carrier_consent && link.passenger_consent
 	var/label_color = active ? "#86ffad" : (enabled ? "#ffdc8a" : "#ffffff")
-	button.maptext = "<span style='font-size:10px;color:[label_color]'><b>[link.is_front ? "前" : "后"]</b></span>"
+	var/label = link.position == SLING_BELLY ? "腹" : (link.position == SLING_FRONT ? "前" : "后")
+	button.maptext = "<span style='font-size:10px;color:[label_color]'><b>[label]</b></span>"
 	if(enabled)
 		button.desc = active ? "双方已开启互动。点击立即停止。" : "我已同意，正在等待对方开启。点击可撤回同意。"
 
@@ -70,7 +71,7 @@
 		return
 	carrier_button = new(src)
 	passenger_button = new(src)
-	carrier_button.name = is_front ? "身前束带互动" : "身后束带互动"
+	carrier_button.name = "[z121_sling_position_name(position)]束带互动"
 	passenger_button.name = carrier_button.name
 	carrier_button.Grant(carrier)
 	passenger_button.Grant(passenger)
@@ -122,8 +123,8 @@
 		return
 	var/mob/living/carbon/human/H = mob
 	H.sling_passage?.check_interaction()
-	H.sling_rack?.front?.check_interaction()
-	H.sling_rack?.back?.check_interaction()
+	for(var/datum/carry_sling_link/trip in H.sling_rack?.links)
+		trip.check_interaction()
 
 /datum/carry_sling_link/proc/count_step()
 	if(!check_interaction() || !carrier_consent || !passenger_consent)
