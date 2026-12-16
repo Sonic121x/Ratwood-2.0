@@ -36,6 +36,7 @@
 //鼠木修改 LOOC气泡
 #include "ooc/looc_typing_indicator.dm"
 #include "jobs/arcane_archer.dm"
+#include "jobs/auto_fartravel.dm"
 #include "jobs/battle_maid.dm"
 #define COMSIG_Z121_FULU_RANGED_HIT "z121_fulu_ranged_hit"
 #include "qingyun/covenant.dm"
