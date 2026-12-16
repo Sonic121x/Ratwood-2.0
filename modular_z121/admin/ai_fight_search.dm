@@ -87,6 +87,8 @@
 		return
 	finish_stall(switching ? "切换目标" : "失去视野")
 	ready_opportunity = null
+	var/last_reach = max(1, entry_enemy_reach, cached_reach)
+	var/last_gap = recovering_stamina ? rest_pressure_gap() : 3
 	reset_contact_pressure()
 	if(switching)
 		forget_enemy_guard()
@@ -94,6 +96,8 @@
 	else
 		reset_guard_contact()
 		lost_at = world.time
+		rest_lost_reach = last_reach
+		rest_lost_goal = last_gap
 		recap_lost_count++
 		dummy_record?.event("失去目标视野")
 		search_anchor = last_seen_tile
@@ -329,7 +333,15 @@
 	// 绕过墙角脱离攻击线后不能立刻沿目击点走回去，也不能用跨层追击打断回气。
 	if(resting)
 		stop_rest_sprint()
-		set_pace_phase("安全回气")
+		// 绕过墙角刚失联，追击者可能只差一步。沿用最后目击时的射程和追击压力，
+		// 只步行补足缺口，不从失联目标读取实时装备、位置或动作。
+		if(rest_lost_reach && fighter.z == last_seen_tile?.z && !is_blind(fighter) && world.time <= lost_at + 2 SECONDS)
+			var/turf/origin_before = fighter.loc
+			rest_route_step()
+			if(QDELETED(src) || !is_searching() || fighter.loc != origin_before)
+				return
+		else
+			set_pace_phase("安全回气")
 		if(world.time >= next_look_at)
 			next_look_at = world.time + 1 SECONDS
 			search_turn(get_step(fighter, turn(fighter.dir, 90)))

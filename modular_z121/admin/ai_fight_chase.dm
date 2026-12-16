@@ -233,8 +233,43 @@
 /datum/z121_ai_fight/proc/clear_chase_step(turf/start, turf/destination, list/visible)
 	return destination && chase_tile_visible(destination, visible) && safe_footwork_step(start, destination) && !(locate(/mob/living) in destination)
 
+// 共用有方向的短步通行结果。回切试算允许返回现在的站位，实际移动仍经 move_one 复核。
+/datum/z121_ai_fight/proc/tactical_step(turf/from, turf/step)
+	if(!step || step == enemy.loc || get_dist(from, step) != 1 || from.z != step.z)
+		return FALSE
+	var/list/edges
+	if(turn_cache_valid())
+		LAZYINITLIST(step_candidates)
+		edges = step_candidates[from]
+		if(!edges)
+			edges = list()
+			step_candidates[from] = edges
+		else if(!isnull(edges[step]))
+			step_reuses++
+			return edges[step]
+	step_checks++
+	var/reason
+	if(!chase_tile_visible(step, turn_view()))
+		reason = "不可见"
+	else if(warned_turfs[step] || !safe_footwork_step(from, step))
+		reason = "预警或地形"
+	else if(steps_into_swing(from, step) || group_exposure(step) >= 20)
+		reason = "挥击或夹击"
+	else
+		for(var/mob/living/occupant in step)
+			if(occupant != fighter)
+				reason = "位置被占"
+				break
+	if(reason)
+		step_rejections[reason]++
+	if(edges)
+		edges[step] = !reason
+	return !reason
+
 // 仅用于主动接敌、换角等单步预选。紧急撤离、后续路径探索和最终移动各自复查通行。
 /datum/z121_ai_fight/proc/engagement_step(turf/origin, turf/step, turf/target, list/visible)
+	if(!dummy_level?.basic && turn_cache_valid() && !recovering_stamina && !is_searching())
+		return tactical_step(origin, step) && can_open_distance(origin, step) && !telegraph_path_blocked(step, target)
 	if(!clear_chase_step(origin, step, visible) || !can_open_distance(origin, step))
 		return FALSE
 	return !telegraph_path_blocked(step, target) && !steps_into_swing(origin, step) && (!recovering_stamina || rest_walk_edge(origin, step))

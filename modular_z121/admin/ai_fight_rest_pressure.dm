@@ -61,18 +61,24 @@
 	return max(reserve, defense_reserve(0)) + 3 * step_cost
 
 /datum/z121_ai_fight/proc/rest_pressure_gap()
-	if(rest_repeated_interruptions())
-		return 5
-	if(rest_sustained_pursuit() || (!isnull(rest_interruption_at) && world.time <= rest_interruption_at + 4 SECONDS))
-		return 4
-	return rest_chased_recently() ? 3 : 2
+	var/goal = 3
+	if(rest_sustained_pursuit() || rest_repeated_interruptions())
+		goal = 5
+	else if(rest_chased_recently() || (!isnull(rest_interruption_at) && world.time <= rest_interruption_at + 4 SECONDS))
+		goal = 4
+	// 第一步按随时可走估计。若敌人能在我方转身和下次移动间连赶数步，保留再走一步的余量。
+	if(rest_chased_recently() && observed_step_interval && world.time <= observed_step_at + max(0.5 SECONDS, observed_step_interval * 1.5))
+		var/delay = max(world.tick_lag, fighter.cached_multiplicative_slowdown + 0.2 SECONDS)
+		goal = max(goal, min(6, 2 + ceil(delay / observed_step_interval)))
+	return goal
 
 /datum/z121_ai_fight/proc/rest_pressure_reason()
-	switch(rest_pressure_gap())
-		if(5)
-			return "四秒内反复防御打断回气"
-		if(4)
-			return rest_sustained_pursuit() ? "一秒内连续追击" : "防御打断回气"
-		if(3)
-			return "对手主动接近"
+	if(rest_repeated_interruptions())
+		return "四秒内反复防御打断回气"
+	if(rest_sustained_pursuit())
+		return "一秒内连续追击"
+	if(rest_chased_recently())
+		return "对手主动接近"
+	if(!isnull(rest_interruption_at) && world.time <= rest_interruption_at + 4 SECONDS)
+		return "防御打断回气"
 	return "常规间距"

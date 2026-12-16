@@ -395,6 +395,8 @@
 		return null
 	// 有明确落点时按移动就绪拍唤醒，不把每一步都向上取整到常规决策间隔。
 	var/start_at = world.time + CEILING(max(0, movement_ready_at() - world.time), world.tick_lag)
+	if(start_at > world.time && dummy_level)
+		start_at = max(start_at, dummy_level.next_decision_at)
 	if(start_at > deadline)
 		return null
 	var/turf/origin = fighter.loc
@@ -403,26 +405,41 @@
 	frontier.Insert(start)
 	var/list/earliest = list()
 	earliest[origin] = start_at
-	var/list/enemy_sight = dview(combat_view(), enemy.loc)
+	// 按最早能脱离的时间挑出口。拐角后的落点只要求自己能看见。
+	var/list/sight = turn_view()
+	var/turf/best
+	var/best_score = -INFINITY
+	var/exit_at = INFINITY
 	while(length(frontier.L))
 		var/datum/PathNode/z121_evasion/node = frontier.Pop()
+		if(node.g > exit_at)
+			break
 		if(node.g != earliest[node.source])
 			continue
 		for(var/direction in GLOB.cardinals)
 			var/turf/step = get_step(node.source, direction)
-			if(!step || !(step in enemy_sight) || warned_turfs[step] || !evasion_passage(node.source, step) || !safe_chase_surface(step))
+			if(!step || (!isnull(earliest[step]) && earliest[step] <= node.g))
+				continue
+			if(!chase_tile_visible(step, sight) || !safe_footwork_step(node.source, step) || steps_into_swing(node.source, step))
 				continue
 			var/turf/first = node.first_step || step
 			if(!attack_lane_clear(enemy.loc, step, incoming, enemy, fighter))
-				return first
-			var/ready_at = node.g + evasion_step_interval(node.source, direction)
-			if(ready_at > deadline || (!isnull(earliest[step]) && earliest[step] <= ready_at))
+				var/score = arena_step_bias(origin, first) - group_exposure(step) - get_dist(step, enemy)
+				if(fighter.a_intent && attack_lane_clear(step, enemy.loc, fighter.a_intent))
+					score += 6
+				if(score > best_score)
+					exit_at = node.g
+					best_score = score
+					best = first
+				continue
+			var/ready_at = node.g + max(evasion_step_interval(node.source, direction), dummy_level?.decision_interval)
+			if(ready_at > min(exit_at, deadline) || (!isnull(earliest[step]) && earliest[step] <= ready_at))
 				continue
 			earliest[step] = ready_at
 			var/datum/PathNode/z121_evasion/next = new(step, null, ready_at, 0, 0)
 			next.first_step = first
 			frontier.Insert(next)
-	return null
+	return best
 
 /datum/z121_ai_fight/proc/react_to_committed_strike(datum/intent/incoming, reserve)
 	// 进阶仍可撤步及举架，只禁用针对前摇的抢攻和打断。
@@ -436,8 +453,6 @@
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
 	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
 	var/matched = equal_combat_reach()
-	if(!duel_stepped && !rigid && !guardable && !matched && incoming.parriable_intent)
-		return FALSE
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
 	var/distance = get_dist(fighter, enemy)
 	// 同一击已经够不到就守住安全位置。对手跟进后仍按最新攻击线重新判断。
@@ -454,17 +469,14 @@
 	if(rigid && pressed_intent)
 		cancel_press()
 	var/turf/escape = step_out_of_strike(incoming, deadline)
-	if((matched && escape) || rigid)
+	if(escape || rigid)
 		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, matched)
 		if(QDELETED(src))
 			return TRUE
 		if(rushed)
-			// 出手可能引发原生反制、换位和预警。旧落点只作预选，不沿用到攻击之后。
-			if(!validate() || evading || react_to_warnings() || !enemy.swing_state || observed_intent?.resolve() != incoming || observed_victim?.resolve() != fighter || enemy.get_active_held_item() != weapon || world.time > deadline)
-				return TRUE
-			if(fighter.incapacitated() || fighter.resting || fighter.doing || fighter.loc == enemy.loc || !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
-				return TRUE
-			escape = step_out_of_strike(incoming, deadline)
+			// 出手会产生原生回执、换位或反制。下一合法拍再从实际位置重新规划，不在同拍移动。
+			schedule_extra_turn(urgent = TRUE)
+			return TRUE
 	if(escape)
 		cancel_press()
 		move_requested = TRUE

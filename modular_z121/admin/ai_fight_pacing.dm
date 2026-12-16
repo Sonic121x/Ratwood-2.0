@@ -203,6 +203,7 @@
 	if(active)
 		clear_pace_hold()
 		forget_rhythm_step()
+		reset_angle_plan()
 		last_rest_end = null
 		first_gain_at = null
 		set_pace_phase("脱离回气")
@@ -222,6 +223,10 @@
 		reset_rest_route()
 		set_pace_phase("交锋")
 		entry_wait_until = world.time
+		// 回气可能横移到了墙角的另一边。保留追踪线索，但不从新位置套用旧搜索首步。
+		if(is_searching())
+			search_path = null
+			search_retry_at = 0
 		dummy_record?.event("恢复进攻", "耐力已恢复至八成")
 
 /datum/z121_ai_fight/proc/resumed_attack(list/stats, at)

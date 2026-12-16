@@ -18,6 +18,23 @@
 	var/list/cached_impacts
 	var/impacts_checked = FALSE
 	var/cached_reach
+	var/datum/intent/cached_reach_intent
+	var/list/step_candidates
+	var/list/step_risks
+	var/datum/intent/spacing_intent
+	var/datum/intent/spacing_active
+	var/spacing_opponent
+	var/spacing_stamina
+	var/path_searches = 0
+	var/repeated_searches = 0
+	var/blocked_search_skips = 0
+	var/turf/last_path_start
+	var/turf/last_path_target
+	var/last_path_revision
+	var/step_checks = 0
+	var/step_reuses = 0
+	var/list/step_rejections = list()
+	var/list/movement_phases = list()
 	var/first_turn_at
 	var/regular_turns = 0
 	var/extra_turns = 0
@@ -75,9 +92,13 @@
 		if(follow_at && follow_at < due)
 			due = follow_at
 			reason = "followup"
+	if(rhythm_wake_at > world.time && !recovering_stamina && !is_searching())
+		due = min(due, max(rhythm_wake_at, dummy_level?.next_decision_at))
 	if(!isnull(pending_move_at) && pending_move_at <= due)
 		due = pending_move_at
 		reason = "move"
+	if(dummy_level && !dummy_level.basic && !pressed_intent)
+		due = max(due, dummy_level.next_decision_at)
 	var/delay = max(world.tick_lag, CEILING(due - world.time, world.tick_lag))
 	if(world.time + delay >= next_regular_at)
 		return
@@ -102,6 +123,7 @@
 	if(isnull(first_turn_at))
 		first_turn_at = world.time
 	last_combat_turn_at = world.time
+	rhythm_wake_at = null
 	turn_origin = fighter.loc
 	turn_goal = is_searching() ? search_anchor : enemy.loc
 	turn_target = enemy
@@ -280,6 +302,11 @@
 	cached_impacts = null
 	impacts_checked = FALSE
 	cached_reach = null
+	cached_reach_intent = null
+	step_candidates = null
+	step_risks = null
+	spacing_active = null
+	spacing_intent = null
 	cached_charge = null
 	cached_contact_distance = null
 	contact_intent = null
@@ -308,6 +335,8 @@
 	)
 	if(!dummy_level?.basic)
 		lines += pacing_recap_lines()
+		lines += angle_recap()
+		lines += "走位　[format_recap_counts(movement_phases)]。候选检查 [step_checks] 次，同轮复用 [step_reuses] 次。排除原因　[format_recap_counts(step_rejections)]。接敌寻路 [path_searches] 次，连续同起终点 [repeated_searches] 次，复用受阻结论 [blocked_search_skips] 次。"
 	if(followup_wakes)
 		lines += "连攻就绪提前唤醒 [followup_wakes] 次。"
 	if(recap_stopped_steps || recap_vault_attempts)

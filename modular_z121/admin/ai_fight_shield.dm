@@ -128,6 +128,7 @@
 		return
 	finish_exchange("承受来招")
 	remember_bait_contact(hit)
+	note_angle_incoming(!hit.absorbed)
 	if(recovering_from_clash())
 		clash_recovery_hits++
 		if(!hit.absorbed)

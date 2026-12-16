@@ -3,6 +3,7 @@
 #include "ai_fight_consciousness.dm"
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
+#include "ai_fight_angles.dm"
 #include "ai_fight_railings.dm"
 #include "ai_fight_obstacles.dm"
 #include "ai_fight_bait.dm"
@@ -497,6 +498,8 @@
 		search_step()
 	else if(validate())
 		sample_contact()
+		if(!dummy_level?.basic)
+			sample_angle_exchange()
 		combat_step()
 
 /datum/z121_ai_fight/proc/hand_ready()
@@ -836,7 +839,7 @@
 			remaining += max(0, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 		if(!quick_reply_fits(pressed_intent, fighter.rmb_intent?.type, remaining, state.opening))
 			cancel_press()
-	if(visible_swing && !visible_swing.parriable_intent)
+	if(visible_swing && !visible_swing.parriable_intent && (dummy_level?.basic || !committed_threat()))
 		// 已走出双方的触及距离时等这一击收招。仅蓄力未挥出的对手最多牵制一秒。
 		if(state.distance > max(visible_swing.reach, fighter.a_intent?.reach))
 			cancel_press()
@@ -847,27 +850,26 @@
 
 // 只在紧急行动、失能追击和回气均未接管时进行选招。
 /datum/z121_ai_fight/proc/choose_exchange(datum/z121_exchange_state/state)
+	// 已迈出的诱步先复核第二步或回切；能在当前位置打到时直接让给正常反击。
+	var/continuing = !!rhythm_origin
+	if(continuing && try_tempo_action(state))
+		return
 	if(!state.threatened && !state.other_hand_ready && !state.disabled && retry_stalled_exchange(state.distance, state.reserve))
 		return
-	if(try_tempo_action(state))
-		return
 	var/prioritize_hit = !dummy_level && !state.threatened && !state.other_hand_ready && !pressed_intent
-	if(!state.disabled && !prioritize_hit && try_predictive_bait(state.reserve))
-		return
 	// 进阶在两轮攻击之间仍可移动和布防，但不能预先用换手、反击或蓄力绕过间隔。
 	if(dummy_level && !dummy_level.attack_ready())
+		state.ready = FALSE
 		interrupt_counter_setup("难度间隔")
+		if(!continuing && try_tempo_action(state))
+			return
 		if(!state.disabled && (try_offhand_shield(state.opening, state.reserve, null) || try_recover_weapon(state.opening)))
 			return
 		if(!state.threatened && !state.pressing && state.distance <= fighter.a_intent.reach && try_ranged_approach(state.distance, state.reserve))
 			return
-		if(!state.give_ground && keep_shift_position())
-			return
-		if(!state.pressing && !state.threatened && !known_enemy_guard() && can_pressure_parry() && try_parry_adjustment(null, state.reserve, null, state.opening))
+		if(cooldown_footwork(state))
 			return
 		if(!state.give_ground && try_press_contact(state.distance))
-			return
-		if(!state.give_ground && parry_hold_this_turn() && state.distance <= fighter.a_intent.reach)
 			return
 		if(!state.give_ground && hold_attack_range(state.distance))
 			return
@@ -944,6 +946,13 @@
 	if(choosing && !attack_aim)
 		attack_aim = choose_offense(state.distance, state.threatened, attack_window, state.reserve, state.other_hand_ready, state.ready, side_ready)
 		mark_ready_opportunity(attack_aim)
+	// 两手与战技只选一次。已确认的窗口和能立即兑现的实伤优先于让出先手。
+	var/datum/intent/paired = attack_aim?["paired"]
+	var/timely = secure_strike(attack_aim) && !attack_aim["start_delay"] && !attack_aim["windup"] && !attack_aim["rhythm_risk"] && (!paired || !attack_windup(paired))
+	if(!continuing && !reply && !timely && try_tempo_action(state))
+		return
+	if(!prioritize_hit && !timely && !state.disabled && !reply && try_predictive_bait(state.reserve))
+		return
 	if(prioritize_hit && !reply && (!attack_aim || attack_aim["gap"]) && try_wield_weapon())
 		return
 	// 普通出招先比较当前两手，再决定是否值得花掉这一拍诱招、补捡第二件装备或切换握法。
@@ -955,11 +964,12 @@
 	if(!state.disabled && !checked_shield && try_offhand_shield(state.opening, state.reserve, attack_aim))
 		end_ready_opportunity(TRUE)
 		return
-	if(!state.disabled && !state.ready && !attack_aim && !reply && !state.opening && !state.guarding && !state.threatened && !state.other_hand_ready && try_stationary_shift(state.reserve))
+	var/adjusting = !state.ready && !attack_aim && !reply && !state.guarding
+	if(adjusting && cooldown_footwork(state))
 		return
 	if(attack_aim && (!validate() || evading || warned_turfs[fighter.loc]))
 		return
-	if(state.pressure_parry && !reply && !state.guarding && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, state.reserve, null, attack_window))
+	if(!adjusting && state.pressure_parry && !reply && !state.guarding && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, state.reserve, null, attack_window))
 		return
 	if(choosing)
 		if(attack_aim?["try_sidestep"])
@@ -971,6 +981,16 @@
 		if(attack_aim && submit_alternate(attack_aim, state.reserve, attack_window))
 			return
 	resolve_exchange(state, attack_aim, choosing && attack_aim && !attack_aim["gap"])
+
+// 进阶的难度间隔和普通手部冷却共用同一次走位机会。没选中反招架落点仍可截步或接敌。
+/datum/z121_ai_fight/proc/cooldown_footwork(datum/z121_exchange_state/state)
+	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || pressed_intent || known_enemy_guard())
+		return FALSE
+	if(try_angle_step(state) || keep_shift_position())
+		return TRUE
+	if(!dummy_level && !state.opening && try_stationary_shift(state.reserve))
+		return TRUE
+	return can_pressure_parry() && try_parry_adjustment(null, state.reserve, null, state.opening)
 
 /datum/z121_ai_fight/proc/resolve_exchange(datum/z121_exchange_state/state, list/attack_aim, attack_selected)
 	// 冷却中仍按下一击能用的距离走位，不能被上一击的短招或慢招固定在错误射程。
@@ -1054,20 +1074,19 @@
 	if(state.other_hand_ready && (!can_hit || !in_reach) && (dummy_level || in_reach || state.threatened))
 		strafe_player(weapon_spacing(), dummy_level || state.threatened, hold_range = !dummy_level && !state.threatened)
 		return TRUE
-	var/hold_position = !state.threatened && parry_hold_this_turn()
 	if(!state.ready && stationary_shift_ready)
 		if(in_reach && state.distance <= preferred_contact_distance() && !state.threatened && !state.other_hand_ready && stationary_attack_window() && stationary_special_reaches(state.distance))
 			return TRUE
 		stationary_shift_ready = FALSE
-	if(!state.ready && in_reach && (hold_position || keep_shift_position()))
+	if(!state.ready && in_reach && keep_shift_position())
 		return TRUE
 	if(!state.pressing && try_matchup_step(state.distance, state.opening, state.other_hand_ready, in_reach, can_hit, state.threatened))
 		return TRUE
-	if(!state.disabled && !hold_position && in_reach && !state.opening && state.ready && !state.guarding && !state.threatened && !state.other_hand_ready)
+	if(!state.disabled && in_reach && !state.opening && state.ready && !state.guarding && !state.threatened && !state.other_hand_ready)
 		if(!secure_strike(attack_aim) && try_contact_step(attack_aim, state.distance, state.reserve))
 			return TRUE
 
-	if(!hold_position && !state.pressing && !state.ready && !state.opening && !state.threatened)
+	if(!state.pressing && !state.ready && !state.opening && !state.threatened)
 		if(try_intercept_step() || (in_reach && hold_attack_range(state.distance)))
 			return TRUE
 	// 玩家可以点地格瞄准。在等待出手或观察敌人起手的时间里绕位，到反击时照常出招。
@@ -1324,6 +1343,8 @@
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		record_trap_exit(origin, fighter.loc)
 	if(fighter.loc == destination)
+		var/phase = urgent ? "紧急规避" : (recovering_stamina ? "脱离回气" : (is_searching() ? "失联搜索" : "正常交锋"))
+		movement_phases[phase]++
 		if(recovering_stamina && !urgent && !ran && contact && get_dist(destination, contact) < get_dist(origin, contact))
 			rest_walks++
 		if(urgent && !evading && !escaping_trap)
@@ -1576,6 +1597,7 @@
 	if(!destination || !origin.z121_fight_path_step(fighter, path[1], null, plan_door = TRUE) || (recovering_stamina && !safe_chase_surface(path[1])) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
 		var/list/positions = attack_positions(origin, goal, intent)
 		if(route_still_blocked(origin, goal, intent, positions))
+			blocked_search_skips++
 			return FALSE
 		var/list/route
 		// 目标每换一格都可立即跟进。先看安全相邻格，再复用仍通向攻击位置的路径前段。
@@ -1599,6 +1621,12 @@
 		var/route_trap_revision = trap_revision
 		var/list/blocked = list()
 		if(!route)
+			if(last_path_start == origin && last_path_target == goal && last_path_revision == vision_revision)
+				repeated_searches++
+			path_searches++
+			last_path_start = origin
+			last_path_target = goal
+			last_path_revision = vision_revision
 			route = path_to_attack_position(origin, goal, intent, positions, blocked)
 			clear_turn_cache()
 		// 寻路可能让出执行权。接管、位移或波次结算后不再写回旧路线及其等待时间。

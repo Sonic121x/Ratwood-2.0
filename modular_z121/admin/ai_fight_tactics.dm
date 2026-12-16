@@ -145,7 +145,7 @@
 	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), rest_escape_budget(reserve)))
 		return TRUE
 	// 负担不起一招高消耗攻击不代表必须退出交锋。
-	if(dummy_level?.basic || fighter.stamina > fighter.max_stamina * 0.5)
+	if(dummy_level?.basic)
 		set_recovery(TRUE, reserve)
 	return FALSE
 
@@ -293,6 +293,9 @@
 
 // 预估主、副手时共用普攻的精度、距离、耐力和姿态评分，不临时换手或改变瞄准区。
 /datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0, require_contact = FALSE, feint_setup = FALSE, turf/position)
+	// 选招与提交预留同一份脱困预算，省去先选中高耗招、到出手才被拦下的一轮。
+	if(!recovering_stamina)
+		reserve = rest_escape_budget(reserve)
 	var/list/plans = list()
 	var/best_gap = INFINITY
 	var/list/modes = normal_attack_modes()
@@ -1150,6 +1153,7 @@
 		forget_rest_pursuit()
 		last_seen_direction = null
 		reset_attack_rhythm()
+		reset_angle_plan()
 		straight_steps = 0
 		observed_step_at = null
 		return_tile = null
@@ -1163,7 +1167,12 @@
 		return
 	var/old_distance = get_dist(fighter, old_loc)
 	var/new_distance = get_dist(fighter, source)
-	observe_rest_approach(source, new_distance < old_distance)
+	forget_rhythm_step()
+	// 脚步中止原地互攻。若下一拍仍互相够得到，这段时间仍计入正常交锋。
+	reset_angle_plan(keep_interval = TRUE)
+	// 对角追击会交替缩短两个轴，单看格距会把每隔一步当成中止追击。
+	var/closing = new_distance < old_distance || (new_distance == old_distance && (step_dir & get_dir(old_loc, fighter)))
+	observe_rest_approach(source, closing)
 	observe_spacing_step(old_distance, new_distance)
 	chase_departure = old_distance == 1 && new_distance > 1
 	// 斜向切入时我方走的轴未必与对手相同，只据实际回头或贴近中止旧追击。
@@ -1191,6 +1200,8 @@
 	if(chase_departure)
 		// 重甲移动尚未恢复时保留这次跟进机会；新的脚步、强制位移或失联仍会立刻覆盖。
 		chase_departure_until = max(world.time + max(0.5 SECONDS, observed_step_interval * 1.5), movement_ready_at() + SSfastprocess.wait)
+		schedule_extra_turn(urgent = TRUE)
+	else if(recovering_stamina && !dummy_level?.basic && closing && world.time >= movement_ready_at())
 		schedule_extra_turn(urgent = TRUE)
 	else if(!busy && !extra_turn_timer)
 		schedule_extra_turn()

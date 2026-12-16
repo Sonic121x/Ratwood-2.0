@@ -278,6 +278,8 @@
 		enemy_hand_weapons[hand] = null
 		enemy_hand_ready_at[hand] = 0
 	follow_swing(weapon, victim, intent, world.time)
+	if(victim == fighter && !dummy_level?.basic && has_swing_delay(intent))
+		schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/follow_swing(obj/item/weapon, mob/living/victim, datum/intent/intent, started)
 	observed_swing_at = started
@@ -302,12 +304,12 @@
 	SIGNAL_HANDLER
 	if(attacker == enemy)
 		if(can_observe_enemy())
-			observe_rhythm_miss(attacker.used_intent)
 			// 对地挥空没有起手信号。重复的同拍 aftermiss 仍只确认同一次收招。
 			if(!observed_intent && (pending_special_until || (counter_window && counter_window.opened_at < world.time)))
 				discard_enemy_opening()
 			confirmed_enemy_attack()
 			record_enemy_recovery(attacker.used_intent)
+			observe_rhythm_miss(attacker.used_intent)
 			note_duel_miss(attacker.used_intent)
 		clear_observed_swing()
 

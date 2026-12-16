@@ -10,10 +10,21 @@
 	var/rhythm_matches = 0
 	var/rhythm_returns = 0
 	var/rhythm_misses = 0
+	var/rhythm_wake_at
+	var/rhythm_checked_at
+	var/rhythm_options = 0
+	var/rhythm_double = 0
+	var/list/rhythm_declines = list()
+	var/rhythm_blocked
+	var/rhythm_reply_at
+	var/rhythm_reply_until
+	var/rhythm_rejoins = 0
+	var/rhythm_rejoin_delay = 0
+	var/datum/z121_intent_recap/rhythm_replies = new
 	var/turf/rhythm_origin
 	var/turf/rhythm_landing
 	var/turf/rhythm_target
-	var/rhythm_return_at
+	var/datum/z121_rhythm_route/rhythm_route
 	var/datum/status_effect/buff/clash/forecast_guard
 	var/forecast_clashing = FALSE
 	var/forecast_attempt_at
@@ -28,19 +39,29 @@
 /datum/z121_ai_fight/proc/rhythm_metrics()
 	return list(
 		"节奏预测" = rhythm_forecasts, "按时出招" = rhythm_matches,
+		"诱步评估" = rhythm_options, "一步诱空" = rhythm_steps - rhythm_double, "两步诱空" = rhythm_double, "放弃原因" = rhythm_declines.Copy(),
 		"诱步" = rhythm_steps, "诱步期间确认挥空" = rhythm_misses, "主动回切" = rhythm_returns,
+		"挥空后回切" = rhythm_rejoins, "平均回切秒数" = rhythm_rejoins ? round(rhythm_rejoin_delay / rhythm_rejoins / (1 SECONDS), 0.01) : null,
+		"诱空后收招期反击" = rhythm_replies.dummy_record_totals(),
 		"预判举架" = forecast_guards, "预判架反成功" = forecast_counters,
 		"预判被破架或打断" = forecast_breaks, "举架预测失误" = forecast_errors
 	)
 
 /datum/z121_ai_fight/proc/forget_rhythm_step()
+	if(rhythm_route?.second_pending)
+		rhythm_declines["第二步条件改变"]++
 	rhythm_origin = null
 	rhythm_landing = null
 	rhythm_target = null
-	rhythm_return_at = null
+	rhythm_route = null
+	rhythm_wake_at = null
 
 /datum/z121_ai_fight/proc/reset_attack_rhythm()
 	forget_rhythm_step()
+	rhythm_reply_at = null
+	clear_rhythm_prediction()
+
+/datum/z121_ai_fight/proc/clear_rhythm_prediction()
 	rhythm_intent = null
 	rhythm_last_at = null
 	rhythm_interval = null
@@ -49,6 +70,7 @@
 // 只收集实际指向自己的可见出手。换武器、换握或改变招式时从头观察，同拍的双持追加不算新间隔。
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
 	forget_rhythm_step()
+	rhythm_reply_at = null
 	if(victim == fighter)
 		bind_incoming = intent.masteritem ? WEAKREF(intent.masteritem) : null
 		begin_shield_round()
@@ -109,11 +131,40 @@
 			plan["score"] *= 0.7
 			plan["rhythm_risk"] = TRUE
 
+// 只保留已经实际迈步的路线。预计出手、下一步及回切截止分别计时，挥空后可清空节奏而保留回切。
+/datum/z121_rhythm_route
+	var/turf/via
+	var/turf/escape
+	var/second_pending = FALSE
+	var/heading
+	var/datum/weakref/attack
+	var/datum/weakref/reply
+	var/depart_at
+	var/impact_at
+	var/return_at
+	var/back_by
+	var/rejoin_by
+	var/score = -INFINITY
+
+// 避让资格只放行当前计划的精确第二段。
+/datum/z121_ai_fight/proc/rhythm_second_step(turf/origin, turf/step)
+	return rhythm_route?.second_pending && rhythm_landing == origin && rhythm_route.via == origin && rhythm_route.escape == step && rhythm_target == enemy.loc
+
+// 同一预测每拍会因移动冷却、攻击就绪等变化而复核，只保留最后一次放弃原因。
+/datum/z121_ai_fight/proc/rhythm_decline(reason)
+	if(rhythm_blocked == reason)
+		return
+	if(rhythm_blocked)
+		rhythm_declines[rhythm_blocked]--
+		if(!rhythm_declines[rhythm_blocked])
+			rhythm_declines -= rhythm_blocked
+	rhythm_blocked = reason
+	if(reason)
+		rhythm_declines[reason]++
+
 // 预估不能产生破绽。真实来招、已确认的反击和低耐力脱困都优先于试探。
 /datum/z121_ai_fight/proc/try_tempo_action(datum/z121_exchange_state/state)
-	if(dummy_level && !uses_tempo_style())
-		return FALSE
-	if(!rhythm_origin && (world.time >= rhythm_expected_at || rhythm_expected_at - world.time > 0.3 SECONDS))
+	if(!rhythm_origin && (world.time >= rhythm_expected_at || (dummy_level && !uses_tempo_style())))
 		return FALSE
 	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || recovering_stamina || has_secondary_threat() || attack_unresolved() || prepared_guard || known_enemy_guard() || confirmed_parry_break() || !chase_available())
 		forget_rhythm_step()
@@ -127,106 +178,235 @@
 	var/datum/intent/seen = expected_enemy_strike()
 	if(!seen || seen.cleave || retreating_enemy() || fighter.m_intent == MOVE_INTENT_RUN || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
-	var/turf/step = rhythm_escape_step(seen, ready_at)
-	if(!step)
-		return try_forecast_guard(seen, state.reserve)
-	if(!uses_tempo_style() || (rhythm_step_at && world.time < rhythm_step_at + 1.5 SECONDS))
+	// 最迟出发时刻受两步移动、回切和当前攻击冷却共同限制。提前一段步冷却保护即将需要的步伐。
+	var/cadence = max(world.tick_lag, dummy_level?.decision_interval)
+	var/stride = max(cadence, evasion_step_interval(fighter.loc, turn(fighter.dir, 180)))
+	if(rhythm_expected_at - world.time > stride * 3 + cadence)
 		return FALSE
-	var/turf/home = fighter.loc
-	var/turf/target = enemy.loc
-	var/revision = vision_revision
-	if(!move_one(step, purpose = "节奏诱招"))
-		return QDELETED(src)
-	if(fighter.loc == step && revision == vision_revision && enemy?.loc == target && !is_searching())
-		rhythm_step_at = world.time
-		rhythm_steps++
-		set_pace_phase("预判攻防")
-		path = null
-		repath_at = 0
-		blocked_since = null
-		// 下一击仍在射程内时直接交给正常选招，无须让出当前的攻击机会。
-		var/datum/intent/ours = spacing_attack_intent(visible_enemy_reach())
-		if(!ours || !counter_lane_clear(step, target, list(ours)))
-			rhythm_origin = home
-			rhythm_landing = step
-			rhythm_target = target
-			rhythm_return_at = rhythm_expected_at
-	return TRUE
+	if(!uses_tempo_style() || !retreat_ready() || (rhythm_step_at && world.time < rhythm_step_at + 1.5 SECONDS))
+		return try_forecast_guard(seen, state.reserve)
+	if(rhythm_checked_at != rhythm_expected_at)
+		rhythm_options++
+		rhythm_checked_at = rhythm_expected_at
+		rhythm_blocked = null
+	var/datum/intent/ours = spacing_attack_intent(visible_enemy_reach())
+	if(!ours || protected_swing(ours) || !usable_attack_intent(ours, fighter.get_active_held_item(), check_cleave = FALSE) || !counter_lane_clear(fighter.loc, enemy.loc, list(ours)) || !can_spend_stamina(next_attack_cost(ours, ours.masteritem), state.reserve))
+		rhythm_decline("当前无有效交锋位置")
+		return try_forecast_guard(seen, state.reserve)
+	var/datum/z121_rhythm_route/route = rhythm_escape_route(seen, ours, ready_at, cadence)
+	if(!route)
+		return try_forecast_guard(seen, state.reserve)
+	if(world.time + cadence <= route.depart_at && ready_at > world.time)
+		rhythm_decline("出发前局势改变")
+		rhythm_wake_at = route.depart_at
+		// 还有时间完成一次普通调位则不占用这一拍。下一轮从真实落点重新规划。
+		return route.depart_at - world.time <= stride + cadence
+	if(world.time < movement_ready_at())
+		rhythm_decline("移动冷却")
+		move_requested = TRUE
+		return FALSE
+	rhythm_decline(null)
+	rhythm_origin = fighter.loc
+	rhythm_target = enemy.loc
+	rhythm_route = route
+	route.heading = enemy.dir
+	route.attack = WEAKREF(seen)
+	route.reply = WEAKREF(ours)
+	return execute_rhythm_move(route.via || route.escape, FALSE)
 
-// 两格对两格必须退到第三格或确实断线。只走一步，出射程时先验证能从同一条安全路线赶回。
-/datum/z121_ai_fight/proc/rhythm_escape_step(datum/intent/seen, ready_at)
-	if(world.time < movement_ready_at() || !retreat_ready())
-		return
+// 用已见招式的最短公开收招推算能否赶回。只在一步无法真正脱离时展开第二层。
+// 向外、回切各自校验通行方向，不能把单向护栏或不可返回的死角当作退路。
+/datum/z121_ai_fight/proc/rhythm_escape_route(datum/intent/seen, datum/intent/ours, ready_at, cadence)
 	var/turf/origin = fighter.loc
-	var/turf/target = enemy.loc
-	var/other_reach = visible_enemy_reach()
-	var/datum/intent/ours = spacing_attack_intent(other_reach)
-	if(!other_reach || !ours || protected_swing(ours) || !counter_lane_clear(origin, target, list(ours)))
+	var/datum/z121_rhythm_route/route = new
+	route.impact_at = rhythm_expected_at + (has_swing_delay(seen) ? seen.swingdelay : 0)
+	// 提前利用手部冷却走位时也要把整段回切算在内，不能在就绪后才重新开始计时。
+	route.back_by = ready_at + 0.3 SECONDS
+	route.return_at = rhythm_expected_at + (rhythm_expected_at + world.tick_lag <= route.back_by ? world.tick_lag : 0)
+	route.rejoin_by = min(route.back_by, rhythm_expected_at + shortest_observed_recovery(seen) - attack_windup(ours) - world.tick_lag)
+	if(ready_at > route.rejoin_by)
+		rhythm_decline("无法及时反击")
 		return
-	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
-	var/turf/best
-	var/best_score = -INFINITY
+	var/list/middles = list()
+	var/reason = "没有安全脱离路线"
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!clear_chase_step(origin, step, visible) || telegraph_path_blocked(step, target))
+		if(!tactical_step(origin, step) || !can_open_distance(origin, step, "节奏诱招") || !tactical_step(step, origin))
 			continue
-		var/distance = get_dist(step, target)
-		if(distance > ours.reach + 1 || !can_open_distance(origin, step, "节奏诱招"))
+		if(enemy_lane_to(step))
+			if(get_dist(step, enemy) >= get_dist(origin, enemy))
+				middles += step
 			continue
-		if(distance <= other_reach && (distance > seen.reach || attack_lane_clear(target, step, seen, enemy, fighter)))
-			continue
-		var/keeps_reach = counter_lane_clear(step, target, list(ours))
-		if(!keeps_reach)
-			// 自己能出手时，最多暂缓 0.3 秒。冷却中可利用已知空档，但须赶得上预估收招。
-			var/return_at = max(rhythm_expected_at, world.time + evasion_step_interval(origin, direction), dummy_level?.next_decision_at)
-			if(return_at > max(ready_at, world.time + 0.3 SECONDS) || max(return_at + world.tick_lag, ready_at) >= rhythm_expected_at + shortest_observed_recovery(seen))
+		if(!score_rhythm_exit(route, ours, null, step, cadence, impacts))
+			reason = "撤离或回切来不及"
+	if(!route.escape)
+		for(var/turf/middle as anything in middles)
+			if(max(world.time, movement_ready_at()) + max(cadence, evasion_step_interval(origin, get_dir(origin, middle))) >= route.impact_at)
+				reason = "第二步来不及"
 				continue
-			if(!safe_footwork_step(step, origin))
-				continue
-		var/risk = step_exposure(origin, step, impacts)
-		if(risk >= 12 && risk != 24)
-			continue
-		var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - distance) + arena_step_bias(origin, step)
-		if(score > best_score)
-			best = step
-			best_score = score
-	return best
+			for(var/direction in GLOB.cardinals)
+				var/turf/step = get_step(middle, direction)
+				if(!step || step == origin || get_dist(step, enemy) < get_dist(middle, enemy))
+					continue
+				if(!tactical_step(middle, step) || enemy_lane_to(step) || !tactical_step(step, middle))
+					continue
+				if(!score_rhythm_exit(route, ours, middle, step, cadence, impacts))
+					reason = "撤离或回切来不及"
+	if(route.escape)
+		return route
+	rhythm_decline(reason)
 
-// 敌人追上、折返或站位发生变化时立即重选。试探落空只回切，不虚构反击窗口。
-/datum/z121_ai_fight/proc/finish_rhythm_step()
-	var/datum/intent/seen = rhythm_intent?.resolve()
-	if(!seen || !(seen in enemy.possible_a_intents) || seen.masteritem != enemy.get_active_held_item() || fighter.loc != rhythm_landing || enemy.loc != rhythm_target || world.time > rhythm_return_at + 0.5 SECONDS)
-		forget_rhythm_step()
+/datum/z121_ai_fight/proc/score_rhythm_exit(datum/z121_rhythm_route/route, datum/intent/ours, turf/middle, turf/step, cadence, list/impacts)
+	var/turf/home = fighter.loc
+	var/turf/from = middle || home
+	var/first_delay = middle ? max(cadence, evasion_step_interval(home, get_dir(home, middle))) : 0
+	var/last_delay = max(cadence, evasion_step_interval(from, get_dir(from, step)))
+	var/keeps_reach = counter_lane_clear(step, enemy.loc, list(ours))
+	var/depart = min(rhythm_expected_at, route.impact_at - first_delay) - world.tick_lag
+	if(keeps_reach)
+		depart = min(depart, route.rejoin_by - first_delay - cadence)
+	if(!keeps_reach)
+		var/back_delay = (middle && !counter_lane_clear(middle, enemy.loc, list(ours))) ? max(cadence, evasion_step_interval(step, get_dir(step, middle))) : 0
+		var/latest_return = route.rejoin_by - back_delay - cadence
+		if(route.return_at > latest_return)
+			return FALSE
+		depart = min(depart, latest_return - first_delay - last_delay)
+	if(max(world.time, movement_ready_at()) > depart)
 		return FALSE
-	if(world.time < rhythm_return_at || world.time < movement_ready_at())
-		move_requested = TRUE
-		return TRUE
-	var/turf/home = rhythm_origin
-	forget_rhythm_step()
-	var/datum/intent/ours = spacing_attack_intent(visible_enemy_reach())
-	if(!ours || protected_swing(ours) || !engagement_step(fighter.loc, home, enemy.loc, turn_view()) || !counter_lane_clear(home, enemy.loc, list(ours)))
-		return FALSE
-	// 尚未施放的环扫只影响落点评分。仍有两步可撤时，可以回到原来的攻击位。
-	var/risk = step_exposure(fighter.loc, home, possible_weapon_impacts())
+	var/risk = step_exposure(from, step, impacts)
 	if(risk >= 12 && risk != 24)
 		return FALSE
-	if(!move_one(home, purpose = "节奏回切"))
-		return QDELETED(src)
-	if(fighter.loc == home)
-		rhythm_returns++
-		schedule_extra_turn(urgent = TRUE)
+	var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - get_dist(step, enemy)) + arena_step_bias(home, step)
+	if(score > route.score)
+		route.score = score
+		route.depart_at = depart
+		route.via = middle
+		route.escape = step
 	return TRUE
 
-// aftermiss 还包括普通失准和闪避。仅在诱步落点亲眼见到同招从射程外挥空时归入这一项。
+// 每拍最多走一步，实际落地后再推进路线。途中发生碰撞、推移或丢失视野就把行动权交回正常决策。
+/datum/z121_ai_fight/proc/execute_rhythm_move(turf/step, returning)
+	var/turf/from = fighter.loc
+	var/datum/z121_rhythm_route/route = rhythm_route
+	if(!move_one(step, purpose = returning ? "节奏回切" : "节奏诱招"))
+		if(QDELETED(src))
+			return TRUE
+		if(!returning && !route.second_pending)
+			rhythm_decline("移动未完成")
+		forget_rhythm_step()
+		return step_consumed_turn(from)
+	if(!rhythm_origin || rhythm_route != route || QDELETED(src) || fighter.loc != step || is_searching() || enemy?.loc != rhythm_target)
+		forget_rhythm_step()
+		return TRUE
+	rhythm_landing = step
+	path = null
+	repath_at = 0
+	blocked_since = null
+	set_pace_phase("预判攻防")
+	var/datum/intent/ours = route.reply.resolve()
+	var/can_answer = ours && counter_lane_clear(step, rhythm_target, list(ours))
+	if(returning)
+		if(can_answer || step == rhythm_origin)
+			if(can_answer)
+				rhythm_returns++
+				if(!isnull(rhythm_reply_at))
+					rhythm_rejoins++
+					rhythm_rejoin_delay += world.time - rhythm_reply_at
+					dummy_record?.event("诱空回切", "恢复攻击线，用时 [(world.time - rhythm_reply_at) / (1 SECONDS)] 秒")
+			forget_rhythm_step()
+			schedule_extra_turn(urgent = TRUE)
+		else
+			move_requested = TRUE
+		return TRUE
+	rhythm_step_at = world.time
+	route.second_pending = step != route.escape
+	if(route.second_pending)
+		move_requested = TRUE
+		return TRUE
+	rhythm_steps++
+	if(route.via)
+		rhythm_double++
+	dummy_record?.event("节奏诱步", "[route.via ? "两步" : "一步"]，[get_dist(fighter, enemy)] 格，等待真实挥击")
+	if(!can_answer)
+		rhythm_wake_at = max(route.return_at, movement_ready_at())
+	return TRUE
+
+// 即将执行的第二步必须仍能断线，并能沿当前合法路径回切。对手追上或武器变化时不再后退。
+/datum/z121_ai_fight/proc/finish_rhythm_step()
+	var/datum/z121_rhythm_route/route = rhythm_route
+	var/datum/intent/ours = route.reply.resolve()
+	var/datum/intent/seen = route.attack.resolve()
+	if(!ours || !seen || !(ours in fighter.possible_a_intents) || !(seen in enemy.possible_a_intents) || seen.masteritem != enemy.get_active_held_item() || seen.masteritem?.obj_broken || fighter.loc != rhythm_landing || enemy.loc != rhythm_target || world.time > route.rejoin_by || fighter.m_intent == MOVE_INTENT_RUN)
+		forget_rhythm_step()
+		return FALSE
+	if(route.second_pending)
+		var/cadence = max(world.tick_lag, dummy_level?.decision_interval)
+		var/turf/step = route.escape
+		var/leave = max(world.time, movement_ready_at())
+		var/back = leave
+		if(!counter_lane_clear(step, rhythm_target, list(ours)))
+			back = max(route.return_at, leave + max(cadence, evasion_step_interval(rhythm_landing, get_dir(rhythm_landing, step))))
+			if(!counter_lane_clear(rhythm_landing, rhythm_target, list(ours)))
+				back += max(cadence, evasion_step_interval(step, get_dir(step, rhythm_landing)))
+		var/changed = enemy.dir != route.heading || rhythm_expected_at != rhythm_checked_at || leave >= route.impact_at || back + cadence > route.rejoin_by
+		if(changed || enemy_lane_to(step) || !tactical_step(rhythm_landing, step) || !tactical_step(step, rhythm_landing) || !tactical_step(rhythm_landing, rhythm_origin) || !counter_lane_clear(rhythm_origin, rhythm_target, list(ours)) || !can_spend_stamina(next_attack_cost(ours, ours.masteritem), defense_reserve(0)))
+			forget_rhythm_step()
+			return FALSE
+		if(leave > world.time)
+			move_requested = TRUE
+			return TRUE
+		return execute_rhythm_move(step, FALSE)
+	if(counter_lane_clear(rhythm_landing, rhythm_target, list(ours)))
+		// 已经可以回击时不占用本拍。远打近仍保留到预计出手的观察期，供 aftermiss 核对。
+		if(world.time >= route.return_at || !isnull(rhythm_reply_at))
+			forget_rhythm_step()
+		return FALSE
+	if(world.time < route.return_at && enemy.dir == route.heading)
+		rhythm_wake_at = max(route.return_at, movement_ready_at())
+		return TRUE
+	if(world.time < movement_ready_at())
+		if(rhythm_landing == route.escape && movement_ready_at() > route.back_by)
+			forget_rhythm_step()
+			return FALSE
+		move_requested = TRUE
+		return TRUE
+	var/turf/home = (route.via && rhythm_landing == route.escape) ? route.via : rhythm_origin
+	if(!tactical_step(rhythm_landing, home) || (home == rhythm_origin && !counter_lane_clear(home, rhythm_target, list(ours))))
+		forget_rhythm_step()
+		return FALSE
+	return execute_rhythm_move(home, TRUE)
+
+// aftermiss 同样会由闪避、失准触发。须确认还在本次诱步落点且同一招式已脱距或断线。
 /datum/z121_ai_fight/proc/observe_rhythm_miss(datum/intent/actual)
-	if(!rhythm_origin || !actual || actual != rhythm_intent?.resolve() || fighter.loc != rhythm_landing || enemy.loc != rhythm_target || observed_intent || world.time > rhythm_return_at + 0.3 SECONDS)
+	var/datum/z121_rhythm_route/route = rhythm_route
+	if(!route || route.second_pending || !actual || actual != route.attack.resolve() || fighter.loc != route.escape || enemy.loc != rhythm_target || observed_intent || !isnull(rhythm_reply_at) || world.time > route.return_at + 0.3 SECONDS)
 		return
-	if(get_dist(fighter, enemy) <= actual.reach)
+	if(attack_lane_clear(enemy.loc, fighter.loc, actual, enemy, fighter))
 		return
 	rhythm_misses++
-	dummy_record?.event("节奏诱步", "观察到脱距挥空")
-	reset_attack_rhythm()
+	if(abs(world.time - rhythm_expected_at) <= max(2 * world.tick_lag, rhythm_interval * 0.2))
+		rhythm_matches++
+	dummy_record?.event("节奏诱步", get_dist(fighter, enemy) > actual.reach ? "确认脱距挥空" : "确认断线挥空")
+	clear_rhythm_prediction()
+	rhythm_reply_at = world.time
+	rhythm_reply_until = enemy_opening_until
+	route.return_at = world.time
+	route.rejoin_by = min(route.rejoin_by, rhythm_reply_until)
+	entry_wait_until = world.time
+	guard_until = null
+	schedule_extra_turn(urgent = TRUE)
+
+// 只归属确认挥空后、真实收招期内提交的首次攻击，命中和实伤由各自的结算回执写入。
+/datum/z121_ai_fight/proc/note_rhythm_strike(datum/z121_melee_attempt/attempt, list/stats)
+	var/started = attempt ? attempt.started_at : recap_cast_started_at
+	if(isnull(rhythm_reply_at) || started < rhythm_reply_at || started >= rhythm_reply_until)
+		return
+	if(attempt)
+		stats += rhythm_replies
+	else
+		cast_context += rhythm_replies
+	rhythm_reply_at = null
 
 // 只对可信的瞬发来招预判举架。已经挥出的慢招继续由正常的撤步、架反流程处理。
 /datum/z121_ai_fight/proc/try_forecast_guard(datum/intent/seen, reserve)

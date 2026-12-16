@@ -51,6 +51,7 @@
 		resumed_attack(stats, attempt.started_at)
 		mark_spell_resume(stats, attempt.started_at, attempt.counter_window)
 	note_duel_strike(attempt, stats)
+	note_angle_strike(attempt, stats)
 	if(mutual_exchange())
 		attempt.exchange_id = retreat_id
 		stats += rejoined_strikes

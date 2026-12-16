@@ -126,6 +126,7 @@
 	)
 	var/list/movement = list(
 		"交战节奏" = tempo_metrics(), "撤离续战" = escape_exchange_metrics(),
+		"正常交锋" = angle_metrics(), "分阶段移动格数" = movement_phases.Copy(),
 		"战斗策略" = pace_metrics(),
 		"步行格数" = walked_steps, "跑步格数" = ran_steps, "调整攻击距离" = contact_steps, "寻路失败" = failed_routes,
 		"建筑避障" = obstacle_metrics(),
@@ -171,6 +172,8 @@
 		"决策次数" = turns, "常规" = regular_turns, "补充" = extra_turns, "反击或波次唤醒" = reaction_turns,
 		"平均决策间隔（秒）" = turns > 1 ? round((last_combat_turn_at - first_turn_at) / (turns - 1) / (1 SECONDS), 0.001) : "样本不足",
 		"负载降频" = load_skips, "移动就绪唤醒" = move_wakes, "移动就绪后累计等待（秒）" = z121_dummy_record_seconds(move_wait),
+		"走位候选检查" = step_checks, "同轮走位复用" = step_reuses, "候选排除原因" = step_rejections.Copy(),
+		"接敌寻路" = path_searches, "连续同起终点寻路" = repeated_searches, "复用受阻结论" = blocked_search_skips,
 		"连攻就绪唤醒" = followup_wakes, "多段战技额外决策" = recap_wave_turns,
 	)
 	return list(

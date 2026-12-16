@@ -78,6 +78,7 @@
 	blocked_since = null
 	clear_pace_hold()
 	reset_parry_step()
+	reset_angle_plan()
 	forget_rhythm_step()
 	entry_wait_until = world.time
 	guard_until = null

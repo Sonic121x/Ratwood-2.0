@@ -12,6 +12,9 @@
 	var/escape_swings = 0
 	var/escape_steps = 0
 	var/escape_confirmed = 0
+	var/escape_outside = 0
+	var/escape_behind_cover = 0
+	var/escape_hits = 0
 	var/escaped_reach_failed = FALSE
 	var/escape_returns = 0
 	var/escape_return_duration = 0
@@ -21,11 +24,12 @@
 
 /datum/z121_ai_fight/proc/range_duel_recap()
 	var/average = escape_returns ? "[round(escape_return_duration / escape_returns / (1 SECONDS), 0.01)] 秒" : "无样本"
-	return "同射程交锋　抢攻 [recap_duel_rushes] 次，走位避开挥击 [recap_duel_exits] 次，对方挥空后回击 [recap_duel_replies] 次。<br>挥击规避　应对 [escape_swings] 击，撤离 [escape_steps] 步，确认避开 [escape_confirmed] 击。撤后贴近 [escape_returns] 次，平均 [average]。撤后首击[escape_replies.attack_summary()]。"
+	return "同射程交锋　抢攻 [recap_duel_rushes] 次，走位避开挥击 [recap_duel_exits] 次，对方挥空后回击 [recap_duel_replies] 次。<br>挥击规避　应对 [escape_swings] 击，撤离 [escape_steps] 步，确认避开 [escape_confirmed] 击（脱距 [escape_outside]，断线 [escape_behind_cover]），撤后仍被命中 [escape_hits] 击。撤后贴近 [escape_returns] 次，平均 [average]。撤后首击[escape_replies.attack_summary()]。"
 
 /datum/z121_ai_fight/proc/escape_exchange_metrics()
 	return list(
 		"实际撤离步数" = escape_steps, "对应来招" = escape_swings, "确认避开" = escape_confirmed,
+		"脱距" = escape_outside, "断线" = escape_behind_cover, "撤后仍被命中" = escape_hits,
 		"未确认避开" = escape_swings - escape_confirmed, "撤后贴近" = escape_returns,
 		"平均贴近秒数" = escape_returns ? round(escape_return_duration / escape_returns / (1 SECONDS), 0.01) : null,
 		"撤后首击" = escape_replies.dummy_record_totals(),
@@ -51,6 +55,15 @@
 	duel_stepped = FALSE
 	if(avoided)
 		escape_confirmed++
+		var/datum/intent/incoming = observed_intent?.resolve()
+		if(incoming && get_dist(fighter, enemy) > incoming.reach)
+			escape_outside++
+			reason = "结算时已脱离射程"
+		else
+			escape_behind_cover++
+			reason = "结算时已切断攻击线"
+	else if(reason == "撤步后仍被命中")
+		escape_hits++
 	dummy_record?.event("撤离结果", "第 [escape_swings] 击·[reason]")
 	escape_reply_at = world.time
 	if(isnull(escape_return_at) && get_dist(fighter, enemy) > 1)
@@ -77,6 +90,7 @@
 	if(duel_stepped)
 		dummy_record?.event("撤离结果", "第 [escape_swings] 击·未确认结算")
 	if(!next_strike)
+		reset_angle_plan()
 		escape_return_at = null
 	escape_reply_at = null
 	duel_rushing = FALSE
@@ -117,6 +131,7 @@
 	if(attempt && fighter.dualwield_processing)
 		return
 	var/started_at = attempt ? attempt.started_at : recap_cast_started_at
+	note_rhythm_strike(attempt, stats)
 	if(!isnull(escape_reply_at) && started_at >= escape_reply_at)
 		if(attempt)
 			stats += escape_replies
@@ -165,7 +180,7 @@
 			continue
 		if(!exit_tile && choice["mode"] != fighter.rmb_intent?.type)
 			continue
-		if(counter_strike_reliable(choice) || choice["quick_wear"])
+		if(secure_strike(choice) || (!exit_tile && choice["quick_wear"]))
 			quick += list(choice)
 	var/list/plan = remember_attack_choice(pressure_choice(quick), quick)
 	if(!plan || !apply_attack_intent(plan))

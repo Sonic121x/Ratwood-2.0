@@ -1,4 +1,4 @@
-// 两次实际出手之间只允许一次主动调整。只记落脚点，不保留预计使用的招式。
+// 两次实际出手之间只允许一次主动调整。过渡步与侧面落点共用这次机会。
 /datum/z121_ai_fight
 	var/turf/parry_step_tile
 	var/turf/parry_target_tile
@@ -36,7 +36,7 @@
 
 // 只学习原落点发起的真实首击，双持追加、取消蓄力和预选均不产生换角反馈。
 /datum/z121_ai_fight/proc/learn_parry_shift(datum/z121_melee_attempt/attempt, kind)
-	if(dummy_level?.basic || !(parry_shift_strikes in attempt.strike_context))
+	if(dummy_level?.basic || (!(parry_shift_strikes in attempt.strike_context) && !(angle_strikes in attempt.strike_context)))
 		return
 	if(kind != "parry")
 		last_shift_parry = null
@@ -52,6 +52,7 @@
 	last_shift_parry = world.time
 
 /datum/z121_ai_fight/proc/reset_parry_step()
+	angle_finish = null
 	stationary_shift_ready = FALSE
 	if(shift_obstacle)
 		recap_shift_skips[shift_obstacle]++
@@ -102,8 +103,8 @@
 	var/degrees = abs(dir2angle(enemy.dir) - dir2angle(bearing))
 	return min(degrees, 360 - degrees) / 45
 
-// 当前攻击线必须保留。敌人可能临时折返，预测只给能兼顾更多落点的位置加分。
-/datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at)
+// 敌人可能临时折返，预测只给能兼顾更多落点的位置加分。冷却中打破对攻时再考虑短暂断线和过渡步。
+/datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at, break_trade = FALSE)
 	var/other_reach = visible_enemy_reach()
 	var/datum/intent/next_hit = spacing_attack_intent(other_reach)
 	if(!next_hit || protected_swing(next_hit) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
@@ -113,7 +114,6 @@
 	if(!can_spend_stamina(next_attack_cost(next_hit, next_hit.masteritem, delay = delay), reserve))
 		shift_obstacle = "耐力储备不足"
 		return
-	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
 	var/current_risk = step_exposure(origin, origin, impacts)
 	var/list/expected = impact_tiles(delay)
@@ -127,14 +127,19 @@
 	var/declined
 	var/turf/best
 	var/best_score = 0
+	var/list/pivots
+	var/find_cover = break_trade && uses_tempo_style() && has_lane && enemy_lane_to(origin)
 	shift_obstacle = "没有安全落点"
 	for(var/direction in GLOB.cardinals)
 		if(TICK_CHECK)
 			break
 		var/turf/step = get_step(origin, direction)
-		if(!engagement_step(origin, step, target, visible))
+		if(!tactical_step(origin, step) || !can_open_distance(origin, step, find_cover ? "掩体换角" : null))
 			continue
 		var/separation = get_dist(step, target)
+		// 短兵可暂时退到两格的柱后。仅在能挡住对方且能在本手就绪前回到攻击位时放行。
+		if(separation > next_hit.reach && (!find_cover || separation > other_reach))
+			continue
 		var/closer = abs(distance - preferred) - abs(separation - preferred)
 		if(closer < 0 && !uses_tempo_style())
 			continue
@@ -142,7 +147,16 @@
 		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
 		if(risk >= 12 && !(risk == 24 && current_risk >= risk))
 			continue
-		if(!counter_lane_clear(step, target, list(next_hit)))
+		var/can_reply = separation <= next_hit.reach && counter_lane_clear(step, target, list(next_hit))
+		// 躲到柱后时要能在出手前重新露头。能直接从安全格接招时无需等待回切。
+		if(find_cover && separation <= other_reach && risk <= current_risk && !enemy_lane_to(step))
+			if(can_reply || (world.time + angle_interval(origin, step) + world.tick_lag <= ready_at && tactical_step(step, origin)))
+				var/cover_score = 30 + can_reply * 8 + arena_step_bias(origin, step) - risk
+				if(cover_score > best_score)
+					best_score = cover_score
+					best = step
+				continue
+		if(!can_reply || telegraph_path_blocked(step, target) || (find_cover && !can_open_distance(origin, step)))
 			shift_obstacle = "攻击线或有效距离受限"
 			continue
 		var/new_bearing = get_dir(target, step)
@@ -152,6 +166,8 @@
 		var/leaves_front = angle < 2 && new_angle >= 2
 		var/better_line = !has_lane || (step_covers && !covered)
 		var/safer = risk < current_risk || (distance <= other_reach && separation > other_reach)
+		if(break_trade && !paused && new_angle == 1 && angle == 0 && risk <= current_risk && separation <= distance && world.time + angle_interval(origin, step) < ready_at)
+			LAZYADD(pivots, step)
 		if(!declined)
 			declined = "原地收益不低"
 		if(!better_line && !safer && !leaves_front)
@@ -171,6 +187,8 @@
 		if(score > best_score)
 			best = step
 			best_score = score
+	if(!best && length(pivots))
+		best = angle_transition(pivots, next_hit, impacts, current_risk)
 	if(!best && declined)
 		shift_obstacle = declined
 		parry_hold_tile = origin
@@ -229,7 +247,7 @@
 		best = parry_feint_tile(origin, target, direct, reserve)
 	var/side_step = !best
 	if(side_step)
-		if(!can_shift)
+		if(!can_shift || angle_checked_at == world.time)
 			return FALSE
 		parry_hold_tile = null
 		// 主、副手与盾击已在同轮选招中比较。副手冷却结束不等于已有可用招式。

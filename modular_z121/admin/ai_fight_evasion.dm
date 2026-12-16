@@ -296,6 +296,8 @@
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
 	cancel_extra_turn()
 	clear_turn_cache()
+	reset_angle_plan()
+	forget_rhythm_step()
 	pending_move_at = null
 	move_requested = FALSE
 	interrupt_counter_setup("预警打断")
@@ -703,6 +705,7 @@
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
 	var/reach = 1
+	var/datum/intent/longest
 	for(var/hand in 1 to 2)
 		var/obj/item/weapon = opponent.get_item_for_held_index(hand)
 		if(!weapon)
@@ -717,15 +720,41 @@
 		for(var/datum/intent/intent as anything in intents)
 			if(!melee_intent(intent, weapon) || (!intent.allow_offhand && (opponent.get_item_for_held_index(3 - hand) || opponent.get_num_arms(FALSE) < 2)))
 				continue
-			if(intent.reach > reach && (!require_lane || attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
+			if((intent.reach > reach || (!longest && intent.reach == reach)) && (!require_lane || attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
 				reach = intent.reach
+				longest = intent
+	if(!require_lane && turn_cache_valid())
+		cached_reach_intent = longest
 	return reach
+
+// 只在本轮实际可见的射程内试算；未识别武器时不能把相邻位置当作安全缺口。
+/datum/z121_ai_fight/proc/enemy_lane_to(turf/tile)
+	var/reach = visible_enemy_reach()
+	if(!reach || !tile || tile == enemy.loc)
+		return TRUE
+	if(get_dist(enemy, tile) > reach)
+		return FALSE
+	if(!turn_cache_valid())
+		return TRUE
+	if(cached_reach_intent)
+		return attack_lane_clear(enemy.loc, tile, cached_reach_intent, enemy, fighter)
+	return enemy.loc.Adjacent(tile, fighter)
 
 // 刚在近处用过短招时，冷却中的绕步也考虑同一武器仍能负担的长招。真正出手时重新选招。
 /datum/z121_ai_fight/proc/spacing_attack_intent(opponent_reach)
-	var/datum/intent/best = fighter.a_intent
 	if(!opponent_reach || recovering_stamina || pressed_intent)
-		return best
+		return fighter.a_intent
+	if(!turn_cache_valid())
+		return select_spacing_intent(opponent_reach)
+	if(!spacing_intent || spacing_active != fighter.a_intent || spacing_opponent != opponent_reach || spacing_stamina != fighter.stamina)
+		spacing_active = fighter.a_intent
+		spacing_opponent = opponent_reach
+		spacing_stamina = fighter.stamina
+		spacing_intent = select_spacing_intent(opponent_reach)
+	return spacing_intent
+
+/datum/z121_ai_fight/proc/select_spacing_intent(opponent_reach)
+	var/datum/intent/best = fighter.a_intent
 	// 上一击可能是在长破绽里才获准使用的慢招，平时不能按它的射程留距离。
 	if(protected_swing(best))
 		best = null
@@ -881,6 +910,15 @@
 
 // 使用移动后真正可再起步的时间；没有其它出口的死角仍可作为唯一通路。
 /datum/z121_ai_fight/proc/step_exposure(turf/from, turf/destination, list/impacts)
+	// 过渡步之后的转身代价取决于来路，不能复用当前格起步的结果。
+	if(from != turn_origin || !turn_cache_valid() || !impacts_checked || impacts != cached_impacts)
+		return evaluate_step_exposure(from, destination, impacts)
+	LAZYINITLIST(step_risks)
+	if(isnull(step_risks[destination]))
+		step_risks[destination] = evaluate_step_exposure(from, destination, impacts)
+	return step_risks[destination]
+
+/datum/z121_ai_fight/proc/evaluate_step_exposure(turf/from, turf/destination, list/impacts)
 	var/ready_in = from == destination ? max(0, movement_ready_at() - world.time) : evasion_step_interval(from, get_dir(from, destination))
 	var/risk = strafe_exposure(destination, impacts, ready_in)
 	risk += group_exposure(destination) + phalanx_front[destination]
@@ -942,7 +980,7 @@
 	for(var/direction in shuffle(GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
 		var/volley_cover = volley_caster == enemy && volley_source && !(step in enemy_sight)
-		if((!(step in enemy_sight) && !volley_cover) || !(resting ? engagement_step(origin, step, target, sight) : safe_footwork_step(origin, step)))
+		if((!(step in enemy_sight) && !volley_cover) || !(resting ? engagement_step(origin, step, target, sight) : (dummy_level?.basic || threatened ? safe_footwork_step(origin, step) : tactical_step(origin, step))))
 			continue
 		var/separation = get_dist(step, target)
 		if(separation > max_distance || (hold_range && separation != distance) || (!volley_cover && !resting && telegraph_path_blocked(step, target)))

@@ -143,7 +143,7 @@
 	if(QDELETED(src) || !validate() || evading || warned_turfs[fighter.loc] || !can_walk_for_combat() || fighter.pulledby || fighter.pulling)
 		return FALSE
 	if(threatened && committed_threat())
-		return !dummy_level?.basic && strafe_player(weapon_spacing(), TRUE)
+		return FALSE
 	var/shortfall = !can_spend_stamina(0, defense_reserve(0))
 	if(distance == 1 && shortfall && !dummy_level?.beginner && retreat_ready() && !targeting_disabled() && visible_enemy_reach() == 1)
 		if(make_space(2) || QDELETED(src))
@@ -196,9 +196,11 @@
 		return TRUE
 	if(recovering_stamina && !dummy_level?.basic)
 		return purpose == "脱离回气"
+	if(purpose == "节奏诱招" && rhythm_second_step(origin, step))
+		return TRUE
 	if(!retreat_ready())
 		return FALSE
-	if(purpose == "节奏诱招" && uses_tempo_style())
+	if((purpose == "节奏诱招" || purpose == "掩体换角") && uses_tempo_style())
 		return after == before + 1
 	if(recovering_stamina)
 		return before == 1 && !can_spend_stamina(0, defense_reserve(0))
@@ -237,8 +239,9 @@
 		retreat_reasons[purpose]++
 		if(!urgent && purpose != "脱离回气" && purpose != "拾回武器" && !is_searching())
 			pace_control_steps++
-			retreated_at = world.time
-			retreat_id++
+			if(isnull(retreated_at))
+				retreated_at = world.time
+				retreat_id++
 			retreat_streak++
 			recap_retreat_streak = max(recap_retreat_streak, retreat_streak)
 			retreat_own_reach = own
