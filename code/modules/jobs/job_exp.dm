@@ -234,8 +234,8 @@ GLOBAL_PROTECT(exp_to_update)
 							rolefound = TRUE
 							play_records[role] += minutes
 							if(announce_changes)
-								to_chat(mob,span_notice("我获得了：[minutes] 分钟 [get_playtime_category_display(role)] 经验！"))
-				if(mob.mind.special_role && !(mob.mind.datum_flags & DF_VAR_EDITED))
+								to_chat(mob,span_notice("我获得了：[minutes]分钟[role]经验！"))
+				if(mob.mind.special_role && !play_records[mob.mind.special_role] && !(mob.mind.datum_flags & DF_VAR_EDITED))
 					var/trackedrole = mob.mind.special_role
 					play_records[trackedrole] += minutes
 					if(announce_changes)

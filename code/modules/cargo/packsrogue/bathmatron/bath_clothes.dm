@@ -153,10 +153,14 @@
 /datum/supply_pack/rogue/bath_clothes/horsey
 	name = "嚼具、遮眼具与马铠（全套）"
 	cost = 80
-	contains = list(
-		/obj/item/clothing/gloves/roguetown/leather/horsey = 1,
-		/obj/item/clothing/head/roguetown/horsey = 1,
-		/obj/item/clothing/shoes/roguetown/boots/horsey = 1,
-		/obj/item/clothing/mask/rogue/horsey = 1,
-		/obj/item/clothing/suit/roguetown/armor/leather/studded/bikini/horsey = 1,
+	contains = list(/obj/effect/spawner/structure/horsey_set)
+
+/obj/effect/spawner/structure/horsey_set
+	name = "马术套组生成器"
+	spawn_list = list(
+		/obj/item/clothing/gloves/roguetown/leather/horsey,
+		/obj/item/clothing/head/roguetown/horsey,
+		/obj/item/clothing/shoes/roguetown/boots/horsey,
+		/obj/item/clothing/mask/rogue/horsey,
+		/obj/item/clothing/suit/roguetown/armor/leather/studded/bikini/horsey
 	)
