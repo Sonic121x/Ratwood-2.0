@@ -1,4 +1,4 @@
-// 所有攻击、召唤和破墙共用 pending。预警到期只唤醒同一个调度器。
+// 本体主动攻击与破墙共用 pending。军团、幻身和已离手的亡魂独立推进。
 /datum/z121_lich_controller
 	var/datum/z121_lich_cast/pending
 	var/list/spell_cooldowns = list()
@@ -7,21 +7,25 @@
 	var/major_index = 1
 
 /datum/z121_lich_controller/proc/try_spell()
-	if(pending || !active() || world.time < recover_until || !can_see_unit(focus))
+	if(pending || !active() || world.time < recover_until)
 		return FALSE
 	if(world.time >= next_major_spell)
-		if(phase == 4 && get_dist(boss, focus) <= 10 && begin_spell(/datum/z121_lich_cast/judgment))
+		if(phase == 4 && !first_judgment_due && begin_spell(/datum/z121_lich_cast/judgment))
 			return TRUE
 		// 在本阶段可用的强攻之间循环。没有合法预警格的技能不扣冷却。
-		var/static/list/first = list(/datum/z121_lich_cast/bolt/fan)
-		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bolt/fan)
-		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bolt/fan)
+		var/static/list/first = list(/datum/z121_lich_cast/bones, /datum/z121_lich_cast/bolt/fan)
+		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
+		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/sweep, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
 		var/list/rotation = phase >= 3 ? third : (phase == 2 ? second : first)
 		for(var/i in 1 to length(rotation))
 			var/spell_type = rotation[major_index]
 			major_index = (major_index % length(rotation)) + 1
 			if(begin_spell(spell_type))
 				return TRUE
+	if(!focus)
+		return FALSE
+	if(phase >= 2 && begin_spell(/datum/z121_lich_cast/souls))
+		return TRUE
 	if(world.time < next_counter)
 		return FALSE
 	// 反制技能之间也保留喘息时间。优先压制站桩目标，否则先用直线诅咒。
@@ -35,23 +39,24 @@
 /datum/z121_lich_controller/proc/begin_spell(spell_type, turf/aim_override)
 	if(pending || blink_destination || !active() || world.time < recover_until || world.time < spell_cooldowns[spell_type])
 		return FALSE
-	var/turf/target_tile = aim_override || get_turf(focus)
-	if(!in_arena(target_tile))
-		return FALSE
 	var/datum/z121_lich_cast/cast = new spell_type
+	var/duration = cast.windup + (cast.waves - 1) * cast.interval
+	if(first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? major_interval : cast.recovery)))
+		qdel(cast)
+		return FALSE
 	cast.controller = src
 	cast.origin = get_turf(boss)
-	cast.aim = target_tile
-	if(!cast.warn(cast.windup))
+	cast.aim = cast.room_spell ? cast.origin : (aim_override || get_turf(focus))
+	if(!in_arena(cast.aim) || !cast.warn(cast.windup))
 		qdel(cast)
 		return FALSE
 	pending = cast
 	if(cast.aim != cast.origin)
 		boss.face_atom(cast.aim)
 	if(cast.major)
-		next_major_spell = world.time + 4 SECONDS
+		next_major_spell = world.time + major_interval
 	if(phase == 4 && spell_type == /datum/z121_lich_cast/bolt)
-		cast.cooldown = 1.6 SECONDS
+		cast.cooldown = 1.2 SECONDS
 	spell_cooldowns[spell_type] = world.time + cast.cooldown
 	return TRUE
 
@@ -70,19 +75,25 @@
 		return
 	cast.z121_recap_wave?.z121_finish_impact()
 	if(cast.major)
-		next_major_spell = world.time + 4 SECONDS
+		next_major_spell = world.time + major_interval
 	if(cast.wave < cast.waves)
 		cast.wave++
 		if(cast.warn(cast.interval))
 			return
+	if(istype(cast, /datum/z121_lich_cast/judgment) && cast.wave == cast.waves)
+		first_judgment_due = 0
+		weak_until = world.time + cast.recovery
+		incoming_hits.Cut()
+		announce(span_boldwarning("永夜审判结束！大巫妖陷入虚弱，四秒内无法行动！"))
 	if(cast.counter)
-		next_counter = world.time + 4 SECONDS
+		next_counter = world.time + 3 SECONDS
 	recover_until = max(recover_until, world.time + cast.recovery)
 	QDEL_NULL(pending)
 
 /datum/z121_lich_controller/proc/cancel_spell()
-	if(pending)
-		clear_effects()
+	// 空场或外力打断首次审判时，重返战斗后重新预警。永生锁血仍按原截止时间解除。
+	if(first_judgment_due && istype(pending, /datum/z121_lich_cast/judgment))
+		spell_cooldowns -= /datum/z121_lich_cast/judgment
 	QDEL_NULL(pending)
 
 /datum/z121_lich_controller/proc/reset_spells()
@@ -106,6 +117,7 @@
 	var/charge_sound = 'sound/magic/charging.ogg'
 	var/impact_sound = 'sound/magic/repulse.ogg'
 	var/major = TRUE
+	var/room_spell = FALSE
 	var/counter = FALSE
 	var/harmless = FALSE
 	var/windup
@@ -118,7 +130,6 @@
 	var/waves = 1
 	var/interval
 	var/list/tiles = list()
-	var/list/impact_sources
 	var/list/markers = list()
 	var/list/struck = list()
 	var/datum/z121_fight_wave/z121_recap_wave
@@ -132,33 +143,20 @@
 	return ..()
 
 /datum/z121_lich_cast/proc/reachable(turf/tile)
+	if(room_spell)
+		return controller.room_floor(tile)
 	return tile && controller.ground_clear(origin, tile)
 
-// 记录预警时实际覆盖该格的中心。重叠区域只结算一次，新屏障可以切断其中一条或全部路径。
-/datum/z121_lich_cast/proc/add_area_tile(turf/center, turf/tile)
-	if(!reachable(tile) || !controller.ground_clear(center, tile))
-		return
-	tiles |= tile
-	LAZYADDASSOCLIST(impact_sources, tile, center)
-
 /datum/z121_lich_cast/proc/can_resolve(turf/tile)
-	if(!reachable(tile))
-		return FALSE
-	if(!impact_sources)
-		return TRUE
-	for(var/turf/center as anything in impact_sources[tile])
-		if(reachable(center) && controller.ground_clear(center, tile))
-			return TRUE
-	return FALSE
+	return reachable(tile)
 
 /datum/z121_lich_cast/proc/warn(delay)
 	tiles.Cut()
-	impact_sources = null
 	select_tiles()
 	if(!length(tiles))
 		return FALSE
 	due = world.time + delay
-	// 破墙和召唤预警不会被代打 AI 计入伤害或闪避统计。
+	// 无伤害预警不会被代打 AI 计入伤害或闪避统计。
 	if(!harmless)
 		z121_recap_wave = new(label, controller.boss, world.time, wave, due)
 		z121_recap_wave.z121_blocked_by_antimagic = TRUE
@@ -171,7 +169,8 @@
 		marker.color = tint
 		dress_marker(marker, delay)
 		markers += marker
-		show_warning(tile, delay)
+		if(!room_spell)
+			show_warning(tile, delay)
 	if(warning)
 		controller.announce(span_boldwarning(warning))
 	if(charge_sound)
@@ -185,16 +184,20 @@
 		controller.process()
 
 /datum/z121_lich_cast/proc/select_tiles()
-	return
+	if(room_spell)
+		draw_pattern()
 
 /datum/z121_lich_cast/proc/release()
 	for(var/turf/tile as anything in tiles)
 		if(!can_resolve(tile))
 			continue
-		// 即使挑战者已离开，固定格仍会播放爆发动画。
-		show_impact(tile)
+		// 全厅只在稀疏的固定格播放大型动画。预警覆盖和命中判定仍逐格执行。
+		if(!room_spell || room_impact(tile))
+			show_impact(tile)
 		for(var/mob/living/victim in tile)
 			if((victim in struck) || !controller.can_hit(victim))
+				continue
+			if(room_spell && controller.spatial_wall_between(origin, tile))
 				continue
 			struck += victim
 			var/factor = damage_factor(victim)
@@ -226,23 +229,22 @@
 	victim.apply_damage(amount, damage_type, BODY_ZONE_CHEST, blocked, spread_damage = TRUE)
 
 /datum/z121_lich_cast/bolt
-	label = "奥术魔箭"
-	tint = GLOW_COLOR_ARCANE
-	impact_sound = 'sound/magic/charged.ogg'
+	label = "炼狱火球"
+	tint = GLOW_COLOR_FIRE
+	impact_sound = 'sound/magic/fireball.ogg'
 	major = FALSE
 	windup = 0.5 SECONDS
-	cooldown = 2 SECONDS
+	cooldown = 1.6 SECONDS
 	recovery = 0.4 SECONDS
 	var/list/angles = list(0)
 	var/datum/weakref/aimed_unit
 
 /datum/z121_lich_cast/bolt/fan
-	label = "亡魂弹幕"
-	warning = "七道魔箭在大巫妖掌中展开！"
-	tint = GLOW_COLOR_ZIZO
+	label = "炼狱弹幕"
+	warning = "七团烈火在大巫妖掌中展开！"
 	major = TRUE
 	windup = 1 SECONDS
-	cooldown = 8 SECONDS
+	cooldown = 7 SECONDS
 	recovery = 0.8 SECONDS
 	angles = list(-30, -20, -10, 0, 10, 20, 30)
 
@@ -275,25 +277,14 @@
 
 /datum/z121_lich_cast/lightning
 	label = "亡灵雷阵"
-	warning = "亡灵雷阵！快离开十字雷印！"
+	warning = "亡灵雷阵！快离开交错的雷印！"
 	tint = GLOW_COLOR_LIGHTNING
 	impact_sound = 'sound/magic/lightning.ogg'
+	room_spell = TRUE
 	windup = 1.6 SECONDS
-	cooldown = 12 SECONDS
+	cooldown = 10 SECONDS
 	damage = 75
 	var/list/centers = list()
-
-/datum/z121_lich_cast/lightning/select_tiles()
-	for(var/mob/living/player in shuffle(ground_targets()))
-		var/turf/center = player.loc
-		if(center in centers)
-			continue
-		centers += center
-		add_area_tile(center, center)
-		for(var/direction in GLOB.cardinals)
-			add_area_tile(center, get_step(center, direction))
-		if(length(centers) == 3)
-			break
 
 // 不调用会沿拖拽、骑乘关系传播的 electrocute_act。只在已预警的本格结算。
 /datum/z121_lich_cast/proc/conductivity(mob/living/victim)
@@ -324,65 +315,24 @@
 
 /datum/z121_lich_cast/lightning/verdict
 	label = "冥雷裁决"
-	warning = "冥雷裁决！远离雷暴中心！"
+	warning = "冥雷裁决！红色雷印处将落下致命的雷柱！"
 	windup = 2 SECONDS
-	cooldown = 20 SECONDS
+	cooldown = 18 SECONDS
 	damage = 100
 
-/datum/z121_lich_cast/lightning/verdict/select_tiles()
-	var/list/targets = ground_targets()
-	var/best = 0
-	for(var/mob/living/player in targets)
-		var/count = 0
-		for(var/mob/living/other in targets)
-			if(get_dist(player, other) <= 2)
-				count++
-		if(count > best)
-			best = count
-			aim = player.loc
-	if(!best)
-		return
-	centers += aim
-	for(var/turf/tile in range(2, aim))
-		add_area_tile(aim, tile)
-
 /datum/z121_lich_cast/lightning/verdict/hit(mob/living/victim, factor)
-	shock(victim, victim.loc == aim ? damage : 60, factor)
+	shock(victim, (victim.loc in centers) ? damage : 60, factor)
 
 /datum/z121_lich_cast/rain
 	label = "毁灭火雨"
 	warning = "毁灭火雨！避开燃烧的印记！"
 	tint = GLOW_COLOR_FIRE
 	impact_sound = 'sound/magic/fireball.ogg'
+	room_spell = TRUE
 	windup = 1.8 SECONDS
-	cooldown = 16 SECONDS
+	cooldown = 14 SECONDS
 	damage = 90
 	var/list/centers = list()
-
-/datum/z121_lich_cast/rain/select_tiles()
-	for(var/mob/living/player in ground_targets())
-		centers |= player.loc
-		if(length(centers) == 5)
-			break
-	if(!length(centers))
-		return
-	// 先选玩家格，剩余火柱优先封锁通向周边的退路，所有重叠格共用命中表。
-	aim = centers[1]
-	if(length(centers) < 5)
-		var/list/exits = list()
-		var/list/options = list()
-		for(var/turf/tile in range(4, aim))
-			if((tile in centers) || !controller.vacant(tile) || !reachable(tile))
-				continue
-			if(get_dist(aim, tile) == 2 && controller.ground_clear(aim, tile))
-				exits += tile
-			else
-				options += tile
-		while(length(centers) < 5 && (length(exits) || length(options)))
-			centers += pick_n_take(length(exits) ? exits : options)
-	for(var/turf/center as anything in centers)
-		for(var/turf/tile in range(1, center))
-			add_area_tile(center, tile)
 
 /datum/z121_lich_cast/rain/damage_factor(mob/living/victim)
 	return !HAS_TRAIT(victim, TRAIT_NOFIRE) && !HAS_TRAIT(victim, TRAIT_RESISTHEAT)
@@ -392,42 +342,28 @@
 
 /datum/z121_lich_cast/ring
 	label = "死亡震环"
+	room_spell = TRUE
 	windup = 1.5 SECONDS
-	cooldown = 14 SECONDS
+	cooldown = 12 SECONDS
 	damage = 75
 	armor_bypass = 0.3
 	waves = 2
 	interval = 1.5 SECONDS
 
-/datum/z121_lich_cast/ring/reachable(turf/tile)
-	return tile && controller.clear_path(origin, tile)
-
 /datum/z121_lich_cast/ring/select_tiles()
-	if(wave == 1)
-		var/has_target = FALSE
-		for(var/mob/living/player in ground_targets())
-			if(player.loc != origin && get_dist(player, origin) <= 4)
-				has_target = TRUE
-				break
-		if(!has_target)
-			return
-	warning = wave == 1 ? "死亡震环！退开，或准备冲进内圈！" : "震环正向外扩散！"
-	var/outer = wave * 2
-	for(var/turf/tile in range(outer, origin))
-		if(get_dist(tile, origin) > outer - 2 && reachable(tile))
-			tiles += tile
+	warning = wave == 1 ? "死亡震环！快寻找环带间的空隙！" : "震环正向外扩散！"
+	return ..()
 
 /datum/z121_lich_cast/judgment
 	label = "永夜审判"
+	room_spell = TRUE
 	windup = 2.5 SECONDS
-	cooldown = 30 SECONDS
+	cooldown = 26 SECONDS
 	waves = 3
 	interval = 2 SECONDS
 	recovery = 4 SECONDS
 
 /datum/z121_lich_cast/judgment/select_tiles()
-	if(wave == 1 && !reachable(aim))
-		return
 	struck.Cut()
 	var/static/list/directions = list("纵列", "横排", "斜线")
 	var/static/list/damages = list(75, 80, 85)
@@ -435,30 +371,7 @@
 	tint = wave == 2 ? GLOW_COLOR_LIGHTNING : (wave == 3 ? "#ff4040" : GLOW_COLOR_ZIZO)
 	impact_sound = wave == 2 ? 'sound/magic/lightning.ogg' : 'sound/magic/cosmic_expansion.ogg'
 	warning = "永夜审判，第[wave]轮！避开[directions[wave]]上的印记！"
-	// 每三条只选一条。障碍物、边界和角色占位会改变各条带中真正可走的格数。
-	var/list/bands = list(list(), list(), list())
-	var/list/open_counts = list(0, 0, 0)
-	var/open_total = 0
-	var/total = 0
-	for(var/turf/tile in range(10, origin))
-		if(!reachable(tile))
-			continue
-		var/stripe = tile.x
-		if(wave == 2)
-			stripe = tile.y
-		else if(wave == 3)
-			stripe = tile.x + tile.y
-		var/index = (stripe % 3) + 1
-		bands[index] += tile
-		total++
-		if(controller.vacant(tile) && tile.can_traverse_safely(controller.boss) && !(locate(/obj/effect/curtain_fire) in tile))
-			open_counts[index]++
-			open_total++
-	for(var/index in shuffle(list(1, 2, 3)))
-		if(!length(bands[index]) || length(bands[index]) * 2 > total || open_counts[index] * 2 > open_total)
-			continue
-		tiles = bands[index]
-		return
+	return ..()
 
 /datum/z121_lich_cast/judgment/damage_factor(mob/living/victim)
 	return wave == 2 ? conductivity(victim) : 1

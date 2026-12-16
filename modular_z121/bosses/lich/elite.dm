@@ -1,9 +1,42 @@
 // 攻击信号可能早于结算，也可能与投射物、近战入口重复。每次实扣只允许同拍认领一次。
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich
 	var/unclaimed_hit_at = -1
+	var/armor_reduction = 0
+	var/silver_hit_at = -1
+
+/mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/armored
+	name = "重甲骷髅"
+	color = "#a8c7ef"
+	maxHealth = 500
+	health = 500
+	melee_damage_lower = 35
+	melee_damage_upper = 50
+	armor_reduction = 0.15
+
+/mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/royal
+	name = "王座禁卫"
+	color = "#ffda91"
+	maxHealth = 750
+	health = 750
+	melee_damage_lower = 45
+	melee_damage_upper = 65
+	armor_reduction = 0.25
+
+// 近战和投掷都在实际伤害前将武器交给查甲。只在这里认领银制命中，不跨越攻击前摇。
+/mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/run_armor_check(def_zone = null, attack_flag = "blunt", absorb_text = null, soften_text = null, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon = null, pen_info, no_debuff = FALSE)
+	. = ..()
+	silver_hit_at = -1
+	if(!armor_reduction || damage <= 0)
+		return
+	var/obj/item/item = used_weapon
+	if((istype(item) && item.is_silver) || (istype(used_weapon, /obj/projectile) && z121_lich_silver_projectile(used_weapon)))
+		silver_hit_at = world.time
 
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/adjustHealth(amount, updating_health = TRUE, forced = FALSE)
 	unclaimed_hit_at = -1
+	if(!forced && amount > 0 && armor_reduction && silver_hit_at != world.time)
+		amount *= 1 - armor_reduction
+	silver_hit_at = -1
 	var/before = bruteloss
 	. = ..()
 	if(!QDELETED(src) && !forced && bruteloss > before)
@@ -12,7 +45,8 @@
 // 完全挡住的法术和未过伤害阈值的近战都不会进入 adjustHealth。
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/apply_damage(damage = 0, damagetype = BRUTE, def_zone = null, blocked = 0, forced = FALSE, spread_damage = FALSE)
 	unclaimed_hit_at = -1
-	return ..()
+	. = ..()
+	silver_hit_at = -1
 
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/attack_threshold_check(damage, bodypart = null, damagetype = BRUTE, armorcheck = 0)
 	unclaimed_hit_at = -1
@@ -23,6 +57,7 @@
 	var/atom/shooter = P.firer
 	unclaimed_hit_at = -1
 	. = ..()
+	silver_hit_at = -1
 	claim_hit(shooter)
 
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/attacked_by(obj/item/I, mob/living/user)
@@ -102,7 +137,6 @@
 		last_seen = get_turf(enemy)
 		search_until = 0
 		search_visited = null
-		regrouping = FALSE
 	return ..()
 
 /datum/z121_lich_controller/proc/update_elites()

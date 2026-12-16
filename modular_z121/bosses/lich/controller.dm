@@ -1,6 +1,9 @@
 /datum/z121_lich_controller
 	var/mob/living/simple_animal/hostile/boss/lich/boss
 	var/phase = 1
+	var/announced_phase = 1
+	var/queued_phase = 0
+	var/opening_at = 0
 	var/next_idle_check = 0
 	var/recover_until = 0
 	var/next_melee = 0
@@ -29,7 +32,9 @@
 		set_ward(FALSE)
 	reset_spells()
 	reset_movement()
-	clear_guards()
+	reset_summons()
+	clear_echoes()
+	reset_defenses()
 	reset_targets()
 	boss = null
 	arena = null
@@ -41,7 +46,11 @@
 	return !QDELETED(boss) && !boss.ckey && !boss.notransform && !boss.rts_order && (boss.AIStatus == AI_ON || boss.AIStatus == AI_IDLE || boss.AIStatus == AI_Z_OFF)
 
 /datum/z121_lich_controller/proc/active()
-	return started && isnull(empty_since) && automatic() && !boss.binded && !boss.incapacitated() && !HAS_TRAIT(boss, TRAIT_PACIFISM) && isturf(boss.loc) && in_arena(boss)
+	return battle_open() && !boss.binded && !boss.incapacitated() && !HAS_TRAIT(boss, TRAIT_PACIFISM)
+
+// 已登记的军团和发射后的索魂不依赖本体的行动能力。
+/datum/z121_lich_controller/proc/battle_open()
+	return started && isnull(empty_since) && automatic() && boss.stat != DEAD && isturf(boss.loc) && in_arena(boss)
 
 /datum/z121_lich_controller/proc/refresh_contact()
 	next_regeneration = world.time + regeneration_delay
@@ -50,7 +59,7 @@
 /datum/z121_lich_controller/proc/update_regeneration()
 	if(focus || guards_engaged())
 		refresh_contact()
-	else if(world.time >= next_regeneration)
+	else if(!locked() && world.time >= next_regeneration)
 		next_regeneration = world.time + 1 SECONDS
 		if(boss.health < boss.maxHealth)
 			boss.adjustHealth(-min(regeneration_amount, boss.maxHealth - boss.health))
@@ -66,13 +75,27 @@
 	clear_focus(FALSE)
 	visible_players.Cut()
 	next_evaluation = 0
-	command_guards()
+	pause_summons()
+	pause_echoes()
 	walk(boss, 0)
+
+// 伤害入口只提高已解锁阶段。演出可以跳过中间阶段，军团和幻身的登记不能跳过。
+/datum/z121_lich_controller/proc/update_phases()
+	phase = max(phase, health_phase())
+	if(phase > announced_phase)
+		begin_phase()
+	if(world.time < opening_at)
+		return
+	while(queued_phase < phase)
+		queued_phase++
+		queue_guard_phase(queued_phase)
+		queue_echo_phase(queued_phase)
 
 /datum/z121_lich_controller/process()
 	if(QDELETED(boss) || boss.stat == DEAD)
 		qdel(src)
 		return
+	update_defenses()
 	if(!automatic())
 		if(started && (pending || blink_destination || focus || next_evaluation || search_until || length(projectiles)))
 			interrupt_combat()
@@ -91,7 +114,13 @@
 		stand_down()
 		return
 	engage()
+	if(QDELETED(src) || QDELETED(boss))
+		return
+	update_phases()
+	update_summons()
 	update_elites()
+	update_echoes()
+	update_souls()
 	if(!active())
 		cancel_spell()
 		cancel_blink()
@@ -114,11 +143,7 @@
 		begin_search()
 	update_regeneration()
 	track_barrier()
-	if(world.time < recover_until || boss.swinging)
-		return
-	var/new_phase = health_phase()
-	if(new_phase > phase)
-		begin_phase(new_phase)
+	if(world.time < recover_until || boss.swinging || echo_swap_due)
 		return
 	if(pending)
 		advance_spell()
@@ -126,13 +151,22 @@
 	if(blink_destination)
 		advance_blink()
 		return
+	if(first_judgment_due && world.time >= first_judgment_due)
+		begin_spell(/datum/z121_lich_cast/judgment, get_turf(boss))
+		return
 	// 既不打断已有动作，也不在失去目标或距离理想时继续站在火中。
 	if(fire_at(boss.loc) && escape_fire())
 		return
-	if(focus && escape_surround())
+	if(focus && (begin_spell(/datum/z121_lich_cast/repulse) || escape_surround()))
 		return
-	// 首波召唤和沿最后目击方向破障不要求当前仍锁定玩家。
-	if(try_summon() || try_breach())
+	if(try_breach() || try_echo_swap())
+		return
+	if(focus)
+		boss.face_atom(focus)
+		if(phase >= 3 && world.time >= last_bolt_at + bolt_interval && begin_spell(/datum/z121_lich_cast/bolt))
+			return
+	// 全厅法阵只看地形。丢失视野后照常巡搜，施法本身不刷新交锋计时。
+	if(try_spell())
 		return
 	if(!focus)
 		if(searching())
@@ -140,30 +174,24 @@
 		else
 			patrol_arena()
 		return
-	boss.face_atom(focus)
-	// 仍走同一调度器。若无合法弹道或处于冷却，继续尝试其它技能和走位。
-	if(phase >= 3 && world.time >= last_bolt_at + bolt_interval && begin_spell(/datum/z121_lich_cast/bolt))
-		return
-	if(try_spell())
-		return
 	if(maneuver(last_seen, FALSE))
 		return
 	if(!can_see_unit(focus))
 		return
-	if(boss.melee_damage_upper && boss.Adjacent(focus) && world.time >= next_melee)
+	if(boss.melee_damage_upper && boss.Adjacent(focus) && world.time >= next_melee && fits_before_judgment(1 SECONDS))
 		next_melee = world.time + 2 SECONDS
 		recover_until = world.time + 1 SECONDS
 		INVOKE_ASYNC(boss, TYPE_PROC_REF(/mob/living/simple_animal/hostile, AttackingTarget))
 		return
 	begin_spell(/datum/z121_lich_cast/bolt)
 
-/datum/z121_lich_controller/proc/begin_phase(new_phase)
+/datum/z121_lich_controller/proc/begin_phase()
 	cancel_spell()
 	cancel_blink()
+	cancel_echo_swap()
 	walk(boss, 0)
-	phase = new_phase
-	recover_until = world.time + transition_delay
-	on_summon_phase()
+	announced_phase = phase
+	recover_until = max(opening_at, world.time + transition_delay)
 	major_index = 1
 	show_transition()
 	playsound(boss, 'sound/magic/antimagic.ogg', 70, TRUE)
@@ -173,4 +201,4 @@
 		if(3)
 			announce(span_boldwarning("死亡降临！大巫妖冷笑道：“你们所信奉的诸神，救不了你们。”"))
 		if(4)
-			announce(span_boldwarning("永生执念！大巫妖怒吼：“死亡？我早已超越了死亡！”"))
+			announce(span_boldwarning("永生执念！大巫妖怒吼：“死亡早已臣服于我！凡人，你们妄图终结永恒？”"))

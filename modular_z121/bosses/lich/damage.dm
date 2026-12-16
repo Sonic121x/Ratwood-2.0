@@ -15,7 +15,7 @@
 		set_ward(TRUE)
 		return FALSE
 	engage()
-	return TRUE
+	return !QDELETED(src) && !QDELETED(boss)
 
 /datum/z121_lich_controller
 	var/mob/living/damage_source
@@ -42,17 +42,30 @@
 
 /mob/living/simple_animal/hostile/boss/lich/adjustHealth(amount, updating_health = TRUE, forced = FALSE)
 	var/datum/z121_lich_controller/fight = z121_lich
-	if(!fight || forced || amount <= 0 || !fight.automatic())
+	if(!fight)
+		return ..()
+	if(fight.locked())
+		fight.unclaimed_damage = 0
+		return FALSE
+	if(amount <= 0 || !fight.automatic())
 		return ..()
 	fight.unclaimed_damage = 0
-	if(!fight.admit_attack(fight.damage_source))
+	if((status_flags & GODMODE) || z121_in_star_ward() || !fight.admit_attack(fight.damage_source))
 		return FALSE
+	fight.refresh_contact()
+	var/incoming = fight.absorb_bones(amount)
+	if(incoming <= 0)
+		return FALSE
+	amount = fight.share_damage(incoming)
+	// 原生可能将多段扣血合并到最后才 updatehealth。以实时损失量截断，不能用上次刷新后的 health。
 	var/before = bruteloss
-	. = ..()
+	amount = fight.cap_body_loss(amount)
+	if(fight.locked())
+		updating_health = TRUE
+	. = ..(amount, updating_health, forced)
 	if(QDELETED(fight) || bruteloss <= before)
 		return
-	// 即便伤害没有可认领的来源，也要中止回血。受击本身不提供攻击者坐标。
-	fight.refresh_contact()
+	fight.charge_bones(incoming)
 	if(!fight.focus)
 		fight.begin_search()
 	if(fight.damage_source)
@@ -61,12 +74,73 @@
 		fight.damage_time = world.time
 		fight.unclaimed_damage = bruteloss - before
 
+// 所有损失分量共用一个剩余额度，父级更新生命之前就要把溢出部分舍去。
+/datum/z121_lich_controller/proc/cap_body_loss(amount)
+	if(lock_until)
+		return amount
+	var/remaining = boss.maxHealth * (1 - immortal_fraction) - boss.getBruteLoss() - boss.getOxyLoss() - boss.getToxLoss() - boss.getFireLoss() - boss.getCloneLoss()
+	if(round(amount, DAMAGE_PRECISION) < round(remaining, DAMAGE_PRECISION))
+		return amount
+	start_immortality()
+	return max(0, remaining)
+
+// set*Loss 写的是独立分量的绝对值。只处理增加量，治疗和完整重置仍交给原生入口。
+/datum/z121_lich_controller/proc/direct_loss(amount, old_loss)
+	if(amount <= old_loss || !automatic())
+		return amount
+	if((boss.status_flags & GODMODE) || boss.z121_in_star_ward() || !admit_attack(damage_source))
+		return old_loss
+	refresh_contact()
+	var/incoming = absorb_bones(amount - old_loss)
+	var/loss = cap_body_loss(share_damage(incoming))
+	charge_bones(incoming)
+	return old_loss + loss
+
+/mob/living/simple_animal/hostile/boss/lich/setOxyLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(!z121_lich)
+		return ..()
+	if(z121_lich.locked())
+		return 0
+	amount = z121_lich.direct_loss(amount, getOxyLoss())
+	return ..(amount, updating_health || z121_lich.locked(), forced)
+
+/mob/living/simple_animal/hostile/boss/lich/setToxLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(!z121_lich)
+		return ..()
+	if(z121_lich.locked())
+		return 0
+	amount = z121_lich.direct_loss(amount, getToxLoss())
+	return ..(amount, updating_health || z121_lich.locked(), forced)
+
+/mob/living/simple_animal/hostile/boss/lich/setCloneLoss(amount, updating_health = TRUE, forced = FALSE)
+	if(!z121_lich)
+		return ..()
+	if(z121_lich.locked())
+		return 0
+	amount = z121_lich.direct_loss(amount, getCloneLoss())
+	return ..(amount, updating_health || z121_lich.locked(), forced)
+
+// 处理绕开 adjustHealth 的直接损失和失血判定。直接调用 death 或 qdel 的管理操作仍走原版流程。
+/mob/living/simple_animal/hostile/boss/lich/update_stat()
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(fight && fight.started && stat != DEAD)
+		var/floor_health = maxHealth * fight.immortal_fraction
+		if(!fight.lock_until && health <= floor_health && fight.automatic())
+			fight.start_immortality()
+		if(fight.locked())
+			health = floor_health
+		else if(fight.automatic())
+			fight.phase = max(fight.phase, fight.health_phase())
+	return ..()
+
 /mob/living/simple_animal/hostile/boss/lich/apply_damage(damage = 0, damagetype = BRUTE, def_zone = null, blocked = 0, forced = FALSE, spread_damage = FALSE)
 	var/datum/z121_lich_controller/fight = z121_lich
 	if(!fight)
 		return ..()
 	// 完全格挡的攻击可能不会进入 adjustHealth，不能认领上次伤害。
 	fight.unclaimed_damage = 0
+	if(fight.locked())
+		return 0
 	if(!forced && damage > 0 && !fight.admit_attack(fight.damage_source))
 		return 0
 	// 火柱检查防御、结算直伤、叠层引爆在同一调用链。第四层仅在引爆时短暂存在。
@@ -85,9 +159,12 @@
 	if((P.starting && !fight.in_arena(P.starting)) || !fight.admit_attack(P.firer))
 		return BULLET_ACT_BLOCK
 	var/mob/living/previous = fight.damage_source
+	var/previous_silver = fight.silver_source
+	fight.silver_source = z121_lich_silver_projectile(P)
 	fight.damage_source = isliving(P.firer) ? P.firer : null
 	. = ..()
 	fight.damage_source = previous
+	fight.silver_source = previous_silver
 
 /mob/living/simple_animal/hostile/boss/lich/attacked_by(obj/item/I, mob/living/user)
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -96,9 +173,12 @@
 	if(!fight.admit_attack(user))
 		return FALSE
 	var/mob/living/previous = fight.damage_source
+	var/previous_silver = fight.silver_source
+	fight.silver_source = I.is_silver
 	fight.damage_source = user
 	. = ..()
 	fight.damage_source = previous
+	fight.silver_source = previous_silver
 
 /mob/living/simple_animal/hostile/boss/lich/attack_hand(mob/living/carbon/human/user)
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -122,9 +202,13 @@
 	if(!fight.admit_attack(thrower))
 		return TRUE
 	var/mob/living/previous = fight.damage_source
+	var/previous_silver = fight.silver_source
+	var/obj/item/weapon = AM
+	fight.silver_source = istype(weapon) && weapon.is_silver
 	fight.damage_source = isliving(thrower) ? thrower : null
 	. = ..()
 	fight.damage_source = previous
+	fight.silver_source = previous_silver
 
 /mob/living/simple_animal/hostile/boss/lich/attack_threshold_check(damage, bodypart = null, damagetype = BRUTE, armorcheck = 0)
 	// 未过伤害阈值的挥击不会进入 apply_damage。

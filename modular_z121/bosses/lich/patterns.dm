@@ -1,0 +1,119 @@
+// 全厅法术只按地形划分安全格，不查询角色占位或目标坐标。临时墙体不会挡住墙后地板。
+/datum/z121_lich_controller/proc/room_floor(turf/tile)
+	return istype(tile, /turf/open/floor) && open_tile(tile, path_room) && tile.can_traverse_safely(boss)
+
+/datum/z121_lich_controller/proc/spatial_wall_between(turf/from, turf/destination)
+	for(var/turf/tile as anything in get_line(from, destination))
+		if(locate(/obj/effect/forcefield/z121_spatial_barrier) in tile)
+			return TRUE
+	return FALSE
+
+/datum/z121_lich_cast/bones
+	label = "万骨裂阵"
+	warning = "万骨裂阵！沿着裂隙间的空地躲避骨刺！"
+	room_spell = TRUE
+	windup = 1.6 SECONDS
+	cooldown = 12 SECONDS
+	damage = 55
+
+/datum/z121_lich_cast/bones/show_impact(turf/tile)
+	remember_effect(new /obj/effect/temp_visual/zizo_crack/z121_lich(tile))
+	remember_effect(new /obj/effect/temp_visual/dir_setting/curse/hand(tile, SOUTH, pick("left", "right")))
+
+/datum/z121_lich_cast
+	var/shift_x
+	var/shift_y
+
+// 分区内用四档优先级挑选安全通道。按累计面积向上取整，避免每个边角都额外多留一格。
+// 火幕地格最后才可分配，其余分区尚有空地时优先把缺少的安全格补到空地。
+/datum/z121_lich_cast/proc/draw_pattern()
+	if(wave == 1)
+		shift_x = rand(0, 11)
+		shift_y = rand(0, 11)
+	var/list/sectors = list()
+	var/list/unsafe = list()
+	var/list/floors = list()
+	for(var/turf/tile as anything in controller.room_tiles)
+		if(!controller.room_floor(tile))
+			continue
+		floors += tile
+		var/sector = "[round((tile.x - controller.throne.x) / 8)],[round((tile.y - controller.throne.y) / 8)]"
+		var/list/bands = sectors[sector]
+		if(!bands)
+			bands = list(list(), list(), list(), list(), list())
+			sectors[sector] = bands
+		var/rank = safety_rank(tile, tile.x + shift_x, tile.y + shift_y)
+		if((locate(/obj/effect/curtain_fire) in tile) || (locate(/obj/structure/forcefield_weak) in tile))
+			bands[5] += tile
+		else
+			bands[rank + 1] += tile
+	var/list/safe = list()
+	var/list/spare = list()
+	var/total = 0
+	for(var/sector in sectors)
+		var/list/bands = sectors[sector]
+		for(var/list/band as anything in bands)
+			total += length(band)
+		var/quota = CEILING(total / 4, 1)
+		for(var/i in 1 to 4)
+			for(var/turf/tile as anything in bands[i])
+				if(length(safe) < quota)
+					safe += tile
+				else
+					spare += tile
+		unsafe += bands[5]
+	var/remaining = CEILING(total / 4, 1) - length(safe)
+	if(remaining)
+		spare += unsafe
+		safe += spare.Copy(1, remaining + 1)
+	tiles = floors - safe
+
+// 0 最先作为安全格，3 最后。一个技能的连续波次共用图案偏移，各自固定本轮的预警。
+/datum/z121_lich_cast/proc/safety_rank(turf/tile, column, row)
+	return (column + row) % 4
+
+/datum/z121_lich_cast/bones/safety_rank(turf/tile, column, row)
+	return (column + (round(row / 4) % 2)) % 4
+
+/datum/z121_lich_cast/lightning/safety_rank(turf/tile, column, row)
+	if(column % 8 == 0 && row % 8 == 0)
+		centers += tile
+	return (column % 4 < 2 ? 1 : 0) + (row % 4 < 2 ? 2 : 0)
+
+/datum/z121_lich_cast/mist/safety_rank(turf/tile, column, row)
+	return (round(column / 2) + 2 * round(row / 2) + wave) % 4
+
+/datum/z121_lich_cast/rain/safety_rank(turf/tile, column, row)
+	if(column % 8 == 0 && row % 8 == 0)
+		centers += tile
+		return 3
+	return (round(column / 2) + round(row / 2) + rand(0, 1)) % 4
+
+/datum/z121_lich_cast/ring/safety_rank(turf/tile, column, row)
+	var/radius = round(sqrt((tile.x - origin.x) ** 2 + (tile.y - origin.y) ** 2))
+	return (radius + shift_x + 2 * (wave - 1)) % 4
+
+/datum/z121_lich_cast/lightning/verdict/safety_rank(turf/tile, column, row)
+	var/distance = max(abs(column % 7 - 3), abs(row % 7 - 3))
+	if(!distance)
+		centers += tile
+	return 3 - distance
+
+/datum/z121_lich_cast/judgment/safety_rank(turf/tile, column, row)
+	switch(wave)
+		if(1)
+			return column % 4
+		if(2)
+			return row % 4
+		if(3)
+			return (column + row) % 4
+
+// 原生爆发动画只按稀疏网格采样，雷暴与火柱的中心额外保留。每轮只有一次音效和一个计时器。
+/datum/z121_lich_cast/proc/room_impact(turf/tile)
+	return (tile.x * 3 + tile.y * 5 + shift_x + wave) % 23 == 0
+
+/datum/z121_lich_cast/lightning/room_impact(turf/tile)
+	return (tile in centers) || ..()
+
+/datum/z121_lich_cast/rain/room_impact(turf/tile)
+	return (tile in centers) || ..()

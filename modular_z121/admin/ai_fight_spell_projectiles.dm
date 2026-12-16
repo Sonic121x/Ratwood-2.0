@@ -240,6 +240,8 @@
 			continue
 		if(!spell_visible(obstacle, visible))
 			continue
+		if(lich_bolt && (istype(obstacle, /obj/structure/forcefield_weak) || istype(obstacle, /obj/effect/forcefield/z121_spatial_barrier)))
+			return tile
 		if(is_type_in_typecache(obstacle, directional))
 			if(get_dir(tile, from) == obstacle.dir || (obstacle.density && !istype(obstacle, /obj/structure/fluff/clock)))
 				return tile
@@ -295,10 +297,14 @@
 
 /datum/z121_ai_fight/proc/spell_flight_body(obj/projectile/bolt, turf/tile, list/visible, possible_splinter = FALSE)
 	// 弧射及追踪弹不能把中间角色当成掩体，弹射后原发射者也可能被命中。
-	if((bolt.arcshot && !possible_splinter) || bolt.homing || (bolt.pass_flags & PASSMOB) || istype(bolt, /obj/projectile/magic/seeker_orb) || istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
+	if((bolt.arcshot && !possible_splinter) || bolt.homing || (bolt.pass_flags & PASSMOB) || istype(bolt, /obj/projectile/magic/seeker_orb))
 		return null
+	var/obj/projectile/magic/arcane_barrage/z121_lich/fireball = bolt
 	for(var/mob/living/body in tile)
 		if(body == fighter || !body.density || !spell_visible(body, visible))
+			continue
+		// 巫妖火球穿过仆从。只以当前可见、可被直击的挑战者推算爆炸中心。
+		if(istype(fireball) && !fireball.controller?.can_hit(body))
 			continue
 		// 只看眼前角色，不查询原锁定目标或飞弹在视野外命中过谁。
 		if(!bolt.ignore_source_check && bolt.firer && (body == bolt.firer || body.buckled == bolt.firer || (bolt.firer in body.buckled_mobs)))
@@ -341,6 +347,8 @@
 			return FALSE
 		var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
 		if(impact)
+			if(istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
+				return TRUE
 			return get_dist(impact, landing) > bolt.z121_spell_splash()
 		if(!istype(bolt, /obj/projectile/bullet/z121_magic_arrow) && spell_flight_body(bolt, tile, visible))
 			if(istype(bolt, /obj/projectile/magic/leyline_arrow))
@@ -433,6 +441,8 @@
 			if(!tile || tile.z != fighter.z || !(tile in visible))
 				return
 			var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
+			if(impact && istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))
+				return
 			var/mob/living/interceptor = impact ? null : spell_flight_body(bolt, tile, visible, magic_arrow)
 			if(magic_arrow && interceptor && interceptor.stat != DEAD)
 				forecast_magic_splinter(bolt, tile, deadline, visible)

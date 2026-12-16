@@ -48,13 +48,13 @@
 	. = ..()
 	wave?.z121_finish_impact(watched, FALSE)
 
-// 闪现与攻击共用法印外观。只有 warn() 绘制的本波地格拥有施法凭据。
+// 闪现与攻击共用法印外观。只有攻击预警才拥有本波的施法凭据。
 /obj/effect/z121_lich_warning
 	var/datum/weakref/z121_lich_cast_ref
 
 // 同一次扇形齐射的所有箭共用命中名单。不能为预测调用会消耗护盾或改写名单的 resolve_impact。
 /obj/projectile/magic/arcane_barrage/z121_lich/proc/z121_can_threaten(mob/living/body)
-	return controller?.can_hit(body) && !(body in struck) && !body.z121_has_spatial_barrier() && !HAS_TRAIT(body, TRAIT_ANTIMAGIC)
+	return controller?.can_hit(body) && !(body in struck) && !body.z121_has_spatial_barrier() && !HAS_TRAIT(body, TRAIT_ANTIMAGIC) && !HAS_TRAIT(body, TRAIT_NOFIRE) && !HAS_TRAIT(body, TRAIT_RESISTHEAT)
 
 /datum/z121_lich_cast/proc/z121_can_threaten(mob/living/carbon/human/body)
 	return !harmless && controller?.can_hit(body) && !(body in struck) && !body.z121_has_spatial_barrier() && damage_factor(body) > 0

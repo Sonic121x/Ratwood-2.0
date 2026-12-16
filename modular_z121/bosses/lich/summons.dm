@@ -1,4 +1,4 @@
-// 两种护卫沿用各自原生的外观、攻击意图和死亡流程。战斗结束时只清理本次召来的实例。
+// 四种仆从沿用原生攻击意图和死亡流程。战斗结束时只清理本次召来的实例。
 /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich
 	faction = list("lich")
 	loot = list()
@@ -23,8 +23,9 @@
 // 保留原生寻路和近战行为，取消自行索敌、反击、拆障碍及闲逛。
 /datum/ai_controller/simple_skeleton/z121_lich
 	var/datum/weakref/lich_ref
-	var/regrouping = FALSE
-	var/taking_rally_step = FALSE
+	var/patrol_zone = 0
+	var/list/patrol_route = list()
+	var/next_patrol_plan = 0
 	blackboard = list(BB_TARGETTING_DATUM = new /datum/targetting_datum/basic/z121_lich())
 	planning_subtrees = list(/datum/ai_planning_subtree/basic_melee_attack_subtree)
 	idle_behavior = null
@@ -72,6 +73,7 @@
 	var/mob/living/simple_animal/hostile/rogue/skeleton/guard = pawn
 	guard.LoseTarget()
 	if(enemy)
+		patrol_route.Cut()
 		set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, enemy)
 		wake_for_combat()
 
@@ -97,17 +99,18 @@
 
 /datum/z121_lich_controller
 	var/list/guard_refs = list()
-	var/next_rally = 0
+	var/guard_cursor = 0
 
 /datum/z121_lich_controller/proc/spawn_guard(turf/tile, guard_type)
 	var/mob/living/simple_animal/hostile/rogue/skeleton/guard = new guard_type(tile)
 	if(QDELETED(guard))
 		return FALSE
 	var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
-	if(!istype(guard_ai) || guard.loc != tile || guard.stat == DEAD || !active())
+	if(!istype(guard_ai) || guard.loc != tile || guard.stat == DEAD || !battle_open())
 		qdel(guard)
 		return FALSE
 	guard_ai.lich_ref = WEAKREF(src)
+	guard_ai.patrol_zone = guard_zone_by_tile[tile] || 1
 	guard.mark_contract_spawned(dust_corpse = FALSE)
 	guard_refs += WEAKREF(guard)
 	RegisterSignal(guard, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_guard_step))
@@ -117,19 +120,13 @@
 		guard_ai.max_target_distance = 2 * guard.aggro_vision_range
 		RegisterSignal(guard, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(on_elite_damage))
 	// 刚出现就能接战。潜行侦测仍只在每秒的常规索敌时进行。
-	if(guard_ai.can_fight())
+	if(active() && guard_ai.can_fight())
 		guard_ai.order_attack(choose_guard_target(guard, null, FALSE))
 	return TRUE
 
 /datum/z121_lich_controller/proc/check_guard_step(mob/living/guard, atom/destination)
 	SIGNAL_HANDLER
 	if(!in_arena(destination))
-		return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
-	var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
-	if(!istype(guard_ai) || !guard_ai.taking_rally_step)
-		return
-	var/turf/step = destination
-	if(!isturf(step) || !vacant(step) || !step.can_traverse_safely(guard) || (locate(/obj/effect/curtain_fire) in step))
 		return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
 
 /datum/z121_lich_controller/proc/check_guard_attack(mob/living/guard, atom/enemy)
@@ -167,52 +164,112 @@
 			closest = distance
 	return chosen
 
+/datum/ai_controller/simple_skeleton/z121_lich/proc/stand_down()
+	patrol_route.Cut()
+	next_patrol_plan = 0
+	order_attack(null)
+
+/datum/ai_controller/simple_skeleton/z121_lich/elite/stand_down()
+	forget_target()
+	return ..()
+
+/datum/z121_lich_controller/proc/stop_guards()
+	for(var/datum/weakref/guard_ref as anything in guard_refs)
+		var/mob/living/guard = guard_ref.resolve()
+		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard?.ai_controller
+		if(istype(guard_ai) && !guard.client)
+			guard_ai.stand_down()
+
 /datum/z121_lich_controller/proc/command_guards()
 	if(!length(guard_refs))
 		return
-	var/can_command = active()
-	var/can_rally = can_command && phase >= 2 && world.time >= next_rally && world.time >= recover_until
-	can_rally = can_rally && !pending && !blink_destination && !boss.swinging && health_phase() <= phase
-	var/issued_rally = FALSE
-	for(var/datum/weakref/guard_ref as anything in guard_refs)
+	if(!active())
+		stop_guards()
+		return
+	// 每轮最多替两名仆从规划新路线，轮换起点以免堵路时总是同一批仆从占用预算。
+	var/plans_left = 2
+	var/count = length(guard_refs)
+	guard_cursor = (guard_cursor % count) + 1
+	for(var/i in 1 to count)
+		var/datum/weakref/guard_ref = guard_refs[((guard_cursor + i - 2) % count) + 1]
 		var/mob/living/simple_animal/hostile/rogue/skeleton/guard = guard_ref.resolve()
 		if(!guard || guard.stat == DEAD || guard.client)
 			continue
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
 		if(!istype(guard_ai))
 			continue
-		var/datum/ai_controller/simple_skeleton/z121_lich/elite/elite_ai = guard_ai
-		if(!can_command || !guard_ai.can_fight() || !in_arena(guard))
-			if(istype(elite_ai))
-				elite_ai.forget_target()
-			guard_ai.regrouping = FALSE
-			guard_ai.order_attack(null)
+		if(!guard_ai.can_fight() || !in_arena(guard))
+			guard_ai.stand_down()
 			continue
 		var/mob/living/chosen = choose_guard_target(guard, guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET], TRUE)
 		guard_ai.order_attack(chosen)
-		if(chosen || get_dist(guard, boss) <= 2 || (istype(elite_ai) && elite_ai.search_until > world.time))
-			guard_ai.regrouping = FALSE
+		var/datum/ai_controller/simple_skeleton/z121_lich/elite/elite_ai = guard_ai
+		if(chosen || (istype(elite_ai) && elite_ai.search_until > world.time))
 			continue
-		if(guard.anchored || guard.buckled || guard.pulledby || guard.swinging || !(guard.mobility_flags & MOBILITY_MOVE))
+		if(guard.anchored || guard.buckled || guard.pulledby || guard.swinging || !(guard.mobility_flags & MOBILITY_MOVE) || !COOLDOWN_FINISHED(guard_ai, movement_cooldown))
 			continue
-		// 失去目标时远处的仆从自行回靠。号令只召回闲置者，重新发现敌人就能恢复追击。
-		if(can_rally && !guard_ai.regrouping)
-			if(!issued_rally)
-				issue_rally()
-				issued_rally = TRUE
-			guard_ai.regrouping = TRUE
-		if(guard_ai.regrouping || get_dist(guard, boss) > 4)
-			// 单步绕障，不把主人写入近战目标，也不留下脱战后继续执行的移动指令。
-			guard_ai.taking_rally_step = TRUE
-			step_to(guard, boss, guard_ai.regrouping ? 2 : 4, guard_ai.movement_delay)
-			guard_ai.taking_rally_step = FALSE
+		if(!length(guard_ai.patrol_route))
+			if(!plans_left || !length(guard_zones) || world.time < guard_ai.next_patrol_plan)
+				continue
+			plans_left--
+			plan_guard_patrol(guard, guard_ai)
+		guard_patrol_step(guard, guard_ai)
 
-/datum/z121_lich_controller/proc/issue_rally()
-	next_rally = world.time + 6 SECONDS
-	announce(span_warning("亡者号令！大巫妖喝道：“归阵，护卫我的王座！”"))
-	track_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7(boss.loc, 1 SECONDS, GLOW_COLOR_ZIZO))
-	track_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(boss.loc))
-	playsound(boss, 'sound/magic/magnet.ogg', 65, TRUE)
+/datum/z121_lich_controller/proc/guard_patrol_step(mob/living/guard, datum/ai_controller/simple_skeleton/z121_lich/guard_ai)
+	var/list/route = guard_ai.patrol_route
+	if(!length(route))
+		return
+	var/turf/origin = guard.loc
+	var/turf/tile = route[length(route)]
+	if(!tile || get_dist(origin, tile) != 1 || !(get_dir(origin, tile) in GLOB.cardinals) || !vacant(tile) || (locate(/obj/effect/curtain_fire) in tile) || !origin.reachableTurftest(guard, tile))
+		route.Cut()
+		return
+	COOLDOWN_START(guard_ai, movement_cooldown, guard_ai.movement_delay)
+	route.len--
+	guard.Move(tile, get_dir(origin, tile))
+	if(!QDELETED(guard) && guard.loc != tile)
+		route.Cut()
+
+// 从各自出生的分区出发循环巡查。只读取地形，下一步才检查角色，避免借寻路追踪潜行者。
+/datum/z121_lich_controller/proc/plan_guard_patrol(mob/living/guard, datum/ai_controller/simple_skeleton/z121_lich/guard_ai)
+	guard_ai.next_patrol_plan = world.time + 2 SECONDS
+	var/turf/origin = guard.loc
+	if(guard_zone_by_tile[origin] == guard_ai.patrol_zone)
+		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
+	var/list/sector = guard_zones[guard_ai.patrol_zone]
+	if(!length(sector))
+		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
+		return
+	var/turf/goal = pick(sector)
+	var/list/queue = list(origin)
+	var/list/parent = list()
+	parent[origin] = origin
+	var/index = 1
+	var/turf/best
+	var/best_distance = INFINITY
+	while(index <= length(queue) && best_distance)
+		var/turf/current = queue[index++]
+		for(var/direction in GLOB.cardinals)
+			var/turf/tile = get_step(current, direction)
+			if(!tile || !guard_zone_by_tile[tile] || parent[tile] || !search_passage(guard, current, tile) || (locate(/obj/effect/curtain_fire) in tile))
+				continue
+			if(current == origin && (locate(/mob/living) in tile))
+				continue
+			parent[tile] = current
+			queue += tile
+			if(guard_zone_by_tile[tile] != guard_ai.patrol_zone)
+				continue
+			var/distance = get_dist(tile, goal)
+			if(distance < best_distance)
+				best_distance = distance
+				best = tile
+	if(!best)
+		// 整片区域被封锁时先巡查下一区，下一轮仍可回访。
+		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
+		return
+	while(best != origin)
+		guard_ai.patrol_route += best
+		best = parent[best]
 
 /datum/z121_lich_controller/proc/clear_guards()
 	for(var/datum/weakref/guard_ref as anything in guard_refs)
@@ -220,3 +277,4 @@
 		if(guard)
 			qdel(guard)
 	guard_refs.Cut()
+	guard_cursor = 0

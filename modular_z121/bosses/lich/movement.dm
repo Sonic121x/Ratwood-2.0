@@ -218,7 +218,7 @@
 	return distance >= 3 && distance <= 6 && clear_path(origin, tile)
 
 /datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE, restore_shot = FALSE)
-	if(world.time < next_blink_at || HAS_TRAIT(boss, TRAIT_NO_TELEPORT))
+	if(world.time < next_blink_at || !fits_before_judgment(1 SECONDS) || HAS_TRAIT(boss, TRAIT_NO_TELEPORT))
 		return FALSE
 	var/best = (escaping || restore_shot) ? -INFINITY : position_score(origin, goal, searching, threats)
 	var/turf/chosen

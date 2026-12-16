@@ -1,6 +1,7 @@
 /datum/z121_lich_controller
 	var/turf/throne
 	var/area/arena
+	var/list/room_tiles = list()
 	var/mutable_appearance/ward
 	var/empty_since
 	var/started = FALSE
@@ -9,6 +10,7 @@
 	var/const/path_occupy = 3
 	var/const/path_ground = 4
 	var/const/path_breach = 5
+	var/const/path_room = 6
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt_probe
 
 // 单向门外的走廊也被地图标为 bossroom，须同时过滤禁传送地毯和屏障。
@@ -16,11 +18,18 @@
 	var/turf/tile = get_turf(place)
 	return tile && throne && tile.z == throne.z && get_area(tile) == arena && !tile.teleport_restricted && !(locate(/obj/effect/oneway/lich) in tile)
 
-// 复用一枚从不发射、不放入地图的魔箭查询原生 CanPass，避免逐个复制火盆、窗和铁栏的通行规则。
+// 在实际接战时收集同楼层地板。每轮预警、落地时再检查临时墙体等动态障碍。
+/datum/z121_lich_controller/proc/collect_room_tiles()
+	room_tiles.Cut()
+	for(var/turf/open/floor/tile in arena)
+		if(in_arena(tile))
+			room_tiles += tile
+
+// 复用一枚从不发射、不放入地图的火球查询原生 CanPass，避免逐个复制火盆、窗和铁栏的通行规则。
 /datum/z121_lich_controller/proc/bolt_passes(atom/obstacle, turf/from, atom/firer)
 	if(istype(obstacle, /obj/structure/chair))
 		return TRUE
-	// 箭矢结界按发射者所在的半平面判定。选位时发射点是假想的落脚格，不能取魔箭的上一格。
+	// 箭矢结界按发射者所在的半平面判定。选位时发射点是假想的落脚格，不能取火球的上一格。
 	if(istype(obstacle, /obj/structure/arrow_ward))
 		var/obj/structure/arrow_ward/ward = obstacle
 		return firer && (get_dir(ward, firer) & REVERSE_DIR(ward.shield_dir))
@@ -33,7 +42,7 @@
 		bolt_probe.firer = boss
 	return obstacle.CanPass(bolt_probe, from)
 
-// 震环与闪现仍用默认通道。地面法术可越过透明召唤墙，崩解只能到达迎面第一段墙体。
+// 闪现用默认通道。局部地面法术可越过透明召唤墙，崩解只能到达迎面第一段墙体。
 /datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous, atom/firer, obj/structure/forcefield_weak/breach_target)
 	if(!in_arena(tile) || tile.opacity)
 		return FALSE
@@ -48,6 +57,9 @@
 	for(var/obj/obstacle in tile)
 		if(mode == path_breach && obstacle == breach_target)
 			continue
+		// 力墙可以直接盖在施法者身上。不能用同格临时墙抹去已预警的地板伤害。
+		if(mode == path_room && (obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice || obstacle.type == /obj/structure/forcefield_weak/shelter_wall))
+			continue
 		if(obstacle.opacity)
 			return FALSE
 		if(mode != path_sight && istype(obstacle, /obj/effect/forcefield/z121_spatial_barrier))
@@ -55,7 +67,7 @@
 		if(mode == path_bolt && istype(obstacle, /obj/structure/fluff/statue) && get_dir(tile, previous) == obstacle.dir)
 			return FALSE
 		if(istype(obstacle, /obj/machinery/light/rogue/firebowl))
-			if(mode == path_occupy)
+			if(mode == path_occupy || mode == path_room)
 				return FALSE
 			if(mode == path_ground || mode == path_breach)
 				continue
@@ -68,7 +80,7 @@
 			continue
 		if(mode == path_ground && (obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice))
 			continue
-		if(mode == path_occupy || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
+		if(mode == path_occupy || mode == path_room || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
 			return FALSE
 	return TRUE
 
@@ -139,6 +151,11 @@
 /datum/z121_lich_controller/proc/engage()
 	if(!ward && started && isnull(empty_since))
 		return
+	// 受击可以先于空场轮询唤醒控制器。已过重置期限时不能沿用上一场的锁血与军团记录。
+	if(!isnull(empty_since) && world.time >= empty_since + reset_delay)
+		reset_encounter()
+		if(QDELETED(src) || QDELETED(boss))
+			return
 	empty_since = null
 	set_ward(FALSE)
 	refresh_contact()
@@ -148,8 +165,10 @@
 		announce(span_danger("王座的护盾消散了，大巫妖再次迎战！"))
 		return
 	started = TRUE
+	collect_room_tiles()
 	last_bolt_at = world.time
-	recover_until = world.time + opening_delay
+	opening_at = world.time + opening_delay
+	recover_until = opening_at
 	announce(span_boldwarning("大巫妖喝道：“谁敢惊扰我的王座？”"))
 
 /datum/z121_lich_controller/proc/stand_down()
@@ -166,15 +185,20 @@
 /datum/z121_lich_controller/proc/reset_encounter()
 	started = FALSE
 	empty_since = null
-	clear_guards()
+	reset_defenses()
+	clear_echoes()
+	reset_summons()
 	reset_spells()
 	reset_movement()
 	reset_targets()
 	phase = 1
+	announced_phase = 1
+	queued_phase = 0
+	opening_at = 0
+	room_tiles.Cut()
 	recover_until = 0
 	last_bolt_at = 0
 	next_regeneration = 0
-	reset_summons()
 	next_melee = 0
 	return_home()
 	if(QDELETED(src) || QDELETED(boss))

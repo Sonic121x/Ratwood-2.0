@@ -117,11 +117,11 @@
 
 /datum/z121_lich_cast/lightning/verdict/dress_marker(obj/effect/z121_lich_warning/marker, delay)
 	..()
-	if(marker.loc == aim)
+	if(marker.loc in centers)
 		marker.color = "#ff4040"
 
-/datum/z121_lich_cast/mist/show_warning(turf/tile, delay)
-	markers += new /obj/effect/temp_visual/frozen_mist_tile/z121_lich(tile, delay)
+/datum/z121_lich_cast/mist
+	warning_style = /obj/effect/temp_visual/frozen_mist_tile
 
 /datum/z121_lich_cast/mist/show_impact(turf/tile)
 	var/obj/effect/temp_visual/small_smoke/halfsecond/smoke = new(tile)
@@ -160,9 +160,6 @@
 /obj/effect/temp_visual/thunderstrike_actual/z121_lich
 	light_outer_range = 0
 
-/obj/effect/temp_visual/frozen_mist_tile/z121_lich
-	light_outer_range = 0
-
 /obj/effect/temp_visual/wither_strike/z121_lich
 	light_outer_range = 0
 
@@ -170,37 +167,52 @@
 	duration = 0.8 SECONDS
 	color = GLOW_COLOR_ZIZO
 
-/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck)
-	if(!active())
+/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss)
+	if(!active() || QDELETED(caster) || caster.stat != CONSCIOUS || !in_arena(caster) || !in_arena(aim))
 		return
-	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt = new(get_turf(boss))
+	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt = new(get_turf(caster))
 	projectiles += bolt
 	bolt.controller = src
 	bolt.struck = struck
-	bolt.firer = boss
-	bolt.fired_from = boss
-	bolt.preparePixelProjectile(aim, boss, spread = offset)
+	bolt.firer = caster
+	bolt.fired_from = caster
+	if(caster != boss)
+		bolt.name = "分身的火球"
+		bolt.damage = 35
+		bolt.splash_damage = 15
+		bolt.scorch = FALSE
+	bolt.preparePixelProjectile(aim, caster, spread = offset)
 	bolt.fire()
-	// 取消的预警、失去视野和未能发射的投射物都不重置补箭计时。
-	if(bolt?.fired)
+	if(caster == boss && bolt?.fired)
 		last_bolt_at = world.time
 
 /datum/z121_lich_controller/proc/clear_projectiles()
+	clear_souls()
 	QDEL_NULL(bolt_probe)
 	for(var/obj/projectile/bolt as anything in projectiles.Copy())
 		qdel(bolt)
 
-// 只有王座魔箭提高伤害。沿用原版护甲和抗魔结算，同一次齐射的箭共用命中记录。
+// 保留王座弹体的路径和原生直击链。只借用火球外观，不调用会点燃地面、损坏建筑的原生爆炸。
 /obj/projectile/magic/arcane_barrage/z121_lich
-	damage = 40
-	spell_impact_color = GLOW_COLOR_ARCANE
+	name = "炼狱火球"
+	icon_state = "fireball"
+	damage = 60
+	spell_impact_color = GLOW_COLOR_FIRE
 	ricochets_max = 0
 	object_damage_multiplier = 0
 	cannot_cross_z = TRUE
 	var/datum/z121_lich_controller/controller
 	var/list/struck
+	var/splash_damage = 30
+	var/scorch = TRUE
+	var/turf/impact_tile
+	var/mob/living/direct_victim
+	var/injury_before
 
-// 原生先按完整伤害结算装备耐久。仅王座魔箭和弹幕减少护甲吸收，盾挡仍在查甲前生效。
+/obj/projectile/magic/arcane_barrage/z121_lich/z121_spell_splash()
+	return 1
+
+// 原生先按完整伤害结算装备耐久。王座火球的直击和溅射共用穿甲比例。
 /mob/living/run_armor_check(def_zone = null, attack_flag = "blunt", absorb_text = null, soften_text = null, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon = null, pen_info, no_debuff = FALSE)
 	. = ..()
 	if(attack_flag == "fire" && istype(used_weapon, /obj/projectile/magic/arcane_barrage/z121_lich) && damage > 0)
@@ -211,6 +223,8 @@
 		controller.projectiles -= src
 		controller = null
 	struck = null
+	direct_victim = null
+	impact_tile = null
 	return ..()
 
 /obj/projectile/magic/arcane_barrage/z121_lich/Move(atom/newloc, dir = NONE)
@@ -219,7 +233,7 @@
 		return FALSE
 	return ..()
 
-// 有人坐下的椅子和长凳会在原生 Cross 中拦截投射物。只放行已经通过弹道检查的王座魔箭。
+// 有人坐下的椅子和长凳会在原生 Cross 中拦截投射物。只放行已经通过弹道检查的王座火球。
 /obj/structure/chair/Cross(atom/movable/mover)
 	. = ..()
 	if(!. && !opacity && istype(mover, /obj/projectile/magic/arcane_barrage/z121_lich))
@@ -236,16 +250,74 @@
 	return ..()
 
 /obj/projectile/magic/arcane_barrage/z121_lich/on_hit(atom/target, blocked = FALSE)
+	if(!isliving(target) || !controller?.can_hit(target))
+		return BULLET_ACT_BLOCK
+	// 骑乘等原生命中转移也必须遵守同一轮的命中名单和新目标的防御。
+	if(target != direct_victim)
+		if(target in struck)
+			return BULLET_ACT_BLOCK
+		struck += target
+		if(warded(target))
+			return BULLET_ACT_BLOCK
 	. = ..()
-	if(. == BULLET_ACT_HIT && !QDELETED(src) && !QDELETED(controller) && isliving(target) && !QDELETED(target) && blocked < 100 && blocked < damage)
-		controller.track_effect(new /obj/effect/temp_visual/spell_impact(get_turf(target), spell_impact_color, spell_impact_intensity))
+	// 盾挡同样会调用 on_hit(..., 100)。先记录通过防御的落点，等原生直伤结算完再引爆。
+	if(. == BULLET_ACT_HIT && !QDELETED(src) && !QDELETED(target) && blocked < 100 && blocked < damage)
+		impact_tile = get_turf(target)
+		direct_victim = target
+		if(scorch)
+			injury_before = burn_injury(direct_victim)
 
-// 在护盾、偏转和伤害结算前占用这一轮的命中机会，防止同轮后续飞弹重复消耗防守。
+// 简单生物将灼伤计入统一的 bruteloss，碳基生物则按部位累计。完全免伤时不叠灼烧。
+/obj/projectile/magic/arcane_barrage/z121_lich/proc/burn_injury(mob/living/victim)
+	return istype(victim, /mob/living/simple_animal) ? victim.getBruteLoss() : victim.getFireLoss()
+
+// 直击与溅射均在检查防御前占用本次齐射的命中机会，抵挡第一发后不会被其余火球再次消耗防守。
 /obj/projectile/magic/arcane_barrage/z121_lich/resolve_impact(atom/target, pointblank = FALSE)
 	if(!isliving(target) || !controller?.active() || !controller.can_hit(target) || (target in struck))
 		return BULLET_ACT_BLOCK
 	var/mob/living/victim = target
 	struck += victim
-	if((victim.status_flags & GODMODE) || victim.z121_has_spatial_barrier() || victim.guard_deflect_spell(name, FALSE, controller.boss, FALSE))
+	if(warded(victim))
 		return BULLET_ACT_BLOCK
-	return ..()
+	direct_victim = victim
+	. = ..()
+	if(QDELETED(src) || !impact_tile || !controller?.active())
+		return
+	if(scorch && controller.can_hit(direct_victim) && burn_injury(direct_victim) > injury_before)
+		apply_scorch_stack(direct_victim, 2, def_zone)
+	burst(impact_tile)
+
+/obj/projectile/magic/arcane_barrage/z121_lich/proc/warded(mob/living/victim)
+	return HAS_TRAIT(victim, TRAIT_NOFIRE) || HAS_TRAIT(victim, TRAIT_RESISTHEAT) || victim.z121_has_spatial_barrier() || victim.guard_deflect_spell(name, FALSE, firer, FALSE)
+
+/obj/projectile/magic/arcane_barrage/z121_lich/on_range()
+	if(!impact_tile && !QDELETED(src))
+		burst(get_turf(src))
+	qdel(src)
+
+/obj/projectile/magic/arcane_barrage/z121_lich/proc/burst(turf/center)
+	if(!controller?.active() || !controller.in_arena(center))
+		return
+	controller.track_effect(new /obj/effect/temp_visual/explosion(center))
+	playsound(center, pick(explode_sound), 75, TRUE)
+	for(var/turf/tile in range(1, center))
+		if(!controller.clear_path(center, tile))
+			continue
+		for(var/mob/living/victim in tile)
+			if((victim in struck) || !controller.can_hit(victim))
+				continue
+			struck += victim
+			if(warded(victim) || victim.anti_magic_check())
+				continue
+			if(ishuman(victim))
+				var/mob/living/carbon/human/human = victim
+				if(human.check_shields(src, splash_damage, name, PROJECTILE_ATTACK, armor_penetration))
+					continue
+			var/blocked = victim.run_armor_check(BODY_ZONE_CHEST, "fire", damage = splash_damage, blade_dulling = BCLASS_BURN, intdamfactor = 1, used_weapon = src, no_debuff = TRUE)
+			z121_spell_effect_applied(victim)
+			var/before = scorch ? burn_injury(victim) : 0
+			victim.apply_damage(splash_damage, BURN, BODY_ZONE_CHEST, blocked, spread_damage = TRUE)
+			if(scorch && controller?.can_hit(victim) && burn_injury(victim) > before)
+				apply_scorch_stack(victim)
+			if(QDELETED(src) || !controller?.active())
+				return

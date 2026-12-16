@@ -7,13 +7,13 @@
 	major = FALSE
 	counter = TRUE
 	windup = 1.4 SECONDS
-	cooldown = 12 SECONDS
+	cooldown = 10 SECONDS
 	damage = 40
 	armor_bypass = 0.3
 
 /datum/z121_lich_cast/wither/select_tiles()
 	for(var/mob/living/player in ground_targets())
-		if(player.loc == origin || get_dist(origin, player) > 10)
+		if(player.loc == origin || get_dist(origin, player) > 14)
 			continue
 		aim = player.loc
 		for(var/turf/tile as anything in get_line(origin, aim))
@@ -33,7 +33,7 @@
 	major = FALSE
 	counter = TRUE
 	windup = 1.3 SECONDS
-	cooldown = 10 SECONDS
+	cooldown = 9 SECONDS
 	damage = 60
 
 /datum/z121_lich_cast/pressure/select_tiles()
@@ -56,43 +56,20 @@
 	label = "坟墓寒雾"
 	tint = GLOW_COLOR_ICE
 	impact_sound = 'sound/spellbooks/crystal.ogg'
+	room_spell = TRUE
 	windup = 1.5 SECONDS
-	cooldown = 15 SECONDS
+	cooldown = 14 SECONDS
 	damage = 20
 	waves = 3
 	interval = 1 SECONDS
-	var/list/footprint = list()
 
 /datum/z121_lich_cast/mist/select_tiles()
 	struck.Cut()
-	if(wave == 1)
-		var/list/targets = ground_targets()
-		var/best = -1
-		for(var/mob/living/player in targets)
-			var/value = controller.standing_still(player) ? 1 : 0
-			if(!controller.bolt_clear(origin, player.loc))
-				value += 3
-			for(var/mob/living/other in targets)
-				if(player != other && get_dist(player, other) <= 1)
-					value += 2
-			if(value > best)
-				best = value
-				aim = player.loc
-		if(best < 0)
-			return
-		warning = "坟墓寒雾！寒气将连续爆发三次，快离开雾区！"
-		for(var/turf/tile in range(1, aim))
-			if(reachable(tile) && controller.ground_clear(aim, tile))
-				footprint += tile
-	else
-		warning = null
+	warning = "坟墓寒雾，第[wave]轮！快离开雾区！"
+	if(wave > 1)
 		charge_sound = null
 		impact_sound = 'sound/spellbooks/icicle.ogg'
-	// 后续只在原有预警区域内重验障碍，不刷新落点或扩大范围。
-	if(!reachable(aim))
-		return
-	for(var/turf/tile as anything in footprint)
-		add_area_tile(aim, tile)
+	return ..()
 
 /datum/z121_lich_cast/mist/hit(mob/living/victim, factor)
 	controller.apply_chill(victim)
