@@ -35,50 +35,8 @@
 			available |= choice.sprite_accessories
 	return available
 
-/datum/z121_hyde_appearance/proc/menu(mob/living/carbon/human/body)
-	var/list/items = list()
-	if(body.get_bodypart_feature_of_slot(BODYPART_FEATURE_HAIR))
-		var/datum/sprite_accessory/hair/hair = hair_style ? SPRITE_ACCESSORY(hair_style) : null
-		items["发型 · [hair?.name || "沿用原身"]"] = NAMEOF(src, hair_style)
-		items["发色 · [hair_color]"] = NAMEOF(src, hair_color)
-	if(body.get_bodypart_feature_of_slot(BODYPART_FEATURE_FACIAL_HAIR))
-		var/datum/sprite_accessory/hair/beard = beard_style ? SPRITE_ACCESSORY(beard_style) : null
-		items["胡须 · [beard?.name || "沿用原身"]"] = NAMEOF(src, beard_style)
-		items["胡须颜色 · [beard_color]"] = NAMEOF(src, beard_color)
-	if(body.getorganslot(ORGAN_SLOT_EYES))
-		items["双眼瞳色 · [eye_color]"] = NAMEOF(src, eye_color)
-		items["异色瞳 · [second_color || "双眼同色"]"] = NAMEOF(src, second_color)
-	var/datum/mob_descriptor/voice/voice = MOB_DESCRIPTOR(voice_description)
-	items["嗓音 · [voice.name]"] = NAMEOF(src, voice_description)
-	items["表情音调 · [voice_pitch]"] = NAMEOF(src, voice_pitch)
-	items["说话音调 · [vocal_pitch]"] = NAMEOF(src, vocal_pitch)
-	items["恢复默认"] = "reset"
-	items["确认并锁定外观"] = "lock"
-	items["暂存并关闭"] = "close"
-	return items
-
-/datum/z121_hyde_appearance/proc/style_menu(mob/living/carbon/human/body, facial)
-	var/list/items = list("沿用原身" = FALSE)
-	var/list/used = list()
-	for(var/style in styles(body, facial))
-		var/datum/sprite_accessory/hair/accessory = SPRITE_ACCESSORY(style)
-		items[avoid_assoc_duplicate_keys(accessory.name, used)] = style
-	return items
-
-/datum/z121_hyde_appearance/proc/voice_menu()
-	var/list/items = list()
-	var/list/used = list()
-	var/datum/descriptor_choice/voice/choice = DESCRIPTOR_CHOICE(/datum/descriptor_choice/voice)
-	for(var/descriptor in choice.descriptors)
-		if(ispath(descriptor, /datum/mob_descriptor/voice/custom))
-			continue
-		var/datum/mob_descriptor/voice/voice = MOB_DESCRIPTOR(descriptor)
-		items[avoid_assoc_duplicate_keys(voice.name, used)] = descriptor
-	return items
-
 /datum/z121_hyde_session
-	var/datum/appearance_input
-	var/appearance_revision = -1
+	var/datum/z121_hyde_editor/appearance_input
 
 /mob/proc/z121_hyde_customize()
 	set name = "塑造另一个我"
@@ -94,89 +52,246 @@
 	session.offer_appearance()
 
 /datum/z121_hyde_session/proc/cancel_appearance()
-	appearance_revision = -1
-	if(istype(appearance_input, /datum/tgui_list_input))
-		var/datum/tgui_list_input/dialog = appearance_input
-		dialog.closed = TRUE
 	QDEL_NULL(appearance_input)
 
 /datum/z121_hyde_session/proc/can_customize(client/player, revision)
 	return !QDELETED(src) && generation == revision && !guest_active && !QDELETED(profile) && !profile.locked \
-		&& player && player.ckey == guest_id && player.mob == guest_seat && guest_seat.z121_current_hyde() == src \
-		&& world.time + 1 SECONDS < deadline
+		&& player && player.ckey == guest_id && player.mob == guest_seat && guest_seat?.client == player \
+		&& guest_seat.z121_current_hyde() == src && world.time + 1 SECONDS < deadline
 
 /datum/z121_hyde_session/proc/offer_appearance()
 	var/client/player = guest_seat?.client
-	var/revision = generation
-	if(!can_customize(player, revision) || appearance_revision == revision)
+	if(!can_customize(player, generation))
 		return
-	cancel_appearance()
-	appearance_revision = revision
-	while(can_customize(player, revision))
-		var/field = appearance_choice("「[alias]」的外观确认后将锁定。关闭窗口会保留草稿，下次等待时可继续编辑。确认前使用默认外观。", profile.menu(body))
-		if(!can_customize(player, revision) || !field || field == "close")
-			break
-		if(field == "reset")
-			profile.reset_draft()
-			continue
-		if(field == "lock")
-			profile.locked = TRUE
-			record("副人格确认外观")
-			to_chat(guest_seat, span_notice("我记住了自己的模样。下次掌控人形时，这副面貌便会显现。"))
-			break
-		var/value = edit_appearance_field(field)
-		if(!can_customize(player, revision))
-			break
-		if(isnull(value))
-			continue
-		// field 仅取自服务端菜单，客户端只提交选项的显示名称。
-		profile.vars[field] = value
-		if(field == NAMEOF(profile, eye_color))
-			profile.second_color = null
-	if(appearance_revision == revision)
-		cancel_appearance()
+	if(!appearance_input)
+		appearance_input = new(src, player)
+	appearance_input.ui_interact(guest_seat)
 
-// 直接持有窗口，便于交接、断线和变身时立即收起。所有输入都受本轮截止时间限制。
-/datum/z121_hyde_session/proc/appearance_choice(prompt, list/options)
-	var/datum/tgui_list_input/dialog = new(guest_seat, prompt, "塑造另一个我", options, null, deadline - world.time, GLOB.tgui_always_state)
-	appearance_input = dialog
-	dialog.ui_interact(guest_seat)
-	dialog.wait()
-	if(!QDELETED(dialog))
-		. = options[dialog.choice]
-		QDEL_NULL(appearance_input)
+// 窗口只属于本轮等待席上的连接。目录下标仅在本窗口内有效，不接收客户端提交的类型路径。
+/datum/z121_hyde_editor
+	var/datum/z121_hyde_session/session
+	var/client/reader
+	var/revision
+	var/last_request = 0
+	var/error
+	var/list/catalog
+	var/list/hair_styles
+	var/list/beard_styles
+	var/list/voices = list()
+	var/has_eyes
+	var/species_type
+	var/datum/bark/bark
 
-/datum/z121_hyde_session/proc/edit_appearance_field(field)
-	switch(field)
-		if(NAMEOF(profile, hair_style), NAMEOF(profile, beard_style))
-			var/facial = field == NAMEOF(profile, beard_style)
-			return appearance_choice(facial ? "选择胡须样式" : "选择发型", profile.style_menu(body, facial))
-		if(NAMEOF(profile, voice_description))
-			return appearance_choice("选择说话时的嗓音描述", profile.voice_menu())
-		if(NAMEOF(profile, voice_pitch), NAMEOF(profile, vocal_pitch))
-			var/speaking = field == NAMEOF(profile, vocal_pitch)
-			var/datum/bark/bark = GLOB.bark_list[body.vocal_bark_id] || /datum/bark
-			var/low = speaking ? initial(bark.minpitch) : MIN_VOICE_PITCH
-			var/high = speaking ? initial(bark.maxpitch) : MAX_VOICE_PITCH
-			var/datum/tgui_input_number/dialog = new(guest_seat, "音调范围为 [low] 至 [high]，数值越低越低沉。", speaking ? "说话音调" : "表情音调", clamp(profile.vars[field], low, high), high, low, deadline - world.time, FALSE, GLOB.tgui_always_state)
-			appearance_input = dialog
-			dialog.ui_interact(guest_seat)
-			dialog.wait()
-			if(!QDELETED(dialog))
-				if(isnum(dialog.entry))
-					. = clamp(dialog.entry, low, high)
-				QDEL_NULL(appearance_input)
-		if(NAMEOF(profile, hair_color), NAMEOF(profile, beard_color), NAMEOF(profile, eye_color), NAMEOF(profile, second_color))
-			var/prompt = "选择颜色"
-			if(field == NAMEOF(profile, eye_color))
-				prompt = "选择双眼的颜色。确认后将取消异色瞳。"
-			else if(field == NAMEOF(profile, second_color))
-				prompt = "选择另一只眼睛的颜色。"
-			var/datum/tgui_color_picker/dialog = new(guest_seat, prompt, "塑造另一个我", profile.vars[field] || profile.eye_color, deadline - world.time, TRUE, GLOB.tgui_always_state)
-			appearance_input = dialog
-			dialog.ui_interact(guest_seat)
-			dialog.wait()
-			if(!QDELETED(dialog))
-				if(dialog.choice)
-					. = sanitize_hexcolor(dialog.choice, 6, TRUE)
-				QDEL_NULL(appearance_input)
+/datum/z121_hyde_editor/New(datum/z121_hyde_session/pair, client/player)
+	..()
+	reader = player
+	session = pair
+	revision = pair.generation
+	catalog = build_catalog()
+
+/datum/z121_hyde_editor/Destroy()
+	if(session?.appearance_input == src)
+		session.appearance_input = null
+	SStgui.close_uis(src)
+	reader = null
+	session = null
+	return ..()
+
+/datum/z121_hyde_editor/proc/can_use(mob/user)
+	return !QDELETED(src) && session?.appearance_input == src && user == session.guest_seat && session.can_customize(reader, revision)
+
+/datum/z121_hyde_editor/ui_state(mob/user)
+	return GLOB.tgui_always_state
+
+/datum/z121_hyde_editor/ui_status(mob/user, datum/ui_state/state)
+	return can_use(user) ? UI_INTERACTIVE : UI_CLOSE
+
+/datum/z121_hyde_editor/ui_interact(mob/user, datum/tgui/ui)
+	if(!can_use(user))
+		ui?.close()
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(ui || QDELETED(src))
+		return
+	ui = new(user, src, "HydeAppearance", "化身博士 · 塑造另一个我")
+	ui.close_on_mob_transfer = TRUE
+	ui.set_autoupdate(FALSE)
+	if(!ui.open("无法打开外观面板，请先关闭其他窗口。"))
+		if(!QDELETED(ui))
+			ui.close()
+		if(!QDELETED(src))
+			qdel(src)
+
+/datum/z121_hyde_editor/ui_close(mob/user)
+	. = ..()
+	if(!QDELETED(src))
+		qdel(src)
+
+/datum/z121_hyde_editor/ui_static_data(mob/user)
+	if(!can_use(user))
+		return list()
+	return list("editor" = REF(src), "revision" = revision, "catalog" = catalog)
+
+/datum/z121_hyde_editor/proc/style_names(list/styles)
+	if(isnull(styles))
+		return null
+	var/list/names = list("沿用原身")
+	var/list/used = list()
+	for(var/style in styles.Copy())
+		var/datum/sprite_accessory/accessory = SPRITE_ACCESSORY(style)
+		if(!accessory?.name)
+			styles -= style
+			continue
+		names += avoid_assoc_duplicate_keys(accessory.name, used)
+	return names
+
+/datum/z121_hyde_editor/proc/build_catalog()
+	var/mob/living/carbon/human/body = session.body
+	species_type = body.dna?.species?.type
+	if(body.get_bodypart_feature_of_slot(BODYPART_FEATURE_HAIR))
+		hair_styles = session.profile.styles(body, FALSE)
+	if(body.get_bodypart_feature_of_slot(BODYPART_FEATURE_FACIAL_HAIR))
+		beard_styles = session.profile.styles(body, TRUE)
+	has_eyes = !!body.getorganslot(ORGAN_SLOT_EYES)
+	bark = GLOB.bark_list[body.vocal_bark_id] || /datum/bark
+	var/list/voice_names = list()
+	var/list/used = list()
+	var/datum/descriptor_choice/voice/choice = DESCRIPTOR_CHOICE(/datum/descriptor_choice/voice)
+	for(var/descriptor in choice.descriptors)
+		if(ispath(descriptor, /datum/mob_descriptor/voice/custom))
+			continue
+		var/datum/mob_descriptor/voice/voice = MOB_DESCRIPTOR(descriptor)
+		voices += descriptor
+		voice_names += avoid_assoc_duplicate_keys(voice.name, used)
+	return list(
+		"alias" = session.alias,
+		"hair" = style_names(hair_styles),
+		"beard" = style_names(beard_styles),
+		"eyes" = has_eyes,
+		"voices" = voice_names,
+		"voicePitch" = list(MIN_VOICE_PITCH, MAX_VOICE_PITCH),
+		"vocalPitch" = list(initial(bark.minpitch), initial(bark.maxpitch)),
+		"hairColors" = HAIR_COLOR_LIST,
+		"eyeColors" = EYE_COLOR_LIST,
+	)
+
+// 只取所选样式的原始灰度图。拖动色盘时由浏览器逐像素乘色，不创建预览身体。
+/datum/z121_hyde_editor/proc/thumbnail(slot, style)
+	if(!style)
+		var/datum/bodypart_feature/hair/feature = session.body.get_bodypart_feature_of_slot(slot)
+		style = feature?.accessory_type
+	if(!style)
+		return ""
+	var/static/list/cache = list()
+	if(isnull(cache[style]))
+		var/datum/sprite_accessory/accessory = SPRITE_ACCESSORY(style)
+		if(!accessory?.icon_state)
+			return ""
+		if(!icon_exists(accessory.icon, accessory.icon_state))
+			return null
+		cache[style] = icon2base64(icon(accessory.icon, accessory.icon_state, SOUTH, 1))
+	return cache[style]
+
+/datum/z121_hyde_editor/ui_data(mob/user)
+	if(!can_use(user))
+		return list()
+	var/datum/z121_hyde_appearance/profile = session.profile
+	var/hair = hair_styles?.Find(profile.hair_style) || 0
+	var/beard = beard_styles?.Find(profile.beard_style) || 0
+	return list(
+		"ack" = last_request,
+		"remaining" = ceil((session.deadline - world.time - 1 SECONDS) / (1 SECONDS)),
+		"error" = error,
+		"hairImage" = hair_styles ? thumbnail(BODYPART_FEATURE_HAIR, hair ? profile.hair_style : null) : null,
+		"beardImage" = beard_styles ? thumbnail(BODYPART_FEATURE_FACIAL_HAIR, beard ? profile.beard_style : null) : null,
+		"draft" = list(
+			"hair" = hair,
+			"beard" = beard,
+			"voice" = voices.Find(profile.voice_description),
+			"hairColor" = profile.hair_color,
+			"beardColor" = profile.beard_color,
+			"eyeColor" = profile.eye_color,
+			"secondColor" = profile.second_color,
+			"voicePitch" = profile.voice_pitch,
+			"vocalPitch" = clamp(profile.vocal_pitch, initial(bark.minpitch), initial(bark.maxpitch)),
+		),
+	)
+
+// 严格拒绝非法输入，避免 sanitize_hexcolor 将错误的颜色静默改为黑色。
+/datum/z121_hyde_editor/proc/read_color(raw)
+	var/static/regex/hex = regex("^#\[0-9A-Fa-f\]{6}$")
+	if(istext(raw) && length(raw) == 7 && hex.Find(raw))
+		return lowertext(raw)
+
+/datum/z121_hyde_editor/proc/read_index(value, maximum)
+	if(isnum(value) && value >= 0 && value <= maximum && value == round(value))
+		return value
+
+/datum/z121_hyde_editor/proc/read_pitch(value, low, high)
+	if(isnum(value) && value >= low && value <= high)
+		return round(value, 0.01)
+
+// 每次提交一份完整快照，全部验证通过后才写入草稿。异色瞳开启时允许两色暂时相同。
+/datum/z121_hyde_editor/proc/save_draft(list/fields)
+	var/hair = read_index(fields["hair"], length(hair_styles))
+	var/beard = read_index(fields["beard"], length(beard_styles))
+	var/voice = read_index(fields["voice"], length(voices))
+	if(isnull(hair) || isnull(beard) || !voice)
+		return "样式不可用，请重新选择。"
+	var/hair_color = read_color(fields["hairColor"])
+	var/beard_color = read_color(fields["beardColor"])
+	var/eye_color = read_color(fields["eyeColor"])
+	var/second_color = read_color(fields["secondColor"])
+	if(!hair_color || !beard_color || !eye_color || (!second_color && fields["secondColor"] != "off"))
+		return "请输入六位十六进制颜色。"
+	var/voice_pitch = read_pitch(fields["voicePitch"], MIN_VOICE_PITCH, MAX_VOICE_PITCH)
+	var/vocal_pitch = read_pitch(fields["vocalPitch"], initial(bark.minpitch), initial(bark.maxpitch))
+	if(isnull(voice_pitch) || isnull(vocal_pitch))
+		return "音调超出允许范围，请重新调整。"
+	var/datum/z121_hyde_appearance/profile = session.profile
+	if(hair_styles)
+		profile.hair_style = hair ? hair_styles[hair] : null
+		profile.hair_color = hair_color
+	if(beard_styles)
+		profile.beard_style = beard ? beard_styles[beard] : null
+		profile.beard_color = beard_color
+	if(has_eyes)
+		profile.eye_color = eye_color
+		profile.second_color = second_color
+	profile.voice_description = voices[voice]
+	profile.voice_pitch = voice_pitch
+	profile.vocal_pitch = vocal_pitch
+	return null
+
+/datum/z121_hyde_editor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(..() || ui.closing || ui.user != usr || !can_use(usr) || !islist(params))
+		return FALSE
+	// 同一个 TGUI 窗口可被不同角色复用，迟到的请求必须同时匹配编辑器和轮次。
+	var/request = read_index(params["request"], 999999)
+	if(params["editor"] != REF(src) || params["revision"] != revision || !request || request <= last_request)
+		return FALSE
+	if(!(action in list("save", "finish", "lock", "reset")))
+		return FALSE
+	last_request = request
+	var/mob/living/carbon/human/body = session.body
+	if(species_type != body.dna?.species?.type || bark != (GLOB.bark_list[body.vocal_bark_id] || /datum/bark) \
+		|| !!hair_styles != !!body.get_bodypart_feature_of_slot(BODYPART_FEATURE_HAIR) \
+		|| !!beard_styles != !!body.get_bodypart_feature_of_slot(BODYPART_FEATURE_FACIAL_HAIR) \
+		|| has_eyes != !!body.getorganslot(ORGAN_SLOT_EYES))
+		to_chat(usr, span_notice("原身的特征已改变，请重新打开「塑造另一个我」。"))
+		qdel(src)
+		return FALSE
+	var/datum/z121_hyde_appearance/profile = session.profile
+	if(action == "reset")
+		profile.reset_draft()
+		error = null
+		return TRUE
+	error = save_draft(params)
+	if(error || action == "save")
+		return TRUE
+	if(action == "lock")
+		profile.locked = TRUE
+		session.record("副人格确认外观")
+		to_chat(usr, span_notice("我记住了自己的模样。下次掌控人形时，这副面貌便会显现。"))
+	qdel(src)
+	return FALSE
