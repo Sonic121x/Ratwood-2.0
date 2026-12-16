@@ -143,28 +143,40 @@
 		pile += I
 	return stock
 
-/obj/effect/decal/cleanable/roguerune/noc_tile/eye/ui_data(mob/user)
-	var/list/data = list()
-	data["points"] = points
-	data["level"] = research_tier
-	data["next"] = research_tier < 4 ? thresholds[research_tier + 1] : null
-	data["samples"] = research_tier < 4 ? noc_held_samples(user) : list()
-	data["notes"] = notes
+/obj/effect/decal/cleanable/roguerune/noc_tile/eye/ui_static_data(mob/user)
 	var/list/catalog = noc_catalog()
-	var/list/stock = center_materials()
 	var/list/recipes = list()
 	for(var/id in catalog)
 		var/datum/noc_recipe/recipe = catalog[id]
 		var/list/cost = list()
-		var/ready = research_tier >= recipe.tier
 		for(var/obj/item/material as anything in recipe.ingredients)
-			var/need = recipe.ingredients[material]
+			cost += list(list("material" = "[material]", "name" = initial(material.name), "need" = recipe.ingredients[material]))
+		recipes += list(list("id" = id, "name" = recipe.title, "school" = recipe.school, "tier" = recipe.tier, "count" = recipe.yield_count, "cost" = cost))
+	return list("thresholds" = thresholds, "recipes" = recipes)
+
+/obj/effect/decal/cleanable/roguerune/noc_tile/eye/ui_data(mob/user)
+	var/list/data = list()
+	data["points"] = points
+	data["level"] = research_tier
+	data["samples"] = research_tier < length(thresholds) ? noc_held_samples(user) : list()
+	data["notes"] = notes
+	var/list/catalog = noc_catalog()
+	var/list/stock = center_materials()
+	var/list/counts = list()
+	var/list/available = list()
+	for(var/id in catalog)
+		var/datum/noc_recipe/recipe = catalog[id]
+		var/ready = research_tier >= recipe.tier
+		for(var/material in recipe.ingredients)
 			var/have = length(stock[material])
-			if(have < need)
+			if(have)
+				counts["[material]"] = have
+			if(have < recipe.ingredients[material])
 				ready = FALSE
-			cost += list(list("name" = initial(material.name), "need" = need, "have" = have))
-		recipes += list(list("id" = id, "name" = recipe.title, "school" = recipe.school, "tier" = recipe.tier, "count" = recipe.yield_count, "cost" = cost, "ready" = ready))
-	data["recipes"] = recipes
+		if(ready)
+			available[id] = TRUE
+	data["stock"] = counts
+	data["ready"] = available
 	data["chants"] = research_tier ? noc_chant_entries(user) : list()
 	return data
 

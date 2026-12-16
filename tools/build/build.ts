@@ -208,7 +208,7 @@ export const TguiTarget = new Juke.Target({
     "tgui/**/package.json",
     "tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)",
     "modular_z121/guide_browser/**/*.tsx", //鼠木编辑修改 - 指南
-    "modular_z121/noc_eye/**/*.tsx", // 自定义修改：研究手稿变更时重建前端资源
+    "modular_z121/noc_eye/**/*.+(tsx|scss|svg)", // 自定义修改：诺克之眼手稿、样式或纹饰变更时重建前端资源
     "modular_z121/admin/**/*.tsx", // 自定义修改：AI 对练、怪物巢穴等 MOD 管理面板改动时重建前端资源
     "modular_z121/combat/**/*.tsx", // 自定义修改：战斗人偶面板改动时重建前端资源
     "modular_z121/items/**/*.+(tsx|scss)", // 自定义修改：虚空魔方界面或样式变更时重建前端资源
