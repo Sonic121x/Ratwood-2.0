@@ -137,7 +137,7 @@
 		update_defense(incoming, reserve)
 	if(!stationary && !pressed_intent)
 		var/opening = opening_time_left()
-		if(try_recover_weapon(opening, first_only = TRUE) || try_recover_weapon(opening))
+		if(restore_combat_loadout(opening))
 			return TRUE
 	if(recovering_from_clash())
 		cancel_press()

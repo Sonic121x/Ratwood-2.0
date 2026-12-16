@@ -200,7 +200,7 @@
 		return TRUE
 	if(!retreat_ready())
 		return FALSE
-	if((purpose == "节奏诱招" || purpose == "掩体换角") && uses_tempo_style())
+	if((purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距") && uses_tempo_style())
 		return after == before + 1
 	if(recovering_stamina)
 		return before == 1 && !can_spend_stamina(0, defense_reserve(0))

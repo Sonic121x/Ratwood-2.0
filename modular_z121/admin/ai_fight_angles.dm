@@ -8,9 +8,8 @@
 	var/trade_since
 	var/trade_movable = 0
 	var/trade_active = FALSE
-	var/trade_last_hit
 	var/trade_hit_round
-	var/trade_hit_streak = 0
+	var/last_angle_exit
 	var/trade_total = 0
 	var/trade_idle = 0
 	var/trade_longest = 0
@@ -21,6 +20,12 @@
 	var/datum/z121_intent_recap/angle_strikes = new
 	var/turf/angle_finish
 	var/turf/angle_landing
+	var/turf/angle_return
+	var/angle_return_at
+	var/forecast_shifted = FALSE
+	var/angle_exits = 0
+	var/angle_returns = 0
+	var/angle_guard_steps = 0
 	var/datum/weakref/angle_intent
 	var/angle_incoming_at
 	var/angle_checked_at
@@ -33,6 +38,7 @@
 	if(!keep_landing)
 		angle_finish = null
 		angle_landing = null
+		angle_return = null
 		angle_intent = null
 		trade_target = null
 	trade_origin = null
@@ -40,8 +46,7 @@
 		trade_sample_at = null
 	trade_active = FALSE
 	trade_movable = 0
-	trade_hit_streak = 0
-	trade_last_hit = null
+	trade_hit_round = null
 
 /datum/z121_ai_fight/proc/same_trade()
 	return trade_origin && trade_origin == fighter.loc && trade_target == enemy.loc && trade_revision == vision_revision
@@ -74,7 +79,7 @@
 	if(pressed_intent || releasing || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until || committed_threat())
 		return
 	trade_movable += free
-	if(!trade_active && trade_movable >= 1.5 SECONDS && (last_commit_at >= trade_since || last_incoming_at >= trade_since))
+	if(!trade_active && trade_movable >= 1.5 SECONDS && (last_commit_at >= trade_since || last_direct_swing >= trade_since))
 		trade_active = TRUE
 		trade_episodes++
 		trade_idle += trade_movable
@@ -92,9 +97,6 @@
 		trade_received++
 		if(damaged)
 			trade_hurt++
-	if(trade_last_hit != world.time)
-		trade_hit_streak = !isnull(trade_last_hit) && recap_incoming_swings == trade_hit_round + 1 ? trade_hit_streak + 1 : 1
-		trade_last_hit = world.time
 	trade_hit_round = recap_incoming_swings
 
 /datum/z121_ai_fight/proc/note_angle_strike(datum/z121_melee_attempt/attempt, list/stats)
@@ -106,24 +108,23 @@
 		stats += angle_strikes
 	angle_landing = null
 	angle_finish = null
+	angle_return = null
 
 /datum/z121_ai_fight/proc/needs_angle_change()
 	if(!same_trade())
 		return FALSE
-	if(trade_active || (trade_hit_streak >= 2 && trade_hit_round == recap_incoming_swings))
+	// 已经在同一站位交换过攻击，趁本手冷却就可换线，不必先白挨第二下。
+	if(trade_active || (!isnull(trade_hit_round) && trade_hit_round == recap_incoming_swings))
 		return TRUE
 	var/count = length(recent_attack_intents)
 	if(!count)
 		return FALSE
 	var/datum/z121_melee_attempt/last = recent_attack_intents[count]
-	if(last.started_at < trade_since || !last.result || !isnull(last.damage_confirmed_at))
+	if(last.started_at < trade_since || !last.result)
 		return FALSE
-	if(stationary_pressure())
+	if(last_direct_swing >= trade_since && world.time - last_direct_swing <= 2 SECONDS)
 		return TRUE
-	if(last.result == "parry" && count > 1)
-		var/datum/z121_melee_attempt/previous = recent_attack_intents[count - 1]
-		return previous.started_at >= trade_since && previous.started_at < last.started_at && previous.result == "parry"
-	return FALSE
+	return isnull(last.damage_confirmed_at) && (last.result == "parry" || stationary_pressure())
 
 /datum/z121_ai_fight/proc/angle_interval(turf/origin, turf/step)
 	return max(evasion_step_interval(origin, get_dir(origin, step)), dummy_level?.decision_interval || world.tick_lag)
@@ -165,13 +166,48 @@
 	var/list/impacts = possible_weapon_impacts()
 	return step_exposure(origin, step, impacts) <= step_exposure(origin, origin, impacts)
 
-/datum/z121_ai_fight/proc/try_angle_step(datum/z121_exchange_state/state)
+// 只记住一格可逆路线。敌人走动或实际落点变化后交还追击逻辑，绝不沿旧线盲走。
+/datum/z121_ai_fight/proc/rejoin_angle(datum/z121_exchange_state/state)
+	var/turf/step = angle_return
+	if(!step)
+		return FALSE
+	var/turf/origin = fighter.loc
+	if(origin != angle_landing || enemy.loc != trade_target || state.threatened || state.disabled || state.other_hand_ready || known_enemy_guard() || !chase_available() || counter_lane_clear(origin, trade_target, fighter.possible_a_intents) || immediate_offhand_reply(state.reserve))
+		angle_return = null
+		return FALSE
+	if(world.time < movement_ready_at())
+		move_requested = TRUE
+		return TRUE
+	// 趁本手仍在冷却保留刚取得的安全格。遇到真实破绽立即回切。
+	if(world.time < angle_return_at && !state.opening && !state.pressing && !has_secondary_threat() && counter_hand_ready_at(fighter.active_hand_index) > world.time)
+		rhythm_wake_at = angle_return_at
+		return TRUE
+	angle_return = null
+	if(!tactical_step(origin, step) || !counter_lane_clear(step, trade_target, fighter.possible_a_intents))
+		return FALSE
+	var/rejoined_position = move_one(step, purpose = "冷却回切")
+	if(QDELETED(src))
+		return TRUE
+	if(!rejoined_position || fighter.loc != step)
+		return step_consumed_turn(origin)
+	angle_returns++
+	parry_step_tile = step
+	angle_landing = step
+	path = null
+	repath_at = 0
+	entry_wait_until = world.time
+	schedule_extra_turn(urgent = TRUE)
+	return TRUE
+
+/datum/z121_ai_fight/proc/try_angle_step(datum/z121_exchange_state/state, guarding = FALSE)
 	if(recovering_stamina || fighter.is_swinging() || !chase_available())
 		angle_finish = null
 		return FALSE
-	if((!angle_finish && (parry_step_used() || !needs_angle_change())) || moving || fighter.m_intent == MOVE_INTENT_RUN || world.time < movement_ready_at() || TICK_CHECK)
+	if(moving || fighter.m_intent == MOVE_INTENT_RUN || world.time < movement_ready_at() || TICK_CHECK)
 		return FALSE
-	var/ready_at = max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at)
+	if(!angle_finish && (guarding ? forecast_shifted : (parry_step_used() || !needs_angle_change())))
+		return FALSE
+	var/ready_at = guarding ? forecast_guard.duration : max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at)
 	if(ready_at <= world.time || angle_checked_at == world.time)
 		return FALSE
 	var/turf/origin = fighter.loc
@@ -193,8 +229,9 @@
 			parry_hold_tile = old_tile
 		if(!step)
 			return FALSE
-	var/cover = !second && !angle_finish && get_dist(step, target) <= visible_enemy_reach() && !enemy_lane_to(step)
-	var/purpose = cover ? "掩体换角" : (angle_finish ? "侧移过渡" : "进攻换角")
+	var/exit_line = !second && !angle_finish && enemy_lane_to(origin) && !enemy_lane_to(step)
+	var/cover = exit_line && get_dist(step, target) <= visible_enemy_reach()
+	var/purpose = exit_line ? (cover ? "掩体换角" : "冷却脱距") : (angle_finish ? "侧移过渡" : "进攻换角")
 	if(!validate() || evading || react_to_warnings() || fighter.loc != origin || enemy.loc != target || enemy_attack_pending())
 		angle_finish = null
 		return TRUE
@@ -210,9 +247,12 @@
 	shift_obstacle = null
 	parry_step_tile = step
 	parry_target_tile = target
-	parry_shift = under_parries
-	contact_shift = under_parries && state.distance == 1 && get_dist(step, target) == 1
-	if(!second && under_parries)
+	parry_shift = under_parries && !exit_line
+	contact_shift = parry_shift && state.distance == 1 && get_dist(step, target) == 1
+	if(guarding)
+		forecast_shifted = TRUE
+		angle_guard_steps++
+	if(!second && parry_shift)
 		recap_parry_steps++
 		if(contact_shift)
 			recap_contact_shifts++
@@ -221,10 +261,17 @@
 		move_requested = TRUE
 	else
 		angle_landing = step
+		if(exit_line && !guarding && !counter_lane_clear(step, target, fighter.possible_a_intents))
+			angle_return = origin
+			angle_return_at = min(movement_ready_at() + 0.3 SECONDS, ready_at - max(world.tick_lag, dummy_level?.decision_interval))
+			move_requested = TRUE
 		if(second)
 			angle_completed++
 		else if(cover)
 			angle_covers++
+		else if(exit_line)
+			last_angle_exit = world.time
+			angle_exits++
 		else
 			angle_single++
 	return TRUE
@@ -235,8 +282,9 @@
 		"原地交锋次数" = trade_episodes, "最长原地交锋秒数" = z121_dummy_record_seconds(trade_longest),
 		"原地交锋普攻" = trade_strikes.dummy_record_totals(), "原地被命中" = trade_received, "原地承受实伤" = trade_hurt,
 		"掩体换角" = angle_covers, "一步调整" = angle_single, "过渡步" = angle_transitions, "完成两步换角" = angle_completed,
+		"冷却脱距" = angle_exits, "冷却回切" = angle_returns, "举架中走位" = angle_guard_steps,
 		"落点首击" = angle_strikes.dummy_record_totals(),
 	)
 
 /datum/z121_ai_fight/proc/angle_recap()
-	return "双方射程内交锋 [z121_dummy_record_seconds(trade_total)] 秒，原地互攻 [trade_episodes] 段，共 [z121_dummy_record_seconds(trade_idle)] 秒，最长 [z121_dummy_record_seconds(trade_longest)] 秒。期间[trade_strikes.attack_summary()]，承受 [trade_received] 击，实伤 [trade_hurt] 次。掩体换角 [angle_covers] 次，一步调整 [angle_single] 次，过渡 [angle_transitions] 次，完成两步换角 [angle_completed] 次。落点首击[angle_strikes.attack_summary()]。"
+	return "双方射程内交锋 [z121_dummy_record_seconds(trade_total)] 秒，原地互攻 [trade_episodes] 段，共 [z121_dummy_record_seconds(trade_idle)] 秒，最长 [z121_dummy_record_seconds(trade_longest)] 秒。期间[trade_strikes.attack_summary()]，承受 [trade_received] 击，实伤 [trade_hurt] 次。掩体换角 [angle_covers] 次，冷却脱距 [angle_exits] 次，回切 [angle_returns] 次，举架中走位 [angle_guard_steps] 次。一步调整 [angle_single] 次，过渡 [angle_transitions] 次，完成两步换角 [angle_completed] 次。落点首击[angle_strikes.attack_summary()]。"

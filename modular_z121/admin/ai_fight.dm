@@ -4,6 +4,7 @@
 #include "ai_fight_slow_attacks.dm"
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_angles.dm"
+#include "ai_fight_charge_avoidance.dm"
 #include "ai_fight_railings.dm"
 #include "ai_fight_obstacles.dm"
 #include "ai_fight_bait.dm"
@@ -102,6 +103,7 @@
 	initialize_commitment()
 	start_pacing()
 	RegisterSignal(fighter, COMSIG_MOVABLE_BUMP, PROC_REF(observe_structure_bump))
+	RegisterSignal(fighter, COMSIG_ATOM_BUMPED, PROC_REF(record_running_bump))
 	RegisterSignal(fighter, COMSIG_CARBON_SWAPHANDS, PROC_REF(clear_turn_cache))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
@@ -351,7 +353,7 @@
 			fighter.z121_combat_ai = null
 			if(releasing)
 				invalidate_pending_swing()
-		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_BUMP, COMSIG_CARBON_SWAPHANDS, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
+		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_BUMP, COMSIG_ATOM_BUMPED, COMSIG_CARBON_SWAPHANDS, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
 		cancel_press()
 		if(!QDELETED(fighter))
 			release_reactive_guard()
@@ -740,8 +742,6 @@
 		stop_short_chase()
 		resist_combat_grab()
 		return
-	if(holding_reactive_guard())
-		return
 	if(fighter.incapacitated() || fighter.restrained() || fighter.notransform)
 		cancel_press()
 		return
@@ -760,6 +760,17 @@
 	state.opening = state.disabled ? 0 : opening_time_left()
 	state.reserve = defense_reserve(state.opening)
 	var/resting = !dummy_level?.basic && should_conserve_stamina(state.reserve)
+	if(avoid_running_charge(state.reserve))
+		return
+	if(holding_reactive_guard())
+		// 对手没有按预计时间出手时，原生架势仍允许普通步行。只在空档换位，不提前撤架。
+		if(forecast_guard && world.time > forecast_attempt_at + 0.3 SECONDS && !state.disabled && !enemy_attack_pending())
+			if(resting)
+				rest_route_step(walk_only = TRUE)
+			else
+				state.distance = get_dist(fighter, enemy)
+				try_angle_step(state, guarding = TRUE)
+		return
 	if(!resting && !pressed_intent && (needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)))
 		if(!prepare_hands())
 			if(QDELETED(src))
@@ -780,7 +791,7 @@
 		cancel_press()
 		stop_short_chase()
 		if(!QDELETED(src) && !group_visible_count)
-			try_recover_weapon(state.opening, first_only = TRUE, adjacent_only = TRUE)
+			try_recover_weapon(state.opening, first_only = needs_first_weapon(), adjacent_only = TRUE)
 		return
 	if(dummy_level?.basic)
 		dummy_basic_step()
@@ -805,11 +816,9 @@
 		visible_swing = windup_intent?.resolve()
 	if(avoid_incoming(visible_swing, state))
 		return
-	if(try_recover_weapon(state.opening, first_only = TRUE))
+	if(restore_combat_loadout(state.opening))
 		return
 	if(resting)
-		if(try_recover_weapon(state.opening, adjacent_only = TRUE))
-			return
 		recover_in_motion(state.distance, state.reserve, state.give_ground)
 		return
 	if(!dummy_level && !state.disabled && !state.threatened && visible_casts[enemy] && try_cast_interrupt(state.reserve))
@@ -853,6 +862,8 @@
 	// 已迈出的诱步先复核第二步或回切；能在当前位置打到时直接让给正常反击。
 	var/continuing = !!rhythm_origin
 	if(continuing && try_tempo_action(state))
+		return
+	if(angle_return && rejoin_angle(state))
 		return
 	if(!state.threatened && !state.other_hand_ready && !state.disabled && retry_stalled_exchange(state.distance, state.reserve))
 		return
@@ -984,11 +995,14 @@
 
 // 进阶的难度间隔和普通手部冷却共用同一次走位机会。没选中反招架落点仍可截步或接敌。
 /datum/z121_ai_fight/proc/cooldown_footwork(datum/z121_exchange_state/state)
-	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || pressed_intent || known_enemy_guard())
+	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || known_enemy_guard())
 		return FALSE
-	if(try_angle_step(state) || keep_shift_position())
+	// 多波战技在首波之后仍有未结算的覆盖区。紧急避险已在上游处理。
+	if(attack_unresolved())
 		return TRUE
-	if(!dummy_level && !state.opening && try_stationary_shift(state.reserve))
+	if(!angle_finish && !dummy_level && !state.opening && try_stationary_shift(state.reserve))
+		return TRUE
+	if(try_angle_step(state) || keep_shift_position())
 		return TRUE
 	return can_pressure_parry() && try_parry_adjustment(null, state.reserve, null, state.opening)
 
@@ -1311,7 +1325,7 @@
 		stop_rest_sprint()
 	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || !dummy_level?.basic))))
 		return FALSE
-	if(!urgent && contact && steps_into_swing(origin, destination))
+	if(!urgent && ((contact && steps_into_swing(origin, destination)) || enters_charge_lane(origin, destination)))
 		return FALSE
 	if(push_door && (evading || fighter.m_intent == MOVE_INTENT_RUN || fighter.confused || push_door != walkable_door(destination) || push_door.isSwitchingStates))
 		return FALSE

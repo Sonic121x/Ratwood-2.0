@@ -86,7 +86,13 @@
 	var/list/phalanxes
 	phalanx_front.Cut()
 	for(var/mob/living/caster in visible)
-		if((!length(caster.vis_contents) && caster != volley_caster) || caster.stat != CONSCIOUS || !group_can_see(caster, visible))
+		var/running = caster != enemy && caster.m_intent == MOVE_INTENT_RUN && get_dist(fighter, caster) <= 5
+		var/check_marks = length(caster.vis_contents) || caster == volley_caster
+		if((!running && !check_marks) || caster.stat != CONSCIOUS || !group_can_see(caster, visible))
+			continue
+		if(running)
+			sample_other_runner(caster)
+		if(!check_marks)
 			continue
 		var/atom/sign
 		var/obj/effect/spell_rune/rune

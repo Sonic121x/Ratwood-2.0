@@ -150,6 +150,16 @@
 // 先走原来的选手、弱点和快攻比较。只在原本仍会重复同一磨甲招式时才允许一次近分试探。
 /datum/z121_ai_fight/proc/best_pressure_plan(list/plans)
 	var/list/best = best_attack_plan(plans)
+	// 只在还要重复被挡的普攻时放宽破招架战技的近分门槛。实伤、佯攻和明确破绽不让位。
+	if(best?["parry_risk"] && !best["special"] && !best["feint"] && !best["gap"] && !dummy_level?.basic && !pursuit_time_left() && !confirmed_parry_break())
+		var/list/cast
+		for(var/list/option as anything in plans)
+			if(!option["special"] || !option["break_parry"] || option["uncertain"] || option["rhythm_risk"] || option["gap"] || option["start_delay"])
+				continue
+			if(option["score"] >= best["score"] * 0.8 && (!cast || cast["score"] < option["score"]))
+				cast = option
+		if(cast)
+			return cast
 	if(!best?["short_wear"] || !repeated_wear_block(best["intent"]))
 		return best
 	var/list/pressure = list()

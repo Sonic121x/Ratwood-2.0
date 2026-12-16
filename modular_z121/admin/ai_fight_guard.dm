@@ -367,7 +367,7 @@
 	if(!guard || guard.owner != fighter)
 		return FALSE
 	// 提前起架后不能以“尚无挥击”为由直接撤架。由原生反制、破架或自然到期结算。
-	if(guard == forecast_guard)
+	if(guard == forecast_guard || holds_charge_guard(guard))
 		return TRUE
 	if(guard == spell_guard && guarded_spell?.in_area && !guarded_spell.wave.resolved)
 		return TRUE
@@ -425,6 +425,9 @@
 			var/turf/first = node.first_step || step
 			if(!attack_lane_clear(enemy.loc, step, incoming, enemy, fighter))
 				var/score = arena_step_bias(origin, first) - group_exposure(step) - get_dist(step, enemy)
+				// 同拍能避开挥击的出口优先取不迎面撞上另一人的方向。
+				if(enters_charge_lane(origin, first))
+					score -= 30
 				if(fighter.a_intent && attack_lane_clear(step, enemy.loc, fighter.a_intent))
 					score += 6
 				if(score > best_score)
@@ -491,7 +494,7 @@
 		try_raise_guard(reserve)
 	return !recovering_stamina
 
-/datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell)
+/datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell, running_charge = FALSE)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
 	if(!fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
 		return FALSE
@@ -501,7 +504,7 @@
 		if(forecast_attempt_at == rhythm_expected_at)
 			return FALSE
 		forecast_attempt_at = rhythm_expected_at
-	else
+	else if(!running_charge)
 		if(reactive_guard_attempt_at == observed_swing_at)
 			return FALSE
 		reactive_guard_attempt_at = observed_swing_at
@@ -511,7 +514,7 @@
 	if(!guard)
 		return FALSE
 	reactive_guard_ref = WEAKREF(guard)
-	reactive_guard_swing_at = (forecast || spell) ? null : observed_swing_at
+	reactive_guard_swing_at = (forecast || spell || running_charge) ? null : observed_swing_at
 	cancel_press()
 	stop_short_chase()
 	return TRUE

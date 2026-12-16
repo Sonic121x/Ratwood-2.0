@@ -337,6 +337,9 @@
 		lines += pacing_recap_lines()
 		lines += angle_recap()
 		lines += "走位　[format_recap_counts(movement_phases)]。候选检查 [step_checks] 次，同轮复用 [step_reuses] 次。排除原因　[format_recap_counts(step_rejections)]。接敌寻路 [path_searches] 次，连续同起终点 [repeated_searches] 次，复用受阻结论 [blocked_search_skips] 次。"
+	var/charge_summary = charge_avoidance_recap()
+	if(charge_summary)
+		lines += charge_summary
 	if(followup_wakes)
 		lines += "连攻就绪提前唤醒 [followup_wakes] 次。"
 	if(recap_stopped_steps || recap_vault_attempts)

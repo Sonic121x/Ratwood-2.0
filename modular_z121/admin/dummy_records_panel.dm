@@ -137,12 +137,18 @@
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
 	if(movement?["正常交锋"])
-		result["交锋走位"] = summary_fields(movement["正常交锋"], list("双方射程交锋秒数", "可移动但原地互攻秒数", "原地交锋次数", "完成两步换角"))
+		result["交锋走位"] = summary_fields(movement["正常交锋"], list("双方射程交锋秒数", "可移动但原地互攻秒数", "原地交锋次数", "完成两步换角", "冷却脱距", "冷却回切", "举架中走位"))
 		var/list/pace = movement["战斗策略"]
 		result["诱空反击"] = summary_fields(pace?["预判攻防"], list("一步诱空", "两步诱空", "诱步期间确认挥空", "挥空后回切"))
 		result["实招规避"] = summary_fields(movement["撤离续战"], list("脱距", "断线", "撤后仍被命中"))
 		result["回气脱困"] = summary_fields(pace?["回气脱困"], list("主动脱离", "稳定脱离", "安全后再次被追击", "最大落点距离"))
 		result["移动格数"] = summary_fields(movement["分阶段移动格数"], list("正常交锋", "脱离回气", "紧急规避", "失联搜索"))
+	var/list/runners = movement?["冲刺避让"]
+	if(runners?["冲刺威胁"] || runners?["跑步接触"])
+		result["冲刺避让"] = summary_fields(runners, list("冲刺威胁", "侧路补步", "实际侧移", "对方跑过原位", "无路举架", "跑步接触"))
+	var/list/pickups = totals?["异常与恢复"]?["武器找回"]
+	if(pickups?["双手脱手后捡回首件"])
+		result["双手恢复"] = summary_fields(pickups, list("双手脱手后捡回首件", "补齐双手", "平均补齐耗时秒"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
 	var/list/fires = totals?["避险"]?["接触火源"]
 	if(length(fires))

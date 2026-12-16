@@ -229,9 +229,6 @@
 		return
 	if(victim == fighter)
 		shield_punch_at = world.time
-		recap_incoming_swings++
-		if(!attacker.dualwield_twoswing)
-			bait_round_hit = FALSE
 	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 
@@ -244,6 +241,8 @@
 
 /datum/z121_ai_fight/proc/discard_enemy_opening(lost = FALSE)
 	last_incoming_at = lost ? null : world.time
+	if(lost)
+		last_direct_swing = null
 	control_until = 0
 	// 原生双重打击在第一击的同一拍出副手。先废弃旧计划，结算后仍由同一个窗口记录这轮机会。
 	if(!lost && enemy.dualwield_twoswing && counter_window && !counter_window.is_feint && counter_window.opened_at == world.time)
@@ -267,10 +266,6 @@
 	var/datum/intent/intent = enemy.used_intent
 	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
 		return
-	if(victim == fighter)
-		recap_incoming_swings++
-		if(!attacker.dualwield_twoswing)
-			bait_round_hit = FALSE
 	observe_attack_rhythm(victim, intent)
 	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)

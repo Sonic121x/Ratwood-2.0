@@ -35,6 +35,7 @@
 	var/forecast_errors = 0
 	var/followup_wakes = 0
 	var/last_incoming_at
+	var/last_direct_swing
 
 /datum/z121_ai_fight/proc/rhythm_metrics()
 	return list(
@@ -72,6 +73,11 @@
 	forget_rhythm_step()
 	rhythm_reply_at = null
 	if(victim == fighter)
+		// 双持、变招等情况虽不足以预测节奏，仍是本轮需要变换站位的实招证据。
+		last_direct_swing = world.time
+		recap_incoming_swings++
+		if(!enemy.dualwield_twoswing)
+			bait_round_hit = FALSE
 		bind_incoming = intent.masteritem ? WEAKREF(intent.masteritem) : null
 		begin_shield_round()
 	if(!isnull(rhythm_last_at) && rhythm_last_at == world.time)
@@ -170,7 +176,7 @@
 		forget_rhythm_step()
 		return FALSE
 	if(rhythm_origin)
-		return finish_rhythm_step()
+		return finish_rhythm_step(state.reserve)
 	var/ready_at = max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at)
 	var/datum/z121_counter_window/window = pending_counter()
 	if(window && (window.setup_spent || ready_at < window.deadline))
@@ -333,7 +339,7 @@
 	return TRUE
 
 // 即将执行的第二步必须仍能断线，并能沿当前合法路径回切。对手追上或武器变化时不再后退。
-/datum/z121_ai_fight/proc/finish_rhythm_step()
+/datum/z121_ai_fight/proc/finish_rhythm_step(reserve)
 	var/datum/z121_rhythm_route/route = rhythm_route
 	var/datum/intent/ours = route.reply.resolve()
 	var/datum/intent/seen = route.attack.resolve()
@@ -357,7 +363,7 @@
 			move_requested = TRUE
 			return TRUE
 		return execute_rhythm_move(step, FALSE)
-	if(counter_lane_clear(rhythm_landing, rhythm_target, list(ours)))
+	if(counter_lane_clear(rhythm_landing, rhythm_target, list(ours)) || (world.time >= route.return_at && immediate_offhand_reply(reserve)))
 		// 已经可以回击时不占用本拍。远打近仍保留到预计出手的观察期，供 aftermiss 核对。
 		if(world.time >= route.return_at || !isnull(rhythm_reply_at))
 			forget_rhythm_step()
@@ -419,6 +425,7 @@
 		return FALSE
 	RegisterSignal(forecast_guard, COMSIG_QDELETING, PROC_REF(forecast_guard_ended))
 	forecast_guards++
+	forecast_shifted = FALSE
 	set_pace_phase("预判攻防")
 	dummy_record?.event("预判举架", "预计 [(rhythm_expected_at - world.time) / (1 SECONDS)] 秒后出招")
 	return TRUE

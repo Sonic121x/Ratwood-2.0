@@ -1149,6 +1149,8 @@
 	start.safe_until = max(start_at, warned_turfs[origin] - margin)
 	frontier.Insert(start)
 	var/list/reached = list()
+	// 预警撤离仍以最早安全到达为先。多条路径共用同一首步时只复核一次冲刺线。
+	var/list/charge_risk = length(observed_runs) ? list() : null
 	var/turf/target = is_searching() ? null : get_turf(enemy)
 	var/list/enemy_sight = target ? dview(combat_view(), target) : null
 	var/preferred_range = target ? weapon_spacing() : 0
@@ -1193,6 +1195,11 @@
 				if(window > length(hits))
 					// 最后一波已结束；不必穿到整套范围以外才能安全落脚。
 					var/score = footwork_score(next, current.source, enemy_sight, preferred_range) + spell_exit_bonus(first)
+					if(charge_risk && first != origin)
+						if(isnull(charge_risk[first]))
+							charge_risk[first] = enters_charge_lane(origin, first)
+						if(charge_risk[first])
+							score -= 128
 					if(has_evasion_turn(next, direction, arrive_at + step_interval))
 						score += 8
 					if(arrive_at < best_arrival)
@@ -1234,7 +1241,7 @@
 				// 下一可进入时刻在本波结算之后，预留一个 tick 避开与命中同拍。
 				arrive_at = max(arrive_at, hits[window] + margin)
 	// 用本轮真正的最大余量作基准，避免逐格比较时累计牺牲时间。紧急撤离及无完整退路时照常处理。
-	if(counter_step && counter_spare + margin >= best_spare)
+	if(counter_step && counter_spare + margin >= best_spare && !charge_risk?[counter_step])
 		return counter_step
 	// 没有完整路线时，仍可先迈向确实有足够余量、能多争取时间的相邻格。
 	if(best_step || later_step)
@@ -1330,6 +1337,10 @@
 			if(!exit_found)
 				continue
 		var/score = footwork_score(step, origin, enemy_sight, incoming.reach + 1)
+		if(enters_charge_lane(origin, step))
+			if(!urgent)
+				continue
+			score -= 30
 		if(separation > incoming.reach)
 			score += 100
 		if(score > best_score)
@@ -1351,6 +1362,7 @@
 	var/preferred_range
 	var/turf/best = native_step
 	var/best_score
+	var/best_in_lane = FALSE
 	if(native_step)
 		var/native_dir = get_dir(origin, native_step)
 		if(native_dir == toward || !(native_dir in GLOB.cardinals))
@@ -1358,6 +1370,7 @@
 		enemy_sight = dview(combat_view(), enemy.loc)
 		preferred_range = weapon_spacing()
 		best_score = footwork_score(best, origin, enemy_sight, preferred_range)
+		best_in_lane = enters_charge_lane(origin, best)
 	else if(fighter.fixedeye && !require_open_space)
 		var/turf/behind = get_step(origin, turn(fighter.dir, 180))
 		if(fighter.check_dodge_turf(behind))
@@ -1378,8 +1391,11 @@
 			best = candidate
 			continue
 		var/score = footwork_score(candidate, origin, enemy_sight, preferred_range)
-		if(score > best_score)
+		// 仍按原生可闪方向选格。所有出口都在冲刺线上时，保留其中最好的一个。
+		var/in_lane = enters_charge_lane(origin, candidate)
+		if(in_lane != best_in_lane ? !in_lane : score > best_score)
 			best_score = score
+			best_in_lane = in_lane
 			best = candidate
 	return best
 

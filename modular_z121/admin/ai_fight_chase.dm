@@ -253,6 +253,8 @@
 		reason = "不可见"
 	else if(warned_turfs[step] || !safe_footwork_step(from, step))
 		reason = "预警或地形"
+	else if(enters_charge_lane(from, step))
+		reason = "正面冲刺"
 	else if(steps_into_swing(from, step) || group_exposure(step) >= 20)
 		reason = "挥击或夹击"
 	else

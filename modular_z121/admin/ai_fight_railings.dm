@@ -286,7 +286,7 @@
 		return FALSE
 	if(!rail)
 		rail = from.z121_rail_blocker(landing, fighter)
-	if(!rail?.climbable || !rail.pass_throwing || rail.density || step_recently_stopped(from, landing))
+	if(!rail?.climbable || !rail.pass_throwing || rail.density || step_recently_stopped(from, landing) || enters_charge_lane(from, landing))
 		return FALSE
 	if(!isfloorturf(landing) || landing.z121_automatic_transfer() || istype(from, /turf/open/water) || warned_turfs[from] || warned_turfs[landing] || known_trap_on(landing) || !sees(landing) || !sees(rail))
 		return FALSE

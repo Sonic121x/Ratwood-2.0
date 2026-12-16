@@ -38,9 +38,9 @@
 	var/turf/previous_step
 	var/turf/step_goal
 
-/datum/z121_ai_fight/proc/weapon_pickup_hand(obj/item/weapon, preferred, check_cooldown = TRUE)
+/datum/z121_ai_fight/proc/weapon_pickup_hand(obj/item/weapon, preferred, check_cooldown = TRUE, plan_ungrip = FALSE)
 	var/obj/item/active = fighter.get_active_held_item()
-	if(active?.wielded)
+	if(active?.wielded && (!plan_ungrip || !can_free_grip_for_pickup(active)))
 		return
 	for(var/hand in list(preferred, 3 - preferred))
 		if(!free_pickup_hand(hand) || (check_cooldown && counter_hand_ready_at(hand) > world.time))
@@ -68,10 +68,11 @@
 		return "暂不可操作"
 	if(evading || moving || warned_turfs[fighter.loc] || other_trap_on(fighter.loc) || burning_tiles[fighter.loc])
 		return "来招或预警"
+	// 已挥出的攻击一律优先处理；仍在蓄力的情况按具体物品位置复核。
+	if(!is_searching() && can_observe_enemy() && enemy.is_swinging() && enemy_attack_pending())
+		return "来招或预警"
 	if(world.time < max(fighter.next_move, special_recovery_until, dummy_level?.open_until) || fighter.next_click >= world.time)
 		return "原生冷却"
-	if(!is_searching() && can_observe_enemy() && enemy_attack_pending())
-		return "来招或预警"
 
 // 物品格上有人不会阻止伸手。预计落脚的格子则必须无人且安全。
 /datum/z121_ai_fight/proc/pickup_item_blocker(obj/item/weapon)
@@ -85,8 +86,8 @@
 	if(warned_turfs[tile] || fire_at_step(tile) || visible_trap_on(tile, FALSE) || !tile.can_traverse_safely(fighter))
 		return "物品危险"
 
-// 第一件可就地捡起的武器不要求敌人收招。补步和补件需要已有掩护、脱离射程或足够长的空档。
-/datum/z121_ai_fight/proc/pickup_window(turf/tile, opening, first_only, delay = 0)
+// 首件及同次脱手的另一件均可在没有实际来招时伸手拾取。离开原位仍需安全补步窗口。
+/datum/z121_ai_fight/proc/pickup_window(turf/tile, opening, first_only, delay = 0, datum/z121_weapon_drop/loss)
 	if(is_searching())
 		return TRUE
 	if(has_secondary_threat())
@@ -98,7 +99,12 @@
 			for(var/datum/z121_fight_foe/entry as anything in visible_threats)
 				if(entry != primary_foe && entry.covers(src, tile))
 					return FALSE
-	if(first_only && !delay)
+	// 对手长按不放时只允许伸手补齐同批掉落，不为取物迎着前摇走近。
+	if(!delay && loss?.partner_held(fighter))
+		return TRUE
+	if(observed_charge_threat())
+		return FALSE
+	if(!delay && first_only)
 		return TRUE
 	if(!last_seen_tile || targeting_disabled())
 		return TRUE
@@ -145,9 +151,9 @@
 	var/blocked = pickup_item_blocker(weapon)
 	if(blocked)
 		return blocked
-	var/hand = weapon_pickup_hand(weapon, loss.hand)
+	var/hand = weapon_pickup_hand(weapon, loss.hand, plan_ungrip = TRUE)
 	if(!hand)
-		if(weapon_pickup_hand(weapon, loss.hand, FALSE))
+		if(weapon_pickup_hand(weapon, loss.hand, FALSE, TRUE))
 			return "手部冷却"
 		return weapon.twohands_required ? "需要双手" : "没有可用手"
 	if(world.time < loss.next_attempt && fighter.loc == loss.attempt_origin && weapon.loc == loss.attempt_tile && hand == loss.attempt_hand)
@@ -155,7 +161,7 @@
 	var/turf/origin = fighter.loc
 	var/list/option
 	if(origin.Adjacent(weapon, weapon))
-		if(!pickup_window(origin, opening, first_only))
+		if(!pickup_window(origin, opening, first_only, loss = loss))
 			return "缺少安全窗口"
 		option = list("steps" = 0)
 	else
@@ -184,17 +190,53 @@
 /datum/z121_ai_fight/proc/save_hand_for_recovery()
 	if(!length(weapon_losses))
 		return FALSE
+	var/obj/item/active = fighter.get_active_held_item()
+	if(active?.wielded)
+		return FALSE
 	// 会话刚建立时尚未打开战斗模式，留到第一轮可完整判断的位置再决定换握。
 	if(!own_condition)
 		return TRUE
-	if(pickup_blocker())
+	var/blocked = pickup_blocker()
+	if(blocked && blocked != "原生冷却")
 		return FALSE
 	var/first_only = needs_first_weapon()
 	var/opening = is_searching() ? 0 : max(0, enemy_opening_until - world.time)
 	for(var/datum/z121_weapon_drop/loss as anything in weapon_losses)
-		if(islist(pickup_option(loss, opening, first_only, FALSE, TRUE)))
+		if(wait_for_paired_pickup(loss) || (!blocked && islist(pickup_option(loss, opening, first_only, FALSE, TRUE))))
 			return TRUE
 	return FALSE
+
+// 原生 ClickOn 在 next_click 当拍仍拒绝操作。只为能立即伸手取得的同批装备
+// 留出这次短冷却，不能追出去后才开始考虑副手，也不能为远处或受控的物品停步。
+/datum/z121_ai_fight/proc/wait_for_paired_pickup(datum/z121_weapon_drop/loss)
+	if(!loss.partner_held(fighter) || world.time < loss.next_attempt)
+		return FALSE
+	var/deadline = loss.partner_at + 0.3 SECONDS
+	if(world.time > deadline)
+		return FALSE
+	var/obj/item/weapon = loss.weapon_ref.resolve()
+	if(pickup_item_blocker(weapon) || !fighter.loc.Adjacent(weapon, weapon))
+		return FALSE
+	var/hand = weapon_pickup_hand(weapon, loss.hand, FALSE)
+	if(!hand || max(counter_hand_ready_at(hand), dummy_level?.open_until) > deadline)
+		return FALSE
+	return pickup_window(fighter.loc, 0, FALSE, loss = loss)
+
+// 战斗中先补齐同次脱手的双持或剑盾。一般的备用武器仍留给空档，回气只伸手不追物品。
+/datum/z121_ai_fight/proc/restore_combat_loadout(opening, searching = FALSE)
+	if(!length(weapon_losses))
+		return FALSE
+	var/first_only = needs_first_weapon()
+	var/adjacent_only = recovering_stamina && !dummy_level?.basic
+	if(!first_only && !adjacent_only && !searching && !dummy_level?.basic)
+		var/paired = FALSE
+		for(var/datum/z121_weapon_drop/loss as anything in weapon_losses)
+			if(loss.partner_held(fighter))
+				paired = TRUE
+				break
+		if(!paired)
+			return FALSE
+	return try_recover_weapon(opening, first_only, adjacent_only)
 
 /datum/z121_ai_fight/proc/try_recover_weapon(opening, first_only = FALSE, adjacent_only = FALSE)
 	if(!length(weapon_losses) || first_only != needs_first_weapon())
@@ -202,12 +244,14 @@
 	var/blocked = pickup_blocker()
 	var/list/best
 	var/list/backup
+	var/waiting = FALSE
 	for(var/datum/z121_weapon_drop/loss as anything in weapon_losses)
 		var/option = blocked || pickup_option(loss, opening, first_only, adjacent_only, FALSE)
 		if(!islist(option))
 			pickup_deferred(loss, option)
+			if((option == "原生冷却" || option == "手部冷却") && wait_for_paired_pickup(loss))
+				waiting = TRUE
 			continue
-		loss.had_opportunity = TRUE
 		var/is_shield = istype(option["weapon"], /obj/item/rogueweapon/shield)
 		var/list/prior = is_shield ? backup : best
 		if(prior)
@@ -225,9 +269,13 @@
 			best = backup
 	best = best || backup
 	if(!best)
-		return FALSE
+		return waiting
 	var/datum/z121_weapon_drop/selected = best["loss"]
+	selected.had_opportunity = TRUE
 	var/obj/item/weapon = best["weapon"]
+	var/obj/item/active = fighter.get_active_held_item()
+	if(active?.wielded)
+		return free_grip_for_pickup(active, selected)
 	var/turf/step = best["step"]
 	if(!step)
 		return pick_up_lost_weapon(selected, weapon, best["hand"], first_only)
@@ -310,7 +358,7 @@
 	if(!fighter.Adjacent(weapon) || !fighter.CanReach(weapon))
 		delay_pickup(loss, weapon, hand, "拾取线路受阻")
 		return FALSE
-	if(!is_searching() && can_observe_enemy() && !pickup_window(fighter.loc, first_only ? 0 : opening_time_left(), first_only))
+	if(!is_searching() && can_observe_enemy() && !pickup_window(fighter.loc, first_only ? 0 : opening_time_left(), first_only, loss = loss))
 		pickup_deferred(loss, "缺少安全窗口")
 		return FALSE
 	return TRUE

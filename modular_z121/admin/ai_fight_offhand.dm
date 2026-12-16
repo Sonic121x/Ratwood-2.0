@@ -37,6 +37,26 @@
 			return FALSE
 	return TRUE
 
+// 撤步后移动冷却不影响另一手出招。这里只核对当前格能否抢到一击，仍交由正常选招和原生点击执行。
+/datum/z121_ai_fight/proc/immediate_offhand_reply(reserve)
+	if(dummy_level && !dummy_level.attack_ready())
+		return FALSE
+	var/obj/item/weapon = fighter.get_inactive_held_item()
+	if(!weapon || weapon.obj_broken || weapon.wielded)
+		return FALSE
+	var/distance = get_dist(fighter, enemy)
+	if(istype(weapon, /obj/item/rogueweapon/shield))
+		if(distance > 1 || !shield_strike_ready())
+			return FALSE
+	else if(!pressure_hand_ready())
+		return FALSE
+	for(var/datum/intent/intent as anything in fighter.possible_offhand_intents)
+		if(distance > intent.reach || !usable_attack_intent(intent, weapon, TRUE) || attack_windup(intent) || range_penalty(intent, distance))
+			continue
+		if(attack_lane_clear(fighter.loc, enemy.loc, intent) && can_spend_stamina(next_attack_cost(intent, weapon, TRUE), reserve))
+			return TRUE
+	return FALSE
+
 /datum/z121_ai_fight/proc/perform_pressure_switch(list/plan)
 	if(!validate() || evading || react_to_warnings() || !pressure_hand_ready() || (opening_time_left() && !counter_window?.pursuing && (!pursuit_time_left() || pending_counter())) || guard_stops_preparation())
 		return

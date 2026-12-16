@@ -2,6 +2,7 @@
 /datum/z121_weapon_trace
 	var/datum/weakref/body_ref
 	var/datum/weakref/weapon_ref
+	var/datum/weakref/held_with
 	var/dropped_hand
 	var/dropped_at
 	var/grip
@@ -72,6 +73,13 @@
 	var/list/detail
 	var/skipped_unsafe = FALSE
 	var/had_opportunity = FALSE
+	// 只有另一件物品实际入手才建立接续关系。仅记录实例，不能按同名武器认领。
+	var/datum/weakref/recovered_partner
+	var/partner_at
+
+/datum/z121_weapon_drop/proc/partner_held(mob/living/carbon/human/body)
+	var/obj/item/partner = recovered_partner?.resolve()
+	return partner && !partner.obj_broken && body.get_held_index_of_item(partner)
 
 /datum/z121_ai_fight
 	var/list/weapon_losses = list()
@@ -97,6 +105,9 @@
 	var/pickup_stood_at
 	var/pickup_standing_time = 0
 	var/pickup_standing_count = 0
+	var/paired_pickups = 0
+	var/paired_recovered = 0
+	var/paired_delay = 0
 
 /obj/item/proc/z121_grip_label()
 	var/datum/alt_grip/mode = current_alt_grip
@@ -130,11 +141,13 @@
 	var/hand
 	var/held_grip
 	var/was_active
+	var/obj/item/partner
 	if((session || pilot) && !QDELETED(I))
 		hand = get_held_index_of_item(I)
 		if(hand && hand <= 2 && I.z121_recoverable_weapon(hand == active_hand_index ? possible_a_intents : possible_offhand_intents))
 			held_grip = I.z121_grip_label()
 			was_active = hand == active_hand_index
+			partner = get_item_for_held_index(3 - hand)
 	. = ..()
 	if(!. || !held_grip || QDELETED(I) || I.obj_broken || !isturf(I.loc) || I.z != z)
 		return
@@ -154,6 +167,8 @@
 			if(loss.weapon_ref.resolve() == I)
 				return
 	var/datum/z121_weapon_trace/trace = new(src, I, hand, held_grip)
+	if(!QDELETED(partner) && partner != I)
+		trace.held_with = WEAKREF(partner)
 	if(pilot)
 		pilot.weapon_traces += trace
 	if(session)
@@ -257,6 +272,22 @@
 	loss.detail["拾回握法"] = weapon.z121_grip_label()
 	loss.detail["恢复握法"] = loss.detail["拾回握法"]
 	pickup_grips[loss.weapon_ref] = loss.detail
+	if(loss.partner_held(fighter))
+		paired_recovered++
+		paired_delay += world.time - loss.partner_at
+		loss.detail["补齐双手耗时秒"] = (world.time - loss.partner_at) / (1 SECONDS)
+	else
+		// 原生逐件卸下装备，两件物品的掉落回执可能分拍。以脱手前实际同持为准。
+		for(var/datum/z121_weapon_drop/other as anything in weapon_losses)
+			if(other == loss || (other.trace.held_with != loss.weapon_ref && loss.trace.held_with != other.weapon_ref))
+				continue
+			if(!other.recovered_partner)
+				paired_pickups++
+			other.recovered_partner = loss.weapon_ref
+			other.partner_at = world.time
+			other.detail["另一件已拾回"] = loss.detail["武器编号"] || initial(weapon.name)
+			dummy_record?.weapon_change("接续拾取", other.weapon_ref.resolve(), "等另一手可用后复核")
+			break
 	if(!isnull(pickup_stood_at) && !istype(weapon, /obj/item/rogueweapon/shield))
 		loss.detail["起身后恢复持械秒"] = (world.time - pickup_stood_at) / (1 SECONDS)
 	dummy_record?.weapon_change("拾回武器", weapon, loss.detail["原手位"])
@@ -369,12 +400,15 @@
 		"平均拾回耗时秒" = recovered ? round(pickup_elapsed / recovered / (1 SECONDS), 0.01) : "无", "脱手后徒手秒" = pickup_empty_time / (1 SECONDS),
 		"绕行补步格数" = pickup_steps, "脱手后无主攻武器秒" = pickup_unarmed_time / (1 SECONDS), "起身后恢复持械次数" = pickup_standing_count,
 		"起身后平均恢复持械秒" = pickup_standing_count ? round(pickup_standing_time / pickup_standing_count / (1 SECONDS), 0.01) : "无",
+		"双手脱手后捡回首件" = paired_pickups, "补齐双手" = paired_recovered, "平均补齐耗时秒" = paired_recovered ? round(paired_delay / paired_recovered / (1 SECONDS), 0.01) : null,
 		"暂缓原因（每次掉落去重）" = pickup_delays, "处理结果" = pickup_results, "最近五次武器恢复" = pickup_history)
 
 /datum/z121_ai_fight/proc/weapon_recovery_recap()
 	var/side = 3 - original_hand
 	var/list/lines = list("武器恢复　主手掉落 [recap_weapon_drops[original_hand]] 次，拾回 [recap_weapon_pickups[original_hand]] 次，安全暂缓 [recap_weapon_skips[original_hand]] 次。副手掉落 [recap_weapon_drops[side]] 次，拾回 [recap_weapon_pickups[side]] 次，安全暂缓 [recap_weapon_skips[side]] 次。")
 	if(length(pickup_history))
+		if(paired_pickups)
+			lines += "双手脱手后捡回首件 [paired_pickups] 次，补齐双手 [paired_recovered] 次。"
 		if(pickup_carryover)
 			lines += "点化后开战前掉落 [pickup_carryover] 件，本场拾回 [pickup_from_before] 件。"
 		lines += "拾取　实际尝试 [pickup_attempts] 次，补步 [pickup_steps] 格，脱手后徒手 [pickup_empty_time / (1 SECONDS)] 秒。暂缓原因 [format_recap_counts(pickup_delays)]。"
@@ -385,6 +419,8 @@
 				detail += "，耗时 [elapsed] 秒，[row["拾回手位"]][html_encode(row["恢复握法"])]"
 				if(!isnull(row["起身后恢复持械秒"]))
 					detail += "，起身后 [row["起身后恢复持械秒"]] 秒恢复持械"
+				if(!isnull(row["补齐双手耗时秒"]))
+					detail += "，首件拾回后 [row["补齐双手耗时秒"]] 秒补齐双手"
 			else if(row["最近暂缓"])
 				detail += "（[row["最近暂缓"]]）"
 			lines += "[detail]。"

@@ -127,6 +127,7 @@
 	var/list/movement = list(
 		"交战节奏" = tempo_metrics(), "撤离续战" = escape_exchange_metrics(),
 		"正常交锋" = angle_metrics(), "分阶段移动格数" = movement_phases.Copy(),
+		"冲刺避让" = charge_avoidance_metrics(),
 		"战斗策略" = pace_metrics(),
 		"步行格数" = walked_steps, "跑步格数" = ran_steps, "调整攻击距离" = contact_steps, "寻路失败" = failed_routes,
 		"建筑避障" = obstacle_metrics(),

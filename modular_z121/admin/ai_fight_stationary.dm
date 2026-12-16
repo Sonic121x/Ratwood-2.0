@@ -13,6 +13,7 @@
 	var/stationary_shift_count = 0
 	var/stationary_shift_ready = FALSE
 	var/next_stationary_check = 0
+	var/turf/stationary_cast_tile
 
 /datum/z121_ai_fight/proc/stationary_target_mobile()
 	return (enemy.mobility_flags & MOBILITY_MOVE) && (enemy.mobility_flags & MOBILITY_STAND) && !enemy.resting && !enemy.pulledby && !enemy.buckled && !enemy.throwing && !enemy.force_moving && !enemy.incapacitated() && !is_fatigue_pursuit()
@@ -37,6 +38,7 @@
 	stationary_active = FALSE
 	stationary_shift_ready = FALSE
 	next_stationary_check = 0
+	stationary_cast_tile = null
 
 // 直线战技可能够到普攻以外的第二、三格。这里只取图形的最远距离，选招时再验证方向、地格和通路。
 /datum/z121_ai_fight/proc/stationary_special_reaches(distance)
@@ -117,7 +119,7 @@
 
 // 只在手部尚未恢复且原格无法覆盖时预演。落地后重新选招，不把预览留到下一拍。
 /datum/z121_ai_fight/proc/try_stationary_shift(reserve)
-	if(!stationary_active || parry_step_used() || moving || world.time < next_stationary_check || world.time < movement_ready_at() || TICK_CHECK)
+	if(!stationary_active || parry_step_used() || moving || world.time < movement_ready_at() || TICK_CHECK)
 		return FALSE
 	if(fighter.m_intent == MOVE_INTENT_RUN || fighter.is_swinging() || !chase_available() || !stationary_attack_window())
 		return FALSE
@@ -129,13 +131,19 @@
 		return FALSE
 	if(isnull(ready_special_cost(weapon.special, weapon, reserve, delay)))
 		return FALSE
-	next_stationary_check = world.time + SSfastprocess.wait
 	var/turf/origin = fighter.loc
+	// 下一步可能错过已经覆盖目标的战技时，保留原位到重新选招。只缓存位置，不缓存攻击方案。
+	var/preserve_cast = delay <= SSfastprocess.wait && !rhythm_wake_at
+	if(world.time < next_stationary_check)
+		return preserve_cast && stationary_cast_tile == origin
+	next_stationary_check = world.time + SSfastprocess.wait
+	stationary_cast_tile = null
 	var/turf/target = enemy.loc
 	var/list/here = weapon_special_plans(reserve, 0, delay, counter_position = origin)
 	var/list/local_cast = choose_safe_attack(here, preview = TRUE, position = origin)
 	if(local_cast?["stationary_special"])
-		return FALSE
+		stationary_cast_tile = origin
+		return preserve_cast
 	var/has_melee = counter_lane_clear(origin, target, fighter.possible_a_intents)
 	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()

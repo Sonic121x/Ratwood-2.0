@@ -326,10 +326,11 @@
 			resist_combat_grab()
 		return
 	var/resting = !dummy_level?.basic && should_conserve_stamina(reserve)
+	if(avoid_running_charge(reserve))
+		return
 	// 失联不影响取回自己看得见的装备，仍在回气时不离开掩体。
-	if(length(weapon_losses) && (!dummy_level || world.time >= dummy_level.open_until))
-		if(try_recover_weapon(0, first_only = TRUE, adjacent_only = resting) || try_recover_weapon(0, adjacent_only = resting))
-			return
+	if(world.time >= dummy_level?.open_until && restore_combat_loadout(0, searching = TRUE))
+		return
 	// 绕过墙角脱离攻击线后不能立刻沿目击点走回去，也不能用跨层追击打断回气。
 	if(resting)
 		stop_rest_sprint()

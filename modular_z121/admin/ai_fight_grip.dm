@@ -122,6 +122,29 @@
 	var/other = 3 - gripped_hand
 	return !fighter.get_item_for_held_index(other) && fighter.has_hand_for_held_index(other, TRUE) && !fighter.check_arm_grabbed(other)
 
+// 路线一度被堵时 AI 可能改为双手持握。只撤回本场 AI 自行作出的双握，
+// 不解除原本的双手装备、接管后的手动握法，或强制要求双手的物品。
+/datum/z121_ai_fight/proc/can_free_grip_for_pickup(obj/item/weapon)
+	if(weapon != gripped_weapon || weapon.twohands_required || !weapon.wielded || fighter.active_hand_index != gripped_hand)
+		return FALSE
+	if(original_grip == Z121_GRIP_DOUBLE || current_grip(gripped_weapon) != last_applied_grip || original_grip == last_applied_grip)
+		return FALSE
+	var/datum/alt_grip/previous = original_grip
+	return (!istype(previous) || !previous.is_two_handed(gripped_weapon)) && has_spare_grip_hand()
+
+/datum/z121_ai_fight/proc/free_grip_for_pickup(obj/item/weapon, datum/z121_weapon_drop/loss)
+	if(!can_free_grip_for_pickup(weapon) || !grip_hands_ready())
+		pickup_deferred(loss, "换握暂不可用")
+		return FALSE
+	if(!apply_combat_grip(gripped_weapon, Z121_GRIP_SINGLE))
+		pickup_deferred(loss, "换握失败")
+		return FALSE
+	if(!QDELETED(src) && (loss in weapon_losses))
+		loss.detail["为拾取解除双握"] = TRUE
+		next_wield_check = world.time + 1 SECONDS
+		dummy_record?.weapon_change("腾出拾取手", weapon, "解除临时双握")
+	return TRUE
+
 // 原生滚轮跳过不满足技能/特性的握法，但会在需要空手的档位受阻。保留实际能滚到各档的方向。
 /datum/z121_ai_fight/proc/reachable_alt_grips(obj/item/rogueweapon/weapon, spare_hand)
 	var/list/directions = list()

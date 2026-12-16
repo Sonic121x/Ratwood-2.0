@@ -53,6 +53,7 @@
 
 /datum/z121_ai_fight/proc/reset_parry_step()
 	angle_finish = null
+	angle_return = null
 	stationary_shift_ready = FALSE
 	if(shift_obstacle)
 		recap_shift_skips[shift_obstacle]++
@@ -107,7 +108,7 @@
 /datum/z121_ai_fight/proc/parry_shift_tile(turf/origin, turf/target, distance, reserve, ready_at, break_trade = FALSE)
 	var/other_reach = visible_enemy_reach()
 	var/datum/intent/next_hit = spacing_attack_intent(other_reach)
-	if(!next_hit || protected_swing(next_hit) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
+	if(!next_hit || (!break_trade && protected_swing(next_hit)) || distance > next_hit.reach || !usable_attack_intent(next_hit, fighter.get_active_held_item(), check_cleave = FALSE))
 		shift_obstacle = "无合适后招"
 		return
 	var/delay = ready_at - world.time + attack_windup(next_hit)
@@ -129,6 +130,10 @@
 	var/best_score = 0
 	var/list/pivots
 	var/find_cover = break_trade && uses_tempo_style() && has_lane && enemy_lane_to(origin)
+	// 节奏未稳定时也可利用本手冷却短暂脱距，但只针对近期确实朝自己出手的对手。
+	var/allow_exit = find_cover && !rhythm_wake_at && world.time >= enemy_opening_until && (bearing & enemy.dir) && !has_secondary_threat() && !retreating_enemy() \
+		&& !isnull(last_direct_swing) && world.time - last_direct_swing <= 2 SECONDS \
+		&& (isnull(last_angle_exit) || world.time >= last_angle_exit + 1.5 SECONDS)
 	shift_obstacle = "没有安全落点"
 	for(var/direction in GLOB.cardinals)
 		if(TICK_CHECK)
@@ -137,21 +142,21 @@
 		if(!tactical_step(origin, step) || !can_open_distance(origin, step, find_cover ? "掩体换角" : null))
 			continue
 		var/separation = get_dist(step, target)
-		// 短兵可暂时退到两格的柱后。仅在能挡住对方且能在本手就绪前回到攻击位时放行。
-		if(separation > next_hit.reach && (!find_cover || separation > other_reach))
+		if(separation > next_hit.reach && (!find_cover || (separation > other_reach && !allow_exit)))
 			continue
 		var/closer = abs(distance - preferred) - abs(separation - preferred)
 		if(closer < 0 && !uses_tempo_style())
 			continue
 		var/risk = step_exposure(origin, step, impacts)
-		// 环扫尚未发动，两步可撤的同风险横移也能换线。死角、无退路和真实预警仍排除。
-		if(risk >= 12 && !(risk == 24 && current_risk >= risk))
-			continue
+		// 尚未发动的战技只比较风险变化。不能因此走进死角、夹击或真实预警。
+		if(risk >= 12)
+			if(risk > current_risk || (!break_trade && risk != 24) || isnull(impacts?[step]) || phalanx_front[step] || group_exposure(step) || !footwork_score(step, origin, null, 0))
+				continue
 		var/can_reply = separation <= next_hit.reach && counter_lane_clear(step, target, list(next_hit))
 		// 躲到柱后时要能在出手前重新露头。能直接从安全格接招时无需等待回切。
-		if(find_cover && separation <= other_reach && risk <= current_risk && !enemy_lane_to(step))
-			if(can_reply || (world.time + angle_interval(origin, step) + world.tick_lag <= ready_at && tactical_step(step, origin)))
-				var/cover_score = 30 + can_reply * 8 + arena_step_bias(origin, step) - risk
+		if(find_cover && (separation <= other_reach || allow_exit) && risk <= current_risk && !enemy_lane_to(step))
+			if(can_reply || (world.time + angle_interval(origin, step) + max(world.tick_lag, dummy_level?.decision_interval) <= ready_at && tactical_step(step, origin)))
+				var/cover_score = 20 + (separation <= other_reach ? 8 : 0) + can_reply * 8 + arena_step_bias(origin, step) + (current_risk - risk) / 3
 				if(cover_score > best_score)
 					best_score = cover_score
 					best = step
