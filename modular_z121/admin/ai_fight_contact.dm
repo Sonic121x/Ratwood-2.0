@@ -171,6 +171,7 @@
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
 	clear_ranged_approach()
+	forget_rest_pursuit()
 	reset_rest_route()
 	clear_pace_hold()
 	close_tempo_sample()

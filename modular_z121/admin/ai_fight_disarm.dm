@@ -159,7 +159,8 @@
 			return "缺少安全窗口"
 		option = list("steps" = 0)
 	else
-		if(adjacent_only)
+		// 脱离期间只允许伸手拾取，首件武器与预留手位的试算也不例外。
+		if(adjacent_only || (recovering_stamina && !dummy_level?.basic))
 			return "回气脱离"
 		var/budget = (first_only ? 3 : 1) - loss.steps_taken
 		if(budget <= 0)

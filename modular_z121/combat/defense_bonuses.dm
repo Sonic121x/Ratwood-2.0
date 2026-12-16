@@ -1,10 +1,15 @@
 /mob/living/carbon/human/attempt_parry(datum/intent/intenty, mob/living/attacker)
-	var/had_bind = z121_combat_ai && has_status_effect(/datum/status_effect/buff/weapon_binded)
+	var/datum/z121_ai_fight/observer = z121_combat_ai
+	var/spent_before = stamina
+	var/fatigue_before = last_fatigued
+	var/had_bind = observer && has_status_effect(/datum/status_effect/buff/weapon_binded)
 	var/glory_bonus = z121_victory_glow_active() ? 5 : 0
 	if(!glory_bonus)
 		. = ..()
 	else
 		. = z121_bonus_parry(intenty, attacker, glory_bonus)
+	if(observer == z121_combat_ai && !QDELETED(observer))
+		observer.observe_rest_defense(spent_before, fatigue_before)
 	if(.)
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
 	var/datum/z121_ai_fight/session = z121_combat_ai

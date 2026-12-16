@@ -43,7 +43,8 @@
 	// 进阶以上在脱离后等实际回到八成。短暂破绽不能降低本轮的恢复目标。
 	var/resume_margin = reserve <= fighter.max_stamina * 0.25 ? 0.10 : 0.30
 	if(!dummy_level?.basic)
-		var/enter = available <= reserve + fighter.max_stamina * 0.05 || anticipate_rest(available, reserve)
+		var/stop_budget = rest_escape_budget(reserve)
+		var/enter = available < fighter.max_stamina * 0.8 && (available <= stop_budget + fighter.max_stamina * 0.05 || anticipate_rest(available, stop_budget))
 		set_recovery(recovering_stamina ? available < fighter.max_stamina * 0.8 : enter, reserve)
 	else if(available <= reserve + fighter.max_stamina * 0.05)
 		set_recovery(TRUE, reserve)
@@ -141,7 +142,7 @@
 		return FALSE
 	var/delay = pressed_intent ? remaining_press_windup() : attack_windup(intent)
 	var/reserve = defense_reserve(opening_time_left())
-	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), reserve))
+	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), rest_escape_budget(reserve)))
 		return TRUE
 	// 负担不起一招高消耗攻击不代表必须退出交锋。
 	if(dummy_level?.basic || fighter.stamina > fighter.max_stamina * 0.5)
@@ -1146,6 +1147,7 @@
 			record_stationary_motion(forced || pushed || source.force_moving || source.moving_from_pull || old_loc.z != source.z || get_dist(old_loc, source) != 1, old_loc)
 		reset_stationary_target()
 	if(forced || !isturf(old_loc) || !isturf(source.loc) || old_loc.z != source.z || get_dist(old_loc, source) != 1 || !sees(old_loc))
+		forget_rest_pursuit()
 		last_seen_direction = null
 		reset_attack_rhythm()
 		straight_steps = 0
@@ -1161,6 +1163,7 @@
 		return
 	var/old_distance = get_dist(fighter, old_loc)
 	var/new_distance = get_dist(fighter, source)
+	observe_rest_approach(source, new_distance < old_distance)
 	observe_spacing_step(old_distance, new_distance)
 	chase_departure = old_distance == 1 && new_distance > 1
 	// 斜向切入时我方走的轴未必与对手相同，只据实际回头或贴近中止旧追击。

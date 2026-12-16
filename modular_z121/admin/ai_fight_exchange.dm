@@ -157,7 +157,7 @@
 
 // 只有真实出手消耗还击机会。进阶以上的被困还击不提前结束回气。
 /datum/z121_ai_fight/proc/try_rest_reply(distance, budget)
-	if((dummy_level && (rest_reply_used || !dummy_level.attack_ready() || world.time < dummy_level.open_until)) || !recovering_stamina || !hand_ready())
+	if(rest_reply_used || (dummy_level && !dummy_level.attack_ready()) || !recovering_stamina || !hand_ready())
 		return FALSE
 	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc] || !usable_melee_index(fighter.active_hand_index))
 		return FALSE
@@ -177,6 +177,8 @@
 		attack(mode = mode)
 		rest_reply_active = FALSE
 		return TRUE
+	// 被困时最多花两次基础招架的耐力。选招和出手复核均计入追加击、过热及原有防御储备。
+	budget = max(budget, fighter.max_stamina - fighter.stamina - 2 * BASE_PARRY_STAMINA_DRAIN)
 	var/list/reply = immediate_reply(distance, budget, resting = TRUE)
 	if(!reply || !apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
 		return FALSE

@@ -308,6 +308,8 @@
 /mob/living/carbon/attempt_dodge(datum/intent/intenty, mob/living/attacker)
 	// 原生闪避会先移动再返回成功。双方在移动前核实攻击线，移动后只核对该次交锋是否仍有效。
 	var/datum/z121_ai_fight/session = z121_combat_ai
+	var/spent_before = stamina
+	var/fatigue_before = last_fatigued
 	var/turf/previous = session && !session.dummy_level?.basic && session.enemy == attacker && !session.is_searching() ? get_turf(src) : null
 	var/turf/contact = previous ? session.last_seen_tile : null
 	var/sequence = (session && attacker && session.enemy == attacker && session.mutual_exchange()) ? session.retreat_id : null
@@ -318,6 +320,8 @@
 		if(attempt.exchange_id == attacking.retreat_id && attacking.mutual_exchange())
 			attack_sequence = attempt.exchange_id
 	. = ..()
+	if(session == z121_combat_ai && !QDELETED(session))
+		session.observe_rest_defense(spent_before, fatigue_before)
 	if(.)
 		session?.group_defended(attacker)
 		if(contact && session == z121_combat_ai && !QDELETED(session) && !session.is_searching() && isturf(loc) && z == previous.z && previous != loc)

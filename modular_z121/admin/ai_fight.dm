@@ -19,6 +19,7 @@
 #include "ai_fight_species.dm"
 #include "ai_fight_exchange.dm"
 #include "ai_fight_pacing.dm"
+#include "ai_fight_rest_pressure.dm"
 #include "ai_fight_rest_route.dm"
 #include "ai_fight_trials.dm"
 #include "ai_fight_stationary.dm"
@@ -1288,7 +1289,7 @@
 			other = max(1, visible_enemy_reach())
 	if(urgent && recovering_stamina && !dummy_level?.basic)
 		stop_rest_sprint()
-	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || (!dummy_level?.basic && !picking_up)))))
+	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || !dummy_level?.basic))))
 		return FALSE
 	if(!urgent && contact && steps_into_swing(origin, destination))
 		return FALSE

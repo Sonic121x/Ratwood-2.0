@@ -57,6 +57,8 @@
 	if(rest_reply_active && !fighter.dualwield_processing)
 		rest_reply_used = TRUE
 		stats += rest_replies
+		if(!dummy_level?.basic)
+			dummy_record?.event("回气自救还击", "退路受阻，原地使用[intent.name]，继续回气")
 	add_strike_stats(stats, attempt, intent)
 	add_shield_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))
