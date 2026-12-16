@@ -245,6 +245,11 @@
 /mob/camera/z121_hyde_seat/can_speak()
 	return FALSE
 
+/mob/camera/z121_hyde_seat/say(message, bubble_type, list/spans = list(), sanitize = TRUE, datum/language/language = null, ignore_spam = FALSE, forced = null, message_range = 7, message_mode = null)
+	if(!forced && client && z121_current_hyde())
+		to_chat(src, span_notice("我还在沉睡，无法开口。使用「化身博士」栏的「心灵交流（人格）」与另一人格交谈。"))
+	return FALSE
+
 /mob/camera/z121_hyde_seat/can_hear()
 	return FALSE
 

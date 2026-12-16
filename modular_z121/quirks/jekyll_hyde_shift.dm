@@ -30,7 +30,8 @@
 	return istype(beast) && beast.is_shapeshift_shell() && !beast.stored_mob
 
 /datum/z121_hyde_session/proc/begin_shift(datum/mind/traveler, mob/living/destination)
-	if(moving || traveler != soul || QDELETED(destination) || destination.key || destination.mind || destination.legilimency_session || destination.stat == DEAD)
+	if(moving || traveler != soul || QDELETED(destination) || destination.key || destination.client || destination.mind \
+		|| destination.legilimency_session || destination.stat == DEAD || destination.z121_hyde_conflicting_trauma())
 		return FALSE
 	// 荒野形态和狼人会在还原前清空 stored_mob。回程只认进入时保存的上一层。
 	var/depth = length(previous_hosts)
@@ -70,11 +71,11 @@
 /datum/z121_hyde_session/proc/complete_shift()
 	var/mob/living/old = shift_source
 	var/returning = !(old in previous_hosts)
-	if(QDELETED(host) || QDELETED(old) || QDELETED(soul) || soul.current != host || host.mind != soul)
+	if(!link_intact() || QDELETED(old) || old.hyde_session != src)
 		finish("变身中断")
 		return
 	if(guest_active)
-		if(host.key || old.ckey != guest_id)
+		if(host.key || host.client || old.ckey != guest_id || old.mind || owner_seat.ckey != owner_id || guest_seat.key)
 			finish("变身时操作者已变更")
 			return
 		host.key = old.key

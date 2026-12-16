@@ -292,6 +292,7 @@
 	if(action == "lock")
 		profile.locked = TRUE
 		session.record("副人格确认外观")
+		session.refresh_chat()
 		to_chat(usr, span_notice("我记住了自己的模样。下次掌控人形时，这副面貌便会显现。"))
 	qdel(src)
 	return FALSE

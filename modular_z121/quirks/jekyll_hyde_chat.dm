@@ -1,44 +1,82 @@
-// 只有本次配对拥有聊天记录。两个窗口分别跟随客户端，交接身体时不会交换草稿。
+// 消息只属于本次配对。窗口属于具体连接，草稿只在该玩家的客户端保存。
 /datum/z121_hyde_session
 	var/list/chat_windows = list()
+	var/list/reopen_readers = list()
+	var/list/draft_keys = list()
+	var/list/sent_ids = list()
 	var/list/chat_messages = list()
 	var/chat_sequence = 0
+	var/chat_status
 
 /mob/proc/z121_hyde_communicate()
 	set name = "心灵交流（人格）"
 	set category = "化身博士"
-	set desc = "打开仅限两个人格的聊天室，查看本次共生的对话。"
-	if(usr != src)
+	set desc = "打开共生面板，查看控制权并与另一人格私下交流。"
+	if(usr == src)
+		z121_current_hyde()?.open_panel(src)
+
+/datum/z121_hyde_session/proc/open_panel(mob/user)
+	if(user?.z121_current_hyde() != src || !participant(user.ckey))
 		return
-	var/datum/z121_hyde_session/session = z121_current_hyde()
-	if(!session)
-		return
-	var/datum/browser/noclose/z121_hyde_chat/panel = session.chat_windows[ckey]
-	if(panel && panel.reader == client && panel.ready)
-		winset(client, panel.window_id, "is-visible=true;focus=true")
-		panel.update_chat()
-		return
-	if(panel)
+	var/id = user.ckey
+	reopen_readers -= id
+	var/datum/z121_hyde_panel/panel = chat_windows[id]
+	if(panel && !panel.can_use(user))
 		qdel(panel)
-	panel = new(src, session)
-	session.chat_windows[ckey] = panel
-	panel.open(FALSE)
+		panel = null
+	if(!panel)
+		if(!draft_keys[id])
+			draft_keys[id] = GUID()
+		panel = new(src, user.client)
+		chat_windows[id] = panel
+	panel.ui_interact(user)
+
+// Logout 在通知共生管理器之前就会关窗，必须在移动任何 key 或心智之前取快照。
+/datum/z121_hyde_session/proc/suspend_panels()
+	for(var/id in chat_windows.Copy())
+		var/datum/z121_hyde_panel/panel = chat_windows[id]
+		var/client/player = panel?.reader
+		if(player && player.ckey == id && SStgui.get_open_ui(player.mob, panel))
+			reopen_readers[id] = player
+		qdel(panel)
+
+/datum/z121_hyde_session/proc/cancel_reopen(mob/source)
+	if(source?.ckey)
+		reopen_readers -= source.ckey
+
+/datum/z121_hyde_session/proc/reopen_panels(revision)
+	if(QDELETED(src) || moving || revision != generation || !intact())
+		return
+	for(var/id in reopen_readers.Copy())
+		var/client/player = reopen_readers[id]
+		reopen_readers -= id
+		if(player && player.ckey == id && !chat_windows[id] && player.mob?.z121_current_hyde() == src)
+			INVOKE_ASYNC(src, PROC_REF(open_panel), player.mob)
 
 /datum/z121_hyde_session/proc/refresh_chat()
-	if(moving || QDELETED(src))
+	if(moving || QDELETED(src) || !intact())
 		return
+	var/status = "[guest_active ? "副人格" : "主人格"]掌控身体[deadline ? "" : "，轮换暂停"]。"
+	if(status != chat_status)
+		chat_status = status
+		z121_mindlink_append(chat_messages, ++chat_sequence, "系统", null, status)
 	for(var/id in chat_windows.Copy())
-		var/datum/browser/noclose/z121_hyde_chat/panel = chat_windows[id]
-		if(!panel.linked())
+		var/datum/z121_hyde_panel/panel = chat_windows[id]
+		if(!panel?.can_use(panel.reader?.mob))
 			qdel(panel)
-		else if(panel.ready)
-			panel.update_chat()
+		else
+			SStgui.update_uis(panel)
+	if(length(reopen_readers))
+		addtimer(CALLBACK(src, PROC_REF(reopen_panels), generation), 1, TIMER_UNIQUE)
 
 /datum/z121_hyde_session/proc/close_chat()
+	reopen_readers.Cut()
 	for(var/id in chat_windows.Copy())
 		qdel(chat_windows[id])
 	chat_windows.Cut()
 	chat_messages.Cut()
+	draft_keys.Cut()
+	sent_ids.Cut()
 
 /datum/z121_hyde_session/proc/persona_label(id)
 	return id == owner_id ? "主人格 · [body.real_name]" : "副人格 · [alias]"
@@ -65,83 +103,174 @@
 	log_directed_talk(sender, recipient, html_encode(message), LOG_SAY, "化身博士")
 	return null
 
-/datum/browser/noclose/z121_hyde_chat
+/datum/z121_hyde_panel
 	var/datum/z121_hyde_session/session
 	var/client/reader
 	var/reader_id
-	var/ready = FALSE
-	var/delivered = 0
+	var/token
 	var/last_request = 0
+	var/ack = 0
+	var/error
+	var/history_before
 
-/datum/browser/noclose/z121_hyde_chat/New(mob/person, datum/z121_hyde_session/pair)
-	..(person, "hydechat[REF(src)]", null, 500, 540)
+/datum/z121_hyde_panel/New(datum/z121_hyde_session/pair, client/player)
+	..()
 	session = pair
-	reader = person.client
-	reader_id = person.ckey
-	var/static/template = file2text('modular_z121/quirks/jekyll_hyde_chat.html')
-	set_content(replacetextEx(template, "__HYDE_REF__", REF(src)))
+	reader = player
+	reader_id = player.ckey
+	token = GUID()
 
-/datum/browser/noclose/z121_hyde_chat/Destroy()
+/datum/z121_hyde_panel/Destroy()
 	if(session?.chat_windows[reader_id] == src)
 		session.chat_windows -= reader_id
-	if(reader)
-		reader << browse(null, "window=[window_id]")
+	SStgui.close_uis(src)
 	reader = null
 	session = null
 	return ..()
 
-/datum/browser/noclose/z121_hyde_chat/proc/linked()
-	return !QDELETED(session) && reader && reader.ckey == reader_id && session.chat_windows[reader_id] == src && reader.mob?.z121_current_hyde() == session
+/datum/z121_hyde_panel/proc/can_use(mob/user)
+	return !QDELETED(src) && !QDELETED(session) && reader && reader.ckey == reader_id && session.chat_windows[reader_id] == src \
+		&& user && reader.mob == user && user.client == reader && user.z121_current_hyde() == session
 
-/datum/browser/noclose/z121_hyde_chat/Topic(href, list/href_list)
-	if(!reader || usr != reader.mob || usr.client != reader)
-		return
-	if(href_list["close"])
-		qdel(src)
-		return
-	// 首次加载可能恰逢交接。先登记窗口，待控制关系稳定后再由 refresh_chat 补发历史。
-	if(href_list["ready"] && !ready)
-		ready = TRUE
-		onclose(usr, window_id, src)
-		update_chat()
-		return
-	if(!linked())
-		return
-	var/request = text2num(href_list["request"])
-	if(!ready || !isnum(request) || request <= last_request)
-		return
-	last_request = request
-	if(href_list["generation"] != "[session.generation]")
-		update_chat("控制权或连接已改变，请确认后再发送。")
-		return
-	var/error = session.send_thought(usr, href_list["thought"])
-	if(error)
-		update_chat(error)
-	else
-		session.refresh_chat()
+/datum/z121_hyde_panel/ui_state(mob/user)
+	return GLOB.tgui_always_state
 
-// 窗口加载完再下发历史，之后只传新增消息。分批发送，避免大段中文超出浏览器输出长度。
-/datum/browser/noclose/z121_hyde_chat/proc/update_chat(error)
-	if(!ready || !linked())
+/datum/z121_hyde_panel/ui_status(mob/user, datum/ui_state/state)
+	return can_use(user) ? UI_INTERACTIVE : UI_CLOSE
+
+/datum/z121_hyde_panel/ui_interact(mob/user, datum/tgui/ui)
+	if(!can_use(user))
+		ui?.close()
 		return
-	var/mob/other = session.partner(reader.mob)
-	var/list/data = list(
-		"generation" = session.generation,
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(ui || QDELETED(src))
+		return
+	ui = new(user, src, "HydeLink", "化身博士 · 共生意识")
+	ui.close_on_mob_transfer = TRUE
+	ui.set_autoupdate(FALSE)
+	if(!ui.open("无法打开共生面板，请先关闭其他窗口。"))
+		if(!QDELETED(ui))
+			ui.close()
+		if(!QDELETED(src))
+			qdel(src)
+
+/datum/z121_hyde_panel/ui_close(mob/user)
+	. = ..()
+	if(QDELETED(src))
+		return
+	if(session?.offer?.in_panel && session.offer.recipient == reader && can_use(user))
+		session.decline_handoff()
+	qdel(src)
+
+/datum/z121_hyde_panel/ui_static_data(mob/user)
+	if(!can_use(user))
+		return list()
+	return list(
+		"panel" = token,
+		"draftKey" = session.draft_keys[reader_id],
 		"self" = reader_id == session.owner_id ? "owner" : "guest",
-		"partner" = session.persona_label(reader_id == session.owner_id ? session.guest_id : session.owner_id),
-		"controlling" = reader.mob == session.host,
-		"online" = !!other.client,
-		"ack" = last_request,
-		"error" = error,
+		"duration" = session.turn_seconds(),
 	)
-	var/list/history = session.chat_messages
-	var/end = length(history) + 1
-	var/start = max(1, end - (session.chat_sequence - delivered))
-	// 即使没有新增消息，也要更新控制权、对方在线状态和发送回执。
-	do
-		var/next = min(start + 5, end)
-		data["messages"] = history.Copy(start, next)
-		reader << output(list2params(list(json_encode(data))), "[window_id].browser:hydeUpdate")
-		start = next
-	while(start < end)
-	delivered = session.chat_sequence
+
+// 一次更新可能同时含最新页和一页历史。长中文在 TGUI 中还会经过 URL 编码，
+// 因此每页最多 20 条，并按 UTF-8 字节数缩小页长，始终保留完整消息。
+/datum/z121_hyde_panel/proc/message_page(list/messages, end)
+	var/start = end
+	var/budget = 6000
+	while(start > 1 && end - start < 20)
+		var/list/entry = messages[start - 1]
+		budget -= length(entry["text"]) + length(entry["name"])
+		if(budget < 0 && start < end)
+			break
+		start--
+	return messages.Copy(start, end)
+
+/datum/z121_hyde_panel/ui_data(mob/user)
+	if(!can_use(user))
+		return list()
+	var/datum/z121_hyde_session/pair = session
+	var/list/messages = pair.chat_messages
+	var/count = length(messages)
+	var/first = count ? pair.chat_sequence - count + 1 : 0
+	var/list/history = list()
+	// 用序号定位旧消息，期间收到新消息或历史达到上限也不会错页。
+	if(history_before && count)
+		var/end = clamp(history_before - first + 1, 1, count + 1)
+		history = message_page(messages, end)
+		history_before = null
+	var/list/pending
+	var/datum/z121_hyde_offer/offer = pair.offer
+	if(offer && offer.expires > world.time)
+		pending = list(
+			"id" = offer.id,
+			"incoming" = reader == offer.recipient,
+			"seconds" = ceil((offer.expires - world.time) / (1 SECONDS)),
+			"inline" = offer.in_panel,
+		)
+	return list(
+		"owner" = pair.body.real_name,
+		"guest" = pair.alias,
+		"ownerOnline" = pair.guest_active ? !!pair.owner_seat.client : !!pair.host.client,
+		"guestOnline" = pair.guest_active ? !!pair.host.client : !!pair.guest_seat.client,
+		"controlling" = pair.guest_active ? "guest" : "owner",
+		"shape" = pair.host == pair.body ? "原身" : pair.host.name,
+		"locked" = !!pair.profile.locked,
+		"canEdit" = pair.can_customize(reader, pair.generation),
+		"generation" = pair.generation,
+		"remaining" = max(0, ceil((pair.deadline - world.time) / (1 SECONDS))),
+		"minWait" = pair.wait_seconds(),
+		"exchanging" = !!pair.exchanging,
+		"offer" = pending,
+		"messages" = message_page(messages, count + 1),
+		"history" = history,
+		"firstSeq" = first,
+		"lastRequest" = last_request,
+		"ack" = ack,
+		"error" = error,
+		"sentId" = pair.sent_ids[reader_id],
+	)
+
+/datum/z121_hyde_panel/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(..() || ui.closing || ui.user != usr || ui.window?.client != reader || !can_use(usr) || !islist(params))
+		return FALSE
+	var/request = params["request"]
+	if(params["panel"] != token || !isnum(request) || request <= last_request || request > 9999999 || round(request) != request)
+		return FALSE
+	last_request = request
+	if(params["generation"] != session.generation)
+		if(action == "send")
+			ack = request
+			error = "控制权或连接已改变，请确认后再发送。"
+		return TRUE
+	switch(action)
+		if("sync")
+			return TRUE
+		if("history")
+			var/before = params["before"]
+			if(isnum(before) && before >= 1 && before <= session.chat_sequence && round(before) == before)
+				history_before = before
+				return TRUE
+		if("send")
+			ack = request
+			var/message_id = params["messageId"]
+			if(!istext(message_id) || !length(message_id) || length(message_id) > 64)
+				error = "消息标识无效，请重新发送。"
+				return TRUE
+			if(message_id == session.sent_ids[reader_id])
+				error = null
+				return TRUE
+			error = session.send_thought(usr, params["text"])
+			if(error)
+				return TRUE
+			session.sent_ids[reader_id] = message_id
+			session.refresh_chat()
+		if("handoff")
+			session.request_handoff(usr)
+		if("accept", "decline")
+			session.answer_handoff(usr, params["id"], action == "accept", TRUE)
+		if("leave")
+			session.confirm_leave(usr)
+		if("appearance")
+			if(session.can_customize(reader, session.generation))
+				session.offer_appearance()
+	return FALSE
