@@ -14,17 +14,17 @@
 		for (var/obj/object as anything in typesof(/obj))
 			// Null and empty names won't display; semicolon names will mess up the generated JS...
 			if (object.name && object.name != "" && object.name != ";")
-				object_name_list.Add(object.name)
+				object_name_list.Add(z121_game_catalog_display(object, object.name, TRUE))
 			else
 				// ...so display an appropriate "name" rather than removing the entry.
 				// We want these arrays to be the same length!
 				object_name_list.Add("（无名称）")
-		objectnames = jointext(object_name_list, ";")
-		objectnames = replacetext(objectnames, "\"", "\\\"") // Some names have quotation marks in them, so escape them...
+		objectnames = json_encode(object_name_list) // 自定义修改：使用数组传递含引号、分号或换行的名称
+		objectnames = replacetext(objectnames, "<", "\\u003c") // 自定义修改：防止名称中的标签截断内嵌脚本
 
 		create_object_html = file2text('html/create_object.html')
 		create_object_html = replacetext(create_object_html, "null /* object types */", "\"[objectjs]\"")
-		create_object_html = replacetext(create_object_html, "null /* object names */", "\"[objectnames]\"")
+		create_object_html = replacetext(create_object_html, "null /* object names */", objectnames) // 自定义修改：直接嵌入名称数组
 
 	user << browse(create_panel_helper(create_object_html), "window=create_object;size=425x475")
 
@@ -45,18 +45,18 @@
 		for (var/obj/object as anything in typesof(path))
 			// Null and empty names won't display; semicolon names will mess up the generated JS...
 			if (object.name && object.name != "" && object.name != ";")
-				object_name_list.Add(object.name)
+				object_name_list.Add(z121_game_catalog_display(object, object.name, TRUE))
 			else
 				// ...so display an appropriate "name" rather than removing the entry.
 				// We want these arrays to be the same length!
 				object_name_list.Add("（无名称）")
-		objectnames = jointext(object_name_list, ";")
-		objectnames = replacetext(objectnames, "\"", "\\\"") // Some names have quotation marks in them, so escape them...
+		objectnames = json_encode(object_name_list) // 自定义修改：快速创建时同样按数组传递名称
+		objectnames = replacetext(objectnames, "<", "\\u003c") // 自定义修改：防止名称中的标签截断内嵌脚本
 
 		html_form = file2text('html/create_object.html')
-		html_form = replacetext(html_form, "Create Object", "生成 [path]")
+		html_form = replacetext(html_form, "<title>创建物体</title>", "<title>快速创建 [path]</title>")
 		html_form = replacetext(html_form, "null /* object types */", "\"[objectjs]\"")
-		html_form = replacetext(html_form, "null /* object names */", "\"[objectnames]\"")
+		html_form = replacetext(html_form, "null /* object names */", objectnames) // 自定义修改：直接嵌入名称数组
 		create_object_forms[path] = html_form
 
 	user << browse(create_panel_helper(html_form), "window=qco[path];size=425x475")

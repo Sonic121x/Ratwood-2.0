@@ -25,7 +25,7 @@
 		to_chat(usr, "<span class='warning'>所选生物已不存在。</span>")
 		return
 
-	var/body = "<html><meta charset='UTF-8'><head><title>Options for [M.key]</title><style>"
+	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>[M.key] 的玩家选项</title>" // 自定义修改：在样式前声明玩家面板编码，避免重复开启样式标签。
 	body += "<style>"
 	body += "html, body { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }"
 	body += "#container { display: flex; flex-direction: row; align-items: flex-start; width: 100%; overflow-x: hidden; flex-wrap: nowrap; }"
@@ -63,7 +63,7 @@
 	body +="</head>"
 	body += "<body><div id='container'>"
 	body += "<div id='left'>"
-	body += "<body><b>[M]</b> 的选项面板"
+	body += "<b>[admin_html_name(M)]</b> 的选项面板" // 自定义修改：沿用已打开的页面正文。
 	if(M.client)
 		body += " 由 <b>[M.client]</b> 扮演 "
 		body += "\[<A href='?_src_=holder;[HrefToken()];editrights=[(GLOB.admin_datums[M.client.ckey] || GLOB.deadmins[M.client.ckey]) ? "rank" : "add"];key=[M.key]'>[M.client.holder ? M.client.holder.rank : "玩家"]</A>\]"
@@ -99,7 +99,7 @@
 		body += "<br><br>当前信仰：[patron]"
 
 		// Role and Advclass display
-		body += "<br>职业：[M.job ? (SSjob.GetJob(M.job)?.display_title || M.job) : "无"]"
+		body += "<br>职业：[get_job_title_display(M.job) || "无"]"
 		body += "<br>进阶职业：[get_advclass_name_display(M.advjob) || "无"]"
 
 		var/idstatus = "<br>年龄核验状态："
@@ -267,14 +267,14 @@
 			body += "<li>[initial(P.name)] "
 			body += "<a class='skill-btn' href='?_src_=holder;[HrefToken()];set_patron=[REF(M)];patron=[patron_type]'>设置</a></li>"
 		body += "</ul></div>"
-		
+	else // 自定义修改：为观察者和大厅玩家保留切换脚本需要的属性栏和信仰栏。
+		body += "<li>无可编辑属性</li></ul></div><div id='patron-section'><h3>信仰</h3>无可编辑信仰</div>"
+	body += "</div>" // 自定义修改：观察者和大厅玩家的右侧栏也要闭合。
+	body += "</div>" // 自定义修改：所有角色共用同一个页面容器。
 
-		body += "</div>"
-		body += "</div>"
 
-
-		body += "<br>"
-		body += "</body></html>"
+	body += "<br>" // 自定义修改：共用面板页尾。
+	body += "</body></html>" // 自定义修改：观察者和大厅玩家也要输出完整的 HTML。
 
 	usr << browse(body, "window=adminplayeropts-[REF(M)];size=800x600")
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Player Panel") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
@@ -297,7 +297,7 @@
 	if(!isliving(M))
 		return
 
-	var/body = "<html><meta charset='UTF-8'><head><title>Heal - [M.name]</title>"
+	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>治疗面板 - [html_encode(M.name)]</title>" // 自定义修改：在治疗面板标题前声明 UTF-8。
 	body += "<style>"
 	body += "table { border-collapse: collapse; width: 100%; }"
 	body += "th, td { border: 1px solid black; padding: 5px; text-align: left; }"
@@ -341,7 +341,7 @@
 		body += "<b>肢体损伤：</b><br>"
 		body += "<table><tr><th>肢体</th><th>物理损伤</th><th>烧伤</th><th>操作</th></tr>"
 		for(var/obj/item/bodypart/BP in H.bodyparts)
-			var/limb_name = BP.name
+			var/limb_name = BP.get_limb_display_name()
 			if(BP.status == BODYPART_ROBOTIC)
 				limb_name += "（义肢）"
 			body += "<tr>"
@@ -382,7 +382,7 @@
 				var/obj/item/bodypart/BP = wound_data["bodypart"]
 				var/datum/wound/W = wound_data["wound"]
 				body += "<tr>"
-				body += "<td>[BP.name]</td>"
+				body += "<td>[BP.get_limb_display_name()]</td>"
 				body += "<td>[W.name]</td>"
 				body += "<td><A href='?_src_=holder;[HrefToken()];heal_remove_wound=[REF(M)];wound=[REF(W)]'>移除</A></td>"
 				body += "</tr>"
@@ -475,7 +475,7 @@
 		to_chat(usr, "<span class='warning'>所选生物已不存在。</span>")
 		return
 	
-	var/body = "<html><meta charset='UTF-8'><head><title>Inventory Panel - [M.name]</title>"
+	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>物品栏面板 - [html_encode(M.name)]</title>" // 自定义修改：在物品栏标题前声明 UTF-8。
 	body += "<style>"
 	body += "table { border-collapse: collapse; width: 100%; }"
 	body += "th, td { border: 1px solid black; padding: 5px; text-align: left; }"
@@ -520,7 +520,7 @@
 			body += "<tr>"
 			body += "<td><img src='data:image/png;base64,[icon2base64(icon(I.icon, I.icon_state))]' width=32 height=32></td>"
 			body += "<td>"
-			body += "<A href='?_src_=vars;[HrefToken()];Vars=[REF(I)]'>[I.name]</A>"
+			body += "<A href='?_src_=vars;[HrefToken()];Vars=[REF(I)]'>[admin_html_name(I)]</A>"
 			
 			// Check if item has contents
 			if(I.contents.len > 0)
@@ -551,7 +551,7 @@
 	if(!M || !container)
 		return
 	
-	var/body = "<html><meta charset='UTF-8'><head><title>内容物 - [container.name]</title>"
+	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>内容物 - [admin_html_name(container)]</title>" // 自定义修改：在容器内容标题前声明 UTF-8。
 	body += "<style>"
 	body += "table { border-collapse: collapse; width: 100%; }"
 	body += "th, td { border: 1px solid black; padding: 5px; text-align: left; }"
@@ -560,7 +560,7 @@
 	body += "</head>"
 	body += "<body>"
 	
-	body += "<b>[container.name] 的内容物</b><br><br>"
+	body += "<b>[admin_html_name(container)] 的内容物</b><br><br>"
 	body += "<A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=view_contents;item=[REF(container)]'>刷新</A>"
 	body += "<br><br>"
 	
@@ -579,7 +579,7 @@
 			body += "<tr>"
 			body += "<td><img src='data:image/png;base64,[icon2base64(icon(O.icon, O.icon_state))]' width=32 height=32></td>"
 			body += "<td>"
-			body += "<A href='?_src_=vars;[HrefToken()];Vars=[REF(O)]'>[O.name]</A>"
+			body += "<A href='?_src_=vars;[HrefToken()];Vars=[REF(O)]'>[admin_html_name(O)]</A>"
 			
 			// If this item also has contents, show contents button
 			if(istype(O, /obj/item) && O.contents.len > 0)
@@ -720,8 +720,8 @@
 				if(I.max_blade_int > 0)
 					I.blade_int = I.max_blade_int
 				I.update_icon()
-				to_chat(usr, span_notice("已修复 [I.name]。"))
-				message_admins("[key_name_admin(usr)] 为 [key_name_admin(target)] 修复了 [I.name]。")
+				to_chat(usr, span_notice("已修复 [admin_html_name(I)]。"))
+				message_admins("[key_name_admin(usr)] 为 [key_name_admin(target)] 修复了 [admin_html_name(I)]。")
 				log_admin("[key_name(usr)] repaired [I.name] for [key_name(target)].")
 				// Check if item is in a container, if so refresh contents panel
 				if(I.loc && istype(I.loc, /obj/item))
@@ -732,7 +732,7 @@
 		if("drop_item")
 			var/obj/item/I = locate(href_list["item"])
 			if(I)
-				var/item_name = I.name
+				var/item_name = I.name, item_label = admin_html_name(I)
 				var/obj/container = I.loc
 				// Unequip if worn/held
 				if(ishuman(target))
@@ -743,9 +743,9 @@
 					L.dropItemToGround(I, force = TRUE)
 				else
 					I.forceMove(get_turf(target))
-				to_chat(usr, span_notice("已丢弃 [item_name]。"))
-				to_chat(target, span_warning("我的[item_name]掉到了地上！"))
-				message_admins("[key_name_admin(usr)] 使 [key_name_admin(target)] 丢弃了 [item_name]。")
+				to_chat(usr, span_notice("已丢弃 [item_label]。"))
+				to_chat(target, span_warning("我的[item_label]掉到了地上！"))
+				message_admins("[key_name_admin(usr)] 使 [key_name_admin(target)] 丢弃了 [item_label]。")
 				log_admin("[key_name(usr)] dropped [item_name] for [key_name(target)].")
 				// Check if item was in a container, if so refresh contents panel
 				if(container && istype(container, /obj/item))
@@ -758,20 +758,20 @@
 			if(I && I.max_integrity)
 				I.obj_integrity = max(I.max_integrity * 0.25, 1)
 				I.update_icon()
-				to_chat(usr, span_notice("已损坏 [I.name]。"))
-				message_admins("[key_name_admin(usr)] 损坏了 [key_name_admin(target)] 的 [I.name]。")
+				to_chat(usr, span_notice("已损坏 [admin_html_name(I)]。"))
+				message_admins("[key_name_admin(usr)] 损坏了 [key_name_admin(target)] 的 [admin_html_name(I)]。")
 				log_admin("[key_name(usr)] damaged [I.name] for [key_name(target)].")
 				show_inventory_panel(target)
 		
 		if("destroy_item")
 			var/obj/item/I = locate(href_list["item"])
 			if(I)
-				var/item_name = I.name
+				var/item_name = I.name, item_label = admin_html_name(I)
 				var/obj/container = I.loc
 				qdel(I)
-				to_chat(usr, span_notice("已销毁 [item_name]。"))
-				to_chat(target, span_warning("我的[item_name]瓦解了！"))
-				message_admins("[key_name_admin(usr)] 销毁了 [key_name_admin(target)] 的 [item_name]。")
+				to_chat(usr, span_notice("已销毁 [item_label]。"))
+				to_chat(target, span_warning("我的[item_label]瓦解了！"))
+				message_admins("[key_name_admin(usr)] 销毁了 [key_name_admin(target)] 的 [item_label]。")
 				log_admin("[key_name(usr)] destroyed [item_name] for [key_name(target)].")
 				// Check if item was in a container, if so refresh contents panel
 				if(container && istype(container, /obj/item))
@@ -1135,7 +1135,7 @@
 			to_chat(world, "<b>游戏开始时间已推迟。</b>")
 			log_admin("[key_name(usr)] delayed the round start.")
 		else
-			to_chat(world, "<b>游戏将在[DisplayTimeText(newtime)]后开始。</b>")
+			to_chat(world, "<b>游戏将在[DisplayTimeText(newtime, chinese = TRUE)]后开始。</b>")
 			SEND_SOUND(world, sound('sound/blank.ogg'))
 			log_admin("[key_name(usr)] set the pre-game delay to [DisplayTimeText(newtime)].")
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Delay Game Start") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!

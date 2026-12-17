@@ -1,7 +1,7 @@
 <html>
 
 <head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>
-  <title>Create Object</title>
+  <title>创建物体</title>
   <style type="text/css">
     body
     {
@@ -28,41 +28,41 @@
 		<input type="hidden" name="src" value="/* ref src */">
 		/* hreftokenfield */
 
-		<input type="text" name="filter" value="" style="width:280px;height:25"> <input type = "submit" value = "Search" onclick = "updateSearch()" /><br>
-		<input type="radio" name="search_type" value="by_type" checked="checked"> Search by type <br/>
-		<input type="radio" name="search_type" value="by_name"> Search by name <br/> 
-		Offset: <input type="text" name="offset" value="x,y,z" style="width:250px">
+		<input type="text" name="filter" value="" style="width:280px;height:25"> <input type = "submit" value = "搜索" onclick = "updateSearch(); return false" /><br><!-- 自定义修改：仅刷新候选列表，避免搜索时提交生成请求 -->
+		<input type="radio" name="search_type" value="by_type" checked="checked"> 按类型路径搜索 <br/>
+		<input type="radio" name="search_type" value="by_name"> 按名称搜索 <br/>
+		坐标：<input type="text" name="offset" value="x,y,z" style="width:250px">
 		
-		A <input type="radio" name="offset_type" value="absolute">
-		R <input type="radio" name="offset_type" value="relative" checked="checked"><br>
+		绝对坐标 <input type="radio" name="offset_type" value="absolute">
+		相对偏移 <input type="radio" name="offset_type" value="relative" checked="checked"><br>
 		
-		Number: <input type="text" name="object_count" value="1" style="width:30px">
-		Dir: <input type="text" name="object_dir" value="" style="width:30px">
-		Name: <input type="text" name="object_name" value="" style="width:180px"><br>
-		Quality:
+		数量：<input type="text" name="object_count" value="1" style="width:30px">
+		朝向：<input type="text" name="object_dir" value="" style="width:30px">
+		名称：<input type="text" name="object_name" value="" style="width:180px"><br>
+		品质：
 			<select name='object_quality' style="width:150px">
-				<option value=''>(default)</option>
-				<option value='-1'>Ruined</option>
-				<option value='0'>Awful</option>
-				<option value='1'>Crude</option>
-				<option value='2'>Rough</option>
-				<option value='3'>Standard</option>
-				<option value='4'>Fine</option>
-				<option value='5'>Flawless</option>
-				<option value='6'>Masterwork</option>
+				<option value=''>（默认）</option>
+				<option value='-1'>损毁的</option>
+				<option value='0'>糟糕的</option>
+				<option value='1'>粗制的</option>
+				<option value='2'>粗糙的</option>
+				<option value='3'>标准</option>
+				<option value='4'>精良的</option>
+				<option value='5'>无瑕的</option>
+				<option value='6'>杰作</option>
 			</select><br>
-		Where:
+		位置：
 			<select name='object_where' style="width:320px">
-				<option value='onfloor'>On floor below own mob</option>
+				<option value='onfloor'>当前角色脚下</option>
 				<!-- 自定义修改：因管理员游戏面板更新，注释保留原空投选项。
 				<option value='frompod'>On floor below own mob, dropped via supply pod</option>
 				-->
 				<option value='portal'>通过传送门送至当前位置</option>
-				<option value='inhand'>In own mob's hand</option>
-				<option value='inmarked'>In marked object</option>
+				<option value='inhand'>当前角色手中</option>
+				<option value='inmarked'>已标记的对象内</option>
 			</select>
 		<br><br>
-		<input type="submit" value="spawn">
+		<input type="submit" value="生成">
 		<select name="object_list" id="object_list" size="18" multiple style="width:98%"></select><br>
 		
 	</form>
@@ -73,7 +73,7 @@
 		var object_paths = null /* object types */;
 		var object_names = null /* object names */;
 		var objects = object_paths == null ? new Array() : object_paths.split(";");
-		var objects_by_name = object_names == null ? new Array() : object_names.split(";")
+		var objects_by_name = object_names || objects; // 自定义修改：名称数组与路径按索引对应，保留名称内的分号
 		
 		document.spawner.filter.focus();
 		
@@ -87,7 +87,7 @@
 				var new_option = document.createElement("option");
 				new_option.value = from_list[i];
 				if (use_names)
-					new_option.text = names_list[i];
+					new_option.text = names_list[i] + " (" + from_list[i] + ")"; // 自定义修改：按名称搜索时用路径区分同名项
 				else
 					new_option.text = from_list[i];
 				object_list.options.add(new_option);

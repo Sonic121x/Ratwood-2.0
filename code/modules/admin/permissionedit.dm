@@ -9,7 +9,7 @@
 /datum/admins/proc/edit_admin_permissions(action, target, operation, page)
 	if(!check_rights(R_PERMISSIONS))
 		return
-	var/list/output = list("<link rel='stylesheet' type='text/css' href='panels.css'><a href='?_src_=holder;[HrefToken()];editrightsbrowser=1'>\[权限\]</a>")
+	var/list/output = list("<a href='?_src_=holder;[HrefToken()];editrightsbrowser=1'>\[权限\]</a>") // 自定义修改：导航放入正文，所有权限页共用同一个 UTF-8 页面头。
 	if(action)
 		output += " | <a href='?_src_=holder;[HrefToken()];editrightsbrowserlog=1;editrightspage=0'>\[日志\]</a> | <a href='?_src_=holder;[HrefToken()];editrightsbrowsermanage=1'>\[管理\]</a><hr style='background:#000000; border:0; height:3px'>"
 	else
@@ -60,7 +60,7 @@
 			operation = query_search_admin_logs.item[4]
 			target = query_search_admin_logs.item[5]
 			var/log = query_search_admin_logs.item[6]
-			output += "<p style='margin:0px'><b>[datetime] | 回合编号 [round_id] | 管理员 [admin_key] | 对 [target] 执行操作 [operation]</b><br>[log]</p><hr style='background:#000000; border:0; height:3px'>"
+			output += "<p style='margin:0px'><b>[datetime] | 回合编号 [round_id] | 管理员 [admin_key] | 对 [target] 执行操作：[get_admin_operation_display(operation)]</b><br>[html_encode(get_admin_permission_log_display(operation, log))]</p><hr style='background:#000000; border:0; height:3px'>"
 		qdel(query_search_admin_logs)
 	if(action == 2)
 		output += "<h3>职级无效的管理员 ckey</h3>"
@@ -82,19 +82,19 @@
 		while(query_check_unused_rank.NextRow())
 			var/admin_rank = query_check_unused_rank.item[1]
 			output += {"没有管理员使用职级 [admin_rank] | <a href='?_src_=holder;[HrefToken()];editrightsbrowsermanage=1;editrightsremoverank=[admin_rank]'>\[移除\]</a>
-			<br>权限：[rights2text(text2num(query_check_unused_rank.item[2])," ")]
-			<br>禁用权限：[rights2text(text2num(query_check_unused_rank.item[3])," ", "-")]
-			<br>可编辑权限：[rights2text(text2num(query_check_unused_rank.item[4])," ", "*")]
+			<br>权限：[get_admin_rights_display(text2num(query_check_unused_rank.item[2]))]
+			<br>禁用权限：[get_admin_rights_display(text2num(query_check_unused_rank.item[3]), "-")]
+			<br>可编辑权限：[get_admin_rights_display(text2num(query_check_unused_rank.item[4]), "*")]
 			<hr style='background:#000000; border:0; height:1px'>"}
 		qdel(query_check_unused_rank)
 	else if(!action)
 		output += {"
-		<head>
-		<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>
-		<title>权限面板</title>
+		<script type='text/javascript'>
+			window.onload = function() { selectTextField(); updateSearch(); }; // 自定义修改：仅在权限列表加载完成后初始化搜索。
+		</script>
 		<script type='text/javascript' src='search.js'></script>
-		</head>
-		<body onload='selectTextField();updateSearch();'>
+
+		<!-- 自定义修改：权限列表沿用导航栏所在的页面正文。 -->
 		<div id='main'><table id='searchable' cellspacing='0'>
 		<tr class='title'>
 		<th style='width:150px;'>CKEY <a class='small' href='?src=[REF(src)];[HrefToken()];editrights=add'>\[+\]</a></th>
@@ -120,14 +120,14 @@
 			output += "<tr>"
 			output += "<td style='text-align:center;'>[adm_ckey]<br>[deadminlink]<a class='small' href='?src=[REF(src)];[HrefToken()];editrights=remove;key=[adm_ckey]'>\[-\]</a><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=sync;key=[adm_ckey]'>\[同步数据库\]</a></td>"
 			output += "<td><a href='?src=[REF(src)];[HrefToken()];editrights=rank;key=[adm_ckey]'>[D.rank.name]</a></td>"
-			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[rights2text(D.rank.include_rights," ")]</a></td>"
-			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[rights2text(D.rank.exclude_rights," ", "-")]</a></td>"
-			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[rights2text(D.rank.can_edit_rights," ", "*")]</a></td>"
+			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[get_admin_rights_display(D.rank.include_rights)]</a></td>"
+			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[get_admin_rights_display(D.rank.exclude_rights, "-")]</a></td>"
+			output += "<td><a class='small' href='?src=[REF(src)];[HrefToken()];editrights=permissions;key=[adm_ckey]'>[get_admin_rights_display(D.rank.can_edit_rights, "*")]</a></td>"
 			output += "</tr>"
-		output += "</table></div><div id='top'><b>搜索：</b> <input type='text' id='filter' value='' style='width:70%;' onkeyup='updateSearch();'></div></body>"
+		output += "</table></div><div id='top'><b>搜索：</b> <input type='text' id='filter' value='' style='width:70%;' onkeyup='updateSearch();'></div>" // 自定义修改：统一闭合各权限页正文。
 	if(QDELETED(usr))
 		return
-	usr << browse("<!DOCTYPE html><html>[jointext(output, "")]</html>","window=editrights;size=1000x650")
+	usr << browse("<!DOCTYPE html><html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>权限面板</title><link rel='stylesheet' type='text/css' href='panels.css'></head><body>[jointext(output, "")]</body></html>","window=editrights;size=1000x650") // 自定义修改：权限列表、日志和管理页都在导航前声明 UTF-8。
 
 /datum/admins/proc/edit_rights_topic(list/href_list)
 	if(!check_rights(R_PERMISSIONS))

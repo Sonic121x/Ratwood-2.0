@@ -10,36 +10,36 @@
 	var/static/tag_number = 0
 
 /datum/map_report/New(datum/parsed_map/map)
-	original_path = map.original_path || "Untitled"
+	original_path = map.original_path || "未命名"
 
 /// Show a rendered version of this report to a client.
 /datum/map_report/proc/show_to(client/C)
-	var/list/html = list("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>")
-	html += "<p>Report for map file <tt>[original_path]</tt></p>"
+	var/list/html = list() // 自定义修改：页面编码由地图校验报告的统一页头声明。
+	html += "<p>地图文件 <tt>[html_encode(original_path)]</tt> 的校验报告</p>" // 自定义修改：按原文显示地图文件名中的 HTML 特殊字符。
 	if(crashed)
-		html += "<p><b>Validation crashed</b>: check the runtime logs.</p>"
+		html += "<p><b>校验异常中止</b>，请查看运行时错误日志。</p>"
 	if(!loadable)
-		html += "<p><b>Not loadable</b>: some tiles are missing their turfs or areas.</p>"
+		html += "<p><b>无法加载</b>，部分格子缺少地块或区域。</p>"
 
 	if(bad_paths.len)
-		html += "<p>Bad paths: <ol>"
+		html += "<p>无效的类型路径：<ol>"
 		for(var/path in bad_paths)
 			var/list/keys = bad_paths[path]
-			html += "<li><tt>[path]</tt>: used in ([keys.len]): <tt>[keys.Join("</tt>, <tt>")]</tt>"
+			html += "<li><tt>[html_encode(path)]</tt>，以下 [keys.len] 个地图键引用了此路径：<tt>[keys.Join("</tt>, <tt>")]</tt>" // 自定义修改：按原文显示无效路径中的 HTML 特殊字符。
 		html += "</ol></p>"
 
 	if(bad_keys.len)
-		html += "<p>Bad keys: <ul>"
+		html += "<p>有问题的地图键：<ul>"
 		for(var/key in bad_keys)
 			var/list/messages = bad_keys[key]
 			html += "<li><tt>[key]</tt>"
 			if(messages.len == 1)
-				html += ": [bad_keys[key][1]]"
+				html += "：[bad_keys[key][1]]"
 			else
 				html += "<ul><li>[messages.Join("</li><li>")]</li></ul>"
 			html += "</li>"
 		html += "</ul></p>"
-	C << browse(html.Join(), "window=[tag];size=600x400")
+	C << browse(admin_html_page("地图校验报告", html.Join()), "window=[tag];size=600x400") // 自定义修改：使用完整的 UTF-8 页面显示地图校验报告。
 
 /datum/map_report/Topic(href, href_list)
 	. = ..()
@@ -81,13 +81,13 @@
 
 		if(turfs == 0)
 			report.loadable = FALSE
-			LAZYADD(report.bad_keys[key], "no turf")
+			LAZYADD(report.bad_keys[key], "缺少地块")
 		else if(turfs > 1)
-			LAZYADD(report.bad_keys[key], "[turfs] stacked turfs")
+			LAZYADD(report.bad_keys[key], "有 [turfs] 个地块重叠")
 
 		if(areas != 1)
 			report.loadable = FALSE
-			LAZYADD(report.bad_keys[key], "[areas] areas instead of 1")
+			LAZYADD(report.bad_keys[key], "应有 1 个区域，实际有 [areas] 个")
 
 	// return the report
 	if(report.bad_paths.len || report.bad_keys.len || !report.loadable)

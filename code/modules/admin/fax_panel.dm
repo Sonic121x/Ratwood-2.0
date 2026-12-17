@@ -154,8 +154,8 @@ GLOBAL_LIST_EMPTY(player_letter_history)
 	var/obj/item/smallDelivery/package = mail
 	var/note_text = package.note ? package.note.build_read_info(FALSE) : ""
 	var/list/item_names = list()
-	for(var/item_name in package_item_names(package))
-		item_names += html_encode(item_name)
+	for(var/obj/item/contained in package.contents - package.note) // 自定义修改：沿用包裹列表排除附信的规则，按物品实例取显示名。
+		item_names += admin_html_name(contained)
 	return "[note_text]<hr><b>包裹内容：</b> [item_names.len ? jointext(item_names, ", ") : "无"]"
 
 /datum/fax_panel/proc/show_kingsfield_popup(mob/admin, id, message)
@@ -176,7 +176,7 @@ GLOBAL_LIST_EMPTY(player_letter_history)
 	message_admins("[key_name_admin(user)]打开了“[mail["sender"]]”寄往王田的[mail["kind"] == "package" ? "包裹" : "信件"]。")
 	log_admin("[key_name(user)]打开了“[mail["sender"]]”寄往王田的[mail["kind"] == "package" ? "包裹" : "信件"]。")
 	user << browse_rsc('html/book.png')
-	user << browse("<html><head><meta charset='utf-8'><style type='text/css'>body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>[mail["content"]]</body></html>", "window=kingsfield_mail;size=500x400;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=1;border=0")
+	user << browse("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>王田邮件</title><style type='text/css'>body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>[mail["content"]]</body></html>", "window=kingsfield_mail;size=500x400;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=1;border=0") // 自定义修改：使用内置浏览器兼容的 UTF-8 声明。
 	ui_interact(user)
 
 /datum/fax_panel/Topic(href, href_list)

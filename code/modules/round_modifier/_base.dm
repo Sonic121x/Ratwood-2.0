@@ -13,20 +13,20 @@
 	var/list/weather_weights
 
 /datum/round_modifier/adventure
-	name = "Adventure"
-	desc = "Wanderers flock to these lands."
+	name = "冒险"
+	desc = "各地的旅人纷纷涌入这片土地。"
 	min_chaos = 99
 	job_slots = list("Adventurer" = 20)
 
 /datum/round_modifier/nowretch
-	name = "No Villains"
-	desc = "The land is peaceful, and its inhabitants calm."
+	name = "无反派"
+	desc = "这片土地一派祥和，百姓安居乐业。"
 	min_chaos = 99
 	job_slots = list("Wretch" = -9)
 
 /datum/round_modifier/lesswretch
-	name = "Low Wretches"
-	desc = "The land is almost clean of heresy."
+	name = "少量弃民"
+	desc = "这片土地上的异端已所剩无几。"
 	min_chaos = 99
 	job_slots = list("Wretch" = -4)
 

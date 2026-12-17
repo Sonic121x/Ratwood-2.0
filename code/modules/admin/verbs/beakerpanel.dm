@@ -10,7 +10,7 @@
 	. = list()
 	for(var/t in subtypesof(/obj/item/reagent_containers) + list(/obj/structure/fermentation_keg, /obj/item/roguebin))
 		var/obj/item/reagent_containers/C = t
-		. += list(list("id" = t, "text" = initial(C.name), "volume" = initial(C.volume)))
+		. += list(list("id" = t, "text" = z121_game_catalog_display(t, initial(C.name), TRUE), "volume" = initial(C.volume)))
 
 	. = json_encode(.)
 
@@ -46,7 +46,7 @@
 		<html>
 			<head>
 				<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>
-				<meta http-equiv='X-UA-Compatible' content='IE=edge'>
+				<meta http-equiv='X-UA-Compatible' content='IE=edge'><title>试剂容器面板</title>
 				<link rel='stylesheet' type='text/css' href='common.css'>
 				<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.js"></script>
 				<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.7/js/select2.full.min.js"></script>
@@ -96,7 +96,7 @@
 				</style>
 				<script>
 				window.onload=function(){
-
+					$.fn.select2.defaults.set('language', { noResults: function() { return '没有匹配项'; }, searching: function() { return '正在搜索……'; } });
 					var reagents = [reagentsforbeakers()];
 
 					var containers = [beakersforbeakers()];

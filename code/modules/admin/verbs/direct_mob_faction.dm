@@ -10,7 +10,7 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 	if(!check_rights(R_ADMIN))
 		return
 	
-	var/dat = {"<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>
+	var/dat = {"<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>指挥生物</title>
 		<style>
 			body { font-family: Verdana, Arial, sans-serif; font-size: 13px; background: #f0f0f0; margin: 5px; }
 			table { border-collapse: collapse; width: 100%; }
@@ -78,7 +78,7 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 		dat += "<a href='byond://?src=[REF(src)];mass_direct=begin_targeting;radius=[radius];faction=[faction];command_mode=[command_mode];[HrefToken()]'><b>开始指挥</b></a><br><br>"
 		
 		if(length(nearby_mobs) > 0)
-			dat += "<b>附近属于 [faction] 阵营的生物：</b><br>"
+			dat += "<b>附近属于 [html_encode(get_admin_faction_display(faction))] 阵营的生物：</b><br>"
 			for(var/mob/living/M in nearby_mobs)
 				var/mob_stance = "主动攻击"
 				// If we're currently in Follow mode, reflect that explicitly
@@ -96,9 +96,9 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 						var/mob/living/carbon/human/species/skeleton/npc/summoned/skel = M
 						if(skel.aggressive == 0)
 							mob_stance = "被动"
-				dat += "[M.name] - [mob_stance]<br>"
+				dat += "[admin_html_name(M)] - [mob_stance]<br>"
 		else
-			dat += "<b>半径 [radius] 内未找到属于 [faction] 阵营的生物</b><br>"
+			dat += "<b>半径 [radius] 内未找到属于 [html_encode(get_admin_faction_display(faction))] 阵营的生物</b><br>"
 	else
 		dat += "<b>请选择阵营</b><br>"
 	
@@ -170,7 +170,7 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 					if("follow")
 						instruction = "点击生物或自己以命令生物跟随。右键点击停止指挥。"
 					if("passive")
-						instruction = "点击任意位置，切换范围内所有 [faction] 阵营生物的被动／主动状态。右键点击停止指挥。"
+						instruction = "点击任意位置，切换范围内所有 [get_admin_faction_display(faction)] 阵营生物的被动／主动状态。右键点击停止指挥。"
 				
 				to_chat(usr, span_notice(instruction))
 				var/datum/mass_direct_click_intercept/click_handler = new(usr.client, src, radius, faction, command_mode)
@@ -192,7 +192,7 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 					if("follow")
 						instruction = "点击生物或自己以命令生物跟随。右键点击停止指挥。"
 					if("passive")
-						instruction = "点击任意位置，切换范围内所有 [faction] 阵营生物的被动／主动状态。右键点击停止指挥。"
+						instruction = "点击任意位置，切换范围内所有 [get_admin_faction_display(faction)] 阵营生物的被动／主动状态。右键点击停止指挥。"
 				
 				to_chat(usr, span_notice(instruction))
 				var/datum/mass_direct_click_intercept/click_handler = new(usr.client, src, radius, faction, command_mode)
@@ -214,7 +214,7 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 				if("follow")
 					instruction = "点击生物或自己以命令生物跟随。"
 				if("passive")
-					instruction = "点击任意位置，切换范围内所有 [faction] 阵营生物的被动／主动状态。"
+					instruction = "点击任意位置，切换范围内所有 [get_admin_faction_display(faction)] 阵营生物的被动／主动状态。"
 			
 			to_chat(usr, span_notice(instruction))
 			var/datum/mass_direct_click_intercept/click_handler = new(usr.client, src, radius, faction, command_mode)
@@ -372,16 +372,16 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 			skipped++
 	
 	if(count > 0)
-		to_chat(user, span_notice("已命令 [count] 个 [faction] 阵营的生物前往 [AREACOORD(T)]。"))
+		to_chat(user, span_notice("已命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物前往 [AREACOORD(T)]。"))
 		if(skipped > 0)
 			to_chat(user, span_warning("已跳过 [skipped] 个生物（使用旧版 NPC 人工智能，无法控制）。"))
-		message_admins("[key_name_admin(user)] 命令 [count] 个 [faction] 阵营的生物前往 [AREACOORD(T)]。")
+		message_admins("[key_name_admin(user)] 命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物前往 [AREACOORD(T)]。")
 		log_admin("[key_name(user)] directed [count] [faction] mobs to [AREACOORD(T)].")
 	else
 		if(skipped > 0)
-			to_chat(user, span_warning("找到了 [skipped] 个 [faction] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
+			to_chat(user, span_warning("找到了 [skipped] 个 [get_admin_faction_display(faction)] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
 		else
-			to_chat(user, span_warning("半径 [radius] 内未找到属于 [faction] 阵营的生物！"))
+			to_chat(user, span_warning("半径 [radius] 内未找到属于 [get_admin_faction_display(faction)] 阵营的生物！"))
 	
 	return TRUE
 
@@ -454,16 +454,16 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 			skipped++
 	
 	if(count > 0)
-		to_chat(user, span_notice("已命令 [count] 个 [faction] 阵营的生物攻击 [target]。"))
+		to_chat(user, span_notice("已命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物攻击 [target]。"))
 		if(skipped > 0)
 			to_chat(user, span_warning("已跳过 [skipped] 个生物（使用旧版 NPC 人工智能，无法控制）。"))
-		message_admins("[key_name_admin(user)] 命令 [count] 个 [faction] 阵营的生物攻击 [target]。")
+		message_admins("[key_name_admin(user)] 命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物攻击 [target]。")
 		log_admin("[key_name(user)] directed [count] [faction] mobs to attack [target].")
 	else
 		if(skipped > 0)
-			to_chat(user, span_warning("找到了 [skipped] 个 [faction] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
+			to_chat(user, span_warning("找到了 [skipped] 个 [get_admin_faction_display(faction)] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
 		else
-			to_chat(user, span_warning("半径 [radius] 内未找到属于 [faction] 阵营的生物！"))
+			to_chat(user, span_warning("半径 [radius] 内未找到属于 [get_admin_faction_display(faction)] 阵营的生物！"))
 	
 	// Refresh the window
 	owner.mob << browse(null, "window=mass_direct")
@@ -516,9 +516,9 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 				stopped++
 		// User feedback and refresh
 		if(stopped > 0)
-			to_chat(user, span_notice("已令 [stopped] 个 [faction] 阵营的生物停止跟随。"))
+			to_chat(user, span_notice("已令 [stopped] 个 [get_admin_faction_display(faction)] 阵营的生物停止跟随。"))
 		else
-			to_chat(user, span_warning("半径 [radius] 内没有可停止跟随的 [faction] 阵营生物。"))
+			to_chat(user, span_warning("半径 [radius] 内没有可停止跟随的 [get_admin_faction_display(faction)] 阵营生物。"))
 
 		// Refresh window
 		owner.mob << browse(null, "window=mass_direct")
@@ -603,16 +603,16 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 			skipped++
 	
 	if(count > 0)
-		to_chat(user, span_notice("已命令 [count] 个 [faction] 阵营的生物跟随 [follow_target]。"))
+		to_chat(user, span_notice("已命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物跟随 [follow_target]。"))
 		if(skipped > 0)
 			to_chat(user, span_warning("已跳过 [skipped] 个生物（使用旧版 NPC 人工智能，无法控制）。"))
-		message_admins("[key_name_admin(user)] 命令 [count] 个 [faction] 阵营的生物跟随 [follow_target]。")
+		message_admins("[key_name_admin(user)] 命令 [count] 个 [get_admin_faction_display(faction)] 阵营的生物跟随 [follow_target]。")
 		log_admin("[key_name(user)] directed [count] [faction] mobs to follow [follow_target].")
 	else
 		if(skipped > 0)
-			to_chat(user, span_warning("找到了 [skipped] 个 [faction] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
+			to_chat(user, span_warning("找到了 [skipped] 个 [get_admin_faction_display(faction)] 阵营的生物，但它们使用旧版 NPC 人工智能，无法控制！"))
 		else
-			to_chat(user, span_warning("半径 [radius] 内未找到属于 [faction] 阵营的生物！"))
+			to_chat(user, span_warning("半径 [radius] 内未找到属于 [get_admin_faction_display(faction)] 阵营的生物！"))
 	
 	// Refresh the window
 	owner.mob << browse(null, "window=mass_direct")
@@ -744,20 +744,20 @@ GLOBAL_LIST_EMPTY(mass_direct_intercepts)
 	
 	if(count > 0)
 		if(made_passive > 0)
-			to_chat(user, span_notice("已将半径 [radius] 内 [made_passive] 个 [faction] 阵营的生物设为被动状态。"))
-			message_admins("[key_name_admin(user)] 将 [made_passive] 个 [faction] 阵营的生物设为被动状态。")
+			to_chat(user, span_notice("已将半径 [radius] 内 [made_passive] 个 [get_admin_faction_display(faction)] 阵营的生物设为被动状态。"))
+			message_admins("[key_name_admin(user)] 将 [made_passive] 个 [get_admin_faction_display(faction)] 阵营的生物设为被动状态。")
 			log_admin("[key_name(user)] made [made_passive] [faction] mobs passive.")
 		if(made_active > 0)
-			to_chat(user, span_notice("已将半径 [radius] 内 [made_active] 个 [faction] 阵营的生物设为主动状态。"))
-			message_admins("[key_name_admin(user)] 将 [made_active] 个 [faction] 阵营的生物设为主动状态。")
+			to_chat(user, span_notice("已将半径 [radius] 内 [made_active] 个 [get_admin_faction_display(faction)] 阵营的生物设为主动状态。"))
+			message_admins("[key_name_admin(user)] 将 [made_active] 个 [get_admin_faction_display(faction)] 阵营的生物设为主动状态。")
 			log_admin("[key_name(user)] made [made_active] [faction] mobs active.")
 		if(skipped > 0)
 			to_chat(user, span_warning("已跳过 [skipped] 个生物（无法控制）。"))
 	else
 		if(skipped > 0)
-			to_chat(user, span_warning("找到了 [skipped] 个 [faction] 阵营的生物，但无法控制它们！"))
+			to_chat(user, span_warning("找到了 [skipped] 个 [get_admin_faction_display(faction)] 阵营的生物，但无法控制它们！"))
 		else
-			to_chat(user, span_warning("半径 [radius] 内未找到属于 [faction] 阵营的生物！"))
+			to_chat(user, span_warning("半径 [radius] 内未找到属于 [get_admin_faction_display(faction)] 阵营的生物！"))
 	
 	// Refresh the window
 	owner.mob << browse(null, "window=mass_direct")

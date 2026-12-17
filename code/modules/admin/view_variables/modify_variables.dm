@@ -62,7 +62,7 @@ GLOBAL_PROTECT(VVpixelmovement)
 		if (!length(shorttype))
 			shorttype = "/"
 
-		.["[D]([shorttype])[REF(D)]#[i]"] = D
+		.["[admin_display_name(D)]([shorttype])[REF(D)]#[i]"] = D
 
 /client/proc/mod_list_add_ass(atom/O) //hehe
 
@@ -201,7 +201,7 @@ GLOBAL_PROTECT(VVpixelmovement)
 
 	default = vv_get_class(objectvar, variable)
 
-	to_chat(src, "变量类型似乎为 <b>[uppertext(default)]</b>。")
+	to_chat(src, "变量类型似乎为 <b>[admin_vv_class_display(default)]</b>。")
 
 	to_chat(src, "变量内容：[variable]")
 
@@ -324,7 +324,7 @@ GLOBAL_PROTECT(VVpixelmovement)
 	if(isnull(default))
 		to_chat(src, "无法判断变量类型。")
 	else
-		to_chat(src, "变量类型似乎为 <b>[uppertext(default)]</b>。")
+		to_chat(src, "变量类型似乎为 <b>[admin_vv_class_display(default)]</b>。")
 
 	to_chat(src, "变量内容：[var_value]")
 

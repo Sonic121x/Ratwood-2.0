@@ -13,6 +13,6 @@ GLOBAL_REAL_VAR(PROFILE_TIME)
 
 	for (var/entry in PROFILE_STORE)
 		var/list/data = PROFILE_STORE[entry]
-		lines += "[entry] => [num2text(data[PROFILE_ITEM_TIME], 10)]ms ([data[PROFILE_ITEM_COUNT]]) (avg:[num2text(data[PROFILE_ITEM_TIME]/(data[PROFILE_ITEM_COUNT] || 1), 99)])"
+		lines += get_admin_timing_display(entry, data[PROFILE_ITEM_TIME], data[PROFILE_ITEM_COUNT])
 
-	user << browse("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><ol><li>[lines.Join("</li><li>")]</li></ol>", "window=[url_encode(GUID())]")
+	user << browse(admin_html_page("逐行性能分析", "<ol><li>[lines.Join("</li><li>")]</li></ol>"), "window=[url_encode(GUID())]") // 自定义修改：使用完整的 UTF-8 页面显示逐行性能分析。

@@ -659,7 +659,7 @@
 			if(!expiration_time)
 				output += "<b>永久封禁</b>。"
 			else
-				output += "时长 <b>[DisplayTimeText(text2num(duration) MINUTES)]</b>，<b>[expired ? "已过期" : "将过期"]</b>，过期时间：<b>[expiration_time]</b>。"
+				output += "时长 <b>[DisplayTimeText(text2num(duration) MINUTES, chinese = TRUE)]</b>，<b>[expired ? "已过期" : "将过期"]</b>，过期时间：<b>[expiration_time]</b>。"
 			if(unban_datetime)
 				output += "<br>由 <b>[unban_key]</b> 于 <b>[unban_datetime]</b> 解封，回合：<b>#[unban_round_id]</b>。"
 			output += "</div><div class='container'><div class='reason'>[reason]</div><div class='edit'>"

@@ -23,9 +23,9 @@
 		log_admin("DEBUG: [key_name(M)]  next_move = [M.next_move]  lastDblClick = [M.next_click]  world.time = [world.time]")
 		M.next_move = 1
 		M.next_click = 0
-	message_admins("[ADMIN_LOOKUPFLW(largest_move_mob)] 的移动延迟最长，为 [largest_move_time] 帧／[DisplayTimeText(largest_move_time)]！")
-	message_admins("[ADMIN_LOOKUPFLW(largest_click_mob)] 的点击延迟最长，为 [largest_click_time] 帧／[DisplayTimeText(largest_click_time)]！")
-	message_admins("world.time = [world.time]")
+	message_admins("[ADMIN_LOOKUPFLW(largest_move_mob)] 的移动延迟最长，为 [largest_move_time] 帧／[DisplayTimeText(largest_move_time, chinese = TRUE)]！")
+	message_admins("[ADMIN_LOOKUPFLW(largest_click_mob)] 的点击延迟最长，为 [largest_click_time] 帧／[DisplayTimeText(largest_click_time, chinese = TRUE)]！")
+	message_admins("世界时间（world.time）为 [world.time]。")
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Unfreeze Everyone") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 	return
 
@@ -33,7 +33,7 @@
 	set category = "调试"
 	set name = "无线电报告"
 
-	var/output = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><b>无线电报告</b><hr>"
+	var/output = "<b>无线电报告</b><hr>" // 自定义修改：由管理页面统一声明字符集
 	for (var/fq in SSradio.frequencies)
 		output += "<b>频率：[fq]</b><br>"
 		var/datum/radio_frequency/fqs = SSradio.frequencies[fq]
@@ -43,17 +43,17 @@
 		for (var/filter in fqs.devices)
 			var/list/f = fqs.devices[filter]
 			if (!f)
-				output += "&nbsp;&nbsp;[filter]：错误<br>"
+				output += "&nbsp;&nbsp;[get_admin_radio_filter_display(filter)]：错误<br>"
 				continue
-			output += "&nbsp;&nbsp;[filter]: [f.len]<br>"
+			output += "&nbsp;&nbsp;[get_admin_radio_filter_display(filter)]：[f.len]<br>"
 			for (var/device in f)
 				if (istype(device, /atom))
 					var/atom/A = device
-					output += "&nbsp;&nbsp;&nbsp;&nbsp;[device] ([AREACOORD(A)])<br>"
+					output += "&nbsp;&nbsp;&nbsp;&nbsp;[admin_html_name(A)] ([admin_html_coords(A)])<br>"
 				else
-					output += "&nbsp;&nbsp;&nbsp;&nbsp;[device]<br>"
+					output += "&nbsp;&nbsp;&nbsp;&nbsp;[admin_html_name(device)]<br>"
 
-	usr << browse(output,"window=radioreport")
+	usr << browse(admin_html_page("无线电报告", output),"window=radioreport") // 自定义修改：以完整 UTF-8 页面显示无线电报告
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Show Radio Report") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/reload_admins()

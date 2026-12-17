@@ -8,7 +8,7 @@
 					return
 				switch(target_var)
 					if("name")
-						vv_update_display(target, "name", "[target]")
+						vv_update_display(target, "name", admin_html_name(target))
 					if("dir")
 						var/atom/A = target
 						if(istype(A))

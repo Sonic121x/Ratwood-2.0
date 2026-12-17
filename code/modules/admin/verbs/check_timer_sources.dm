@@ -11,19 +11,19 @@
 		return
 
 	var/output = {"
-		<h2>SStimer</h2>
-		<h3>bucket_list</h3>
+		<h2>计时器子系统（SStimer）</h2>
+		<h3>计时器分桶（bucket_list）</h3>
 		[generate_timer_source_output(SStimer.bucket_list)]
-		<h3>second_queue</h3>
+		<h3>等待分桶的队列（second_queue）</h3>
 		[generate_timer_source_output(SStimer.second_queue)]
-		<h3>clienttime_timers</h3>
+		<h3>实时计时器（clienttime_timers）</h3>
 		[generate_timer_source_output(SStimer.clienttime_timers)]
-		<h2>SSsound_loops</h2>
-		<h3>bucket_list</h3>
+		<h2>循环音效子系统（SSsound_loops）</h2>
+		<h3>计时器分桶（bucket_list）</h3>
 		[generate_timer_source_output(SSsound_loops.bucket_list)]
-		<h3>second_queue</h3>
+		<h3>等待分桶的队列（second_queue）</h3>
 		[generate_timer_source_output(SSsound_loops.second_queue)]
-		<h3>clienttime_timers</h3>
+		<h3>实时计时器（clienttime_timers）</h3>
 		[generate_timer_source_output(SSsound_loops.clienttime_timers)]
 	"}
 

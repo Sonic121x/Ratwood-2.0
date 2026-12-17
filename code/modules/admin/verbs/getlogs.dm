@@ -24,7 +24,7 @@
 	message_admins("[key_name_admin(src)] 访问了文件：[path]")
 	switch(alert("查看（游戏内）、打开（系统文本编辑器）还是下载？", path, "查看", "打开", "下载"))
 		if ("查看")
-			src << browse("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><pre style='word-wrap: break-word;'>[html_encode(file2text(file(path)))]</pre>", list2params(list("window" = "viewfile.[path]")))
+			src << browse(admin_html_page("服务器日志", "<pre style='word-wrap: break-word;'>[html_encode(file2text(file(path)))]</pre>"), list2params(list("window" = "viewfile.[path]"))) // 自定义修改：以完整 UTF-8 页面查看服务器日志
 		if ("打开")
 			src << run(file(path))
 		if ("下载")

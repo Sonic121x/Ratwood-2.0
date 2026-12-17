@@ -118,7 +118,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 		var/would_build = pov_mode && (!LAZYACCESS(admin?.pov_log_cache, cache_key) || (pov_fresh && !pov_paging))
 		var/cooldown_left = admin ? max(0, admin.last_pov_log_generation + POV_LOG_COOLDOWN - world.time) : 0
 		if(would_build && cooldown_left)
-			to_chat(usr, span_warning("刚刚生成过视角日志，请在 [DisplayTimeText(cooldown_left)] 后重试。"))
+			to_chat(usr, span_warning("刚刚生成过视角日志，请在 [DisplayTimeText(cooldown_left, chinese = TRUE)] 后重试。"))
 			// keep showing what is already built; the generate buttons would only serve the same cache back
 			pov_fresh = FALSE
 			if(!LAZYACCESS(admin?.pov_log_cache, cache_key))
@@ -135,7 +135,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 			var/list/cache_entry = LAZYACCESS(admin?.pov_log_cache, cache_key)
 			var/built = LAZYACCESS(cache_entry, "built")
 			if(built && !pov_paging)
-				dat += "<center><font size='1'>时间线生成于 [DisplayTimeText(world.time - built)] 前。 \
+				dat += "<center><font size='1'>时间线生成于 [DisplayTimeText(world.time - built, chinese = TRUE)] 前。 \
 					<a href='?_src_=holder;[HrefToken()];individuallog=[REF(M)];log_type=[ntype];log_src=[source];pov_mode=[pov_mode];pov_fresh=1'>重新生成</a></font></center>"
 		else
 			dat += pov_generate_prompt(M, ntype, source, cooldown_left, pov_tail, pov_focus, page_len)
@@ -174,7 +174,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 			var/list/witnesses = log_entry_field(value, LOG_META_WITNESSES)
 			if(!isnull(witnesses))
 				line += pov_witness_html(witnesses, "seen[seen_entry_number]", plain = TRUE)
-			. += "<b>[log_normalize_html(entry)]</b><br>[line]"
+			. += "<b>[get_admin_log_header_display(entry)]</b><br>[line]"
 
 // Serving a POV timeline: the generate prompt, the cache, the cooldown and the yielding sort
 
@@ -195,7 +195,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 		"<center><i>所有生物模式会加入附近 NPC 的行动，但生物被删除时日志也会消失，因此不包含已碎尸或删除的 NPC。</i></center>"
 	)
 	if(cooldown_left)
-		. += "<center><font color='#ff6b6b'>刚刚生成过另一份视角日志。请在 [DisplayTimeText(cooldown_left)] 后再次生成。</font></center>"
+		. += "<center><font color='#ff6b6b'>刚刚生成过另一份视角日志。请在 [DisplayTimeText(cooldown_left, chinese = TRUE)] 后再次生成。</font></center>"
 
 /// One timeline's identity. The entries cache, the highlights and the filters all key off this.
 /proc/pov_cache_key(mob/M, source, pov_mode)
@@ -615,7 +615,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 		if(prev_time && prev_time - cur_time > POV_SCENE_GAP)
 			if(have_block)
 				. += "</div>"
-			. += "<div style='text-align:center; color:#8a8a8a; font-size:11px; padding:3px;'>&#8212;&#8212; 相隔 [DisplayTimeText(prev_time - cur_time, 1)] &#8212;&#8212;</div>"
+			. += "<div style='text-align:center; color:#8a8a8a; font-size:11px; padding:3px;'>&#8212;&#8212; 相隔 [DisplayTimeText(prev_time - cur_time, 1, chinese = TRUE)] &#8212;&#8212;</div>"
 			have_block = FALSE
 			last_place = null // time passed, so the scene after the break restates where it happens
 		prev_time = cur_time
@@ -643,7 +643,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 			row_marks += actor ? "<font color='#ff8f6b'>&#8606;</font> " : "<font color='#ff8f6b'>&#8592;</font> "
 
 		// raw key shape: "\[YYYY-MM-DD hh:mm:ss\] who where (LOG #n)", built in log_message()
-		var/full_key = log_normalize_html(raw_key)
+		var/full_key = get_admin_log_header_display(raw_key)
 		var/message = pov_row_message(wrapper, is_receipt, row_other)
 		var/line
 		var/place_line = ""
@@ -653,7 +653,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 			var/place = pov_entry_place(raw_key)
 			if(place != last_place)
 				last_place = place
-				place_line = "<div class='[block_class] row plc' style='[row_style] color:#8a8a8a; font-size:12px; padding:1px 5px;'>[place]</div>"
+				place_line = "<div class='[block_class] row plc' style='[row_style] color:#8a8a8a; font-size:12px; padding:1px 5px;'>[get_admin_log_header_display(place)]</div>"
 			line = "<font color='#8a8a8a'>[copytext(raw_key, 13, 21)]</font> [row_marks][message]"
 		if(!isnull(witnesses))
 			line += pov_witness_html(witnesses, "pov[index]")
@@ -773,11 +773,11 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 /proc/pov_key_with_ckey_spans(raw_key)
 	var/split = findtext(raw_key, "/(")
 	if(!split || split < 23)
-		return log_normalize_html(raw_key)
+		return get_admin_log_header_display(raw_key)
 	var/key_part = copytext(raw_key, 23, split)
 	if(key_part == "*no key*" || key_part == "*null*")
-		return log_normalize_html(raw_key)
-	return "[log_normalize_html(copytext(raw_key, 1, 23))][pov_ckey_spans(copytext(raw_key, 23, split + 1))][log_normalize_html(copytext(raw_key, split + 1))]"
+		return get_admin_log_header_display(raw_key)
+	return "[log_normalize_html(copytext(raw_key, 1, 23))][pov_ckey_spans(copytext(raw_key, 23, split + 1))][get_admin_log_header_display(copytext(raw_key, split + 1))]"
 
 /// Z arrows are flipped, a witness above means it happened below them. Direction digits already point at the event
 /proc/pov_perception_glyph(witness_entry)
@@ -822,7 +822,7 @@ GLOBAL_LIST_EMPTY(pov_player_keys)
 /proc/pov_actor_label(mob/actor, name_text)
 	var/title = actor?.get_role_title()
 	// get_role_title() says "unknown" for anything without a job, which is every NPC. Nothing worth printing
-	return (title && title != "unknown") ? "[name_text] - [title]" : name_text
+	return (title && title != "unknown") ? "[name_text] - [get_job_title_display(title)]" : name_text
 
 // Highlights: painted in the browser, remembered on the server so they survive page turns
 

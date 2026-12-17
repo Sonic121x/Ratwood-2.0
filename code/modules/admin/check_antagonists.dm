@@ -41,7 +41,7 @@
 /datum/antagonist/proc/antag_listing_entry()
 	var/list/parts = list()
 	if(show_name_in_check_antagonists)
-		parts += "[antag_listing_name()]([name])"
+		parts += "[antag_listing_name()]([get_panel_display_name()])"
 	else
 		parts += antag_listing_name()
 	parts += antag_listing_status()
@@ -117,7 +117,7 @@
 			next_antag = all_antagonists[i+1]
 		if(!current_category)
 			current_category = current_antag.roundend_category
-			current_section += "<b>[capitalize(current_category)]</b><br>"
+			current_section += "<b>[get_antag_category_display(current_category)]</b><br>"
 			current_section += "<table cellspacing=5>"
 		current_section += current_antag.antag_listing_entry() // Name - (Traitor) - FLW | PM | TP
 
@@ -136,9 +136,9 @@
 	if(!SSticker.HasRoundStarted())
 		alert("游戏尚未开始！")
 		return
-	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>Round Status</title></head><body><h1><B>回合状态</B></h1>")
+	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>回合状态</title></head><body><h1><B>回合状态</B></h1>")
 	dat += "<a href='?_src_=holder;[HrefToken()];gamemode_panel=1'>游戏模式面板</a><br>"
-	dat += "回合时长：<B>[DisplayTimeText(world.time - SSticker.round_start_time)]</B><BR>"
+	dat += "回合时长：<B>[DisplayTimeText(world.time - SSticker.round_start_time, chinese = TRUE)]</B><BR>"
 	dat += "<BR>"
 	dat += "<a href='?_src_=holder;[HrefToken()];end_round=[REF(usr)]'>立即结束回合</a><br>"
 	dat += "<a href='?_src_=holder;[HrefToken()];delay_round_end=1'>[SSticker.delay_end ? "正常结束回合" : "延迟回合结束"]</a><br>"
@@ -277,7 +277,7 @@
 
 	var/subclass_slots_display = subclass_slot_lines.Join("<br>")
 
-	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>Gnoll Information</title></head><body><h1><B>豺狼人信息</B></h1>")
+	var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>豺狼人信息</title></head><body><h1><B>豺狼人信息</B></h1>")
 	dat += "<a href='?_src_=holder;[HrefToken()];check_hunted_targets=1'>刷新</a><br>"
 	dat += "<br><b>选择模式：</b> [active_source]"
 	dat += "<br><b>豺狼人生成：</b> "
@@ -294,9 +294,9 @@
 		var/list/sorted_target_rows = list()
 		for(var/mob/living/target in display_targets)
 			var/target_name = "<a href='?_src_=holder;[HrefToken()];adminplayeropts=[REF(target)]'>[target.real_name]</a>"
-			var/target_location = AREACOORD(target)
+			var/target_location = admin_html_coords(target)
 			var/target_key = target.ckey || "（无）"
-			var/target_job = target.job || "（无）"
+			var/target_job = get_job_title_display(target.job) || "（无）"
 			var/target_source = "直接气味"
 			if(target in hunted_targets)
 				target_source = "豺狼人的猎物特质"
@@ -311,7 +311,7 @@
 				var/list/tracking_location_labels = list()
 				for(var/mob/living/gnoll_mob in tracking_gnolls)
 					tracking_name_links += "<a href='?_src_=holder;[HrefToken()];adminplayeropts=[REF(gnoll_mob)]'>[gnoll_mob.real_name]</a>"
-					tracking_location_labels += "[gnoll_mob.real_name]: [AREACOORD(gnoll_mob)]"
+					tracking_location_labels += "[gnoll_mob.real_name]：[admin_html_coords(gnoll_mob)]"
 				gnoll_tracking_display = tracking_name_links.Join(", ")
 				gnoll_tracking_locations = tracking_location_labels.Join("<br>")
 			var/row_key = "[LOWER_TEXT(target.real_name)]-[REF(target)]"

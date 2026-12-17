@@ -51,6 +51,8 @@
 			return "狼人"
 		if("Gnolls")
 			return "豺狼人"
+		if("Dreamwalker")
+			return "梦行者"
 		if("Roguetown")
 			return "罗格镇"
 	return get_special_role_display(category)

@@ -1150,7 +1150,7 @@
 		extra
 	)
 	if(success)
-		src << "<span class='notice'>已向 [target] 施加诅咒 <b>[curse_name]</b>。</span>"
+		src << "<span class='notice'>已向 [target] 施加诅咒 <b>[html_encode(get_admin_curse_name_display(curse_name))]</b>。</span>"
 		target << "<span class='warning'>一种诡异的诅咒降临在我身上……</span>"
 	else
 		src << "<span class='warning'>施加诅咒失败。</span>"

@@ -1,5 +1,5 @@
 /datum/round_modifier/clear
-	name = "Clear Skies"
+	name = "晴空"
 	desc = "没什么有意思的天气。"
 	incompatible = list(/datum/round_modifier/fog, /datum/round_modifier/stormy)
 	weather_weights = list(
@@ -12,13 +12,13 @@
 	)
 
 /datum/round_modifier/fog
-	name = "Fog"
+	name = "雾"
 	desc = "要起雾了。"
 	weather_weights = list(/datum/particle_weather/fog = 4)
 	incompatible = list(/datum/round_modifier/stormy)
 
 /datum/round_modifier/stormy
-	name = "Stormy"
+	name = "风暴"
 	desc = "要下暴雨了。"
 	weight = 8
 	min_chaos = 2

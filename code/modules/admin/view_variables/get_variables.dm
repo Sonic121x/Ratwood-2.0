@@ -74,7 +74,7 @@
 
 		var/markstring
 		if(!(VV_MARKED_DATUM in restricted_classes))
-			markstring = "[VV_MARKED_DATUM]（当前：[(istype(holder) && istype(holder.marked_datum))? holder.marked_datum.type : "NULL"]）"
+			markstring = "[admin_vv_class_display(VV_MARKED_DATUM)]（当前：[(istype(holder) && istype(holder.marked_datum))? holder.marked_datum.type : "无"]）"
 			classes += markstring
 
 		if(restricted_classes)
@@ -83,7 +83,7 @@
 		if(extra_classes)
 			classes += extra_classes
 
-		.["class"] = input(src, "选择数据类型：", "变量类型", default_class) as null|anything in classes
+		.["class"] = input_admin_vv_class(src, classes, default_class)
 		if(holder && holder.marked_datum && .["class"] == markstring)
 			.["class"] = VV_MARKED_DATUM
 

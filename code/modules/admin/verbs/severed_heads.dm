@@ -17,7 +17,7 @@
 		var/turf/head_turf = get_turf(severed) // ADMIN_VERBOSEJMP expands into src.x, so it needs a var not a proc call
 		var/list/nesting = list()
 		for(var/atom/container as anything in get_nested_locs(severed))
-			nesting += "[container]"
+			nesting += admin_html_name(container)
 		var/where = length(nesting) ? "位于 [jointext(nesting, " 内，所在容器位于 ")] 内" : "在地上"
 		var/occupant = "空"
 		if(severed.brainmob)

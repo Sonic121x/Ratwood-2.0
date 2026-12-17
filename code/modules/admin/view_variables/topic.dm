@@ -63,7 +63,7 @@
 
 			var/Text = href_list["adjustDamage"]
 
-			var/amount =  input("对生物造成多少伤害？（负数会治疗）","调整 [Text] 伤害",0) as num|null
+			var/amount =  input("调整多少？（负数表示治疗）","调整[admin_damage_display(Text)]",0) as num|null
 
 			if (isnull(amount))
 				return
@@ -96,14 +96,14 @@
 					L.adjustStaminaLoss(amount)
 					newamt = L.getStaminaLoss()
 				else
-					to_chat(usr, "操作出错。调试信息：Text:[Text] Mob:[L]")
+					to_chat(usr, "操作出错。伤害类型：[admin_damage_display(Text)]，目标：[admin_html_name(L)]。")
 					return
 
 			if(amount != 0)
 				var/log_msg = "[key_name(usr)] dealt [amount] amount of [Text] damage to [key_name(L)]"
-				message_admins("[key_name(usr)] 对 [ADMIN_LOOKUPFLW(L)] 造成了 [amount] 点 [Text] 伤害")
+				message_admins("[key_name(usr)] 将 [ADMIN_LOOKUPFLW(L)] 的[admin_damage_display(Text)]调整了 [amount] 点。")
 				log_admin(log_msg)
-				admin_ticket_log(L, "<font color='blue'>[key_name(usr)] 对 [key_name(L)] 造成了 [amount] 点 [Text] 伤害</font>")
+				admin_ticket_log(L, "<font color='blue'>[key_name(usr)] 将 [key_name(L)] 的[admin_damage_display(Text)]调整了 [amount] 点。</font>")
 				vv_update_display(L, Text, "[newamt]")
 
 

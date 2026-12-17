@@ -238,7 +238,7 @@
 			else if(damage_type == "oxy")
 				current_value = M.getOxyLoss()
 
-			var/new_value = input(usr, "设置 [damage_type] 伤害：", "修改伤害", current_value) as num|null
+			var/new_value = input(usr, "设置[admin_damage_display(damage_type)]：", "修改伤害", current_value) as num|null
 			if(new_value != null)
 				new_value = max(0, new_value)
 				if(damage_type == "brute")
@@ -249,7 +249,7 @@
 					M.adjustToxLoss(new_value - current_value)
 				else if(damage_type == "oxy")
 					M.adjustOxyLoss(new_value - current_value)
-				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的 [damage_type] 伤害设为 [new_value]。")
+				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的[admin_damage_display(damage_type)]设为 [new_value]。")
 				log_admin("[key_name(usr)] set [damage_type] damage to [new_value] on [key_name(M)].")
 				show_heal_panel(M)
 		return
@@ -265,14 +265,14 @@
 			else if(damage_type == "oxy")
 				current_value = H.getOxyLoss()
 
-			var/new_value = input(usr, "设置 [damage_type] 伤害：", "修改伤害", current_value) as num|null
+			var/new_value = input(usr, "设置[admin_damage_display(damage_type)]：", "修改伤害", current_value) as num|null
 			if(new_value != null)
 				new_value = max(0, new_value)
 				if(damage_type == "toxin")
 					H.setToxLoss(new_value)
 				else if(damage_type == "oxy")
 					H.setOxyLoss(new_value)
-				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的 [damage_type] 伤害设为 [new_value]。")
+				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的[admin_damage_display(damage_type)]设为 [new_value]。")
 				log_admin("[key_name(usr)] set [damage_type] damage to [new_value] on [key_name(M)].")
 				show_heal_panel(M)
 		return
@@ -288,7 +288,7 @@
 			else if(damage_type == "burn")
 				current_value = BP.burn_dam
 
-			var/new_value = input(usr, "设置 [BP.name] 的 [damage_type] 伤害：", "修改伤害", current_value) as num|null
+			var/new_value = input(usr, "设置[BP.get_limb_display_name()]的[admin_damage_display(damage_type)]：", "修改伤害", current_value) as num|null
 			if(new_value != null)
 				new_value = max(0, new_value)
 				if(damage_type == "brute")
@@ -296,7 +296,7 @@
 				else if(damage_type == "burn")
 					BP.burn_dam = new_value
 				BP.update_limb()
-				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的 [BP.name] 的 [damage_type] 伤害设为 [new_value]。")
+				message_admins("[key_name_admin(usr)] 将 [key_name_admin(M)] 的[BP.get_limb_display_name()][admin_damage_display(damage_type)]设为 [new_value]。")
 				log_admin("[key_name(usr)] set [BP.name] [damage_type] damage to [new_value] on [key_name(M)].")
 				show_heal_panel(M)
 		return
@@ -308,7 +308,7 @@
 			BP.brute_dam = 0
 			BP.burn_dam = 0
 			BP.update_limb()
-			message_admins("[key_name_admin(usr)] 治愈了 [key_name_admin(M)] 的 [BP.name]。")
+			message_admins("[key_name_admin(usr)] 治愈了 [key_name_admin(M)] 的[BP.get_limb_display_name()]。")
 			log_admin("[key_name(usr)] healed [BP.name] on [key_name(M)].")
 			show_heal_panel(M)
 		return
@@ -369,10 +369,10 @@
 				var/datum/wound/applied_wound = wound_path
 				var/wound_display_name = initial(applied_wound:name)
 				if(!BP.add_wound(wound_path))
-					to_chat(usr, span_warning("无法给[BP.name]添加「[wound_display_name]」。"))
+					to_chat(usr, span_warning("无法给[BP.get_limb_display_name()]添加「[wound_display_name]」。"))
 					show_heal_panel(M)
 					return
-				message_admins("[key_name_admin(usr)]在[key_name_admin(M)]的[BP.name]上添加了「[wound_display_name]」。")
+				message_admins("[key_name_admin(usr)]在[key_name_admin(M)]的[BP.get_limb_display_name()]上添加了「[wound_display_name]」。")
 				log_admin("[key_name(usr)]在[key_name(M)]的[BP.name]上添加了「[wound_display_name]」。")
 			show_heal_panel(M)
 		return
@@ -391,27 +391,27 @@
 				return
 			// Special case for head - properly remove it
 			else if(BP.body_zone == BODY_ZONE_HEAD)
-				var/removal_type = alert(usr, "如何移除 [BP.name]？", "移除身体部位", "砍断", "安全截肢", "取消")
+				var/removal_type = alert(usr, "如何移除[BP.get_limb_display_name()]？", "移除身体部位", "砍断", "安全截肢", "取消")
 				if(removal_type == "砍断")
 					BP.drop_limb()
-					message_admins("[key_name_admin(usr)] 砍断了 [key_name_admin(M)] 的 [BP.name]。")
+					message_admins("[key_name_admin(usr)] 砍断了 [key_name_admin(M)] 的[BP.get_limb_display_name()]。")
 					log_admin("[key_name(usr)] chopped off [BP.name] from [key_name(M)].")
 				else if(removal_type == "安全截肢")
 					BP.drop_limb()
-					message_admins("[key_name_admin(usr)] 安全截除了 [key_name_admin(M)] 的 [BP.name]。")
+					message_admins("[key_name_admin(usr)] 安全截除了 [key_name_admin(M)] 的[BP.get_limb_display_name()]。")
 					log_admin("[key_name(usr)] safely amputated [BP.name] from [key_name(M)].")
 				show_heal_panel(M)
 			// All other limbs
 			else
-				var/removal_type = alert(usr, "如何移除 [BP.name]？", "移除身体部位", "砍断", "安全截肢", "取消")
+				var/removal_type = alert(usr, "如何移除[BP.get_limb_display_name()]？", "移除身体部位", "砍断", "安全截肢", "取消")
 				if(removal_type == "砍断")
 					// Use admin-only dismember that bypasses all armor checks
 					BP.admin_dismember()
-					message_admins("[key_name_admin(usr)] 砍断了 [key_name_admin(M)] 的 [BP.name]。")
+					message_admins("[key_name_admin(usr)] 砍断了 [key_name_admin(M)] 的[BP.get_limb_display_name()]。")
 					log_admin("[key_name(usr)] chopped off [BP.name] from [key_name(M)].")
 				else if(removal_type == "安全截肢")
 					BP.drop_limb()
-					message_admins("[key_name_admin(usr)] 安全截除了 [key_name_admin(M)] 的 [BP.name]。")
+					message_admins("[key_name_admin(usr)] 安全截除了 [key_name_admin(M)] 的[BP.get_limb_display_name()]。")
 					log_admin("[key_name(usr)] safely amputated [BP.name] from [key_name(M)].")
 				show_heal_panel(M)
 		return
@@ -797,8 +797,8 @@
 			return
 		GLOB.master_mode = href_list["c_mode2"]
 		log_admin("[key_name(usr)] set the mode as [GLOB.master_mode].")
-		message_admins(span_adminnotice("[key_name_admin(usr)] 将模式设为 [GLOB.master_mode]。"))
-		to_chat(world, span_adminnotice("<b>当前模式：[GLOB.master_mode]</b>"))
+		message_admins(span_adminnotice("[key_name_admin(usr)] 将模式设为[get_admin_game_mode_display(GLOB.master_mode)]。"))
+		to_chat(world, span_adminnotice("<b>当前模式：[get_admin_game_mode_display(GLOB.master_mode)]</b>"))
 		Game() // updates the main game menu
 		if (askuser(usr, "是否将此模式保存为服务器默认模式？", "保存模式", "是", "否", Timeout = null) == 1)
 			SSticker.save_mode(GLOB.master_mode)
@@ -811,10 +811,10 @@
 		if(SSticker.HasRoundStarted())
 			return alert(usr, "游戏已开始。", null, null, null, null)
 		if(GLOB.master_mode != "secret")
-			return alert(usr, "游戏模式必须为 secret！", null, null, null, null)
+			return alert(usr, "游戏模式必须为秘密模式！", null, null, null, null)
 		GLOB.secret_force_mode = href_list["f_secret2"]
 		log_admin("[key_name(usr)] set the forced secret mode as [GLOB.secret_force_mode].")
-		message_admins(span_adminnotice("[key_name_admin(usr)] 将强制 secret 模式设为 [GLOB.secret_force_mode]。"))
+		message_admins(span_adminnotice("[key_name_admin(usr)] 将秘密模式下的实际模式设为[get_admin_game_mode_display(GLOB.secret_force_mode, TRUE)]。"))
 		Game() // updates the main game menu
 		HandleFSecret()
 
@@ -927,7 +927,7 @@
 			to_chat(usr, span_warning("[L]已不再处于深度沉睡状态。"))
 			return
 		log_admin("[key_name(usr)] has fartraveled slumbering [key_name(L)] after [DisplayTimeText(world.time - L.last_logout_time, 1)] in a deep slumber.")
-		message_admins(span_adminnotice("[key_name_admin(usr)] 让深度沉睡了 [DisplayTimeText(world.time - L.last_logout_time, 1)] 的 [key_name_admin(L)] 远行。"))
+		message_admins(span_adminnotice("[key_name_admin(usr)] 让深度沉睡了 [DisplayTimeText(world.time - L.last_logout_time, 1, chinese = TRUE)] 的 [key_name_admin(L)] 远行。"))
 		L.admin_fartravel(usr)
 
 	else if(href_list["fartravel"])
@@ -1037,7 +1037,7 @@
 
 		//Job + antagonist
 		if(M.mind)
-			special_role_description = "职业：<b>[M.mind.assigned_role]</b>；反派：<font color='red'><b>[M.mind.special_role]</b></font>"
+			special_role_description = "职业：<b>[get_job_title_display(M.mind.assigned_role)]</b>，反派：<font color='red'><b>[get_special_role_display(M.mind.special_role)]</b></font>"
 		else
 			special_role_description = "职业：<i>缺少心智数据</i> 反派：<i>缺少心智数据</i>"
 
@@ -1062,9 +1062,9 @@
 		//Gender
 		switch(M.gender)
 			if(MALE,FEMALE,PLURAL)
-				gender_description = "[M.gender]"
+				gender_description = M.gender == MALE ? "男性" : (M.gender == FEMALE ? "女性" : "复数")
 			else
-				gender_description = "<font color='red'><b>[M.gender]</b></font>"
+				gender_description = "<font color='red'><b>[M.gender == NEUTER ? "中性" : M.gender]</b></font>"
 
 		to_chat(src.owner, "<b>[M.name] 的信息：</b> ")
 		to_chat(src.owner, "生物类型 = [M.type]；性别 = [gender_description] 伤害 = [health_description]")
@@ -1196,7 +1196,7 @@
 		var/mob/M = locate(href_list["increase_skill"])
 		var/datum/skill/skill = href_list["skill"]
 		M.adjust_skillrank(text2path(skill), 1)
-		message_admins(span_danger("管理员 [key_name_admin(usr)] 提高了 [key_name_admin(M)] 的 [skill] 技能等级"))
+		message_admins(span_danger("管理员 [key_name_admin(usr)] 提高了 [key_name_admin(M)] 的 [get_admin_skill_display(skill)] 技能等级"))
 		log_admin("[usr] increased [M]'s [initial(skill.name)] skill.")
 		show_player_panel_next(M, "skills")
 
@@ -1204,7 +1204,7 @@
 		var/mob/M = locate(href_list["decrease_skill"])
 		var/datum/skill/skill = href_list["skill"]
 		M.adjust_skillrank(text2path(skill), -1)
-		message_admins(span_danger("管理员 [key_name_admin(usr)] 降低了 [key_name_admin(M)] 的 [skill] 技能等级"))
+		message_admins(span_danger("管理员 [key_name_admin(usr)] 降低了 [key_name_admin(M)] 的 [get_admin_skill_display(skill)] 技能等级"))
 		log_admin("[usr] decreased [M]'s [initial(skill.name)] skill.")
 		show_player_panel_next(M, "skills")
 
@@ -1227,7 +1227,7 @@
 		var/mob/M = locate(href_list["add_language"])
 		var/datum/language/lang = text2path(href_list["language"])
 		M.grant_language(lang)
-		message_admins(span_danger("管理员 [key_name_admin(usr)] 为 [key_name_admin(M)] 添加了语言 [lang]"))
+		message_admins(span_danger("管理员 [key_name_admin(usr)] 为 [key_name_admin(M)] 添加了语言 [ispath(lang, /datum/language) ? initial(lang.name) : href_list["language"]]"))
 		log_admin("[usr] added [lang] to [M].")
 		show_player_panel_next(M, "languages")
 
@@ -1235,7 +1235,7 @@
 		var/mob/M = locate(href_list["remove_language"])
 		var/datum/language/lang = text2path(href_list["language"])
 		M.remove_language(lang, source = LANGUAGE_SOURCE_ALL)
-		message_admins(span_danger("管理员 [key_name_admin(usr)] 移除了 [key_name_admin(M)] 的语言 [lang]"))
+		message_admins(span_danger("管理员 [key_name_admin(usr)] 移除了 [key_name_admin(M)] 的语言 [ispath(lang, /datum/language) ? initial(lang.name) : href_list["language"]]"))
 		log_admin("[usr] removed [lang] to [M].")
 		show_player_panel_next(M, "languages")
 
@@ -1641,7 +1641,7 @@
 		thing_to_check = splittext(replacetext(thing_to_check, "Requires database", "需要数据库支持"), ", ")
 
 
-		var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'></head><body>按 [uppertext(href_list["showrelatedacc"])] 查找的关联账号：")
+		var/list/dat = list("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>关联账号</title></head><body>按 [uppertext(href_list["showrelatedacc"])] 查找的关联账号：")
 		dat += thing_to_check
 
 		usr << browse(dat.Join("<br>") + "</body></html>", "window=related_[C];file=related_[REF(C)].html;size=420x300")
@@ -1929,7 +1929,7 @@
 				if(!json[curse_name])
 					continue
 
-				popup += "<a href='?_src_=holder;[HrefToken()];inspectcurse=[curse_name];key=[the_key]'>[curse_name]</a> "
+				popup += "<a href='?_src_=holder;[HrefToken()];inspectcurse=[curse_name];key=[the_key]'>[html_encode(get_admin_curse_name_display(curse_name))]</a> "
 
 				popup += "<a href='?_src_=holder;[HrefToken()];removecurse=[curse_name];key=[the_key]'><font color='red'>X</font></a><br>"
 
@@ -1975,9 +1975,9 @@
 			return
 
 		if(remove_player_curse(key, curse_name))
-			usr << "<span class='notice'>已移除 [key] 的诅咒 <b>[curse_name]</b>。</span>"
+			usr << "<span class='notice'>已移除 [key] 的诅咒 <b>[html_encode(get_admin_curse_name_display(curse_name))]</b>。</span>"
 		else
-			usr << "<span class='warning'>无法移除 [key] 的诅咒 <b>[curse_name]</b>。</span>"
+			usr << "<span class='warning'>无法移除 [key] 的诅咒 <b>[html_encode(get_admin_curse_name_display(curse_name))]</b>。</span>"
 
 		src.player_panel_new()
 		return
@@ -2017,7 +2017,7 @@
 
 		var/list/C = json[curse_name]
 
-		var/text = "<b><u>诅咒：</u></b> [curse_name]<br><hr>"
+		var/text = "<b><u>诅咒：</u></b> [html_encode(get_admin_curse_name_display(curse_name))]<br><hr>"
 		var/list/curse_field_labels = list("expires" = "到期日", "flavor" = "风格", "chance" = "触发概率（%）", "cooldown" = "冷却时间（秒）", "last_trigger" = "上次触发时间", "trigger" = "触发条件", "effect" = "效果", "effect_args" = "效果参数", "admin" = "施加者", "reason" = "原因", "character_name" = "绑定角色名", "trait" = "特质", "debuff_id" = "状态效果类型", "reagent_type" = "试剂类型", "amount" = "数量", "mob_type" = "生物类型")
 		for(var/field in C)
 			var/value = C[field]
@@ -2025,9 +2025,9 @@
 			if(islist(value))
 				text += "<b>[curse_field_labels[field] || field]：</b><br>"
 				for(var/subfield in value)
-					text += "&nbsp;&nbsp;<b>[curse_field_labels[subfield] || subfield]：</b> [value[subfield]]<br>"
+					text += "&nbsp;&nbsp;<b>[curse_field_labels[subfield] || subfield]：</b> [get_admin_curse_field_display(subfield, value[subfield])]<br>"
 			else
-				text += "<b>[curse_field_labels[field] || field]：</b> [value]<br>"
+				text += "<b>[curse_field_labels[field] || field]：</b> [get_admin_curse_field_display(field, value)]<br>"
 
 		if(C["expires"])
 			var/days_left = C["expires"] - now_days()
@@ -2050,13 +2050,13 @@
 	if(!check_rights(R_ADMIN))
 		return
 
-	var/dat = {"<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>选择要游玩的模式：</B><HR>"}
+	var/dat = {"<B>选择要游玩的模式：</B><HR>"} // 自定义修改：将编码声明移至公共页面头。
 	for(var/mode in config.modes)
-		dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=[mode]'>[config.mode_names[mode]]</A><br>"}
+		dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=[mode]'>[get_admin_game_mode_display(mode)]</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=secret'>秘密模式</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];c_mode2=random'>随机模式</A><br>"}
-	dat += {"当前：[GLOB.master_mode]"}
-	usr << browse(dat, "window=c_mode")
+	dat += {"当前：[get_admin_game_mode_display(GLOB.master_mode)]"}
+	usr << browse(admin_html_page("选择游戏模式", dat), "window=c_mode") // 自定义修改：用完整的 UTF-8 页面显示模式选择。
 
 /datum/admins/proc/HandleFSecret()
 	if(!check_rights(R_ADMIN))
@@ -2065,10 +2065,10 @@
 	if(SSticker.HasRoundStarted())
 		return alert(usr, "游戏已开始。", null, null, null, null)
 	if(GLOB.master_mode != "secret")
-		return alert(usr, "游戏模式必须为 secret！", null, null, null, null)
-	var/dat = {"<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>要强制秘密模式使用哪种游戏模式？此功能会修改实际模式，同时向玩家显示为秘密模式。仅在当前模式为秘密模式时可用。</B><HR>"}
+		return alert(usr, "游戏模式必须为秘密模式！", null, null, null, null)
+	var/dat = {"<B>要强制秘密模式使用哪种游戏模式？此功能会修改实际模式，同时向玩家显示为秘密模式。仅在当前模式为秘密模式时可用。</B><HR>"} // 自定义修改：将编码声明移至公共页面头。
 	for(var/mode in config.modes)
-		dat += {"<A href='?src=[REF(src)];[HrefToken()];f_secret2=[mode]'>[config.mode_names[mode]]</A><br>"}
+		dat += {"<A href='?src=[REF(src)];[HrefToken()];f_secret2=[mode]'>[get_admin_game_mode_display(mode, TRUE)]</A><br>"}
 	dat += {"<A href='?src=[REF(src)];[HrefToken()];f_secret2=secret'>随机（默认）</A><br>"}
-	dat += {"当前：[GLOB.secret_force_mode]"}
-	usr << browse(dat, "window=f_secret")
+	dat += {"当前：[get_admin_game_mode_display(GLOB.secret_force_mode, TRUE)]"}
+	usr << browse(admin_html_page("强制秘密模式", dat), "window=f_secret") // 自定义修改：用完整的 UTF-8 页面显示秘密模式设置。

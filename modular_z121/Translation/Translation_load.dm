@@ -1,3 +1,6 @@
+#include "interface/admin_html.dm"
+#include "interface/admin_diagnostics.dm"
+#include "interface/admin_panels.dm"
 #include "interface/ban_panel.dm"
 #include "interface/choices.dm"
 #include "interface/combat_logs.dm"

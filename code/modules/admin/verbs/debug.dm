@@ -233,7 +233,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	if(!H)
 		return
 	
-	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>职业配置管理 - [H.name]</title>"
+	var/body = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><title>职业配置管理 - [admin_html_name(H)]</title>"
 	body += "<style>"
 	body += "table { border-collapse: collapse; width: 100%; }"
 	body += "th, td { border: 1px solid black; padding: 5px; text-align: left; }"
@@ -243,7 +243,7 @@ But you can call procs that are of type /mob/living/carbon/human/proc/ for that 
 	body += "<body>"
 	
 	// 鼠木修改：自定义职业名称
-	body += "<b>职业配置管理：[H.name]</b> <A href='?_src_=holder;[HrefToken()];loadout_action=refresh;target=[REF(H)]'>刷新</A><br>"
+	body += "<b>职业配置管理：[admin_html_name(H)]</b> <A href='?_src_=holder;[HrefToken()];loadout_action=refresh;target=[REF(H)]'>刷新</A><br>"
 	body += get_loadout_current_job_row(H)
 	body += "<br>"
 	// 鼠木修改：自定义职业名称结束
@@ -1459,7 +1459,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	set name = "显示 del() 日志"
 	set desc = ""
 
-	var/list/dellog = list("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>本回合经过 qdel 的对象列表</B><BR><BR><ol>")
+	var/list/dellog = list("<B>本回合经过 qdel 的对象列表</B><BR><BR><ol>") // 自定义修改：由管理页面统一声明字符集
 	sortTim(SSgarbage.items, cmp=/proc/cmp_qdel_item_time, associative = TRUE)
 	for(var/path in SSgarbage.items)
 		var/datum/qdel_item/I = SSgarbage.items[path]
@@ -1481,7 +1481,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 
 	dellog += "</ol>"
 
-	usr << browse(dellog.Join(), "window=dellog")
+	usr << browse(admin_html_page("del() 日志", dellog.Join()), "window=dellog") // 自定义修改：以完整 UTF-8 页面显示删除日志
 
 /client/proc/cmd_display_overlay_log()
 	set category = "调试"
@@ -1495,7 +1495,7 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 	set name = "显示 Initialize() 日志"
 	set desc = ""
 
-	usr << browse(replacetext(SSatoms.InitLog(), "\n", "<br>"), "window=initlog")
+	usr << browse(admin_html_page("Initialize() 日志", get_admin_init_log_display(SSatoms.InitLog())), "window=initlog") // 自定义修改：以完整 UTF-8 页面显示初始化日志
 
 /client/proc/debug_huds(i as num)
 	set category = "调试"

@@ -386,13 +386,13 @@
 		banhtml += stickyban_gethtml(ckey)
 
 	var/html = {"
-	<head>
-		<title>Sticky Bans</title>
+	<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><!-- 自定义修改：声明关联封禁页面编码。 -->
+		<title>关联封禁</title>
 	</head>
 	<body>
 		<h2>所有关联封禁：</h2> <a href='byond://?_src_=holder;[HrefToken()];stickyban=add'>\[+\]</a><br>
 		[banhtml.Join("")]
-	</body>
+	</body></html><!-- 自定义修改：闭合关联封禁页面。 -->
 	"}
 	usr << browse(html,"window=stickybans;size=700x400")
 

@@ -37,6 +37,6 @@
 
 	var/F = file("[GLOB.log_directory]/[selected].html")
 	if(!fexists(F))
-		to_chat(src, span_danger("未找到 [selected] 日志文件。"))
+		to_chat(src, span_danger("未找到[subject_labels[selected] || selected]日志文件。"))
 		return
-	src << browse("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>[file2text(F)]","window=investigate[selected];size=800x300")
+	src << browse(admin_html_page("调查记录 - [subject_labels[selected] || selected]", file2text(F)),"window=investigate[selected];size=800x300") // 自定义修改：用完整的 UTF-8 页面显示查阅的日志。

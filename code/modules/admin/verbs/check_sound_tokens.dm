@@ -26,8 +26,8 @@
 	output += "<tr><td>可预留通道池</td><td><b>[pool_total]</b>（通道 [SSsounds.random_channels_min + 1]-[SSsounds.using_channels_max]）</td></tr>"
 	output += "<tr><td>当前已预留</td><td><b>[reserved_now]</b>（[pct]%）</td></tr>"
 	output += "<tr><td>仍可预留</td><td><b>[reservable_left]</b></td></tr>"
-	output += "<tr><td>channel_reserve_high</td><td>[SSsounds.channel_reserve_high]</td></tr>"
-	output += "<tr><td>channel_random_low</td><td>[SSsounds.channel_random_low] <i>（单次 playsound 的循环位置，不预留通道）</i></td></tr>"
+	output += "<tr><td>未预留通道的最高索引（channel_reserve_high）</td><td>[SSsounds.channel_reserve_high]</td></tr>"
+	output += "<tr><td>随机通道索引（channel_random_low）</td><td>[SSsounds.channel_random_low] <i>（单次 playsound 的循环位置，不预留通道）</i></td></tr>"
 	output += "</table>"
 	if(reservable_left < 100)
 		output += "<p><b style='color:red'>剩余通道不足 100 个。通道池耗尽后将无法创建令牌，乐器和音乐盒会开始播放失败。</b></p>"
@@ -62,13 +62,13 @@
 	output += "<th>声源</th><th>位置</th><th>通道</th><th>范围</th><th>音量</th><th>听者</th><th>循环</th><th>遵循乐器偏好</th><th>网格单元</th><th>已持续（秒）</th><th>音频</th></tr>"
 	for(var/datum/sound_token/token as anything in tokens)
 		var/turf/token_turf = get_turf(token.source)
-		var/where = token_turf ? "[get_area_name(token_turf)] ([token_turf.x],[token_turf.y],[token_turf.z])" : "<i>空空间</i>"
+		var/where = token_turf ? "[admin_html_name(get_area(token_turf))] ([token_turf.x],[token_turf.y],[token_turf.z])" : "<i>空空间</i>"
 		var/listener_count = length(token.listeners)
 		var/age = token.start_time ? round((REALTIMEOFDAY - token.start_time) / 10, 0.1) : "?"
 		var/soundfile = token.sound ? "[token.sound.file]" : "<i>无</i>"
 		var/row_style = listener_count ? "" : " style='color:#888'"
 		output += "<tr[row_style]>"
-		output += "<td>[token.source ? "[token.source]" : "<i>已消失</i>"]</td>"
+		output += "<td>[token.source ? admin_html_name(token.source) : "<i>已消失</i>"]</td>"
 		output += "<td>[where]</td>"
 		output += "<td align='right'>[token.sound_channel]</td>"
 		output += "<td align='right'>[token.range]</td>"
@@ -87,12 +87,12 @@
 		output += "<table border='1' cellpadding='3'><tr><th>持有者</th><th>类型</th><th>通道</th></tr>"
 		for(var/holder in other_holders)
 			var/list/held = SSsounds.using_channels_by_datum[holder]
-			output += "<tr><td>[holder]</td><td>[istype(holder, /datum) ? "[holder:type]" : "（非 datum）"]</td><td>[length(held)] : [held ? jointext(held, ", ") : ""]</td></tr>"
+			output += "<tr><td>[get_admin_sound_holder_display(holder)]</td><td>[istype(holder, /datum) ? "[holder:type]" : "（非 datum）"]</td><td>[length(held)] : [held ? jointext(held, ", ") : ""]</td></tr>"
 		output += "</table>"
 	else
 		output += "<p><i>无</i></p>"
 
-	output += "<h2>SSsound_tokens</h2>"
+	output += "<h2>声音令牌子系统（SSsound_tokens）</h2>"
 	if(SSsound_tokens)
 		output += "<table border='1' cellpadding='3'>"
 		output += "<tr><td>等待位置刷新的客户端</td><td><b>[length(SSsound_tokens.clients_needing_update)]</b></td></tr>"
@@ -122,7 +122,7 @@
 		var/turf/listener_turf = get_turf(mob)
 		var/distance = (source_turf && listener_turf) ? round(get_dist_euclidean(source_turf, listener_turf), 0.1) : "无地块"
 		var/sound/client_sound = client_sounds_by_channel["[token.sound_channel]"]
-		var/source_name = html_encode("[token.source]")
+		var/source_name = token.source ? admin_html_name(token.source) : "已消失"
 		var/source_coords = source_turf ? "[source_turf.x],[source_turf.y],[source_turf.z]" : "无"
 		var/server_muted = (token.listeners[mob] & SOUND_MUTE) ? "是" : "否"
 		var/started = LAZYACCESS(token.started_listeners, mob) ? "是" : "否"
@@ -142,7 +142,7 @@
 			continue
 		var/holder = SSsounds.using_channels["[queried_sound.channel]"]
 		var/sound_file = html_encode("[queried_sound.file]")
-		var/holder_name = holder ? html_encode("[holder]") : "无"
+		var/holder_name = holder ? get_admin_sound_holder_display(holder) : "无"
 		output += "<tr><td>[queried_sound.channel]</td><td>[sound_file]</td><td>[round(queried_sound.offset, 0.1)] / [round(queried_sound.len, 0.1)] 秒</td><td>[queried_sound.repeat]</td><td>[holder_name]</td></tr>"
 	output += "</table>"
 

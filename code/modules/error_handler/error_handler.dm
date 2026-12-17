@@ -118,7 +118,7 @@ GLOBAL_VAR_INIT(total_runtimes_skipped, 0)
 	if(silencing)
 		desclines += "  (This error will now be silenced for [DisplayTimeText(configured_error_silence_time)])"
 	if(GLOB.error_cache)
-		GLOB.error_cache.log_error(E, desclines)
+		GLOB.error_cache.log_error(E, silencing ? get_admin_silenced_runtime_display(desclines, configured_error_silence_time) : desclines)
 
 	var/main_line = "\[[time_stamp()]] Runtime in [E.file],[E.line]: [E]"
 	SEND_TEXT(world.log, main_line)

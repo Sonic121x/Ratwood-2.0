@@ -212,7 +212,7 @@
 
 /world/proc/SDQL2_query(query_text, log_entry1, log_entry2)
 	var/query_log = "executed SDQL query(s): \"[query_text]\"."
-	message_admins("[log_entry1] [query_log]")
+	message_admins("[log_entry1] 执行了 SDQL 查询：“[html_encode(query_text)]”。") // 自定义修改：按文本显示查询中的比较符和标签
 	query_log = "[log_entry2] [query_log]"
 	log_game(query_log)
 	NOTICE(query_log)
@@ -304,7 +304,7 @@
 	var/end_time_total = REALTIMEOFDAY - start_time_total
 	return list(span_admin("SDQL 查询汇总结果：[query_text]"),\
 		span_admin("SDQL 查询完成：按路径选中 [objs_all] 个对象，经过 WHERE 筛选或 MAP 映射（如适用）后，对 [selectors_used ? objs_eligible : objs_all] 个对象执行了操作。"),\
-		span_admin("SDQL 合并查询共耗时 [DisplayTimeText(end_time_total)]。")) + combined_refs
+		span_admin("SDQL 合并查询共耗时 [DisplayTimeText(end_time_total, chinese = TRUE)]。")) + combined_refs
 
 GLOBAL_LIST_INIT(sdql2_queries, GLOB.sdql2_queries || list())
 GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null, "查看变量（全部）", null))
@@ -407,9 +407,9 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 /datum/SDQL2_query/proc/text_state()
 	switch(state)
 		if(SDQL2_STATE_ERROR)
-			return "###错误"
+			return "错误"
 		if(SDQL2_STATE_IDLE)
-			return "####空闲"
+			return "空闲"
 		if(SDQL2_STATE_PRESEARCH)
 			return "预搜索"
 		if(SDQL2_STATE_SEARCHING)
@@ -419,7 +419,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 		if(SDQL2_STATE_SWITCHING)
 			return "切换中"
 		if(SDQL2_STATE_HALTING)
-			return "##停止中"
+			return "停止中"
 
 /datum/SDQL2_query/proc/generate_stat()
 	if(!allow_admin_interact)
@@ -531,11 +531,11 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 			to_chat(showmob, "<span class='admin'>SDQL 查询结果：[get_query_text()]<br>\
 			SDQL 查询完成：按路径选中 [islist(obj_count_all)? length(obj_count_all) : obj_count_all] 个对象。 \
 			[where_switched? "经过 WHERE 关键字筛选后，对 [islist(obj_count_eligible)? length(obj_count_eligible) : obj_count_eligible] 个对象执行了操作。" : ""]<br>\
-			SDQL 查询耗时 [DisplayTimeText(end_time - start_time)]。</span>")
+			SDQL 查询耗时 [DisplayTimeText(end_time - start_time, chinese = TRUE)]。</span>")
 			if(length(select_text))
 				var/text = islist(select_text)? select_text.Join() : select_text
 				var/static/result_offset = 0
-				showmob << browse("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>[text]", "window=SDQL-result-[result_offset++]")
+				showmob << browse(admin_html_page("SDQL2 查询结果", text), "window=SDQL-result-[result_offset++]") // 自定义修改：用完整的 UTF-8 页面显示每次查询结果
 	show_next_to_key = null
 	if(qdel_on_finish)
 		qdel(src)
@@ -724,25 +724,25 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 
 /datum/SDQL2_query/proc/SDQL_print(object, list/text_list, print_nulls = TRUE, line_break = TRUE)
 	if(is_proper_datum(object))
-		text_list += "<A HREF='?_src_=vars;[HrefToken(TRUE)];Vars=[REF(object)]'>[REF(object)]</A> : [object]"
+		text_list += "<A HREF='?_src_=vars;[HrefToken(TRUE)];Vars=[REF(object)]'>[REF(object)]</A> : [admin_html_name(object)]"
 		if(istype(object, /atom))
 			var/atom/A = object
 			var/turf/T = A.loc
 			var/area/a
 			if(istype(T))
-				text_list += " <font color='gray'>位于</font> [T] [ADMIN_COORDJMP(T)]"
+				text_list += " <font color='gray'>位于</font> [admin_html_name(T)] [ADMIN_COORDJMP(T)]"
 				a = T.loc
 			else
 				var/turf/final = get_turf(T)		//Recursive, hopefully?
 				if(istype(final))
-					text_list += " <font color='gray'>位于</font> [final] [ADMIN_COORDJMP(final)]"
+					text_list += " <font color='gray'>位于</font> [admin_html_name(final)] [ADMIN_COORDJMP(final)]"
 					a = final.loc
 				else
-					text_list += " <font color='gray'>位于</font> 不存在的位置"
+					text_list += " <font color='gray'>无有效位置</font>"
 			if(a)
-				text_list += " <font color='gray'>所在区域</font> [a]"
+				text_list += " <font color='gray'>所在区域</font> [admin_html_name(a)]"
 				if(T.loc != a)
-					text_list += " <font color='gray'>处于内部</font> [T]"
+					text_list += " <font color='gray'>所在容器</font> [admin_html_name(T)]"
 		if(line_break)
 			text_list += "<br>"
 	else if(islist(object))
@@ -766,7 +766,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 			if(print_nulls)
 				text_list += line_break? "NULL<br>" : "NULL"
 		else
-			text_list += line_break? "[object]<br>" : "[object]"
+			text_list += "[html_encode("[object]")][line_break ? "<br>" : ""]" // 自定义修改：按原文显示查询值，避免其中的 HTML 干扰页面和管理链接
 
 /datum/SDQL2_query/CanProcCall()
 	if(!allow_admin_interact)
@@ -1132,10 +1132,10 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 
 	var/word = ""
 	var/list/query_list = list()
-	var/len = length(query_text)
+	var/len = length_char(query_text) // 自定义修改：按字符遍历查询，避免拆开中文的 UTF-8 字节
 
 	for(var/i = 1, i <= len, i++)
-		var/char = copytext(query_text, i, i + 1)
+		var/char = copytext_char(query_text, i, i + 1) // 自定义修改：读取完整查询字符
 
 		if(char in whitespace)
 			if(word != "")
@@ -1154,7 +1154,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 				query_list += word
 				word = ""
 
-			var/char2 = copytext(query_text, i + 1, i + 2)
+			var/char2 = copytext_char(query_text, i + 1, i + 2) // 自定义修改：按字符预读运算符
 
 			if(char2 in multi[char])
 				query_list += "[char][char2]"
@@ -1171,10 +1171,10 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 			word = "'"
 
 			for(i++, i <= len, i++)
-				char = copytext(query_text, i, i + 1)
+				char = copytext_char(query_text, i, i + 1) // 自定义修改：保留单引号内的完整中文字符
 
 				if(char == "'")
-					if(copytext(query_text, i + 1, i + 2) == "'")
+					if(copytext_char(query_text, i + 1, i + 2) == "'") // 自定义修改：按字符检查单引号转义
 						word += "'"
 						i++
 
@@ -1199,10 +1199,10 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 			word = "\""
 
 			for(i++, i <= len, i++)
-				char = copytext(query_text, i, i + 1)
+				char = copytext_char(query_text, i, i + 1) // 自定义修改：保留双引号内的完整中文字符
 
 				if(char == "\"")
-					if(copytext(query_text, i + 1, i + 2) == "'")
+					if(copytext_char(query_text, i + 1, i + 2) == "'") // 自定义修改：按字符预读双引号后的内容
 						word += "\""
 						i++
 
@@ -1246,7 +1246,7 @@ GLOBAL_DATUM_INIT(sdql2_vv_statobj, /obj/effect/statclick/SDQL2_VV_all, new(null
 	Q.action_click()
 
 /obj/effect/statclick/SDQL2_VV_all
-	name = "VIEW VARIABLES"
+	name = "查看变量"
 
 /obj/effect/statclick/SDQL2_VV_all/Click()
 	if(!usr.client?.holder)

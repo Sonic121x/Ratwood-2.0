@@ -284,7 +284,7 @@
 						<label class="switch">
 							<input type="[inputtype]" value="1" name="[i["name"]]"[i["checked"] ? " checked" : ""][i["allowed_edit"] ? "" : " onclick='return false' onkeydown='return false'"]>
 								<div class="slider [div_slider ? "[div_slider]" : ""]"></div>
-									<span>[i["name"]]</span>
+									<span>[i["display_label"] || i["name"]]</span>
 						</label>
 						</li>"}
 	else
@@ -343,9 +343,9 @@
 		if(!isnull(allowed_edit_list) && !(allowed_edit_list & GLOB.bitfields[bitfield][i]))
 			can_edit = 0
 		if (current_value & GLOB.bitfields[bitfield][i])
-			pickerlist += list(list("checked" = 1, "value" = GLOB.bitfields[bitfield][i], "name" = i, "allowed_edit" = can_edit))
+			pickerlist += list(list("checked" = 1, "value" = GLOB.bitfields[bitfield][i], "name" = i, "display_label" = bitfield == "admin_flags" ? get_admin_flag_display(i) : i, "allowed_edit" = can_edit))
 		else
-			pickerlist += list(list("checked" = 0, "value" = GLOB.bitfields[bitfield][i], "name" = i, "allowed_edit" = can_edit))
+			pickerlist += list(list("checked" = 0, "value" = GLOB.bitfields[bitfield][i], "name" = i, "display_label" = bitfield == "admin_flags" ? get_admin_flag_display(i) : i, "allowed_edit" = can_edit))
 	var/list/result = presentpicker(User, "", title, Button1="保存", Button2 = "取消", Timeout=FALSE, values = pickerlist, width = nwidth, height = nheight, slidecolor = nslidecolor)
 	if (islist(result))
 		if (result["button"] == 2) // If the user pressed the cancel button

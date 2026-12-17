@@ -58,7 +58,7 @@
 	if(isnull(default))
 		to_chat(src, "无法判断变量类型。")
 	else
-		to_chat(src, "变量类型似乎为 <b>[uppertext(default)]</b>。")
+		to_chat(src, "变量类型似乎为 <b>[admin_vv_class_display(default)]</b>。")
 
 	to_chat(src, "变量内容：[var_value]")
 

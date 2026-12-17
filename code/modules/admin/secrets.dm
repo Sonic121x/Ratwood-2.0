@@ -2,7 +2,7 @@
 	if(!check_rights(0))
 		return
 
-	var/list/dat = list("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>滥用管理权限的第一条规矩：绝口不提滥用管理权限。</B><HR>")
+	var/list/dat = list("<B>滥用管理权限的第一条规矩：绝口不提滥用管理权限。</B><HR>") // 自定义修改：秘密功能及其子页面由公共页面头统一声明编码。
 
 	dat +={"
 			<B>通用秘密功能</B><BR>
@@ -81,7 +81,7 @@
 			<BR>
 			"}
 
-	usr << browse(dat.Join(), "window=secrets")
+	usr << browse(admin_html_page("秘密功能", dat.Join()), "window=secrets") // 自定义修改：用完整的 UTF-8 页面显示秘密功能。
 	return
 
 
@@ -93,20 +93,20 @@
 	var/ok = 0
 	switch(item)
 		if("admin_log")
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>管理日志<HR></B>"
+			var/dat = "<B>管理日志</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			for(var/l in GLOB.admin_log)
 				dat += "<li>[l]</li>"
 			if(!GLOB.admin_log.len)
 				dat += "本回合还没有管理操作！"
-			usr << browse(dat, "window=admin_log")
+			usr << browse(admin_html_page("管理日志", dat), "window=admin_log") // 自定义修改：用完整的 UTF-8 页面显示管理日志。
 
 		if("show_admins")
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>当前管理员：</B><HR>"
+			var/dat = "<B>当前管理员：</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			if(GLOB.admin_datums)
 				for(var/ckey in GLOB.admin_datums)
 					var/datum/admins/D = GLOB.admin_datums[ckey]
 					dat += "[ckey] - [D.rank.name]<br>"
-				usr << browse(dat, "window=showadmins;size=600x500")
+				usr << browse(admin_html_page("管理员列表", dat), "window=showadmins;size=600x500") // 自定义修改：用完整的 UTF-8 页面显示管理员列表。
 		if("set_name")
 			if(!check_rights(R_ADMIN))
 				return
@@ -147,26 +147,26 @@
 		if("list_bombers")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>爆炸记录</B><HR>"
+			var/dat = "<B>爆炸记录</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			for(var/l in GLOB.bombers)
 				dat += text("[l]<BR>")
-			usr << browse(dat, "window=bombers")
+			usr << browse(admin_html_page("爆炸记录", dat), "window=bombers") // 自定义修改：用完整的 UTF-8 页面显示爆炸记录。
 
 		if("list_signalers")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>最近 [length(GLOB.lastsignalers)] 条信号记录。</B><HR>"
+			var/dat = "<B>最近 [length(GLOB.lastsignalers)] 条信号记录。</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			for(var/sig in GLOB.lastsignalers)
 				dat += "[sig]<BR>"
-			usr << browse(dat, "window=lastsignalers;size=800x500")
+			usr << browse(admin_html_page("信号记录", dat), "window=lastsignalers;size=800x500") // 自定义修改：用完整的 UTF-8 页面显示信号记录。
 
 		if("list_lawchanges")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>最近 [length(GLOB.lawchanges)] 次法则变更。</B><HR>"
+			var/dat = "<B>最近 [length(GLOB.lawchanges)] 次法则变更。</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			for(var/sig in GLOB.lawchanges)
 				dat += "[sig]<BR>"
-			usr << browse(dat, "window=lawchanges;size=800x500")
+			usr << browse(admin_html_page("法则变更", dat), "window=lawchanges;size=800x500") // 自定义修改：用完整的 UTF-8 页面显示法则变更。
 		if("showgm")
 			if(!check_rights(R_ADMIN))
 				return
@@ -177,34 +177,34 @@
 		if("manifest")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>人员名单。</B><HR>"
+			var/dat = "<B>人员名单。</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			dat += "<table cellspacing=5><tr><th>姓名</th><th>职位</th></tr>"
 			for(var/datum/data/record/t in GLOB.data_core.general)
-				dat += "<tr><td>[t.fields["name"]]</td><td>[t.fields["rank"]]</td></tr>"
+				dat += "<tr><td>[t.fields["name"]]</td><td>[get_job_title_display(t.fields["rank"])]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=manifest;size=440x410")
+			usr << browse(admin_html_page("人员名单", dat), "window=manifest;size=440x410") // 自定义修改：用完整的 UTF-8 页面显示人员名单。
 		if("DNA")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>血液 DNA 列表。</B><HR>"
+			var/dat = "<B>血液 DNA 列表。</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			dat += "<table cellspacing=5><tr><th>姓名</th><th>DNA</th><th>血型</th></tr>"
 			for(var/i in GLOB.human_list)
 				var/mob/living/carbon/human/H = i
 				if(H.ckey)
 					dat += "<tr><td>[H]</td><td>[H.dna.unique_enzymes]</td><td>[H.dna.blood_type]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=DNA;size=440x410")
+			usr << browse(admin_html_page("血液 DNA 列表", dat), "window=DNA;size=440x410") // 自定义修改：用完整的 UTF-8 页面显示血液 DNA。
 		if("fingerprints")
 			if(!check_rights(R_ADMIN))
 				return
-			var/dat = "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><B>指纹列表。</B><HR>"
+			var/dat = "<B>指纹列表。</B><HR>" // 自定义修改：将编码声明移至公共页面头。
 			dat += "<table cellspacing=5><tr><th>姓名</th><th>指纹</th></tr>"
 			for(var/i in GLOB.human_list)
 				var/mob/living/carbon/human/H = i
 				if(H.ckey)
 					dat += "<tr><td>[H]</td><td>[md5(H.dna.uni_identity)]</td></tr>"
 			dat += "</table>"
-			usr << browse(dat, "window=fingerprints;size=440x410")
+			usr << browse(admin_html_page("指纹列表", dat), "window=fingerprints;size=440x410") // 自定义修改：用完整的 UTF-8 页面显示指纹。
 
 		if("allspecies")
 			if(!check_rights(R_FUN))

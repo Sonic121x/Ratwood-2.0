@@ -2,12 +2,12 @@
 	if(!check_rights())
 		return
 	log_admin("[key_name(usr)] checked the player panel.")
-	var/dat = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><meta http-equiv='X-UA-Compatible' content='IE=edge' charset='UTF-8'/><title>Player Panel</title></head>"
+	var/dat = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><meta http-equiv='X-UA-Compatible' content='IE=edge'>" // 自定义修改：玩家列表只保留一个编码声明和一个页面头。
 
 	//javascript, the part that does most of the work~
 	dat += {"
 
-		<head>
+		<title>玩家面板</title>
 			<script type='text/javascript'>
 
 				var locked_tabs = new Array();
@@ -224,7 +224,7 @@
 
 				if(iscarbon(M)) //Carbon stuff
 					if(ishuman(M))
-						M_job = M.get_role_title()
+						M_job = M.get_role_title() || "无职业"
 					else
 						M_job = "碳基生物"
 
@@ -248,7 +248,7 @@
 					M_job = "幽灵"
 
 			M_job = html_encode(M_job) // Encode so name like Magician's Apprentice don't break player panel
-			var/M_name = html_encode(M.name)
+			var/M_name = admin_html_name(M)
 			var/M_rname = html_encode(M.real_name)
 			var/M_key = html_encode(M.key)
 			var/previous_names = ""

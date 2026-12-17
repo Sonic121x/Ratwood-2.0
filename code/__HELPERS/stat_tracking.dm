@@ -5,9 +5,9 @@
 
 	for (var/entry in stats)
 		var/list/data = stats[entry]
-		lines += "[entry] => [num2text(data[STAT_ENTRY_TIME], 10)]ms ([data[STAT_ENTRY_COUNT]]) (avg:[num2text(data[STAT_ENTRY_TIME]/(data[STAT_ENTRY_COUNT] || 1), 99)])"
+		lines += user ? get_admin_timing_display(entry, data[STAT_ENTRY_TIME], data[STAT_ENTRY_COUNT]) : "[entry] => [num2text(data[STAT_ENTRY_TIME], 10)]ms ([data[STAT_ENTRY_COUNT]]) (avg:[num2text(data[STAT_ENTRY_TIME]/(data[STAT_ENTRY_COUNT] || 1), 99)])"
 
 	if (user)
-		user << browse("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><ol><li>[lines.Join("</li><li>")]</li></ol>", "window=[url_encode("stats:[REF(stats)]")]")
+		user << browse(admin_html_page("叠加图层日志", "<ol><li>[lines.Join("</li><li>")]</li></ol>"), "window=[url_encode("stats:[REF(stats)]")]") // 自定义修改：使用完整的 UTF-8 页面显示叠加图层日志。
 
 	. = lines.Join("\n")

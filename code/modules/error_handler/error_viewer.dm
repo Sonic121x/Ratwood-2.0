@@ -25,7 +25,7 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 	var/name = ""
 
 /datum/error_viewer/proc/browse_to(client/user, html)
-	var/datum/browser/browser = new(user.mob, "error_viewer", null, 600, 400)
+	var/datum/browser/browser = new(user.mob, "error_viewer", "运行时错误", 600, 400)
 	browser.set_content(html)
 	browser.add_head_content({"
 	<style>
@@ -52,9 +52,9 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 	. = ""
 
 	if (istype(back_to))
-		. += back_to.make_link("<b>&lt;&lt;&lt;</b>", null, linear)
+		. += back_to.make_link("<b>返回</b>", null, linear)
 
-	. += "[make_link("Refresh")]<br><br>"
+	. += "[make_link("刷新")]<br><br>"
 
 /datum/error_viewer/proc/show_to(user, datum/error_viewer/back_to, linear)
 	// Specific to each child type
@@ -80,16 +80,16 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 
 /datum/error_viewer/error_cache/show_to(user, datum/error_viewer/back_to, linear)
 	var/html = build_header()
-	html += "<b>[GLOB.total_runtimes]</b> runtimes, <b>[GLOB.total_runtimes_skipped]</b> skipped<br><br>"
+	html += "共发生 <b>[GLOB.total_runtimes]</b> 次运行时错误，已跳过 <b>[GLOB.total_runtimes_skipped]</b> 次<br><br>"
 	if (!linear)
-		html += "organized | [make_link("linear", null, 1)]<hr>"
+		html += "按来源分组 | [make_link("按时间排列", null, 1)]<hr>"
 		var/datum/error_viewer/error_source/error_source
 		for (var/erroruid in error_sources)
 			error_source = error_sources[erroruid]
 			html += "[error_source.make_link(null, src)]<br>"
 
 	else
-		html += "[make_link("organized", null)] | linear<hr>"
+		html += "[make_link("按来源分组", null)] | 按时间排列<hr>"
 		for (var/datum/error_viewer/error_entry/error_entry in errors)
 			html += "[error_entry.make_link(null, src, 1)]<br>"
 
@@ -125,10 +125,10 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 
 /datum/error_viewer/error_source/New(exception/e)
 	if (!istype(e))
-		name = "\[[time_stamp()]] Uncaught exceptions"
+		name = "\[[time_stamp()]] 未捕获的异常"
 		return
 
-	name = "<b>\[[time_stamp()]]</b> Runtime in <b>[e.file]</b>, line <b>[e.line]</b>: <b>[html_encode(e.name)]</b>"
+	name = "<b>\[[time_stamp()]]</b> <b>[e.file]</b> 第 <b>[e.line]</b> 行发生运行时错误：<b>[html_encode(e.name)]</b>"
 
 /datum/error_viewer/error_source/show_to(user, datum/error_viewer/back_to, linear)
 	if (!istype(back_to))
@@ -150,15 +150,15 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 
 /datum/error_viewer/error_entry/New(exception/e, list/desclines, skip_count)
 	if (!istype(e))
-		name = "<b>\[[time_stamp()]]</b> Uncaught exception: <b>[html_encode(e.name)]</b>"
+		name = "<b>\[[time_stamp()]]</b> 未捕获的异常：<b>[html_encode(e.name)]</b>"
 		return
 
 	if(skip_count)
-		name = "\[[time_stamp()]] Skipped [skip_count] runtimes in [e.file],[e.line]."
+		name = "\[[time_stamp()]] 已跳过 [e.file] 第 [e.line] 行的 [skip_count] 次运行时错误。"
 		is_skip_count = TRUE
 		return
 
-	name = "<b>\[[time_stamp()]]</b> Runtime in <b>[e.file]</b>, line <b>[e.line]</b>: <b>[html_encode(e.name)]</b>"
+	name = "<b>\[[time_stamp()]]</b> <b>[e.file]</b> 第 <b>[e.line]</b> 行发生运行时错误：<b>[html_encode(e.name)]</b>"
 	exc = e
 	if (istype(desclines))
 		for (var/line in desclines)
@@ -176,12 +176,12 @@ GLOBAL_DATUM(error_cache, /datum/error_viewer/error_cache)
 	var/html = build_header(back_to, linear)
 	html += "[name]<div class='runtime'>[desc]</div>"
 	if (usr_ref)
-		html += "<br><b>usr</b>: <a href='?_src_=vars;[HrefToken()];Vars=[usr_ref]'>VV</a>"
-		html += " <a href='?_src_=holder;[HrefToken()];adminplayeropts=[usr_ref]'>PP</a>"
-		html += " <a href='?_src_=holder;[HrefToken()];adminplayerobservefollow=[usr_ref]'>Follow</a>"
+		html += "<br><b>触发者（usr）</b>：<a href='?_src_=vars;[HrefToken()];Vars=[usr_ref]'>查看变量</a>"
+		html += " <a href='?_src_=holder;[HrefToken()];adminplayeropts=[usr_ref]'>玩家面板</a>"
+		html += " <a href='?_src_=holder;[HrefToken()];adminplayerobservefollow=[usr_ref]'>跟随</a>"
 		if (istype(usr_loc))
-			html += "<br><b>usr.loc</b>: <a href='?_src_=vars;[HrefToken()];Vars=[REF(usr_loc)]'>VV</a>"
-			html += " <a href='?_src_=holder;[HrefToken()];adminplayerobservecoodjump=1;X=[usr_loc.x];Y=[usr_loc.y];Z=[usr_loc.z]'>JMP</a>"
+			html += "<br><b>触发位置（usr.loc）</b>：<a href='?_src_=vars;[HrefToken()];Vars=[REF(usr_loc)]'>查看变量</a>"
+			html += " <a href='?_src_=holder;[HrefToken()];adminplayerobservecoodjump=1;X=[usr_loc.x];Y=[usr_loc.y];Z=[usr_loc.z]'>跳转</a>"
 
 	browse_to(user, html)
 

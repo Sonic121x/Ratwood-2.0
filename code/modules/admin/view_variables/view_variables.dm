@@ -31,7 +31,7 @@
 		else
 			no_icon = TRUE
 
-	title = "[D] ([REF(D)]) = [type]"
+	title = "[islist ? "列表" : admin_html_name(D)] ([REF(D)]) = [type]"
 	var/formatted_type = replacetext("[type]", "/", "<wbr>/")
 
 	var/sprite_text

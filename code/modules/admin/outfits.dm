@@ -9,7 +9,7 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 	holder.outfit_manager(usr)
 
 /datum/admins/proc/outfit_manager(mob/admin)
-	var/list/dat = list("<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><ul>")
+	var/list/dat = list("<ul>") // 自定义修改：将编码声明移至公共页面头。
 	for(var/datum/outfit/O in GLOB.custom_outfits)
 		var/vv = FALSE
 		var/datum/outfit/varedit/VO = O
@@ -19,7 +19,7 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 	dat += "</ul>"
 	dat += "<a href='?_src_=holder;[HrefToken()];create_outfit_menu=1'>创建</a><br>"
 	dat += "<a href='?_src_=holder;[HrefToken()];load_outfit=1'>从文件加载</a>"
-	admin << browse(dat.Join(),"window=outfitmanager")
+	admin << browse(admin_html_page("装备套装管理", dat.Join()),"window=outfitmanager") // 自定义修改：用完整的 UTF-8 页面显示装备套装。
 
 /datum/admins/proc/save_outfit(mob/admin,datum/outfit/O)
 	O.save_to_file(admin)
@@ -62,37 +62,37 @@ GLOBAL_LIST_EMPTY(custom_outfits) //Admin created outfits
 
 	var/uniform_select = "<select name=\"outfit_uniform\"><option value=\"\">无</option>"
 	for(var/path in uniforms)
-		uniform_select += "<option value=\"[path]\">[path]</option>"
+		uniform_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	uniform_select += "</select>"
 
 	var/suit_select = "<select name=\"outfit_suit\"><option value=\"\">无</option>"
 	for(var/path in suits)
-		suit_select += "<option value=\"[path]\">[path]</option>"
+		suit_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	suit_select += "</select>"
 
 	var/gloves_select = "<select name=\"outfit_gloves\"><option value=\"\">无</option>"
 	for(var/path in gloves)
-		gloves_select += "<option value=\"[path]\">[path]</option>"
+		gloves_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	gloves_select += "</select>"
 
 	var/shoes_select = "<select name=\"outfit_shoes\"><option value=\"\">无</option>"
 	for(var/path in shoes)
-		shoes_select += "<option value=\"[path]\">[path]</option>"
+		shoes_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	shoes_select += "</select>"
 
 	var/head_select = "<select name=\"outfit_head\"><option value=\"\">无</option>"
 	for(var/path in headwear)
-		head_select += "<option value=\"[path]\">[path]</option>"
+		head_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	head_select += "</select>"
 
 	var/glasses_select = "<select name=\"outfit_glasses\"><option value=\"\">无</option>"
 	for(var/path in glasses)
-		glasses_select += "<option value=\"[path]\">[path]</option>"
+		glasses_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	glasses_select += "</select>"
 
 	var/mask_select = "<select name=\"outfit_mask\"><option value=\"\">无</option>"
 	for(var/path in masks)
-		mask_select += "<option value=\"[path]\">[path]</option>"
+		mask_select += "<option value=\"[path]\">[admin_html_name(path)]（[path]）</option>"
 	mask_select += "</select>"
 
 	var/dat = {"
