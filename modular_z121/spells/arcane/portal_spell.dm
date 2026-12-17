@@ -150,7 +150,7 @@
 	return TRUE
 
 /datum/action/cooldown/spell/z121/self/z121_portal/proc/can_channel_portal(mob/living/carbon/human/caster, datum/mind/casting_mind, client/casting_client)
-	if(QDELETED(src) || QDELETED(caster) || QDELETED(casting_mind))
+	if(!z121_lich_can_channel(caster) || QDELETED(casting_mind))
 		return FALSE
 	if(!channeling || channeling_user != caster || !casting_client || caster.client != casting_client)
 		return FALSE

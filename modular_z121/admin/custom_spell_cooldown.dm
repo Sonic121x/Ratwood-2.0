@@ -38,7 +38,7 @@
 
 // 只有通过施法检查并消耗冷却时，才记录下一轮倍率。
 /obj/effect/proc_holder/spell/cast_check(skipcharge, mob/user = usr)
-	if(z121_xray_blocks_casting(user, TRUE))
+	if(z121_lich_blocks_casting(user, src) || z121_xray_blocks_casting(user, TRUE))
 		return FALSE
 	. = ..()
 	if(. && !skipcharge && z121_custom_cooldown_allowed())

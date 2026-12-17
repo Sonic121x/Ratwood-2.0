@@ -113,7 +113,7 @@
 /datum/action/cooldown/spell/z121/invoked/thousand_arrows/proc/channel_is_intact(mob/living/user)
 	if(QDELETED(src) || QDELETED(volley) || QDELETED(user))
 		return FALSE
-	if(!z121_casting || owner != user || !length(volley.weapons))
+	if(!z121_casting || owner != user || !length(volley.weapons) || z121_lich_blocks_casting(user, src))
 		return FALSE
 	if(user.loc != volley.origin || user.stat || HAS_TRAIT(user, TRAIT_SPELLCOCKBLOCK) || HAS_TRAIT(user, TRAIT_PARALYSIS))
 		return FALSE

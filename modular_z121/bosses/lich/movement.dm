@@ -13,7 +13,9 @@
 	var/next_stride = 0
 	var/stuck_since
 	var/list/failed_steps = list()
-	var/next_blink_at = 0
+	var/last_blink_at
+	var/blink_retry_at = 0
+	var/list/melee_since = list()
 	var/turf/blink_destination
 	var/turf/blink_origin
 	var/blink_due
@@ -22,7 +24,9 @@
 
 /datum/z121_lich_controller/proc/reset_movement()
 	cancel_blink()
-	next_blink_at = 0
+	last_blink_at = null
+	blink_retry_at = 0
+	melee_since.Cut()
 	next_stride = 0
 	stuck_since = null
 	failed_steps.Cut()
@@ -75,19 +79,47 @@
 		return TRUE
 	return QDELETED(src) || !active()
 
-// 紧急脱困先于召唤和攻击，但不能打断已经开始的预警。
-/datum/z121_lich_controller/proc/escape_surround()
-	if(world.time < next_blink_at || !can_stride() || length(visible_players) < 2)
+// 实扣的近战命中直接满足该玩家的贴身时间。离开视野后不保留上一次的请求。
+/datum/z121_lich_controller/proc/note_melee_hit(mob/living/player)
+	if(valid_player(player) && get_dist(boss, player) <= 2 && can_see_unit(player))
+		melee_since[player] = world.time - 1 SECONDS
+
+// 每拍只检查近身范围，不依赖每秒刷新的仇恨表，也不主动掷潜行侦测。
+/datum/z121_lich_controller/proc/track_melee_pressure()
+	var/list/current = list()
+	var/pressured = FALSE
+	for(var/mob/living/player in range(2, boss))
+		if(!valid_player(player) || !can_see_unit(player))
+			continue
+		var/since = melee_since[player]
+		current[player] = isnull(since) ? world.time : since
+		if(world.time >= current[player] + 1 SECONDS)
+			pressured = TRUE
+	melee_since = current
+	return pressured || length(current) >= 2
+
+/datum/z121_lich_controller/proc/escape_melee()
+	if(!blink_ready() || !length(melee_since))
 		return FALSE
 	var/list/threats = list()
+	for(var/mob/living/player in (melee_since | visible_players))
+		if(can_see_unit(player))
+			threats += get_turf(player)
+	if(!length(threats))
+		return FALSE
+	var/turf/goal = can_see_unit(focus) ? get_turf(focus) : threats[1]
+	return begin_blink(boss.loc, goal, FALSE, threats, melee = TRUE)
+
+// 先减少贴身人数，再拉开至四至七格。弹道和出口只用于同等安全的落点之间取舍。
+/datum/z121_lich_controller/proc/melee_safety(turf/tile, list/threats)
+	var/nearest = INFINITY
 	var/nearby = 0
-	for(var/mob/living/player in visible_players)
-		if(!can_see_unit(player))
-			continue
-		threats += get_turf(player)
-		if(get_dist(boss, player) <= 2)
+	for(var/turf/threat as anything in threats)
+		var/distance = get_dist(tile, threat)
+		nearest = min(nearest, distance)
+		if(distance <= 2)
 			nearby++
-	return nearby >= 2 && begin_blink(boss.loc, last_seen, FALSE, threats)
+	return -100 * nearby - 4 * max(0, 4 - nearest, nearest - 7)
 
 // 即使从未看见攻击者，也可在有限的搜索时间内探索附近盲区。
 /datum/z121_lich_controller/proc/search_last_position()
@@ -150,7 +182,7 @@
 		return searching
 	if(isnull(stuck_since))
 		stuck_since = world.time
-	if(stuck || nearby || (!searching && distance <= 2))
+	if(stuck)
 		if(begin_blink(origin, goal, searching, threats, restore_shot = restore_shot))
 			return TRUE
 	return searching
@@ -217,17 +249,35 @@
 	var/distance = get_dist(origin, tile)
 	return distance >= 3 && distance <= 6 && clear_path(origin, tile)
 
-/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE, restore_shot = FALSE)
-	if(world.time < next_blink_at || !fits_before_judgment(1 SECONDS) || HAS_TRAIT(boss, TRAIT_NO_TELEPORT))
+/datum/z121_lich_controller/proc/blink_ready()
+	// 换阶段后按当前阶段重算上次成功闪现的冷却，依次为 8、7、6、5 秒。
+	return world.time >= blink_retry_at && (isnull(last_blink_at) || world.time >= last_blink_at + (9 - phase) SECONDS)
+
+/datum/z121_lich_controller/proc/can_blink()
+	if(boss.swinging || echo_swap_due || weakened() || (pending && !pending.allows_blink()))
 		return FALSE
-	var/best = (escaping || restore_shot) ? -INFINITY : position_score(origin, goal, searching, threats)
+	return can_stride() && !arena.noteleport && !boss.has_buckled_mobs() && !HAS_TRAIT(boss, TRAIT_NO_TELEPORT)
+
+/datum/z121_lich_controller/proc/begin_blink(turf/origin, turf/goal, searching, list/threats, escaping = FALSE, restore_shot = FALSE, melee = FALSE)
+	if(blink_destination || !blink_ready() || !can_blink() || !fits_before_judgment(1 SECONDS) || (pending && !melee))
+		return FALSE
+	var/start_safety = melee ? melee_safety(origin, threats) : 0
+	var/best = (melee || escaping || restore_shot) ? -INFINITY : position_score(origin, goal, searching, threats)
 	var/turf/chosen
 	for(var/turf/open/tile in range(6, origin))
 		if(!blink_allowed(origin, tile))
 			continue
 		if(restore_shot && !bolt_clear(tile, goal, tile))
 			continue
-		var/score = position_score(tile, goal, searching, threats)
+		var/score
+		if(melee)
+			score = melee_safety(tile, threats)
+			if(score <= start_safety)
+				continue
+			if(bolt_clear(tile, goal, tile))
+				score++
+		else
+			score = position_score(tile, goal, searching, threats)
 		if(score + 0.8 <= best)
 			continue
 		var/exits = 0
@@ -241,12 +291,13 @@
 		if(score > best)
 			chosen = tile
 			best = score
-	next_blink_at = world.time + 1 SECONDS
 	if(!chosen)
+		blink_retry_at = world.time + 1 SECONDS
 		return FALSE
 	blink_origin = origin
 	blink_destination = chosen
 	blink_due = world.time + 0.6 SECONDS
+	addtimer(CALLBACK(src, PROC_REF(wake_blink), blink_due), 0.6 SECONDS, TIMER_DELETE_ME)
 	blink_restore_shot = restore_shot
 	blink_mark = new(chosen)
 	blink_mark.name = "大巫妖的闪现落点"
@@ -254,8 +305,12 @@
 	boss.visible_message(span_warning("大巫妖的身影逐渐淡去，紫色的雾气在远处凝聚！"))
 	return TRUE
 
+/datum/z121_lich_controller/proc/wake_blink(expected_due)
+	if(blink_destination && expected_due == blink_due && world.time >= blink_due)
+		process()
+
 /datum/z121_lich_controller/proc/advance_blink()
-	if(!active() || boss.loc != blink_origin || boss.anchored || boss.buckled || !(boss.mobility_flags & MOBILITY_MOVE))
+	if(!active() || boss.loc != blink_origin || !can_blink())
 		cancel_blink()
 		return
 	if(world.time < blink_due)
@@ -269,17 +324,23 @@
 		return
 	if(restore_shot && (!can_see_unit(focus) || bolt_clear(origin, focus.loc) || !bolt_clear(destination, focus.loc, destination)))
 		return
-	if(!do_teleport(boss, destination, channel = TELEPORT_CHANNEL_MAGIC) || QDELETED(boss) || boss.loc != destination)
+	if(!do_teleport(boss, destination, channel = TELEPORT_CHANNEL_MAGIC) || QDELETED(src) || !active() || boss.loc != destination)
 		return
+	if(pending?.allows_blink() && pending.caster_tile == origin)
+		pending.caster_tile = destination
 	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(origin))
 	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(destination))
 	playsound(destination, 'sound/magic/blink.ogg', 65, TRUE)
-	next_blink_at = world.time + (phase == 4 ? 9 SECONDS : 12 SECONDS)
+	last_blink_at = world.time
+	blink_retry_at = 0
+	melee_since.Cut()
 	stuck_since = null
 	failed_steps.Cut()
 	recover_until = max(recover_until, world.time + 0.4 SECONDS)
 
 /datum/z121_lich_controller/proc/cancel_blink()
+	if(blink_destination)
+		blink_retry_at = world.time + 1 SECONDS
 	QDEL_NULL(blink_mark)
 	blink_destination = null
 	blink_origin = null

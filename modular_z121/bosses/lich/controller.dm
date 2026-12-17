@@ -66,7 +66,9 @@
 
 /datum/z121_lich_controller/proc/interrupt_combat()
 	cancel_spell()
+	QDEL_NULL(domain)
 	cancel_blink()
+	melee_since.Cut()
 	clear_projectiles()
 	clear_effects()
 	clear_maladies()
@@ -97,7 +99,7 @@
 		return
 	update_defenses()
 	if(!automatic())
-		if(started && (pending || blink_destination || focus || next_evaluation || search_until || length(projectiles)))
+		if(started && (pending || domain || blink_destination || focus || next_evaluation || search_until || length(projectiles)))
 			interrupt_combat()
 		set_ward(FALSE)
 		return
@@ -117,6 +119,7 @@
 	if(QDELETED(src) || QDELETED(boss))
 		return
 	update_phases()
+	domain?.refresh_players()
 	update_summons()
 	update_elites()
 	update_echoes()
@@ -124,6 +127,7 @@
 	if(!active())
 		cancel_spell()
 		cancel_blink()
+		melee_since.Cut()
 		return
 	if(world.time >= next_evaluation)
 		evaluate_threat()
@@ -143,21 +147,31 @@
 		begin_search()
 	update_regeneration()
 	track_barrier()
-	if(world.time < recover_until || boss.swinging || echo_swap_due)
+	var/pressured = track_melee_pressure()
+	// 已经预警的法阵和闪现独立到期，任一动作的后摇只阻止新的起手。
+	if(pending || blink_destination)
+		if(pending)
+			advance_spell()
+		if(QDELETED(src) || !active())
+			return
+		if(blink_destination)
+			advance_blink()
+		else if(pressured && pending?.allows_blink() && world.time >= recover_until)
+			escape_melee()
 		return
-	if(pending)
-		advance_spell()
-		return
-	if(blink_destination)
-		advance_blink()
+	if(world.time < recover_until || boss.swinging || echo_swap_due || weakened())
 		return
 	if(first_judgment_due && world.time >= first_judgment_due)
 		begin_spell(/datum/z121_lich_cast/judgment, get_turf(boss))
 		return
 	// 既不打断已有动作，也不在失去目标或距离理想时继续站在火中。
+	if(pressured && escape_melee())
+		return
 	if(fire_at(boss.loc) && escape_fire())
 		return
-	if(focus && (begin_spell(/datum/z121_lich_cast/repulse) || escape_surround()))
+	if(focus && begin_spell(/datum/z121_lich_cast/repulse))
+		return
+	if(phase >= 2 && begin_spell(/datum/z121_lich_cast/domain))
 		return
 	if(try_breach() || try_echo_swap())
 		return
@@ -190,6 +204,10 @@
 	cancel_blink()
 	cancel_echo_swap()
 	walk(boss, 0)
+	// 二、三阶段首个常规强攻后展示新法术。直跳四阶段按三阶段起步，否则继承轮换进度。
+	if(announced_phase < 3)
+		majors_before_affliction = 1
+		prefer_drowning = phase >= 3
 	announced_phase = phase
 	recover_until = max(opening_at, world.time + transition_delay)
 	major_index = 1

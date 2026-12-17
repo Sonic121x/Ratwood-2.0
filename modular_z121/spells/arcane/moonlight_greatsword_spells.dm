@@ -114,6 +114,8 @@
 	return source_weapon_ref?.resolve()
 
 /datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/proc/validate_moonlight_weapon(mob/living/user, silent = FALSE)
+	if(!silent && z121_lich_blocks_casting(user, src))
+		return FALSE
 	var/obj/item/rogueweapon/greatsword/moonlight_greatsword/weapon = get_source_weapon()
 	if(!weapon)
 		if(!silent)
@@ -142,7 +144,7 @@
 	return validate_moonlight_weapon(user, TRUE) && ..()
 
 /datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/proc/can_continue_moonlight_cast(mob/living/user)
-	return !QDELETED(src) && validate_moonlight_weapon(user, TRUE) && owner == user
+	return z121_lich_can_channel(user) && validate_moonlight_weapon(user, TRUE) && owner == user
 
 /datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/moonlight_wave
 	z121_serpent_offensive = TRUE

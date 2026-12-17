@@ -5,6 +5,29 @@
 	var/next_major_spell = 0
 	var/next_counter = 0
 	var/major_index = 1
+	var/majors_before_affliction = 1
+	var/prefer_drowning = FALSE
+
+/datum/z121_lich_controller/proc/try_affliction()
+	if(phase < 2 || majors_before_affliction)
+		return FALSE
+	var/miasma = /datum/z121_lich_cast/affliction/miasma
+	var/drowning = /datum/z121_lich_cast/affliction/drowning
+	if(phase == 2)
+		return begin_spell(miasma)
+	if(prefer_drowning)
+		return begin_spell(drowning) || begin_spell(miasma)
+	return begin_spell(miasma) || begin_spell(drowning)
+
+// 仅在最后一轮落地时推进。冷却或首次审判挡住两招时，下一次强攻仍优先尝试。
+/datum/z121_lich_controller/proc/complete_major(datum/z121_lich_cast/cast)
+	if(phase < 2 || istype(cast, /datum/z121_lich_cast/judgment))
+		return
+	if(istype(cast, /datum/z121_lich_cast/affliction))
+		majors_before_affliction = 2
+		prefer_drowning = istype(cast, /datum/z121_lich_cast/affliction/miasma)
+	else if(majors_before_affliction)
+		majors_before_affliction--
 
 /datum/z121_lich_controller/proc/try_spell()
 	if(pending || !active() || world.time < recover_until)
@@ -12,10 +35,12 @@
 	if(world.time >= next_major_spell)
 		if(phase == 4 && !first_judgment_due && begin_spell(/datum/z121_lich_cast/judgment))
 			return TRUE
+		if(try_affliction())
+			return TRUE
 		// 在本阶段可用的强攻之间循环。没有合法预警格的技能不扣冷却。
 		var/static/list/first = list(/datum/z121_lich_cast/bones, /datum/z121_lich_cast/bolt/fan)
-		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
-		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/sweep, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
+		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
+		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/sweep, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
 		var/list/rotation = phase >= 3 ? third : (phase == 2 ? second : first)
 		for(var/i in 1 to length(rotation))
 			var/spell_type = rotation[major_index]
@@ -46,6 +71,7 @@
 		return FALSE
 	cast.controller = src
 	cast.origin = get_turf(boss)
+	cast.caster_tile = cast.origin
 	cast.aim = cast.room_spell ? cast.origin : (aim_override || get_turf(focus))
 	if(!in_arena(cast.aim) || !cast.warn(cast.windup))
 		qdel(cast)
@@ -64,18 +90,20 @@
 	var/datum/z121_lich_cast/cast = pending
 	if(!cast)
 		return
-	if(!active() || boss.loc != cast.origin || !in_arena(cast.origin))
+	if(!active() || boss.loc != cast.caster_tile || !in_arena(cast.origin))
 		cancel_spell()
 		return
 	if(world.time < cast.due)
 		return
 	cast.finish_warning()
-	cast.release()
+	var/released = cast.release()
 	if(pending != cast || QDELETED(cast))
 		return
 	cast.z121_recap_wave?.z121_finish_impact()
 	if(cast.major)
 		next_major_spell = world.time + major_interval
+		if(released && cast.wave == cast.waves)
+			complete_major(cast)
 	if(cast.wave < cast.waves)
 		cast.wave++
 		if(cast.warn(cast.interval))
@@ -83,6 +111,7 @@
 	if(istype(cast, /datum/z121_lich_cast/judgment) && cast.wave == cast.waves)
 		first_judgment_due = 0
 		weak_until = world.time + cast.recovery
+		QDEL_NULL(domain)
 		incoming_hits.Cut()
 		announce(span_boldwarning("永夜审判结束！大巫妖陷入虚弱，四秒内无法行动！"))
 	if(cast.counter)
@@ -98,18 +127,23 @@
 
 /datum/z121_lich_controller/proc/reset_spells()
 	cancel_spell()
+	QDEL_NULL(domain)
 	clear_projectiles()
 	clear_effects()
 	clear_maladies()
 	reset_barrier()
 	spell_cooldowns.Cut()
 	major_index = 1
+	majors_before_affliction = 1
+	prefer_drowning = FALSE
 	next_major_spell = 0
 	next_counter = 0
 
 /datum/z121_lich_cast
 	var/datum/z121_lich_controller/controller
+	// 法阵中心和空间屏障判定始终用 origin。仅成功的紧急闪现可以更新施法者的预期位置。
 	var/turf/origin
+	var/turf/caster_tile
 	var/turf/aim
 	var/label
 	var/warning
@@ -139,8 +173,12 @@
 	telegraph_clear(markers)
 	controller = null
 	origin = null
+	caster_tile = null
 	aim = null
 	return ..()
+
+/datum/z121_lich_cast/proc/allows_blink()
+	return room_spell && !istype(src, /datum/z121_lich_cast/judgment)
 
 /datum/z121_lich_cast/proc/reachable(turf/tile)
 	if(room_spell)
@@ -208,6 +246,7 @@
 			hit(victim, factor)
 			if(QDELETED(src))
 				return
+	return TRUE
 
 // 此处必须是无副作用查询，供伤害结算和战斗人偶的危险区域预测共同使用。
 /datum/z121_lich_cast/proc/damage_factor(mob/living/victim)
@@ -264,6 +303,7 @@
 		controller.launch_bolt(aim, offset, struck)
 		if(QDELETED(src))
 			return
+	return TRUE
 
 // 多目标落点只从此刻仍可见的挑战者中选择，包括本秒首击刚锁定的玩家。
 /datum/z121_lich_cast/proc/ground_targets()

@@ -21,7 +21,14 @@
 				tiles += tile
 		return
 
+// 只在本体法术通过防御后抽取精力。枯萎削减意志前按原上限计算，减免交给 energy_add。
+/datum/z121_lich_cast/proc/drain_energy(mob/living/victim)
+	var/drain = min(victim.max_energy * 0.08, victim.energy - victim.max_energy * 0.10)
+	if(drain > 0)
+		victim.energy_add(-drain)
+
 /datum/z121_lich_cast/wither/hit(mob/living/victim, factor)
+	drain_energy(victim)
 	controller.apply_wither(victim)
 	return ..()
 
@@ -49,6 +56,7 @@
 	tiles += aim
 
 /datum/z121_lich_cast/pressure/hit(mob/living/victim, factor)
+	drain_energy(victim)
 	var/resisted = controller.apply_pressure(victim)
 	area_damage(victim, resisted ? 30 : damage, BRUTE)
 
@@ -71,6 +79,11 @@
 		impact_sound = 'sound/spellbooks/icicle.ogg'
 	return ..()
 
+/datum/z121_lich_cast/mist/damage_factor(mob/living/victim)
+	if(HAS_TRAIT(victim, TRAIT_RESISTCOLD))
+		return 0
+	return HAS_TRAIT(victim, TRAIT_COLD_RESISTANCE) ? 0.75 : 1
+
 /datum/z121_lich_cast/mist/hit(mob/living/victim, factor)
-	controller.apply_chill(victim)
-	area_damage(victim, damage, BURN)
+	apply_frost_stack(victim, 1)
+	area_damage(victim, damage * factor, BURN)

@@ -176,9 +176,12 @@
 	var/previous_silver = fight.silver_source
 	fight.silver_source = I.is_silver
 	fight.damage_source = user
+	var/before = bruteloss
 	. = ..()
 	fight.damage_source = previous
 	fight.silver_source = previous_silver
+	if(!QDELETED(fight) && bruteloss > before)
+		fight.note_melee_hit(user)
 
 /mob/living/simple_animal/hostile/boss/lich/attack_hand(mob/living/carbon/human/user)
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -188,8 +191,11 @@
 		return TRUE
 	var/mob/living/previous = fight.damage_source
 	fight.damage_source = user
+	var/before = bruteloss
 	. = ..()
 	fight.damage_source = previous
+	if(!QDELETED(fight) && bruteloss > before)
+		fight.note_melee_hit(user)
 
 /mob/living/simple_animal/hostile/boss/lich/hitby(atom/movable/AM, skipcatch, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum, damage_flag = "blunt")
 	var/datum/z121_lich_controller/fight = z121_lich

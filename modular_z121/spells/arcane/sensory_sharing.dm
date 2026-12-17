@@ -227,7 +227,7 @@
 			span_notice("我开始引导这道视觉共享法术，只需再稳住片刻……")
 		)
 		// do_after：引导期间若移动被打断/死亡会返回 FALSE。progress 显示进度条，target=user 表自身引导。
-		if(!do_after(user, cast_time, target = user, progress = TRUE))
+		if(!do_after(user, cast_time, target = user, progress = TRUE, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), user)))
 			to_chat(user, span_warning("我对视觉魔力的牵引被打断了，链接未能成形。"))
 			z121_cancel(user) // 引导失败：退还冷却，可重新尝试
 			return
@@ -294,7 +294,7 @@
 
 	var/mob/living/target = candidates[chosen_label]
 	// 二次校验：从弹窗到点选之间，目标可能已离开视野/死亡/被他人链接。
-	if(!validate_target(user, target))
+	if(!z121_lich_can_channel(user) || !validate_target(user, target))
 		z121_cancel(user)
 		return FALSE
 
@@ -317,7 +317,7 @@
 		return FALSE
 
 	// —— 步骤 3：在询问期间双方可能已移动/失效，建立前再做一次完整校验 ——
-	if(!validate_target(user, target))
+	if(!z121_lich_can_channel(user) || !validate_target(user, target))
 		z121_cancel(user)
 		return FALSE
 	// 施法者自身在等待期间也可能已失效或已被卷入别的链接。

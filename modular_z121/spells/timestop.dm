@@ -306,7 +306,7 @@
 	var/cast_time = get_charge_time() / min(action_coefficient, 1)
 	if(!istype(user, /mob/living/simple_animal/z121_stand/the_world))
 		playsound(user, TIMESTOP_CAST_SOUND, 75, FALSE)
-	if(!do_after(user, cast_time, target = user, progress = TRUE))
+	if(!do_after(user, cast_time, target = user, progress = TRUE, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), user)))
 		if(!QDELETED(src) && !QDELETED(user))
 			to_chat(user, span_warning("我的时流操控被打断了！"))
 			z121_cancel(user)

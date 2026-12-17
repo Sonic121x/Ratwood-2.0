@@ -10,37 +10,14 @@
 	desc = "大巫妖的诅咒正在侵蚀我的身体和意志。"
 	icon_state = "debuff"
 
-/datum/status_effect/debuff/z121_lich_chill
-	id = "z121_lich_chill"
-	alert_type = /atom/movable/screen/alert/status_effect/debuff/z121_lich_chill
-	status_type = STATUS_EFFECT_REFRESH
-	duration = 2 SECONDS
-	effectedstats = list(STATKEY_SPD = -1)
-
-/atom/movable/screen/alert/status_effect/debuff/z121_lich_chill
-	name = "坟墓寒雾"
-	desc = "刺骨的寒雾缠住了我的双腿。"
-	icon_state = "chilled"
-
 /datum/z121_lich_controller
 	var/list/maladies = list()
 
+// 只登记本场施加的枯萎。寒霜和玩家冰系法术共用层数，由原生状态自行到期。
 /datum/z121_lich_controller/proc/apply_wither(mob/living/victim)
-	apply_malady(victim, /datum/status_effect/debuff/z121_lich_wither)
-
-/datum/z121_lich_controller/proc/apply_chill(mob/living/victim)
-	apply_malady(victim, /datum/status_effect/debuff/z121_lich_chill)
-
-// 按实例跟踪，防止多只巫妖互相续期或清除别人的效果。属性上下限与恢复交给原生状态系统。
-/datum/z121_lich_controller/proc/apply_malady(mob/living/victim, effect_type)
-	if(QDELETED(victim) || victim.stat == DEAD)
+	if(QDELETED(victim) || victim.stat == DEAD || victim.has_status_effect(/datum/status_effect/debuff/z121_lich_wither))
 		return
-	var/datum/status_effect/effect = victim.has_status_effect(effect_type)
-	if(effect)
-		if((effect in maladies) && effect.status_type == STATUS_EFFECT_REFRESH)
-			effect.refresh()
-		return
-	effect = victim.apply_status_effect(effect_type)
+	var/datum/status_effect/effect = victim.apply_status_effect(/datum/status_effect/debuff/z121_lich_wither)
 	if(!effect || QDELETED(effect))
 		return
 	maladies += effect

@@ -121,7 +121,7 @@
 			span_warning("[user] 屈指轻引，周身魔力如细线般缠绕、编织……"),
 			span_notice("我开始以魔力开启储物之境，只需一瞬……")
 		)
-		var/completed = do_after(user, cast_time, target = user, progress = TRUE)
+		var/completed = do_after(user, cast_time, target = user, progress = TRUE, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), user))
 		if(QDELETED(src))
 			return
 		if(!completed)

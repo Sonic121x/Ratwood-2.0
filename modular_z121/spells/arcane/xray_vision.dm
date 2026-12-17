@@ -44,13 +44,13 @@
 	return TRUE
 
 /obj/effect/proc_holder/spell/can_cast(mob/user = usr, feedback = TRUE)
-	if(z121_xray_blocks_casting(user, feedback))
+	if(z121_lich_blocks_casting(user, src, feedback) || z121_xray_blocks_casting(user, feedback))
 		return FALSE
 	return ..()
 
 // 旧法术可能在选取目标时等待输入，结算前再检查一次。
 /obj/effect/proc_holder/spell/perform(list/targets, recharge = TRUE, mob/user = usr)
-	if(z121_xray_blocks_casting(user, TRUE))
+	if(z121_lich_blocks_casting(user, src) || z121_xray_blocks_casting(user, TRUE))
 		revert_cast(user)
 		return FALSE
 	return ..()

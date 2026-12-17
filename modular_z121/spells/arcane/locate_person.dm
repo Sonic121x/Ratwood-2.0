@@ -94,7 +94,7 @@
 	return TRUE
 
 /datum/action/cooldown/spell/z121/self/z121_locate_base/proc/can_channel(mob/living/carbon/human/user, datum/mind/casting_mind)
-	return !QDELETED(src) && !QDELETED(user) && !QDELETED(casting_mind) && user.client && user.stat == CONSCIOUS && user.mind == casting_mind && (src in casting_mind.spell_list)
+	return z121_lich_can_channel(user) && !QDELETED(casting_mind) && user.client && user.stat == CONSCIOUS && user.mind == casting_mind && (src in casting_mind.spell_list)
 
 /datum/action/cooldown/spell/z121/self/z121_locate_base/proc/cancel_locate_cast(mob/living/user)
 	selecting_or_channeling = FALSE

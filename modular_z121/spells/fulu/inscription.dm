@@ -126,7 +126,7 @@
 	if(scribe.client && !scribe.doing)
 		circle = scribe.GetComponent(/datum/component/z121_casting_circle)
 		circle?.start_inscription(src, delay * coefficient)
-	var/finished = do_after(scribe, delay, target = paper)
+	var/finished = do_after(scribe, delay, target = paper, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), scribe))
 	if(finished)
 		finished = !QDELETED(src) && owner == scribe && (src in scribe.mind?.spell_list) && can_cast_spell() && usable_paper(paper, scribe) && paper.loc == paper_location
 	if(finished)

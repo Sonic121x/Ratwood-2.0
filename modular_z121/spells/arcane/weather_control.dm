@@ -90,7 +90,7 @@
 		)
 		// do_after：在 cast_time 期间若施法者移动 / 被打断 / 死亡，会返回 FALSE。
 		// progress = TRUE 显示进度条；target = user 表示这是对自身的引导动作。
-		if(!do_after(user, cast_time, target = user, progress = TRUE))
+		if(!do_after(user, cast_time, target = user, progress = TRUE, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), user)))
 			to_chat(user, span_warning("我与天穹的联系被打断了，呼风唤雨的意志就此消散！"))
 			z121_cancel(user) // 引导失败：退还冷却，让施法者可以重新尝试
 			return
@@ -136,6 +136,10 @@
 	// tgui_input_list 会展示其“键”（即上面的中文显示文本），并返回被选中的键。
 	// timeout 留 0 表示不自动超时。
 	var/choice = tgui_input_list(user, "你要为这片天地唤来怎样的天时？", "掌控天时", weather_menu)
+	if(!z121_lich_can_channel(user))
+		if(!QDELETED(src))
+			z121_cancel(user)
+		return FALSE
 
 	// 优雅处理“取消 / 关闭菜单”：没有选择就退还冷却，不浪费这次施法。
 	if(isnull(choice))

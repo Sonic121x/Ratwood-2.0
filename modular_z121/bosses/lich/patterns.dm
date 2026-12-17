@@ -10,15 +10,36 @@
 
 /datum/z121_lich_cast/bones
 	label = "万骨裂阵"
-	warning = "万骨裂阵！沿着裂隙间的空地躲避骨刺！"
+	warning = "万骨裂阵！骨矛即将刺出地面，快躲到裂隙间的空地上！"
+	impact_sound = 'sound/combat/hits/hi_arrow2.ogg'
 	room_spell = TRUE
 	windup = 1.6 SECONDS
 	cooldown = 12 SECONDS
 	damage = 55
 
+/datum/z121_lich_cast/bones/hit(mob/living/victim, factor)
+	var/blocked = victim.run_armor_check(BODY_ZONE_CHEST, "piercing", armor_penetration = PEN_HEAVY, damage = damage, blade_dulling = BCLASS_PIERCE, intdamfactor = 1, no_debuff = TRUE)
+	victim.apply_damage(damage, BRUTE, BODY_ZONE_CHEST, blocked, spread_damage = TRUE)
+
 /datum/z121_lich_cast/bones/show_impact(turf/tile)
 	remember_effect(new /obj/effect/temp_visual/zizo_crack/z121_lich(tile))
-	remember_effect(new /obj/effect/temp_visual/dir_setting/curse/hand(tile, SOUTH, pick("left", "right")))
+	remember_effect(new /obj/effect/temp_visual/z121_lich_bone_spear(tile))
+
+// 复用原生骨矛的斜向图标。矛尾固定在裂隙处，只有抽样播放动画的地格生成短效外观。
+/obj/effect/temp_visual/z121_lich_bone_spear
+	name = "骨矛"
+	icon = 'icons/roguetown/weapons/64.dmi'
+	icon_state = "bonespear"
+	pixel_x = -16
+	pixel_y = -16
+	randomdir = FALSE
+	duration = 0.6 SECONDS
+
+/obj/effect/temp_visual/z121_lich_bone_spear/Initialize(mapload)
+	. = ..()
+	transform = turn(matrix() * 0.1, -45)
+	animate(src, transform = turn(matrix() * 0.7, -45), pixel_y = 0, time = 0.2 SECONDS, easing = QUAD_EASING | EASE_OUT)
+	animate(alpha = 0, time = 0.4 SECONDS)
 
 /datum/z121_lich_cast
 	var/shift_x

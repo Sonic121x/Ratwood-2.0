@@ -676,7 +676,7 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 			session.refresh()
 			invocation(user)
 			user.visible_message(span_notice("[user]闭目凝神，牵引着愿意回应之人的心念……"))
-			success = do_after(user, get_charge_time(), target = user, progress = TRUE)
+			success = do_after(user, get_charge_time(), target = user, progress = TRUE, extra_checks = CALLBACK(src, PROC_REF(z121_lich_can_channel), user))
 			if(QDELETED(src))
 				return
 			if(success && !QDELETED(request) && request.caster_valid())

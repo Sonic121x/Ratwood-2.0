@@ -13,8 +13,8 @@
 	var/protected_until = 0
 
 // 在场与可见是两个独立条件。躲入掩体不会让在场的队伍意外脱战。
-/datum/z121_lich_controller/proc/valid_player(mob/living/player)
-	if(QDELETED(player) || !player.client || player.stat != CONSCIOUS || !isturf(player.loc) || !in_arena(player))
+/datum/z121_lich_controller/proc/valid_player(mob/living/player, allow_contained = FALSE)
+	if(QDELETED(player) || !player.client || player.stat != CONSCIOUS || (!allow_contained && !isturf(player.loc)) || !in_arena(player))
 		return FALSE
 	return player != boss && !(player.status_flags & GODMODE) && !is_summon(player) && !boss.faction_check_mob(player)
 
