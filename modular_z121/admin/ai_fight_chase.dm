@@ -279,8 +279,13 @@
 		return FALSE
 	return !telegraph_path_blocked(step, target) && !steps_into_swing(origin, step) && (!recovering_stamina || rest_walk_edge(origin, step))
 
+/datum/z121_ai_fight/proc/preserve_chase_stamina()
+	return saving_stamina() || (!dummy_level?.basic && fighter.stamina > fighter.max_stamina * 0.3 && rest_gain_near())
+
 // 在预计出手位置检查实际可用的普攻。不试切姿态，也不预支回气或体质减耗。
 /datum/z121_ai_fight/proc/can_afford_chase(turf/landing, turf/target, steps)
+	if(preserve_chase_stamina())
+		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(steps <= 0 || weapon?.obj_broken || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!weapon) || fighter.check_arm_grabbed(fighter.active_hand_index))
 		return FALSE
@@ -374,7 +379,7 @@
 /datum/z121_ai_fight/proc/check_short_chase()
 	if(isnull(pre_chase_intent))
 		return
-	if(fighter.m_intent != MOVE_INTENT_RUN || !chase_available(TRUE) || enemy_hand_may_answer())
+	if(fighter.m_intent != MOVE_INTENT_RUN || !chase_available(TRUE) || enemy_hand_may_answer() || preserve_chase_stamina())
 		stop_short_chase()
 		return
 	var/datum/intent/intent = hand_ready() ? fighter.a_intent : spacing_attack_intent(visible_enemy_reach())
@@ -485,6 +490,9 @@
 		return decline_chase("来招或行动受限")
 	if(HAS_TRAIT(fighter, TRAIT_NORUN) || fighter.legcuffed || fighter.get_buckled_animal_mount() || !fighter.check_armor_skill())
 		return decline_chase("装备或移动受限")
+	if(preserve_chase_stamina())
+		conserve_action("改用步行接近")
+		return decline_chase("为交锋保留耐力")
 	if(recovering_stamina || fighter.energy <= 0)
 		return decline_chase("耐力或后招不足")
 	if((!release && distance > desired + 3) || !safe_chase_surface(fighter.loc))

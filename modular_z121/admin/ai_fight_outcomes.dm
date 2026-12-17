@@ -278,7 +278,10 @@
 /mob/living/carbon/human/do_parry(obj/item/weapon, parrydrain, mob/living/attacker)
 	var/balance_before = max_stamina - stamina
 	var/fatigue_before = last_fatigued
+	var/datum/z121_ai_fight/observer = z121_combat_ai
+	var/previous_pool = observer?.mark_stamina("招架")
 	. = ..()
+	observer?.mark_stamina(previous_pool)
 	z121_combat_ai?.paid_parry(balance_before, fatigue_before)
 	if(. && z121_combat_ai && attacker)
 		if(has_status_effect(/datum/status_effect/buff/weapon_binded))
@@ -326,7 +329,9 @@
 		var/datum/z121_melee_attempt/attempt = attacking.recent_attack_intents[length(attacking.recent_attack_intents)]
 		if(attempt.exchange_id == attacking.retreat_id && attacking.mutual_exchange())
 			attack_sequence = attempt.exchange_id
+	var/previous_pool = session?.mark_stamina("闪避")
 	. = ..()
+	session?.mark_stamina(previous_pool)
 	if(session == z121_combat_ai && !QDELETED(session))
 		session.observe_rest_defense(spent_before, fatigue_before)
 	if(.)

@@ -246,6 +246,8 @@
 		return FALSE
 	if(!fighter.Adjacent(enemy) || !shield_threat(0) || stationary_unanswered())
 		return FALSE
+	if(saving_stamina())
+		return !!rest_shield_contact(null, TRUE)
 	return length(recent_attack_intents) < 2 || preferred_shield_zone(predict = TRUE)
 
 /datum/z121_ai_fight/proc/shield_attack_expected()
@@ -254,32 +256,28 @@
 	var/datum/intent/seen = recovery_intent?.resolve()
 	return seen && seen.masteritem == enemy.get_active_held_item() && !enemy_has_two_melee_weapons() && opening_time_left() > 0
 
-/datum/z121_ai_fight/proc/planned_shield_zone(reserve, cost)
-	return fits_special_budget(reserve, cost) ? preferred_shield_zone(predict = TRUE) : preferred_shield_zone(require_repeat = TRUE)
+/datum/z121_ai_fight/proc/planned_shield_zone()
+	var/zone = preferred_shield_zone(require_repeat = TRUE)
+	if(zone && rest_shield_contact(zone, TRUE))
+		return zone
 
 // 原生护位只有持械攻击、撕咬可能返还耐力。预判只利用看得见的持械动作和同区实伤，
 // 不读取对方是否有 mind，也不把可能返还的耐力预支给启动费用。
 /datum/z121_ai_fight/proc/rest_shield_contact(zone, starting)
-	if(!ishuman(enemy) || is_searching() || evading || warned_turfs[fighter.loc] || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || !can_observe_enemy())
+	if(!ishuman(enemy) || is_searching() || evading || warned_turfs[fighter.loc] || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || !can_observe_enemy() || committed_threat())
 		return
-	var/datum/intent/incoming
+	if(starting && (attack_unresolved() || (saving_stamina() && rest_gain_near())))
+		return
+	// 盾护在 COMSIG_MOB_ITEM_BEING_ATTACKED 处拦截，先于原生前摇；已经挥出就来不及补盾。
+	var/datum/intent/incoming = observed_charge_threat()
 	var/at
-	if(committed_threat())
-		if(starting || isnull(observed_swing_at))
-			return
-		incoming = observed_intent?.resolve()
-		at = observed_swing_at
+	if(incoming)
+		at = windup_seen_at + incoming.get_chargetime()
 	else
-		incoming = observed_charge_threat()
-		if(incoming)
-			at = windup_seen_at + incoming.get_chargetime()
-		else
-			incoming = expected_enemy_strike()
-			at = rhythm_expected_at
+		incoming = expected_enemy_strike()
+		at = rhythm_expected_at
 	if(!incoming?.masteritem || !melee_intent(incoming, incoming.masteritem) || incoming.masteritem != enemy.get_active_held_item() || isnull(at))
 		return
-	if(has_swing_delay(incoming))
-		at += incoming.swingdelay
 	var/datum/status_effect/buff/clash/limbguard/guard_type = /datum/status_effect/buff/clash/limbguard
 	var/lead = at - world.time
 	if(lead < (starting ? initial(guard_type.start_delay) + world.tick_lag : 0) || lead > (starting ? 1.2 SECONDS : 0.3 SECONDS))
@@ -287,6 +285,11 @@
 	var/repeated = preferred_shield_zone(require_repeat = TRUE)
 	if(!repeated || (zone && repeated != zone) || !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 		return
+	// 若同一来招允许在结算时直接交缠，保留共享战技冷却。这里只比较资格，不提前切瞄点。
+	if(starting && !dummy_level && length(bind_contacts) >= 2 && expected_bind_zone(fighter.has_status_effect(/datum/status_effect/debuff/vulnerable)))
+		var/impact = at + (has_swing_delay(incoming) ? incoming.swingdelay : 0)
+		if(!bind_preparation_block(incoming, FALSE, impact))
+			return
 	return at + world.tick_lag
 
 /datum/z121_ai_fight/proc/plan_rest_shield(datum/status_effect/buff/clash/limbguard/guard, deadline)
@@ -375,7 +378,7 @@
 	var/reason = shield_blocker(weapon, shield, hand, reserve, opening)
 	if(reason)
 		return shield_declined(reason)
-	var/zone = planned_shield_zone(reserve, shield.special.stamcost)
+	var/zone = planned_shield_zone()
 	if(!zone)
 		return shield_declined("护位证据不足")
 	if(!shield_round_available)
@@ -412,7 +415,7 @@
 	if(!validate() || revision != vision_revision)
 		return TRUE
 	var/prior_mode = fighter.rmb_intent?.type
-	if(fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon && !shield_blocker(weapon, shield, hand, reserve, opening_time_left()) && zone == planned_shield_zone(reserve, shield.special.stamcost))
+	if(fighter.get_active_held_item() == shield && fighter.get_inactive_held_item() == weapon && !shield_blocker(weapon, shield, hand, reserve, opening_time_left()) && zone == planned_shield_zone())
 		var/list/plan = list("special" = shield.special, "weapon" = shield, "target" = enemy, "utility" = TRUE, "zone" = zone)
 		try_weapon_special(reserve, opening, plan)
 	if(QDELETED(src) || revision != vision_revision)

@@ -297,7 +297,7 @@
 		attack(reply["zone"], reply["mode"], reply["strong_reply"], reply, ground_reply = !blade_reply, blade_reply = blade_reply)
 
 // 倒地、剑刃之舞困角、回气均不预支蓄力或追加击的安全时间。
-/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE, reselect = FALSE)
+/datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE, reselect = FALSE, single_strike = FALSE)
 	var/list/reliable = list()
 	var/list/backup
 	var/list/risky
@@ -315,7 +315,7 @@
 		options += side
 	for(var/list/plan as anything in options)
 		var/datum/intent/paired = plan["paired"]
-		if((paired && attack_windup(paired)) || plan["score"] <= 0)
+		if((paired && (single_strike || attack_windup(paired))) || plan["score"] <= 0)
 			continue
 		if(reselect)
 			if(!plan["armor_stops"] || plan["quick_wear"] || plan["control_followup"])
@@ -332,6 +332,8 @@
 			continue
 		if(secure_strike(plan))
 			reliable += list(plan)
+		else if(single_strike)
+			continue
 		else if(opening && !plan["parry_risk"] && !other_can_reply && plan["weak_point"] && plan["body_chance"] >= 30 && plan["cost"] <= BASE_PARRY_STAMINA_DRAIN)
 			// 重甲缺少稳定实伤时只在收招中比较低耗弱点。纯磨甲不打断回气。
 			LAZYADD(backup, list(plan))

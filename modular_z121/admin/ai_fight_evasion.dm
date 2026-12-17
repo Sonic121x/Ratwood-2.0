@@ -188,6 +188,11 @@
 	SIGNAL_HANDLER
 	if(warning_tile == source.loc)
 		return
+	if(recovering_stamina && !dummy_level?.basic)
+		// 断线后仅在原落点等待。新断线在实际落地后登记，位移不返还额度。
+		rest_retreat_target = null
+		if(!moving || forced)
+			reset_rest_route()
 	if(length(weapon_losses) && !moving && isturf(old_loc) && isturf(source.loc) && (forced || source.force_moving || source.moving_from_pull || (source.throwing && source.throwing.get_thrower() != source)))
 		interrupt_pickup_routes("外力移位")
 	if(warning_tile)

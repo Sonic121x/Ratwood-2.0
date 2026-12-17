@@ -188,9 +188,9 @@
 			return "缺少安全窗口"
 		option = list("steps" = 0)
 	else
-		// 脱离期间只允许伸手拾取，首件武器与预留手位的试算也不例外。
+		// 回气期间只允许伸手拾取，首件武器与预留手位的试算也不例外。
 		if(adjacent_only || (recovering_stamina && !dummy_level?.basic))
-			return "回气脱离"
+			return "回气中只拾取手边装备"
 		if(world.time < loss.approach_after)
 			return "等待装备落稳"
 		var/budget = (first_only ? 3 : 1) - loss.route_steps
@@ -306,7 +306,6 @@
 		return pick_up_lost_weapon(selected, weapon, best["hand"], first_only)
 	var/turf/origin = fighter.loc
 	var/turf/goal = weapon.loc
-	stop_rest_sprint()
 	if(!switch_to_walk() || !has_control() || fighter.loc != origin || !(selected in weapon_losses) || QDELETED(weapon) || weapon.loc != goal)
 		return TRUE
 	if(pickup_blocker() || pickup_item_blocker(weapon) || first_only != needs_first_weapon() || !weapon_pickup_hand(weapon, selected.hand))

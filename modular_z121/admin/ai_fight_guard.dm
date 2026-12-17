@@ -312,28 +312,31 @@
 		prior_lock = opponent.has_status_effect(/datum/status_effect/debuff/clickcd)
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
 	// 接收者的举架信号先于攻击者的起手信号，预判命中无法依赖 observed_swing_at。
-	var/predicted = observed && session.forecast_guard == guard && !is_bite && !opponent.has_status_effect(/datum/status_effect/buff/clash)
-	if(predicted)
+	var/forecast_contact = guard && session.forecast_guard == guard && istype(opponent) && opponent != src && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	var/predicted = observed && forecast_contact && !is_bite
+	if(forecast_contact)
 		session.forecast_clashing = TRUE
-	else if(observed)
+	if(observed && !predicted)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	// 肾上腺激涌在原生架反内直接改写已耗耐力，普通 stamina_add 回执不会触发。
 	var/rest_spent
-	if(observed && IM && IU && session.rest_guard_ref == session.reactive_guard_ref && !has_status_effect(/datum/status_effect/buff/adrenaline_rush))
+	if(guard && guard.owner == src && istype(opponent) && !opponent.has_status_effect(/datum/status_effect/buff/clash) && !has_status_effect(/datum/status_effect/buff/adrenaline_rush))
 		rest_spent = stamina
 	var/datum/z121_dummy_safety/counter = istype(opponent) ? opponent.z121_dummy_safety?.enter_counter(src) : null
 	. = ..()
 	if(!isnull(rest_spent) && QDELETED(guard) && !QDELETED(session) && z121_combat_ai == session && stamina < rest_spent && has_status_effect(/datum/status_effect/buff/adrenaline_rush))
+		session.start_stamina_sample()
 		session.rest_guard_refunds++
 		session.rest_guard_restored += rest_spent - stamina
 		session.note_defense_refund(opponent, "架反", rest_spent - stamina)
 	counter?.leave_counter()
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
 		attacking.confirm_enemy_clash(seen_at, prior_exposure, prior_lock)
-	if(predicted && !QDELETED(session))
+	if(forecast_contact && !QDELETED(session))
 		session.forecast_clashing = FALSE
 		if(QDELETED(guard) && session.forecast_guard == guard)
-			session.finish_forecast_guard(z121_combat_ai == session && revision == session.vision_revision && !QDELETED(opponent) && session.can_observe_enemy())
+			// 旁人消耗了架势也能获得激涌，但不能记成对主目标的预判成功或被破架。
+			session.finish_forecast_guard(predicted && z121_combat_ai == session && revision == session.vision_revision && !QDELETED(opponent) && session.can_observe_enemy())
 	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
 		session.dummy_record?.defended("架反")
 		session.finish_exchange("架反")
@@ -481,7 +484,8 @@
 	if(world.time > deadline)
 		if(rigid)
 			cancel_press()
-		// 连首步也来不及，保留本拍 update_defense 已选的防御姿态。
+		// 移动来不及时仍可调整交缠选区，不改变尚待结算的攻击。
+		prefer_bind_now()
 		return TRUE
 	if(rigid && pressed_intent)
 		cancel_press()
@@ -504,16 +508,20 @@
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE
 	// 已按实际步间冷却搜过所有出口，不再为同一记挥击尝试没有时间走完的侧移。
-	if(recovering_stamina)
-		return guardable && try_rest_guard(deadline, reserve)
-	if(guardable)
-		try_raise_guard(reserve)
+	if(prefer_bind_now())
+		return TRUE
+	// 提前举架会直接消费原生拦截，连交缠的判定都进不去。等到命中前才做最后取舍。
+	if(guardable && deadline - world.time <= max(0.3 SECONDS - world.tick_lag, dummy_level?.decision_interval))
+		if(saving_stamina())
+			try_rest_guard(deadline, reserve)
+		else
+			try_raise_guard(reserve)
 	return TRUE
 
 // 仅在已确认的持械挥击即将结算、来不及走出攻击线时争取架反。
 // 原生激涌最多将剩余耐力补至一半，已生效时不赌重复触发。失败仍必须付得起破架代价。
 /datum/z121_ai_fight/proc/try_rest_guard(deadline, reserve)
-	if(deadline - world.time > max(0.3 SECONDS, dummy_level?.decision_interval) || has_secondary_threat() || known_enemy_guard())
+	if(deadline - world.time > max(0.3 SECONDS, dummy_level?.decision_interval) || has_secondary_threat() || known_enemy_guard() || rest_gain_near())
 		return FALSE
 	if(fighter.stamina <= fighter.max_stamina * 0.5 || fighter.has_status_effect(/datum/status_effect/buff/adrenaline_rush))
 		return FALSE
@@ -521,18 +529,19 @@
 	if(!weapon || weapon.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || prepared_guard || !committed_threat())
 		return FALSE
 	// 此处正是在支付防御预算。预留破架损耗后至少还能支付一次普通招架，不能重复扣除整份储备。
-	var/remaining = max(BASE_PARRY_STAMINA_DRAIN, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
+	var/remaining = max(recent_defense_cost() + 1, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
 	if(!try_raise_guard(remaining))
 		return FALSE
 	rest_guard_ref = reactive_guard_ref
 	rest_guard_attempts++
-	stop_rest_sprint()
 	dummy_record?.event("回气举架", "来招即将命中，无法及时撤离")
 	return TRUE
 
 /datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell, running_charge = FALSE)
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
-	if(!fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
+	if(prepared_guard || !fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
+		return FALSE
+	if(!spell && !running_charge && (attack_unresolved() || predict_bind(FALSE, preview = TRUE)))
 		return FALSE
 	if(spell)
 		spell.attempted_guard = TRUE

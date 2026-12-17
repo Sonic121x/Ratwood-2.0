@@ -87,8 +87,6 @@
 		return
 	finish_stall(switching ? "切换目标" : "失去视野")
 	ready_opportunity = null
-	var/last_reach = max(1, entry_enemy_reach, cached_reach)
-	var/last_gap = recovering_stamina ? rest_pressure_gap() : 3
 	reset_contact_pressure()
 	if(switching)
 		forget_enemy_guard()
@@ -96,8 +94,6 @@
 	else
 		reset_guard_contact()
 		lost_at = world.time
-		rest_lost_reach = last_reach
-		rest_lost_goal = last_gap
 		recap_lost_count++
 		dummy_record?.event("失去目标视野")
 		search_anchor = last_seen_tile
@@ -206,7 +202,7 @@
 
 // 只规划当前看得见的安全地面。护栏、楼梯、明夹和已撞停的边与正常接近共用检查。
 /datum/z121_ai_fight/proc/search_passage(turf/from, turf/step, list/visible)
-	return step && chase_tile_visible(step, visible) && from.z121_fight_path_step(fighter, step, null, plan_door = TRUE) && safe_chase_surface(step)
+	return step && chase_tile_visible(step, visible) && from.z121_fight_path_step(fighter, step, null, plan_door = TRUE) && (recovering_stamina && !dummy_level?.basic ? rest_walk_edge(from, step) : safe_chase_surface(step))
 
 // 给出口拐角、岔路和门口加分。同向优先，后续观察点尽量与已走过的位置拉开。
 /datum/z121_ai_fight/proc/lookout_score(turf/tile, exits, steps)
@@ -326,24 +322,11 @@
 	var/resting = !dummy_level?.basic && should_conserve_stamina(reserve)
 	if(avoid_running_charge(reserve))
 		return
-	// 失联不影响取回自己看得见的装备，仍在回气时不离开掩体。
+	// 失联也可以在安全时取回自己的装备。
 	if(world.time >= dummy_level?.open_until && restore_combat_loadout(0, searching = TRUE))
 		return
-	// 绕过墙角脱离攻击线后不能立刻沿目击点走回去，也不能用跨层追击打断回气。
-	if(resting)
-		stop_rest_sprint()
-		// 绕过墙角刚失联，追击者可能只差一步。沿用最后目击时的射程和追击压力，
-		// 只步行补足缺口，不从失联目标读取实时装备、位置或动作。
-		if(rest_lost_reach && fighter.z == last_seen_tile?.z && !is_blind(fighter) && world.time <= lost_at + 2 SECONDS)
-			var/turf/origin_before = fighter.loc
-			rest_route_step()
-			if(QDELETED(src) || !is_searching() || fighter.loc != origin_before)
-				return
-		else
-			set_pace_phase("安全回气")
-		if(world.time >= next_look_at)
-			next_look_at = world.time + 1 SECONDS
-			search_turn(get_step(fighter, turn(fighter.dir, 90)))
+	// 失联后只按目击线索搜索，不再按旧射程倒退或原地等满耐力。
+	if(resting && (!switch_to_walk() || !has_control() || !is_searching()))
 		return
 	if(level_landing_timer || !search_anchor || fighter.z != search_anchor.z || is_blind(fighter))
 		keep_watch()

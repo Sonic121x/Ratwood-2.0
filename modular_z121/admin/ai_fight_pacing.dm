@@ -11,9 +11,6 @@
 	var/pace_hold_attack
 	var/pace_hold_at
 	var/pace_control_steps = 0
-	var/last_parry_paid_at
-	var/last_parry_balance
-	var/forecast_parry_drain = 0
 	var/first_gain_at
 	var/last_rest_end
 	var/last_rest_spend
@@ -60,8 +57,7 @@
 	if(evading || warned_turfs[fighter.loc] || other_trap_on(fighter.loc))
 		set_pace_phase("紧急避险")
 	else if(recovering_stamina)
-		if(pace_phase != "安全回气")
-			set_pace_phase("脱离回气")
+		set_pace_phase(is_searching() ? "搜索" : "交锋回气")
 	else if(is_searching())
 		set_pace_phase("搜索")
 	else if(rhythm_origin || forecast_guard)
@@ -104,7 +100,7 @@
 		return base
 	return desired
 
-/datum/z121_ai_fight/proc/disengage_for_rest(distance, reserve, threatened)
+/datum/z121_ai_fight/proc/manage_rest_exchange(distance, reserve, threatened)
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
@@ -117,8 +113,11 @@
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
+	if(prefer_bind_now())
+		defense_hold_at = world.time
+		return TRUE
 	if(pending_counter())
-		interrupt_counter_setup("脱离回气")
+		interrupt_counter_setup("交锋回气")
 	return rest_route_step()
 
 // 佯攻成功会占用公共冷却。只为仍能原地兑现的快攻等一次，不能把等待延长到下一轮。
@@ -144,32 +143,28 @@
 		prepare_counter_turn("等待", ready)
 	return TRUE
 
-// 以实际扣除后的可用量估算下一轮开销，不能用对方的属性或未来招架结果预支消耗。
+// 招架拖延的自然恢复时间单列。防守预算由 observe_rest_defense 统一采样。
 /datum/z121_ai_fight/proc/paid_parry(balance_before, previous_fatigue)
 	if(dummy_level?.basic || QDELETED(fighter))
 		return
 	var/balance = fighter.max_stamina - fighter.stamina
 	if(balance_before <= balance)
 		return
-	forecast_parry_drain = 0
-	if(!isnull(last_parry_paid_at) && world.time <= last_parry_paid_at + 2 SECONDS && balance < last_parry_balance)
-		forecast_parry_drain = max(last_parry_balance - balance, 2 * (balance_before - balance))
-	last_parry_paid_at = world.time
-	last_parry_balance = balance
 	if(recovering_stamina && fighter.last_fatigued > previous_fatigue)
 		rest_parry_resets++
 		// 只计被打断的实际等待，不把整段未回气时间推定为招架造成。
 		rest_parry_delay += max(0, world.time - max(rest_started_at, previous_fatigue))
 
 /datum/z121_ai_fight/proc/anticipate_rest(balance, reserve)
-	return forecast_parry_drain && world.time <= last_parry_paid_at + 2 SECONDS && balance < fighter.max_stamina * 0.5 && balance - forecast_parry_drain <= reserve
+	if(balance >= fighter.max_stamina * 0.5 || isnull(defense_paid_at) || world.time > defense_paid_at + 4 SECONDS)
+		return FALSE
+	return balance - 2 * recent_defense_cost() <= reserve
 
-// 脱困预算之外再备一轮交锋，持续受压时把实际防守开销也算进去。
-// 在此之前仍逐击检查能否原地反击，不为单次反击重置短跑次数。
+// 恢复到能正常支付下一轮攻防即可。可靠的低耗还击在这之前仍可单独兑现。
 /datum/z121_ai_fight/proc/resume_combat_budget(reserve)
 	var/exchange = max(2 * BASE_PARRY_STAMINA_DRAIN, fighter.max_stamina * 0.12)
 	if(rest_repeated_interruptions() || rest_sustained_pursuit())
-		exchange += clamp(forecast_parry_drain, BASE_PARRY_STAMINA_DRAIN, exchange)
+		exchange = max(exchange, min(fighter.max_stamina * 0.2, 2 * recent_defense_cost()))
 	return min(fighter.max_stamina, reserve + exchange)
 
 // 空耐力时原生闪避在支付前就会失败，招架则可能再走一次力竭分支。
@@ -203,7 +198,7 @@
 		gain_samples++
 		first_gain_delay += world.time - rest_started_at
 		rest_wait_total += world.time - max(rest_started_at, last_rest_spend)
-		dummy_record?.event("首次回气", "脱离后 [z121_dummy_record_seconds(world.time - rest_started_at)] 秒")
+		dummy_record?.event("首次回气", "回气开始后 [z121_dummy_record_seconds(world.time - rest_started_at)] 秒")
 
 // 只监听自己的实际定身实例。原生解除并刷新移动能力后，下一拍再核对退路。
 /datum/z121_ai_fight/proc/watch_rest_lock()
@@ -236,7 +231,7 @@
 		reset_angle_plan()
 		last_rest_end = null
 		first_gain_at = null
-		set_pace_phase("脱离回气")
+		set_pace_phase("交锋回气")
 		path = null
 		repath_at = 0
 		blocked_since = null
@@ -248,8 +243,6 @@
 		rest_completions++
 		rest_end_delay += world.time - rest_started_at
 		last_rest_end = world.time
-		forecast_parry_drain = 0
-		last_parry_paid_at = null
 		reset_rest_route()
 		set_pace_phase("交锋")
 		entry_wait_until = world.time
@@ -274,7 +267,7 @@
 	return list(
 		"作战风格" = style_name(), "阶段秒数" = tempo_seconds(durations),
 		"实际格距变化" = distance_changes.Copy(), "保持攻击距离" = pace_holds, "主动控距" = pace_control_steps, "回切" = pace_returns,
-		"回气脱困" = rest_route_metrics(), "回气后恢复作战" = rest_completions,
+		"交锋回气" = rest_route_metrics(), "回气后恢复作战" = rest_completions,
 		"首次恢复样本" = gain_samples, "平均首次恢复秒数" = gain_samples ? z121_dummy_record_seconds(first_gain_delay / gain_samples) : null,
 		"末次消耗至首次恢复平均等待秒数" = gain_samples ? z121_dummy_record_seconds(rest_wait_total / gain_samples) : null,
 		"平均恢复作战秒数" = rest_completions ? z121_dummy_record_seconds(rest_end_delay / rest_completions) : null,
@@ -303,14 +296,14 @@
 		"作战风格　[style_name()]。各阶段用时（秒）　[pace_detail_text(stats["阶段秒数"])]。",
 		"距离控制　主动控距 [pace_control_steps] 次，保持攻击距离 [pace_holds] 次，回切 [pace_returns] 次。格距变化　[format_recap_counts(distance_changes)]",
 	)
-	for(var/category in list("预判攻防", "战技取舍", "回气脱困", "高防应对", "简单生物"))
+	for(var/category in list("预判攻防", "战技取舍", "交锋回气", "高防应对", "简单生物"))
 		var/detail = pace_detail_text(stats[category])
 		if(detail)
 			lines += "[category]　[detail]。"
 	if(gain_samples || rest_completions || first_exhaustions || repeated_exhaustions || rest_parry_resets)
 		lines += "回气　首次力竭 [first_exhaustions] 次，零耐力重复力竭 [repeated_exhaustions] 次。招架刷新回气等待 [rest_parry_resets] 次，打断等待共 [stats["招架打断等待秒数"]] 秒。"
 	if(gain_samples)
-		lines += "首次恢复　[gain_samples] 次，脱离后平均 [stats["平均首次恢复秒数"]] 秒开始恢复，距末次消耗平均 [stats["末次消耗至首次恢复平均等待秒数"]] 秒。"
+		lines += "首次恢复　[gain_samples] 次，回气阶段开始后平均 [stats["平均首次恢复秒数"]] 秒开始恢复，距末次消耗平均 [stats["末次消耗至首次恢复平均等待秒数"]] 秒。"
 	if(rest_completions)
 		lines += "回气后恢复作战　[rest_completions] 次，平均 [stats["平均恢复作战秒数"]] 秒。"
 	if(resume_attacks.attempts)

@@ -82,7 +82,7 @@
 	// 同一个计时器取就绪时间的最小值。仅比下轮更早时才补一拍，不另开轮询。
 	if(due > world.time + world.tick_lag)
 		// 近战冷却和耗尽追击都不要求上一击已经造成实伤。较低难度仍服从自身决策间隔。
-		var/close_exchange = !dummy_level && !is_searching() && !recovering_stamina && get_dist(fighter, enemy) <= pressure_reach()
+		var/close_exchange = !dummy_level && !is_searching() && (!recovering_stamina || rest_reply_opening()) && get_dist(fighter, enemy) <= pressure_reach()
 		if((close_exchange || pursuit_time_left()) && !pressed_intent && !releasing && !fighter.doing)
 			for(var/hand in 1 to 2)
 				var/ready = counter_hand_ready_at(hand)
@@ -94,6 +94,8 @@
 			reason = "followup"
 	if(rhythm_wake_at > world.time && !recovering_stamina && !is_searching())
 		due = min(due, max(rhythm_wake_at, dummy_level?.next_decision_at))
+	if(!dummy_level && !is_searching() && length(bind_contacts) >= 2 && rhythm_expected_at > world.time + 0.3 SECONDS)
+		due = min(due, rhythm_expected_at - 0.3 SECONDS)
 	if(!isnull(pending_move_at) && pending_move_at <= due)
 		due = pending_move_at
 		reason = "move"

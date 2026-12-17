@@ -15,6 +15,9 @@
 	var/turf/rest_retreat_target
 	var/rest_reply_used = FALSE
 	var/rest_reply_active
+	var/critical_rest_used = FALSE
+	var/list/critical_rest_plan
+	var/datum/z121_intent_recap/critical_rest_replies = new
 	var/rest_reply_serial = 0
 	var/rest_reply_balance = 0
 	var/rest_reply_at
@@ -123,7 +126,7 @@
 /datum/z121_ai_fight/proc/recover_in_motion(distance, reserve, threatened)
 	cancel_press()
 	if(!dummy_level?.basic)
-		return disengage_for_rest(distance, reserve, threatened)
+		return manage_rest_exchange(distance, reserve, threatened)
 	if(!switch_to_walk() || evading || warned_turfs[fighter.loc] || recovering_from_clash())
 		return FALSE
 	blocked_since = null
@@ -159,18 +162,27 @@
 		return try_press_contact(distance)
 	return FALSE
 
+/datum/z121_ai_fight/proc/rest_reply_exposed()
+	if(has_secondary_threat())
+		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
+			if(entry != primary_foe && entry.covers(src, fighter.loc))
+				return TRUE
+	return FALSE
+
+// 只认能验证的状态。单纯收招、停止战斗模式或站着不动不算破绽。
+/datum/z121_ai_fight/proc/rest_reply_opening()
+	return observed_opening_covers(0) || stable_target_time() || bind_opening() || guard_reply_available()
+
 // 同一次逼近只还击一轮。持续招架会反复刷新回气等待，不能把净回耐当作唯一解锁条件。
 /datum/z121_ai_fight/proc/rest_reply_window(distance)
 	if(targeting_disabled() || recovering_from_clash() || (!hand_ready() && (dummy_level || !pressure_hand_ready())))
 		return
-	if(has_secondary_threat())
-		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
-			if(entry != primary_foe && entry.covers(src, fighter.loc))
-				return
+	if(rest_reply_exposed())
+		return
 	// 交缠和架反成功不会留下普通招架的扣费回执。仅在本次确实回耐且破绽尚在时放行一击。
 	if(world.time < refund_reply_until && (bind_opening() || guard_reply_available() || (shield_root && shield_root == stable_marker && stable_target_time())))
 		return "[refund_source]回耐反击"
-	if(observed_opening_covers(0) || stable_target_time() || bind_opening() || guard_reply_available())
+	if(rest_reply_opening())
 		return "确认破绽"
 	var/after = rest_reply_used ? rest_reply_serial : 0
 	var/interrupted = rest_interrupted_recently(after)
@@ -188,8 +200,32 @@
 		return interrupted ? "防守后还击" : "近身收招"
 	if(pressed)
 		return "近身受压"
-	if(rest_holding || rest_stalled_steps >= 2)
-		return "退路受阻"
+	if(!rest_reply_used && distance == 1)
+		return "近身快攻"
+
+// 极低耐力只借用一次防御储备。即使出手未命中，也要付得起最近水平的一次防守。
+/datum/z121_ai_fight/proc/critical_reply_budget()
+	if(critical_rest_used || !recovering_stamina || dummy_level?.basic || rest_gain_near() || !rest_reply_opening())
+		return INFINITY
+	if(evading || unsafe_for_reply() || enemy_attack_pending() || known_enemy_guard() || rest_reply_exposed())
+		return INFINITY
+	// 原生扣到恰好零也会力竭。一次防守后仍须有余额。
+	return max(recent_defense_cost() + 1, fighter.max_stamina - fighter.stamina - BASE_PARRY_STAMINA_DRAIN)
+
+// 只在这次原地快攻按下到松开的同步调用内生效。换手、换区或原生连击条件改变时不沿用旧预算。
+/datum/z121_ai_fight/proc/limited_reply_budget(default_reserve)
+	var/list/plan = critical_rest_plan
+	if(!plan)
+		return default_reserve
+	if(!rest_reply_active || !pressed_intent || pressed_intent != plan["intent"] || fighter.a_intent != pressed_intent || fighter.used_intent != pressed_intent)
+		return INFINITY
+	if(QDELETED(enemy) || enemy != plan["opponent"] || fighter.loc != plan["origin"] || enemy.loc != plan["target_tile"])
+		return INFINITY
+	if(fighter.zone_selected != (plan["zone"] || BODY_ZONE_CHEST) || (plan["mode"] && fighter.rmb_intent?.type != plan["mode"]))
+		return INFINITY
+	if(attack_windup(pressed_intent) || dual_finisher_due(fighter.get_active_held_item(), FALSE) || !attack_lane_clear(fighter.loc, enemy.loc, pressed_intent))
+		return INFINITY
+	return critical_reply_budget()
 
 // 入门和普通仍每轮最多一次。进阶以上优先选择能立即造成实伤且招架风险低的后招。
 /datum/z121_ai_fight/proc/try_rest_reply(distance, budget, reason)
@@ -197,7 +233,7 @@
 		return FALSE
 	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc])
 		return FALSE
-	if(!can_spend_stamina(0, budget) || (distance > 1 && distance > (dummy_level?.basic ? pressure_reach() : exchange_reach())))
+	if(distance > 1 && distance > (dummy_level?.basic ? pressure_reach() : exchange_reach()))
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(fighter.has_status_effect(/datum/status_effect/buff/clash))
@@ -215,42 +251,58 @@
 		attack(mode = mode)
 		rest_reply_active = null
 		return TRUE
-	// 防守扣费后仍在净亏时，只还一记低耗快攻。真正破防和防守回耐可正常使用两次招架预算。
+	// 仅保留可兑现的佯攻后招，临近自然回耐不因一般收招或试探重置恢复计时。
+	if(rest_gain_near() && !(counter_window?.is_feint && !feint_converted && world.time < feint_opening_until && own_feint_active()))
+		conserve_action("临近自然回耐，暂缓回气还击")
+		return FALSE
 	var/balance = fighter.max_stamina - fighter.stamina
+	var/critical = balance < defense_reserve(0)
 	var/tight = rest_reply_used && balance < rest_reply_balance && !confirmed_parry_break() && world.time >= refund_reply_until
-	budget = max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN)
-	var/list/reply = immediate_reply(distance, budget, resting = TRUE)
+	budget = critical ? critical_reply_budget() : max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN)
+	if(balance < budget)
+		return FALSE
+	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical)
 	if(!reply)
 		return FALSE
-	if(reply["parry_risk"])
+	if(!secure_strike(reply) && prefer_bind_now())
+		defense_hold_at = world.time
+		return TRUE
+	if(!switch_to_walk())
+		return FALSE
+	if(critical)
+		reason = "低于储备·破绽快攻"
+	else if(reply["parry_risk"])
 		// 仅在原地确有快攻可接时尝试破防。下一拍按真实破绽重选，不预支佯攻成功。
 		if(!dummy_level && !tight && distance == 1 && high_defense_front() && can_attempt_feint() && !action_rejected(weapon, "feint"))
 			var/delay = max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
 			if(delay < 2 SECONDS && strike_coverage(reply["intent"], delay, TRUE, fighter.loc) == 1)
-				stop_rest_sprint()
 				remember_attack_choice(list("feint" = TRUE, "score" = reply["score"], "cost" = reply["cost"], "start_delay" = delay), list(reply))
 				if(try_offensive_feint())
 					if(!QDELETED(src))
 						dummy_record?.event("回气破防", "被追近时主动佯攻")
 					return TRUE
 				return FALSE
-		// 不为追兵反复刷新回气等待。只准一次有实伤机会的低耗试探，连续被挡时继续找退路。
+		// 不为追兵反复刷新回气等待。只准一次有实伤机会的低耗试探。
 		if(rest_reply_used || distance != 1 || frequent_defense_intent("parry") || !can_spend_stamina(reply["cost"], balance - BASE_PARRY_STAMINA_DRAIN))
 			return FALSE
 		reason = "贴身低耗试探"
 	else if(reply["weak_point"])
+		if(rest_reply_used)
+			return FALSE
 		reason = "收招打弱点"
 	else if(enemy_hand_may_answer())
 		reason = "双持收招快攻"
-	stop_rest_sprint()
 	var/before = rest_replies.attempts
 	rest_reply_active = reply["offhand"] ? "副手·[reason]" : reason
+	// 换手会重建意图，只传递本轮约束，不改动候选缓存。
+	reply = reply.Copy()
+	reply["critical"] = critical
+	reply["rest_budget"] = budget
 	var/acted
 	if(reply["offhand"])
-		reply["rest_budget"] = budget
 		acted = use_offhand_counter(reply["index"], fallback_plan = reply)
 	else
-		acted = submit_rest_strike(reply, budget)
+		acted = submit_rest_strike(reply)
 	rest_reply_active = null
 	if(!QDELETED(src) && rest_replies.attempts > before)
 		rest_reply_serial = rest_pressure_serial
@@ -259,15 +311,17 @@
 	return acted
 
 // 原生换手会重建意图。以实际手位再评分，不能沿用已删除的意图或换成高耗动作。
-/datum/z121_ai_fight/proc/submit_rest_strike(list/reply, budget, datum/intent/swapped)
-	if(!recovering_stamina || !validate() || evading || unsafe_for_reply() || known_enemy_guard() || enemy_attack_pending() || !hand_ready())
+/datum/z121_ai_fight/proc/submit_rest_strike(list/reply, datum/intent/swapped)
+	if(!recovering_stamina || !validate() || evading || unsafe_for_reply() || known_enemy_guard() || enemy_attack_pending() || !hand_ready() || rest_reply_exposed())
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
+	var/critical = reply["critical"]
+	var/budget = max(reply["rest_budget"], critical ? critical_reply_budget() : defense_reserve(0))
 	if(swapped)
-		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE)
+		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE, single_strike = critical)
 		if(!fresh || fresh["intent"] != swapped || fresh["mode"] != reply["mode"] || fresh["parry_risk"])
 			return FALSE
-		reply = fresh
+		reply = fresh.Copy()
 		reply["offhand"] = TRUE
 		remember_attack_choice(reply, list(reply))
 	if(!apply_attack_intent(reply) || !validate() || evading || unsafe_for_reply() || !hand_ready())
@@ -278,9 +332,17 @@
 		return FALSE
 	if(enemy_hand_may_answer() && (!secure_strike(reply) || !quick_reply_fits(intent, reply["mode"], 0, opening_time_left(), paired = paired)))
 		return FALSE
-	if(!can_spend_stamina(next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired), max(budget, defense_reserve(0))))
+	if(!can_spend_stamina(next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired), budget))
 		return FALSE
+	if(critical)
+		if(paired || !secure_strike(reply))
+			return FALSE
+		reply["origin"] = fighter.loc
+		reply["opponent"] = enemy
+		reply["target_tile"] = enemy.loc
+		critical_rest_plan = reply
 	attack(reply["zone"], reply["mode"], FALSE, reply)
+	critical_rest_plan = null
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step, purpose)
@@ -289,9 +351,9 @@
 	if(after <= before)
 		return TRUE
 	if(recovering_stamina && !dummy_level?.basic)
-		return purpose == "脱离回气"
+		return purpose == "一步断线" && !rest_step_used
 	if(purpose == "节奏诱招" && rhythm_second_step(origin, step))
-		return TRUE
+		return !saving_stamina()
 	if(!retreat_ready())
 		return FALSE
 	if(purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距")
@@ -321,7 +383,7 @@
 		rest_retreat_target = contact
 	if(!dummy_level?.basic && purpose && to_range > from_range)
 		retreat_reasons[purpose]++
-		if(!urgent && purpose != "脱离回气" && purpose != "拾回武器" && !is_searching())
+		if(!urgent && purpose != "一步断线" && purpose != "拾回武器" && !is_searching())
 			pace_control_steps++
 			if(isnull(retreated_at))
 				retreated_at = world.time
@@ -351,4 +413,5 @@
 		"交战距离　主动后退 [retreat_id] 次，被追上 [recap_caught] 次，重新接战 [recap_engagements] 次，平均耗时 [delay]。阻止连续后退 [recap_held_ground] 次，最长连续主动后退 [recap_retreat_streak] 步。",
 		"拉开原因（含紧急避险）　[format_recap_counts(retreat_reasons)]。实际交锋　[format_recap_counts(engagement_results)]。",
 		"重新接战后　[rejoined_strikes.attack_summary()]，被招架 [rejoined_strikes.results["parry"] || 0]。回气还击　[rest_replies.attack_summary()]。时机　[format_recap_counts(rest_reply_reasons)]。",
+		"低于防御储备的破绽快攻　[critical_rest_replies.attack_summary()]。",
 	)

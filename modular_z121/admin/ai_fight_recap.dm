@@ -1,5 +1,6 @@
 #include "ai_fight_species_recap.dm"
 #include "ai_fight_stationary_recap.dm"
+#include "ai_fight_stamina_metrics.dm"
 
 /client/var/z121_last_fight_recap
 
@@ -544,6 +545,7 @@
 	lines += stall_recap_lines()
 	lines += mobility_recap_lines()
 	lines += bind_recap_lines()
+	lines += stamina_recap_lines()
 	if(length(opponents) > 1)
 		var/list/group = group_metrics()
 		lines += "多人交战　敌人 [group["敌人总数"]] 名，最多同时看见 [group_peak] 名，多人交战 [round(group["多人交战秒"], 0.01)] 秒，切换主攻 [group_switches] 次。"

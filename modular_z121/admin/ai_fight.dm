@@ -78,6 +78,7 @@
 	fighter = pawn
 	enemy = opponent
 	recap_clock_start = world.time
+	start_stamina_sample()
 	duel = practice
 	npc_pilot = pilot
 	fighter.z121_combat_ai = src
@@ -878,13 +879,15 @@
 
 // 只在紧急行动、失能追击和回气均未接管时进行选招。
 /datum/z121_ai_fight/proc/choose_exchange(datum/z121_exchange_state/state)
+	// 先检查本轮能否争取交缠。保留可以立即兑现的攻击，不在预判阶段更改攻击选区。
+	var/bind_window = !dummy_level && !state.disabled && !state.pressing && !pressed_intent && !has_secondary_threat() && predict_bind(attack_unresolved(), TRUE)
 	// 已迈出的诱步先复核第二步或回切；能在当前位置打到时直接让给正常反击。
 	var/continuing = !!rhythm_origin
 	if(continuing && try_tempo_action(state))
 		return
 	if(angle_return && rejoin_angle(state))
 		return
-	if(!state.threatened && !state.other_hand_ready && !state.disabled && retry_stalled_exchange(state.distance, state.reserve))
+	if(!bind_window && !state.threatened && !state.other_hand_ready && !state.disabled && retry_stalled_exchange(state.distance, state.reserve))
 		return
 	var/prioritize_hit = !dummy_level && !state.threatened && !state.other_hand_ready && !pressed_intent
 	// 进阶在两轮攻击之间仍可移动和布防，但不能预先用换手、反击或蓄力绕过间隔。
@@ -925,6 +928,9 @@
 	if(reply && !pressed_intent)
 		attack_aim = choose_counter_reply(state.opening, state.reserve, state.other_hand_ready, state.pressing)
 		mark_ready_opportunity(attack_aim)
+		if(bind_window && attack_aim && !secure_strike(attack_aim) && !attack_aim["control_followup"] && prefer_bind_now())
+			defense_hold_at = world.time
+			return
 		// 普通收招不等于破防。没有能兑现的反击时，也可根据实际受击部位主动诱招。
 		var/can_probe = !state.threatened && !state.other_hand_ready && !state.pressing && state.distance == 1 && !reply.is_feint && !reply.setup_spent && !reply.wait_until && !attack_aim?["step"]
 		var/baits_before = recap_bait_attempts
@@ -988,6 +994,14 @@
 	// 两手与战技只选一次。已确认的窗口和能立即兑现的实伤优先于让出先手。
 	var/datum/intent/paired = attack_aim?["paired"]
 	var/timely = secure_strike(attack_aim) && !attack_aim["start_delay"] && !attack_aim["windup"] && !attack_aim["rhythm_risk"] && (!paired || !attack_windup(paired))
+	if(bind_window && !timely && !attack_aim?["control_followup"] && prefer_bind_now())
+		defense_hold_at = world.time
+		end_ready_opportunity(TRUE)
+		return
+	if(!timely && !state.disabled && !state.threatened && !pressed_intent && defer_costly_trade(attack_aim))
+		if(!reply && !state.other_hand_ready)
+			cooldown_footwork(state)
+		return
 	if(!continuing && !reply && !timely && !attack_aim?["feint"] && !attack_aim?["break_parry"] && try_tempo_action(state))
 		return
 	if(!prioritize_hit && !timely && !state.disabled && !reply && !attack_aim?["feint"] && try_predictive_bait(state.reserve))
@@ -1335,7 +1349,7 @@
 				brake_at_structure(blocker)
 		return FALSE
 	var/turf/contact = !is_searching() ? last_seen_tile : null
-	var/resting_step = recovering_stamina && !dummy_level?.basic && purpose == "脱离回气"
+	var/resting_step = recovering_stamina && !dummy_level?.basic && purpose == "一步断线"
 	var/picking_up = purpose == "拾回武器"
 	var/own
 	var/other
@@ -1351,9 +1365,9 @@
 		if(!dummy_level?.basic && !resting_step)
 			own = exchange_reach()
 			other = max(1, visible_enemy_reach())
-	if(urgent && recovering_stamina && !dummy_level?.basic)
-		stop_rest_sprint()
-	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || (!resting_step && (fighter.m_intent == MOVE_INTENT_RUN || !dummy_level?.basic))))
+	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || fighter.m_intent == MOVE_INTENT_RUN))
+		return FALSE
+	if(resting_step && (rest_step_used || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
 		return FALSE
 	if(!urgent && ((contact && steps_into_swing(origin, destination)) || enters_charge_lane(origin, destination)))
 		return FALSE
@@ -1389,9 +1403,11 @@
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		record_trap_exit(origin, fighter.loc)
 	if(fighter.loc == destination)
-		var/phase = urgent ? "紧急规避" : (recovering_stamina ? "脱离回气" : (is_searching() ? "失联搜索" : "正常交锋"))
+		var/phase = urgent ? "紧急规避" : (is_searching() ? "失联搜索" : (recovering_stamina ? "交锋回气" : "正常交锋"))
 		movement_phases[phase]++
-		if(recovering_stamina && !urgent && !ran && contact && get_dist(destination, contact) < get_dist(origin, contact))
+		if(recovering_stamina && !dummy_level?.basic)
+			note_rest_move(urgent, purpose, origin, destination, contact)
+		else if(recovering_stamina && !urgent && !ran && contact && get_dist(destination, contact) < get_dist(origin, contact))
 			rest_walks++
 		if(urgent && !evading && !escaping_trap)
 			note_strike_escape(origin, destination)
@@ -1609,8 +1625,6 @@
 	return reverseRange(route)
 
 /datum/z121_ai_fight/proc/approach(datum/intent/intent)
-	if(recovering_stamina && !dummy_level?.basic)
-		return FALSE
 	if(!can_walk_for_combat() || evading || moving || fighter.pulledby || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	move_requested = TRUE
@@ -1640,7 +1654,7 @@
 		path = null
 		repath_at = 0
 	var/turf/destination = length(path) ? path[length(path)] : null
-	if(!destination || !origin.z121_fight_path_step(fighter, path[1], null, plan_door = TRUE) || (recovering_stamina && !safe_chase_surface(path[1])) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
+	if(!destination || !origin.z121_fight_path_step(fighter, path[1], null, plan_door = TRUE) || (recovering_stamina && !rest_walk_edge(origin, path[1])) || warned_turfs[destination] || !attack_lane_clear(destination, goal, intent) || path_goal != goal || path_intent != intent)
 		var/list/positions = attack_positions(origin, goal, intent)
 		if(route_still_blocked(origin, goal, intent, positions))
 			blocked_search_skips++
@@ -1656,7 +1670,7 @@
 			var/turf/previous = origin
 			for(var/index in 1 to length(path))
 				var/turf/step = path[index]
-				if(step == goal || (recovering_stamina && !safe_chase_surface(step)) || !previous.z121_fight_path_step(fighter, step, null))
+				if(step == goal || (recovering_stamina && !rest_walk_edge(previous, step)) || !previous.z121_fight_path_step(fighter, step, null))
 					break
 				previous = step
 				if(!isnull(positions[step]) && !positions[step])

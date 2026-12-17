@@ -221,6 +221,13 @@
 		lines += "你曾在 12 秒内连续 [fight.recap_bait_streak] 轮命中[area]。下次命中[area]后，试着转攻其他区域，让对手猜错。同侧的手和手臂算一个区域，脚和腿也一样。"
 	if(fight.recap_baits || fight.recap_baits_protected)
 		lines += "你向人偶诱招 [fight.recap_baits + fight.recap_baits_protected] 次，猜中 [fight.recap_baits_taken] 次，受保护期阻挡 [fight.recap_baits_protected] 次。"
+	lines += fight.stamina_recap_lines("人偶")
+	if(!difficulty?.basic)
+		var/rest = fight.pace_detail_text(fight.rest_route_metrics())
+		if(rest)
+			lines += "人偶交锋回气　[rest]。"
+		if(fight.rest_replies.attempts)
+			lines += "人偶回气快攻　[fight.rest_replies.attack_summary()]。"
 	return lines
 
 /datum/z121_practice_round/combat_dummy/proc/player_report(outcome)

@@ -93,7 +93,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	account = fight.npc_pilot ? fight.npc_pilot.assigned_by : participant.ckey
 	character_name = participant.real_name
 	sustained = fight.sustained_combat()
-	report = list("版本" = 8, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 9, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -239,7 +239,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 			row["当前目标"] = fight.foe_label(fight.enemy)
 	if(detail)
 		row["说明"] = detail
-	row["剩余耐力"] = vitals["结束耐力"]
+	var/mob/living/body = fight?.fighter
+	row["剩余耐力"] = body ? round(max(0, body.max_stamina - body.stamina), 0.1) : vitals["结束耐力"]
 	row["剩余精力"] = vitals["结束精力"]
 	if(!isnull(reserve))
 		row["最近防御储备"] = reserve

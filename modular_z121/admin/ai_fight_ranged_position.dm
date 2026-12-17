@@ -112,11 +112,12 @@
 
 // 三步内优先选可继续接近的掩体。首步可侧移，后续只沿接近方向移动；
 // 空旷地仅比较一次侧切，绝不为等对方出手而停在原地。
-/datum/z121_ai_fight/proc/ranged_entry_route(mob/living/shooter, list/contacts, list/visible, list/impacts, datum/intent/hold_lane)
+/datum/z121_ai_fight/proc/ranged_entry_route(mob/living/shooter, list/contacts, list/visible, list/impacts, datum/intent/hold_lane, cover_only = FALSE)
 	var/turf/origin = fighter.loc
 	var/turf/target = enemy.loc
 	var/distance = get_dist(origin, target)
 	var/exposed = ranged_exposure(origin, contacts, visible)
+	var/origin_risk = cover_only ? group_exposure(origin) : 0
 	var/list/routes = list()
 	routes[origin] = list()
 	var/list/best
@@ -130,10 +131,12 @@
 			break
 		var/toward = get_dir(from, target)
 		for(var/direction in (from == origin ? GLOB.alldirs : GLOB.cardinals))
-			if(from != origin && !(direction & toward))
+			if(!cover_only && from != origin && !(direction & toward))
 				continue
 			var/turf/tile = get_step(from, direction)
-			if(!tile || routes[tile] || tile == target || get_dist(tile, target) > distance || (from == origin && tile == last_footwork_origin))
+			if(!tile || routes[tile] || tile == target || (!cover_only && get_dist(tile, target) > distance) || (from == origin && tile == last_footwork_origin))
+				continue
+			if(cover_only && (!rest_walk_edge(from, tile) || group_exposure(tile) > origin_risk))
 				continue
 			if(!ranged_step_safe(from, tile, visible, impacts, hold_lane))
 				continue
@@ -143,7 +146,7 @@
 			var/list/next = route + tile
 			routes[tile] = next
 			var/sheltered = new_exposure < exposed && ranged_sheltered(tile, shooter, contacts[shooter], visible)
-			if(!sheltered && (from != origin || hold_lane || direction == get_dir(origin, shooter)))
+			if(!sheltered && (cover_only || from != origin || hold_lane || direction == get_dir(origin, shooter)))
 				continue
 			var/score = (sheltered ? 80 : 12) + (exposed - new_exposure) * 16 + (distance - get_dist(tile, target)) * 8
 			score -= length(next) * 7 + step_exposure(from, tile, impacts)

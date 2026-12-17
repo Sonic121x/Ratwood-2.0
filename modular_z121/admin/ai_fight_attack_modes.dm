@@ -149,7 +149,8 @@
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return 1
 	var/available = max(1, fighter.max_stamina - fighter.stamina - reserve)
-	return available / (available + cost)
+	var/pressure = dummy_level?.basic ? 0 : clamp((fighter.stamina / max(1, fighter.max_stamina) - 0.3) / 0.2, 0, 1)
+	return available / (available + cost * (1 + pressure))
 
 // 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
 /datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode, generic = FALSE)
@@ -346,6 +347,12 @@
 	var/last_parried = armor_by_type["parried_intent"] || !!shield
 	var/first_weight = parry_pressure_weight(intent, last_parried, first_impact, position, feint_setup)
 	var/second_weight = parry_pressure_weight(paired, last_parried, first_impact + follow_delay, position, feint_setup, TRUE)
+	var/economize = saving_stamina()
+	// 失准消耗只在实际落空时支付。按近期结果估值，资格检查仍预留全部消耗。
+	var/expected_saving = 0
+	if(!dummy_level?.basic && fighter.stamina > fighter.max_stamina * 0.3)
+		var/miss_risk = high_dodge || frequent_defense_intent("range")
+		expected_saving = (intent.misscost + paired?.misscost) * (miss_risk ? 0.25 : 0.75)
 	for(var/mode in modes)
 		if(other_hand_ready && !quick_reply_fits(intent, mode, windup, opening, swapping, start_after, paired))
 			continue
@@ -384,7 +391,12 @@
 		var/power = strike_power(intent, mode)
 		if(aiming && penalized)
 			power *= 0.5
-		var/resource = attack_stamina_weight(cost, reserve)
+		var/resource = attack_stamina_weight(max(0, cost - expected_saving), reserve)
+		if(economize && !feint_setup && !opening && !stable_target_time())
+			if(windup || follow_delay)
+				resource *= 0.7
+			if(last_parried && first_weight < 1)
+				resource *= 0.65
 		if(first_weight < 1 && !feint_setup && high_defense_front(position))
 			// 留出第二次低耗出手和撤离的余量，特别抑制高耗强力与双持追加的重复试探。
 			resource *= resource

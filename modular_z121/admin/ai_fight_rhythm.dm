@@ -35,6 +35,7 @@
 	var/forecast_guards = 0
 	var/forecast_counters = 0
 	var/forecast_breaks = 0
+	var/forecast_expired = 0
 	var/forecast_errors = 0
 	var/followup_wakes = 0
 	var/last_incoming_at
@@ -48,7 +49,7 @@
 		"挥空后回切" = rhythm_rejoins, "平均回切秒数" = rhythm_rejoins ? round(rhythm_rejoin_delay / rhythm_rejoins / (1 SECONDS), 0.01) : null,
 		"诱空后收招期反击" = rhythm_replies.dummy_record_totals(),
 		"预判举架" = forecast_guards, "预判架反成功" = forecast_counters,
-		"预判被破架或打断" = forecast_breaks, "举架预测失误" = forecast_errors
+		"预判被破架或打断" = forecast_breaks, "预判举架自然到期" = forecast_expired, "举架预测失误" = forecast_errors
 	)
 
 /datum/z121_ai_fight/proc/forget_rhythm_step()
@@ -264,7 +265,7 @@
 			continue
 		if(!score_rhythm_exit(route, ours, null, step, cadence, impacts))
 			reason = "撤离或回切来不及"
-	if(!route.escape)
+	if(!route.escape && !saving_stamina())
 		for(var/turf/middle as anything in middles)
 			if(max(world.time, movement_ready_at()) + max(cadence, evasion_step_interval(origin, get_dir(origin, middle))) >= route.impact_at)
 				reason = "第二步来不及"
@@ -436,7 +437,7 @@
 /datum/z121_ai_fight/proc/try_forecast_guard(datum/intent/seen, reserve)
 	if(dummy_level || world.time < forecast_retry_at || rhythm_expected_at - world.time > 0.2 SECONDS || !seen.masteritem || !seen.parriable_intent || has_swing_delay(seen))
 		return FALSE
-	if(!defense_available() || predict_bind(attack_unresolved(), preview = TRUE) || !try_raise_guard(reserve, forecast = TRUE))
+	if(!defense_available() || saving_stamina() || !try_raise_guard(reserve, forecast = TRUE))
 		return FALSE
 	forecast_guard = reactive_guard_ref?.resolve()
 	if(!forecast_guard)
@@ -452,6 +453,9 @@
 	SIGNAL_HANDLER
 	if(guard != forecast_guard || forecast_clashing)
 		return
+	if(guard.expired_naturally)
+		forecast_expired++
+		dummy_record?.event("预判举架", "自然到期")
 	finish_forecast_guard(FALSE, !guard.expired_naturally && !guard.deflected_spell)
 
 /datum/z121_ai_fight/proc/finish_forecast_guard(success, disrupted = FALSE)

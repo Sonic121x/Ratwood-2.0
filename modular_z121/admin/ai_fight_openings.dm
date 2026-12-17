@@ -6,6 +6,7 @@
 /mob/living/carbon/stamina_add(added as num, emote_override, force_emote = TRUE)
 	var/previous = stamina
 	. = ..()
+	z121_combat_ai?.record_stamina_change(previous, added)
 	z121_combat_ai?.dummy_record?.sample(src)
 	z121_combat_ai?.observe_own_stamina(previous, !. && last_fatigued == world.time + 3 SECONDS)
 	if(!. && ishuman(src) && last_fatigued == world.time + 3 SECONDS)

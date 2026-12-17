@@ -38,6 +38,21 @@
 	add_parry_followup_stats(stats)
 	return stats
 
+// 普攻信号和接收方提前拦截互斥。仅在其中一个入口确认本轮还击，追加击不重记。
+/datum/z121_ai_fight/proc/record_rest_commit(list/stats, datum/intent/intent)
+	if(!rest_reply_active || fighter.dualwield_processing)
+		return
+	reset_rest_route()
+	refund_reply_until = 0
+	rest_reply_used = TRUE
+	stats += rest_replies
+	if(critical_rest_plan)
+		critical_rest_used = TRUE
+		stats += critical_rest_replies
+	rest_reply_reasons[rest_reply_active]++
+	if(!dummy_level?.basic)
+		dummy_record?.event("回气自救还击", "[rest_reply_active]，原地使用[intent.name]，继续回气")
+
 /datum/z121_ai_fight/proc/record_strike_context(datum/z121_melee_attempt/attempt, datum/intent/intent)
 	var/list/stats = pursuit_context()
 	var/key = "[attempt.distance]格"
@@ -55,13 +70,7 @@
 	if(mutual_exchange())
 		attempt.exchange_id = retreat_id
 		stats += rejoined_strikes
-	if(rest_reply_active && !fighter.dualwield_processing)
-		refund_reply_until = 0
-		rest_reply_used = TRUE
-		stats += rest_replies
-		rest_reply_reasons[rest_reply_active]++
-		if(!dummy_level?.basic)
-			dummy_record?.event("回气自救还击", "[rest_reply_active]，原地使用[intent.name]，继续回气")
+	record_rest_commit(stats, intent)
 	add_strike_stats(stats, attempt, intent)
 	add_shield_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))

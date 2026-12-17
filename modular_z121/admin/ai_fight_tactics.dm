@@ -41,7 +41,7 @@
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		available = INFINITY
 	if(!dummy_level?.basic)
-		var/stop_budget = rest_escape_budget(max(reserve, defense_reserve(0)))
+		var/stop_budget = max(reserve, defense_reserve(0))
 		rest_resume_budget = resume_combat_budget(stop_budget)
 		var/low = available <= stop_budget + fighter.max_stamina * 0.05 || anticipate_rest(available, stop_budget)
 		set_recovery(available < rest_resume_budget && (recovering_stamina || low), reserve)
@@ -67,6 +67,7 @@
 	note_recovery_clock()
 	if(!active)
 		rest_reply_used = FALSE
+		critical_rest_used = FALSE
 		rest_step_used = FALSE
 		rest_retreat_target = null
 		if(isnull(retreated_at))
@@ -92,7 +93,7 @@
 	return cost + intent.misscost + intent.chargedrain
 
 // 第三击通过原生换手直接跟出另一击；选招时按即将使用的那只手核对双持资格。
-/datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping, delay = 0)
+/datum/z121_ai_fight/proc/dual_finisher_due(obj/item/weapon, swapping, delay = 0)
 	if(dummy_level?.basic)
 		return
 	if(!HAS_TRAIT(fighter, TRAIT_DUALWIELDER) || fighter.dualwield_processing || fighter.dualwield_attack_count < 2 || world.time + delay >= fighter.dualwield_resets_in)
@@ -103,7 +104,20 @@
 			return
 	else if(other)
 		return
-	return swapping ? fighter.a_intent : fighter.o_intent
+	return TRUE
+
+/datum/z121_ai_fight/proc/planned_paired_intent(obj/item/weapon, swapping, delay = 0)
+	if(!dual_finisher_due(weapon, swapping, delay))
+		return
+	var/datum/intent/paired = swapping ? fighter.a_intent : fighter.o_intent
+	var/list/choices = swapping ? fighter.possible_a_intents : fighter.possible_offhand_intents
+	if(!QDELETED(paired) && (paired in choices))
+		return paired
+	// 装备变更后副手索引可能越界，原生换成主手时会回退到首个意图。
+	var/hand = swapping ? fighter.active_hand_index : fighter.get_inactive_hand_index()
+	var/index = hand == 1 ? fighter.l_index : fighter.r_index
+	if(length(choices) && index)
+		return choices[index > length(choices) ? 1 : index]
 
 /datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0, datum/intent/paired_intent)
 	// 尚未选招的移动预算不能沿用上一击的额外耗耐。按下后必须按实际姿态复核。
@@ -112,6 +126,8 @@
 	var/cost = attack_cost(intent, weapon, mode)
 	if(!paired_intent)
 		paired_intent = planned_paired_intent(weapon, swapping, delay)
+		if(!paired_intent && dual_finisher_due(weapon, swapping, delay))
+			return INFINITY
 	if(paired_intent)
 		cost += 3 + attack_cost(paired_intent, paired_intent.masteritem, mode) - paired_intent.chargedrain
 	return cost
@@ -143,7 +159,7 @@
 		return FALSE
 	var/delay = pressed_intent ? remaining_press_windup() : attack_windup(intent)
 	var/reserve = defense_reserve(opening_time_left())
-	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), rest_escape_budget(reserve)))
+	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), limited_reply_budget(reserve)))
 		return TRUE
 	// 负担不起一招高消耗攻击不代表必须退出交锋。
 	if(dummy_level?.basic)
@@ -294,9 +310,6 @@
 
 // 预估主、副手时共用普攻的精度、距离、耐力和姿态评分，不临时换手或改变瞄准区。
 /datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0, require_contact = FALSE, feint_setup = FALSE, turf/position, immediate_only = FALSE)
-	// 选招与提交预留同一份脱困预算，省去先选中高耗招、到出手才被拦下的一轮。
-	if(!recovering_stamina)
-		reserve = rest_escape_budget(reserve)
 	var/list/plans = list()
 	var/best_gap = INFINITY
 	var/list/modes = normal_attack_modes()
@@ -1376,6 +1389,11 @@
 		if(evaluation)
 			evaluation["reason"] = "当前为辅助战技"
 		if(!swapping && !feint_setup && fighter.Adjacent(enemy))
+			if(istype(special, /datum/special_intent/limbguard) && istype(weapon, /obj/item/rogueweapon/shield))
+				var/zone = planned_shield_zone()
+				if(!zone)
+					return
+				return list(list("special" = special, "weapon" = weapon, "target" = enemy, "utility" = TRUE, "zone" = zone))
 			return list(list("special" = special, "weapon" = weapon, "target" = enemy, "utility" = TRUE))
 		return
 	var/list/special_aim = list()
@@ -1478,7 +1496,7 @@
 		return FALSE
 	var/rest_deadline
 	var/selected_zone = plan["zone"]
-	if(guarding && !fits_special_budget(reserve, special.stamcost))
+	if(guarding && istype(weapon, /obj/item/rogueweapon/shield) && !dummy_level?.basic)
 		selected_zone = selected_zone || preferred_shield_zone(require_repeat = TRUE)
 		rest_deadline = rest_shield_contact(selected_zone, TRUE)
 		if(!selected_zone || !rest_deadline)
@@ -1496,9 +1514,11 @@
 		cancel_counter_wake()
 		begin_offensive_cast(special)
 		note_art_choice(special, plan)
+	var/previous_pool = mark_stamina("战技")
 	fighter.try_special_attack(click_target, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
+	mark_stamina(previous_pool)
 	if(guarding)
 		var/datum/status_effect/buff/clash/limbguard/guard = fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard)
 		if(guard?.shield_origin == weapon && guard?.owner == fighter)

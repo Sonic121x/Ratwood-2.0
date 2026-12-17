@@ -203,7 +203,6 @@
 	return z121_structure_blocker(walker, next_tile)
 
 /datum/z121_ai_fight/proc/brake_at_structure(obj/structure/blocker)
-	stop_rest_sprint()
 	if(!switch_to_walk())
 		return FALSE
 	structure_brakes++

@@ -225,6 +225,13 @@
 		finalize_observed_outcome(kind)
 	else
 		guard_preemptions++
+		if(rest_reply_active && !fighter.dualwield_processing && !dummy_level?.basic)
+			var/list/confirmed = list()
+			note_actual_commit(guard_entry_at)
+			record_rest_commit(confirmed, guard_entry_intent)
+			for(var/datum/z121_intent_recap/stat as anything in confirmed)
+				stat.attempts++
+				stat.results[kind]++
 		end_ready_opportunity()
 		group_strike(FALSE, FALSE, !!pending_counter(), enemy)
 		if(dummy_record)

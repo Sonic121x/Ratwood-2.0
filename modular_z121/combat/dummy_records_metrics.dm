@@ -180,6 +180,7 @@
 	return list(
 		"普攻" = strikes, "防守" = defense_counts, "战技" = specials, "战术" = tactics, "反击" = counters,
 		"行动停顿" = stall_metrics(), "移动资格" = mobility_metrics(), "武器交缠" = bind_metrics(),
+		"耐力管理" = stamina_metrics(),
 		"站桩压制" = list(
 			"站桩次数" = stationary_episodes, "累计秒数" = z121_dummy_record_seconds(total_stationary_time),
 			"最长连续秒数" = z121_dummy_record_seconds(longest_stationary_time),

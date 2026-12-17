@@ -129,7 +129,7 @@
 	if(defense?["盾护发动"])
 		result["盾护"] = summary_fields(defense, list("盾护发动", "盾护生效", "盾护拦截", "盾护反制"))
 	if(totals?["武器交缠"])
-		result["武器交缠"] = summary_fields(totals["武器交缠"], list("可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
+		result["武器交缠"] = summary_fields(totals["武器交缠"], list("有效选区证据", "可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
 	if(tactics?["损耗护甲"] || tactics?["集中破甲"])
 		result["破甲"] = summary_fields(tactics, list("集中破甲", "损耗护甲", "击坏护甲", "破甲后实伤"))
 	if(counters?["识别机会"])
@@ -141,8 +141,17 @@
 		var/list/pace = movement["战斗策略"]
 		result["诱空反击"] = summary_fields(pace?["预判攻防"], list("一步诱空", "两步诱空", "诱步期间确认挥空", "挥空后回切"))
 		result["实招规避"] = summary_fields(movement["撤离续战"], list("脱距", "断线", "撤后仍被命中"))
-		result["回气脱困"] = summary_fields(pace?["回气脱困"], list("主动脱离", "稳定脱离", "安全后再次被追击", "最大落点距离"))
-		result["移动格数"] = summary_fields(movement["分阶段移动格数"], list("正常交锋", "脱离回气", "紧急规避", "失联搜索"))
+		var/list/rest = pace?["交锋回气"] || pace?["回气脱困"]
+		if(!isnull(rest?["一步断线"]))
+			result["交锋回气"] = summary_fields(rest, list("一步断线", "步行跟进", "侧移", "紧急避险", "异常连续后退", "受阻等待秒数"))
+			result["省耐"] = summary_fields(rest, list("主动节省", "保住自然回耐"))
+			if(tempo?["回气快攻"]?["出手"])
+				result["回气快攻"] = summary_fields(tempo["回气快攻"], list("出手", "命中", "确认实伤"))
+			if(rest["特殊反击"]?["出手"])
+				result["其中低于储备的反击"] = summary_fields(rest["特殊反击"], list("出手", "命中", "确认实伤"))
+		else if(rest)
+			result["回气脱困"] = summary_fields(rest, list("主动脱离", "稳定脱离", "安全后再次被追击", "最大落点距离"))
+		result["移动格数"] = summary_fields(movement["分阶段移动格数"], list("正常交锋", "交锋回气", "脱离回气", "紧急规避", "失联搜索"))
 	var/list/runners = movement?["冲刺避让"]
 	if(runners?["冲刺威胁"] || runners?["跑步接触"])
 		result["冲刺避让"] = summary_fields(runners, list("冲刺威胁", "侧路补步", "实际侧移", "对方跑过原位", "无路举架", "跑步接触"))
@@ -150,6 +159,11 @@
 	if(pickups?["双手脱手后捡回首件"])
 		result["双手恢复"] = summary_fields(pickups, list("双手脱手后捡回首件", "补齐双手", "平均补齐耗时秒"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	var/list/endurance = totals?["耐力管理"]
+	if(endurance)
+		result["剩余耐力"] = summary_fields(endurance, list("平均剩余耐力", "最低剩余（%）", "平均剩余（%）", "低于半耐秒数", "重复力竭"))
+		result["实际消耗（点）"] = summary_fields(endurance["实际消耗"], endurance["实际消耗"])
+		result["实际恢复（点）"] = summary_fields(endurance["实际恢复"], endurance["实际恢复"])
 	var/list/fires = totals?["避险"]?["接触火源"]
 	if(length(fires))
 		result["接触火源"] = summary_fields(fires, fires)

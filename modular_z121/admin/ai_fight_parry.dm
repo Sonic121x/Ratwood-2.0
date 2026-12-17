@@ -96,6 +96,7 @@
 		defense_savings++
 		dummy_record?.event("高防应对", "正面进攻受阻，保留耐力等待破口")
 	defense_hold_at = world.time
+	conserve_action("暂缓重复撞盾或招架")
 	end_ready_opportunity(TRUE)
 	return TRUE
 

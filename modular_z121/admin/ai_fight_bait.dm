@@ -26,6 +26,8 @@
 	var/bind_window_zone
 	var/bind_window_block
 	var/bind_opportunities = 0
+	var/bind_patterns = 0
+	var/bind_vulnerable_predictions = 0
 	var/bind_predictions = 0
 	var/bind_predicted_hits = 0
 	var/bind_successes = 0
@@ -49,6 +51,7 @@
 /datum/z121_ai_fight/proc/bind_metrics()
 	return list(
 		"可交缠精确命中" = bind_hit_zones.Copy(), "可用机会" = bind_opportunities, "预判" = bind_predictions, "预判成功" = bind_predicted_hits,
+		"有效选区证据" = bind_patterns, "易伤预判" = bind_vulnerable_predictions,
 		"自然触发" = bind_successes - bind_predicted_hits, "成功" = bind_successes,
 		"实际恢复耐力" = round(bind_stamina, 0.1), "占优期间招架" = bind_parries, "占优期间反击" = bind_counters,
 		"低耐力交缠预判" = rest_bind_predictions, "回气守位交缠" = rest_bind_holds, "低耐力交缠回耐" = rest_bind_refunds, "低耐力交缠恢复量" = round(rest_bind_restored, 0.1),
@@ -61,8 +64,8 @@
 /datum/z121_ai_fight/proc/bind_recap_lines()
 	var/list/lines = list("武器交缠　可用机会 [bind_opportunities] 次，预判 [bind_predictions] 次，预判成功 [bind_predicted_hits] 次，自然触发 [bind_successes - bind_predicted_hits] 次，实际恢复耐力 [round(bind_stamina, 0.1)] 点。占优期间招架 [bind_parries] 次，反击 [bind_counters] 次，命中 [bind_counter_hits] 次，其中普攻实伤 [bind_counter_wounds] 次。")
 	if(!dummy_level && recap_bait_rounds)
-		lines += "持械来招可交缠精确落点（含护甲吸收）　[format_recap_counts(bind_hit_zones)]。"
-	if(rest_bind_predictions || rest_bind_refunds || rest_guard_attempts || rest_shield_choices || rest_shield_refunds)
+		lines += "持械来招可交缠精确落点（含护甲吸收）　[format_recap_counts(bind_hit_zones)]。形成有效证据 [bind_patterns] 轮，易伤预判 [bind_vulnerable_predictions] 次。"
+	if(rest_bind_predictions || rest_bind_refunds || rest_guard_attempts || rest_guard_refunds || rest_shield_choices || rest_shield_refunds)
 		lines += "防守回耐　低耐力交缠预判 [rest_bind_predictions] 次，回耐 [rest_bind_refunds] 次（[round(rest_bind_restored, 0.1)] 点）。回气举架 [rest_guard_attempts] 次，架反回耐 [rest_guard_refunds] 次（[round(rest_guard_restored, 0.1)] 点）。为回耐准备盾护 [rest_shield_choices] 次，全部盾护回耐 [rest_shield_refunds] 次（[round(rest_shield_restored, 0.1)] 点，未扣启动与维持消耗）。"
 	if(length(bind_blocks))
 		lines += "交缠未准备或失效　[format_recap_counts(bind_blocks)]。"
@@ -74,13 +77,12 @@
 /datum/z121_ai_fight/proc/note_defense_refund(mob/living/attacker, source, restored)
 	if(restored <= 0 || dummy_level?.basic || QDELETED(fighter) || fighter.z121_combat_ai != src)
 		return
-	forecast_parry_drain = 0
-	last_parry_paid_at = null
 	dummy_record?.event("防守回耐", "[source]恢复 [round(restored, 0.1)] 点，当前可用 [round(fighter.max_stamina - fighter.stamina, 0.1)] 点")
-	if(!recovering_stamina || attacker != enemy || is_searching())
+	if(attacker != enemy || is_searching())
 		return
-	refund_reply_until = world.time + 0.3 SECONDS
-	refund_source = source
+	if(recovering_stamina)
+		refund_reply_until = world.time + 0.3 SECONDS
+		refund_source = source
 	schedule_extra_turn(urgent = TRUE)
 
 // 占优持续十秒，对手受到的定身却很短，并且可能抵抗。只沿用亲眼确认的这次定身。
@@ -99,37 +101,32 @@
 		return TRUE
 	return hit.precise && world.time <= hit.at + 20 SECONDS && defended_after_contact(hit)
 
-// 只认原生能交缠的精确落点。普通头、胸等不提供选区证据，也不打断两次咽喉等精确命中。
-/datum/z121_ai_fight/proc/expected_bind_zone()
+// 最近四轮持械命中中，最近两轮相同或同组占到三轮才可信。普通头、胸等只占样本位，
+// 不推断精确瞄点。易伤判定只合并头面，腹股沟和腹部必须分开。
+/datum/z121_ai_fight/proc/expected_bind_zone(vulnerable)
 	var/count = length(bind_contacts)
 	if(count < 2)
 		return
 	var/datum/source = active_attack_source()
-	var/datum/z121_shield_hit/latest = bind_contacts[count]
-	var/prediction
-	var/group
-	var/matches = 0
-	var/conflict = FALSE
+	var/list/counts = list()
+	var/last_group
 	for(var/i in count to 1 step -1)
 		var/datum/z121_shield_hit/sample = bind_contacts[i]
-		if(sample.attack_source != source || (!prediction && i < count - 1))
+		if(sample.attack_source != source)
 			break
-		if(!sample.precise || !contact_still_recent(sample))
+		if(!sample.precise || !contact_still_recent(sample) || !check_bind(check_bind_subzone(sample.landed_zone), sample.landed_zone))
 			continue
 		var/obj/item/bodypart/part = sample.part_ref?.resolve()
 		if(!part || part != fighter.get_bodypart(sample.zone))
 			continue
-		if(!prediction)
-			if(latest.zone != sample.zone && latest.zone != BODY_ZONE_CHEST)
-				return
-			prediction = sample.landed_zone
-			group = check_bind_subzone(prediction)
-		if(!check_bind(group, sample.landed_zone))
-			conflict = TRUE
-			continue
-		matches++
-		if(matches >= (conflict ? 3 : 2))
-			return prediction
+		var/group = vulnerable ? check_bait_subzone(sample.landed_zone) : check_bind_subzone(sample.landed_zone)
+		if(i == count)
+			last_group = group
+		// BIND_* 是数字，转为文本键以免当成顺序下标。
+		counts["[group]"]++
+		if(counts["[group]"] >= 3 || (i == count - 1 && group == last_group))
+			// 普通交缠防守胸部能接腹部和腹股沟，避免为此额外暴露给诱招。
+			return !vulnerable && group == BIND_TORSO ? BODY_ZONE_CHEST : sample.landed_zone
 
 // 与原生招架同分时取活动手。小圆盾根据现有主手推算熟练度，不在预测中调用 bucklerskill 修改装备。
 /datum/z121_ai_fight/proc/bind_defense_skill()
@@ -172,7 +169,7 @@
 		return "攻击占用"
 	if(fighter.has_status_effect(/datum/status_effect/debuff/bindcd) || fighter.has_status_effect(/datum/status_effect/buff/weapon_binded))
 		return "交缠冷却"
-	if(evading || warned_turfs[fighter.loc] || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/debuff/weapon_binded))
+	if(evading || warned_turfs[fighter.loc] || !QDELETED(prepared_guard) || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/debuff/weapon_binded))
 		return "防守受限"
 	// 易伤时原生 checkdefense 会在普通招架之前单独比较选区。它只看活动手，不能用副手的熟练度。
 	if(fighter.has_status_effect(/datum/status_effect/debuff/vulnerable))
@@ -187,7 +184,7 @@
 	// 两刀间隔恰等于招架冷却时，须在冷却末尾就能准备选区；实际结算仍由原生当场复查。
 	if(!can_parry_incoming(incoming, max(world.time, impact)))
 		return "来招结算时招架仍未就绪或朝向不符"
-	if(fighter.d_intent != INTENT_PARRY && (has_secondary_threat() || !can_spend_stamina(BASE_PARRY_STAMINA_DRAIN, 1)))
+	if(!can_spend_stamina(0, recent_defense_cost() + 1) || (fighter.d_intent != INTENT_PARRY && has_secondary_threat()))
 		return "保留闪避"
 	var/level = bind_defense_skill()
 	if(isnull(level))
@@ -195,8 +192,7 @@
 	if(level < SKILL_LEVEL_JOURNEYMAN)
 		return "熟练度不足"
 
-// 追兵刚追进射程，或只看到一个完整攻击间隔时，允许短暂准备交缠。
-// 这条弱预测不用于举架和诱步，也不要求为了回耐主动接近或站在原地。
+// 尚未挥出的瞬发招式只认连续三次可见出手建立的节奏，不把追近当成已经出手。
 /datum/z121_ai_fight/proc/pressed_bind_deadline(datum/intent/seen)
 	if(!seen || has_swing_delay(seen) || !enemy.cmode || enemy.incapacitated() || !(enemy.mobility_flags & MOBILITY_STAND) || !(enemy.dir & get_dir(enemy, fighter)))
 		return
@@ -204,27 +200,26 @@
 		return
 	if(rhythm_expected_at && rhythm_expected_at >= world.time - 0.1 SECONDS)
 		return rhythm_expected_at
-	if(recovering_stamina && rest_last_step_closer && rest_approach_at > last_direct_swing && world.time <= rest_approach_at + 0.3 SECONDS)
-		return rest_approach_at + 0.3 SECONDS
-	if(!rhythm_expected_at && rhythm_interval)
-		return rhythm_last_at + rhythm_interval
 
-// 回气时能断线就继续走。已被追平、下一步也躲不开，才为同一次可靠的瞬发节奏守一拍。
-/datum/z121_ai_fight/proc/brace_for_bind()
-	if(dummy_level || bind_held_at == rhythm_expected_at || world.time >= rhythm_expected_at || rhythm_expected_at > world.time + 0.15 SECONDS)
+// 只在这一记已承诺的挥击或可靠预测的临界拍让出低收益动作，不为接招靠近或延长窗口。
+/datum/z121_ai_fight/proc/prefer_bind_now()
+	if(dummy_level || length(bind_contacts) < 2 || is_searching() || attack_unresolved() || has_secondary_threat())
 		return FALSE
-	if(rest_stalled_steps < 2 || has_secondary_threat() || known_enemy_guard() || enemy_attack_pending() || attack_unresolved() || !can_spend_stamina(BASE_PARRY_STAMINA_DRAIN, defense_reserve(0)))
+	if(!committed_threat() && (isnull(rhythm_expected_at) || world.time > rhythm_expected_at))
 		return FALSE
-	if(!predict_bind(FALSE))
+	var/zone = predict_bind(FALSE)
+	if(!zone)
 		return FALSE
-	bind_held_at = rhythm_expected_at
-	rest_bind_holds++
-	rest_hold_position("追击未甩开，面向来招准备交缠")
-	return TRUE
+	if(zone != fighter.zone_selected)
+		aim_at_zone(zone)
+	if(recovering_stamina && bind_held_at != bind_window_at)
+		bind_held_at = bind_window_at
+		rest_bind_holds++
+	return fighter.zone_selected == zone
 
 // 能承受一次普通招架失败的消耗才为回耐改变防守选择。仍由原生招架判定能否交缠。
 /datum/z121_ai_fight/proc/predict_bind(busy, preview = FALSE)
-	if(dummy_level || length(bind_contacts) < 2 || !ishuman(enemy))
+	if(dummy_level || length(bind_contacts) < 2 || !ishuman(enemy) || is_searching())
 		return
 	var/datum/intent/incoming
 	var/impact
@@ -239,29 +234,30 @@
 		// 瞬发出手可能稍晚于预测，保留一轮反应时间。不会为了交缠延迟攻击或撤离。
 		grace = 0.1 SECONDS
 	var/zone
-	if(incoming?.parriable_intent && !isnull(impact) && world.time <= impact + grace && impact <= world.time + 0.3 SECONDS && can_observe_enemy())
+	var/vulnerable = !!fighter.has_status_effect(/datum/status_effect/debuff/vulnerable)
+	if(incoming && (incoming.parriable_intent || vulnerable) && !isnull(impact) && world.time <= impact + grace && impact <= world.time + 0.3 SECONDS && can_observe_enemy())
 		var/obj/item/weapon = incoming.masteritem
 		if(weapon && !weapon.obj_broken && weapon == enemy.get_active_held_item() && weapon.alpha && weapon.invisibility <= fighter.see_invisible)
 			if((!grace || (!enemy_attack_pending() && !known_enemy_guard())) && attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
-				zone = expected_bind_zone()
+				zone = expected_bind_zone(vulnerable)
 	// 举架前只比较可用性，不改选区，也不把尚未执行的预判计入复盘。
 	if(preview)
 		return zone && !bind_preparation_block(incoming, busy, impact)
 	if(!zone)
 		finish_bind_window()
 		return
-	if(bind_window_at != impact + grace)
+	if(bind_window_at != impact + grace || (bind_window_zone && bind_window_zone != zone))
 		finish_bind_window()
 		bind_window_at = impact + grace
 		bind_opportunities++
-	var/seek_refund = (recovering_stamina || fighter.stamina >= fighter.max_stamina * 0.4) && !HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) && can_spend_stamina(BASE_PARRY_STAMINA_DRAIN, 1) && !has_secondary_threat()
-	if(!seek_refund && !fighter.has_status_effect(/datum/status_effect/debuff/baited) && impact - world.time > max(world.tick_lag, 0.2 SECONDS))
+	var/seek_refund = (recovering_stamina || fighter.stamina >= fighter.max_stamina * 0.4) && !HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) && !has_secondary_threat()
+	if(!seek_refund && !vulnerable && zone != BODY_ZONE_CHEST && !fighter.has_status_effect(/datum/status_effect/debuff/baited) && impact - world.time > max(world.tick_lag, 0.2 SECONDS))
 		bind_window_block = "缩短诱招风险窗口"
 		return
 	bind_window_block = bind_preparation_block(incoming, busy, impact)
 	if(bind_window_block)
 		return
-	if(fighter.d_intent != INTENT_PARRY && !fighter.has_status_effect(/datum/status_effect/debuff/vulnerable))
+	if(fighter.d_intent != INTENT_PARRY && !vulnerable)
 		fighter.def_intent_change(INTENT_PARRY)
 		defense = fighter.d_intent
 		if(defense != INTENT_PARRY)
@@ -269,6 +265,8 @@
 			return
 	if(!bind_window_zone)
 		bind_predictions++
+		if(vulnerable)
+			bind_vulnerable_predictions++
 		if(seek_refund)
 			rest_bind_predictions++
 		bind_window_zone = zone
@@ -297,9 +295,9 @@
 	var/forecast = predict_bind(busy)
 	if(busy)
 		return
-	// 脆弱时原生允许猜中来招部位发动交锋。已有诱招保护时可利用近期实际受击部位。
+	// 易伤时只使用有效预测。无证据时回到普通防守选区，避免长时间暴露精确瞄点。
 	var/zone = forecast || BODY_ZONE_CHEST
-	if(!forecast && fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && fighter.has_status_effect(/datum/status_effect/debuff/baited) && istype(fighter.get_active_held_item(), /obj/item/rogueweapon))
+	if(dummy_level && fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && fighter.has_status_effect(/datum/status_effect/debuff/baited) && istype(fighter.get_active_held_item(), /obj/item/rogueweapon))
 		zone = preferred_shield_zone(TRUE) || zone
 	if(zone != fighter.zone_selected)
 		aim_at_zone(zone)
@@ -317,6 +315,8 @@
 		bind_contacts += hit
 		if(length(bind_contacts) > 4)
 			bind_contacts.Cut(1, 2)
+		if(expected_bind_zone(fighter.has_status_effect(/datum/status_effect/debuff/vulnerable)))
+			bind_patterns++
 	bait_round_blocks.Cut()
 	recap_bait_rounds++
 	recap_bait_zones[hit.zone]++
@@ -407,6 +407,8 @@
 		return bait_declined("目标处于诱招保护期")
 	if(recovering_stamina || !can_spend_stamina(fighter.max_stamina * 0.2, reserve))
 		return bait_declined("耐力不足以承担猜错代价和防御开销")
+	if(saving_stamina() && (rest_gain_near() || predict_bind(FALSE, preview = TRUE) || !can_spend_stamina(fighter.max_stamina * 0.2, reserve + recent_defense_cost())))
+		return bait_declined("保留自然回气、交缠或下轮防守")
 	// 精准右键在原生 ClickOn 中早于左右手普攻冷却判定，仍遵守全局点击、出手与难度间隔。
 	if(fighter.next_click >= world.time || world.time < max(fighter.next_move, special_recovery_until) || fighter.is_swinging() || (dummy_level && !dummy_level.attack_ready()))
 		return bait_declined("出手冷却")
