@@ -89,6 +89,8 @@
 		body += "<br><a href='?_src_=holder;[HrefToken()];edittriumphs=add;mob=[REF(M)]'>\[修改凯旋点\]</a> "
 		body += "<br>"
 		body += "<a href='?_src_=holder;[HrefToken()];roleban=add;mob=[REF(M)]'>\[角色封禁面板\]</a> "
+		if(check_rights(R_ADMIN, FALSE)) // 自定义修改：仅向可管理职业白名单的管理员显示当前账号的授权入口
+			body += "<a href='?_src_=holder;[HrefToken()];z121_job_whitelist=[url_encode(M.client.ckey)]'>\[职业白名单管理\]</a> "
 
 		var/patron = "无"
 		if(isliving(M))

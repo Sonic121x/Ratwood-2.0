@@ -394,6 +394,10 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 			return "[get_job_title_display(jobtitle)]当前不可选。"
 		if(JOB_UNAVAILABLE_BANNED)
 			return "你目前被禁止扮演[get_job_title_display(jobtitle)]。"
+		if(JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：提示玩家如何申请指定职业的资格
+			if(GLOB.z121_job_whitelist.read_only)
+				return "职业白名单暂时无法读取，请联系管理员。"
+			return "「[get_job_title_display(jobtitle)]」需要职业白名单。你尚未获得该职业的游玩资格，请联系管理员申请。"
 		if(JOB_UNAVAILABLE_PLAYTIME)
 			return "你的游戏时长不足，尚未解锁[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_ACCOUNTAGE)
@@ -523,7 +527,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 //				return JOB_UNAVAILABLE_GENERIC //we can't play adventurer if there isn't 1 of every other job that we can play
 	if(latejoin && !job.special_check_latejoin(client))
 		return JOB_UNAVAILABLE_GENERIC
-	return JOB_AVAILABLE
+	return z121_job_whitelist_status(ckey, job.title) // 自定义修改：通过其他限制后再判断职业授权
 
 /mob/dead/new_player/proc/AttemptLateSpawn(rank)
 	if(rank == "Enslaved Adventurer" && istype(SSmapping?.map_adjustment, /datum/map_adjustment/template/rockhill))
@@ -551,13 +555,15 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		arrivals_docked = SSshuttle.arrivals.mode != SHUTTLE_CALL
 */
 
+	testing("basedtest 1")
+	if(!SSjob.AssignRole(src, rank, TRUE)) // 自定义修改：分配失败时不创建角色，也不移出加入队列
+		if(client)
+			var/reason = z121_job_whitelist_allows(ckey, rank) ? JOB_UNAVAILABLE_GENERIC : JOB_UNAVAILABLE_Z121_WHITELIST
+			to_chat(src, span_warning(get_job_unavailable_error_message(reason, rank)))
+		return FALSE
 	//Remove the player from the join queue if he was in one and reset the timer
 	SSticker.queued_players -= src
 	SSticker.queue_delay = 4
-
-	testing("basedtest 1")
-
-	SSjob.AssignRole(src, rank, 1)
 	testing("basedtest 2")
 	var/mob/living/character = create_character(TRUE)	//creates the human and transfers vars and mind
 	testing("basedtest 3")
@@ -680,11 +686,11 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 			if(!job_datum)
 				continue
 			// Make sure hiv+ jobs always appear on list, even if unavailable
-			var/is_job_available = (IsJobUnavailable(job_datum.title, TRUE) == JOB_AVAILABLE)
-			if(job_datum.always_show_on_latechoices)
-				is_job_available = TRUE
-			if(is_job_available)
-				available_jobs += job
+			var/job_status = IsJobUnavailable(job_datum.title, TRUE) // 自定义修改：保留晚加入资格判断结果，区分未授权和其他限制
+			if(job_datum.always_show_on_latechoices && !z121_job_whitelist_allows(ckey, job_datum.title)) // 自定义修改：始终展示的职业未获授权时也禁用加入链接
+				job_status = JOB_UNAVAILABLE_Z121_WHITELIST
+			if(job_status == JOB_AVAILABLE || job_status == JOB_UNAVAILABLE_Z121_WHITELIST || job_datum.always_show_on_latechoices)
+				available_jobs[job] = job_status
 
 		if (length(available_jobs))
 			var/cat_color = SSjob.name_occupations[category[1]].selection_color //use the color of the first job in the category (the department head) as the category color
@@ -741,6 +747,9 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 					var/used_name = get_job_title_display(job_datum.title)
 					if(client.prefs.pronouns == SHE_HER && job_datum.f_title)
 						used_name = job_datum.f_title
+					if(available_jobs[job] == JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：未授权的晚加入职业显示提示，不提供加入链接
+						dat += "<font color='#a36c63'>[used_name]（[z121_job_whitelist_label(job_datum.title)]）</font><br>"
+						continue
 					if(job_datum in SSjob.prioritized_jobs)
 						dat += "<a class='job[command_bold]' href='byond://?src=[REF(src)];SelectedJob=[job_datum.title]'><span class='priority'>[used_name] ([job_datum.current_positions])</span></a>"
 					else
@@ -862,6 +871,12 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		return FALSE //Not sure how this would get run without the mob having a client, but let's just be safe.
 	if(client.prefs.joblessrole != RETURNTOLOBBY)
 		return TRUE
+	if(client.prefs.z121_all_job_preferences_locked()) // 自定义修改：旧志愿全部失去授权时提示改选，不误报为滥用反派抽选
+		if(!ineligible_for_roles)
+			to_chat(src, span_warning("你选择的职业都需要职业白名单，请改选其他职业或联系管理员申请。"))
+		ineligible_for_roles = TRUE
+		ready = PLAYER_NOT_READY
+		return FALSE
 	// If they have antags enabled, they're potentially doing this on purpose instead of by accident. Notify admins if so.
 	var/has_antags = FALSE
 	if(client.prefs.be_special.len > 0)

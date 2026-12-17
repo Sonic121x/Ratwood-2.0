@@ -22,6 +22,10 @@
 	if(!CheckAdminHref(href, href_list))
 		return
 
+	if(href_list["z121_job_whitelist"]) // 自定义修改：通过已验证的玩家面板链接打开指定账号的职业白名单
+		owner.z121_open_job_whitelist(ckey(href_list["z121_job_whitelist"]))
+		return
+
 	if(href_list["mass_direct"])
 		if(mass_direct_handle_topic(href_list))
 			return

@@ -213,6 +213,9 @@
 		var/datum/job/job = istype(rank, /datum/job) ? rank : SSjob.GetJob(rank)
 		roles |= (job ? job.title : rank)
 		if(job)
+			// 子职业可能与其他主职业同名，职业白名单只检查角色实际担任的主职业。
+			if((rank == body.job || rank == soul.assigned_role) && !z121_job_whitelist_allows(player.ckey, job.title))
+				return FALSE
 			jobs |= job
 	if(soul.special_role || length(soul.antag_datums))
 		if(!age_check(player))

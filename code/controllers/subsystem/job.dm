@@ -84,6 +84,8 @@ SUBSYSTEM_DEF(job)
 			return FALSE
 		if(job.required_playtime_remaining(player.client))
 			return FALSE
+		if(!z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：在更换职业和占用名额前复核职业白名单
+			return FALSE
 		var/position_limit = job.total_positions
 		if(!latejoin)
 			position_limit = job.spawn_positions
@@ -171,7 +173,7 @@ SUBSYSTEM_DEF(job)
 		if(CONFIG_GET(flag/usewhitelist))
 			if(job.whitelist_req && (!player.client.whitelisted()))
 				continue
-		if(player.client.prefs.job_preferences[job.title] == level)
+		if(player.client.prefs.job_preferences[job.title] == level && z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：筛除未获职业授权的候选人
 			JobDebug("FOC pass, Player: [player], Level:[level]")
 			candidates += player
 	return candidates
@@ -198,6 +200,8 @@ SUBSYSTEM_DEF(job)
 
 		if(!job.can_random)
 			JobDebug("GRJ can't random into this job, Job: [job.title], Player: [player]")
+			continue
+		if(!z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：随机分配跳过未获授权的职业
 			continue
 
 		if(!job.player_old_enough(player.client))
@@ -422,7 +426,7 @@ SUBSYSTEM_DEF(job)
 		for(var/mob/dead/new_player/player in unassigned)
 			var/hi_tier = FALSE
 			for(var/pref_title in player.client.prefs.job_preferences)
-				if(player.client.prefs.job_preferences[pref_title] > level)
+				if(player.client.prefs.job_preferences[pref_title] > level && z121_job_whitelist_allows(player.ckey, pref_title)) // 自定义修改：失去资格的旧高志愿不阻挡反派志愿
 					hi_tier = TRUE
 					break
 			if(hi_tier)
@@ -562,13 +566,12 @@ SUBSYSTEM_DEF(job)
 					continue
 
 				// If the player wants that job on this level, then try give it to him.
-				if(player.client.prefs.job_preferences[job.title] == level)
+				if(player.client.prefs.job_preferences[job.title] == level && z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：按当前职业授权过滤已保存的开局志愿
 					// If the job isn't filled
 					if((job.current_positions < job.spawn_positions) || job.spawn_positions == -1)
 						testing("DO pass, Player: [player], Level:[level], Job:[job.title]")
-						AssignRole(player, job.title)
-						unassigned -= player
-						break
+						if(AssignRole(player, job.title)) // 自定义修改：分配失败时保留候选资格，继续尝试其他志愿
+							break
 
 
 	JobDebug("DO, Handling unassigned.")
@@ -597,7 +600,7 @@ SUBSYSTEM_DEF(job)
 	for(var/datum/job/job in require)
 		for(var/level in level_order)
 			for(var/mob/dead/new_player/player in unassigned)
-				if(player.client.prefs.job_preferences[job.title] != level)
+				if(player.client.prefs.job_preferences[job.title] != level || !z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：必需职业也只从获授权的玩家中补位
 					continue
 
 				if(is_banned_from(player.ckey, job.title))
@@ -655,9 +658,7 @@ SUBSYSTEM_DEF(job)
 					continue
 
 				// We only need 1 person for the required job, the rest can use the normal system
-				if((job.current_positions < 1))
-					AssignRole(player, job.title)
-					unassigned -= player
+				if(job.current_positions < 1 && AssignRole(player, job.title)) // 自定义修改：仅在必需职业分配成功后计数
 					amt_picked++
 	return amt_picked
 

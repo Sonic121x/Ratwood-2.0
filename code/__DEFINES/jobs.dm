@@ -57,6 +57,7 @@
 #define JOB_UNAVAILABLE_SLOTFULL 12
 #define JOB_UNAVAILABLE_VIRTUESVICE 13
 #define JOB_UNAVAILABLE_PQ 14
+#define JOB_UNAVAILABLE_Z121_WHITELIST 15 // 自定义修改：单独提示未获得职业白名单资格
 
 #define DEFAULT_RELIGION "Christianity"
 #define DEFAULT_DEITY "Space Jesus"

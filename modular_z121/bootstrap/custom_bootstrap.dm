@@ -18,10 +18,12 @@ SUBSYSTEM_DEF(custom_bootstrap)
 		/client/proc/z121_ai_enlighten,
 		/client/proc/z121_dummy_records,
 		/client/proc/z121_antagonist_panel,
+		/client/proc/z121_manage_job_whitelist,
 		/client/proc/cleanup_world,	// 在此登记后，管理员才能获得世界清理指令。
 	)
 
 /datum/controller/subsystem/custom_bootstrap/Initialize()
+	GLOB.z121_job_whitelist.initialize()
 	cache_teleport_stone_spawns()
 	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(world_cleanup_on_player_login))
 	for(var/mob/living/body in GLOB.player_list)

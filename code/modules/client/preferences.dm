@@ -1063,15 +1063,16 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				if(length(restricted_vices))
 					HTML += "<font color='#a56161'>[used_name] (因恶习冲突而被禁止: [restricted_vices.Join(", ")])</font></td> <td> </td></tr>"
 					continue
-			var/job_unavailable = JOB_AVAILABLE
+			var/job_unavailable // 自定义修改：区分尚未检查与已通过职业资格检查
 			if(isnewplayer(parent?.mob))
 				var/mob/dead/new_player/new_player = parent.mob
 				job_unavailable = new_player.IsJobUnavailable(job.title, latejoin = FALSE)
-			var/static/list/acceptable_unavailables = list(
-				JOB_AVAILABLE,
-				JOB_UNAVAILABLE_SLOTFULL,
-			)
-			if(!(job_unavailable in acceptable_unavailables))
+			if(isnull(job_unavailable) || job_unavailable == JOB_UNAVAILABLE_SLOTFULL) // 自定义修改：非大厅编辑或名额已满时，设置下局志愿仍需职业授权
+				job_unavailable = z121_job_whitelist_status(user.ckey, job.title)
+			if(job_unavailable == JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：未授权的职业只显示申请提示
+				HTML += "<font color=#a36c63>[used_name]</font></td> <td>[z121_job_whitelist_label(job.title)]</td></tr>"
+				continue
+			if(job_unavailable != JOB_AVAILABLE) // 自定义修改：其余不可选原因沿用原有显示
 				HTML += "<font color=#a36c63>[used_name]</font></td> <td> </td></tr>"
 				continue
 
@@ -1197,6 +1198,8 @@ GLOBAL_LIST_EMPTY(chosen_names)
 /datum/preferences/proc/SetJobPreferenceLevel(datum/job/job, level)
 	if (!job)
 		return FALSE
+	if(level && !z121_job_whitelist_allows(parent?.ckey, job.title)) // 自定义修改：拒绝旧窗口提交的未授权志愿，仍允许取消
+		return FALSE
 
 	if (level == JP_HIGH) // to high
 		//Set all other high to medium
@@ -1244,7 +1247,8 @@ GLOBAL_LIST_EMPTY(chosen_names)
 			jpval = JP_LOW
 	#endif
 
-	SetJobPreferenceLevel(job, jpval)
+	if(!SetJobPreferenceLevel(job, jpval)) // 自定义修改：资格变动时提示申请并刷新职业列表
+		to_chat(user, span_warning(get_job_unavailable_error_message(JOB_UNAVAILABLE_Z121_WHITELIST, job.title)))
 	SetChoices(user)
 
 	return 1

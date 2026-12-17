@@ -32,6 +32,11 @@
 #include "items/internal_distiller.dm"
 #include "crafting/internal_distiller.dm"
 #include "bootstrap/custom_bootstrap.dm"
+#include "job_whitelist/job_whitelist.dm"
+#include "job_whitelist/storage.dm"
+#include "job_whitelist/groups.dm"
+#include "job_whitelist/admin_panel.dm"
+#include "job_whitelist/player_display.dm"
 #include "bootstrap/preferences_vice_conflicts.dm"
 #include "ooc/examine_text.dm"
 //鼠木修改 LOOC气泡
