@@ -132,6 +132,7 @@ export default defineConfig({
       'tgui-panel': path.resolve(dirname, './packages/tgui-panel'),
       'tgui-say': path.resolve(dirname, './packages/tgui-say'),
       'tgui-dev-server': path.resolve(dirname, './packages/tgui-dev-server'),
+      'roguefont/pterra.ttf': path.resolve(dirname, '../modular_z121/fonts/pterra.ttf'), // 自定义修改：前端和游戏使用同一份中文正文及间隔号字形
       'roguefont/languages': path.resolve(dirname, "../interface/fonts/languages"),
       'roguefont': path.resolve(dirname, "../interface/fonts"),
     },

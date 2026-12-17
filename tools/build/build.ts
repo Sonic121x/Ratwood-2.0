@@ -108,6 +108,7 @@ export const DmTarget = new Juke.Target({
     "modular_stonehedge/**",
     "modular_twilight_axis/**",
     "modular_z121/**/*.dm", //鼠木编辑修改 - 指南
+    "modular_z121/fonts/*.+(ttf|woff2|css|txt)", // 自定义修改：字体、样式或授权信息变化时重新打包游戏资源
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
@@ -207,6 +208,7 @@ export const TguiTarget = new Juke.Target({
     "tgui/rspack.config.ts", //鼠木编辑修改 - 指南 .mjs → .ts
     "tgui/**/package.json",
     "tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)",
+    "modular_z121/fonts/pterra.ttf", // 自定义修改：正文替换时同步重建 TGUI 字体资源
     "modular_z121/guide_browser/**/*.tsx", //鼠木编辑修改 - 指南
     "modular_z121/noc_eye/**/*.+(tsx|scss|svg)", // 自定义修改：诺克之眼手稿、样式或纹饰变更时重建前端资源
     "modular_z121/admin/**/*.tsx", // 自定义修改：AI 对练、怪物巢穴等 MOD 管理面板改动时重建前端资源

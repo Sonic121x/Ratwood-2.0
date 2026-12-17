@@ -1,0 +1,105 @@
+/* 花体只用于汉字，未收录的生僻字优先回退到游戏正文。 */
+@font-face {
+  font-family: 'RW Elf';
+  src: url('rw-elf.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Dwarf';
+  src: url('rw-dwarf.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Sandspeak';
+  src: url('rw-sandspeak.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Hellspeak';
+  src: url('rw-hellspeak.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Undead';
+  src: url('rw-undead.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Orc';
+  src: url('rw-orc.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Reptile';
+  src: url('rw-reptile.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Grenzelhoftian';
+  src: url('rw-grenzelhoftian.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Kazengunese';
+  src: url('rw-kazengunese.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Otavan';
+  src: url('rw-otavan.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Posh';
+  src: url('rw-posh.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Etruscan';
+  src: url('rw-etruscan.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Gronnic';
+  src: url('rw-gronnic.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Hammerholdian';
+  src: url('rw-hammerholdian.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}
+
+@font-face {
+  font-family: 'RW Aavnic';
+  src: url('rw-aavnic.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+3400-9FFF, U+F900-FAFF, U+20000-2FFFF;
+}

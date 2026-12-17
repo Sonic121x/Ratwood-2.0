@@ -1,0 +1,195 @@
+Ratwood 中文字体 · SIL Open Font License 1.1
+正文使用 Noto Sans SC 的静态子集，保留 Pterra 族名供原生地图文字和界面调用。
+RW 系列是下列字体的中文子集，按聊天语言调整字形、笔画装饰、间距和基线，
+并转为 WOFF2。下列署名和许可适用于这些中文资源。游戏原有的拉丁字体未作修改。
+
+pterra.ttf — Noto Sans SC Regular (400), static game subset
+https://github.com/google/fonts/tree/main/ofl/notosanssc
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+rw-elf.woff2 — 霞鹜文楷 Light
+https://github.com/lxgw/LxgwWenKai
+LXGW / Fontworks Inc.
+Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'. [ADDITIONAL PERMISSION] The Reserved Font Names '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW' may continue to be used in Modified Versions recompiled from the Original Version, without modifications to the font source code; or in Modified Versions subsetted or converted to other formats (e.g., WOFF/WOFF2) solely for web font delivery, provided such Modified Versions are not made available as installable desktop fonts (e.g., on mainstream platforms like Google Fonts, or third-party non-commercial platforms recognized by the author @lxgw; other web font platforms please contact the author @lxgw for confirmation).
+Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
+
+rw-undead.woff2 — 香萃刻宋
+https://github.com/Miiiller/Xiangcui-Kesong
+Miiiller · 香萃字库
+Source Han Serif (https://github.com/adobe-fonts/source-han-serif)
+© 2017–2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+rw-otavan.woff2 — 流江毛草
+https://github.com/google/fonts/tree/main/ofl/liujianmaocao
+Liu Zhengjiang, Kimberly Geswein, ZhongQi
+Copyright 2018 The Liu Jian Mao Cao Project Authors (https://www.github.com/googlefonts/liujianmaocao)
+
+rw-dwarf.woff2 — 狮尾螺帽黑体 Black
+https://github.com/max32002/swei-nut-sans
+max32002
+Copyright (c) 2020, Chun yu Yao (<URL|email>),
+with Reserved Font Name Untitled6.
+(c) 2014-2019 Adobe (http://www.adobe.com/).
+
+rw-hellspeak.woff2 — 狮尾恶魔黑体 Medium
+https://github.com/max32002/swei-devil-sans
+max32002
+Copyright (c) 2020, Chun yu Yao (<URL|email>),
+with Reserved Font Name Untitled6.
+(c) 2014-2019 Adobe (http://www.adobe.com/).
+
+rw-orc.woff2 — 龙藏体
+https://github.com/google/fonts/tree/main/ofl/longcang
+ZhongQi
+Copyright 2018 The Long Cang Project Authors (https://github.com/googlefonts/longcang)
+Copyright 2018 The LongCang Project Authors (https://github.com/googlefonts/longcang)
+
+rw-sandspeak.woff2 — 包参谋汇亭
+https://github.com/baocanmou/baocanmou-huiting
+Yi Huiting
+Copyright 2025 Nanchang BaoCanMou Brand Planning Co., Ltd. (南昌包参谋品牌策划有限公司) (https://www.bcmsj.com)
+
+rw-reptile.woff2 — 香萃积雪宋
+https://github.com/Miiiller/Xiangcui-Jixuesong
+Miiiller · 香萃字库
+Source Han Serif (https://github.com/adobe-fonts/source-han-serif)
+© 2017–2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+Copyright (c) 2026, DELL
+
+rw-grenzelhoftian.woff2 — 狮尾蝙蝠黑体 Bold
+https://github.com/max32002/swei-bat-sans
+max32002
+Copyright (c) 2020, Chun yu Yao (<URL|email>),
+with Reserved Font Name Untitled6.
+(c) 2014-2019 Adobe (http://www.adobe.com/).
+
+rw-kazengunese.woff2 — 漓雨手书
+https://github.com/InkPantherType/LiyuShoushu
+Kataoka Yuji; Alexander Tseng
+Yuchen Tian, 2026. zi2zi-JiT: Font Synthesis with Pixel Space Diffusion Transformers.
+Created using zi2zi-JiT artifacts
+https://github.com/kaonashi-tyc/zi2zi-JiT
+Copyright 2026 Alexander Tseng. Portions Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji). Licensed under the SIL Open Font License, Version 1.1.
+Portions copyright LXGW and LXGWZhenKai Project Author (https://github.com/lxgw/LxgwZhenKai). Licensed under the SIL Open Font License, Version 1.1.
+
+rw-posh.woff2 — 香萃潮汐宋 W15
+https://github.com/Miiiller/Xiangcui-Chaoxisong
+Miiiller · 香萃字库
+Source Han Serif (https://github.com/adobe-fonts/source-han-serif)
+© 2017–2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+rw-etruscan.woff2 — 悠哉字体
+https://github.com/lxgw/yozai-font
+LXGW / Y.OzVox
+Copyright 2020, 2024 LXGW (https://github.com/lxgw/yozai-font)
+Copyright (c) 2021-03-07, Y.Oz (Y.OzVox) (http://yozvox.web.fc2.com), words containing "Y.Oz" or "YOz" are reserved as font names.
+
+rw-gronnic.woff2 — 寒蝉春秋 辰风
+https://github.com/Warren2060/ChillCalligraphy
+keynoteart&徐占海
+©ChillCalligraphy 2023
+Copyright © 2020 by keynoteart. All rights reserved.（https://github.com/maoken-fonts/slidefont）
+
+rw-hammerholdian.woff2 — 铁蒺藜体
+https://github.com/Buernia/Tiejili
+Buernia
+Copyright © 2022 Buernia (https://github.com/Buernia).
+WOFF2 source from Qiaomu Cover Fonts 1.0.0 (https://github.com/joeseesun/qiaomu-cover-fonts/tree/1.0.0)
+
+rw-aavnic.woff2 — 寒蝉春秋 秋鸿
+https://github.com/Warren2060/ChillCalligraphy
+Keynoteart&叶运鹏
+©ChillCalligraphy 2023
+Copyright © 2020 by Keynoteart. All rights reserved.（https://github.com/maoken-fonts/slidefont）
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

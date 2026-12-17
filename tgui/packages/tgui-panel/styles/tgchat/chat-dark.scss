@@ -659,74 +659,62 @@ h2.alert {
   font-family: 'Honoka Mincho', 'Pterra';
 }
 .elf {
-  font-family: 'Dauphin', cursive, 'Pterra';
+  font-family: 'Dauphin', 'RW Elf', 'Pterra'; // 自定义修改：精灵语保留原版字母，中文使用修长叶尖
 }
 .dwarf {
-  font-family: 'MasonAlternate', 'Pterra';
+  font-family: 'MasonAlternate', 'RW Dwarf', 'Pterra'; // 自定义修改：矮人语保留原版字母，中文使用宽扁凿刻
 }
 .sandspeak {
-  font-family: 'Furqan', 'Pterra';
+  font-family: 'Furqan', 'RW Sandspeak', 'Pterra'; // 自定义修改：萨玛格罗斯语保留原版字母，中文使用流动长横
 }
 .delf {
-  font-family: 'Dauphin', cursive, 'Pterra';
+  font-family: 'Dauphin', 'RW Elf', 'Pterra'; // 自定义修改：暗精灵语沿用精灵语的中英文字体及斜体
   font-style: italic;
 }
 .hellspeak {
-  font-family: 'Xaphan', 'Pterra';
+  font-family: 'Xaphan', 'RW Hellspeak', 'Pterra'; // 自定义修改：炼狱语保留原版字母，中文使用尖角倒钩
   font-size: 110%;
 }
 .undead {
-  font-family: 'FriskyVampire', 'Pterra';
+  font-family: 'FriskyVampire', 'RW Undead', 'Pterra'; // 自定义修改：亡灵语保留原版字母，中文使用残刻垂痕
 }
-.orc {
-  font-family: 'Thief by The Riddler', Pterra;
-}
+.orc,
 .beast {
-  font-family: 'Thief by The Riddler', Pterra;
+  font-family: 'Thief by The Riddler', 'RW Orc', 'Pterra'; // 自定义修改：兽人语和兽语保留原版字母，中文使用斜划抓痕
 }
 .reptile {
-  font-family: 'Kingthings Petrock', Pterra;
+  font-family: 'Kingthings Petrock', 'RW Reptile', 'Pterra'; // 自定义修改：龙语保留原版字母，中文使用龙鳞曲线
   font-size: 120%;
 }
 .grenzelhoftian {
-  font-family: 'Emperialisme', 'Pterra';
+  font-family: 'Emperialisme', 'RW Grenzelhoftian', 'Pterra'; // 自定义修改：帝国语保留原版字母，中文使用直立尖拱
   font-size: 120%;
 }
 .kazengunese {
-  font-family: 'Yuji Boku', Pterra;
-}
-.orc {
-  font-family: 'Thief by The Riddler', 'Pterra';
-}
-.beast {
-  font-family: 'Thief by The Riddler', 'Pterra';
-}
-.reptile {
-  font-family: 'Kingthings Petrock', 'Pterra';
-  font-size: 120%;
+  font-family: 'Yuji Boku', 'RW Kazengunese', 'Pterra'; // 自定义修改：风郡语保留原版字母，中文使用毛笔楷书
 }
 .otavan {
-  font-family: 'Notredame', 'Pterra';
-  font-size: 200%;
+  font-family: 'Notredame', 'RW Otavan', 'Pterra'; // 自定义修改：奥塔万语保留原版字母，中文使用连笔回环
+  font-size: 130%; // 自定义修改：原版签名字母单独放大，中文回环保持可读大小
 }
 .posh {
-  font-family: 'Parisish', 'Pterra';
+  font-family: 'Parisish', 'RW Posh', 'Pterra'; // 自定义修改：贵族腔保留原版字母，中文使用纤长细横
   font-size: 130%;
 }
 .etruscan {
-  font-family: 'Feronia', 'Pterra';
+  font-family: 'Feronia', 'RW Etruscan', 'Pterra'; // 自定义修改：伊特鲁斯卡语保留原版字母，中文使用圆转斜体
   font-size: 100%;
 }
 .gronnic {
-  font-family: 'Jorvik Informal', 'Pterra';
+  font-family: 'Jorvik Informal', 'RW Gronnic', 'Pterra'; // 自定义修改：格隆恩语保留原版字母，中文使用宽厚行笔
   font-size: 100%;
 }
 .hammerholdian {
-  font-family: 'Hammerholdian', 'Pterra';
-  font-size: 80%;
+  font-family: 'Hammerholdian', 'RW Hammerholdian', 'Pterra'; // 自定义修改：铁锤堡语保留原版字母，中文使用棱角铭文
+  font-size: 105%; // 自定义修改：只缩小原版字母，保证中文铭文清晰
 }
 .aavnic {
-  font-family: 'Romeodn', 'Pterra';
+  font-family: 'Romeodn', 'RW Aavnic', 'Pterra'; // 自定义修改：阿夫尼克语保留原版字母，中文使用古典行楷
   font-size: 100%;
 }
 

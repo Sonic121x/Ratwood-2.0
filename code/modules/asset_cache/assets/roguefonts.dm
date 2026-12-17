@@ -1,4 +1,6 @@
 /datum/asset/simple/roguefonts
+	parent_type = /datum/asset/simple/namespaced // 自定义修改：让正文样式和字体在 CDN 上使用同一资源目录
+	parents = list("rw-text.css" = 'modular_z121/fonts/rw-text.css') // 自定义修改：向状态栏和 TGUI 注册中文正文
 	keep_local_name = TRUE
 	assets = list(
 		"Mookmania.otf" = 'interface/fonts/Mookmania.otf',
@@ -7,7 +9,8 @@
 		"lora-bold.ttf" = 'interface/fonts/lora-bold.ttf',
 		"lora-medium.ttf" = 'interface/fonts/lora-medium.ttf',
 		"medievalsharp.ttf" = 'interface/fonts/medievalsharp.ttf',
-		"pterra.ttf" = 'interface/fonts/pterra.ttf',
+		"pterra.ttf" = 'modular_z121/fonts/pterra.ttf', // 自定义修改：用支持中文和间隔号的正文替换旧字体，兼容原资源名
+		"rw-font-licenses.txt" = 'modular_z121/fonts/OFL.txt', // 自定义修改：随字体分发作者署名和开放字体许可证
 		"newrocker.ttf" = 'interface/fonts/newrocker.ttf',
 		"nosfer.ttf" = 'interface/fonts/nosfer.ttf',
 		"chiseld.ttf" = 'interface/fonts/chiseld.ttf',

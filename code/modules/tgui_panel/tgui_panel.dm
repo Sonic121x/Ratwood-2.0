@@ -54,6 +54,7 @@
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/fontawesome))
 	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/tgfont))
 	window.send_asset(get_asset_datum(/datum/asset/simple/roguefonts))
+	window.send_asset(get_asset_datum(/datum/asset/simple/namespaced/z121_chat_fonts)) // 自定义修改：为聊天窗口加载中文语言字体及其样式
 	// window.send_asset(get_asset_datum(/datum/asset/spritesheet_batched/chat))
 	// Other setup
 	request_telemetry()

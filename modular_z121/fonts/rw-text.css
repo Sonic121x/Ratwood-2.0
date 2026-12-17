@@ -1,0 +1,114 @@
+/* 和地图文字共用 Pterra 名称。相对路径由资源命名空间解析。 */
+@font-face {
+  font-family: 'Pterra';
+  src: url('pterra.ttf') format('truetype');
+  font-display: swap;
+}
+
+/* 原版字母和数字保留各语言的写法。标点与符号统一交给正文。 */
+@font-face {
+  font-family: 'Dauphin';
+  src: url('elf.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'MasonAlternate';
+  src: url('dwarf.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Furqan';
+  src: url('sand.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Xaphan';
+  src: url('hell.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'FriskyVampire';
+  src: url('undead.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Thief by The Riddler';
+  src: url('orc.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Kingthings Petrock';
+  src: url('draconic.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Emperialisme';
+  src: url('canilunzt.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Yuji Boku';
+  src: url('kazengunese.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Notredame';
+  src: url('otavan.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+  size-adjust: 155%;
+}
+
+@font-face {
+  font-family: 'Parisish';
+  src: url('posh.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Feronia';
+  src: url('etruscan.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Jorvik Informal';
+  src: url('gronnic.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Hammerholdian';
+  src: url('hammerholdian.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+  size-adjust: 78%;
+}
+
+@font-face {
+  font-family: 'Romeodn';
+  src: url('aavnic.ttf') format('truetype');
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-024F, U+1E00-1EFF;
+}
