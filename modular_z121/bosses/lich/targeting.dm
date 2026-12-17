@@ -16,6 +16,16 @@
 /datum/z121_lich_controller/proc/valid_player(mob/living/player, allow_contained = FALSE)
 	return !QDELETED(player) && player.stat == CONSCIOUS && hostile_player(player, allow_contained)
 
+// 只承认直接放在地上的普通箱柜。矿车、尸袋、土坑及嵌套容器不属于法阵目标。
+/datum/z121_lich_controller/proc/room_storage(obj/structure/closet/box)
+	if(!istype(box) || !isturf(box.loc))
+		return FALSE
+	return box.type == /obj/structure/closet || (istype(box, /obj/structure/closet/crate) && !istype(box, /obj/structure/closet/crate/miningcar))
+
+// 关盖仍在场，保留参战记录和仇恨衰减，不向常规索敌、护卫或投射物开放容器内目标。
+/datum/z121_lich_controller/proc/room_challenger(mob/living/player)
+	return valid_player(player, allow_contained = TRUE) && (isturf(player.loc) || room_storage(player.loc))
+
 /datum/z121_lich_controller/proc/hostile_player(mob/living/player, allow_contained = FALSE)
 	if(!player.client || (!allow_contained && !isturf(player.loc)) || !in_arena(player))
 		return FALSE
@@ -186,7 +196,7 @@
 	if(world.time >= next_decay)
 		next_decay = world.time + 1 SECONDS
 		for(var/mob/living/player as anything in threat.Copy())
-			if(!valid_player(player))
+			if(!room_challenger(player))
 				// 暂时昏迷后可能继续失血。清空额外仇恨，保留仍在场的参战记录。
 				if(!QDELETED(player) && iscarbon(player) && player.stat != DEAD && hostile_player(player))
 					threat[player] = entry_threat

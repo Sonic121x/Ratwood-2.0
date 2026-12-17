@@ -1,6 +1,27 @@
-// 全厅法术只按地形划分安全格，不查询角色占位或目标坐标。临时墙体不会挡住墙后地板。
-/datum/z121_lich_controller/proc/room_floor(turf/tile)
-	return istype(tile, /turf/open/floor) && open_tile(tile, path_room) && tile.can_traverse_safely(boss)
+// 法阵覆盖与移动通行无关。建筑上的角色仍受地板攻击，特殊屏障同格有家具时也必须生效。
+/datum/z121_lich_controller
+	var/const/room_open_floor = 1
+	var/const/room_building = 2
+
+/datum/z121_lich_controller/proc/room_floor_kind(turf/tile)
+	if(!istype(tile, /turf/open/floor) && tile?.type != /turf/open/water/cleanshallow)
+		return FALSE
+	if(!in_arena(tile) || tile.density || tile.opacity || !tile.can_traverse_safely(boss))
+		return FALSE
+	var/kind = room_open_floor
+	for(var/obj/obstacle in tile)
+		if(istype(obstacle, /obj/structure/forcefield_weak))
+			// 临时墙不抹去同格法印，管理员囚笼等特殊墙仍拦截。
+			if(obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice || obstacle.type == /obj/structure/forcefield_weak/shelter_wall)
+				continue
+			return FALSE
+		if(istype(obstacle, /obj/effect))
+			if(istype(obstacle, /obj/effect/forcefield) || istype(obstacle, /obj/effect/solid_invisible_barrier) || istype(obstacle, /obj/effect/oneway))
+				return FALSE
+			continue
+		if((isstructure(obstacle) || istype(obstacle, /obj/machinery)) && (obstacle.density || obstacle.opacity || attack_surface(obstacle)))
+			kind = room_building
+	return kind
 
 /datum/z121_lich_controller/proc/spatial_wall_between(turf/from, turf/destination)
 	for(var/turf/tile as anything in get_line(from, destination))
@@ -54,16 +75,21 @@
 	var/list/sectors = list()
 	var/list/unsafe = list()
 	var/list/floors = list()
-	for(var/turf/tile as anything in controller.room_tiles)
-		if(!controller.room_floor(tile))
+	// 浅水也能站人，不能直接用只包含地板的军团召唤列表。
+	for(var/turf/open/tile in controller.arena)
+		var/kind = controller.room_floor_kind(tile)
+		if(!kind)
 			continue
 		floors += tile
+		// 雷柱、火柱的中心也要在建筑格上生成。建筑格必定危险，不占用空地的安全格配额。
+		var/rank = safety_rank(tile, tile.x + shift_x, tile.y + shift_y)
+		if(kind == controller.room_building)
+			continue
 		var/sector = "[round((tile.x - controller.throne.x) / 8)],[round((tile.y - controller.throne.y) / 8)]"
 		var/list/bands = sectors[sector]
 		if(!bands)
 			bands = list(list(), list(), list(), list(), list())
 			sectors[sector] = bands
-		var/rank = safety_rank(tile, tile.x + shift_x, tile.y + shift_y)
 		if((locate(/obj/effect/curtain_fire) in tile) || (locate(/obj/structure/forcefield_weak) in tile))
 			bands[5] += tile
 		else

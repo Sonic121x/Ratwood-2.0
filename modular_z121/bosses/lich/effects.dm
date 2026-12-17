@@ -311,7 +311,7 @@
 	controller.track_effect(new /obj/effect/temp_visual/explosion(center))
 	playsound(center, pick(explode_sound), 75, TRUE)
 	for(var/turf/tile in range(1, center))
-		if(!controller.clear_path(center, tile))
+		if(!controller.area_clear(center, tile))
 			continue
 		for(var/mob/living/victim in tile)
 			if((victim in struck) || !controller.can_hit(victim))

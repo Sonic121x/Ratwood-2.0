@@ -11,7 +11,6 @@
 	var/const/path_occupy = 3
 	var/const/path_ground = 4
 	var/const/path_breach = 5
-	var/const/path_room = 6
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt_probe
 
 // 单向门外的走廊也被地图标为 bossroom，须同时过滤禁传送地毯和屏障。
@@ -19,7 +18,7 @@
 	var/turf/tile = get_turf(place)
 	return tile && throne && tile.z == throne.z && get_area(tile) == arena && !tile.teleport_restricted && !(locate(/obj/effect/oneway/lich) in tile)
 
-// 在实际接战时收集同楼层地板。每轮预警、落地时再检查临时墙体等动态障碍。
+// 军团分区和召唤仍只使用同楼层地板，不扩大到法阵能覆盖的浅水。
 /datum/z121_lich_controller/proc/collect_room_tiles()
 	room_tiles.Cut()
 	for(var/turf/open/floor/tile in arena)
@@ -43,8 +42,24 @@
 		bolt_probe.firer = boss
 	return obstacle.CanPass(bolt_probe, from)
 
+// 家具上可以有站立或躺卧的角色。不能仅按密度判断，开柜和攀爬过程中密度也会变化。
+/datum/z121_lich_controller/proc/attack_surface(obj/obstacle)
+	if(obstacle.flags_1 & ON_BORDER_1)
+		return FALSE
+	if(istype(obstacle, /obj/machinery))
+		var/obj/machinery/machine = obstacle
+		return machine.climbable
+	if(!isstructure(obstacle))
+		return FALSE
+	var/obj/structure/surface = obstacle
+	if(istype(surface, /obj/structure/closet))
+		return room_storage(surface)
+	if(istype(surface, /obj/structure/rack))
+		return surface.density || surface.climbable
+	return surface.climbable || istype(surface, /obj/structure/table) || istype(surface, /obj/structure/bed) || istype(surface, /obj/structure/chair)
+
 // 闪现用默认通道。局部地面法术可越过透明召唤墙，崩解只能到达迎面第一段墙体。
-/datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous, atom/firer, obj/structure/forcefield_weak/breach_target)
+/datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous, atom/firer, obj/structure/forcefield_weak/breach_target, area_target = FALSE)
 	if(!in_arena(tile) || tile.opacity)
 		return FALSE
 	if(mode != path_sight && (!isopenturf(tile) || tile.density))
@@ -58,8 +73,7 @@
 	for(var/obj/obstacle in tile)
 		if(mode == path_breach && obstacle == breach_target)
 			continue
-		// 力墙可以直接盖在施法者身上。不能用同格临时墙抹去已预警的地板伤害。
-		if(mode == path_room && (obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice || obstacle.type == /obj/structure/forcefield_weak/shelter_wall))
+		if(area_target && attack_surface(obstacle))
 			continue
 		if(obstacle.opacity)
 			return FALSE
@@ -68,7 +82,7 @@
 		if(mode == path_bolt && istype(obstacle, /obj/structure/fluff/statue) && get_dir(tile, previous) == obstacle.dir)
 			return FALSE
 		if(istype(obstacle, /obj/machinery/light/rogue/firebowl))
-			if(mode == path_occupy || mode == path_room)
+			if(mode == path_occupy)
 				return FALSE
 			if(mode == path_ground || mode == path_breach)
 				continue
@@ -81,7 +95,7 @@
 			continue
 		if(mode == path_ground && (obstacle.type == /obj/structure/forcefield_weak || obstacle.type == /obj/structure/forcefield_weak/ice))
 			continue
-		if(mode == path_occupy || mode == path_room || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
+		if(mode == path_occupy || (!istype(obstacle, /obj/structure/table) && !istype(obstacle, /obj/structure/chair)))
 			return FALSE
 	return TRUE
 
@@ -95,16 +109,20 @@
 	return clear_path(start, end, path_bolt, firer)
 
 /datum/z121_lich_controller/proc/ground_clear(turf/start, turf/end)
-	return clear_path(start, end, path_ground)
+	return clear_path(start, end, path_ground, area_attack = TRUE)
 
-/datum/z121_lich_controller/proc/clear_path(turf/start, turf/end, mode, atom/firer)
+// 斩击、斥退和溅射仍受力墙阻挡。只放宽终点，路径和斜角两侧照常判定。
+/datum/z121_lich_controller/proc/area_clear(turf/start, turf/end)
+	return clear_path(start, end, area_attack = TRUE)
+
+/datum/z121_lich_controller/proc/clear_path(turf/start, turf/end, mode, atom/firer, area_attack = FALSE)
 	if(!in_arena(start) || !in_arena(end))
 		return FALSE
 	var/turf/previous = start
 	for(var/turf/tile as anything in get_line(start, end))
 		if(tile == start)
 			continue
-		if(!open_tile(tile, mode, previous, firer))
+		if(!open_tile(tile, mode, previous, firer, area_target = area_attack && tile == end))
 			return FALSE
 		if(tile.x != previous.x && tile.y != previous.y)
 			if(!open_tile(locate(previous.x, tile.y, tile.z), mode, previous, firer) && !open_tile(locate(tile.x, previous.y, tile.z), mode, previous, firer))
@@ -144,7 +162,7 @@
 	if(valid_player(focus))
 		return TRUE
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
-		if(valid_player(player))
+		if(room_challenger(player))
 			return TRUE
 	return FALSE
 

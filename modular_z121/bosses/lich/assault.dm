@@ -164,7 +164,7 @@
 	var/beam_dir
 
 /datum/z121_lich_cast/sweep/reachable(turf/tile)
-	return tile && controller.clear_path(origin, tile)
+	return tile && controller.area_clear(origin, tile)
 
 /datum/z121_lich_cast/sweep/select_tiles()
 	if(controller.phase < 3 || !controller.can_see_unit(controller.focus) || !reachable(aim))
@@ -210,7 +210,7 @@
 	damage = 30
 
 /datum/z121_lich_cast/repulse/reachable(turf/tile)
-	return tile && controller.clear_path(origin, tile)
+	return tile && controller.area_clear(origin, tile)
 
 /datum/z121_lich_cast/repulse/select_tiles()
 	var/nearby = 0

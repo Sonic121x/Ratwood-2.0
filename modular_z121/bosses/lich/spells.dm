@@ -182,7 +182,7 @@
 
 /datum/z121_lich_cast/proc/reachable(turf/tile)
 	if(room_spell)
-		return controller.room_floor(tile)
+		return !!controller.room_floor_kind(tile)
 	return tile && controller.ground_clear(origin, tile)
 
 /datum/z121_lich_cast/proc/can_resolve(turf/tile)
@@ -211,6 +211,11 @@
 			show_warning(tile, delay)
 	if(warning)
 		controller.announce(span_boldwarning(warning))
+	if(room_spell && !harmless)
+		// 关盖会遮挡视野。只向本轮危险格内躲进箱柜的玩家补发提示。
+		for(var/mob/living/player in SSmobs.clients_by_zlevel[origin.z])
+			if(!isturf(player.loc) && controller.room_challenger(player) && (get_turf(player) in tiles))
+				to_chat(player, span_userdanger("「[label]」的法印正在下方亮起！躲进箱柜也无法避开，快离开这里！"))
 	if(charge_sound)
 		playsound(origin, charge_sound, 50, TRUE)
 	// 例如 0.5 秒前摇不应被 0.2 秒的处理间隔拖到 0.6 秒。打断时随本次施法一同删除。
@@ -225,6 +230,20 @@
 	if(room_spell)
 		draw_pattern()
 
+// 结算时读取当前占位，不保存预警时的角色。只取箱柜的直属玩家，不递归查找其他容器。
+/datum/z121_lich_cast/proc/targets_on(turf/tile)
+	var/list/targets
+	for(var/mob/living/unit in tile)
+		LAZYADD(targets, unit)
+	if(room_spell)
+		for(var/obj/structure/closet/box in tile)
+			if(!controller.room_storage(box))
+				continue
+			for(var/mob/living/player in box)
+				if(player.client)
+					LAZYADD(targets, player)
+	return targets
+
 /datum/z121_lich_cast/proc/release()
 	for(var/turf/tile as anything in tiles)
 		if(!can_resolve(tile))
@@ -232,8 +251,13 @@
 		// 全厅只在稀疏的固定格播放大型动画。预警覆盖和命中判定仍逐格执行。
 		if(!room_spell || room_impact(tile))
 			show_impact(tile)
-		for(var/mob/living/victim in tile)
-			if((victim in struck) || !controller.can_hit(victim))
+		for(var/mob/living/victim as anything in targets_on(tile))
+			if(QDELETED(victim) || (victim in struck) || get_turf(victim) != tile)
+				continue
+			if(isturf(victim.loc))
+				if(!controller.can_hit(victim))
+					continue
+			else if(!room_spell || !controller.room_challenger(victim))
 				continue
 			if(room_spell && controller.spatial_wall_between(origin, tile))
 				continue
@@ -362,7 +386,7 @@
 	damage = 100
 
 /datum/z121_lich_cast/lightning/verdict/hit(mob/living/victim, factor)
-	shock(victim, (victim.loc in centers) ? damage : 60, factor)
+	shock(victim, (get_turf(victim) in centers) ? damage : 60, factor)
 
 /datum/z121_lich_cast/rain
 	label = "毁灭火雨"
