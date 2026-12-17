@@ -1,5 +1,6 @@
 /mob/living/simple_animal/hostile/boss/lich
 	var/datum/z121_lich_controller/z121_lich
+	var/z121_lich_staff_due = FALSE
 
 // 先让原生初始化完整授予银弱点、闪现和行动点技能，再在同一轮初始化结束时接管。
 /mob/living/simple_animal/hostile/boss/lich/ComponentInitialize()
@@ -46,6 +47,7 @@
 	next_cast = INFINITY
 	ranged_ignores_vision = FALSE
 	z121_lich = new(src)
+	loot = loot.Copy()
 
 // 关闭旧的主动搜索与受伤重选，避免两个调度器在同一拍修改目标。
 /mob/living/simple_animal/hostile/boss/lich/AICanContinue(list/possible_targets)
@@ -100,5 +102,18 @@
 	return ..()
 
 /mob/living/simple_animal/hostile/boss/lich/death(gibbed)
+	// 父级死亡流程在控制器清理后才调用 drop_loot。重置及直接删除不经过这里。
+	if(!QDELETED(z121_lich))
+		z121_lich_staff_due = TRUE
 	QDEL_NULL(z121_lich)
 	return ..()
+
+/mob/living/simple_animal/hostile/boss/lich/drop_loot()
+	if(!z121_lich_staff_due)
+		return ..()
+	z121_lich_staff_due = FALSE
+	// 仅在这次原生掉落中追加法杖，钥匙仍由原版死亡动画结束时生成。
+	loot |= /obj/item/rogueweapon/woodstaff/implement/grand/z121_lich
+	. = ..()
+	loot -= /obj/item/rogueweapon/woodstaff/implement/grand/z121_lich
+	visible_message(span_boldannounce("随着不死教皇的身躯化为尘埃，一柄缠绕着紫色魂火的权杖坠落在地。它的主人已经死去，杖中的亡魂却仍在低语。"))

@@ -577,3 +577,6 @@
 #include "bosses/lich/reinforcements.dm"
 #include "bosses/lich/echoes.dm"
 #include "bosses/lich/allies.dm"
+#include "weapons/lichstaff.dm"
+#include "bosses/lich/staff_spell.dm"
+#include "bosses/lich/staff_soul.dm"

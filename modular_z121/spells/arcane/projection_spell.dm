@@ -37,6 +37,7 @@
 	var/static/list/special_templates = list(
 		/obj/item/rogueweapon/lordscepter,
 		/obj/item/rogueweapon/woodstaff/aries,
+		/obj/item/rogueweapon/woodstaff/implement/grand/z121_lich,
 		/obj/item/rogueweapon/mace/stunmace,
 		/obj/item/rogueweapon/mace/maul/grand/malum,
 		/obj/item/rogueweapon/spear/keep_standard,
