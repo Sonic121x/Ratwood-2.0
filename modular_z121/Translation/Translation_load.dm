@@ -28,6 +28,7 @@
 #include "world/hoardmaster.dm"
 #include "world/map_labels.dm"
 #include "world/building_labels.dm"
+#include "world/pilgrim_display.dm"
 #include "world/player_archives.dm"
 #include "world/scom_tags.dm"
 #include "world/treasury.dm"

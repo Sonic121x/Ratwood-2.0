@@ -188,7 +188,7 @@
 		revert_cast()
 		return
 
-	// Find destination area
+	var/on_pilgrim = SSmapping.current_map.map_name == "Pilgrim" // 自定义修改：朝圣城的海岸使用独立区域类型。
 	var/static/list/possible_areas = list(
 		/area/rogue/outdoors/beach,
 		/area/rogue/outdoors/beach/north,
@@ -197,7 +197,7 @@
 		/area/rogue/outdoors/bograt/sunken,
 		/area/rogue/under/cavewet/river,
 	)
-	var/area/destination_area = GLOB.areas_by_type[pick(possible_areas)]
+	var/area/destination_area = GLOB.areas_by_type[pick(on_pilgrim ? list(/area/rogue/outdoors/beach/grim, /area/rogue/outdoors/beach/north/grim, /area/rogue/outdoors/beach/south/grim) : possible_areas)] // 自定义修改：梦行跃迁仅在朝圣城取该图实际存在的港口与两岸。
 	if(!destination_area)
 		revert_cast()
 		return
@@ -205,7 +205,7 @@
 	// Find safe turfs in destination area
 	var/list/safe_turfs = list()
 	for(var/turf/T in get_area_turfs(destination_area))
-		if(istype(T, /turf/open/water/ocean/deep))
+		if(on_pilgrim ? !istype(T, /turf/open/floor) : istype(T, /turf/open/water/ocean/deep)) // 自定义修改：朝圣城海岸包含多层悬空格，限制落点为实地。
 			continue
 		if(T.density)
 			continue

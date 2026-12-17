@@ -302,4 +302,69 @@
 		"Wizard Tower - Basement" = "法师塔 - 地下室",
 		"Wizard Tower - Entrance" = "法师塔 - 入口"
 	)
-	return labels[tag] || tag
+	if(tag == "Inn - HUNT Room" && SSmapping?.current_map?.map_name == "Pilgrim")
+		return "旅店 - 猎人套房"
+	if(labels[tag])
+		return labels[tag]
+	if(SSmapping?.current_map?.map_name == "Pilgrim")
+		return get_pilgrim_address_display(tag)
+	return tag
+
+// 通讯石、赫尔墨斯和神经锁的地址。设备配对和目录索引仍使用地图原值。
+/proc/get_pilgrim_address_display(tag)
+	var/static/list/addresses = list(
+		"Apothecary - Dorms" = "药房 - 宿舍", "Apothecary rear" = "药房后门",
+		"Arena Battlements" = "竞技场城垛", "Arena East Overview" = "竞技场东看台", "Arena Viewbox" = "竞技场包厢", "Arena West Overview" = "竞技场西看台",
+		"Baths - Entry" = "浴场 - 入口", "Baths - Front Desk" = "浴场 - 前台", "Baths - Gambling Hall" = "浴场 - 赌厅",
+		"Baths - Public Bath" = "浴场 - 公共浴池", "Baths - Public Bath Three" = "浴场 - 三号公共浴池", "Baths - Public Bath Two" = "浴场 - 二号公共浴池",
+		"Brewer's House" = "酿酒师之家", "Cathedral - Bell Chamber" = "大教堂 - 钟室", "Cathedral - Noccite Study" = "大教堂 - 诺克信徒书房",
+		"Chapel - Main Hall" = "礼拜堂 - 正厅", "Chapel - Upper Halls East" = "礼拜堂 - 楼上东厅", "Chapel - Upper Halls West" = "礼拜堂 - 楼上西厅",
+		"Checkpoint Ground Floor" = "哨卡底层", "Checkpoint Kitchen" = "哨卡厨房", "Checkpoint Southwest Tower" = "哨卡西南塔楼", "Checkpoint Upper Floor" = "哨卡上层",
+		"Church - Abyssal Sanctum" = "教堂 - 深渊圣所", "Church - Basement Medical Storage" = "教堂 - 地下药库",
+		"Crier - Lobby" = "镇报官 - 门厅", "Duke's Bath" = "公爵浴室", "Duke's Chambers" = "公爵寝宫", "Duke's Dining Room" = "公爵餐厅",
+		"Duke's Kitchen" = "公爵厨房", "Duke's Office" = "公爵书房", "Dungeon Office" = "地牢办公室",
+		"Fisher'/turf/closed/wall/mineral/rogue/stone/window/blue_moss House" = "渔夫之家",
+		"Garrison - Hall" = "驻军营房 - 大厅", "Garrison - Kitchen" = "驻军营房 - 厨房", "Garrison - Rear Entrance" = "驻军营房 - 后门",
+		"Guild - Guildmaster Office" = "行会 - 会长办公室", "Guild - Kitchen" = "行会 - 厨房", "Guild - Smithy" = "行会 - 铁匠铺", "Guild - Tailor" = "行会 - 裁缝铺",
+		"Hand's Chambers" = "执政之手寝室", "Heir's Hall" = "继承人厅", "Inn - Garden" = "旅店 - 花园", "Inn - Main Hall" = "旅店 - 大厅", "Inquisition" = "审判庭",
+		"Keep - Ballroom" = "城堡 - 舞厅", "Keep - Basement Halls" = "城堡 - 地下大厅", "Keep - Cell" = "城堡 - 牢房",
+		"Keep - Councillor's Office" = "城堡 - 参议办公室", "Keep - Councillor's Quarters" = "城堡 - 参议住所", "Keep - Entry Hall" = "城堡 - 门厅",
+		"Keep - Front Gate" = "城堡 - 正门", "Keep - Front Gatehouse" = "城堡 - 正门门楼", "Keep - Main Kitchen" = "城堡 - 大厨房",
+		"Keep - Marshal's Office" = "城堡 - 执法官办公室", "Keep - Royal Guard Quarters" = "城堡 - 王室卫队宿舍",
+		"Keep - Seneschal's Office" = "城堡 - 首席管家办公室", "Keep - Seneschal's Room" = "城堡 - 首席管家卧室",
+		"Keep - Sergeant's Office" = "城堡 - 军士办公室", "Keep - Squire Quarter" = "城堡 - 侍从宿舍",
+		"Keep - Throne Room" = "城堡 - 王座厅", "Keep - Toilet" = "城堡 - 厕所", "Keep - VIP Guest Room I" = "城堡 - 一号贵宾房", "Keep - VIP Guest Room II" = "城堡 - 二号贵宾房",
+		"Keep - War Room" = "城堡 - 军议厅", "Keep - Wine Cellar" = "城堡 - 酒窖",
+		"Keep Towers - East" = "城堡 - 东塔", "Keep Towers - North" = "城堡 - 北塔", "Keep Towers - Southwest" = "城堡 - 西南塔", "Keep Towers - West" = "城堡 - 西塔",
+		"Knightly Chambers" = "骑士寝室", "Knights Hall" = "骑士厅", "Manor - Front Portcullis" = "庄园 - 正门吊闸", "Manor - Guestrooms" = "庄园 - 客房",
+		"Mercenary Hall" = "佣兵大厅", "Merchant - Ground Floor" = "商行 - 底层", "Merchant - Shopfront" = "商行 - 店面",
+		"Northern Gate - Gatehouse" = "北门 - 门楼", "Northern Pilgrim - Guild" = "朝圣城北区 - 行会", "Northern Pilgrim - Inn" = "朝圣城北区 - 旅店",
+		"Northwesterly House - 1st Floor" = "西北民居 - 一楼", "Northwesterly House - 2nd Floor" = "西北民居 - 二楼", "Northwesterly House - Ground Floor" = "西北民居 - 底层",
+		"Old College - Dormitory" = "旧学院 - 宿舍", "Old College - Laboratory" = "旧学院 - 实验室", "Old College - Mage quarters" = "旧学院 - 法师住所",
+		"Old College - Rooftop Garden" = "旧学院 - 屋顶花园", "Sanctum of Pestra" = "佩斯特拉圣所",
+		"Soilsons - Farm" = "农人 - 农场", "Soilsons - Kitchen" = "农人 - 厨房",
+		"Southern Gate" = "南门", "Southern Gate - Second Floor" = "南门 - 二楼", "Southern Pilgrim - Smithy" = "朝圣城南区 - 铁匠铺",
+		"Southwest Noble Estate - ground floor." = "西南贵族宅邸 - 底层", "Southwest Noble Estate - upper floor." = "西南贵族宅邸 - 上层",
+		"Sport Yard" = "训练场", "Sports Arena" = "竞技场", "Stewardry - Basement" = "总管府 - 地下室", "Stewardry - Front Desk" = "总管府 - 前台",
+		"Stewardry - Gathering Room" = "总管府 - 会客厅", "Stewardry - Kitchen" = "总管府 - 厨房",
+		"Towers - Far Southeast" = "东南外塔", "Towers - Far Southwest" = "西南外塔", "Towers - Northwest" = "西北塔楼",
+		"Towers - Southeast" = "东南塔楼", "Towers - Southwest" = "西南塔楼", "Towers - West" = "西塔楼",
+		"Town Central Apartment" = "城中心公寓", "Town Central Noble Apartment #1" = "城中心一号贵族公寓",
+		"University - Archmages Office" = "大学 - 大法师办公室", "University - Associate's Laboratory" = "大学 - 魔法师助手实验室",
+		"University - Court Magician's Office" = "大学 - 宫廷法师办公室", "University - Lecture Hall" = "大学 - 讲堂", "University - Tower Top Floor" = "大学 - 塔楼顶层",
+		"University Grounds Residential Tower" = "大学宿舍塔楼", "Vault Door Entry" = "金库大门入口", "Vault Hall Entry" = "金库大厅入口", "Veteran's Home" = "老兵之家",
+		"Warden Barracks - Basement" = "守林人营房 - 地下室", "Warden South Barracks - Basement" = "守林人南营 - 地下室", "Wardens South - Kitchen" = "守林人南营 - 厨房",
+		"Wardens South - Second Floor" = "守林人南营 - 二楼", "Wardens South - Upper Floor" = "守林人南营 - 上层",
+		"Wardens' Barracks - 1st Floor" = "守林人营房 - 一楼", "Wardens' Barracks - 2nd Floor Armory" = "守林人营房 - 二楼军械库", "Wardens' Barracks - 2nd Floor Quarters" = "守林人营房 - 二楼宿舍",
+		"Wardens' east Barracks - Ground Floor" = "守林人东营 - 底层", "Wardens' south Barracks - Ground Floor" = "守林人南营 - 底层", "Western Gatehouse" = "西门门楼",
+		"Abandoned Hot Springs" = "废弃温泉", "Bathhouse Hall" = "浴场大厅", "Bathhouse Office" = "浴场办公室", "Bilewood Hamlet Gatehouse" = "胆木林村门楼",
+		"Bilewood Hamlet Wall" = "胆木林村城墙", "Bishop's Chambers" = "主教寝室", "Chapel exterior" = "礼拜堂外", "Church Upper Cathedral" = "教堂上层大殿",
+		"Clinic Foyer" = "诊所门厅", "College Library" = "学院图书馆", "Councillor" = "参议", "Duke's Quarters" = "公爵住所",
+		"Entrance to Mount Decapitation" = "黯尖山入口", "Farmhouse" = "农舍", "Guild Lobby" = "行会门厅", "Guild Upper" = "行会上层", "Guild Workshop" = "行会工坊",
+		"Inquisition's Basement" = "审判庭地下室", "Inquisition's Basement Hallway" = "审判庭地下走廊", "Inquisition's Quarters" = "审判庭宿舍",
+		"Inquisitor's Chambers" = "审判官寝室", "Keep Front Yard" = "城堡前院", "Keep Throne" = "城堡王座", "Manor Lower Vestibule" = "庄园下层门厅",
+		"Mercenary Guild" = "佣兵公会", "MercenaryGuild" = "佣兵公会", "Riverside Inn" = "河畔旅店", "Seneschal's Office" = "首席管家办公室",
+		"South Gatehouse" = "南门门楼", "War Room" = "军议厅", "Wardens' Eastern Barracks" = "守林人东营", "Wardens' Outpost" = "守林人哨所",
+		"Wardens' Southern Barracks" = "守林人南营", "Witch's Hill House" = "女巫山居",
+	)
+	return addresses[tag] || tag

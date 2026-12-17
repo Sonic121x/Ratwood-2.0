@@ -84,6 +84,9 @@
 					rolestonotify = GLOB.inquisition_positions
 				if("Garrison", "Warden Fort")
 					rolestonotify = GLOB.garrison_positions + GLOB.noble_positions
+			if(specific_location) // 自定义修改：朝圣城的仆役铃按摆放位置通知城堡人员
+				rolestonotify = list("Seneschal", "Servant")
+				localarea_display = pilgrim_bell_location(specific_location)
 			send_ooc_note(("我隐约听到了[src]被敲响的声音。有人在[localarea_display]召唤我。"), job = rolestonotify)
 
 /obj/structure/standingbell/proc/reset_cooldown()

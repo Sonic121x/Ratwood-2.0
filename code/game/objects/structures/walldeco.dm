@@ -265,6 +265,8 @@
 	. = ..()
 	if(SSmapping.current_map.map_name == "Rockhill")
 		name = "岩丘旗"
+	else if(SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城旗帜使用本地领地名
+		name = "朝圣城旗"
 	else if(SSmapping.current_map.map_name == "Desert Town")
 		name = "阿尔-阿舒尔旗"
 		desc = "一面印着苏丹国骄傲纹章色的旗帜在微风中飘扬。"

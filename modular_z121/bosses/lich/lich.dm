@@ -29,7 +29,7 @@
 		if(retry)
 			addtimer(CALLBACK(src, PROC_REF(z121_try_lich_controller), spawn_tile, FALSE), 1 SECONDS)
 		return
-	if(!(map_name in list("dun_world.dmm", "dun_worldredux.dmm", "dun_world_old.dmm", "deserttown.dmm")))
+	if(!(map_name in list("dun_world.dmm", "dun_worldredux.dmm", "dun_world_old.dmm", "deserttown.dmm", "jagged_jaw.dmm")))
 		return
 	// 未显式配置 traits 的地图由 LoadGroup 在实际楼层上补 ZTRAITS_STATION。
 	if(z < SSmapping.station_start || (length(map.traits) ? z >= SSmapping.station_start + length(map.traits) : !is_station_level(z)))

@@ -44,7 +44,7 @@ SUBSYSTEM_DEF(ParticleWeather)
 			LAZYINITLIST(elligble_weather)
 			elligble_weather[W] = probability
 	switch(SSmapping.current_map.map_name)
-		if("Rockhill")
+		if("Rockhill", "Pilgrim") // 自定义修改：朝圣城沿用岩丘天气
 			selected_forecast = new /datum/forecast/rockhill()
 		if("Dun World")
 			selected_forecast = new /datum/forecast/dunworld()

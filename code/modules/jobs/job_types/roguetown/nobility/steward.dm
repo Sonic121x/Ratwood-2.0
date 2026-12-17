@@ -78,7 +78,7 @@
 		/obj/item/mini_flagpole/steward = 1,
 	)
 	id = /obj/item/scomstone
-	if(SSmapping.current_map.map_name == "Rockhill")
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城宫廷总管沿用岩丘制式
 		armor = /obj/item/clothing/suit/roguetown/armor/leather/newkeep/steward
 		// shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/red//actually dress under overshirt doesn't look too bad
 	if(H.mind)

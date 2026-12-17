@@ -44,7 +44,7 @@
 	var/modifier = 0
 
 	// Map-specific adjustments
-	if(SSmapping.current_map.map_name == "Rockhill")	//rockhill temperatures are moderate and wet climate
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城采用岩丘昼夜温差
 	// Time-of-day adjustments
 		if(time_flags & TIME_OF_DAY_BIT_DAY)
 			modifier += 20

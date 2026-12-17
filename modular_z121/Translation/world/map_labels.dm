@@ -52,6 +52,18 @@
 		THREAT_REGION_JUNGLE = "恐惧丛林",
 		THREAT_REGION_ISLAND = "新王田郊野"
 	)
+	if(SSmapping?.current_map?.map_name == "Pilgrim")
+		// 朝圣城复用腐木谷的任务规则。副本仅更换显示名称，保留原区域键和其他地图的静态表。
+		var/static/list/pilgrim_names
+		if(pilgrim_names)
+			return pilgrim_names
+		pilgrim_names = display_names.Copy()
+		pilgrim_names[THREAT_REGION_AZURE_BASIN] = "锯齿盆地"
+		pilgrim_names[THREAT_REGION_AZURE_GROVE] = "锯齿林地"
+		pilgrim_names[THREAT_REGION_AZUREAN_COAST] = "苦水海岸"
+		pilgrim_names[THREAT_REGION_MOUNT_DECAP] = "黯尖山"
+		pilgrim_names[THREAT_REGION_TERRORBOG] = "腐肠沼泽"
+		return pilgrim_names
 	return display_names
 
 /proc/get_threat_region_display_name(region)

@@ -90,7 +90,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 		cloak = /obj/item/clothing/cloak/lordcloak/ladycloak
 		wrists = /obj/item/clothing/wrists/roguetown/royalsleeves
 		shoes = /obj/item/clothing/shoes/roguetown/shortboots
-		if(SSmapping.current_map.map_name == "Rockhill")
+		if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城公爵夫人沿用岩丘礼服
 			armor = null
 			wrists = null
 			mask = /obj/item/clothing/head/roguetown/duchess_hood
@@ -111,7 +111,7 @@ GLOBAL_LIST_EMPTY(lord_titles)
 		shirt = /obj/item/clothing/suit/roguetown/shirt/undershirt/black
 		armor = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/house_colored/royal
 		shoes = /obj/item/clothing/shoes/roguetown/boots
-		if(SSmapping.current_map.map_name == "Rockhill")
+		if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城公爵沿用岩丘礼服
 			armor = /obj/item/clothing/suit/roguetown/armor/leather/newkeep/duke
 			cloak = null
 		if(SSmapping.current_map.map_name == "Desert Town")

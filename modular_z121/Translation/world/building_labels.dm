@@ -344,7 +344,10 @@
 		"if you are reading this, the ten says you are a nerd." = "你若读到了这行字，十神说你是个书呆子。", "the 'high' road" = "所谓的“高路”", "jumping test zone" = "跳跃试练区",
 		"throw live meat in pit, rejoice, it squirms and screams !" = "把活肉扔进坑里！看它扭动，听它尖叫，多痛快！", "inedible parts" = "不可食用的部位",
 	)
-	return labels[lowertext(value)] || get_scom_tag_display(get_update_map_display(value))
+	var/translated = labels[lowertext(value)] || get_scom_tag_display(get_update_map_display(value))
+	if(translated == value && SSmapping?.current_map?.map_name == "Pilgrim")
+		return get_pilgrim_map_display(value)
+	return translated
 
 /// Only text supplied by the map is eligible. A later rename or player inscription displays verbatim.
 /atom/var/tmp/list/building_label_sources

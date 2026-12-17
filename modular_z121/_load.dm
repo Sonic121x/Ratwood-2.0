@@ -580,3 +580,9 @@
 #include "weapons/lichstaff.dm"
 #include "bosses/lich/staff_spell.dm"
 #include "bosses/lich/staff_soul.dm"
+
+#include "maps/jagged_jaw/adjustment.dm"
+#include "maps/jagged_jaw/terrain.dm"
+#include "maps/jagged_jaw/objects.dm"
+#include "maps/jagged_jaw/access.dm"
+#include "maps/jagged_jaw/housing.dm"

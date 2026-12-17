@@ -29,6 +29,11 @@ map rockhill
 	votable
 endmap
 
+# 自定义修改：朝圣城参加常规地图投票，保留岩丘默认
+map jagged_jaw
+	votable
+endmap
+
 map byos
 	maxplayers 100
 endmap

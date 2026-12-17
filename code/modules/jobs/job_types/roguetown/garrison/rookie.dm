@@ -86,7 +86,7 @@
 	backr = /obj/item/storage/backpack/rogue/satchel
 	cloak = /obj/item/clothing/cloak/stabard/surcoat/guard
 	head = /obj/item/clothing/head/roguetown/helmet/kettle/
-	if(SSmapping.current_map.map_name == "Rockhill")
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城新兵沿用岩丘城卫制式
 		cloak = /obj/item/clothing/cloak/citywatch
 		head = /obj/item/clothing/head/roguetown/helmet/kettle
 	if(SSmapping.current_map.map_name == "Desert Town")
@@ -159,7 +159,7 @@
 	beltl = /obj/item/rogueweapon/mace/cudgel
 	cloak = /obj/item/clothing/cloak/stabard/surcoat/guard
 	head = /obj/item/clothing/head/roguetown/helmet/kettle
-	if(SSmapping.current_map.map_name == "Rockhill")
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城新兵沿用岩丘城卫制式
 		cloak = /obj/item/clothing/cloak/citywatch
 		head = /obj/item/clothing/head/roguetown/helmet/kettle
 	if(SSmapping.current_map.map_name == "Desert Town")

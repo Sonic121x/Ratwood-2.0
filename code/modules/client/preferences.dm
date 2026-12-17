@@ -2460,7 +2460,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						if(!VM.votable)
 							continue
 
-						var/friendlyname = "[VM.map_name] "
+						var/friendlyname = "[z121_map_display_name(VM.map_name)] "
 						if (VM.voteweight <= 0)
 							friendlyname += "（已禁用）"
 						maplist[friendlyname] = VM.map_name

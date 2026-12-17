@@ -103,7 +103,7 @@ SUBSYSTEM_DEF(mapping)
 		var/datum/map_config/old_config = current_map
 		current_map = global.config.defaultmap
 		if(!current_map || current_map.defaulted)
-			to_chat(world, "<span class='boldannounce'>无法加载下一张地图或默认地图的配置，将使用[old_config.map_name]。</span>")
+			to_chat(world, "<span class='boldannounce'>无法加载下一张地图或默认地图的配置，将使用[z121_map_display_name(old_config.map_name)]。</span>")
 			current_map = old_config
 	if(map_adjustment)
 		map_adjustment.on_mapping_init()
@@ -334,7 +334,7 @@ SUBSYSTEM_DEF(mapping)
 	// load the station
 	station_start = world.maxz + 1
 	#ifdef TESTING
-	INIT_ANNOUNCE("正在加载[current_map.map_name]……")
+	INIT_ANNOUNCE("正在加载[z121_map_display_name(current_map.map_name)]……")
 	#endif
 
 	LoadGroup(FailedZs, "Station", current_map.map_path, current_map.map_file, current_map.map_folder, current_map.traits, ZTRAITS_STATION)

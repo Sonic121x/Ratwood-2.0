@@ -95,7 +95,7 @@
 	beltr = /obj/item/rogueweapon/huntingknife/idagger/steel
 	cloak = /obj/item/clothing/cloak/stabard/surcoat/councillor
 	backpack_contents = list()
-	if(SSmapping.current_map.map_name == "Rockhill")
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城参议沿用岩丘制式
 		armor = /obj/item/clothing/suit/roguetown/armor/leather/newkeep/councillor
 		cloak = null
 	if(SSmapping.current_map.map_name == "Desert Town")

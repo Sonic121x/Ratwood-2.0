@@ -24,6 +24,7 @@
 		return null
 	var/static/list/names = list(
 		"Rockhill" = "岩丘", "Desert Town" = "沙漠镇", "Dun World" = "腐木谷",
+		"Pilgrim" = "朝圣城",
 		"Build Your Own Settlement" = "自建聚落", "Roguetest" = "罗格测试",
 		"Roguetest (no OtherZ)" = "罗格测试（不含其他 Z 层）",
 	)

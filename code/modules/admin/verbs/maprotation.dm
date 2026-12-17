@@ -4,7 +4,7 @@
 	var/list/maprotatechoices = list()
 	for (var/map in config.maplist)
 		var/datum/map_config/VM = config.maplist[map]
-		var/mapname = VM.map_name
+		var/mapname = z121_map_display_name(VM.map_name)
 		if (VM == config.defaultmap)
 			mapname += " （默认）"
 
@@ -91,8 +91,8 @@
 			SSmap_vote.admin_override = TRUE
 	else
 		var/datum/map_config/VM = maprotatechoices[chosenmap]
-		message_admins("[key_name_admin(usr)] 正在将地图更换为 [VM.map_name]")
+		message_admins("[key_name_admin(usr)] 正在将地图更换为 [z121_map_display_name(VM.map_name)]")
 		log_admin("[key_name(usr)] is changing the map to [VM.map_name]")
 		if (SSmap_vote.set_next_map(VM))
-			message_admins("[key_name_admin(usr)] 已将地图更换为 [VM.map_name]")
+			message_admins("[key_name_admin(usr)] 已将地图更换为 [z121_map_display_name(VM.map_name)]")
 			SSmap_vote.admin_override = TRUE

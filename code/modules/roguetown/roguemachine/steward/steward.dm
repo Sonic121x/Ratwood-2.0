@@ -57,7 +57,7 @@
 		daily_payments["Man at Arms"] = 30
 		daily_payments["Warden"] = 20
 		daily_payments["Dungeoneer"] = 25
-	if(SSmapping.current_map.map_name == "Rockhill")
+	if(SSmapping.current_map.map_name == "Rockhill" || SSmapping.current_map.map_name == "Pilgrim") // 自定义修改：朝圣城按岩丘的守军编制发放日薪
 		daily_payments["Watch Captain"] = 35 //Don't get to live in a fancy keep with servants. More expenses.
 		daily_payments["Master Warden"] = 35 //Garrison
 		daily_payments["Sergeant"] = 40 //Garrison

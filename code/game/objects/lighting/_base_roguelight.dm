@@ -54,7 +54,7 @@
 	if(fueluse > 0)
 		fueluse = fueluse - (rand(fueluse*0.1,fueluse*0.3))
 	update_icon()
-	seton(TRUE)
+	seton(!roundstart_forbid) // 自定义修改：朝圣城预设熄灭的灯具保持熄灭
 	update_turf_heat()
 	update_point_ambience()
 	. = ..()

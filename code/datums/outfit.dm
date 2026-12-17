@@ -181,6 +181,8 @@
 		return FALSE
 	if(!skip_pre_equip)
 		pre_equip(H, visualsOnly)
+		if(!visualsOnly && istype(SSmapping?.map_adjustment, /datum/map_adjustment/template/rockhill/pilgrim))
+			apply_pilgrim_keys() // 自定义修改：朝圣城按实际职业配装替换钥匙，跳过角色预览
 
 	// Replace silver items with non-silver alternatives for characters with silver weakness
 	handle_silver_weakness(H)

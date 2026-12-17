@@ -27,7 +27,7 @@ GLOBAL_LIST_INIT(_preloader_path, null)
 			log_mapping("DIRTY VAR: [message]")
 			GLOB.dirty_vars += message
 		#endif
-		what.vars[attribute] = value
+		what.vars[attribute] = istext(value) && SSmapping?.current_map?.map_name == "Pilgrim" ? pilgrim_map_field(what, attribute, value) : value // 自定义修改：限定朝圣城地图预载时的物品与纸条显示处理
 		if((attribute == "name" || attribute == "desc" || attribute == "wrotesign") && what.is_building_label_target()) { what.remember_building_label(attribute, value); }
 /// Template noop (no operation) is used to skip a turf or area when the template is loaded this allows for template transparency
 /// ex. if a ship has gaps in its design, you would use template_noop to fill these in so that when the ship moves z-level, any
