@@ -45,6 +45,33 @@
 			return
 	return ..()
 
+/datum/player_details
+	/// 天定只保存本局首次抽到的各项增减值，远行换角和断线重连后继续使用。
+	var/list/z121_fated_rolls
+
+/datum/statpack/wildcard/fated/apply_to_human(mob/living/carbon/human/recipient)
+	if(!recipient?.mind)
+		return ..()
+
+	// 建角时心智已转移到新角色，客户端可能仍在大厅。
+	var/account = recipient.ckey || ckey(recipient.mind.key)
+	var/datum/player_details/details = account ? GLOB.player_details[account] : null
+	if(!details)
+		return ..()
+
+	var/list/rolls = details.z121_fated_rolls
+	if(isnull(rolls))
+		rolls = list()
+		for(var/stat in stat_array)
+			var/modifier = stat_array[stat]
+			rolls[stat] = islist(modifier) ? rand(modifier[1], modifier[2]) : modifier
+		details.z121_fated_rolls = rolls
+
+	for(var/stat in rolls)
+		recipient.change_stat(stat, rolls[stat])
+	record_featured_object_stat(FEATURED_STATS_STATPACKS, name)
+	return TRUE
+
 // 帽子的原卸装过程保留提示；用零值撤销穿戴时登记的那一笔智力。
 /obj/item/clothing/head/roguetown/wizhat/gen/wise/dropped(mob/user)
 	. = ..()
