@@ -389,43 +389,43 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 /proc/get_job_unavailable_error_message(retval, jobtitle)
 	switch(retval)
 		if(JOB_AVAILABLE)
-			return "[jobtitle]当前可选。"
+			return "[get_job_title_display(jobtitle)]当前可选。"
 		if(JOB_UNAVAILABLE_GENERIC)
-			return "[jobtitle]当前不可选。"
+			return "[get_job_title_display(jobtitle)]当前不可选。"
 		if(JOB_UNAVAILABLE_BANNED)
-			return "你当前已被封禁[jobtitle]。"
+			return "你目前被禁止扮演[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_PLAYTIME)
-			return "你没有足够的游戏时长来解锁[jobtitle]。"
+			return "你的游戏时长不足，尚未解锁[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_ACCOUNTAGE)
-			return "你的账号注册时间不足以解锁[jobtitle]。"
+			return "你的账号注册时间还不够长，尚未解锁[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_SLOTFULL)
-			return "[jobtitle]的人数已满。"
+			return "[get_job_title_display(jobtitle)]的名额已满。"
 		if(JOB_UNAVAILABLE_RACE)
-			return "[jobtitle]不适合你的种族。"
+			return "你的种族不符合[get_job_title_display(jobtitle)]的要求。"
 		if(JOB_UNAVAILABLE_SEX)
-			return "[jobtitle]不适合你的性别。"
+			return "你的性别不符合[get_job_title_display(jobtitle)]的要求。"
 		if(JOB_UNAVAILABLE_AGE)
-			return "[jobtitle]不适合你这年龄。"
+			return "你的年龄不符合[get_job_title_display(jobtitle)]的要求。"
 		if(JOB_UNAVAILABLE_PATRON)
-			return "[jobtitle]需要符合的信仰。"
+			return "你的信仰不符合[get_job_title_display(jobtitle)]的要求。"
 		if(JOB_UNAVAILABLE_LASTCLASS)
-			return "你最近刚玩过[jobtitle]。"
+			return "你最近刚扮演过[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_JOB_COOLDOWN)
 			if(usr.ckey in GLOB.job_respawn_delays)
 				var/remaining_time = round((GLOB.job_respawn_delays[usr.ckey] - world.time) / 10)
-				return "你必须等待 [remaining_time] 秒后才能再次玩[jobtitle]。"
+				return "你还要等 [remaining_time] 秒才能再次扮演[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_VIRTUESVICE)
-			return "[jobtitle]受到你的美德或恶行的限制。"
+			return "你选择的美德或恶习与[get_job_title_display(jobtitle)]冲突。"
 		if(JOB_UNAVAILABLE_PQ)
 			var/datum/job/job = SSjob.GetJob(jobtitle)
 			if(job && !isnull(job.min_pq))
 				var/player_pq = get_playerquality(usr?.ckey)
-				return "你未达到[jobtitle]的玩家品质要求。（要求：[job.min_pq]，当前你的 PQ：[player_pq]）"
+				return "你的玩家质量分（PQ）为 [player_pq]，低于[get_job_title_display(jobtitle)]的最低要求 [job.min_pq]。"
 			else if(job && !isnull(job.max_pq))
 				var/player_pq = get_playerquality(usr?.ckey)
-				return "你超出了[jobtitle]的玩家品质要求限制。（最大限制：[job.max_pq]，当前你的 PQ：[player_pq]）"
-			return "你未达到[jobtitle]的玩家品质要求。"
-	return "错误：未知的职位可用性状态。"
+				return "你的玩家质量分（PQ）为 [player_pq]，超过了[get_job_title_display(jobtitle)]的上限 [job.max_pq]。"
+			return "你的玩家质量分（PQ）不符合[get_job_title_display(jobtitle)]的要求。"
+	return "错误：无法判断该职业是否可选。"
 
 //used for latejoining
 /mob/dead/new_player/proc/IsJobUnavailable(rank, latejoin = FALSE)
@@ -632,7 +632,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		var/fakekey = character.ckey
 		if(character.ckey in GLOB.anonymize)
 			fakekey = get_fake_key(character.ckey)
-		GLOB.character_list[character.mobid] = "[fakekey] was [character.real_name] ([rank])<BR>"
+		GLOB.character_list[character.mobid] = "[fakekey] 扮演了 [character.real_name] ([get_job_title_display(rank)])<BR>"
 		GLOB.character_ckey_list[character.real_name] = character.ckey
 		log_character("[character.ckey] ([fakekey]) - [character.real_name] - [rank]")
 	if(GLOB.respawncounts[character.ckey])
@@ -699,15 +699,15 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 				if (CHURCHMEN)
 					cat_name = "教会"
 				if (YEOMEN)
-					cat_name = "自耕农"
+					cat_name = "自耕民"
 				if (PEASANTS)
-					cat_name = "平民"
+					cat_name = "农民"
 				if (YOUNGFOLK)
-					cat_name = "年轻人"
+					cat_name = "边缘居民"
 				if (WANDERERS)
 					cat_name = "漫游者"
 				if (INQUISITION)
-					cat_name = "宗教裁判所"
+					cat_name = "宗教审判所"
 				if (TRIBAL)
 					cat_name = "部族"
 
@@ -738,7 +738,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 					var/command_bold = FALSE
 					if(job in GLOB.noble_positions)
 						command_bold = TRUE
-					var/used_name = job_datum.display_title || job_datum.title
+					var/used_name = get_job_title_display(job_datum.title)
 					if(client.prefs.pronouns == SHE_HER && job_datum.f_title)
 						used_name = job_datum.f_title
 					if(job_datum in SSjob.prioritized_jobs)
@@ -827,7 +827,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 
 /mob/dead/new_player/proc/ViewManifest()
 	var/dat = "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'></head><body>"
-	dat += "<h4>Crew Manifest</h4>"
+	dat += "<h4>人员名册</h4>"
 	dat += GLOB.data_core.get_manifest(OOC = 1)
 
 	src << browse(dat, "window=manifest;size=387x420;can_close=1")

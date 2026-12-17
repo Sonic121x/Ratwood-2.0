@@ -942,7 +942,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	if(!check_rights(R_WATCH))
 		return
 	var/dat
-	dat += "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><h4>Crew Manifest</h4>"
+	dat += "<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'><h4>人员名册</h4>"
 	dat += GLOB.data_core.get_manifest()
 
 	src << browse(dat, "window=manifest;size=387x420;can_close=1")
@@ -1654,7 +1654,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 			return list(
 				"priority" = def["priority"],
 				"group" = def["group"],
-				"label" = A.name || special_role || "反派",
+				"label" = A.get_panel_display_name() || get_special_role_display(special_role) || "反派",
 			)
 
 	return null
@@ -1716,5 +1716,5 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 				entry["health_percent"] = round(clamp((L.health / L.maxHealth) * 100, 0, 100))
 		if(istype(M, /mob/living/carbon/human/species/npc/deadite))
 			entry["role"] = "尸鬼NPC"
-		entry["display_role"] = entry["role"] == "尸鬼NPC" ? entry["role"] : (SSjob.GetJob(entry["role"] || entry["job"])?.display_title || entry["role"] || entry["job"])
+		entry["display_role"] = get_job_title_display(entry["role"] || entry["job"])
 	return entry

@@ -329,7 +329,7 @@
 					events_by_category[event_control.track] = list()
 
 				events_by_category[event_control.track] += list(list(
-					"name" = event_control.name,
+					"name" = event_control.get_display_name(),
 					"count" = occurrences_this_round
 				))
 				has_events = TRUE
@@ -343,7 +343,7 @@
 					var/list/category_events = events_by_category[category]
 
 					data += "<div style='background: #2a2a3a; border: 1px solid #4a4a5a; padding: 15px; border-radius: 4px;'>"
-					data += "<div style='color: #e0e0f0; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #6a6a7a; padding-bottom: 5px; text-align: center;'>[category]</div>"
+					data += "<div style='color: #e0e0f0; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #6a6a7a; padding-bottom: 5px; text-align: center;'>[get_event_track_display(category)]</div>"
 
 					if(length(category_events))
 						for(var/list/event_data in category_events)
@@ -410,7 +410,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(strongest)
 				data += get_headshot_icon(strongest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[strongest.real_name]</font><br><i>[strongest.job]</i><br>(拥有 <font color='#bd1717'>[strongest.STASTR] 点力量</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[strongest.real_name]</font><br><i>[get_job_title_display(strongest.job)]</i><br>(拥有 <font color='#bd1717'>[strongest.STASTR] 点力量</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -421,7 +421,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(fastest)
 				data += get_headshot_icon(fastest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[fastest.real_name]</font><br><i>[fastest.job]</i><br>(拥有 <font color='#54d6c2'>[fastest.STASPD] 点速度</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[fastest.real_name]</font><br><i>[get_job_title_display(fastest.job)]</i><br>(拥有 <font color='#54d6c2'>[fastest.STASPD] 点速度</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -435,7 +435,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(wisest)
 				data += get_headshot_icon(wisest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[wisest.real_name]</font><br><i>[wisest.job]</i><br>(拥有 <font color='#5eb6e6'>[wisest.STAINT] 点智力</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[wisest.real_name]</font><br><i>[get_job_title_display(wisest.job)]</i><br>(拥有 <font color='#5eb6e6'>[wisest.STAINT] 点智力</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -446,7 +446,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(dumbest)
 				data += get_headshot_icon(dumbest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[dumbest.real_name]</font><br><i>[dumbest.job]</i><br>(拥有 <font color='#e67e22'>[dumbest.STAINT] 点智力</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[dumbest.real_name]</font><br><i>[get_job_title_display(dumbest.job)]</i><br>(拥有 <font color='#e67e22'>[dumbest.STAINT] 点智力</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -460,7 +460,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(richest)
 				data += get_headshot_icon(richest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[richest.real_name]</font><br><i>[richest.job]</i><br>(拥有 <font color='#d8dd90'>[get_mammons_in_atom(richest)] 玛门币</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[richest.real_name]</font><br><i>[get_job_title_display(richest.job)]</i><br>(拥有 <font color='#d8dd90'>[get_mammons_in_atom(richest)] 玛门币</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -471,7 +471,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(slowest)
 				data += get_headshot_icon(slowest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[slowest.real_name]</font><br><i>[slowest.job]</i><br>(拥有 <font color='#a569bd'>[slowest.STASPD] 点速度</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[slowest.real_name]</font><br><i>[get_job_title_display(slowest.job)]</i><br>(拥有 <font color='#a569bd'>[slowest.STASPD] 点速度</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -485,7 +485,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(luckiest)
 				data += get_headshot_icon(luckiest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[luckiest.real_name]</font><br><i>[luckiest.job]</i><br>(拥有 <font color='#54d666'>[luckiest.STALUC] 点幸运</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[luckiest.real_name]</font><br><i>[get_job_title_display(luckiest.job)]</i><br>(拥有 <font color='#54d666'>[luckiest.STALUC] 点幸运</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -496,7 +496,7 @@
 			data += "<div style='margin: 10px 0;'>"
 			if(unluckiest)
 				data += get_headshot_icon(unluckiest)
-				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[unluckiest.real_name]</font><br><i>[unluckiest.job]</i><br>(拥有 <font color='#e74c3c'>[unluckiest.STALUC] 点幸运</font>)</div>"
+				data += "<div style='margin: 10px 0;'><font color='#e6a962'>[unluckiest.real_name]</font><br><i>[get_job_title_display(unluckiest.job)]</i><br>(拥有 <font color='#e74c3c'>[unluckiest.STALUC] 点幸运</font>)</div>"
 			else
 				data += "无人"
 			data += "</div>"
@@ -587,9 +587,9 @@
 					if(mind.current)
 						var/jobtext = ""
 						if(mind.special_role)
-							jobtext = " the <b>[mind.special_role]</b>"
+							jobtext = "（<b>[get_special_role_display(mind.special_role)]</b>）"
 						else if(mind.assigned_role && mind.current)
-							jobtext = " the <b>[mind.assigned_role]</b>"
+							jobtext = "（<b>[get_job_title_display(mind.assigned_role)]</b>）"
 						var/usede = get_display_ckey(mind.key)
 						data += "<b>[usede]</b> 曾为 <span style='color:#e6a962'><b>[mind.name]</b>[jobtext]</span>，已"
 						if(mind.current.stat == DEAD)
@@ -663,9 +663,9 @@
 						if(member.current)
 							var/jobtext = ""
 							if(member.special_role)
-								jobtext = " the <b>[member.special_role]</b>"
+								jobtext = "（<b>[get_special_role_display(member.special_role)]</b>）"
 							else if(member.assigned_role && member.current)
-								jobtext = " the <b>[member.assigned_role]</b>"
+								jobtext = "（<b>[get_job_title_display(member.assigned_role)]</b>）"
 							var/usede = get_display_ckey(member.key)
 							data += "<b>[usede]</b> 曾为 <span style='color:#e6a962'><b>[member.name]</b>[jobtext]</span>，已"
 							if(member.current.stat == DEAD)
@@ -701,7 +701,7 @@
 						if(previous_category)
 							data += "</div></div>"
 						data += "<div style='background: #1a0a0a; border: 1px solid #5a3a3a; padding: 12px; border-radius: 4px; margin-bottom: 15px;'>"
-						data += "<div style='color: #d4b4b4; font-weight: bold; margin-bottom: 8px;'>[capitalize(A.roundend_category)]</div>"
+						data += "<div style='color: #d4b4b4; font-weight: bold; margin-bottom: 8px;'>[capitalize(get_antag_category_display(A.roundend_category))]</div>"
 						data += "<div style='margin-left: 10px;'>"
 						current_category = A.roundend_category
 						previous_category = A
@@ -710,9 +710,9 @@
 					if(A.owner?.current)
 						var/jobtext = ""
 						if(A.owner.special_role)
-							jobtext = " the <b>[A.owner.special_role]</b>"
+							jobtext = "（<b>[get_special_role_display(A.owner.special_role)]</b>）"
 						else if(A.owner.assigned_role && A.owner.current)
-							jobtext = " the <b>[A.owner.assigned_role]</b>"
+							jobtext = "（<b>[get_job_title_display(A.owner.assigned_role)]</b>）"
 						var/usede = get_display_ckey(A.owner.key)
 						data += "<b>[usede]</b> 曾为 <span style='color:#e6a962'><b>[A.owner.name]</b>[jobtext]</span>，已"
 						if(A.owner.current.stat == DEAD)

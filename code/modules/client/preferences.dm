@@ -1398,7 +1398,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 			var/expires = "这是永久封禁。"
 			if(ban_details["expiration_time"])
 				expires = " 封禁时长为 [DisplayTimeText(text2num(ban_details["duration"]) MINUTES)]，过期时间为 [ban_details["expiration_time"]]（服务器时间）。"
-			to_chat(user, span_danger("您或此电脑/连接的其他用户（[ban_details["key"]]）被禁止扮演 [href_list["bancheck"]]。<br>封禁原因：[ban_details["reason"]]<br>此封禁（封禁ID #[ban_details["id"]]）由 [ban_details["admin_key"]] 于 [ban_details["bantime"]] 在游戏轮次 ID [ban_details["round_id"]] 中执行。<br>[expires]"))
+			to_chat(user, span_danger("您或此电脑/连接的其他用户（[ban_details["key"]]）被禁止扮演[get_ban_role_display(href_list["bancheck"])]。<br>封禁原因：[ban_details["reason"]]<br>此封禁（封禁ID #[ban_details["id"]]）由 [ban_details["admin_key"]] 于 [ban_details["bantime"]] 在游戏轮次 ID [ban_details["round_id"]] 中执行。<br>[expires]"))
 			return
 	if(href_list["preference"] == "job")
 		switch(href_list["task"])

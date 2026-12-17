@@ -294,7 +294,7 @@ SUBSYSTEM_DEF(migrants)
 		var/fakekey = character.ckey
 		if(character.ckey in GLOB.anonymize)
 			fakekey = get_fake_key(character.ckey)
-		GLOB.character_list[character.mobid] = "[fakekey] was [character.real_name] ([rank])<BR>"
+		GLOB.character_list[character.mobid] = "[fakekey] 扮演了 [character.real_name] ([get_job_title_display(rank)])<BR>"
 		GLOB.character_ckey_list[character.real_name] = character.ckey
 		// no actors_list write here, EquipRank above already filed them under Wanderers in after_spawn().
 		// this used to be Azure's flat actors_list[mobid] = list("name"=..., "rank"=...), but ours is
@@ -629,10 +629,10 @@ SUBSYSTEM_DEF(migrants)
 	. = TRUE
 	var/mob/user = usr
 	message_admins("管理员 [key_name_admin(user)] 正在强制生成下一批移民。")
-	var/picked_wave_type = input(user, "选择要强制生成的移民批次：", "移民")  as null|anything in GLOB.migrant_waves
+	var/picked_wave_type = input_migrant_wave(user)
 	if(!picked_wave_type)
 		return
-	message_admins("管理员 [key_name_admin(user)] 强制生成了下一批移民：[picked_wave_type]")
+	message_admins("管理员 [key_name_admin(user)] 强制生成了下一批移民：[get_migrant_wave_display(picked_wave_type)]")
 	log_game("Admin [key_name_admin(user)] forced next migrant wave: [picked_wave_type]")
 	var/datum/migrant_wave/wave = MIGRANT_WAVE(picked_wave_type)
 	SSmigrants.begin_forming(wave.track, picked_wave_type, forced = TRUE)

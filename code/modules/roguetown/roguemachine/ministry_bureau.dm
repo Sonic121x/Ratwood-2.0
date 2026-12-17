@@ -26,12 +26,12 @@
 /obj/structure/roguemachine/ministry_bureau/examine(mob/user)
 	. = ..()
 	if(!length(active_ministries))
-		. += span_notice("No ministries are in session.")
+		. += span_notice("目前各部都没有大臣在任。")
 		return
-	. += span_notice("Ministries in session:")
+	. += span_notice("各部在任大臣：")
 	for(var/charter in active_ministries)
 		var/datum/ministry/ministry = active_ministries[charter]
-		. += span_notice("[ministry.display_title] — [ministry.councillor?.real_name || "vacant"], seated by [ministry.partner?.real_name || "unknown"].")
+		. += span_notice("[ministry.display_title]——[ministry.councillor?.real_name || "空缺"]，任命人：[ministry.partner?.real_name || "不详"]。")
 
 // Backwards so cutting doesn't skip entries.
 /obj/structure/roguemachine/ministry_bureau/proc/prune_ministries()
@@ -52,17 +52,17 @@
 				SStreasury.noble_incomes[minister] = max(0, SStreasury.noble_incomes[minister] - ministry.income_bonus)
 			if(minister.mind && !minister.mind.has_spell(/obj/effect/proc_holder/spell/self/petition_ministry))
 				minister.mind.AddSpell(new /obj/effect/proc_holder/spell/self/petition_ministry, minister)
-				to_chat(minister, span_warning("Word reaches the bureau that my sponsor is gone. My office is void, though the learning stays with me."))
+				to_chat(minister, span_warning("议事厅传来消息，我的任命人已经离去。我失去了部职，所学的本领却还在。"))
 		if(partner && !QDELETED(partner))
 			partner.ministry_partner = null
-			to_chat(partner, span_warning("The bureau strikes my minister's name from its records. The writ I was sent is no more."))
+			to_chat(partner, span_warning("我任命的大臣已从部务名册上除名。寄给我的委任状也作废了。"))
 		// Leaving the writ paired would block the ring being re-cut.
 		if(ministry.writ)
 			ministry.writ.paired_ring = null
 			ministry.writ = null
 		if(ministry.ring)
 			ministry.ring.paired_writ = null
-			ministry.ring.desc = "A signet ring of a ministerial office, its mark scored through. Dead metal."
+			ministry.ring.desc = "一枚大臣印戒，戒面上的印记已被划去。如今只剩下冰冷的金属。"
 		active_ministries.Cut(index, index + 1)
 		qdel(ministry)
 
@@ -78,18 +78,18 @@
 
 /obj/structure/roguemachine/ministry_bureau/proc/resync_ring(mob/living/carbon/human/user, obj/item/clothing/ring/minister/ring)
 	if(!QDELETED(ring.paired_writ))
-		to_chat(user, span_warning("This ring still answers to its writ. There is nothing to mend."))
+		to_chat(user, span_warning("这枚印戒仍与委任状相连，无需修复。"))
 		return
 	prune_ministries()
 	var/datum/ministry/ministry = user.ministry_active
 	if(!ministry || !ministry.active)
-		to_chat(user, span_warning("I hold no office. A new charter must be agreed before this ring means anything."))
+		to_chat(user, span_warning("我没有部职。得先重新议定特许状，这枚印戒才能派上用场。"))
 		return
 	if(ministry.ring == ring)
-		to_chat(user, span_warning("The bureau has already struck my mark anew. This one is spent."))
+		to_chat(user, span_warning("我的印记已经重刻过了。这枚印戒已失效。"))
 		return
 	if(QDELETED(ministry.partner))
-		to_chat(user, span_warning("There is no one to bear the other half."))
+		to_chat(user, span_warning("与印戒配对的委任状已无人接收。"))
 		return
 	if(!do_after(user, 5 SECONDS, target = src))
 		return
@@ -99,7 +99,7 @@
 	QDEL_NULL(ministry.writ)
 	issue_regalia(ministry, user, ring)
 	playsound(src, 'sound/items/book_open.ogg', 60, FALSE)
-	to_chat(user, span_notice("The bureau re-cuts the old mark for [ministry.partner.real_name] and posts them a writ to match."))
+	to_chat(user, span_notice("旧印记已经重刻，配对的委任状也已寄给[ministry.partner.real_name]。"))
 
 /obj/structure/roguemachine/ministry_bureau/attack_hand(mob/living/carbon/human/user)
 	. = ..()
@@ -108,13 +108,13 @@
 	if(!istype(user))
 		return
 	if(user.mind?.assigned_role != /datum/job/roguetown/councillor::title)
-		to_chat(user, span_warning("These records are the council chamber's own."))
+		to_chat(user, span_warning("这些档案只供议事厅的参议查阅。"))
 		return
 	if(user.ministry_active)
-		to_chat(user, span_warning("I already hold an office."))
+		to_chat(user, span_warning("我已有部职在身。"))
 		return
 	if(!user.ministry_pending)
-		to_chat(user, span_warning("I have no charter to enter. A faction head must first agree to take me on."))
+		to_chat(user, span_warning("我还没有可供登记的特许状。得先有一位势力首领同意任命我。"))
 		for(var/line in ministry_roster())
 			to_chat(user, span_notice(line))
 		return
@@ -123,36 +123,36 @@
 	var/datum/ministry/ministry = user.ministry_pending
 	var/charter = ministry.type
 	if(active_ministries[charter])
-		to_chat(user, span_warning("A minister of that house is already seated. My charter is void."))
+		to_chat(user, span_warning("本部已经有大臣就任了。我的特许状作废了。"))
 		clear_pending(user)
 		return
 	if(QDELETED(ministry.partner) || ministry.partner.ministry_partner != ministry)
-		to_chat(user, span_warning("My patron's agreement no longer stands."))
+		to_chat(user, span_warning("任命人先前的应允已不再有效。"))
 		clear_pending(user)
 		return
 	if(ministry.partner.stat == DEAD)
-		to_chat(user, span_warning("My patron lies dead. The rite must wait on their recovery."))
+		to_chat(user, span_warning("我的任命人已经身亡。得等对方复生后才能举行就职仪式。"))
 		return
 
-	to_chat(user, span_notice("I open the bureau and begin the rite of appointment. Hold still..."))
+	to_chat(user, span_notice("我打开部务档案柜，开始举行就职仪式。得站着别动……"))
 	playsound(src, 'sound/items/book_open.ogg', 60, FALSE)
 	if(!do_after(user, 10 SECONDS, target = src))
-		to_chat(user, span_warning("I step away before the rite is complete."))
+		to_chat(user, span_warning("仪式还没完成，我就走开了。"))
 		return
 
 	if(user.ministry_active || user.ministry_pending != ministry)
 		return
 	prune_ministries()
 	if(active_ministries[charter])
-		to_chat(user, span_warning("Another was seated while I read. The charter is void."))
+		to_chat(user, span_warning("我宣读誓词时，已有别人就任。特许状作废了。"))
 		clear_pending(user)
 		return
 	if(QDELETED(ministry.partner) || ministry.partner.ministry_partner != ministry)
-		to_chat(user, span_warning("My patron's agreement no longer stands."))
+		to_chat(user, span_warning("任命人先前的应允已不再有效。"))
 		clear_pending(user)
 		return
 	if(ministry.partner.stat == DEAD)
-		to_chat(user, span_warning("My patron lies dead. The rite must wait on their recovery."))
+		to_chat(user, span_warning("我的任命人已经身亡。得等对方复生后才能举行就职仪式。"))
 		return
 
 	swear_in(user, ministry)
@@ -198,16 +198,16 @@
 	if(petition)
 		user.mind.RemoveSpell(petition)
 	if(reforming)
-		to_chat(user, span_notice("The bureau records my office restored under [ministry.partner.real_name]. My learning stands as it was."))
+		to_chat(user, span_notice("经[ministry.partner.real_name]任命，我已登记复职。我所学的本领仍和从前一样。"))
 	else
-		to_chat(user, span_notice("The rite is complete. I am [ministry.display_title], and the knowledge of the [ministry.name] is mine to draw upon."))
-	to_chat(ministry.partner, span_notice("[user.real_name] has been sworn in as my [ministry.display_title]."))
+		to_chat(user, span_notice("仪式已成。我如今是[ministry.display_title]，可以运用[ministry.name]历代相传的学识了。"))
+	to_chat(ministry.partner, span_notice("[user.real_name]已宣誓就职，担任我的[ministry.display_title]。"))
 	playsound(src, 'sound/items/book_open.ogg', 60, FALSE)
 
 /obj/structure/roguemachine/ministry_bureau/proc/partner_gone(datum/ministry/ministry)
 	if(!QDELETED(ministry.partner))
 		return FALSE
-	to_chat(ministry.councillor, span_warning("That's funny. Something odd has happened to my sponsor. I can't dispatch the writ."))
+	to_chat(ministry.councillor, span_warning("奇怪，我的任命人不知出了什么事。我没法寄出委任状。"))
 	return TRUE
 
 /obj/structure/roguemachine/ministry_bureau/proc/issue_regalia(datum/ministry/ministry, mob/living/carbon/human/receiver, obj/item/clothing/ring/minister/old_ring)
@@ -226,19 +226,19 @@
 	ministry.writ = writ
 	if(receiver)
 		receiver.put_in_hands(ring)
-	post_to_ministry(writ, ministry, "My writ of ministry has been posted. I can collect it from any HERMES.", get_turf(src))
+	post_to_ministry(writ, ministry, "我的大臣委任状已寄出，可以到任意一台赫尔墨斯领取。", get_turf(src))
 	return TRUE
 
 /obj/structure/roguemachine/ministry_bureau/proc/reissue_regalia(mob/living/carbon/human/user, obj/item/roguecoin/gold/coins)
 	var/datum/ministry/ministry = user.ministry_active
 	if(!ministry || !ministry.active)
-		to_chat(user, span_warning("I hold no office. The bureau has nothing to recast for me."))
+		to_chat(user, span_warning("我没有部职，无法重铸印戒。"))
 		return
 	if(QDELETED(ministry.partner))
-		to_chat(user, span_warning("My partner is gone. There is no one to bear the other half."))
+		to_chat(user, span_warning("我的任命人已经离去，配对的委任状无人接收。"))
 		return
 	if(coins.quantity < MINISTRY_REISSUE_COST)
-		to_chat(user, span_warning("The bureau wants [MINISTRY_REISSUE_COST] zenarii for a recasting."))
+		to_chat(user, span_warning("在部务档案柜前重铸印戒需要 [MINISTRY_REISSUE_COST] 枚泽纳金币。"))
 		return
 	if(!do_after(user, 5 SECONDS, target = src))
 		return
@@ -259,13 +259,13 @@
 		if(old_ring.find_items_mob_carrier() == user)
 			recycled = old_ring
 		else
-			old_ring.desc = "A signet ring of a ministerial office, its mark scored through. Dead metal."
+			old_ring.desc = "一枚大臣印戒，戒面上的印记已被划去。如今只剩下冰冷的金属。"
 	QDEL_NULL(ministry.writ)
 	issue_regalia(ministry, user, recycled)
 	playsound(src, 'sound/foley/coins1.ogg', 100, TRUE, -1)
 	if(recycled)
-		to_chat(user, span_notice("The bureau allows me to polish my ring to new standing, and posts a new writ to match."))
+		to_chat(user, span_notice("我将印戒打磨一新，恢复了它的效力。配对的新委任状也已寄出。"))
 	else
-		to_chat(user, span_notice("The bureau strikes a new mark and scores through the old. Whatever became of the last ring, it answers to no one now."))
+		to_chat(user, span_notice("新印记已经刻好，旧印记也已划去。旧印戒无论流落何处，都再也无法传话了。"))
 
 #undef MINISTRY_REISSUE_COST

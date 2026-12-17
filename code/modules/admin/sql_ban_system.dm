@@ -244,12 +244,12 @@
 							"Tribe" = GLOB.tribal_positions,
 							"Abstract" = list("Appearance", "Emote", "Deadchat", "OOC", "LOOC", "Observer"))
 		for(var/department in headless_job_lists)
-			output += "<div class='column'><label class='rolegroup [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='toggle_checkboxes(this, \"_com\")'>[department]</label><div class='content'>"
+			output += "<div class='column'><label class='rolegroup [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='toggle_checkboxes(this, \"_com\")'>[get_job_department_display(department)]</label><div class='content'>"
 			break_counter = 0
 			for(var/job in headless_job_lists[department])
 				if(break_counter > 0 && (break_counter % 3 == 0))
 					output += "<br>"
-				output += {"<label class='inputlabel checkbox'>[job]
+				output += {"<label class='inputlabel checkbox'>[get_ban_role_display(job)]
 							<input type='checkbox' name='[job]' class='[department]' value='1'>
 							<div class='inputbox[(job in banned_from) ? " banned" : ""]'></div></label>
 				"}
@@ -264,12 +264,12 @@
 									ROLE_DELF, ROLE_PREBEL, ROLE_ASPIRANT,
 									ROLE_LICH, ROLE_ASCENDANT, ROLE_WRETCH, ROLE_UNBOUND_DEATHKNIGHT, ROLE_ZIZOIDCULTIST))
 		for(var/department in long_job_lists)
-			output += "<div class='column'><label class='rolegroup long [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='toggle_checkboxes(this, \"_com\")'>[department]</label><div class='content'>"
+			output += "<div class='column'><label class='rolegroup long [ckey(department)]'><input type='checkbox' name='[department]' class='hidden' onClick='toggle_checkboxes(this, \"_com\")'>[get_job_department_display(department)]</label><div class='content'>"
 			break_counter = 0
 			for(var/job in long_job_lists[department])
 				if(break_counter > 0 && (break_counter % 10 == 0))
 					output += "<br>"
-				output += {"<label class='inputlabel checkbox'>[get_special_role_display(job)]
+				output += {"<label class='inputlabel checkbox'>[get_ban_role_display(job)]
 							<input type='checkbox' name='[job]' class='[department]' value='1'>
 							<div class='inputbox[(job in banned_from) ? " banned" : ""]'></div></label>
 				"}
@@ -357,18 +357,18 @@
 		page = href_list["page"]
 		admin_key = href_list["adminkey"]
 		if(player_key != old_key)
-			changes += list("Key" = "[old_key] to [player_key]")
+			changes += list("Key" = "[old_key] → [player_key]")
 		if(player_ip != old_ip)
-			changes += list("IP" = "[old_ip] to [player_ip]")
+			changes += list("IP" = "[old_ip] → [player_ip]")
 		if(player_cid != old_cid)
-			changes += list("CID" = "[old_cid] to [player_cid]")
+			changes += list("CID" = "[old_cid] → [player_cid]")
 		old_applies = text2num(href_list["oldapplies"])
 		if(applies_to_admins != old_applies)
-			changes += list("Applies to admins" = "[old_applies] to [applies_to_admins]")
+			changes += list("Applies to admins" = "[old_applies ? "是" : "否"] → [applies_to_admins ? "是" : "否"]")
 		if(duration != href_list["oldduration"])
-			changes += list("Duration" = "[href_list["oldduration"]] MINUTE to [duration] [interval]")
+			changes += list("Duration" = "[get_ban_duration_display(href_list["oldduration"], "MINUTE")] → [get_ban_duration_display(duration, interval)]")
 		if(reason != href_list["oldreason"])
-			changes += list("Reason" = "[href_list["oldreason"]]<br>to<br>[reason]")
+			changes += list("Reason" = "[href_list["oldreason"]]<br>改为<br>[reason]")
 		if(!changes.len)
 			error_state += "未检测到修改。"
 	else
@@ -457,10 +457,10 @@
 	duration = text2num(duration)
 	if (!(interval in list("SECOND", "MINUTE", "HOUR", "DAY", "WEEK", "MONTH", "YEAR")))
 		interval = "MINUTE"
-	var/time_message = "[duration] [list("SECOND" = "秒", "MINUTE" = "分钟", "HOUR" = "小时", "DAY" = "天", "WEEK" = "周", "MONTH" = "个月", "YEAR" = "年")[interval]]" //no DisplayTimeText because our duration is of variable interval type
+	var/time_message = get_ban_duration_display(duration, interval) //no DisplayTimeText because our duration is of variable interval type
 	if(duration > 1) //pluralize the interval if necessary
 		time_message += ""
-	var/note_reason = "[isnull(duration) ? "永久封禁" : "封禁 [time_message]"]，范围：[roles_to_ban[1] == "Server" ? "服务器" : "角色：[roles_to_ban.Join(", ")]"] - [reason]"
+	var/note_reason = "[isnull(duration) ? "永久封禁" : "封禁 [time_message]"]，范围：[roles_to_ban[1] == "Server" ? "服务器" : "角色：[format_ban_roles(roles_to_ban)]"] - [reason]"
 	var/list/clients_online = GLOB.clients.Copy()
 	var/list/admins_online = list()
 	for(var/client/C in clients_online)
@@ -502,7 +502,7 @@
 	var/target = ban_target_string(player_key, player_ip, player_cid)
 	var/msg = "对 [target] 创建了[isnull(duration) ? "永久" : "临时（[time_message]）"][applies_to_admins ? "、同样适用于管理员的" : ""]封禁，范围：[roles_to_ban[1] == "Server" ? "服务器" : "[roles_to_ban.len] 个角色"]。"
 	log_admin_private("[kn] [msg][roles_to_ban[1] == "Server" ? "" : " Roles: [roles_to_ban.Join(", ")]"] Reason: [reason]")
-	message_admins("[kna] 对 [target] 创建了[isnull(duration) ? "永久" : "临时（[time_message]）"][applies_to_admins ? "、同样适用于管理员的" : ""]封禁：[roles_to_ban[1] == "Server" ? "服务器" : "角色：[roles_to_ban.Join("\n")]"]。\n原因：[reason]")
+	message_admins("[kna] 对 [target] 创建了[isnull(duration) ? "永久" : "临时（[time_message]）"][applies_to_admins ? "、同样适用于管理员的" : ""]封禁：[roles_to_ban[1] == "Server" ? "服务器" : "角色：[format_ban_roles(roles_to_ban, "\n")]"]。\n原因：[reason]")
 	if(applies_to_admins)
 		send2irc("BAN ALERT","[kn] [msg]")
 	if(player_ckey)
@@ -514,7 +514,7 @@
 	var/is_admin = FALSE
 	if(C)
 		build_ban_cache(C)
-		to_chat(C, span_boldannounce("[usr.client.key]已对你实施[applies_to_admins ? "同样适用于管理员的" : ""]封禁，范围：[roles_to_ban[1] == "Server" ? "本服务器" : "角色：[roles_to_ban.Join(", ")]"]。\n原因：[reason]</span><br><span class='danger'>此次封禁[isnull(duration) ? "为永久封禁。" : "为临时封禁，将在[time_message]后解除。"]回合编号：[GLOB.round_id]。</span><br><span class='danger'>申诉请前往：[appeal_url]"))
+		to_chat(C, span_boldannounce("[usr.client.key]已对你实施[applies_to_admins ? "同样适用于管理员的" : ""]封禁，范围：[roles_to_ban[1] == "Server" ? "本服务器" : "角色：[format_ban_roles(roles_to_ban)]"]。\n原因：[reason]</span><br><span class='danger'>此次封禁[isnull(duration) ? "为永久封禁。" : "为临时封禁，将在[time_message]后解除。"]回合编号：[GLOB.round_id]。</span><br><span class='danger'>申诉请前往：[appeal_url]"))
 		if(GLOB.admin_datums[C.ckey] || GLOB.deadmins[C.ckey])
 			is_admin = TRUE
 		if(roles_to_ban[1] == "Server" && (!is_admin || (is_admin && applies_to_admins)))
@@ -524,7 +524,7 @@
 	for(var/client/i in GLOB.clients - C)
 		if(i.address == player_ip || i.computer_id == player_cid)
 			build_ban_cache(i)
-			to_chat(i, span_boldannounce("[usr.client.key]已对你实施[applies_to_admins ? "同样适用于管理员的" : ""]封禁，范围：[roles_to_ban[1] == "Server" ? "本服务器" : "角色：[roles_to_ban.Join(", ")]"]。\n原因：[reason]</span><br><span class='danger'>此次封禁[isnull(duration) ? "为永久封禁。" : "为临时封禁，将在[time_message]后解除。"]回合编号：[GLOB.round_id]。</span><br><span class='danger'>申诉请前往：[appeal_url]"))
+			to_chat(i, span_boldannounce("[usr.client.key]已对你实施[applies_to_admins ? "同样适用于管理员的" : ""]封禁，范围：[roles_to_ban[1] == "Server" ? "本服务器" : "角色：[format_ban_roles(roles_to_ban)]"]。\n原因：[reason]</span><br><span class='danger'>此次封禁[isnull(duration) ? "为永久封禁。" : "为临时封禁，将在[time_message]后解除。"]回合编号：[GLOB.round_id]。</span><br><span class='danger'>申诉请前往：[appeal_url]"))
 			if(GLOB.admin_datums[i.ckey] || GLOB.deadmins[i.ckey])
 				is_admin = TRUE
 			if(roles_to_ban[1] == "Server" && (!is_admin || (is_admin && applies_to_admins)))
@@ -655,7 +655,7 @@
 			var/unban_key = query_unban_search_bans.item[16]
 			var/unban_round_id = query_unban_search_bans.item[17]
 			var/target = ban_target_string(player_key, player_ip, player_cid)
-			output += "<div class='banbox'><div class='header [unban_datetime ? "unbanned" : "banned"]'><b>[target]</b>[applies_to_admins ? " <b>适用于管理员</b>" : ""]被 <b>[admin_key]</b> 封禁，范围：<b>[role]</b>，时间：<b>[ban_datetime]</b>，回合：<b>#[ban_round_id]</b>。<br>"
+			output += "<div class='banbox'><div class='header [unban_datetime ? "unbanned" : "banned"]'><b>[target]</b>[applies_to_admins ? " <b>适用于管理员</b>" : ""]被 <b>[admin_key]</b> 封禁，范围：<b>[get_ban_role_display(role)]</b>，时间：<b>[ban_datetime]</b>，回合：<b>#[ban_round_id]</b>。<br>"
 			if(!expiration_time)
 				output += "<b>永久封禁</b>。"
 			else
@@ -680,7 +680,7 @@
 		to_chat(usr, span_danger("无法连接数据库。"))
 		return
 	var/target = ban_target_string(player_key, player_ip, player_cid)
-	if(alert(usr, "确认解除 [target] 的 [role] 封禁。", "确认解封", "是", "否") == "否")
+	if(alert(usr, "确认解除 [target] 的[get_ban_role_display(role)]封禁吗？", "确认解封", "是", "否") == "否")
 		return
 	var/kn = key_name(usr)
 	var/kna = key_name_admin(usr)
@@ -698,15 +698,15 @@
 		return
 	qdel(query_unban)
 	log_admin_private("[kn] has unbanned [target] from [role].")
-	message_admins("[kna] 解除了 [target] 的 [role] 封禁。")
+	message_admins("[kna] 解除了 [target] 的[get_ban_role_display(role)]封禁。")
 	var/client/C = GLOB.directory[player_key]
 	if(C)
 		build_ban_cache(C)
-		to_chat(C, span_boldannounce("[usr.client.key]已解除你账号的[role == "Server" ? "服务器" : role]封禁。"))
+		to_chat(C, span_boldannounce("[usr.client.key]已解除你账号的[get_ban_role_display(role)]封禁。"))
 	for(var/client/i in GLOB.clients - C)
 		if(i.address == player_ip || i.computer_id == player_cid)
 			build_ban_cache(i)
-			to_chat(i, span_boldannounce("[usr.client.key]已解除与你的IP地址或电脑ID关联的[role == "Server" ? "服务器" : role]封禁。"))
+			to_chat(i, span_boldannounce("[usr.client.key]已解除与你的 IP 地址或电脑 ID 关联的[get_ban_role_display(role)]封禁。"))
 	unban_panel(player_key, admin_key, player_ip, player_cid, page)
 
 /datum/admins/proc/edit_ban(ban_id, player_key, ip_check, player_ip, cid_check, player_cid, use_last_connection, applies_to_admins, duration, interval, reason, mirror_edit, old_key, old_ip, old_cid, old_applies, admin_key, page, list/changes)
@@ -777,8 +777,8 @@
 	var/list/changes_text = list()
 	var/list/changes_keys = list()
 	for(var/i in changes)
-		changes_text += "[i]: [changes[i]]"
-		changes_keys += i
+		changes_text += "[get_ban_field_display(i)]：[changes[i]]"
+		changes_keys += get_ban_field_display(i)
 	var/change_message = "[usr.client.key] 修改了以下内容：[jointext(changes_text, ", ")]<hr>"
 
 	var/list/arguments = list(
@@ -830,7 +830,7 @@
 	log_admin_private("[kn] has edited the [changes_keys_text] of a ban for [old_key ? "[old_key]" : "[old_ip]-[old_cid]"].") //if a ban doesn't have a key it must have an ip and/or a cid to have reached this point normally
 	message_admins("[kna] 修改了 [old_key ? "[old_key]" : "[old_ip]-[old_cid]"] 的封禁字段：[changes_keys_text]。")
 	if(changes["Applies to admins"])
-		send2irc("BAN ALERT","[kn] has edited a ban for [old_key ? "[old_key]" : "[old_ip]-[old_cid]"] to [applies_to_admins ? "" : "not"]affect admins")
+		send2irc("BAN ALERT","[kn] 修改了 [old_key ? "[old_key]" : "[old_ip]-[old_cid]"] 的封禁，使其[applies_to_admins ? "同样" : "不再"]适用于管理员。")
 	var/client/C = GLOB.directory[old_key]
 	if(C)
 		build_ban_cache(C)

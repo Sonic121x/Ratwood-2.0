@@ -126,9 +126,9 @@
 		out += list(list(
 			"ref" = "\ref[owner]",
 			"name" = label, // 自定义修改：显示账户标签，操作仍绑定角色引用
-			"job" = owner.job, "display_job" = SSjob.GetJob(owner.job)?.display_title || owner.job,
+			"job" = owner.job, "display_job" = get_job_title_display(owner.job),
 			"category" = category,
-			"category_name" = category ? get_poll_tax_category_pretty_name(category) : "None",
+			"category_name" = category ? get_poll_tax_category_pretty_name(category) : "无",
 			"rate" = rate,
 			"raw_rate" = category ? (poll_tax_rates[category] || 0) : 0,
 			"exempt" = exempt,

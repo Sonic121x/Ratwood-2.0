@@ -28,7 +28,7 @@
 	for(var/datum/advclass/CHECKS in SSrole_class_handler.sorted_class_categories[CTAG_LICKER_WRETCH])
 		possible_classes += CHECKS
 
-	var/datum/advclass/C = input(H.client, "我属于哪一类？", "冒险职业") as null|anything in possible_classes
-	C.equipme(H)
+	var/datum/advclass/C = input_advclass(H.client, possible_classes, "我属于哪一类？", "冒险职业")
+	C?.equipme(H) // 自定义修改：取消选择时跳过进阶职业装备
 
 	H.adjust_skillrank_up_to(/datum/skill/magic/blood, 3, TRUE)

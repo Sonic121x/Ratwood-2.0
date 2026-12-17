@@ -9,7 +9,7 @@
 				j.current_positions--
 		mob_timers["mirrortime"] = world.time
 		var/begin_time = world.time
-		var/new_name = input(src, "你的[input]名字该叫什么？", "面具")
+		var/new_name = input(src, "你想给这名[get_special_role_display(input) || "角色"]取什么名字？", "面具")
 		if(world.time > begin_time + 180 SECONDS)
 			to_chat(src, "<font color='red'>你等得太久了。</font>")
 			return
@@ -37,7 +37,7 @@
 	var/fakekey = ckey
 	if(ckey in GLOB.anonymize)
 		fakekey = get_fake_key(ckey)
-	GLOB.character_list[mobid] = "[fakekey] 扮演了 [real_name] ([input])<BR>"
+	GLOB.character_list[mobid] = "[fakekey] 扮演了 [real_name] ([get_special_role_display(input)])<BR>"
 	if(GLOB.character_ckey_list[old_name])
 		GLOB.character_ckey_list -= old_name
 	GLOB.character_ckey_list[real_name] = ckey

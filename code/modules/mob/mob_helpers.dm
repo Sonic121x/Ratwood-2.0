@@ -1005,13 +1005,13 @@
 		message_admins("[key_name_admin(usr)] 向幽灵开放了 [ADMIN_LOOKUPFLW(M)] 的控制权。")
 	var/poll_message = "你想扮演[M.real_name]吗？"
 	if(M.mind && M.mind.assigned_role)
-		poll_message = "[poll_message] 职业：[M.mind.assigned_role]。"
+		poll_message = "[poll_message] 职业：[get_job_title_display(M.mind.assigned_role)]。"
 	if(M.mind && M.mind.special_role)
-		poll_message = "[poll_message] 身份：[M.mind.special_role]。"
+		poll_message = "[poll_message] 身份：[get_special_role_display(M.mind.special_role)]。"
 	else if(M.mind)
 		var/datum/antagonist/A = M.mind.has_antag_datum(/datum/antagonist/)
 		if(A)
-			poll_message = "[poll_message] 身份：[A.name]。"
+			poll_message = "[poll_message] 身份：[A.get_panel_display_name()]。"
 	var/list/mob/candidates = pollCandidatesForMob(poll_message, ROLE_PAI, null, FALSE, 100, M)
 
 	if(LAZYLEN(candidates))

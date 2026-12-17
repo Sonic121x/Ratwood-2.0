@@ -185,7 +185,7 @@
 			var/headcount = head_by_job[job_name] || 0
 			var/suspended_count = suspended_by_job[job_name] || 0
 			daily_payroll += list(list(
-				"job" = job_name, "display_job" = SSjob.GetJob(job_name)?.display_title || job_name,
+				"job" = job_name, "display_job" = get_job_title_display(job_name),
 				"amount" = amount,
 				"headcount" = headcount,
 				"suspended_count" = suspended_count,

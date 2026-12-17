@@ -23,6 +23,10 @@
 /proc/get_special_role_display(role)
 	if(!role)
 		return role
+	if(role == "BANDIT")
+		role = ROLE_BANDIT
+	else if(role == "ASSASSIN")
+		role = ROLE_ASSASSIN
 	var/static/list/names = list(
 		ROLE_VAMPIRE = "吸血鬼", ROLE_NBEAST = "吸血鬼领主",
 		"Thinblood" = "薄血吸血鬼", "Licker - Neonate" = "低阶吸血鬼",
@@ -43,7 +47,7 @@
 
 /proc/get_antag_category_display(category)
 	switch(category)
-		if(ROLE_WEREWOLF)
+		if(ROLE_WEREWOLF, "Werewolves")
 			return "狼人"
 		if("Gnolls")
 			return "豺狼人"

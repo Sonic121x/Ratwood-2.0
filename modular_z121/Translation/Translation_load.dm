@@ -1,3 +1,4 @@
+#include "interface/ban_panel.dm"
 #include "interface/choices.dm"
 #include "interface/combat_logs.dm"
 #include "interface/gallery.dm"

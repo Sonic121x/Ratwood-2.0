@@ -151,7 +151,7 @@ GLOBAL_LIST_EMPTY(fake_ckeys)
 			if(N.ckey in GLOB.anonymize)
 				fakekey = get_fake_key(N.ckey)
 			if(N.new_character.real_name)
-				GLOB.character_list[N.new_character.mobid] = "[fakekey] was [N.new_character.real_name] ([N.new_character.mind.assigned_role])<BR>"
+				GLOB.character_list[N.new_character.mobid] = "[fakekey] 扮演了 [N.new_character.real_name] ([get_job_title_display(N.new_character.mind.assigned_role)])<BR>"
 				GLOB.character_ckey_list[N.new_character.real_name] = N.ckey
 			else
 				log_game("GAME SETUP: MANIFEST BIG ERROR")
@@ -220,49 +220,49 @@ GLOBAL_LIST_EMPTY(fake_ckeys)
 	if(heads.len > 0)
 		dat += "<tr><th colspan=3>指挥层</th></tr>"
 		for(var/name in heads)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[heads[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(heads[name])]</td></tr>"
 			even = !even
 	if(sec.len > 0)
 		dat += "<tr><th colspan=3>安保</th></tr>"
 		for(var/name in sec)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[sec[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(sec[name])]</td></tr>"
 			even = !even
 	if(eng.len > 0)
 		dat += "<tr><th colspan=3>工程</th></tr>"
 		for(var/name in eng)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[eng[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(eng[name])]</td></tr>"
 			even = !even
 	if(med.len > 0)
 		dat += "<tr><th colspan=3>医疗</th></tr>"
 		for(var/name in med)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[med[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(med[name])]</td></tr>"
 			even = !even
 	if(sci.len > 0)
 		dat += "<tr><th colspan=3>科研</th></tr>"
 		for(var/name in sci)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[sci[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(sci[name])]</td></tr>"
 			even = !even
 	if(sup.len > 0)
 		dat += "<tr><th colspan=3>后勤</th></tr>"
 		for(var/name in sup)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[sup[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(sup[name])]</td></tr>"
 			even = !even
 	if(civ.len > 0)
 		dat += "<tr><th colspan=3>民用</th></tr>"
 		for(var/name in civ)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[civ[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(civ[name])]</td></tr>"
 			even = !even
 	// in case somebody is insane and added them to the manifest, why not
 	if(bot.len > 0)
 		dat += "<tr><th colspan=3>硅基</th></tr>"
 		for(var/name in bot)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[bot[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(bot[name])]</td></tr>"
 			even = !even
 	// misc guys
 	if(misc.len > 0)
 		dat += "<tr><th colspan=3>杂项</th></tr>"
 		for(var/name in misc)
-			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[misc[name]]</td></tr>"
+			dat += "<tr[even ? " class='alt'" : ""]><td>[name]</td><td>[get_job_title_display(misc[name])]</td></tr>"
 			even = !even
 
 	dat += "</table>"

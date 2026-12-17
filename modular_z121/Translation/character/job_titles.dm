@@ -19,6 +19,39 @@
 		return "[label]（[ispath(class_value) ? class_value : class_value.type]）"
 	return label
 
+/proc/add_translated_role_option(list/options, list/label_counts, base_label, value)
+	if(!base_label)
+		return null
+	var/label = avoid_assoc_duplicate_keys(base_label, label_counts)
+	while(label in options)
+		label = avoid_assoc_duplicate_keys(base_label, label_counts)
+	options[label] = value
+	return label
+
+/proc/input_advclass(client/player, list/possible_classes, prompt, window_title)
+	if(!player || !length(possible_classes))
+		return null
+	var/list/options = list()
+	var/list/label_counts = list()
+	for(var/datum/advclass/candidate in possible_classes)
+		add_translated_role_option(options, label_counts, candidate.class_selection_name() || "[candidate]", candidate)
+	var/choice = input(player, prompt, window_title) as null|anything in options
+	return choice ? options[choice] : null
+
+/proc/get_migrant_wave_display(wave_type)
+	var/datum/migrant_wave/wave = MIGRANT_WAVE(wave_type)
+	return wave?.name || "[wave_type]"
+
+/proc/input_migrant_wave(mob/user)
+	if(!length(GLOB.migrant_waves))
+		return null
+	var/list/options = list()
+	var/list/label_counts = list()
+	for(var/wave_type in GLOB.migrant_waves)
+		add_translated_role_option(options, label_counts, get_migrant_wave_display(wave_type), wave_type)
+	var/choice = input(user, "选择要强制生成的移民批次：", "移民") as null|anything in options
+	return choice ? options[choice] : null
+
 /datum/advclass/steward/class_selection_name()
 	return "宫廷总管"
 
@@ -190,6 +223,8 @@
 	display_title = "测试员"
 
 /proc/get_job_title_display(job_title)
+	if(!job_title)
+		return job_title
 	var/datum/job/job = SSjob.GetJob(job_title)
 	if(job?.display_title)
 		return job.display_title
@@ -197,7 +232,10 @@
 		"Mortician" = "殡葬师", "Guild Handler" = "行会经办人", "Confessor" = "告解官",
 		"Scribe" = "抄写官", "Miner" = "矿工", "Hunter" = "猎人", "Fisher" = "渔夫",
 		"Lumberjack" = "樵夫", "Villager" = "村民", "Nightmaster" = "夜主",
-		"Prisoner" = "囚犯", "Pilgrim" = "朝圣者",
+		"Prisoner" = "囚犯", "Pilgrim" = "朝圣者", "Skeleton" = "骷髅",
+		"Grenzelhoft Mercenary" = "格伦泽尔霍夫特佣兵", "Desert Rider Mercenary" = "沙海骑手佣兵",
+		"Headslave" = "奴隶总管（未匹配职业）",
+		"AI" = "人工智能", "Cyborg" = "半机械人", ROLE_PAI = "个人智能助理",
 		"Assistant" = "助手", "Captain" = "站长", "Head of Personnel" = "人事主管",
 		"Bartender" = "酒保", "Cook" = "厨师", "Botanist" = "植物学家",
 		"Quartermaster" = "军需官", "Cargo Technician" = "货运技师", "Shaft Miner" = "矿工",
@@ -270,20 +308,22 @@
 	return input_job_title(user, sortList(get_all_jobs()), "选择新职业", "分配职业", current_job)
 
 /proc/input_job_title(mob/user, list/job_titles, prompt, window_title, current_job = null)
+	if(!length(job_titles))
+		return null
 	var/list/options = list()
 	var/list/label_counts = list()
 	var/default_label
 	for(var/job_title in job_titles)
-		var/label = avoid_assoc_duplicate_keys(get_job_title_display(job_title), label_counts)
-		options[label] = job_title
+		var/label = add_translated_role_option(options, label_counts, get_job_title_display(job_title), job_title)
 		if(job_title == current_job)
 			default_label = label
 	var/choice = input(user, prompt, window_title, default_label) as null|anything in options
-	return options[choice]
+	return choice ? options[choice] : null
 
 /proc/get_job_department_display(department)
 	var/static/list/department_names = list(
 		"Noblemen" = "贵族",
+		"Nobles" = "贵族",
 		"Courtiers" = "廷臣",
 		"Garrison" = "驻军",
 		"Church" = "教会",
@@ -293,6 +333,12 @@
 		"Peasants" = "农民",
 		"Sidefolk" = "边缘居民",
 		"Wanderers" = "漫游者",
+		"WANDERERS" = "漫游者",
+		"Mercenaries" = "佣兵",
+		"Youngfolk" = "边缘居民",
+		"Abstract" = "其他权限",
+		"Ghost and Other Roles" = "幽灵与其他角色",
+		"Antagonist Positions" = "反派角色",
 		"Tribe" = "部族",
 	)
 	return department_names[department] || department

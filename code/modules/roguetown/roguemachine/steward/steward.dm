@@ -354,7 +354,7 @@
 		for(var/list/category in L)
 			for(var/A in category)
 				things += A
-		var/job_to_pay = input(usr, "选择一个职业", src) as null|anything in things
+		var/job_to_pay = input_job_title(usr, things, "选择一个职业", src)
 		if(!job_to_pay)
 			return
 		if(!usr.canUseTopic(src, BE_CLOSE) || locked)
@@ -362,7 +362,7 @@
 		// Item 6 decrees: active charters (Indenture of War, Covenant of Noc & Pestra) floor
 		// certain wages - the Nerve Master refuses to set covered jobs below the floor.
 		var/wage_floor = SStreasury.get_wage_floor(job_to_pay)
-		var/payprompt = wage_floor > 0 ? "设置 [job_to_pay] 的每日薪资（依特许状下限：[wage_floor]m；不允许设为 0）" : "设置 [job_to_pay] 的每日薪资（0 为移除）"
+		var/payprompt = "设置[get_job_title_display(job_to_pay)]的每日薪资（[wage_floor > 0 ? "特许状规定最低为 [wage_floor]m，不能设为 0" : "输入 0 可移除"]）"
 		var/amount_to_pay = input(usr, payprompt, src, daily_payments[job_to_pay] ? daily_payments[job_to_pay] : wage_floor) as null|num
 		if(!usr.canUseTopic(src, BE_CLOSE) || locked)
 			return
@@ -373,22 +373,22 @@
 		amount_to_pay = CLAMP(amount_to_pay, 0, 999)
 		if(wage_floor > 0 && amount_to_pay < wage_floor)
 			amount_to_pay = wage_floor
-			say("依特许状，[SSjob.GetJob(job_to_pay)?.display_title || job_to_pay] 的薪资不得低于 [wage_floor]m。薪资已设为下限。")
+			say("依特许状，[get_job_title_display(job_to_pay)]的薪资不得低于 [wage_floor]m。薪资已设为下限。")
 		if(amount_to_pay == 0)
 			daily_payments -= job_to_pay
-			say("[job_to_pay] 的每日薪资已移除。")
+			say("[get_job_title_display(job_to_pay)]的每日薪资已移除。")
 		else
 			daily_payments[job_to_pay] = amount_to_pay
-			say("[SSjob.GetJob(job_to_pay)?.display_title || job_to_pay] 的每日薪资已设为 [amount_to_pay]m。")
+			say("[get_job_title_display(job_to_pay)]的每日薪资已设为 [amount_to_pay]m。")
 	if(href_list["removedailypay"])
 		var/job_to_remove = href_list["removedailypay"]
 		var/removal_floor = SStreasury.get_wage_floor(job_to_remove)
 		if(removal_floor > 0)
 			daily_payments[job_to_remove] = removal_floor
-			say("依特许状，[SSjob.GetJob(job_to_remove)?.display_title || job_to_remove] 的薪资无法移除。薪资保持在 [removal_floor]m 的下限。")
+			say("依特许状，[get_job_title_display(job_to_remove)]的薪资无法移除。薪资保持在 [removal_floor]m 的下限。")
 		else
 			daily_payments -= job_to_remove
-			say("[job_to_remove] 的每日薪资已移除。")
+			say("[get_job_title_display(job_to_remove)]的每日薪资已移除。")
 	if(href_list["togglewages"])
 		var/X = locate(href_list["togglewages"])
 		if(!X)
@@ -1008,7 +1008,7 @@
 					for(var/mob/living/H in SStreasury.bank_accounts)
 						if(H.job == job_name && SStreasury.can_receive_daily_wage(H)) // 自定义修改：按实际可领薪账户统计人数及预算
 							count++
-					contents += "<b>[SSjob.GetJob(job_name)?.display_title || job_name]:</b> [amt]m/日"
+					contents += "<b>[get_job_title_display(job_name)]：</b> [amt]m/日"
 					if(count > 0)
 						contents += "（[count] 在职，每日总计 [amt * count]m）"
 					contents += " <a href='?src=\ref[src];removedailypay=[job_name]'>\[移除\]</a><BR>"
@@ -1048,11 +1048,11 @@
 	if(j in excluded_jobs)
 		return "冒险者"
 	if(compact && j)
-		return SSjob.GetJob(j)?.display_title || j
+		return get_job_title_display(j)
 	else if(!compact && advj && j)
-		return "[SSjob.GetJob(j)?.display_title || j] ([SSjob.GetJob(advj)?.display_title || get_advclass_name_display(advj)])"
+		return "[get_job_title_display(j)] ([SSjob.GetJob(advj)?.display_title || get_advclass_name_display(advj)])"
 	else if(j)
-		return SSjob.GetJob(j)?.display_title || j
+		return get_job_title_display(j)
 	else if(advj)
 		return SSjob.GetJob(advj)?.display_title || get_advclass_name_display(advj)
 

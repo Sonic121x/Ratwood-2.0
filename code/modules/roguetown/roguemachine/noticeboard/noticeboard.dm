@@ -148,7 +148,7 @@
 	data["can_authority_remove"] = can_auth_remove
 	data["user_real_name"] = H.real_name
 	data["user_default_name"] = H.real_name
-	data["user_default_role"] = H.job || ""
+	data["user_default_role"] = get_job_title_display(H.job) || ""
 	data["has_active_notice"] = has_active_notice
 	data["has_active_listing"] = has_active_listing
 	return data
@@ -368,7 +368,7 @@
 	entry["title"] = P.title
 	entry["body"] = P.body
 	entry["poster_name"] = P.poster_name
-	entry["poster_title"] = P.poster_title
+	entry["poster_title"] = P.poster_title == P.poster_job ? get_job_title_display(P.poster_job) : P.poster_title
 	entry["poster_job"] = P.poster_job
 	entry["signature_attested"] = P.signature_attested ? TRUE : FALSE
 	entry["posted_at_label"] = format_posted_at_label(P.posted_at)
@@ -447,8 +447,8 @@
 	if(!title || !body || !poster_name)
 		to_chat(H, span_warning("张贴内容须包含标题、正文与署名。"))
 		return
-	noticeboard_add_posting(tier, title, body, poster_name, poster_title, H)
-	message_admins("[ADMIN_LOOKUPFLW(H)] has made a [tier] noticeboard post. The message was: [body]")
+	noticeboard_add_posting(tier, title, body, poster_name, poster_title == get_job_title_display(H.job) ? H.job : poster_title, H) // 自定义修改：仅将本人的默认职业译名还原为原始职业键以核验署名，保留自填头衔
+	message_admins("[ADMIN_LOOKUPFLW(H)]在告示板上张贴了一张[tier == POSTING_TIER_LISTING ? "常设告示" : "临时告示"]，内容为「[body]」。")
 
 /obj/structure/roguemachine/noticeboard/proc/handle_remove_post(mob/living/carbon/human/H, list/params)
 	var/posting_id = "[params["posting_id"]]"
@@ -461,7 +461,7 @@
 	playsound(loc, 'sound/foley/dropsound/paper_drop.ogg', 50, FALSE, -1)
 	loc.visible_message(span_smallred("[H]撕下了一张告示！"))
 	noticeboard_remove_posting(P)
-	message_admins("[ADMIN_LOOKUPFLW(H)] has removed their noticeboard post.")
+	message_admins("[ADMIN_LOOKUPFLW(H)]撤下了自己张贴的告示。")
 
 /obj/structure/roguemachine/noticeboard/proc/handle_authority_remove_post(mob/living/carbon/human/H, list/params)
 	if(!(H.job in NOTICEBOARD_AUTHORITY_ROLES))
@@ -477,7 +477,7 @@
 	playsound(loc, 'sound/foley/dropsound/paper_drop.ogg', 50, FALSE, -1)
 	loc.visible_message(span_smallred("[H]撕下了一张告示！"))
 	noticeboard_remove_posting(P)
-	message_admins("[ADMIN_LOOKUPFLW(H)] has authoritatively removed a noticeboard post by [P.truename].")
+	message_admins("[ADMIN_LOOKUPFLW(H)]行使职权，撤下了[P.truename]张贴的告示。")
 
 /obj/structure/roguemachine/noticeboard/proc/sanitize_input(text, max_length, multiline = FALSE)
 	if(!text || text == "null")

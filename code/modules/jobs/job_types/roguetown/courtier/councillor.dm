@@ -189,7 +189,7 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 	var/datum/component/storage/storage = master.GetComponent(/datum/component/storage)
 	if(!storage?.handle_item_insertion(parcel, prevent_warning = TRUE))
 		parcel.forceMove(fallback || get_turf(recipient))
-		to_chat(ministry.councillor, span_warning("赫尔墨斯不知为何无法递送委任状。我得亲自把它交给[recipient.mind.assigned_role] [recipient.name]。"))
+		to_chat(ministry.councillor, span_warning("赫尔墨斯不知为何无法递送委任状。我得亲自把它交给[get_job_title_display(recipient.mind.assigned_role)] [recipient.name]。"))
 		return
 	master.new_mail = TRUE
 	master.update_icon()
@@ -206,7 +206,7 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 		var/charter = GLOB.ministry_charters[job_title]
 		var/datum/ministry/M = bureau.active_ministries[charter]
 		if(M)
-			lines += "[job_title]——由[M.councillor?.real_name || "一位大臣"]辅佐。"
+			lines += "[get_job_title_display(job_title)]——由[M.councillor?.real_name || "一位大臣"]辅佐。"
 			continue
 		var/mob/living/carbon/human/holder
 		for(var/mob/living/carbon/human/H in GLOB.human_list)
@@ -214,13 +214,13 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 				holder = H
 				break
 		if(!holder)
-			lines += "[job_title]——无人担任此职。"
+			lines += "[get_job_title_display(job_title)]——无人担任此职。"
 		else if(holder.ministry_partner)
-			lines += "[job_title]——已有任命人选。"
+			lines += "[get_job_title_display(job_title)]——已有任命人选。"
 		else if(holder.stat == DEAD)
-			lines += "[job_title]——已死，但尚未离去。"
+			lines += "[get_job_title_display(job_title)]——已死，但尚未离去。"
 		else
-			lines += "[job_title]——可申请任职。"
+			lines += "[get_job_title_display(job_title)]——可申请任职。"
 	return lines
 
 /datum/ministry/guild
@@ -366,7 +366,7 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 		to_chat(councillor, span_warning("我已经担任公职。"))
 		return
 	if(councillor.ministry_pending)
-		to_chat(councillor, span_notice("我的委任已经获准。去议事厅的事务台宣誓就任吧。"))
+		to_chat(councillor, span_notice("我的委任已经获准。去议事厅的部务档案柜前宣誓就任吧。"))
 		return
 
 	var/obj/structure/roguemachine/ministry_bureau/bureau = SSroguemachine.ministry_bureau
@@ -437,7 +437,7 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 
 	head.visible_message(span_notice("[head.real_name]将[councillor.real_name]纳为心腹。"))
 	to_chat(head, span_notice("我接受这份申请。对方宣誓就任后，委任状会寄给我。"))
-	to_chat(councillor, span_notice("[head.real_name]同意了。去议事厅的事务台宣誓就任吧。"))
+	to_chat(councillor, span_notice("[head.real_name]同意了。去议事厅的部务档案柜前宣誓就任吧。"))
 
 // ===== WRIT OF MINISTRY =====
 
@@ -468,7 +468,7 @@ GLOBAL_LIST_INIT(ministry_charters, list(
 	var/ruler_title = ruler?.display_title || ruler?.title || "大公"
 	info = "<font face=\"[FOUNTAIN_PEN_FONT]\" color=#14103f>"
 	info += "<center><b>大臣委任状</b></center><hr/>"
-	info += "兹告：[partner.real_name]，[partner.mind?.assigned_role || "本镇居民"]，\
+	info += "兹告：[partner.real_name]，[get_job_title_display(partner.mind?.assigned_role) || "本镇居民"]，\
 			将[ruler_title]的参议[minister.real_name]纳为心腹，\
 			授予其<b>[M.display_title]</b>的职务与特权。<br/><br/>"
 	info += "该大臣应在议事厅中为本部发声。展开此委任状并对其说话，\
