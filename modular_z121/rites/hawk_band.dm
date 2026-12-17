@@ -47,136 +47,116 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		band = new
 		band.rally = site
 		GLOB.hawk_band = band
-	if(band.recruiting || band.leader_dead || length(band.filled) >= 5)
+	if(band.recruiting || !length(band.open_seats()))
 		return "鹰之团正在征召，或本局已无可招募的席位。"
 	band.recruiting = TRUE
-	INVOKE_ASYNC(band, TYPE_PROC_REF(/datum/hawk_band, muster))
+	var/problem = band.begin_migrant_wave()
+	if(problem)
+		band.recruiting = FALSE
+		if(!length(band.accounts))
+			GLOB.hawk_band = null
+			qdel(band)
+	return problem
 
-/datum/hawk_band/proc/muster()
-	if(!leader)
-		recruit(list(/datum/antagonist/hawk/griffith))
-	if(leader && !leader_dead && SSticker.IsRoundInProgress())
-		var/list/open = subtypesof(/datum/antagonist/hawk) - /datum/antagonist/hawk/griffith - filled
-		if(length(open))
-			recruit(open)
+/datum/hawk_band/proc/open_seats()
+	if(leader_dead)
+		return list()
+	return list(/datum/antagonist/hawk/griffith, /datum/antagonist/hawk/vanguard, /datum/antagonist/hawk/deputy, /datum/antagonist/hawk/scout, /datum/antagonist/hawk/guard) - filled
+
+/datum/hawk_band/proc/finish_muster()
 	recruiting = FALSE
 	if(!length(accounts))
 		GLOB.hawk_band = null
 		message_admins("无人接任格里菲斯，可重新选择集结点。")
 		qdel(src)
+	else if(leader_dead)
+		message_admins("格里菲斯已经战死，鹰之团停止征召。")
 	else if(!leader)
 		message_admins("格里菲斯席位仍空缺，可在原集结点继续补招。")
 	else
-		message_admins("鹰之团已到任 [length(filled)]/5 人。")
+		message_admins("鹰之团已有 [length(filled)]/5 个核心席位获分配。")
 
 /proc/hawk_rally_open(turf/tile)
-	return isfloorturf(tile) && !tile.is_blocked_turf(exclude_mobs = TRUE)
+	return isfloorturf(tile) && !islava(tile) && !tile.is_blocked_turf(exclude_mobs = TRUE)
 
-/proc/hawk_volunteer_available(mob/candidate)
-	if(QDELETED(candidate) || !candidate.client || candidate.client.mob != candidate || (candidate.ckey in GLOB.hawk_band?.accounts))
-		return FALSE
-	if(isnewplayer(candidate))
-		var/mob/dead/new_player/lobby = candidate
-		return !lobby.spawning
-	if(isobserver(candidate))
-		var/mob/dead/observer/ghost = candidate
-		return !(ghost.can_reenter_corpse && ghost.mind?.current && ghost.mind.current.stat != DEAD)
-	return istype(candidate, /mob/living/carbon/spirit)
+/proc/hawk_volunteer_available(mob/dead/new_player/candidate)
+	return isnewplayer(candidate) && !QDELETED(candidate) && !candidate.spawning && candidate.mind && candidate.client?.mob == candidate && !(candidate.ckey in GLOB.hawk_band?.accounts)
 
-/datum/hawk_band/proc/recruit(list/seats)
-	var/list/options = list()
-	var/list/applicants = list()
-	for(var/datum/antagonist/hawk/seat as anything in seats)
-		options[initial(seat.name)] = seat
-		applicants[seat] = list()
-	var/deadline = world.time + 30 SECONDS
-	for(var/client/player as anything in GLOB.clients)
-		if(hawk_volunteer_available(player.mob))
-			INVOKE_ASYNC(src, PROC_REF(invite), player, player.mob, options, applicants, deadline)
-	sleep(30 SECONDS)
-	for(var/seat in seats)
-		var/list/pool = applicants[seat]
-		while(length(pool) && !leader_dead && SSticker.IsRoundInProgress())
-			var/mob/chosen = pick(pool)
-			var/client/volunteer = pool[chosen]
-			pool -= chosen
-			if(volunteer && chosen?.client == volunteer && embody(chosen, seat))
-				break
-
-/datum/hawk_band/proc/invite(client/player, mob/candidate, list/options, list/applicants, deadline)
-	if(is_banned_from(player.ckey, ROLE_SYNDICATE) || !hawk_volunteer_available(candidate) || candidate.client != player || world.time >= deadline)
+// 团长固定外貌，不能用大厅所选种族的偏好覆盖。心智和客户端仍走大厅的晚加入流程。
+/mob/dead/new_player/proc/create_hawk_leader(turf/site)
+	var/mob/living/carbon/human/body = new(site)
+	body.gender = MALE
+	body.pronouns = HE_HIM
+	body.set_species(/datum/species/human/northern)
+	if(!body.get_bodypart_feature_of_slot(BODYPART_FEATURE_HAIR))
+		body.add_bodypart_feature(new /datum/bodypart_feature/hair/head())
+	body.set_hair_style(/datum/sprite_accessory/hair/head/long)
+	body.set_facial_hair_style(/datum/sprite_accessory/hair/facial/shaved)
+	body.set_hair_color("#E4E4F0")
+	body.fully_replace_character_name(null, "格里菲斯")
+	body.dna.update_dna_identity()
+	if(!equip_hawk_egg(body))
+		qdel(body)
 		return
-	var/choice = tgui_input_list(candidate, "愿意加入鹰之团，拥立格里菲斯吗？请选择想扮演的兵职，关闭可婉拒。", "鹰之团征召", options, timeout = deadline - world.time, strict_modern = TRUE)
-	if(!choice || world.time >= deadline || !hawk_volunteer_available(candidate) || candidate.client != player)
-		return
-	var/list/pool = applicants[options[choice]]
-	pool[candidate] = player
-	to_chat(candidate, span_notice("你已报名扮演[choice]。"))
+	spawning = TRUE
+	close_spawn_windows()
+	mind.late_joiner = TRUE
+	mind.active = FALSE
+	mind.transfer_to(body)
+	body.mind.name = body.real_name
+	new_character = body
+	body.after_creation()
+	transfer_character()
+	GLOB.chosen_names |= body.real_name
+	return body
 
-/datum/hawk_band/proc/embody(mob/candidate, datum/antagonist/hawk/seat)
-	var/captain = seat == /datum/antagonist/hawk/griffith
-	if((seat in filled) || (!captain && !leader) || !hawk_volunteer_available(candidate))
+/datum/hawk_band/proc/embody(mob/dead/new_player/candidate, datum/antagonist/hawk/seat)
+	if(!hawk_volunteer_available(candidate))
 		return FALSE
 	var/client/player = candidate.client
-	if(is_banned_from(player.ckey, ROLE_SYNDICATE) || !hawk_volunteer_available(candidate) || candidate.client != player)
+	var/rank = /datum/job/roguetown/migrant::title
+	var/role_type = hawk_migrant_role_for(seat)
+	var/captain = seat == /datum/antagonist/hawk/griffith
+	if(!role_type || is_banned_from(player.ckey, list(ROLE_SYNDICATE, rank)))
+		return FALSE
+	if(!hawk_volunteer_available(candidate) || candidate.client != player || !SSmigrants.can_be_role(player, role_type))
+		return FALSE
+	var/datum/migrant_pref/queue = player.prefs.migrant
+	if(queue.queued_wave != /datum/migrant_wave/hawk || queue.queued_role != role_type)
+		return FALSE
+	if(!recruiting || !SSticker.IsRoundInProgress() || !(seat in open_seats()) || (!captain && !leader))
 		return FALSE
 	var/turf/site = rally
-	if(!hawk_rally_open(site))
-		for(var/turf/tile in orange(1, rally))
-			if(hawk_rally_open(tile))
-				site = tile
-				break
-	if(!hawk_rally_open(site))
+	if(!hawk_rally_open(site) || (locate(/mob/living) in site))
+		var/list/nearby = SSmigrants.get_safe_turfs_around_location(rally)
+		if(length(nearby))
+			site = pick(nearby)
+	if(!hawk_rally_open(site) || !SSjob.AssignRole(candidate, rank, TRUE))
 		return FALSE
-	var/mob/living/carbon/human/body = new()
-	if(captain)
-		body.gender = MALE
-		body.pronouns = HE_HIM
-		body.set_species(/datum/species/human/northern)
-		if(!body.get_bodypart_feature_of_slot(BODYPART_FEATURE_HAIR))
-			body.add_bodypart_feature(new /datum/bodypart_feature/hair/head())
-		body.set_hair_style(/datum/sprite_accessory/hair/head/long)
-		body.set_facial_hair_style(/datum/sprite_accessory/hair/facial/shaved)
-		body.set_hair_color("#E4E4F0")
-		body.fully_replace_character_name(null, "格里菲斯")
-		// 先保证事件卵已戴好，再接管志愿者。其余配装在角色属性初始化后发放。
-		if(!equip_hawk_egg(body))
-			qdel(body)
-			return FALSE
-	else
-		player.prefs.copy_to(body, roundstart_checks = FALSE, character_setup = TRUE, keep_name = TRUE)
-		body.fully_replace_character_name(null, player.prefs.real_name)
-	body.dna.update_dna_identity()
-	if(!hawk_volunteer_available(candidate) || candidate.client != player || !SSticker.IsRoundInProgress() || leader_dead || (!captain && !leader) || !hawk_rally_open(site))
+	queue.post_spawn()
+	var/mob/living/carbon/human/body = captain ? candidate.create_hawk_leader(site) : candidate.create_character(TRUE)
+	if(!QDELETED(body) && player && body.client == player && body.mind)
+		body.islatejoin = TRUE
+		body.forceMove(site)
+		SSjob.EquipRank(body, rank, TRUE)
+		body.migrant_type = role_type
+		var/datum/antagonist/hawk/role = new seat
+		role.from_muster = TRUE
+		if(body.mind.add_antag_datum(role) && !QDELETED(role))
+			SSmigrants.record_migrant_arrival(body, rank)
+			body.remember_teleport_stone_spawn()
+			return TRUE
+	var/datum/job/job = SSjob.GetJob(rank)
+	job.current_positions = max(0, job.current_positions - 1)
+	if(!QDELETED(candidate))
+		if(candidate.mind)
+			candidate.mind.assigned_role = null
+		candidate.spawning = FALSE
+	if(!QDELETED(body))
+		if(body.client)
+			body.returntolobby()
 		qdel(body)
-		return FALSE
-	body.forceMove(site)
-	var/mob/dead/new_player/lobby = isnewplayer(candidate) ? candidate : null
-	if(lobby)
-		lobby.spawning = TRUE
-		lobby.close_spawn_windows()
-	body.key = candidate.key
-	if(body.client != player || !body.mind)
-		if(lobby)
-			lobby.spawning = FALSE
-		qdel(body)
-		return FALSE
-	if(!QDELETED(candidate) && !candidate.key)
-		qdel(candidate)
-	body.stop_sound_channel(CHANNEL_LOBBYMUSIC)
-	var/area/arrival = get_area(body)
-	arrival?.on_joining_game(body)
-	body.update_fov_angles()
-	body.after_creation()
-	body.job = initial(seat.name)
-	body.mind.assigned_role = body.job
-	var/datum/antagonist/hawk/role = new seat
-	role.from_muster = TRUE
-	if(!body.mind.add_antag_datum(role) || QDELETED(role))
-		body.returntolobby()
-		qdel(body)
-		return FALSE
-	return TRUE
+	return FALSE
 
 /proc/equip_hawk_egg(mob/living/carbon/human/body)
 	var/obj/item/old_ring = body.wear_ring
@@ -210,7 +190,7 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	if(!current || current.stat == DEAD || (current != departing_body && current.get_real_body() != departing_body))
 		return
 	member.remove_antag_datum(/datum/antagonist/hawk)
-	if(!leader_dead)
+	if(!leader_dead && seat != /datum/antagonist/hawk/recruit)
 		message_admins("鹰之团的[initial(seat.name)]已远行，可使用「召集鹰之团」补招。")
 
 /datum/hawk_band/proc/release_seat(datum/mind/member)
@@ -252,7 +232,12 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 
 /datum/hawk_band/proc/leader_fell()
 	SIGNAL_HANDLER
+	if(leader_dead)
+		return
 	leader_dead = TRUE
+	var/datum/antagonist/hawk/griffith/captain = leader?.has_antag_datum(/datum/antagonist/hawk/griffith)
+	captain?.revoke_legacy()
+	leader?.RemoveSpell(/obj/effect/proc_holder/spell/self/hawk_recruit)
 	omen.stressadd = 0
 	siege?.interrupt()
 
@@ -260,6 +245,8 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	name = "鹰之团随从"
 	roundend_category = "鹰之团"
 	antagpanel_category = "鹰之团"
+	show_in_antagpanel = FALSE
+	replace_banned = FALSE
 	increase_votepwr = FALSE
 	show_in_roundend = TRUE
 	var/datum/outfit/hawk/kit_type
@@ -301,99 +288,90 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	if(!..() || new_owner.has_antag_datum(/datum/antagonist/hawk) || body.statindex["hawk_band_[STATKEY_STR]"])
 		return FALSE
 	var/datum/hawk_band/band = GLOB.hawk_band
-	var/captain = istype(src, /datum/antagonist/hawk/griffith)
-	if(captain && body == SSticker.rulermob && !band?.awakened)
+	if(!band || band.leader_dead || (ROLE_SYNDICATE in body.client.ban_cache))
 		return FALSE
-	if(!band)
-		return captain && hawk_rally_open(get_turf(body))
-	if(band.leader_dead || (band.recruiting && !from_muster) || (type in band.filled) || (body.ckey in band.accounts))
+	if(istype(src, /datum/antagonist/hawk/recruit))
+		var/datum/antagonist/hawk/recruit/volunteer = src
+		return volunteer.invited_by == band.leader && band.can_recruit(band.leader?.current, body)
+	if(!from_muster || !band.recruiting || !(type in band.open_seats()) || (body.ckey in band.accounts))
 		return FALSE
-	return captain || !!band.leader
+	if(istype(src, /datum/antagonist/hawk/griffith))
+		return !band.leader && istype(body.wear_ring, /obj/item/clothing/neck/roguetown/behelit)
+	return !!band.leader
 
 /datum/antagonist/hawk/admin_add(datum/mind/new_owner, mob/admin)
-	if(!can_be_owned(new_owner))
-		to_chat(admin, span_warning("角色或席位已失效。请先指定团长，并在征召结束后选择空席。"))
-		return
-	var/mob/living/carbon/human/body = new_owner.current
-	var/client/player = body.client
-	if(is_banned_from(player.ckey, ROLE_SYNDICATE))
-		to_chat(admin, span_warning("该玩家受到反派岗位封禁。"))
-		return
-	if(!player || body.client != player || new_owner.current != body || !check_rights(R_ADMIN))
-		return
-	if(!can_be_owned(new_owner))
-		to_chat(admin, span_warning("角色或席位已变动，请刷新反派面板。"))
-		return
-	if(istype(src, /datum/antagonist/hawk/griffith))
-		var/obj/item/ring = body.wear_ring
-		var/ring_locked = ring && ((ring.item_flags & DROPDEL) || !body.canUnEquip(ring) || HAS_TRAIT(ring, TRAIT_NO_SELF_UNEQUIP))
-		if(ring_locked || (SLOT_RING in body.dna.species.no_equip))
-			to_chat(admin, span_warning("无法佩戴霸王之卵，请先检查角色的戒指槽。"))
-			return
-	var/datum/antagonist/hawk/granted = new_owner.add_antag_datum(src, admin_panel = TRUE)
-	if(QDELETED(granted))
-		to_chat(admin, span_warning("鹰之团身份授予失败。"))
-		return
-	message_admins("[key_name_admin(admin)] 将 [key_name_admin(new_owner)] 指定为鹰之团的[name]。")
-	log_admin("[key_name(admin)] 将 [key_name(new_owner)] 指定为鹰之团的[name]。")
+	to_chat(admin, span_warning("核心兵职请使用「召集鹰之团」开启大厅移民报名，普通团员由格里菲斯当面招募。"))
 
 /datum/antagonist/hawk/on_gain()
 	var/mob/living/carbon/human/body = owner.current
-	var/captain = istype(src, /datum/antagonist/hawk/griffith)
-	if(captain && !from_muster && !equip_hawk_egg(body))
-		on_removal()
-		return
 	var/datum/hawk_band/band = GLOB.hawk_band
-	if(!band)
-		band = new
-		band.rally = get_turf(body)
-		GLOB.hawk_band = band
 	band.members[owner] = type
-	band.filled += type
-	band.accounts |= body.ckey
+	if(from_muster)
+		band.filled |= type
+		band.accounts |= body.ckey
 	previous_special_role = owner.special_role
 	owner.special_role = "鹰之团"
 	objectives += new /datum/objective/hawk_throne
 	kit = new kit_type
-	if(captain)
-		band.leader = owner
-		band.event_egg = body.wear_ring
-		band.event_egg.band = band
-		band.inherited_sites = null
-		kit.id = null
-		band.RegisterSignal(owner, COMSIG_MIND_TRANSFERRED, TYPE_PROC_REF(/datum/hawk_band, leader_moved))
-		band.watch_leader()
-		if(!istype(body.patron, /datum/patron/inhumen/zizo))
-			kit.previous_patron = body.patron
-			body.set_patron(GLOB.patronlist[/datum/patron/inhumen/zizo])
-		objectives += new /datum/objective/hawk_awakening
-	kit.train_recruit(body)
 	if(from_muster)
 		body.equipOutfit(kit)
-	else
-		kit.deliver_to_player(body)
-	if(captain)
-		for(var/progress in 1 to band.stage)
-			band.event_egg.grant_offering_reward(body, progress)
-		for(var/datum/mind/member as anything in band.members)
-			if(member != owner)
-				to_chat(member.current, span_notice("[body.real_name] 已接任鹰之团团长。"))
-	else if(band.leader?.current)
-		to_chat(body, span_notice("你的团长是[band.leader.current.real_name]。"))
+		if(!istype(src, /datum/antagonist/hawk/griffith))
+			// 先结算移民的美德、特质及种族加成，再按实际属性和技能补足训练。
+			try_apply_character_post_equipment(body, body.client)
+	kit.train_recruit(body)
 	to_chat(body, span_userdanger("你已加入鹰之团，担任[name]。"))
+	if(istype(src, /datum/antagonist/hawk/griffith))
+		var/datum/antagonist/hawk/griffith/captain = src
+		captain.take_command(band, body)
+	else
+		to_chat(body, span_notice("你的团长是[band.leader?.current?.real_name || "格里菲斯"]。"))
+	kit.announce_training(body)
 	owner.announce_objectives()
 	log_game("[key_name(body)] 以[name]身份加入鹰之团。")
 	return ..()
 
+/datum/antagonist/hawk/griffith/proc/take_command(datum/hawk_band/band, mob/living/carbon/human/body)
+	band.leader = owner
+	band.event_egg = body.wear_ring
+	band.event_egg.band = band
+	band.inherited_sites = null
+	band.RegisterSignal(owner, COMSIG_MIND_TRANSFERRED, TYPE_PROC_REF(/datum/hawk_band, leader_moved))
+	band.watch_leader()
+	if(!istype(body.patron, /datum/patron/inhumen/zizo))
+		kit.previous_patron = body.patron
+		body.set_patron(GLOB.patronlist[/datum/patron/inhumen/zizo])
+	objectives += new /datum/objective/hawk_awakening
+	for(var/progress in 1 to band.stage)
+		band.event_egg.grant_offering_reward(body, progress)
+	for(var/datum/mind/member as anything in band.members)
+		if(member != owner)
+			to_chat(member.current, span_notice("[body.real_name] 已接任鹰之团团长。"))
+	grant_legacy(body)
+	owner.AddSpell(new /obj/effect/proc_holder/spell/self/hawk_recruit)
+	var/chest = band.war_chest_taken ? "本局的 2000m 军费已取出。" : "右键雕像、树木或时钟可取出 2000m 军费挎包，全团每局一次。"
+	var/pay = band.last_pay_day >= GLOB.dayspassed ? "今日 300m 军饷已领取。" : "空手点击赫尔墨斯可领取今日 300m 军饷。"
+	to_chat(body, span_notice("你是鹰之团团长。[chest][pay]军饷在黎明刷新，逾期不补。"))
+	if(mount_chooser)
+		to_chat(body, span_notice("在户外使用「选择坐骑」召唤并命名坐骑，之后可将它遣走或呼回。"))
+	else if(length(mount_commands))
+		to_chat(body, span_notice("你接手了团长的坐骑。在户外使用「坐骑：遣走」或「坐骑：呼哨」指挥它。"))
+	to_chat(body, span_notice("使用「招募鹰之团团员」邀请身旁的普通角色，最多同时拥有五名普通团员。"))
+	to_chat(body, span_notice("查看霸王之卵确认地点，在九格空地绘制法阵，将活祭品置于阵心后点击法阵。献祭进度 [band.stage]/4，完成四次后累计全属性提升 8 点。"))
+
 /datum/antagonist/hawk/on_removal()
 	if(owner && (owner in GLOB.hawk_band?.members))
 		GLOB.hawk_band.release_seat(owner)
+		var/mob/living/carbon/human/body = kit?.trainee?.resolve()
+		if(from_muster && body && ispath(body.migrant_type, /datum/migrant_role/hawk))
+			body.migrant_type = null
 		kit?.withdraw_training()
 		if(owner.special_role == "鹰之团")
 			owner.special_role = previous_special_role
 	return ..()
 
 /datum/antagonist/hawk/griffith/on_removal()
+	revoke_legacy()
+	owner?.RemoveSpell(/obj/effect/proc_holder/spell/self/hawk_recruit)
 	for(var/datum/weakref/recipient as anything in offering_bonuses)
 		var/mob/living/body = recipient.resolve()
 		if(!body)

@@ -63,6 +63,7 @@
 			return X
 
 /obj/structure/roguemachine/mail/attack_hand(mob/user)
+	GLOB.hawk_band?.offer_pay(user, src) // 自定义修改：团长空手操作时异步询问是否领取当日军饷，不阻塞原有取件
 	if(ishuman(user) && GLOB.carebox.try_retrieve_carebox(user, src))
 		return TRUE
 	if(SSroguemachine.hermailermaster && ishuman(user))

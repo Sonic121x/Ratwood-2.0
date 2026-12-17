@@ -274,40 +274,8 @@ SUBSYSTEM_DEF(migrants)
 	var/datum/migrant_role/role = MIGRANT_ROLE(assignment.role_type)
 	character.migrant_type = assignment.role_type
 
+	record_migrant_arrival(character, rank) // 自定义修改：让普通移民和固定外貌的鹰之团成员共用到场登记
 
-	/// copy pasta from AttemptLateSpawn(rank) further on TODO put it in a proc and use in both places
-
-	/// Fade effect
-	var/atom/movable/screen/splash/Spl = new(character.client, TRUE)
-	Spl.Fade(TRUE)
-
-	var/mob/living/carbon/human/humanc
-	if(ishuman(character))
-		humanc = character	//Let's retypecast the var to be human,
-
-	SSticker.minds += character.mind
-	GLOB.joined_player_list += character.ckey
-	if(character.client)
-		character.client.update_ooc_verb_visibility()
-
-	if(humanc)
-		var/fakekey = character.ckey
-		if(character.ckey in GLOB.anonymize)
-			fakekey = get_fake_key(character.ckey)
-		GLOB.character_list[character.mobid] = "[fakekey] 扮演了 [character.real_name] ([get_job_title_display(rank)])<BR>"
-		GLOB.character_ckey_list[character.real_name] = character.ckey
-		// no actors_list write here, EquipRank above already filed them under Wanderers in after_spawn().
-		// this used to be Azure's flat actors_list[mobid] = list("name"=..., "rank"=...), but ours is
-		// actors_list[department][mobid] = "<html>", so it made a bogus "mob1234" department full of "NameMigrant".
-		log_character("[character.ckey] ([fakekey]) - [character.real_name] - [rank]")
-	if(GLOB.respawncounts[character.ckey])
-		var/AN = GLOB.respawncounts[character.ckey]
-		AN++
-		GLOB.respawncounts[character.ckey] = AN
-	else
-		GLOB.respawncounts[character.ckey] = 1
-
-	/// And back to non copy pasta code
 	if(spawn_on_location)
 		character.forceMove(assignment.spawn_location)
 
@@ -340,6 +308,37 @@ SUBSYSTEM_DEF(migrants)
 	else
 		// Apply a special if we're not applying an adv class, otherwise let the adv class apply it afterwards
 		try_apply_character_post_equipment(character, character.client)
+
+/datum/controller/subsystem/migrants/proc/record_migrant_arrival(mob/living/character, rank) // 自定义修改：共用移民的入场画面、玩家名册及重生记录
+	/// Fade effect
+	var/atom/movable/screen/splash/Spl = new(character.client, TRUE)
+	Spl.Fade(TRUE)
+
+	var/mob/living/carbon/human/humanc
+	if(ishuman(character))
+		humanc = character	//Let's retypecast the var to be human,
+
+	SSticker.minds += character.mind
+	GLOB.joined_player_list += character.ckey
+	if(character.client)
+		character.client.update_ooc_verb_visibility()
+
+	if(humanc)
+		var/fakekey = character.ckey
+		if(character.ckey in GLOB.anonymize)
+			fakekey = get_fake_key(character.ckey)
+		GLOB.character_list[character.mobid] = "[fakekey] 扮演了 [character.real_name] ([get_job_title_display(rank)])<BR>"
+		GLOB.character_ckey_list[character.real_name] = character.ckey
+		// no actors_list write here, EquipRank above already filed them under Wanderers in after_spawn().
+		// this used to be Azure's flat actors_list[mobid] = list("name"=..., "rank"=...), but ours is
+		// actors_list[department][mobid] = "<html>", so it made a bogus "mob1234" department full of "NameMigrant".
+		log_character("[character.ckey] ([fakekey]) - [character.real_name] - [rank]")
+	if(GLOB.respawncounts[character.ckey])
+		var/AN = GLOB.respawncounts[character.ckey]
+		AN++
+		GLOB.respawncounts[character.ckey] = AN
+	else
+		GLOB.respawncounts[character.ckey] = 1
 
 /datum/controller/subsystem/migrants/proc/get_priority_players(list/players, role_type, wave_type)
 	var/list/weighted = list()
@@ -632,9 +631,15 @@ SUBSYSTEM_DEF(migrants)
 	var/picked_wave_type = input_migrant_wave(user)
 	if(!picked_wave_type)
 		return
+	if(picked_wave_type == /datum/migrant_wave/hawk) // 自定义修改：强制召集鹰之团也须验证权限、集结点和空席
+		z121_summon_hawks()
+		return
+	var/datum/migrant_wave/wave = MIGRANT_WAVE(picked_wave_type)
+	if(SSmigrants.track_forming[wave.track] == /datum/migrant_wave/hawk) // 自定义修改：保留鹰之团已接受的报名，禁止另一事件覆盖
+		to_chat(user, span_warning("鹰之团正在集结，请等待本批事件移民抵达。"))
+		return
 	message_admins("管理员 [key_name_admin(user)] 强制生成了下一批移民：[get_migrant_wave_display(picked_wave_type)]")
 	log_game("Admin [key_name_admin(user)] forced next migrant wave: [picked_wave_type]")
-	var/datum/migrant_wave/wave = MIGRANT_WAVE(picked_wave_type)
 	SSmigrants.begin_forming(wave.track, picked_wave_type, forced = TRUE)
 
 /proc/get_spawn_turf_for_job(jobname)

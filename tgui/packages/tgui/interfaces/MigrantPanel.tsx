@@ -352,9 +352,10 @@ export const MigrantPanel = () => {
     (w) => w.track === (tab === 'special' ? TRACK_SPECIAL : TRACK_REGULAR),
   );
 
-  const queuedWave = data.queued_wave
-    ? data.waves.find((w) => w.ref === data.queued_wave)
-    : undefined;
+  const queuedWave =
+    data.forming.find((wave) => wave.queued) ??
+    data.waves.find((wave) => wave.queued); // 自定义修改：事件移民也能从顶部查看报名及退出
+  const queuedRole = queuedWave?.roles.find((role) => role.queued); // 自定义修改：读取已报名兵职的预览说明
 
   return (
     <Window width={760} height={680} theme="parchment">
@@ -391,6 +392,12 @@ export const MigrantPanel = () => {
             )}
             <span style={{ color: INK_SOFT }}>排队人数：{data.active_migrants}</span>
           </div>
+          {queuedRole?.desc && (
+            <div style={{ ...noteStyle, marginBottom: '8px' }}>
+              <b>{queuedRole.name}</b> · {queuedRole.desc}
+            </div>
+          )}
+          {/* 自定义修改：展示所选兵职的装备和战斗特点，保留悬停预览 */}
 
           <div style={rulerStyle} />
 

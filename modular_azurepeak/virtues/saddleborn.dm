@@ -9,6 +9,8 @@
 	)
 
 /datum/virtue/utility/riding/apply_to_human(mob/living/carbon/human/recipient)
+	if(recipient.saddleborn_mount && recipient.saddleborn_mount == GLOB.hawk_band?.captains_mount) // 自定义修改：已绑定团长坐骑后再次应用美德时不重复发放选择技能
+		return
 	// Do not grant a duplicate chooser if their class already gave it.
 	if(recipient.mind?.has_spell(/obj/effect/proc_holder/spell/self/choose_riding_virtue_mount))
 		return
@@ -144,17 +146,25 @@ GLOBAL_LIST_INIT(virtue_mount_choices_noble, (list(
 	
 	//spawn in our creature and set it up
 	var/mob/living/simple_animal/the_real_honse
+	var/fogbeast_color_choice // 自定义修改：在所有召唤前的对话结束后统一检查鹰之团坐骑资格
 	if(ispath(our_chosen_honse, /mob/living/simple_animal/hostile/retaliate/rogue/fogbeast))
-		var/fogbeast_color_choice = input("你那匹忠实的坐骑是什么颜色？") as null|anything in GLOB.valid_fogbeast_colors
+		fogbeast_color_choice = input("你那匹忠实的坐骑是什么颜色？") as null|anything in GLOB.valid_fogbeast_colors
+	if(QDELETED(src) || (hawk_rider && !hawk_rider.can_choose_mount(user, src))) // 自定义修改：阻止换身、卸任或多个选择框重复召唤
+		return
+	if(ispath(our_chosen_honse, /mob/living/simple_animal/hostile/retaliate/rogue/fogbeast))
 		the_real_honse = new our_chosen_honse(user.loc, fogbeast_color_choice)
 	else
 		the_real_honse = new our_chosen_honse(user.loc)
 	the_real_honse.owner = user
 	the_real_honse.AddComponent(/datum/component/precious_creature, user)
 	user.saddleborn_mount = WEAKREF(the_real_honse)
+	if(hawk_rider) // 自定义修改：在命名和选甲前记录团长坐骑，确保换身后仍能找回
+		GLOB.hawk_band.captains_mount = user.saddleborn_mount
 
 	if (has_name == "是")
 		var/honse_name = input(user, "你的坐骑叫什么名字？", "鞍上所生")
+		if(QDELETED(src) || QDELETED(the_real_honse)) // 自定义修改：坐骑或团长技能失效时结束命名
+			return
 		if (honse_name)
 			the_real_honse.name = honse_name
 			the_real_honse.real_name = honse_name
@@ -162,6 +172,8 @@ GLOBAL_LIST_INIT(virtue_mount_choices_noble, (list(
 	if(HAS_TRAIT(user, TRAIT_NOBLE) && istype(the_real_honse, /mob/living/simple_animal/hostile/retaliate/rogue/saiga))
 		var/saiga_barding = list("无","衬垫马铠","链甲马铠")
 		var/saiga_barding_choice = input(user, "你为坐骑购置了什么防护？", "鞍上所生") as anything in saiga_barding
+		if(QDELETED(src) || QDELETED(the_real_honse)) // 自定义修改：卸任或换身后停止配置赛加羚羊马铠
+			return
 		switch(saiga_barding_choice)
 			if("衬垫马铠")
 				the_real_honse.bbarding = new /obj/item/clothing/barding()
@@ -172,6 +184,8 @@ GLOBAL_LIST_INIT(virtue_mount_choices_noble, (list(
 	else if(HAS_TRAIT(user, TRAIT_NOBLE) && istype(the_real_honse, /mob/living/simple_animal/hostile/retaliate/rogue/fogbeast))
 		var/fogbeast_barding = list("无","衬垫马铠","链甲马铠")
 		var/fogbeast_barding_choice = input(user, "你为坐骑购置了什么防护？", "鞍上所生") as anything in fogbeast_barding
+		if(QDELETED(src) || QDELETED(the_real_honse)) // 自定义修改：卸任或换身后停止配置雾兽马铠
+			return
 		switch(fogbeast_barding_choice)
 			if("衬垫马铠")
 				the_real_honse.bbarding = new /obj/item/clothing/barding/fogbeast()
@@ -188,8 +202,11 @@ GLOBAL_LIST_INIT(virtue_mount_choices_noble, (list(
 		playsound(the_real_honse, 'sound/magic/saddleborn-summoned.ogg', 100, FALSE, 2)
 	
 	// give us all the saddleborn summon/send-away spells and all that jazz
-	user.AddSpell(new /obj/effect/proc_holder/spell/self/saddleborn/sendaway)
-	user.AddSpell(new /obj/effect/proc_holder/spell/self/saddleborn/whistle)
+	if(hawk_rider) // 自定义修改：单独记录团长获得的遣走和呼哨，避免卸任时移除原有能力
+		hawk_rider.grant_mount_commands(user)
+	else
+		user.AddSpell(new /obj/effect/proc_holder/spell/self/saddleborn/sendaway)
+		user.AddSpell(new /obj/effect/proc_holder/spell/self/saddleborn/whistle)
 	qdel(src)
 	return FALSE
 

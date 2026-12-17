@@ -16,12 +16,14 @@
 		return "回合尚未进行"
 	if(GLOB.hawk_band)
 		return "本局已有鹰之团"
+	if(SSmigrants.track_forming[MIGRANT_TRACK_EVENT])
+		return "另一批事件移民正在集结"
 	if(!length(GLOB.jobspawn_overrides["Pilgrim"]))
 		return "本地图没有移民集结点"
-	for(var/client/player as anything in GLOB.clients)
-		if(hawk_volunteer_available(player.mob) && !(ROLE_SYNDICATE in player.ban_cache))
+	for(var/mob/dead/new_player/lobby as anything in GLOB.new_player_list)
+		if(hawk_migrant_eligible(lobby.client))
 			return null
-	return "暂无可征召的幽灵或大厅玩家"
+	return "暂无可征召的大厅玩家"
 
 /datum/round_event_control/antagonist/hawk_band/canSpawnEvent(players_amt, gamemode, fake_check)
 	return ..() && !recruitment_blocker() && SSgamemode.can_inject_antags()
@@ -45,7 +47,6 @@
 				break
 	var/problem = start_hawk_recruitment(site)
 	if(problem)
-		control?.subtract_occurence()
 		message_admins("鹰之团事件未能开启征召。[problem]")
 		return
-	message_admins("鹰之团已在 [AREACOORD(site)] 开始征召。")
+	message_admins("鹰之团已在 [AREACOORD(site)] 开始征召。大厅玩家可通过移民面板报名。")

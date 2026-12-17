@@ -1164,6 +1164,8 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 				if(user.Adjacent(host_object))
 					if(user.mind.special_items[item])
 						var/path2item = user.mind.special_items[item]
+						if(path2item == /obj/item/storage/backpack/rogue/satchel/hawk_war_chest && !GLOB.hawk_band?.claim_war_chest(user, item)) // 自定义修改：确认取物时校验团长身份并登记一次性军费
+							return
 						user.mind.special_items -= item
 						var/obj/item/I = new path2item(user.loc)
 						user.mind.forfeit_spawn_triumph_refund(TRUE)
