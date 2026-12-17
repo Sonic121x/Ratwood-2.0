@@ -3447,7 +3447,9 @@
 	},
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
 "auk" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/table/wood/poor,
 /obj/item/candle/yellow/lit{
 	pixel_x = 6
@@ -4918,7 +4920,9 @@
 	color = "#3f3f3f";
 	dir = 4
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/church/basement/grim)
 "aDp" = (
@@ -5231,7 +5235,8 @@
 /area/rogue/outdoors/mountains/grim)
 "aEN" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/machinery/light/rogue/candle/l,
 /turf/open/floor/carpet/royalblack,
@@ -5842,7 +5847,9 @@
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/tavern/grim)
 "aIy" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/fluff/railing/border{
 	dir = 5
 	},
@@ -6137,7 +6144,9 @@
 /turf/open/floor/rogue/grasscold,
 /area/rogue/outdoors/mountains/decap/banditcamp)
 "aKD" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/closet/crate/drawer,
 /obj/item/reagent_containers/food/snacks/rogue/crackerscooked{
 	pixel_x = 2;
@@ -7148,7 +7157,9 @@
 /turf/open/floor/rogue/church,
 /area/rogue/under/cave/orcdungeon)
 "aRr" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/grim)
 "aRs" = (
@@ -7216,7 +7227,8 @@
 /area/rogue/under/underdark/grim)
 "aRJ" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/effect/decal/cobbleedge{
 	dir = 10
@@ -7266,6 +7278,7 @@
 /obj/structure/flora/roguegrass,
 /obj/machinery/light/rogue/candle/r,
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /obj/structure/closet/crate/drawer,
@@ -8383,7 +8396,9 @@
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/outdoors/rtfield/grim/south)
 "aYJ" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/tavern/grim)
 "aYK" = (
@@ -8612,7 +8627,9 @@
 /obj/item/candle/skull/lit{
 	pixel_y = 6
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/stellar,
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "bai" = (
@@ -9957,7 +9974,9 @@
 	pixel_x = -4;
 	pixel_y = 3
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/tavern/grim)
 "bio" = (
@@ -10290,7 +10309,9 @@
 /turf/open/water/cleanshallow,
 /area/rogue/indoors/town/pestra_sanctum/grim)
 "bkt" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/purple,
 /area/rogue/indoors/town/physician)
 "bkx" = (
@@ -10555,7 +10576,9 @@
 /turf/open/floor/rogue/dirt,
 /area/rogue/outdoors/mountains/decap/banditcamp)
 "bma" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/tile,
 /area/rogue/under/cave/mazedungeon)
 "bmb" = (
@@ -11338,7 +11361,9 @@
 /area/rogue/indoors/town/grim)
 "bqk" = (
 /obj/structure/closet/crate/chest/neu_fancy,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/spawner/lootdrop/general_loot_hi/x3,
 /turf/open/floor/rogue/church,
 /area/rogue/under/cave/orcdungeon)
@@ -12912,7 +12937,8 @@
 /area/rogue/under/cave/scarymaze)
 "bAH" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/grim)
@@ -13754,7 +13780,9 @@
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/indoors/town/garrison/grim)
 "bGi" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/edge{
 	dir = 8;
 	color = "#868686"
@@ -14605,7 +14633,9 @@
 /area/rogue/outdoors/town/grim)
 "bMq" = (
 /obj/effect/decal/cobbleedge,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/manor/grim)
 "bMr" = (
@@ -23036,7 +23066,9 @@
 "cNo" = (
 /obj/structure/table/wood/poor,
 /obj/item/lockpick,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/stellar,
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "cNp" = (
@@ -23448,7 +23480,9 @@
 /turf/open/floor/rogue/hexstone,
 /area/rogue/indoors/town/grim)
 "cPD" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/chair/stool/rogue{
 	pixel_x = -7;
 	pixel_y = 6
@@ -25290,7 +25324,9 @@
 /turf/open/floor/rogue/twig,
 /area/rogue/indoors/shelter)
 "dac" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/closet/crate/drawer,
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/grim)
@@ -26393,7 +26429,8 @@
 /area/rogue/under/cave/orcdungeon)
 "dhn" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/effect/decal/cobbleedge{
 	dir = 6
@@ -27238,7 +27275,9 @@
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/grim)
 "dlV" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/wood,
 /area/rogue/druidsgrove/grim/tree)
 "dlW" = (
@@ -28146,7 +28185,9 @@
 /obj/effect/decal/wood/herringbone{
 	dir = 1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/garrison/grim)
 "drb" = (
@@ -29579,7 +29620,9 @@
 	pixel_x = 5;
 	pixel_y = 7
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/tavern/grim)
 "dAi" = (
@@ -33890,7 +33933,9 @@
 /turf/open/floor/rogue/dirt,
 /area/rogue/outdoors/bog/north/grim)
 "ecC" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/garrison/grim)
 "ecD" = (
@@ -34539,7 +34584,9 @@
 /turf/open/floor/rogue/dirt,
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "egM" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/tile/harem2,
 /area/rogue/indoors/town/bath/grim)
 "egQ" = (
@@ -41977,7 +42024,8 @@
 /area/rogue/outdoors/rtfield/grim/south)
 "fac" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/effect/decal/cobbleedge,
 /turf/open/floor/rogue/ruinedwood/spiral,
@@ -42687,7 +42735,9 @@
 /turf/open/floor/rogue/blocks/flipped,
 /area/rogue/under/town/basement/grim/townarenaview)
 "feA" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/bed/rogue/bedroll,
 /obj/item/paper{
 	pixel_x = -2;
@@ -43966,7 +44016,9 @@
 /turf/open/floor/rogue/ruinedwood/chevron,
 /area/rogue/indoors/shelter)
 "fmn" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
 	dir = 1
@@ -44754,7 +44806,9 @@
 "frr" = (
 /obj/structure/closet/crate/chest/neu_fancy,
 /obj/effect/spawner/lootdrop/valuable_jewelry_spawner,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/herringbone,
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
 "frt" = (
@@ -46156,6 +46210,7 @@
 "fAO" = (
 /obj/structure/table/wood/poor,
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /obj/item/kitchen/spoon{
@@ -46818,7 +46873,9 @@
 /turf/open/floor/rogue/tile/brick,
 /area/rogue/indoors/town/grim)
 "fEP" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/tavern/grim)
 "fER" = (
@@ -47714,7 +47771,8 @@
 "fKH" = (
 /obj/structure/chair/stool/rogue,
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/grim)
@@ -49241,7 +49299,9 @@
 /turf/open/floor/rogue/hay,
 /area/rogue/indoors/cave/central)
 "fUS" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/carpet,
 /area/rogue/indoors/town/church/basement/grim)
 "fUT" = (
@@ -50298,7 +50358,8 @@
 /area/rogue/indoors/shelter)
 "gcj" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/effect/decal/cobbleedge,
 /obj/structure/fluff/wallclock/r,
@@ -52406,7 +52467,9 @@
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/under/cave/his_vault)
 "goV" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/hexstone,
 /area/rogue/indoors/town/church/basement/grim)
 "goW" = (
@@ -52422,6 +52485,7 @@
 "goX" = (
 /obj/machinery/light/rogue/campfire/fireplace{
 	pixel_x = -16;
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/carpet/stellar,
@@ -53842,7 +53906,8 @@
 /area/rogue/under/cave/water_temple/one)
 "gyA" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/structure/chair/bench/couch,
 /turf/open/floor/carpet/royalblack,
@@ -54045,7 +54110,9 @@
 /turf/open/floor/rogue/grass,
 /area/rogue/outdoors/woods/grim/northeast)
 "gzT" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/under/cave/dukecourt/grim)
 "gzU" = (
@@ -55188,7 +55255,9 @@
 /obj/structure/fluff/railing/border/west{
 	dir = 10
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/herringbone_clear,
 /area/rogue/indoors/town/grim)
 "gGw" = (
@@ -56263,7 +56332,9 @@
 /turf/open/floor/rogue/grass,
 /area/rogue/under/cave/peace/grim)
 "gNp" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/inq/basement)
 "gNt" = (
@@ -57375,7 +57446,9 @@
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/outdoors/exposed/church/grim)
 "gUP" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/chair/stool/rogue{
 	pixel_x = -6;
 	pixel_y = -6
@@ -57626,7 +57699,8 @@
 "gWL" = (
 /obj/structure/fluff/wallclock/r,
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/effect/decal/edge{
 	color = "#868686"
@@ -57939,7 +58013,9 @@
 /turf/open/floor/rogue/carpet,
 /area/rogue/indoors/town/garrison/grim)
 "gYw" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/cobbleedge,
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/indoors/town/grim)
@@ -62102,7 +62178,9 @@
 /area/rogue/outdoors/town/roofs/grim)
 "hyG" = (
 /obj/structure/flora/roguegrass,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/under/town/basement/grim)
 "hyH" = (
@@ -62178,6 +62256,7 @@
 /area/rogue/indoors/town/garrison/grim)
 "hzc" = (
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/carpet/red,
@@ -64169,7 +64248,8 @@
 /area/rogue/indoors/town/church/chapel/grim)
 "hKJ" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/dwarfin/grim)
@@ -69125,7 +69205,9 @@
 /turf/open/floor/rogue/blocks/stonered,
 /area/rogue/under/cave/licharena/grim)
 "iof" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/church/basement/grim)
 "ioi" = (
@@ -69636,7 +69718,8 @@
 /area/rogue/indoors/town/manor/grim)
 "irp" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/effect/decal/cobbleedge{
 	dir = 6
@@ -69772,7 +69855,8 @@
 /area/rogue/under/town/basement/townarena)
 "isj" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/structure/chair/bench/coucha,
 /turf/open/floor/rogue/carpet,
@@ -74959,7 +75043,9 @@
 /area/rogue/indoors/town/bath/grim/steward)
 "iXG" = (
 /obj/effect/decal/cleanable/debris/stony,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/grim)
 "iXH" = (
@@ -80972,7 +81058,8 @@
 "jIB" = (
 /obj/structure/chair/bench/couch,
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/dwarfin/grim)
@@ -83843,7 +83930,9 @@
 /turf/open/floor/rogue/ruinedwood/chevron,
 /area/rogue/indoors/shelter)
 "kbc" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/magician/grim)
 "kbd" = (
@@ -84343,7 +84432,9 @@
 	},
 /area/rogue/under/cave/water_temple/lootroom)
 "kdO" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/bed/rogue/shit,
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/under/cave/dragonden)
@@ -85715,7 +85806,9 @@
 /turf/open/floor/rogue/church,
 /area/rogue/indoors/town/church/basement/grim)
 "kmh" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/physician)
 "kmk" = (
@@ -91043,7 +91136,9 @@
 	color = "#3f3f3f";
 	dir = 1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/garrison/grim)
 "kUF" = (
@@ -93520,7 +93615,8 @@
 /area/rogue/indoors/town/dwarfin/grim)
 "ljU" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/physician)
@@ -93671,7 +93767,9 @@
 /turf/open/floor/rogue/cobble,
 /area/rogue/under/cave/grim/hamlet)
 "llk" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/metal,
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
 "llm" = (
@@ -93742,7 +93840,8 @@
 /area/rogue/indoors/town/tavern/grim)
 "llE" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/structure/table/wood/poor,
 /obj/effect/decal/edge{
@@ -96516,6 +96615,7 @@
 /area/rogue/outdoors/exposed/church/grim)
 "lCY" = (
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/carpet/royalblack,
@@ -99540,6 +99640,7 @@
 /area/rogue/under/cave/licharena/bossroom/grim)
 "lYc" = (
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/rogue/ruinedwood/turned,
@@ -100588,7 +100689,9 @@
 /area/rogue/outdoors/rtfield/grim/south)
 "meo" = (
 /obj/structure/chair/bench/couch/r,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/landmark/start/barkeeper,
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/tavern/grim)
@@ -104500,7 +104603,9 @@
 	pixel_x = -1;
 	pixel_y = -2
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/item/storage/keyring,
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/grim)
@@ -107772,7 +107877,9 @@
 	},
 /area/rogue/under/cave/water_temple/lootroom)
 "mXj" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/church/chapel/grim)
 "mXk" = (
@@ -109448,7 +109555,9 @@
 /area/rogue/under/underdark/north/grim)
 "nhP" = (
 /obj/effect/decal/cleanable/debris/woody,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/under/cave/dukecourt/grim)
 "nhR" = (
@@ -111169,7 +111278,9 @@
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/outdoors/beach/grim)
 "nsQ" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/cobbleedge{
 	dir = 8
 	},
@@ -113436,7 +113547,8 @@
 /area/rogue/under/cave/his_vault)
 "nHj" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /obj/structure/bed/rogue/shit,
 /obj/effect/spawner/lootdrop/general_loot_low,
@@ -114102,7 +114214,9 @@
 /turf/open/floor/rogue/wood,
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "nMb" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/purple,
 /area/rogue/indoors/town/tavern/grim)
 "nMe" = (
@@ -119511,7 +119625,9 @@
 	gid = "GolgothaGate1";
 	redstone_id = "GolgothaGate1"
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/metal{
 	dir = 4
 	},
@@ -122380,7 +122496,9 @@
 "oMd" = (
 /obj/structure/bed/rogue,
 /obj/effect/landmark/start/hostage,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/carpet,
 /area/rogue/indoors/town/cell)
 "oMf" = (
@@ -124385,7 +124503,9 @@
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/shelter)
 "oYw" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/tavern/grim)
 "oYx" = (
@@ -125077,7 +125197,9 @@
 /turf/closed/wall/mineral/rogue/stonebrick,
 /area/rogue/indoors/shelter)
 "pcW" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/royalblack,
 /area/rogue/under/town/basement/keep/grim)
 "pcY" = (
@@ -125138,7 +125260,9 @@
 /turf/open/water/swamp/deep,
 /area/rogue/under/underdark/south/grim)
 "pdv" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/grim)
 "pdw" = (
@@ -126986,7 +127110,9 @@
 /turf/open/floor/rogue/hexstone,
 /area/rogue/under/cave/fishmandungeon)
 "poE" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/concrete,
 /area/rogue/under/cave/licharena/grim)
 "poI" = (
@@ -127274,7 +127400,9 @@
 /turf/open/floor/rogue/metal/barograte,
 /area/rogue/indoors/town/physician)
 "ppP" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/carpet,
 /area/rogue/outdoors/mountains/decap/gunduzirak/bossarena)
 "ppT" = (
@@ -128287,7 +128415,9 @@
 /area/rogue/indoors/town/grim)
 "pvZ" = (
 /obj/effect/decal/cobbleedge,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/ritualcircle/zizo,
 /obj/item/rogueweapon/huntingknife/idagger/silver/elvish,
 /turf/open/floor/rogue/wood/herringbone,
@@ -128799,7 +128929,9 @@
 /turf/open/floor/rogue/blocks/newstone/alt,
 /area/rogue/outdoors/town/roofs/grim)
 "pza" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/bed/rogue,
 /obj/item/bedsheet/rogue/wool,
 /turf/open/floor/rogue/twig,
@@ -130732,7 +130864,9 @@
 /turf/open/floor/rogue/grass,
 /area/rogue/outdoors/mountains/decap/grim)
 "pKf" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
 	dir = 1
@@ -132204,7 +132338,8 @@
 	name = "makeshift bed"
 	},
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
@@ -133260,7 +133395,9 @@
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/outdoors/rtfield/grim/south)
 "pZM" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/mannequin/male{
 	dir = 8;
 	density = 0;
@@ -137295,7 +137432,8 @@
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "qxW" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/garrison/grim)
@@ -137919,6 +138057,7 @@
 /area/rogue/under/cave/water_temple/three)
 "qCd" = (
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/rogue/cobble,
@@ -137946,7 +138085,8 @@
 "qCm" = (
 /obj/structure/chair/bench/couchablack/r,
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /turf/open/floor/rogue/wood,
 /area/rogue/indoors/town/magician/grim)
@@ -138580,7 +138720,9 @@
 /turf/open/floor/rogue/cobble/mossy,
 /area/rogue/under/cave/his_vault)
 "qGW" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/indoors/town/church/basement/grim)
 "qGY" = (
@@ -145711,7 +145853,9 @@
 /turf/open/floor/rogue/dirt,
 /area/rogue/outdoors/mountains/decap/stepbelow)
 "rAm" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/indoors/town/church/basement/grim)
 "rAo" = (
@@ -146217,7 +146361,9 @@
 	pixel_x = -5;
 	pixel_y = -1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/purple,
 /area/rogue/indoors/town/tavern/grim)
 "rDA" = (
@@ -150722,7 +150868,9 @@
 /area/rogue/outdoors/beach/south/grim)
 "sfE" = (
 /obj/structure/closet/crate/chest/neu_fancy,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/item/ingot/bronze,
 /turf/open/floor/rogue/church,
 /area/rogue/under/cave/orcdungeon)
@@ -150851,7 +150999,9 @@
 /turf/open/floor/rogue/grassred,
 /area/rogue/outdoors/woods/grim/southeast)
 "sgs" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/mannequin/male{
 	dir = 4;
 	pixel_x = -10;
@@ -152430,7 +152580,9 @@
 	},
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
 "spH" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/red,
 /area/rogue/indoors/town/church/basement/grim)
 "spI" = (
@@ -157075,7 +157227,9 @@
 /area/rogue/under/underdark/north/grim)
 "sRf" = (
 /obj/structure/foxpelt,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/twig,
 /area/rogue/indoors/town/grim)
 "sRj" = (
@@ -161513,7 +161667,9 @@
 /turf/open/floor/rogue/tile,
 /area/rogue/indoors/town/grim)
 "ttx" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/carpet/purple,
 /area/rogue/indoors/town/magician/grim)
 "tty" = (
@@ -164588,7 +164744,9 @@
 	pixel_x = 17;
 	redstone_id = "golgothaone"
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/landmark/chest_or_mimic/locked_or_trapped,
 /turf/open/floor/rogue/herringbone,
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
@@ -164617,7 +164775,9 @@
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/garrison/grim)
 "tLY" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/scarymaze)
 "tLZ" = (
@@ -165877,7 +166037,9 @@
 /turf/open/floor/rogue/blocks/stonered/tiny,
 /area/rogue/under/cave/grimspyre/depths/ancientforge)
 "tSO" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/indoors/shelter/bog/skeletonfort/grim)
 "tSP" = (
@@ -166260,7 +166422,9 @@
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/grim/hamlet)
 "tUX" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/bobcatpelt{
 	pixel_x = 8
 	},
@@ -168063,7 +168227,9 @@
 /obj/structure/bed/rogue/inn/wooldouble,
 /mob/living/simple_animal/hostile/rogue/mirespider_lurker,
 /obj/item/bedsheet/rogue/double_pelt,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/abandonedhotsprings/grim)
 "ugg" = (
@@ -168937,7 +169103,9 @@
 	color = "#3f3f3f";
 	dir = 1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/grim)
 "ulZ" = (
@@ -171553,7 +171721,9 @@
 /area/rogue/outdoors/beach/forest/south/grim)
 "uBN" = (
 /obj/machinery/light/rogue/candle/floorcandle/pink,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/structure/curtain/magenta{
 	pixel_x = 32;
 	pixel_y = 0
@@ -171822,7 +171992,8 @@
 "uDz" = (
 /mob/living/carbon/human/species/goblin/npc/hell,
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = -16
+	pixel_x = -16;
+	pixel_y = 32
 	},
 /turf/open/floor/rogue/blocks,
 /area/rogue/under/cave/goblinfort)
@@ -173590,7 +173761,9 @@
 /turf/open/floor/rogue/blocks/stonered/tiny,
 /area/rogue/indoors/town/grim)
 "uNn" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/wood,
 /area/rogue/indoors/town/grim)
 "uNo" = (
@@ -178429,7 +178602,9 @@
 	color = "#3f3f3f";
 	dir = 6
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/garrison/grim)
 "vqt" = (
@@ -178726,7 +178901,9 @@
 "vsr" = (
 /obj/structure/spider/stickyweb,
 /mob/living/simple_animal/hostile/retaliate/rogue/spider/mutated,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/abandonedhotsprings/grim)
 "vsw" = (
@@ -180715,7 +180892,9 @@
 /obj/effect/decal/cobbleedge{
 	pixel_y = 1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
 	dir = 4
@@ -182782,7 +182961,9 @@
 /obj/effect/decal/wood/herringbone2{
 	dir = 1
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/grim)
 "vQl" = (
@@ -183731,7 +183912,9 @@
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/manor/grim)
 "vVP" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/carpet,
 /area/rogue/indoors/town/manor/grim)
 "vVQ" = (
@@ -190118,7 +190301,8 @@
 /area/rogue/indoors/abandonedhotsprings/grim)
 "wJW" = (
 /obj/machinery/light/rogue/campfire/fireplace{
-	pixel_x = 16
+	pixel_x = 16;
+	pixel_y = 32
 	},
 /obj/structure/curtain{
 	pixel_x = -32;
@@ -191181,13 +191365,16 @@
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/indoors/town/grim)
 "wQb" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/blocks/stonered,
 /area/rogue/indoors/town/garrison/grim)
 "wQd" = (
 /obj/machinery/light/rogue/candle/off/l,
 /obj/structure/closet/crate/drawer,
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /obj/effect/spawner/lootdrop/roguetown/dungeon/clothing,
@@ -195356,7 +195543,9 @@
 /turf/open/floor/rogue/cobble,
 /area/rogue/under/cave/grim/hamlet)
 "xpf" = (
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/closed/wall/mineral/rogue/stonebrick,
 /area/rogue/indoors/town/grim)
 "xpi" = (
@@ -195709,7 +195898,9 @@
 	dir = 1
 	},
 /obj/structure/chair/bench/coucha,
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/carpet,
 /area/rogue/indoors/town/shop)
 "xrl" = (
@@ -196229,7 +196420,9 @@
 /obj/machinery/light/small/broken{
 	dir = 4
 	},
-/obj/machinery/light/rogue/campfire/fireplace,
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
 /turf/open/floor/rogue/hexstone,
 /area/rogue/under/cave/dungeon1/gethsmane/inner)
 "xuS" = (
@@ -202653,6 +202846,7 @@
 /area/rogue/under/cave/dukecourt/grim)
 "yhV" = (
 /obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32;
 	roundstart_forbid = 1
 	},
 /turf/open/floor/carpet/purple,
