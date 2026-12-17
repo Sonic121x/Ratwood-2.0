@@ -331,6 +331,23 @@
 /obj/structure/fluff/walldeco/sign/pilgrim/left
 	icon_state = "shopsign_merchant_left"
 
+// 朝圣城的多目的地路牌最长有 21 个汉字。沿用普通建筑的 Pterra 浮字和定位，
+// 每行按 8 个全角字符预留空间，长路牌多留一行给标点换行。
+/obj/structure/fluff/signage/handle_mouseover(location, control, params)
+	. = ..()
+	if(SSmapping?.current_map?.map_name != "Pilgrim" || LAZYACCESS(building_label_sources, "name") != name)
+		return
+	var/atom/movable/screen/movable/mouseover/label = usr?.client?.mouseovertext
+	if(label?.screen_loc && length_char(building_label_display("name", name)) > 16)
+		label.maptext_height = 64
+
+// 客户端复用同一块浮字，离开路牌时还原高度，避免影响下一件物品。
+/obj/structure/fluff/signage/handle_mouseexit(params)
+	. = ..()
+	var/atom/movable/screen/movable/mouseover/label = usr?.client?.mouseovertext
+	if(label && SSmapping?.current_map?.map_name == "Pilgrim")
+		label.maptext_height = initial(label.maptext_height)
+
 /obj/structure/fluff/walldeco/vinez/pilgrim
 	name = "微光藤蔓"
 	light_outer_range = 2
