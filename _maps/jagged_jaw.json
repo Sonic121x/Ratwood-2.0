@@ -10,10 +10,8 @@
 		{ "Down": true }
 	],
 	"other_z": [
-		"_maps/map_files/otherz/banditmountain.json",
-		"_maps/map_files/otherz/vl_manor.json",
-		"_maps/map_files/otherz/lichlair.json",
-		"_maps/map_files/otherz/wretchfort.json"
+		"_maps/map_files/jagged_jaw/wretch_coast.json",
+		"_maps/map_files/jagged_jaw/pilgrim_lichlair.json"
 	],
 	"space_empty_levels": 0,
 	"space_ruin_levels": 0,

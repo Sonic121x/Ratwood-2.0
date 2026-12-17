@@ -1,0 +1,9 @@
+{
+	"map_name": "Lich's Lair",
+	"map_path": "map_files/jagged_jaw",
+	"map_file": "pilgrim_lichlair.dmm",
+	"no_z_sharing": true,
+	"traits": [
+		{ "Name": "Lair of the Lich" }
+	]
+}

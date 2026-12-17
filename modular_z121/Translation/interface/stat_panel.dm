@@ -25,6 +25,8 @@
 	var/static/list/names = list(
 		"Rockhill" = "岩丘", "Desert Town" = "沙漠镇", "Dun World" = "腐木谷",
 		"Pilgrim" = "朝圣城",
+		"Wretch Coast" = "弃民海岸", "Wretch Coast 2" = "弃民海岸二层", "Wretch Coast 3" = "弃民海岸三层",
+		"Lich's Lair" = "巫妖巢穴",
 		"Build Your Own Settlement" = "自建聚落", "Roguetest" = "罗格测试",
 		"Roguetest (no OtherZ)" = "罗格测试（不含其他 Z 层）",
 	)

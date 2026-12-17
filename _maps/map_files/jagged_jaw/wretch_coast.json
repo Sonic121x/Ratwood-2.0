@@ -1,0 +1,11 @@
+{
+	"map_name": "Wretch Coast",
+	"map_path": "map_files/jagged_jaw",
+	"map_file": "wretch_coast.dmm",
+	"no_z_sharing": true,
+	"traits": [
+		{ "Name": "wretch_coast", "Up": true },
+		{ "Up": true, "Down": true },
+		{ "Down": true }
+	]
+}

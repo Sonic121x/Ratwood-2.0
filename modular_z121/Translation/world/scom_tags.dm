@@ -366,5 +366,6 @@
 		"Mercenary Guild" = "佣兵公会", "MercenaryGuild" = "佣兵公会", "Riverside Inn" = "河畔旅店", "Seneschal's Office" = "首席管家办公室",
 		"South Gatehouse" = "南门门楼", "War Room" = "军议厅", "Wardens' Eastern Barracks" = "守林人东营", "Wardens' Outpost" = "守林人哨所",
 		"Wardens' Southern Barracks" = "守林人南营", "Witch's Hill House" = "女巫山居",
+		"Forgotten Chapel" = "被遗忘的礼拜堂", "Old Manor" = "旧庄园", "Old Throne Room" = "旧王座厅",
 	)
 	return addresses[tag] || tag

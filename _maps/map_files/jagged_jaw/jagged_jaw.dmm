@@ -15647,8 +15647,8 @@
 /area/rogue/outdoors/rtfield/grim/south)
 "bSV" = (
 /obj/structure/fluff/traveltile/wretch{
-	aportalgoesto = "wretchin2";
-	aportalid = "wretchout2"
+	aportalgoesto = "wretchin3";
+	aportalid = "wretchout3"
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/under/cavewet/bogcaves/central)
@@ -44914,8 +44914,8 @@
 /area/rogue/under/cavewet/bogcaves/central)
 "fsa" = (
 /obj/structure/fluff/traveltile/wretch{
-	aportalgoesto = "wretchtradein";
-	aportalid = "wretchtradeout"
+	aportalgoesto = "wretchin4";
+	aportalid = "wretchout4"
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/under/cave/grimspyre)
@@ -54088,9 +54088,9 @@
 /turf/open/floor/rogue/ruinedwood,
 /area/rogue/indoors/town/grim)
 "gzN" = (
-/obj/structure/fluff/traveltile/bandit{
-	aportalgoesto = "banditin3";
-	aportalid = "banditexit3"
+/obj/structure/fluff/traveltile/wretch{
+	aportalgoesto = "wretchin5";
+	aportalid = "wretchout5"
 	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/under/cave/grim)
@@ -94883,7 +94883,9 @@
 /obj/structure/roguemachine/talkstatue/mercenary{
 	pixel_y = -32
 	},
-/obj/structure/roguemachine/contractledger,
+/obj/structure/roguemachine/contractledger{
+	layer = 3
+	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/tavern/grim)
 "lsJ" = (
@@ -147694,8 +147696,8 @@
 /area/rogue/indoors/town/magician/grim)
 "rMH" = (
 /obj/structure/fluff/traveltile/wretch{
-	aportalgoesto = "wretchin1";
-	aportalid = "wretchout1"
+	aportalgoesto = "wretchin6";
+	aportalid = "wretchout6"
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/under/cave/grim)
@@ -160009,8 +160011,8 @@
 /area/rogue/under/cave/scarymaze)
 "tiO" = (
 /obj/structure/fluff/traveltile/vampire{
-	aportalgoesto = "vampin";
-	aportalid = "vampexit"
+	aportalgoesto = "vampinsecond";
+	aportalid = "vampexitsecond"
 	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/under/cave/grimspyre)
@@ -180949,8 +180951,8 @@
 /area/rogue/under/cavewet/bogcaves/north)
 "vFg" = (
 /obj/structure/fluff/traveltile/vampire{
-	aportalgoesto = "vampin";
-	aportalid = "vampexit"
+	aportalgoesto = "vampinthird";
+	aportalid = "vampexitthird"
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/indoors/cave/underhamlet)

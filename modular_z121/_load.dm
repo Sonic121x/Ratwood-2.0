@@ -594,3 +594,5 @@
 #include "maps/jagged_jaw/objects.dm"
 #include "maps/jagged_jaw/access.dm"
 #include "maps/jagged_jaw/housing.dm"
+#include "maps/jagged_jaw/outposts.dm"
+#include "maps/jagged_jaw/outpost_access.dm"

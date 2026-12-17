@@ -270,7 +270,7 @@ GLOBAL_VAR_INIT(say_disabled, FALSE)
 			else
 				linkage = "未知连接方式 '[S.linkage]'"
 
-		messages += "<b>[z]</b>: [S.name], [linkage], 特性：[json_encode(S.traits)]<br>"
+		messages += "<b>[z]</b>: [z121_map_display_name(S.name)], [linkage], 特性：[json_encode(S.traits)]<br>"
 		if (S.z_value != z)
 			messages += "-- z_value 为 [S.z_value]，应为 [z]<br>"
 		if (S.name == initial(S.name))
