@@ -34,18 +34,19 @@
 		feint_rejection = "对方已无法闪避"
 		return
 	var/shield_parries = pressure_shield()
-	var/defended = shield_parries || resistance == "parry" || resistance == "dodge"
+	var/high_front = !guard && high_defense_front()
+	var/defended = high_front || shield_parries || resistance == "parry" || resistance == "dodge"
 	// 首轮已有确切交锋、对方仍站在正面防守时即可比较。不会为此预支一次招架或破防。
 	var/held_front = !guard && !defended && stationary_pressure() >= 0.75 && (recap_results["hit"] || recap_results["parry"] || recap_results["dodge"] || recap_casts_on_target)
 	if(!guard && direct)
-		if((resistance == "parry" || held_front) && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
+		if((high_front || resistance == "parry" || held_front) && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
 			feint_rejection = "优先可靠实伤"
 			return
 		// 频繁招架时也比较佯攻，后招仍须能绕开护位。
 		if(!defended && (visible_shield_zone() || (!held_front && direct["score"] >= direct["base_score"] * 0.65)))
 			feint_rejection = "优先直接出手"
 			return
-	var/list/reply = feint_followup(reserve, fighter.loc, guard || shield_parries || resistance == "parry" || held_front)
+	var/list/reply = feint_followup(reserve, fighter.loc, guard || high_front || shield_parries || resistance == "parry" || held_front)
 	if(!reply)
 		feint_rejection = "两秒内无可靠后招"
 		return
@@ -55,7 +56,7 @@
 		weight = 1.5
 	var/list/plan = list(
 		"feint" = TRUE,
-		"break_parry" = resistance == "parry",
+		"break_parry" = high_front || resistance == "parry",
 		"score" = reply["score"] * weight,
 		"start_delay" = reply["start_delay"],
 		"windup" = reply["windup"],
@@ -70,6 +71,12 @@
 		var/factor = plan["score"] / reply["species_score"]
 		set_species_scores(plan, reply, reply["generic_score"] * factor, reply["generic_peak"] * factor)
 	return plan
+
+// 只替换可能继续被挡的正面普攻。佯攻仍须通过冷却、后招、耐力和误伤检查。
+/datum/z121_ai_fight/proc/prefer_defense_feint(list/direct, list/feint)
+	if(!direct?["parry_risk"] || direct["special"] || direct["control_followup"] || direct["area_value"] || !feint?["break_parry"])
+		return FALSE
+	return high_defense_front() && (frequent_defense_intent("parry") || feint["score"] >= direct["score"] * 0.75)
 
 // 弱点命中率不足一半仍可能有实伤。纯磨甲则必须是能实际损耗装备的即时攻击。
 /datum/z121_ai_fight/proc/feint_reply_fits(list/reply, allow_pressure)
@@ -188,7 +195,7 @@
 		var/defending = enemy.cmode || (!enemy_has_controls() && (enemy.mob_can_parry || enemy.mob_can_dodge))
 		if(!defending || !(enemy.mobility_flags & MOBILITY_STAND) || enemy.incapacitated() || !(enemy.dir & get_dir(enemy, position || fighter)))
 			return "对方未正面防守"
-		if(!length(recent_attack_intents) && isnull(windup_seen_at))
+		if(!length(recent_attack_intents) && isnull(windup_seen_at) && !high_defense_front(position))
 			return "尚未交手"
 
 /datum/z121_ai_fight/proc/try_offensive_feint(datum/status_effect/buff/clash/expected_guard)
@@ -204,6 +211,7 @@
 	if(expected_guard && guard != expected_guard)
 		return FALSE
 	var/after_parries = !!frequent_defense_intent("parry")
+	var/high_front = high_defense_front()
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	var/still_duration = stationary_pressure() ? stationary_duration() : 0
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
@@ -213,6 +221,8 @@
 		return FALSE
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
+	if(high_front)
+		defense_feints++
 	attack_progress()
 	if(still_duration)
 		stationary_feints++
@@ -235,6 +245,8 @@
 		dummy_record.choice(row, feint_choice)
 	if(opened)
 		feints_succeeded++
+		if(high_front)
+			defense_openings++
 		if(still_duration)
 			stationary_openings++
 		track_feint_opening(opened)

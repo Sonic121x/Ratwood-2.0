@@ -56,10 +56,12 @@
 		attempt.exchange_id = retreat_id
 		stats += rejoined_strikes
 	if(rest_reply_active && !fighter.dualwield_processing)
+		refund_reply_until = 0
 		rest_reply_used = TRUE
 		stats += rest_replies
+		rest_reply_reasons[rest_reply_active]++
 		if(!dummy_level?.basic)
-			dummy_record?.event("回气自救还击", "退路受阻，原地使用[intent.name]，继续回气")
+			dummy_record?.event("回气自救还击", "[rest_reply_active]，原地使用[intent.name]，继续回气")
 	add_strike_stats(stats, attempt, intent)
 	add_shield_strike_stats(stats, attempt, intent)
 	if(protected_swing(intent))

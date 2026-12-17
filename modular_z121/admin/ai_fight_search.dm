@@ -119,8 +119,6 @@
 	feint_effect_until = null
 	consuming_feint_special = null
 	last_offhand_opening = null
-	enemy_hand_weapons = list(null, null)
-	enemy_hand_ready_at = list(0, 0)
 	last_feint_at = null
 	repeated_feint_until = 0
 	windup_seen_at = null

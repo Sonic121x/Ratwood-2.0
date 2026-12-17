@@ -780,7 +780,7 @@ function Challenge() {
         <Stack.Item grow bold color={lethal ? '#ffa49b' : accent}>
           {lethal
             ? '昏迷、入睡或濒死后，人偶仍会攻击你，可能致死。'
-            : '生命保护已启用。关闭战斗模式可随时叫停，越界中止对练。'}
+            : '生命保护已启用。关闭战斗模式可随时叫停，换层会中止对练。'}
         </Stack.Item>
         <Stack.Item>
           <Button
@@ -797,7 +797,7 @@ function Challenge() {
       {lethal ? (
         <Box color="#ffa49b" mt={0.5}>
           <Icon name="triangle-exclamation" mr={1} />
-          关闭战斗模式无法叫停，越界判弃战。伤势、残疾、装备磨损和物资消耗均不会恢复。
+          关闭战斗模式无法叫停，换层判弃战。伤势、残疾、装备磨损和物资消耗均不会恢复。
         </Box>
       ) : (
         <Box lineHeight="1.5" mt={0.5}>
@@ -815,7 +815,7 @@ function Challenge() {
         </Box>
       )}
       <Box color="#a7bad1">
-        对手在建筑旁就位，{data.preparationSeconds} 秒后开战。请留在同层 10 格内。对练期间不获得战斗或运动技能经验，无战利品。
+        对手在建筑旁就位，{data.preparationSeconds} 秒后开战。开战时须在人偶视野内，开战后同层不限距离。对练期间不获得战斗或运动技能经验，无战利品。
       </Box>
     </Section>
   );

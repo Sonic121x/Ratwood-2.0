@@ -115,8 +115,10 @@
 			continue
 		if(recovering_stamina && !rest_walk_edge(origin, step))
 			continue
-		var/score = arena_step_bias(origin, step) - (searching ? 0 : step_exposure(origin, step, impacts))
-		if(!searching && !recovering_stamina && ours && attack_lane_clear(step, enemy.loc, ours))
+		if(searching)
+			return step
+		var/score = -step_exposure(origin, step, impacts)
+		if(!recovering_stamina && ours && attack_lane_clear(step, enemy.loc, ours))
 			score += 6
 		if(score > best_score)
 			best = step

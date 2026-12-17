@@ -111,7 +111,7 @@
 		for(var/datum/z121_fight_foe/other as anything in visible_threats)
 			if(other != primary_foe && other.covers(src, fighter.loc, TRUE))
 				return "侧方来招"
-	if(rhythm_origin || world.time < entry_wait_until || world.time < counter_window?.wait_until)
+	if(defense_hold_at == world.time || rhythm_origin || world.time < entry_wait_until || world.time < counter_window?.wait_until)
 		return "节奏观察或反击等待"
 	if(world.time < movement_ready_at() && !counter_lane_clear(fighter.loc, enemy.loc, fighter.possible_a_intents))
 		return "移动冷却"

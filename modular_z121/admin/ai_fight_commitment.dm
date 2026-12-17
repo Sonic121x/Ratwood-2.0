@@ -1,4 +1,4 @@
-// 原生索敌仍负责第一次交战。只有真实厮杀的挑战者和本场交过手的点化敌人可以在失能后续战。
+// 交战资格与战术独立。安全对练保留保护，其余只对已确认的敌人持续交战。
 /datum/z121_fight_foe
 	var/observed_state
 	var/disabled_since
@@ -40,8 +40,8 @@
 
 /datum/z121_ai_fight/proc/initialize_commitment()
 	var/datum/z121_practice_round/combat_dummy/practice = duel
-	continue_combat = !!npc_pilot || (istype(practice) && practice.lethal && !practice.countdown)
-	pursuit_metrics = list("战斗策略" = npc_pilot ? "点化持续进攻" : (continue_combat ? "真实厮杀" : "普通策略"))
+	continue_combat = !!npc_pilot || !!player?.z121_fight_watch || (istype(practice) && practice.lethal && !practice.countdown)
+	pursuit_metrics = list("战斗策略" = style_name(), "失能后续战" = continue_combat)
 	if(!continue_combat)
 		return
 	primary_foe.engaged = TRUE
@@ -58,9 +58,9 @@
 /datum/z121_ai_fight/proc/can_engage_enemy()
 	if(!continue_combat)
 		return z121_fight_enemy_awake(enemy)
-	if(QDELETED(enemy) || !primary_foe || primary_foe.retired || enemy.stat == DEAD)
+	if(QDELETED(enemy) || !primary_foe || primary_foe.retired || enemy.stat == DEAD || (player && !player.z121_fight_watch?.has_enemy(enemy)))
 		return FALSE
-	if(!own_condition)
+	if(!own_condition && !player)
 		return !apparent_death(enemy) && z121_fight_enemy_awake(enemy)
 	// 正常交锋和搜索不重复扫描视野。仅当表象会导致停手时，才需确认是否确实看见。
 	if(apparent_death(enemy))

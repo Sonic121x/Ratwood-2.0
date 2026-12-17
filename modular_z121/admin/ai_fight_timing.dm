@@ -342,6 +342,8 @@
 		lines += charge_summary
 	if(followup_wakes)
 		lines += "连攻就绪提前唤醒 [followup_wakes] 次。"
+	if(dual_forecasts || dual_recoveries)
+		lines += "双持同招节奏预测 [dual_forecasts] 次，换手后复核收招 [dual_recoveries] 次，追加击不另计间隔。"
 	if(recap_stopped_steps || recap_vault_attempts)
 		lines += "障碍处理　实际撞停 [recap_stopped_steps] 次，尝试翻越护栏 [recap_vault_attempts] 次，成功落地 [recap_vaults] 次。"
 	if(recap_bench_blocks || recap_bench_bumps || recap_bench_exits || recap_bench_vaults_skipped)

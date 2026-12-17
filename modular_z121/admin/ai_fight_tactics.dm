@@ -52,8 +52,6 @@
 		set_recovery(FALSE, reserve)
 	else
 		set_recovery(recovering_stamina, reserve)
-	if(recovering_stamina && prepared_guard && world.time >= fighter.toggle_timer)
-		lower_prepared_guard()
 	return recovering_stamina
 
 /datum/z121_ai_fight/proc/set_recovery(active, reserve)
@@ -61,6 +59,8 @@
 	if(active == recovering_stamina)
 		return
 	recovering_stamina = active
+	if(active && prepared_guard)
+		review_rest_shield()
 	if(!dummy_level?.basic)
 		change_rest_phase(active)
 	note_recovery_clock()
@@ -292,7 +292,7 @@
 		return "range"
 
 // 预估主、副手时共用普攻的精度、距离、耐力和姿态评分，不临时换手或改变瞄准区。
-/datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0, require_contact = FALSE, feint_setup = FALSE, turf/position)
+/datum/z121_ai_fight/proc/rank_attack_intents(list/intents, obj/item/weapon, distance, threatened, opening, reserve, other_hand_ready, list/armor_by_type, swapping = FALSE, start_after = 0, require_contact = FALSE, feint_setup = FALSE, turf/position, immediate_only = FALSE)
 	// 选招与提交预留同一份脱困预算，省去先选中高耗招、到出手才被拦下的一轮。
 	if(!recovering_stamina)
 		reserve = rest_escape_budget(reserve)
@@ -321,9 +321,12 @@
 				note_slow_skip("攻击线受阻")
 				continue
 			gap = 1
-		if(((opening || position) && gap) || gap > best_gap)
+		if(((opening || position || immediate_only) && gap) || gap > best_gap)
 			continue
 		var/windup = attack_windup(candidate)
+		// 回气、起身自救和打断引导都不等前摇。提前过滤，省去无用的落点、姿态和全身护甲计算。
+		if(immediate_only && windup)
+			continue
 		if(opening && windup >= opening)
 			if(slow)
 				note_slow_skip("安全时间不足")
@@ -339,7 +342,7 @@
 				coverage = 1 / (1 + start_after + windup)
 			if(!coverage)
 				continue
-		if((position || feint_setup) && coverage < 1)
+		if((position || feint_setup || immediate_only) && coverage < 1)
 			continue
 		var/uncertain = coverage < 1
 		// 摧毁等重蓄力要留出蓄满的一拍。普通收招只提供时间，不保证对方无法移动或招架。
@@ -1296,6 +1299,9 @@
 		frontier = next_frontier
 	return steps <= 3
 
+/datum/z121_ai_fight/proc/fits_special_budget(reserve, cost)
+	return can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15)
+
 /datum/z121_ai_fight/proc/ready_special_cost(datum/special_intent/special, obj/item/weapon, reserve, start_after = 0)
 	var/result = special_cost_or_reason(special, weapon, reserve, start_after)
 	return isnum(result) ? result : null
@@ -1323,9 +1329,17 @@
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
 		return "熟练度不足（[special_skill_label(special, weapon)]）"
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
-	if(!can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15))
-		return "耐力储备不足"
-	return cost
+	if(fits_special_budget(reserve, cost))
+		return cost
+	if(istype(special, /datum/special_intent/limbguard) && istype(weapon, /obj/item/rogueweapon/shield))
+		// 只为有明确拦截机会的盾护缩小额外余量。扣除启动费仍须留足完整防御及维持费用。
+		if(recovering_stamina || !can_spend_stamina(cost, max(reserve, defense_reserve(0)) + BASE_PARRY_STAMINA_DRAIN))
+			return "耐力储备不足"
+		var/payment = fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX ? ceil(cost * 1.5) : cost
+		if(fighter.max_stamina / 3 < payment + BASE_PARRY_STAMINA_DRAIN || !rest_shield_contact(null, TRUE))
+			return "盾护回气收益不足"
+		return cost
+	return "耐力储备不足"
 
 /datum/z121_ai_fight/proc/held_special(obj/item/weapon)
 	if(istype(weapon, /obj/item/rogueweapon))
@@ -1439,7 +1453,7 @@
 /datum/z121_ai_fight/proc/try_weapon_special(reserve, opening, list/plan)
 	if(!plan || !validate() || evading || warned_turfs[fighter.loc])
 		return FALSE
-	if(targeting_disabled() && (followup_delayed() || plan["utility"] || (npc_pilot && group_visible_count)))
+	if(targeting_disabled() && (followup_delayed() || plan["utility"] || (!duel && group_visible_count)))
 		return FALSE
 	if(plan["stationary_special"] && (!stationary_attack_window() || !stationary_target_mobile()))
 		return FALSE
@@ -1461,9 +1475,16 @@
 	var/guarding = istype(special, /datum/special_intent/limbguard)
 	if(guarding && recovering_stamina)
 		return FALSE
+	var/rest_deadline
+	var/selected_zone = plan["zone"]
+	if(guarding && !fits_special_budget(reserve, special.stamcost))
+		selected_zone = selected_zone || preferred_shield_zone(require_repeat = TRUE)
+		rest_deadline = rest_shield_contact(selected_zone, TRUE)
+		if(!selected_zone || !rest_deadline)
+			return FALSE
 	var/atom/click_target = plan["target"]
 	next_special_check = world.time + 1 SECONDS
-	aim_at_zone(guarding ? (plan["zone"] || preferred_shield_zone()) : plan["zone"])
+	aim_at_zone(guarding ? (selected_zone || preferred_shield_zone()) : selected_zone)
 
 	if(!apply_attack_mode(/datum/rmb_intent/strong))
 		return FALSE
@@ -1483,6 +1504,8 @@
 			prepared_guard = guard
 			if(istype(weapon, /obj/item/rogueweapon/shield))
 				start_shield_watch(guard)
+				if(rest_deadline)
+					plan_rest_shield(guard, rest_deadline)
 	var/succeeded = !!fighter.has_status_effect(/datum/status_effect/debuff/specialcd)
 	// 原生后撤步在施放时推移一格，只有确实到达复核过的落点才消耗本轮退步。
 	if(succeeded && backstep && !dummy_level && fighter.loc == backstep && contact && !is_searching())

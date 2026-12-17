@@ -113,7 +113,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		report["配置"] = "现有装备"
 		report["模式"] = fight.npc_pilot ? "点化持续进攻" : "实战"
 		report["AI开场"] = z121_dummy_record_config(body)
-	report["进攻策略"] = sustained ? report["模式"] : "普通策略"
+	report["进攻策略"] = "保留防御，择机破防"
 	report["作战风格"] = fight.style_name()
 	record_hands(body, TRUE)
 	sample(body)

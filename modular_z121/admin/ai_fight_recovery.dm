@@ -300,9 +300,9 @@
 /datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE, reselect = FALSE)
 	var/list/reliable = list()
 	var/list/backup
-	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE))
+	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE, immediate_only = TRUE))
 		var/datum/intent/paired = plan["paired"]
-		if(plan["windup"] || (paired && attack_windup(paired)) || plan["gap"] || plan["uncertain"] || plan["score"] <= 0)
+		if((paired && attack_windup(paired)) || plan["score"] <= 0)
 			continue
 		if(reselect)
 			if(!plan["armor_stops"] || plan["quick_wear"] || plan["control_followup"])
@@ -319,6 +319,9 @@
 			continue
 		if(secure_strike(plan))
 			reliable += list(plan)
+		else if(plan["parry_risk"] && !plan["rhythm_risk"] && counter_strike_reliable(plan))
+			// 有实伤潜力但可能被挡，只交给回气中的破防或低耗还击复核。
+			LAZYADD(backup, list(plan))
 	if(reselect)
 		var/list/choice = pressure_choice(reliable)
 		var/hold = dummy_level ? 0 : pressure_reserve(choice, budget)

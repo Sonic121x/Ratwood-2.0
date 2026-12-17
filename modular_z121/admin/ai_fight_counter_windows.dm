@@ -5,6 +5,7 @@
 	var/opened_at
 	var/deadline
 	var/is_feint = FALSE
+	var/rechecked_swap = FALSE
 	var/parry_broken = FALSE
 	var/attacked = FALSE
 	var/wounded = FALSE

@@ -197,17 +197,21 @@
 		return FALSE
 	return observed_opening_covers(impact) || (!impact && enemy.has_status_effect(/datum/status_effect/debuff/riposted))
 
-// 仅依据本场实际被挡的反馈和可见朝向。侧身和背向不保证绕过对手视锥。
+// 可见的高防装备先降低正面可招架攻击的收益，实际连续受阻后再加重折价。
 /datum/z121_ai_fight/proc/parry_pressure_weight(datum/intent/intent, last_parried, impact, turf/position, feint_setup, followup = FALSE)
 	if(!intent?.parriable_intent || (feint_setup && !followup))
 		return 1
 	var/bound = !dummy_level && pursuit_marker(/datum/status_effect/buff/weapon_binded)
-	if((!last_parried && !bound) || confirmed_parry_break(impact, followup))
+	var/strong = high_defense_target()
+	if((!last_parried && !bound && !strong) || confirmed_parry_break(impact, followup))
 		return 1
-	var/weight = last_parried ? ((intent.type == last_parried) ? 0.315 : 0.35) : 1
-	var/toward = get_dir(enemy, position || fighter)
-	if(toward && !(enemy.dir & toward))
-		weight += (turn(enemy.dir, 180) & toward) ? 0.35 : 0.15
+	position = position || fighter.loc
+	// 背扇区是可利用的位置，不读取对方 HUD 或假定偏转已失败。原生仍在命中时判定视锥。
+	if(position.InCone(enemy, turn(enemy.dir, 180)))
+		return 1
+	var/weight = last_parried ? ((intent.type == last_parried) ? 0.315 : 0.35) : (strong ? 0.6 : 1)
+	if(!position.InCone(enemy, enemy.dir))
+		weight += 0.15
 	// 缠械占优使原生招架增强。仅调整风险估值，保留侧面进攻收益。
 	return min(1, weight) * (bound ? 0.8 : 1)
 
@@ -381,6 +385,9 @@
 		if(aiming && penalized)
 			power *= 0.5
 		var/resource = attack_stamina_weight(cost, reserve)
+		if(first_weight < 1 && !feint_setup && high_defense_front(position))
+			// 留出第二次低耗出手和撤离的余量，特别抑制高耗强力与双持追加的重复试探。
+			resource *= resource
 		// 按两击之后的余量平滑减轻强力折价，不在某条耐力线上突然改变排序。
 		if(strong && !press_strong && !fallback && can_spend_stamina(cost * 2, reserve))
 			var/spare = fighter.max_stamina - fighter.stamina - reserve - cost * 2
@@ -432,11 +439,9 @@
 			before_aim = score
 			score *= aim_weight
 		else if(isanimal(enemy))
-			var/rating = animal_armor_rating(weapon ? intent.blade_class : intent.item_d_type)
-			score *= armor_feedback_weight(intent, null, weapon ? weapon.armor_penetration : intent.penfactor, rating)
+			score *= animal_strike_weight(intent, aim)
 			if(paired)
-				var/other_rating = animal_armor_rating(paired.masteritem ? paired.blade_class : paired.item_d_type)
-				score += follow_score * armor_feedback_weight(paired, null, paired.masteritem ? paired.masteritem.armor_penetration : paired.penfactor, other_rating)
+				score += follow_score * animal_strike_weight(paired, aim, TRUE)
 		else
 			score += follow_score
 		var/shield_gain = shield_score * resource * (!dummy_level && last_parried && !feint_setup ? 0.5 : 0.35)
@@ -454,7 +459,7 @@
 		plan["parry_risk"] = late_weight < 1 || first_weight < 1 || second_weight < 1
 		apply_attack_aim(plan, aim)
 		plan["swift_gain"] = swift_gain
-		plan["quick_wear"] = aiming && aim["armor_stops"] && aim["wear"] > 0 && !windup && !follow_delay
+		plan["quick_wear"] = aim["armor_stops"] && aim["wear"] > 0 && !windup && !follow_delay
 		plan["shield_pressure"] = shield_score > 0
 		if(construct_policy && aiming)
 			var/generic_peak = (before_aim * aim["generic_peak"] + shield_gain) * overall

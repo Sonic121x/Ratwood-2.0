@@ -65,12 +65,13 @@
 	if(session.interruptible_swing(session.outcome_intent))
 		session.outcome_swing = WEAKREF(src)
 
-// 只有已目击的本轮持械来招才归类。先于 checkdefense 的脱距、失准等需要独立回执，
-// 不把没有收到结果的起手一律归为防守失败。
+// 防守回执只归入实际目击的定向挥击，不把顺势劈、第三人或同拍另一把武器混进来。
+/datum/z121_ai_fight/proc/pending_weapon_defense(mob/living/attacker, datum/intent/incoming)
+	return observed_defense_pending && attacker == enemy && incoming?.masteritem && observed_weapon?.resolve() == incoming.masteritem && observed_intent?.resolve() == incoming
+
+// 脱距、失准等均有独立回执。没有收到结果的起手不归类为防守失败。
 /datum/z121_ai_fight/proc/bind_no_defense(reason)
-	if(!bind_incoming)
-		return
-	bind_incoming = null
+	observed_defense_pending = FALSE
 	bind_defense_skips[reason]++
 	finish_bind_window()
 
@@ -109,7 +110,10 @@
 	var/restored = max(0, previous - fighter.stamina)
 	bind_stamina += restored
 	if(restored > 0)
-		forecast_parry_drain = 0
+		if(recovering_stamina || previous >= fighter.max_stamina * 0.4)
+			rest_bind_refunds++
+			rest_bind_restored += restored
+		note_defense_refund(attacker, "交缠", restored)
 	if(predicted)
 		bind_predicted_hits++
 	dummy_record?.event("武器交缠", "[predicted ? "预判成功" : "自然触发"]，实际恢复 [round(restored, 0.1)] 点耐力")
@@ -140,7 +144,9 @@
 		swing = session.outcome_swing?.resolve()
 		if(swing?.is_disrupted())
 			swing = null
-	var/observed = attacker == session.enemy && intenty?.masteritem && session.bind_incoming?.resolve() == intenty.masteritem
+	var/observed = session.pending_weapon_defense(attacker, intenty)
+	if(observed)
+		session.observed_defense_pending = FALSE
 	var/blocked = observed ? session.defense_entry_block(intenty) : null
 	var/predicted = observed && session.bind_window_zone && session.bind_window_zone == zone_selected && !session.bind_window_block && world.time <= session.bind_window_at + world.tick_lag && !session.attack_unresolved()
 	var/had_bind = has_status_effect(/datum/status_effect/buff/weapon_binded)
@@ -158,7 +164,6 @@
 		if(blocked && !.)
 			session.bind_no_defense(blocked)
 		else
-			session.bind_incoming = null
 			session.finish_bind_window(bound && predicted)
 
 // 原生在前摇后用 CanReach（武器）或目标的 Adjacent（徒手）复核距离。
@@ -181,7 +186,7 @@
 	if(!. && tool && !view_only && !swing_state && ishuman(ultimate_target))
 		var/mob/living/carbon/human/defender = ultimate_target
 		var/datum/z121_ai_fight/observer = defender.z121_combat_ai
-		if(observer?.enemy == src && observer.bind_incoming?.resolve() == tool && observer.observed_victim?.resolve() == defender && observer.observed_intent?.resolve() == used_intent && used_intent)
+		if(observer?.pending_weapon_defense(src, used_intent) && used_intent.masteritem == tool)
 			observer.bind_no_defense("来招未通过触及检查")
 		if(observer?.duel_stepped && observer.enemy == src && observer.observed_victim?.resolve() == defender && observer.observed_weapon?.resolve() == tool)
 			if(used_intent && observer.observed_intent?.resolve() == used_intent && world.time >= observer.observed_swing_at + used_intent.swingdelay && observer.can_observe_enemy())
@@ -247,11 +252,14 @@
 	var/datum/z121_ai_fight/session = user?.z121_combat_ai
 	if(session?.guard_kick && session.enemy == src && !session.guard_kick_still_valid())
 		return TRUE
+	// 原生失准内的 aftermiss 会同步清理观察状态，先匹配当前来招，返回后再按结果记账。
+	var/datum/z121_ai_fight/observer = z121_combat_ai
+	var/observed = observer?.pending_weapon_defense(user, user?.used_intent)
 	. = ..()
 	if(.)
 		user?.z121_combat_ai?.confirm_attack_outcome(src, "miss")
-		if(z121_combat_ai?.enemy == user && user?.used_intent?.masteritem)
-			z121_combat_ai.bind_no_defense("来招失准")
+		if(observed && !QDELETED(observer) && z121_combat_ai == observer && observer.enemy == user)
+			observer.bind_no_defense("来招失准")
 
 /mob/living/simple_animal/checkmiss(mob/living/user)
 	. = ..()
@@ -260,8 +268,7 @@
 
 /mob/living/carbon/human/lying_attack_check(mob/living/attacker, obj/item/weapon)
 	. = ..()
-	if(!. && z121_combat_ai?.enemy == attacker && weapon && z121_combat_ai.bind_incoming?.resolve() == weapon)
-		z121_combat_ai.bind_no_defense("来招无法触及部位")
+	// 持械普攻的部位检查在 checkdefense 之后，不能归为未进入防御。
 	var/datum/z121_ai_fight/session = attacker?.z121_combat_ai
 	if(!. && session && weapon == session.outcome_weapon)
 		session.confirm_attack_outcome(src, "miss")

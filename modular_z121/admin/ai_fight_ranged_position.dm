@@ -147,7 +147,6 @@
 				continue
 			var/score = (sheltered ? 80 : 12) + (exposed - new_exposure) * 16 + (distance - get_dist(tile, target)) * 8
 			score -= length(next) * 7 + step_exposure(from, tile, impacts)
-			score += clamp(arena_step_bias(origin, tile), -6, 6)
 			if(score > best_score)
 				best_score = score
 				best = next

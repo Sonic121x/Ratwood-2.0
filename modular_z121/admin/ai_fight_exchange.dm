@@ -14,7 +14,10 @@
 	var/rest_step_used = FALSE
 	var/turf/rest_retreat_target
 	var/rest_reply_used = FALSE
-	var/rest_reply_active = FALSE
+	var/rest_reply_active
+	var/rest_reply_serial = 0
+	var/rest_reply_balance = 0
+	var/list/rest_reply_reasons = list()
 	var/cast_exchange_id
 	var/recap_caught = 0
 	var/recap_engagements = 0
@@ -155,9 +158,36 @@
 		return try_press_contact(distance)
 	return FALSE
 
-// 只有真实出手消耗还击机会。进阶以上的被困还击不提前结束回气。
-/datum/z121_ai_fight/proc/try_rest_reply(distance, budget)
-	if(rest_reply_used || (dummy_level && !dummy_level.attack_ready()) || !recovering_stamina || !hand_ready())
+// 只惩罚重新贴上来的追兵或确实出现的破绽，不为还击补步。恢复期间再出手必须
+// 看见新一轮追击或防守消耗，且耐力比上次出手前净增至少一成，避免一直对砍。
+/datum/z121_ai_fight/proc/rest_reply_window(distance)
+	if(!hand_ready() || targeting_disabled() || recovering_from_clash())
+		return
+	if(has_secondary_threat())
+		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
+			if(entry != primary_foe && entry.covers(src, fighter.loc))
+				return
+	// 交缠和架反成功不会留下普通招架的扣费回执。仅在本次确实回耐且破绽尚在时放行一击。
+	if(world.time < refund_reply_until && (bind_opening() || guard_reply_available() || (shield_root && shield_root == stable_marker && stable_target_time())))
+		return "[refund_source]回耐反击"
+	var/after = rest_reply_used ? rest_reply_serial : 0
+	var/pressed = rest_chased_recently(after) || rest_interrupted_recently(after)
+	if(rest_reply_used && (!pressed || fighter.max_stamina - fighter.stamina < rest_reply_balance + fighter.max_stamina * 0.1))
+		return
+	if(observed_opening_covers(0) || stable_target_time() || bind_opening())
+		return "确认破绽"
+	if(distance != 1)
+		return
+	if(opening_time_left())
+		return "贴身收招"
+	if(pressed)
+		return "近身受压"
+	if(rest_holding || rest_stalled_steps >= 2)
+		return "退路受阻"
+
+// 入门和普通仍每轮最多一次。进阶以上优先选择能立即造成实伤且招架风险低的后招。
+/datum/z121_ai_fight/proc/try_rest_reply(distance, budget, reason)
+	if((dummy_level?.basic && rest_reply_used) || (dummy_level && !dummy_level.attack_ready()) || !recovering_stamina || !hand_ready())
 		return FALSE
 	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc] || !usable_melee_index(fighter.active_hand_index))
 		return FALSE
@@ -173,20 +203,44 @@
 			return FALSE
 		if(!apply_attack_intent(list("intent" = basic_hit, "index" = fighter.possible_a_intents.Find(basic_hit))) || !validate() || evading || unsafe_for_reply() || enemy_attack_pending() || !hand_ready() || !fighter.CanReach(enemy, weapon))
 			return FALSE
-		rest_reply_active = TRUE
+		rest_reply_active = "基础还击"
 		attack(mode = mode)
-		rest_reply_active = FALSE
+		rest_reply_active = null
 		return TRUE
-	// 被困时最多花两次基础招架的耐力。选招和出手复核均计入追加击、过热及原有防御储备。
-	budget = max(budget, fighter.max_stamina - fighter.stamina - 2 * BASE_PARRY_STAMINA_DRAIN)
+	// 还击最多花两次基础招架的耐力。选招和出手复核均计入追加击、过热及原有防御储备。
+	var/balance = fighter.max_stamina - fighter.stamina
+	budget = max(budget, balance - 2 * BASE_PARRY_STAMINA_DRAIN)
 	var/list/reply = immediate_reply(distance, budget, resting = TRUE)
-	if(!reply || !apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
+	if(!reply)
+		return FALSE
+	if(reply["parry_risk"])
+		// 仅在原地确有快攻可接时尝试破防。下一拍按真实破绽重选，不预支佯攻成功。
+		if(!dummy_level && distance == 1 && high_defense_front() && can_attempt_feint() && !action_rejected(weapon, "feint"))
+			var/delay = max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
+			if(delay < 2 SECONDS && strike_coverage(reply["intent"], delay, TRUE, fighter.loc) == 1)
+				stop_rest_sprint()
+				remember_attack_choice(list("feint" = TRUE, "score" = reply["score"], "cost" = reply["cost"], "start_delay" = delay), list(reply))
+				if(try_offensive_feint())
+					if(!QDELETED(src))
+						dummy_record?.event("回气破防", "被追近时主动佯攻")
+					return TRUE
+				return FALSE
+		// 不为追兵反复刷新回气等待。只准一次有实伤机会的低耗试探，连续被挡时继续找退路。
+		if(rest_reply_used || distance != 1 || frequent_defense_intent("parry") || !can_spend_stamina(reply["cost"], balance - BASE_PARRY_STAMINA_DRAIN))
+			return FALSE
+		reason = "贴身低耗试探"
+	stop_rest_sprint()
+	if(!apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
 		return FALSE
 	if(!hand_ready() || enemy_attack_pending() || enemy_hand_may_answer() || known_enemy_guard() || !usable_attack_intent(fighter.a_intent, weapon) || !fighter.CanReach(enemy, weapon) || !can_spend_stamina(next_attack_cost(fighter.a_intent, weapon, mode = reply["mode"]), budget))
 		return FALSE
-	rest_reply_active = TRUE
+	var/before = rest_replies.attempts
+	rest_reply_active = reason
 	attack(reply["zone"], reply["mode"], FALSE, reply)
-	rest_reply_active = FALSE
+	rest_reply_active = null
+	if(!QDELETED(src) && rest_replies.attempts > before)
+		rest_reply_serial = rest_pressure_serial
+		rest_reply_balance = balance
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step, purpose)
@@ -200,7 +254,7 @@
 		return TRUE
 	if(!retreat_ready())
 		return FALSE
-	if((purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距") && uses_tempo_style())
+	if(purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距")
 		return after == before + 1
 	if(recovering_stamina)
 		return before == 1 && !can_spend_stamina(0, defense_reserve(0))
@@ -216,16 +270,6 @@
 
 /datum/z121_ai_fight/proc/committed_threat()
 	return enemy.swing_state && observed_victim?.resolve() == fighter && enemy.is_swinging()
-
-// 只给已通过通行和避险检查的普通落点排序，场地边界仍由训练场判定。
-/datum/z121_ai_fight/proc/arena_step_bias(turf/origin, turf/step)
-	var/datum/z121_practice_round/combat_dummy/arena = duel
-	if(dummy_level?.basic || !istype(arena) || QDELETED(arena.station))
-		return 0
-	// 越接近最外圈，向外再走一步的代价越高。
-	var/from_edge = max(0, get_dist(origin, arena.station) - 7)
-	var/to_edge = max(0, get_dist(step, arena.station) - 7)
-	return (from_edge * from_edge - to_edge * to_edge) * 5
 
 /datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other, ran)
 	var/ready_before = retreat_ready()
@@ -257,6 +301,7 @@
 		"拉开原因" = retreat_reasons.Copy(), "阻止连续后退" = recap_held_ground, "最长连续主动后退" = recap_retreat_streak,
 		"实际交锋" = engagement_results.Copy(), "重新接战后" = rejoined_strikes.dummy_record_totals(), "接战后被招架" = rejoined_strikes.results["parry"] || 0,
 		"回气还击" = rest_replies.dummy_record_totals(),
+		"回气还击时机" = rest_reply_reasons.Copy(),
 	)
 
 /datum/z121_ai_fight/proc/exchange_recap()
@@ -265,5 +310,5 @@
 		"贴身占比 [contact_ratio()]%，回气 [z121_dummy_record_seconds(rest_duration, rest_started_at)] 秒，步行跟进 [rest_walks] 格。可靠攻击机会 [eligible_opportunities] 次。",
 		"交战距离　主动后退 [retreat_id] 次，被追上 [recap_caught] 次，重新接战 [recap_engagements] 次，平均耗时 [delay]。阻止连续后退 [recap_held_ground] 次，最长连续主动后退 [recap_retreat_streak] 步。",
 		"拉开原因（含紧急避险）　[format_recap_counts(retreat_reasons)]。实际交锋　[format_recap_counts(engagement_results)]。",
-		"重新接战后　[rejoined_strikes.attack_summary()]，被招架 [rejoined_strikes.results["parry"] || 0]。回气还击　[rest_replies.attack_summary()]。",
+		"重新接战后　[rejoined_strikes.attack_summary()]，被招架 [rejoined_strikes.results["parry"] || 0]。回气还击　[rest_replies.attack_summary()]。时机　[format_recap_counts(rest_reply_reasons)]。",
 	)

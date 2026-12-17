@@ -498,11 +498,6 @@
 	// 混乱只会在客户端提交整步时偏转一次。首步选路也要排除偏转后会踩中陷阱的方向。
 	if(!diagonal_part && src == mover.loc && session.player && mover.confused && session.confused_trap_risk(src, destination))
 		return FALSE
-	// 在寻路阶段排除场外落点，避免人偶反复选择会在移动时被拦下的路线。
-	if(istype(session.duel, /datum/z121_practice_round/combat_dummy))
-		var/datum/z121_practice_round/combat_dummy/practice = session.duel
-		if(!practice.in_bounds(destination))
-			return FALSE
 	if(destination.z121_automatic_transfer())
 		return FALSE
 	// 离开同一格会通知上面所有楼梯。普通步和斜移的两个子步都不能意外触发换层。
@@ -703,6 +698,13 @@
 	return cached_reach
 
 /datum/z121_ai_fight/proc/read_enemy_reach(require_lane = FALSE)
+	if(isanimal(enemy) && can_observe_enemy(turn_cache_valid() ? turn_view() : null))
+		var/datum/intent/strike = primary_foe?.swing?.resolve()
+		if(require_lane && strike && !attack_lane_clear(enemy.loc, fighter.loc, strike, enemy, fighter))
+			return 1
+		if(!require_lane && turn_cache_valid())
+			cached_reach_intent = strike
+		return max(1, strike?.reach)
 	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy(turn_cache_valid() ? turn_view() : null))
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
@@ -828,7 +830,7 @@
 			var/separation = get_dist(step, target)
 			if(separation >= distance || range_penalty(fighter.a_intent, separation) || !attack_lane_clear(step, target, fighter.a_intent))
 				continue
-			var/score = footwork_score(step, origin, sight, 1) - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
+			var/score = footwork_score(step, origin, sight, 1) - step_exposure(origin, step, impacts)
 			if(score > best_score)
 				best_score = score
 				best = step
@@ -1024,8 +1026,6 @@
 		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - exposure
 		if(volley_cover && exposure <= current_exposure)
 			score += 52
-		if(!urgent)
-			score += arena_step_bias(origin, step)
 		if(incoming && incoming.effective_range_type == EFF_RANGE_EXACT && incoming.effective_range == separation && (fighter.mobility_flags & MOBILITY_STAND))
 			score -= 12
 		if(exposure <= current_exposure && coverage)
@@ -1080,8 +1080,6 @@
 			continue
 		var/exposure = step_exposure(origin, step, impacts)
 		var/score = footwork_score(step, origin, enemy_sight, limit) - exposure
-		if(!urgent)
-			score += arena_step_bias(origin, step)
 		if(separation == distance && exposure >= current_exposure && turn_delay(origin, direction))
 			score -= 10
 		if(score > best_score)
@@ -1304,6 +1302,8 @@
 
 // 两种防御都可用时才比较自身装备。原生轻装检查含身甲、衬衣和裤子，预估不提前掷防御骰。
 /datum/z121_ai_fight/proc/prefer_light_dodge(reserve)
+	if(bind_window_zone && !bind_window_block && world.time <= bind_window_at)
+		return FALSE
 	if(!(fighter.mobility_flags & MOBILITY_STAND) || fighter.STASPD < 10 || !fighter.check_dodge_skill(check_trait = FALSE))
 		return FALSE
 	if(recovering_stamina || !can_spend_stamina(8, reserve) || istype(fighter.rmb_intent, /datum/rmb_intent/riposte))

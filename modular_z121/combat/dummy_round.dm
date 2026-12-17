@@ -1,5 +1,3 @@
-#define Z121_DUMMY_RADIUS 10
-
 /mob/living/carbon/human/species/z121_practice/combat_dummy
 	var/datum/z121_practice_round/combat_dummy/training
 	var/deactivated = FALSE
@@ -117,14 +115,15 @@
 	shoe_type = selected.equipment["[SLOT_SHOES]"]
 	spawn_opponent(selected)
 
-/datum/z121_practice_round/combat_dummy/proc/in_bounds(atom/point)
-	return point && !QDELETED(station) && point.z == station.z && get_dist(point, station) <= Z121_DUMMY_RADIUS
+// 仅出生点必须紧邻建筑。对局期间双方在同一楼层内自由移动。
+/datum/z121_practice_round/combat_dummy/proc/on_station_level(atom/point)
+	return point && !QDELETED(station) && point.z == station.z
 
 /datum/z121_practice_round/combat_dummy/can_spawn_at(turf/tile)
-	return in_bounds(tile) && get_dist(station, tile) == 1 && station.Adjacent(tile)
+	return on_station_level(tile) && get_dist(station, tile) == 1 && station.Adjacent(tile)
 
 /datum/z121_practice_round/combat_dummy/proc/challenger_ready(require_awake = TRUE)
-	if(ending || QDELETED(src) || QDELETED(settings) || settings.current != src || !in_bounds(target) || station.current != src || station.obj_broken || !station.anchored)
+	if(ending || QDELETED(src) || QDELETED(settings) || settings.current != src || !on_station_level(target) || station.current != src || station.obj_broken || !station.anchored)
 		return FALSE
 	if(QDELETED(target) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
 		return FALSE
@@ -141,7 +140,7 @@
 	// 少数原生路径直接清槽，不经过物品移动或掉落信号。交战后只记一次，不再穿回。
 	if(!countdown && shoe_type && !shoe_loss_logged && pawn && (!pawn.shoes || pawn.shoes != training_shoes))
 		log_shoe_loss(training_shoes)
-	return challenger_ready(require_awake) && !QDELETED(pawn) && (!require_awake || z121_fight_enemy_awake(pawn)) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && in_bounds(pawn)
+	return challenger_ready(require_awake) && !QDELETED(pawn) && (!require_awake || z121_fight_enemy_awake(pawn)) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && on_station_level(pawn)
 
 /datum/z121_practice_round/combat_dummy/opponent_ready(datum/z121_practice_config/config)
 	var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
@@ -167,7 +166,7 @@
 	body.status_flags |= GODMODE
 	body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	announced = TRUE
-	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！[lethal ? "真实厮杀中，昏迷、入睡或濒死后仍会受到攻击，可能死亡。关闭战斗模式无法叫停，越界判弃战。" : "关闭战斗模式可立即叫停。"]")
+	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！开战时请留在人偶视野内，开战后同层不限距离。[lethal ? "真实厮杀中，昏迷、入睡或濒死后仍会受到攻击，可能死亡。关闭战斗模式无法叫停，换层判弃战。" : "关闭战斗模式可立即叫停。"]")
 	addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
 
 /datum/z121_practice_round/combat_dummy/proc/block_early_hit()
@@ -247,15 +246,15 @@
 
 /datum/z121_practice_round/combat_dummy/proc/limit_step(mob/living/source, atom/destination)
 	SIGNAL_HANDLER
-	if(ending || countdown || !in_bounds(destination))
+	if(ending || countdown || !on_station_level(destination))
 		return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
 
 /datum/z121_practice_round/combat_dummy/proc/check_position(mob/living/source)
 	SIGNAL_HANDLER
 	if(source == pawn && countdown && source.loc != origin)
 		finish("对练中止，准备中的人偶被移离了原位。")
-	else if(!isturf(source.loc) || !in_bounds(source))
-		finish("对练中止，参战者离开了场地。")
+	else if(!isturf(source.loc) || !on_station_level(source))
+		finish("对练中止，参战者已换层或离开地面。")
 
 /datum/z121_practice_round/combat_dummy/proc/station_lost()
 	SIGNAL_HANDLER
@@ -280,8 +279,8 @@
 		reason = lethal ? "落败，你已死亡。" : "落败，你已失去战斗能力。"
 	else if(!QDELETED(pawn) && pawn.stat == DEAD)
 		reason = "胜利，人偶已失去战斗能力。"
-	else if(!QDELETED(target) && !QDELETED(station) && !in_bounds(target))
-		reason = lethal ? "弃战，你已离开建筑周围 10 格的对练范围。" : "中止，你已离开对练范围。"
+	else if(!QDELETED(target) && !QDELETED(station) && !on_station_level(target))
+		reason = lethal ? "弃战，你已离开战斗人偶所在楼层。" : "中止，你已离开战斗人偶所在楼层。"
 	else if(!lethal && !QDELETED(target) && !target.cmode && !target.IsSleeping() && announced)
 		reason = "主动结束，已关闭战斗模式。"
 	if(!QDELETED(settings))
@@ -410,5 +409,3 @@
 		settings.current = null
 	station = null
 	settings = null
-
-#undef Z121_DUMMY_RADIUS

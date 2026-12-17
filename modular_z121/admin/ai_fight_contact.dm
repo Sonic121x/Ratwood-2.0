@@ -40,7 +40,7 @@
 			if(option.effective_range > 1 && range_penalty(option, 1) && melee_intent(option, fighter.get_active_held_item()))
 				best_distance = best_full_distance(options)
 				break
-	best_distance = tempo_spacing(best_distance)
+	best_distance = isanimal(enemy) ? animal_spacing(best_distance) : tempo_spacing(best_distance)
 	if(turn_cache_valid())
 		cached_contact_distance = best_distance
 		contact_intent = fighter.a_intent
@@ -72,8 +72,8 @@
 
 // 寻路可能让出执行权，提交前再看本次移动会不会重新进入已经挥出的攻击线。
 /datum/z121_ai_fight/proc/steps_into_swing(turf/origin, turf/step)
-	if(committed_threat())
-		var/datum/intent/incoming = observed_intent?.resolve()
+	if(isanimal(enemy) || committed_threat())
+		var/datum/intent/incoming = isanimal(enemy) ? primary_foe?.live_swing() : observed_intent?.resolve()
 		if(incoming && attack_lane_clear(enemy.loc, step, incoming, enemy, fighter) && !attack_lane_clear(enemy.loc, origin, incoming, enemy, fighter))
 			return TRUE
 	if(has_secondary_threat())
@@ -84,11 +84,12 @@
 
 // 原地已有攻击线时只走安全的接近步。对角线可先缩短正交路程，不能绕回上一格。
 /datum/z121_ai_fight/proc/try_press_contact(distance)
-	if(distance <= 1 || pressed_intent || releasing || fighter.is_swinging() || !fighter.a_intent || known_enemy_guard())
+	if(pressed_intent || releasing || fighter.is_swinging() || !fighter.a_intent || known_enemy_guard())
 		return FALSE
-	if((!hand_ready() || (dummy_level && !dummy_level.attack_ready())) && keep_shift_position())
+	// 一格内的换角也用同一处留位检查。已获得反击窗口时仍允许按计划准备后招。
+	if(parry_step_tile && (!hand_ready() || (dummy_level && !dummy_level.attack_ready())) && (distance > 1 || !pending_counter()) && keep_shift_position())
 		return TRUE
-	if(distance <= preferred_contact_distance() || !chase_available(TRUE) || special_pending())
+	if(distance <= 1 || distance <= preferred_contact_distance() || !chase_available(TRUE) || special_pending())
 		return FALSE
 	move_requested = TRUE
 	if(world.time < movement_ready_at())
@@ -111,7 +112,7 @@
 		var/turf/step = get_step(origin, direction)
 		if(!engagement_step(origin, step, target, visible) || !attack_lane_clear(step, target, intent) || group_exposure(step) > group_risk_here)
 			continue
-		var/score = (distance - get_dist(step, target)) * 16 - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
+		var/score = (distance - get_dist(step, target)) * 16 - step_exposure(origin, step, impacts)
 		if(expected && covers_followup(step, expected, intent))
 			score += 8
 		if(score > best_score)

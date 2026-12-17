@@ -23,6 +23,11 @@
 	var/cast_feint_skip
 	var/planned_strike_kind
 	var/planned_follow_kind
+	var/defense_feints = 0
+	var/defense_openings = 0
+	var/defense_savings = 0
+	var/last_saved_strike
+	var/defense_hold_at
 
 /datum/z121_melee_attempt
 	var/after_parries = FALSE
@@ -30,8 +35,70 @@
 	var/follow_kind
 	var/datum/z121_intent_recap/zone_stats
 
+// 同一次决策只读一次双手。原生招架取两手较高值，不查对方熟练度、冷却或耐力。
+// 盾牌和高防长兵可提前识别，普通武器则等实际招架反馈。改变目标时随选招缓存一起失效。
+/datum/z121_ai_fight/proc/high_defense_target()
+	if(dummy_level?.basic || !ishuman(enemy) || is_searching() || !(enemy.mobility_flags & MOBILITY_STAND))
+		return FALSE
+	var/list/ratings = turn_ratings()
+	if(!isnull(ratings["high_defense"]))
+		return ratings["high_defense"]
+	if(!can_observe_enemy(turn_view()) || confirmed_parry_break())
+		ratings["high_defense"] = FALSE
+		return FALSE
+	var/best = 0
+	for(var/obj/item/gear in enemy.held_items)
+		if(gear.obj_broken || !gear.can_parry || !gear.alpha || gear.invisibility > fighter.see_invisible || (gear.item_flags & ABSTRACT))
+			continue
+		if(gear.altgripped && !gear.can_see_altgrip_name(fighter, enemy))
+			continue
+		best = max(best, gear.wdefense_dynamic)
+	var/count = length(recent_attack_intents)
+	var/datum/z121_melee_attempt/last = count ? recent_attack_intents[count] : null
+	var/blocked = last?.result == "parry" && world.time < last.started_at + 8 SECONDS
+	var/strong = best >= 9 || (best >= 7 && blocked) || !!frequent_defense_intent("parry")
+	// 刚已打穿就继续利用这次交锋的有效手段，不因盾牌仍在手里强制改招。
+	if(last && !isnull(last.damage_confirmed_at) && world.time < last.damage_confirmed_at + 2 SECONDS)
+		strong = FALSE
+	ratings["high_defense"] = strong
+	return strong
+
+/datum/z121_ai_fight/proc/high_defense_front(turf/position)
+	position = position || fighter.loc
+	return position && high_defense_target() && position.InCone(enemy, enemy.dir)
+
 /datum/z121_ai_fight/proc/can_pressure_parry()
-	return frequent_defense_intent("parry") && !confirmed_parry_break()
+	return high_defense_front() || (frequent_defense_intent("parry") && !confirmed_parry_break())
+
+// 只延后重复撞在正面防守上的一击。实际破绽、绕后、不可招架招式和有效战技随时打破等待。
+// 截止时间固定在被挡的那次出手，不能由下一轮决策不断续期。
+/datum/z121_ai_fight/proc/avoid_defended_trade(datum/z121_exchange_state/state, list/plan)
+	if(!plan || !plan["parry_risk"] || plan["gap"] || plan["step"] || plan["start_delay"] || plan["special"] || plan["try_sidestep"] || plan["wear_trial"] || plan["area_value"])
+		return FALSE
+	if(state.disabled || state.threatened || state.other_hand_ready || state.pressing || pressed_intent || !high_defense_target())
+		return FALSE
+	if(try_defense_flank(state))
+		return TRUE
+	if(!high_defense_front() || !length(recent_attack_intents) || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		return FALSE
+	var/datum/z121_melee_attempt/last = recent_attack_intents[length(recent_attack_intents)]
+	if(last.result != "parry" || last.damaged_armor || !isnull(last.damage_confirmed_at))
+		return FALSE
+	var/strained = !can_spend_stamina(plan["cost"], max(defense_reserve(0), fighter.max_stamina * 0.55))
+	if(!strained && (!frequent_defense_intent("parry") || plan["shield_pressure"]))
+		return FALSE
+	if(world.time >= last.started_at + (strained ? 2.3 SECONDS : 1.5 SECONDS))
+		return FALSE
+	if(last_saved_strike != last.started_at)
+		last_saved_strike = last.started_at
+		defense_savings++
+		dummy_record?.event("高防应对", "正面进攻受阻，保留耐力等待破口")
+	defense_hold_at = world.time
+	end_ready_opportunity(TRUE)
+	return TRUE
+
+/datum/z121_ai_fight/proc/defense_pressure_metrics()
+	return list("主动佯攻" = defense_feints, "佯攻制造破绽" = defense_openings, "暂缓重复正攻" = defense_savings)
 
 /datum/z121_ai_fight/proc/secure_strike(list/plan)
 	return counter_strike_reliable(plan) && !plan["parry_risk"]
@@ -64,7 +131,7 @@
 	if(dummy_level || window != counter_window || window.wait_until || direct?["try_sidestep"] || direct?["stationary_special"] || !fighter.Adjacent(enemy))
 		return FALSE
 	var/list/feint = feint_plan(direct, reserve)
-	if(!feint || (direct && !direct["preparing"] && best_attack_plan(list(direct, feint)) != feint))
+	if(!feint || (direct && !direct["preparing"] && !prefer_defense_feint(direct, feint) && best_attack_plan(list(direct, feint)) != feint))
 		return FALSE
 	window.miss_reason = "改用佯攻"
 	remember_attack_choice(feint, direct && !direct["preparing"] ? list(direct, feint) : list(feint))

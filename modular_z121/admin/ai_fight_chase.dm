@@ -65,7 +65,7 @@
 		var/list/choice = pressure_choice(options)
 		if(!choice || choice["gap"] || (closing_pair && !choice["paired"]) || (attack_aim && !attack_aim["armor_stops"] && choice["armor_stops"]))
 			continue
-		var/score = choice["score"] / (1 + risk / 24) * (1 + arena_step_bias(origin, step) / 100)
+		var/score = choice["score"] / (1 + risk / 24)
 		if(score > best_score)
 			best = step
 			best_score = score
@@ -126,7 +126,7 @@
 		var/risk = step_exposure(origin, step, impacts)
 		if(correcting && (risk >= 12 || !step.can_traverse_safely(fighter) || strike_coverage(intent, remaining, position = step) != 1))
 			continue
-		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - risk + arena_step_bias(origin, step)
+		var/score = -abs(get_dist(step, target) - weapon_spacing(intent)) - risk
 		if(score > best_score)
 			best_score = score
 			best = step
@@ -442,7 +442,7 @@
 				break
 		if(!has_exit)
 			continue
-		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - step_exposure(origin, step, impacts) + arena_step_bias(origin, step)
+		var/score = footwork_score(step, origin, enemy_sight, preferred_range) - step_exposure(origin, step, impacts)
 		if(step == last_footwork_origin)
 			score -= 12
 		if(score > best_score)

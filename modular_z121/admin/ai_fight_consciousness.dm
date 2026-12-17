@@ -144,6 +144,9 @@
 /datum/z121_ai_fight/proc/announce_knockout(recovered)
 	if(npc_pilot)
 		return
+	if(player && sustained_combat())
+		to_chat(player, span_warning(recovered ? "已恢复意识，代打继续。" : "自身暂时失去意识，代打等待恢复。"))
+		return
 	var/opponent = duel ? "战斗人偶" : "代打角色"
 	var/list/recipients = list()
 	for(var/client/viewer in list(player, enemy?.client))

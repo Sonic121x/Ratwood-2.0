@@ -1,7 +1,7 @@
 // 顺势劈直接遍历地格中的角色，战技则会命中容器中的听者。两者按各自的原生目标集复核。
 // 即使有目标数上限也要检查整片区域，前面的人可能招架或闪避。
 /datum/z121_ai_fight/proc/cleave_safe(datum/cleave_pattern/pattern, mob/living/victim, list/turfs, list/others, preview = FALSE)
-	if((victim != enemy && !(npc_pilot && preview)) || (sustained_combat() && !area_enemy(victim)))
+	if((victim != enemy && (duel || !preview)) || (sustained_combat() && !area_enemy(victim)))
 		return FALSE
 	if(duel || opponent_count() <= 1)
 		return !pattern.count_cleave_targets(fighter, victim, turfs)

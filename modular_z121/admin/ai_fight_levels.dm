@@ -51,7 +51,7 @@
 /datum/z121_ai_fight/proc/can_track_levels()
 	return !istype(duel, /datum/z121_practice_round/combat_dummy)
 
-// 旅行地格在 Crossed 中就会开始传送，不能用它绕开专用通道或人偶场地边界。
+// 旅行地格在 Crossed 中就会开始传送，不能用它绕开专用通道或人偶的同层限制。
 /turf/proc/z121_automatic_transfer()
 	for(var/obj/structure/fluff/traveltile/gate in src)
 		if(gate.aportalgoesto)

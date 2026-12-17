@@ -240,7 +240,7 @@
 /datum/z121_ai_fight/proc/approach_stalled()
 	route_obstructed = TRUE
 	repath_at = world.time + 1 SECONDS
-	if(npc_pilot && targeting_disabled())
+	if(!duel && targeting_disabled())
 		primary_foe.route_retry_at = repath_at
 
 /datum/z121_ai_fight/proc/resume_approach()

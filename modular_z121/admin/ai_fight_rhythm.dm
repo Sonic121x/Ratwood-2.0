@@ -1,6 +1,9 @@
 // 节奏只用来预估下一次威胁，不能产生反击窗口或让慢招获得额外的安全时间。
 /datum/z121_ai_fight
 	var/datum/weakref/rhythm_intent
+	var/datum/z121_observed_pair/rhythm_pair
+	var/rhythm_type
+	var/dual_forecasts = 0
 	var/rhythm_last_at
 	var/rhythm_interval
 	var/rhythm_expected_at
@@ -39,7 +42,7 @@
 
 /datum/z121_ai_fight/proc/rhythm_metrics()
 	return list(
-		"节奏预测" = rhythm_forecasts, "按时出招" = rhythm_matches,
+		"节奏预测" = rhythm_forecasts, "双持节奏预测" = dual_forecasts, "换手后复核收招" = dual_recoveries, "按时出招" = rhythm_matches,
 		"诱步评估" = rhythm_options, "一步诱空" = rhythm_steps - rhythm_double, "两步诱空" = rhythm_double, "放弃原因" = rhythm_declines.Copy(),
 		"诱步" = rhythm_steps, "诱步期间确认挥空" = rhythm_misses, "主动回切" = rhythm_returns,
 		"挥空后回切" = rhythm_rejoins, "平均回切秒数" = rhythm_rejoins ? round(rhythm_rejoin_delay / rhythm_rejoins / (1 SECONDS), 0.01) : null,
@@ -64,31 +67,44 @@
 
 /datum/z121_ai_fight/proc/clear_rhythm_prediction()
 	rhythm_intent = null
+	rhythm_pair = null
+	rhythm_type = null
 	rhythm_last_at = null
 	rhythm_interval = null
 	rhythm_expected_at = null
 
-// 只收集实际指向自己的可见出手。换武器、换握或改变招式时从头观察，同拍的双持追加不算新间隔。
+// 换手后只把同一对同型、同握武器的相同招式视为连续出手。不能据此判定副手已收招。
+/datum/z121_ai_fight/proc/last_rhythm_intent()
+	if(!rhythm_pair)
+		return rhythm_intent?.resolve()
+	if(rhythm_pair == observed_pair)
+		return observed_hand_intent(enemy.active_hand_index, rhythm_type)
+
+// 只收集实际指向自己的可见出手。双持追加仍参与防御和伤害判定，不单独推进节奏。
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
 	forget_rhythm_step()
 	rhythm_reply_at = null
 	if(victim == fighter)
-		// 双持、变招等情况虽不足以预测节奏，仍是本轮需要变换站位的实招证据。
 		last_direct_swing = world.time
 		recap_incoming_swings++
 		if(!enemy.dualwield_twoswing)
 			bait_round_hit = FALSE
-		bind_incoming = intent.masteritem ? WEAKREF(intent.masteritem) : null
 		begin_shield_round()
-	if(!isnull(rhythm_last_at) && rhythm_last_at == world.time)
+	if(enemy.dualwield_twoswing || (!isnull(rhythm_last_at) && rhythm_last_at == world.time))
 		return
 	var/obj/item/weapon = intent.masteritem
-	if(victim != fighter || !enemy_has_controls() || !ishuman(enemy) || enemy_has_two_melee_weapons() || (weapon && (!weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))))
+	if(victim != fighter || !enemy_has_controls() || !ishuman(enemy) || (weapon && (!weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))))
+		reset_attack_rhythm()
+		return
+	var/datum/z121_observed_pair/pair = observe_weapon_pair()
+	if(pair && (!pair.same_kind || weapon != enemy.get_active_held_item()))
 		reset_attack_rhythm()
 		return
 	var/elapsed = world.time - rhythm_last_at
-	if(rhythm_intent?.resolve() != intent || elapsed < 0.3 SECONDS || elapsed > 2.5 SECONDS)
+	if(pair != rhythm_pair || last_rhythm_intent() != intent || elapsed < 0.3 SECONDS || elapsed > 2.5 SECONDS)
 		reset_attack_rhythm()
+		rhythm_pair = pair
+		rhythm_type = intent.type
 		rhythm_intent = WEAKREF(intent)
 	else
 		var/tolerance = max(2 * world.tick_lag, rhythm_interval * 0.2)
@@ -100,6 +116,8 @@
 			rhythm_interval = round((elapsed + rhythm_interval) / 2, world.tick_lag)
 			rhythm_expected_at = world.time + rhythm_interval
 			rhythm_forecasts++
+			if(pair)
+				dual_forecasts++
 			dummy_record?.event("节奏预测", "预计 [rhythm_interval / (1 SECONDS)] 秒后出招")
 		else
 			rhythm_interval = elapsed
@@ -109,8 +127,8 @@
 /datum/z121_ai_fight/proc/expected_enemy_strike()
 	if(world.time >= rhythm_expected_at || !enemy.cmode || enemy.incapacitated() || !(enemy.mobility_flags & MOBILITY_STAND))
 		return
-	var/datum/intent/seen = rhythm_intent?.resolve()
-	if(!seen || !(seen in enemy.possible_a_intents) || seen.masteritem != enemy.get_active_held_item() || seen.masteritem?.obj_broken || enemy_has_two_melee_weapons())
+	var/datum/intent/seen = last_rhythm_intent()
+	if(!seen || !(seen in enemy.possible_a_intents) || seen.masteritem != enemy.get_active_held_item() || seen.masteritem?.obj_broken)
 		reset_attack_rhythm()
 		return
 	if(!(enemy.dir & get_dir(enemy, fighter)) || !attack_lane_clear(enemy.loc, fighter.loc, seen, enemy, fighter))
@@ -170,7 +188,7 @@
 
 // 预估不能产生破绽。真实来招、已确认的反击和低耐力脱困都优先于试探。
 /datum/z121_ai_fight/proc/try_tempo_action(datum/z121_exchange_state/state)
-	if(!rhythm_origin && (world.time >= rhythm_expected_at || (dummy_level && !uses_tempo_style())))
+	if(!rhythm_origin && (world.time >= rhythm_expected_at || dummy_level?.basic))
 		return FALSE
 	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || recovering_stamina || has_secondary_threat() || attack_unresolved() || prepared_guard || known_enemy_guard() || confirmed_parry_break() || !chase_available())
 		forget_rhythm_step()
@@ -189,7 +207,7 @@
 	var/stride = max(cadence, evasion_step_interval(fighter.loc, turn(fighter.dir, 180)))
 	if(rhythm_expected_at - world.time > stride * 3 + cadence)
 		return FALSE
-	if(!uses_tempo_style() || !retreat_ready() || (rhythm_step_at && world.time < rhythm_step_at + 1.5 SECONDS))
+	if(!retreat_ready() || (rhythm_step_at && world.time < rhythm_step_at + 1.5 SECONDS))
 		return try_forecast_guard(seen, state.reserve)
 	if(rhythm_checked_at != rhythm_expected_at)
 		rhythm_options++
@@ -283,7 +301,7 @@
 	var/risk = step_exposure(from, step, impacts)
 	if(risk >= 12 && risk != 24)
 		return FALSE
-	var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - get_dist(step, enemy)) + arena_step_bias(home, step)
+	var/score = (keeps_reach ? 16 : 0) - risk - abs(weapon_spacing(ours) - get_dist(step, enemy))
 	if(score > route.score)
 		route.score = score
 		route.depart_at = depart
@@ -446,7 +464,7 @@
 	if(success)
 		forecast_counters++
 		dummy_record?.event("预判举架", "实际架反")
-	if(!success || enemy.used_intent != rhythm_intent?.resolve() || abs(world.time - rhythm_expected_at) > max(2 * world.tick_lag, rhythm_interval * 0.2))
+	if(!success || enemy.used_intent != last_rhythm_intent() || abs(world.time - rhythm_expected_at) > max(2 * world.tick_lag, rhythm_interval * 0.2))
 		forecast_errors++
 		if(disrupted)
 			forecast_breaks++

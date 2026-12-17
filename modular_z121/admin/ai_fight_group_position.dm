@@ -20,13 +20,26 @@
 	last_group_scan = world.time
 	// 普通拖动不建立敌对关系。强抓只允许在看清抓握者之后成为攻击依据。
 	var/mob/living/grabber = fighter.pulledby
-	if(istype(grabber) && grabber.grab_state > GRAB_PASSIVE && group_can_see(grabber) && z121_fight_enemy_awake(grabber) && (!npc_pilot || fighter.should_target(grabber)))
+	if(istype(grabber) && grabber.grab_state > GRAB_PASSIVE && group_can_see(grabber) && z121_fight_enemy_awake(grabber) && (!npc_pilot || fighter.should_target(grabber)) && (!player || player.z121_fight_watch?.has_enemy(grabber)))
 		register_foe(grabber)
 	if(!npc_pilot && length(opponents) == 1)
 		if(primary_foe.retired || QDELETED(enemy))
 			finish(enemy?.stat == DEAD ? "目标已死亡。" : "目标已离场。")
 			return FALSE
 		primary_foe.seen_now = group_can_see(enemy)
+		if(player)
+			if(primary_foe.seen_now)
+				observe_foe_state(primary_foe, enemy)
+				if(!permitted_foe(primary_foe, enemy))
+					player.z121_fight_watch?.forget_enemy(enemy)
+					finish("目标不再敌对或表现为死亡。")
+					return FALSE
+				primary_foe.seen_at = world.time
+			else
+				primary_foe.stop_disabled_clock()
+				if(!primary_foe.selected && world.time - primary_foe.seen_at >= 10 SECONDS)
+					finish("自动识别的敌人已失联，恢复待命。")
+					return FALSE
 		group_visible_count = primary_foe.seen_now && !(sustained_combat() && primary_foe.disabled(enemy)) ? 1 : 0
 		primary_foe.update_contact_time()
 		return TRUE
@@ -43,7 +56,6 @@
 	var/datum/z121_fight_foe/backup
 	var/datum/z121_fight_foe/followup
 	var/contested = FALSE
-	var/defeated = FALSE
 	for(var/key in opponents)
 		var/datum/z121_fight_foe/entry = opponents[key]
 		var/mob/living/other = entry.body.resolve()
@@ -52,7 +64,7 @@
 		if(entry.retired || !other)
 			continue
 		var/in_view = group_can_see(other, group_view)
-		if(npc_pilot)
+		if(!duel)
 			if(other.stat == DEAD)
 				foe_died(entry)
 				entry.departed()
@@ -61,7 +73,8 @@
 				entry.stop_disabled_clock()
 			else
 				observe_foe_state(entry, other)
-				if(!npc_can_engage(entry, other))
+				if(!permitted_foe(entry, other))
+					player?.z121_fight_watch?.forget_enemy(other)
 					// 假死、停战或敌我关系改变后，重新索敌不能继承原先的交战资格。
 					entry.engaged = FALSE
 					entry.retired = TRUE
@@ -69,17 +82,12 @@
 					continue
 				if(entry == primary_foe)
 					entry.engaged = TRUE
-		else if(!duel && entry.condition.defeat_reason(other))
-			if(!z121_fight_enemy_awake(other) || other.looks_dead())
-				defeated = TRUE
-			entry.retired = TRUE
-			continue
 		if(!in_view && !entry.selected && !npc_pilot && world.time - entry.seen_at >= 10 SECONDS)
 			entry.retired = TRUE
 			continue
 		if(!duel && (!backup || (entry.selected && !backup.selected) || (entry.selected == backup.selected && entry.seen_at > backup.seen_at)))
 			backup = entry
-		if(!in_view || (!npc_pilot && !z121_fight_enemy_awake(other)))
+		if(!in_view || (!sustained_combat() && !z121_fight_enemy_awake(other)))
 			continue
 		if(other.loc != entry.sighting)
 			entry.course = (entry.sighting?.z == other.z && get_dist(entry.sighting, other) == 1) ? get_dir(entry.sighting, other) : null
@@ -94,7 +102,7 @@
 			entry.exhausted_until = 0
 			entry.priority = 1
 			entry.reason = "继续处理已交战的失能目标"
-			if(npc_pilot)
+			if(!duel)
 				entry.priority += max(0, 12 - get_dist(fighter, other))
 				if(world.time >= entry.next_followup_at)
 					entry.priority += 40
@@ -144,7 +152,7 @@
 		if(npc_pilot)
 			finish(npc_exit_reason())
 			return FALSE
-		finish(defeated || (enemy && enemy.stat == DEAD) ? "所有敌人均已失去战斗能力。" : "敌人已离场或不再敌对。")
+		finish(enemy?.stat == DEAD ? "目标已死亡。" : "敌人已离场或不再敌对。")
 		return FALSE
 	if(busy || moving || evading || releasing || !z121_fight_enemy_awake(fighter))
 		if((length(leaders) || followup) && level_in_flight && !level_in_flight.committed)
@@ -170,7 +178,7 @@
 		return TRUE
 	if(primary_foe.seen_now)
 		var/immediate = best.priority >= 300 && best.priority > primary_foe.priority
-		if(npc_pilot && (best == followup || primary_foe.disabled(enemy)))
+		if(sustained_combat() && (best == followup || primary_foe.disabled(enemy)))
 			// 一旦清醒对手逼近或即时攻击已不成立，不能被换人间隔、蓄力或上轮评分卡住。
 			immediate = best != followup || !primary_foe.disabled(enemy) || world.time < primary_foe.next_followup_at
 		if(!immediate && (world.time < switch_after || best.priority < primary_foe.priority * 1.2 || pressed_intent || special_pending()))
@@ -237,6 +245,9 @@
 
 /datum/z121_ai_fight/proc/read_group_threat(datum/z121_fight_foe/entry, mob/living/other)
 	entry.reach = 1
+	if(isanimal(other))
+		entry.longest = entry.swing?.resolve()
+		entry.reach = max(1, entry.longest?.reach)
 	if(ishuman(other))
 		for(var/hand in 1 to 2)
 			var/obj/item/weapon = other.get_item_for_held_index(hand)

@@ -137,25 +137,66 @@
 		return FALSE
 	if(duel)
 		return other == enemy && can_engage_enemy()
-	var/datum/z121_fight_foe/entry = foe_entry(other)
+	return permitted_foe(foe_entry(other), other)
+
+// 范围预览、逐波结算与转火始终复核同一份名单，手动移除即时生效。
+/datum/z121_ai_fight/proc/permitted_foe(datum/z121_fight_foe/entry, mob/living/other)
 	if(npc_pilot)
 		return npc_can_engage(entry, other)
-	return entry && !entry.retired && z121_fight_enemy_awake(other) && !entry.condition.defeat_reason(other)
+	return entry && !entry.retired && player?.z121_fight_watch?.has_enemy(other) && other.stat != DEAD && !apparent_death(other) && (entry.engaged || z121_fight_enemy_awake(other))
+
+/datum/z121_ai_fight/proc/add_watch_enemy(mob/living/target, designated = FALSE)
+	if(finishing || changing_focus || !player?.z121_fight_watch?.has_enemy(target) || !group_can_see(target) || target.stat == DEAD || apparent_death(target))
+		return
+	var/datum/z121_fight_foe/entry = foe_entry(target)
+	if(entry && !entry.retired)
+		entry.selected |= designated
+		return
+	if(entry?.departed_body)
+		return
+	entry = register_foe(target, designated)
+	entry.engaged = TRUE
+	last_group_scan = null
+	if(own_condition)
+		schedule_extra_turn(urgent = TRUE)
+
+/datum/z121_ai_fight/proc/remove_watch_enemy(mob/living/target)
+	var/datum/z121_fight_foe/entry = foe_entry(target)
+	if(!player || !entry || entry.retired || finishing)
+		return
+	entry.retired = TRUE
+	entry.engaged = FALSE
+	entry.selected = FALSE
+	entry.seen_now = FALSE
+	entry.swing = null
+	entry.stop_disabled_clock()
+	visible_threats -= entry
+	last_group_scan = null
+	if(primary_foe == entry)
+		if(releasing)
+			swing_interrupted = TRUE
+		else if(pressed_intent)
+			cancel_press()
+		interrupt_counter_setup("移出敌人名单")
+	clear_turn_cache()
+	dummy_record?.event("解除敌对", "对手[entry.number]")
+	schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/register_foe(mob/living/target, designated = FALSE)
 	var/datum/z121_fight_foe/entry = foe_entry(target)
 	if(!entry)
-		entry = new(target, length(opponents) + 1, npc_pilot ? src : null)
+		entry = new(target, length(opponents) + 1, duel ? null : src)
 		opponents[entry.body] = entry
 		if(!duel)
 			entry.watch_exhaustion(src, target)
 		entry.joined_at = world.time
 		entry.engaged_at = world.time
 		dummy_record?.event("发现威胁", "对手[entry.number]")
-	if(!entry.departed_body && z121_fight_enemy_awake(target))
-		if(npc_pilot && entry.retired)
+	if(!entry.departed_body && (z121_fight_enemy_awake(target) || player?.z121_fight_watch?.has_enemy(target)))
+		if(entry.retired)
 			entry.observed_state = null
 			entry.reset_stall()
+			entry.seen_at = null
 		entry.retired = FALSE
 	if(isnull(entry.seen_at))
 		entry.sighting = target.loc
@@ -166,10 +207,16 @@
 	return entry
 
 /datum/z121_ai_fight/proc/setup_opponents(list/selected)
-	combat_trigger = npc_pilot ? ((enemy in fighter.enemies) ? "原生仇恨目标" : (fighter.aggressive ? "原生主动索敌" : "原生受袭还击")) : (duel ? "[dummy_level?.label || "大师"]挑战" : "管理员选定")
-	primary_foe = register_foe(enemy, TRUE)
-	for(var/mob/living/target in selected)
-		register_foe(target, TRUE)
+	var/datum/z121_fight_watch/watch = player?.z121_fight_watch
+	if(watch)
+		combat_trigger = watch.combat_trigger || "重新发现名单敌人"
+		primary_foe = register_foe(enemy, WEAKREF(enemy) in watch.designated)
+		for(var/mob/living/target in selected)
+			var/datum/z121_fight_foe/entry = register_foe(target, WEAKREF(target) in watch.designated)
+			entry.engaged = TRUE
+	else
+		combat_trigger = npc_pilot ? ((enemy in fighter.enemies) ? "原生仇恨目标" : (fighter.aggressive ? "原生主动索敌" : "原生受袭还击")) : "[dummy_level?.label || "大师"]挑战"
+		primary_foe = register_foe(enemy, TRUE)
 	last_opposition_at = world.time
 	if(dummy_level)
 		return
@@ -201,11 +248,21 @@
 // living 的 attack_animal 自行等待挥击，不上调 atom 的通用交互信号。
 /mob/living/carbon/human/attack_animal(mob/living/simple_animal/M)
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	if(session && !session.dummy_level && M && !M.swinging && M.melee_damage_upper > 0 && !HAS_TRAIT(M, TRAIT_PACIFISM))
-		session.observe_hostility(M, M.used_intent)
+	var/datum/z121_fight_foe/seen
+	if(M && !M.swinging && M.melee_damage_upper > 0 && !HAS_TRAIT(M, TRAIT_PACIFISM))
+		client?.z121_fight_watch?.animal_attack(M)
+		if(!session)
+			session = z121_combat_ai
+		if(session && !session.dummy_level)
+			seen = session.observe_hostility(M, M.used_intent)
+			if(seen)
+				session.animal_strike_started(seen)
 	. = ..()
-	if(. && session && session == z121_combat_ai)
-		session.group_received(M, TRUE)
+	if(!QDELETED(session) && session == z121_combat_ai)
+		if(.)
+			session.group_received(M, TRUE)
+		if(!QDELETED(seen) && !QDELETED(M))
+			session.animal_strike_ended(seen, M)
 
 /datum/z121_ai_fight/proc/group_projectile(mob/living/source, obj/projectile/projectile)
 	SIGNAL_HANDLER
@@ -215,7 +272,7 @@
 /datum/z121_ai_fight/proc/observe_hostility(mob/living/attacker, datum/intent/intent)
 	if(finishing || QDELETED(src) || !group_can_see(attacker) || !z121_fight_enemy_awake(attacker))
 		return
-	if(npc_pilot && !fighter.should_target(attacker))
+	if((npc_pilot && !fighter.should_target(attacker)) || (player && !player.z121_fight_watch?.has_enemy(attacker)))
 		return
 	var/datum/z121_fight_foe/entry = register_foe(attacker)
 	if(entry.retired)
@@ -232,6 +289,7 @@
 		entry.behind = FALSE
 	if(attacker != enemy && own_condition)
 		schedule_extra_turn(urgent = TRUE)
+	return entry
 
 /datum/z121_ai_fight/proc/bind_focus()
 	enemy_condition = primary_foe.condition
@@ -396,7 +454,7 @@
 	last_approached_guard = null
 	defensive_parry_until = 0
 	clear_turn_cache()
-	if(npc_pilot)
+	if(!duel && sustained_combat())
 		if(next.seen_now)
 			next.engaged = TRUE
 		followup_switch(primary_foe, next)

@@ -1,6 +1,5 @@
-// 风格只影响交锋决策，不能改变对练的胜负保护、索敌和失能后的交战资格。
+// 战术只看难度与现场机会。安全保护和停手条件由各自的会话处理。
 /datum/z121_ai_fight
-	var/tempo_style = FALSE
 	var/pace_phase
 	var/phase_since
 	var/list/phase_durations = list()
@@ -32,16 +31,14 @@
 	var/datum/z121_intent_recap/resume_attacks = new
 
 /datum/z121_ai_fight/proc/start_pacing()
-	var/datum/z121_practice_round/combat_dummy/arena = duel
-	tempo_style = !dummy_level?.basic && !npc_pilot && (!istype(arena) || !arena.lethal)
 	phase_since = world.time
 	pace_phase = "交锋"
 
 /datum/z121_ai_fight/proc/uses_tempo_style()
-	return tempo_style
+	return !dummy_level?.basic
 
 /datum/z121_ai_fight/proc/style_name()
-	return dummy_level?.basic ? "基础训练" : (uses_tempo_style() ? "攻防变速" : "贴身压制")
+	return dummy_level?.basic ? "基础训练" : "攻防变速"
 
 /datum/z121_ai_fight/proc/set_pace_phase(phase)
 	if(phase == pace_phase || dummy_level?.basic || isnull(phase_since))
@@ -110,17 +107,16 @@
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
-	var/open = !threatened && !enemy_attack_pending() && !known_enemy_guard() && !has_secondary_threat() && !enemy_hand_may_answer() && (observed_opening_covers(0) || stable_target_time() || bind_opening())
-	if(pending_counter() && !open)
-		interrupt_counter_setup("脱离回气")
-	if(rest_route_step() || QDELETED(src))
+	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
+	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !enemy_hand_may_answer() && !attack_unresolved())
+		var/reason = rest_reply_window(distance)
+		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason))
+			return TRUE
+	if(QDELETED(src))
 		return TRUE
-	// 只在没有安全出口时考虑一次就地反击，脱离攻击线后不为磨甲重新进入。
-	if(open && !rest_reply_used && try_rest_reply(distance, max(reserve, defense_reserve(0)) + fighter.max_stamina * 0.05))
-		return TRUE
-	if(!QDELETED(src) && pending_counter())
+	if(pending_counter())
 		interrupt_counter_setup("脱离回气")
-	return FALSE
+	return rest_route_step()
 
 // 以实际扣除后的可用量估算下一轮开销，不能用对方的属性或未来招架结果预支消耗。
 /datum/z121_ai_fight/proc/paid_parry(balance_before, previous_fatigue)
@@ -253,6 +249,7 @@
 		"恢复后首击平均等待秒数" = resume_attacks.attempts ? z121_dummy_record_seconds(resume_delay / resume_attacks.attempts) : null,
 		"恢复后首击" = resume_attacks.dummy_record_totals(),
 		"预判攻防" = rhythm_metrics(), "战技取舍" = art_choice_metrics(),
+		"高防应对" = defense_pressure_metrics(), "侧后切入" = flank_metrics(), "简单生物" = animal_metrics(),
 	)
 
 // 与匿名记录共用同一组计数。省去没有发生的细项，不把嵌套列表作为字符串交给浏览器。
@@ -272,7 +269,7 @@
 		"作战风格　[style_name()]。各阶段用时（秒）　[pace_detail_text(stats["阶段秒数"])]。",
 		"距离控制　主动控距 [pace_control_steps] 次，保持攻击距离 [pace_holds] 次，回切 [pace_returns] 次。格距变化　[format_recap_counts(distance_changes)]",
 	)
-	for(var/category in list("预判攻防", "战技取舍", "回气脱困"))
+	for(var/category in list("预判攻防", "战技取舍", "回气脱困", "高防应对", "简单生物"))
 		var/detail = pace_detail_text(stats[category])
 		if(detail)
 			lines += "[category]　[detail]。"

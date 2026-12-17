@@ -5,6 +5,7 @@
 #include "ai_fight_rhythm.dm"
 #include "ai_fight_angles.dm"
 #include "ai_fight_charge_avoidance.dm"
+#include "ai_fight_animals.dm"
 #include "ai_fight_railings.dm"
 #include "ai_fight_obstacles.dm"
 #include "ai_fight_bait.dm"
@@ -31,10 +32,10 @@
 
 /client/var/datum/z121_ai_fight/z121_fight
 
-// 在方向键进入原生移动循环之前交还控制，撞墙或尚在移动冷却中也能接回。
+// 手动输入优先，松开后仍由原战斗会话接续。AI 使用 handle_left_click，不经过 MouseDown。
 /mob/living/carbon/human/key_down(_key, client/user)
 	if(user?.z121_fight && user.movement_keys[_key])
-		user.z121_fight.finish("已接回手动移动。")
+		user.z121_fight.yield_input()
 	return ..()
 
 /datum/z121_ai_fight
@@ -48,6 +49,7 @@
 	var/turf/last_footwork_origin
 	var/walked_for_combat = FALSE
 	var/busy = FALSE
+	var/manual_until = 0
 	var/releasing = FALSE
 	var/swing_interrupted = FALSE
 	var/datum/intent/pressed_intent
@@ -158,8 +160,8 @@
 	schedule_extra_turn()
 	if(!player)
 		return
-	to_chat(player, span_notice("近战 AI 已锁定 [opponent_count()] 名敌人，当前目标为[enemy]。移动、战斗点击或再次使用「AI代打」可接回身体。"))
-	log_admin("[key_name(player)] 使用近战 AI 代打，选中 [opponent_count()] 人，首要目标为 [key_name(enemy)]。")
+	to_chat(player, span_notice("AI代打开始交战，当前目标为[enemy]。手动操作时暂让控制，关闭战斗模式或在「AI代打」中停止。"))
+	log_admin("[key_name(player)] 使用近战 AI 代打，敌人 [opponent_count()] 名，首要目标为 [key_name(enemy)]。")
 
 /datum/z121_ai_fight/proc/body_lost()
 	SIGNAL_HANDLER
@@ -171,7 +173,12 @@
 	if(!istype(object, /atom/movable/screen/click_catcher) && (istype(object, /atom/movable/screen) || (object in player.screen)))
 		return
 	if(player.rts_changed_button(buttons) in list(LEFT_CLICK, RIGHT_CLICK, MIDDLE_CLICK))
-		finish("已接回手动操作。")
+		yield_input()
+
+/datum/z121_ai_fight/proc/yield_input()
+	manual_until = world.time + world.tick_lag
+	if(!releasing && pressed_intent)
+		cancel_press()
 
 // 原生武器前摇会让出执行权。结算前再查一次本场交战资格。
 /datum/z121_ai_fight/proc/check_swing_target(datum/source, mob/living/victim)
@@ -194,8 +201,8 @@
 	if(QDELETED(src) || finishing || changing_focus)
 		return FALSE
 	// 伤害、删除、追加击回调只封住旧动作，目标切换统一在决策入口执行。
-	if(!duel && own_condition && (primary_foe?.retired || QDELETED(enemy) || (!npc_pilot && enemy_condition.defeat_reason(enemy))))
-		if(opponent_count() > (primary_foe?.retired ? 0 : 1) || npc_pilot)
+	if(!duel && own_condition && (primary_foe?.retired || QDELETED(enemy) || (!sustained_combat() && enemy_condition.defeat_reason(enemy))))
+		if(primary_foe?.retired || opponent_count() > 1 || npc_pilot)
 			return FALSE
 	// 睡眠会直接关闭战斗模式。先同时检查双方，避免把失能误认成主动退出或控制权变化。
 	if(own_condition && !QDELETED(fighter) && !QDELETED(enemy))
@@ -206,20 +213,27 @@
 	if(!has_control(require_awake = FALSE) || QDELETED(enemy))
 		finish("当前身体、对手或管理员权限已失效。")
 		return FALSE
-	if(!own_condition && (!z121_fight_enemy_awake(fighter) || !z121_fight_enemy_awake(enemy)))
+	if(!own_condition && (!z121_fight_enemy_awake(fighter) || !(player ? permitted_foe(primary_foe, enemy) : z121_fight_enemy_awake(enemy))))
 		finish("开战前参战者已失去意识。")
+		return FALSE
+	if(player && !fighter.cmode && player.z121_fight_watch)
+		player.z121_fight_watch.stop("已关闭战斗模式。", FALSE)
 		return FALSE
 	if(!isnull(last_seen_at) && !fighter.cmode)
 		finish("已退出战斗模式。")
 		return FALSE
+	// 选敌、调整装备和手动攻击只暂时让出输入；不能在原生蓄力中替管理员松键。
+	if(player?.z121_fight_watch)
+		if(world.time < manual_until || player.intended_direction || player.next_move_dir_add || player.active_mousedown_item || player.selected_target[1])
+			return FALSE
+		if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player.click_intercept)
+			return FALSE
+		return !!pressed_intent || (!is_charging() && !fighter.atkswinging)
 	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player?.click_intercept)
 		finish("其他操作已接管身体。")
 		return FALSE
 	if(!pressed_intent && (is_charging() || fighter.atkswinging))
 		finish("已接回当前攻击。")
-		return FALSE
-	if(player && (player.intended_direction || player.next_move_dir_add))
-		finish("已接回手动移动。")
 		return FALSE
 	return TRUE
 
@@ -300,14 +314,17 @@
 		duel.finish(reason)
 		return
 	finishing = TRUE
+	var/datum/z121_fight_watch/watch = player?.z121_fight_watch
+	if(watch)
+		watch.retry_at = world.time + (recap_target ? world.tick_lag : 1 SECONDS)
 	if(dummy_record)
 		archive_combat_record(reason)
 	if(player && recap_target && check_rights_for(player, R_ADMIN))
 		finish_attack_outcome()
 		player.z121_last_fight_recap = build_recap(reason)
-		to_chat(player, span_notice("AI代打结束：[reason] 可用「AI代打复盘」查看本场记录。"))
+		to_chat(player, span_notice("[watch ? "本场结束，AI继续待命" : "AI代打已停止"]。[reason] 可用「AI代打复盘」查看本场记录。"))
 	else if(player)
-		to_chat(player, span_notice("AI代打结束：[reason]"))
+		to_chat(player, span_notice("[watch ? "本场结束，AI继续待命" : "AI代打已停止"]。[reason]"))
 	qdel(src)
 
 /datum/z121_ai_fight/Destroy()
@@ -544,7 +561,7 @@
 			else
 				plans += list(special)
 	if(targeting_disabled())
-		var/list/options = followup_options(plans, npc_pilot && group_visible_count)
+		var/list/options = followup_options(plans, !duel && group_visible_count)
 		var/list/follow = choose_safe_attack(options, approach_plan)
 		if(follow?["try_sidestep"])
 			follow = follow["fallback"]
@@ -559,7 +576,7 @@
 		var/list/feint = feint_plan(direct, reserve)
 		if(feint)
 			plans += list(feint)
-			direct = pressure_choice(plans)
+			direct = prefer_defense_feint(direct, feint) ? feint : pressure_choice(plans)
 	var/list/choice = direct?["special"] ? choose_safe_attack(plans, approach_plan, preferred_plan = direct) : direct
 	if(!dummy_level && ready && !opening && !other_hand_ready && !threatened && !recovering_stamina && choice?["short_wear"])
 		var/hold = pressure_reserve(choice, reserve)
@@ -824,13 +841,13 @@
 	if(!dummy_level && !state.disabled && !state.threatened && visible_casts[enemy] && try_cast_interrupt(state.reserve))
 		return
 	// 有清醒威胁时只允许本手就地立即出招。预选过后位置、装备或防守需要仍可能改变。
-	if(state.disabled && npc_pilot && group_visible_count)
+	if(state.disabled && !duel && group_visible_count)
 		try_contested_followup(state.distance, state.reserve, state.threatened)
 		return
 	choose_exchange(state)
 
 /datum/z121_ai_fight/proc/avoid_incoming(datum/intent/visible_swing, datum/z121_exchange_state/state)
-	if(handle_flank(state.reserve, visible_swing) || react_to_committed_strike(visible_swing, state.reserve))
+	if(handle_flank(state.reserve, visible_swing) || try_animal_defense(state) || react_to_committed_strike(visible_swing, state.reserve))
 		end_ready_opportunity(TRUE)
 		return TRUE
 	if(recovering_from_clash())
@@ -960,9 +977,9 @@
 	// 两手与战技只选一次。已确认的窗口和能立即兑现的实伤优先于让出先手。
 	var/datum/intent/paired = attack_aim?["paired"]
 	var/timely = secure_strike(attack_aim) && !attack_aim["start_delay"] && !attack_aim["windup"] && !attack_aim["rhythm_risk"] && (!paired || !attack_windup(paired))
-	if(!continuing && !reply && !timely && try_tempo_action(state))
+	if(!continuing && !reply && !timely && !attack_aim?["feint"] && !attack_aim?["break_parry"] && try_tempo_action(state))
 		return
-	if(!prioritize_hit && !timely && !state.disabled && !reply && try_predictive_bait(state.reserve))
+	if(!prioritize_hit && !timely && !state.disabled && !reply && !attack_aim?["feint"] && try_predictive_bait(state.reserve))
 		return
 	if(prioritize_hit && !reply && (!attack_aim || attack_aim["gap"]) && try_wield_weapon())
 		return
@@ -982,6 +999,8 @@
 		return
 	if(!adjusting && state.pressure_parry && !reply && !state.guarding && !secure_strike(attack_aim) && !attack_aim?["feint"] && try_parry_adjustment(attack_aim, state.reserve, null, attack_window))
 		return
+	if(choosing && avoid_defended_trade(state, attack_aim))
+		return
 	if(choosing)
 		if(attack_aim?["try_sidestep"])
 			if(!parry_hold_this_turn() && strafe_player(weapon_spacing(), state.give_ground, safer_only = TRUE))
@@ -1000,11 +1019,13 @@
 	// 多波战技在首波之后仍有未结算的覆盖区。紧急避险已在上游处理。
 	if(attack_unresolved())
 		return TRUE
+	if(try_animal_spacing(state) || try_defense_flank(state))
+		return TRUE
 	if(!angle_finish && !dummy_level && !state.opening && try_stationary_shift(state.reserve))
 		return TRUE
-	if(try_angle_step(state) || keep_shift_position())
+	if(try_angle_step(state))
 		return TRUE
-	return can_pressure_parry() && try_parry_adjustment(null, state.reserve, null, state.opening)
+	return try_parry_adjustment(null, state.reserve, null, state.opening)
 
 /datum/z121_ai_fight/proc/resolve_exchange(datum/z121_exchange_state/state, list/attack_aim, attack_selected)
 	// 冷却中仍按下一击能用的距离走位，不能被上一击的短招或慢招固定在错误射程。
@@ -1092,8 +1113,6 @@
 		if(in_reach && state.distance <= preferred_contact_distance() && !state.threatened && !state.other_hand_ready && stationary_attack_window() && stationary_special_reaches(state.distance))
 			return TRUE
 		stationary_shift_ready = FALSE
-	if(!state.ready && in_reach && keep_shift_position())
-		return TRUE
 	if(!state.pressing && try_matchup_step(state.distance, state.opening, state.other_hand_ready, in_reach, can_hit, state.threatened))
 		return TRUE
 	if(!state.disabled && in_reach && !state.opening && state.ready && !state.guarding && !state.threatened && !state.other_hand_ready)
@@ -1130,7 +1149,7 @@
 		hold_parry = consider_entry && can_parry && can_press_windup()
 		if((!can_parry || (!hold_parry && prefer_light_dodge(reserve))) && can_dodge_incoming(incoming, can_parry))
 			desired = INTENT_DODGE
-	if(desired != defense)
+	if(desired != defense || fighter.d_intent != desired)
 		defense = desired
 		fighter.def_intent_change(defense)
 		dummy_record?.event("防守切换", defense == INTENT_DODGE ? "闪避" : "招架")
@@ -1401,7 +1420,7 @@
 // 从假想落点只读检查沿途的墙、窗和转角；实际出手仍由角色自己的 CanReach 决定。
 /datum/z121_ai_fight/proc/attack_lane_clear(turf/position, turf/target, datum/intent/intent, mob/living/attacker = fighter, mob/living/victim = enemy)
 	var/distance = get_dist(position, target)
-	if(position.z != target.z || !distance || distance > intent.reach || (distance > 1 && !intent.masteritem))
+	if(position.z != target.z || !distance || distance > intent.reach || (distance > 1 && !intent.masteritem && !isanimal(attacker)))
 		return FALSE
 	while(position != target)
 		var/direction = get_dir(position, target)

@@ -248,16 +248,14 @@
 	depth[origin] = 0
 	var/index = 1
 	var/limit = 5
-	var/turf/best
+	var/list/best
 	var/current_risk = searching ? 0 : group_exposure(origin)
 	var/best_score = -INFINITY
-	var/turf/lateral
+	var/list/lateral
 	var/lateral_score = -INFINITY
 	var/under_pressure = !searching && (rest_chased_recently() || rest_interrupted_recently())
 	var/bearing = get_dir(origin, last_seen_tile)
 	var/seeking_cover = FALSE
-	var/datum/z121_practice_round/combat_dummy/arena = duel
-	var/at_edge = FALSE
 	while(index <= length(first))
 		if(index > 1 && TICK_CHECK)
 			break
@@ -268,43 +266,52 @@
 			var/turf/step = get_step(from, direction)
 			if(!step || first[step] || (searching && step == last_seen_tile))
 				continue
-			if(istype(arena) && !arena.in_bounds(step))
-				at_edge = TRUE
-				continue
 			if(!clear_chase_step(from, step, visible) || !rest_walk_edge(from, step) || (!searching && steps_into_swing(from, step)))
 				continue
 			var/next_exposed = ranged_exposure(step, shooters, visible)
 			var/margin = rest_margins(step, chasers, next_exposed, goal, known, visible)
 			if(margin < current)
 				continue
-			var/turf/start = from == origin ? step : first[from]
-			first[step] = start
+			var/risk = searching ? 0 : group_exposure(step)
+			if(from == origin)
+				// 终点每多一格安全余量值 60 分。首步能立即断线或脱距时优先，仍允许先横移绕柱。
+				var/priority = 0
+				if(!searching && risk <= current_risk && next_exposed <= exposed)
+					if(next_exposed < exposed || (current < 0 && margin > 0))
+						priority = 18
+					else if(margin > current)
+						priority = 8
+				if(step == last_footwork_origin)
+					priority -= 35
+				if(rest_stalled_steps >= 2 && (direction & rest_stalled_dirs) && next_exposed >= exposed)
+					priority -= rest_stalled_steps >= 3 ? 48 : 24
+				if(!isnull(impacts?[step]))
+					priority -= 8
+				first[step] = list("tile" = step, "margin" = margin, "exposed" = next_exposed, "priority" = priority)
+				// 只排相邻四格。同一终点只访问一次，让更安全的等长路线先到。
+				var/slot = length(first)
+				while(slot > 2 && first[first[slot - 1]]["priority"] < priority)
+					first.Swap(slot - 1, slot)
+					slot--
+			else
+				first[step] = first[from]
 			depth[step] = depth[from] + 1
 			if(margin >= goal)
 				limit = depth[step]
-			var/risk = searching ? 0 : group_exposure(step)
 			// 能拉开时优先绕行。没有更优终点时，保留能迫使追击者转向或多走一个轴的侧步，
 			// 不走回头路，不在对手停止追击后继续绕圈。
 			if(margin == current && next_exposed >= exposed && risk >= current_risk)
 				if(under_pressure && from == origin && risk == current_risk && next_exposed == exposed && step != last_footwork_origin && !(direction & bearing) && isnull(impacts?[step]))
-					var/exits = footwork_score(step, origin, null, 0)
-					if(exits)
-						var/side_score = exits + arena_step_bias(origin, step)
+					var/side_score = footwork_score(step, origin, null, 0)
+					if(side_score)
 						if(direction & rest_stalled_dirs)
 							side_score -= 10
 						if(side_score > lateral_score)
-							lateral = step
+							lateral = first[step]
 							lateral_score = side_score
 				continue
-			var/score = margin * 60 - depth[step] * 6 - risk
-			if(start == last_footwork_origin)
-				score -= 35
-			if(rest_stalled_steps >= 2 && (get_dir(origin, start) & rest_stalled_dirs) && next_exposed >= exposed)
-				score -= rest_stalled_steps >= 3 ? 48 : 24
-			if(!isnull(impacts?[start]))
-				score -= 8
-			if(istype(arena))
-				score += clamp(arena_step_bias(origin, step), -20, 20)
+			var/list/start = first[step]
+			var/score = margin * 60 - depth[step] * 6 - risk + start["priority"]
 			if(score <= best_score)
 				continue
 			if(margin >= goal && !footwork_score(step, from, null, 0))
@@ -313,8 +320,6 @@
 				best_score = score
 				best = start
 				seeking_cover = next_exposed < exposed
-	if(at_edge)
-		rest_obstacle("训练场边界")
 	if(seeking_cover && !rest_cover_goal)
 		ranged_count("回气找到掩体")
 		ranged_event("掩体回气", "发现能减少远程威胁的路线")
@@ -431,7 +436,10 @@
 		stop_rest_sprint()
 		rest_obstacle("受控或行动受限")
 		return FALSE
-	var/turf/step = plan_rest_step(origin, chasers, current, shooters, exposed, goal, known, visible)
+	var/list/choice = plan_rest_step(origin, chasers, current, shooters, exposed, goal, known, visible)
+	var/turf/step = choice?["tile"]
+	var/next_exposed = choice?["exposed"]
+	var/next_margin = choice?["margin"]
 	// 视锥遮住正后方且两侧无路时，先转身确认退路。不能因为转头而忘记刚才看见的来敌。
 	if(!step && !searching && fighter.cone_showing && !fighter.fixedeye && !fighter.tempfixeye && !enemy_attack_pending())
 		var/turf/rear = get_step(origin, turn(fighter.dir, 180))
@@ -441,9 +449,11 @@
 			if(clear_chase_step(origin, rear, rear_view) && rest_walk_edge(origin, rear) && !steps_into_swing(origin, rear))
 				var/rear_exposed = ranged_exposure(rear, shooters, rear_view)
 				known[rear] = TRUE
-				if(rest_margins(rear, chasers, rear_exposed, goal, known, rear_view) > current)
+				var/rear_margin = rest_margins(rear, chasers, rear_exposed, goal, known, rear_view)
+				if(rear_margin > current)
 					step = rear
-					visible = rear_view
+					next_exposed = rear_exposed
+					next_margin = rear_margin
 			if(!step)
 				face_last_contact()
 	if(!step)
@@ -453,8 +463,8 @@
 			rest_obstacle("远程威胁下暂无有效掩体")
 		rest_obstacle(reason)
 		return current > 0 || is_searching()
-	var/next_exposed = ranged_exposure(step, shooters, visible)
-	var/next_margin = rest_margins(step, chasers, next_exposed, goal, known, visible)
+	if(!searching && !exposed && current < 0 && next_margin <= current && brace_for_bind())
+		return TRUE
 	var/can_run = !walk_only && !searching && next_margin > current && rest_sprint_allowed(origin, step)
 	var/walk_for_gain = can_run && rest_gain_near()
 	var/burst_reason

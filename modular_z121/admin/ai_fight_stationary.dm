@@ -166,7 +166,7 @@
 		var/list/choice = choose_safe_attack(options, preview = TRUE, position = step)
 		if(!choice?["stationary_special"])
 			continue
-		var/score = choice["score"] * (1 + choice["stationary_coverage"]) / (1 + risk / 12) + arena_step_bias(origin, step)
+		var/score = choice["score"] * (1 + choice["stationary_coverage"]) / (1 + risk / 12)
 		if(get_dist(step, target) == preferred_contact_distance())
 			score += abs(score) * 0.1
 		if(score > best_score)
