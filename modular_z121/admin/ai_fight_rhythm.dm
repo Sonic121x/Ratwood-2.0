@@ -436,7 +436,7 @@
 /datum/z121_ai_fight/proc/try_forecast_guard(datum/intent/seen, reserve)
 	if(dummy_level || world.time < forecast_retry_at || rhythm_expected_at - world.time > 0.2 SECONDS || !seen.masteritem || !seen.parriable_intent || has_swing_delay(seen))
 		return FALSE
-	if(!defense_available() || !try_raise_guard(reserve, forecast = TRUE))
+	if(!defense_available() || predict_bind(attack_unresolved(), preview = TRUE) || !try_raise_guard(reserve, forecast = TRUE))
 		return FALSE
 	forecast_guard = reactive_guard_ref?.resolve()
 	if(!forecast_guard)

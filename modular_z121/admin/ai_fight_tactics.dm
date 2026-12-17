@@ -40,13 +40,14 @@
 	var/available = fighter.max_stamina - fighter.stamina
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		available = INFINITY
-	// 进阶以上在脱离后等实际回到八成。短暂破绽不能降低本轮的恢复目标。
-	var/resume_margin = reserve <= fighter.max_stamina * 0.25 ? 0.10 : 0.30
 	if(!dummy_level?.basic)
-		var/stop_budget = rest_escape_budget(reserve)
-		var/enter = available < fighter.max_stamina * 0.8 && (available <= stop_budget + fighter.max_stamina * 0.05 || anticipate_rest(available, stop_budget))
-		set_recovery(recovering_stamina ? available < fighter.max_stamina * 0.8 : enter, reserve)
-	else if(available <= reserve + fighter.max_stamina * 0.05)
+		var/stop_budget = rest_escape_budget(max(reserve, defense_reserve(0)))
+		rest_resume_budget = resume_combat_budget(stop_budget)
+		var/low = available <= stop_budget + fighter.max_stamina * 0.05 || anticipate_rest(available, stop_budget)
+		set_recovery(available < rest_resume_budget && (recovering_stamina || low), reserve)
+		return recovering_stamina
+	var/resume_margin = reserve <= fighter.max_stamina * 0.25 ? 0.10 : 0.30
+	if(available <= reserve + fighter.max_stamina * 0.05)
 		set_recovery(TRUE, reserve)
 	else if(available >= reserve + fighter.max_stamina * resume_margin)
 		set_recovery(FALSE, reserve)

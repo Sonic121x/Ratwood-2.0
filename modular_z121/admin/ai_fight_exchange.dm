@@ -17,6 +17,7 @@
 	var/rest_reply_active
 	var/rest_reply_serial = 0
 	var/rest_reply_balance = 0
+	var/rest_reply_at
 	var/list/rest_reply_reasons = list()
 	var/cast_exchange_id
 	var/recap_caught = 0
@@ -158,10 +159,9 @@
 		return try_press_contact(distance)
 	return FALSE
 
-// 只惩罚重新贴上来的追兵或确实出现的破绽，不为还击补步。恢复期间再出手必须
-// 看见新一轮追击或防守消耗，且耐力比上次出手前净增至少一成，避免一直对砍。
+// 同一次逼近只还击一轮。持续招架会反复刷新回气等待，不能把净回耐当作唯一解锁条件。
 /datum/z121_ai_fight/proc/rest_reply_window(distance)
-	if(!hand_ready() || targeting_disabled() || recovering_from_clash())
+	if(targeting_disabled() || recovering_from_clash() || (!hand_ready() && (dummy_level || !pressure_hand_ready())))
 		return
 	if(has_secondary_threat())
 		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
@@ -170,16 +170,22 @@
 	// 交缠和架反成功不会留下普通招架的扣费回执。仅在本次确实回耐且破绽尚在时放行一击。
 	if(world.time < refund_reply_until && (bind_opening() || guard_reply_available() || (shield_root && shield_root == stable_marker && stable_target_time())))
 		return "[refund_source]回耐反击"
-	var/after = rest_reply_used ? rest_reply_serial : 0
-	var/pressed = rest_chased_recently(after) || rest_interrupted_recently(after)
-	if(rest_reply_used && (!pressed || fighter.max_stamina - fighter.stamina < rest_reply_balance + fighter.max_stamina * 0.1))
-		return
-	if(observed_opening_covers(0) || stable_target_time() || bind_opening())
+	if(observed_opening_covers(0) || stable_target_time() || bind_opening() || guard_reply_available())
 		return "确认破绽"
-	if(distance != 1)
+	var/after = rest_reply_used ? rest_reply_serial : 0
+	var/interrupted = rest_interrupted_recently(after)
+	var/opening = opening_time_left()
+	var/answered = opening && !isnull(last_direct_swing) && last_direct_swing >= rest_started_at && (!rest_reply_used || last_direct_swing > rest_reply_at)
+	var/pressed = interrupted || answered || rest_chased_recently(after)
+	if(rest_reply_used)
+		if(!pressed || world.time < rest_reply_at + 1 SECONDS)
+			return
+		if(fighter.max_stamina - fighter.stamina < rest_reply_balance && (!opening || (!interrupted && !answered) || world.time < rest_reply_at + 2 SECONDS))
+			return
+	if(distance > 1 && (!pressed || distance > visible_enemy_reach()))
 		return
-	if(opening_time_left())
-		return "贴身收招"
+	if(opening)
+		return interrupted ? "防守后还击" : "近身收招"
 	if(pressed)
 		return "近身受压"
 	if(rest_holding || rest_stalled_steps >= 2)
@@ -187,16 +193,18 @@
 
 // 入门和普通仍每轮最多一次。进阶以上优先选择能立即造成实伤且招架风险低的后招。
 /datum/z121_ai_fight/proc/try_rest_reply(distance, budget, reason)
-	if((dummy_level?.basic && rest_reply_used) || (dummy_level && !dummy_level.attack_ready()) || !recovering_stamina || !hand_ready())
+	if(!recovering_stamina || (dummy_level && !dummy_level.attack_ready()))
 		return FALSE
-	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc] || !usable_melee_index(fighter.active_hand_index))
+	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc])
 		return FALSE
-	if(!can_spend_stamina(0, budget) || distance > pressure_reach())
+	if(!can_spend_stamina(0, budget) || (distance > 1 && distance > (dummy_level?.basic ? pressure_reach() : exchange_reach())))
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
 	if(dummy_level?.basic)
+		if(rest_reply_used || !hand_ready() || !usable_melee_index(fighter.active_hand_index))
+			return FALSE
 		var/datum/intent/basic_hit = dummy_basic_intent(distance, TRUE)
 		var/mode = (/datum/rmb_intent/feint in fighter.possible_rmb_intents) ? /datum/rmb_intent/feint : null
 		if(!basic_hit || !attack_lane_clear(fighter.loc, enemy.loc, basic_hit) || !can_spend_stamina(next_attack_cost(basic_hit, weapon, mode = mode), budget))
@@ -207,15 +215,16 @@
 		attack(mode = mode)
 		rest_reply_active = null
 		return TRUE
-	// 还击最多花两次基础招架的耐力。选招和出手复核均计入追加击、过热及原有防御储备。
+	// 防守扣费后仍在净亏时，只还一记低耗快攻。真正破防和防守回耐可正常使用两次招架预算。
 	var/balance = fighter.max_stamina - fighter.stamina
-	budget = max(budget, balance - 2 * BASE_PARRY_STAMINA_DRAIN)
+	var/tight = rest_reply_used && balance < rest_reply_balance && !confirmed_parry_break() && world.time >= refund_reply_until
+	budget = max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN)
 	var/list/reply = immediate_reply(distance, budget, resting = TRUE)
 	if(!reply)
 		return FALSE
 	if(reply["parry_risk"])
 		// 仅在原地确有快攻可接时尝试破防。下一拍按真实破绽重选，不预支佯攻成功。
-		if(!dummy_level && distance == 1 && high_defense_front() && can_attempt_feint() && !action_rejected(weapon, "feint"))
+		if(!dummy_level && !tight && distance == 1 && high_defense_front() && can_attempt_feint() && !action_rejected(weapon, "feint"))
 			var/delay = max(world.tick_lag, CEILING(estimate_action_cooldown(CLICK_CD_FAST), world.tick_lag))
 			if(delay < 2 SECONDS && strike_coverage(reply["intent"], delay, TRUE, fighter.loc) == 1)
 				stop_rest_sprint()
@@ -229,18 +238,49 @@
 		if(rest_reply_used || distance != 1 || frequent_defense_intent("parry") || !can_spend_stamina(reply["cost"], balance - BASE_PARRY_STAMINA_DRAIN))
 			return FALSE
 		reason = "贴身低耗试探"
+	else if(reply["weak_point"])
+		reason = "收招打弱点"
+	else if(enemy_hand_may_answer())
+		reason = "双持收招快攻"
 	stop_rest_sprint()
-	if(!apply_attack_intent(reply) || !validate() || evading || warned_turfs[fighter.loc])
-		return FALSE
-	if(!hand_ready() || enemy_attack_pending() || enemy_hand_may_answer() || known_enemy_guard() || !usable_attack_intent(fighter.a_intent, weapon) || !fighter.CanReach(enemy, weapon) || !can_spend_stamina(next_attack_cost(fighter.a_intent, weapon, mode = reply["mode"]), budget))
-		return FALSE
 	var/before = rest_replies.attempts
-	rest_reply_active = reason
-	attack(reply["zone"], reply["mode"], FALSE, reply)
+	rest_reply_active = reply["offhand"] ? "副手·[reason]" : reason
+	var/acted
+	if(reply["offhand"])
+		reply["rest_budget"] = budget
+		acted = use_offhand_counter(reply["index"], fallback_plan = reply)
+	else
+		acted = submit_rest_strike(reply, budget)
 	rest_reply_active = null
 	if(!QDELETED(src) && rest_replies.attempts > before)
 		rest_reply_serial = rest_pressure_serial
 		rest_reply_balance = balance
+		rest_reply_at = world.time
+	return acted
+
+// 原生换手会重建意图。以实际手位再评分，不能沿用已删除的意图或换成高耗动作。
+/datum/z121_ai_fight/proc/submit_rest_strike(list/reply, budget, datum/intent/swapped)
+	if(!recovering_stamina || !validate() || evading || unsafe_for_reply() || known_enemy_guard() || enemy_attack_pending() || !hand_ready())
+		return FALSE
+	var/obj/item/weapon = fighter.get_active_held_item()
+	if(swapped)
+		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE)
+		if(!fresh || fresh["intent"] != swapped || fresh["mode"] != reply["mode"] || fresh["parry_risk"])
+			return FALSE
+		reply = fresh
+		reply["offhand"] = TRUE
+		remember_attack_choice(reply, list(reply))
+	if(!apply_attack_intent(reply) || !validate() || evading || unsafe_for_reply() || !hand_ready())
+		return FALSE
+	var/datum/intent/intent = fighter.a_intent
+	var/datum/intent/paired = planned_paired_intent(weapon, FALSE)
+	if(attack_windup(intent) || (paired && attack_windup(paired)) || enemy_attack_pending() || known_enemy_guard() || !usable_attack_intent(intent, weapon) || !fighter.CanReach(enemy, weapon))
+		return FALSE
+	if(enemy_hand_may_answer() && (!secure_strike(reply) || !quick_reply_fits(intent, reply["mode"], 0, opening_time_left(), paired = paired)))
+		return FALSE
+	if(!can_spend_stamina(next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired), max(budget, defense_reserve(0))))
+		return FALSE
+	attack(reply["zone"], reply["mode"], FALSE, reply)
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step, purpose)

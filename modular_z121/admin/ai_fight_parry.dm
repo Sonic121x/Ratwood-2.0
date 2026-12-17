@@ -16,6 +16,7 @@
 	var/recap_leg_hits = 0
 	var/recap_slowed = 0
 	var/list/recap_feint_skips = list()
+	var/list/feint_decisions = list()
 	var/list/recap_skill_levels = list()
 	var/list/recap_zone_results = list()
 	var/list/recap_damage_plans = list()
@@ -31,6 +32,7 @@
 
 /datum/z121_melee_attempt
 	var/after_parries = FALSE
+	var/parriable_strike = FALSE
 	var/strike_kind
 	var/follow_kind
 	var/datum/z121_intent_recap/zone_stats
@@ -98,7 +100,7 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/defense_pressure_metrics()
-	return list("主动佯攻" = defense_feints, "佯攻制造破绽" = defense_openings, "暂缓重复正攻" = defense_savings)
+	return list("主动佯攻" = defense_feints, "佯攻制造破绽" = defense_openings, "暂缓重复正攻" = defense_savings, "本场主动佯攻依据" = feint_decisions.Copy())
 
 /datum/z121_ai_fight/proc/secure_strike(list/plan)
 	return counter_strike_reliable(plan) && !plan["parry_risk"]
@@ -180,6 +182,7 @@
 
 // 双持各用本击的落区概率，后手不因首击刚遭招架就被追记为调整后的出手。
 /datum/z121_ai_fight/proc/add_strike_stats(list/stats, datum/z121_melee_attempt/attempt, datum/intent/intent)
+	attempt.parriable_strike = intent.parriable_intent
 	if(attempt.after_parries)
 		stats += parry_strikes
 	if(istype(intent, /datum/intent/effect/hobble))
@@ -226,6 +229,8 @@
 	var/datum/intent/intent = plan["intent"]
 	if(plan["feint"])
 		detail += "　按佯攻成功估算"
+		if(plan["feint_basis"])
+			detail += "　[plan["feint_basis"]]，预计接[plan["feint_reply"]]"
 	else if(intent)
 		if(plan["parry_risk"])
 			detail += "　频繁被招架"
@@ -245,6 +250,8 @@
 		"贴身反招架　侧移 [recap_contact_shifts] 次，原落点接招[contact_shift_strikes.attack_summary()]。频繁被招架后佯攻 [recap_pressure_feints] 次，制造破绽 [recap_pressure_openings] 次，破绽中[pressure_feint_strikes.attack_summary()]。",
 		"主动破防　补近 [recap_feint_steps] 次，补近后发动佯攻 [recap_step_feints] 次。实际出招时未用佯攻　[format_recap_counts(recap_feint_skips)]",
 	)
+	if(length(feint_decisions))
+		lines += "主动佯攻依据　[format_recap_counts(feint_decisions)]"
 	if(length(recap_skill_levels))
 		lines += "自身战技熟练度（出手时有效等级/要求等级）　[jointext(recap_skill_levels, "、")]"
 	if(recap_hobbles)

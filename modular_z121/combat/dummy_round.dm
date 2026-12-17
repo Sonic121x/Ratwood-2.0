@@ -127,7 +127,9 @@
 		return FALSE
 	if(QDELETED(target) || !isturf(target.loc) || target.client?.z121_dummy_settings != settings || target.client.mob != target)
 		return FALSE
-	// 只有开战后的真实厮杀可以继续攻击失能挑战者。倒计时和安全对练仍需双方清醒。
+	// 本次伤害结算期间不发起下一击。只有开战后的真实厮杀可以继续攻击失能挑战者。
+	if(safety?.finish_queued)
+		return FALSE
 	if(require_awake)
 		if(lethal && !countdown && fight)
 			if(!fight.can_engage_enemy())
@@ -221,10 +223,10 @@
 		catch(var/exception/error)
 			log_runtime("战斗人偶记录生命状态失败：[error]")
 			QDEL_NULL(safety)
-			finish("无法启用生命保护，已取消对练。")
+			finish("无法记录开场伤势，已取消对练。")
 			return
 	log_admin("[log_label]，开始战斗。")
-	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "战斗人偶已启动，开始[opponent_name]对练！")
+	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "[opponent_name]对练开始！攻击可致残或致死。战后仅恢复本场对练伤势，外来伤亡不恢复。")
 	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/combat_dummy/proc/check_victim(mob/living/source, atom/victim)
@@ -268,15 +270,17 @@
 	if(!QDELETED(pawn) && !pawn.client && !pawn.key && !pawn.mind?.key)
 		var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
 		body.deactivated = TRUE
+	if(safety?.defer_finish(reason))
+		return
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.z121_cancel_pending_waves()
-	if(safety?.halted)
-		reason = "落败，人偶已在致命或永久致残前停手。"
+	if(safety?.outside)
+		reason = "对练中止，外来或非对练伤害不予恢复。"
 	else if(!QDELETED(target) && target.stat == DEAD)
 		// 场次的死亡信号可能先于战斗会话收到，趁实际伤害回执仍在时记录归属。
 		if(lethal && fight)
 			fight.foe_died(fight.primary_foe)
-		reason = lethal ? "落败，你已死亡。" : "落败，你已失去战斗能力。"
+		reason = safety?.training_death ? "落败，你在对练中死亡。" : "落败，你已死亡。"
 	else if(!QDELETED(pawn) && pawn.stat == DEAD)
 		reason = "胜利，人偶已失去战斗能力。"
 	else if(!QDELETED(target) && !QDELETED(station) && !on_station_level(target))
@@ -288,7 +292,7 @@
 	if(!announced && target?.client?.z121_dummy_settings == settings)
 		to_chat(target, span_warning(reason))
 	..(reason)
-	// AI 未能启动或客户端已断开时，也必须归还原角色的本场损耗。
+	// AI 未能启动或客户端已断开时，也要结算原身体的伤势。
 	restore_player()
 
 /datum/z121_practice_round/combat_dummy/proc/restore_player()

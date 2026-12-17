@@ -228,6 +228,8 @@
 	return !grab_deadline || attempted
 
 /datum/z121_ai_fight/proc/perform_offhand_counter(datum/intent/intent, obj/item/weapon, grab_deadline, allow_wear, list/fallback_plan)
+	if(rest_reply_active && fallback_plan?["rest_budget"])
+		return submit_rest_strike(fallback_plan, fallback_plan["rest_budget"], intent)
 	var/revision = vision_revision
 	var/shield_strike = fallback_plan?["shield_strike"]
 	var/ordinary_bash = shield_strike && !fallback_plan["shield_counter"]

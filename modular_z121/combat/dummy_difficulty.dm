@@ -62,7 +62,7 @@
 	if(!strike_started)
 		return
 	strike_started = FALSE
-	if(!beginner || challenger.z121_dummy_safety?.halted || !z121_fight_enemy_awake(opponent))
+	if(!beginner || !z121_fight_enemy_awake(opponent))
 		return
 	var/awake = z121_fight_enemy_awake(challenger)
 	if(!awake && !opponent.z121_combat_ai?.targeting_disabled())

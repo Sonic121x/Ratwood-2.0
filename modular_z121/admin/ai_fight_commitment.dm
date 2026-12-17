@@ -1,4 +1,4 @@
-// 交战资格与战术独立。安全对练保留保护，其余只对已确认的敌人持续交战。
+// 交战资格与战术独立。安全对练在失能时停手，其余只对已确认的敌人持续交战。
 /datum/z121_fight_foe
 	var/observed_state
 	var/disabled_since

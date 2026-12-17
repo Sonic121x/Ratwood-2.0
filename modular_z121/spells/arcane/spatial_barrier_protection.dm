@@ -17,18 +17,24 @@
 
 // 直接设置伤害的效果也要区分新增损伤和治疗。
 /mob/living/carbon/human/setOxyLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getOxyLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(OXY)))
-		return FALSE
+	if(amount > getOxyLoss())
+		if(z121_has_spatial_barrier())
+			return FALSE
+		z121_dummy_safety?.before_loss(OXY)
 	return ..()
 
 /mob/living/carbon/human/setToxLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getToxLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(TOX)))
-		return FALSE
+	if(amount > getToxLoss())
+		if(z121_has_spatial_barrier())
+			return FALSE
+		z121_dummy_safety?.before_loss(TOX)
 	return ..()
 
 /mob/living/carbon/human/setCloneLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getCloneLoss() && (z121_has_spatial_barrier() || z121_dummy_safety?.before_loss(CLONE)))
-		return FALSE
+	if(amount > getCloneLoss())
+		if(z121_has_spatial_barrier())
+			return FALSE
+		z121_dummy_safety?.before_loss(CLONE)
 	return ..()
 
 /mob/living/carbon/human/adjustToxLoss(amount, updating_health = TRUE, forced = FALSE)
@@ -40,8 +46,8 @@
 /obj/item/organ/ears/adjustEarDamage(ddmg, ddeaf)
 	if(ddmg > 0 && owner?.z121_has_spatial_barrier())
 		ddmg = 0
-	if((ddmg > 0 || ddeaf > 0) && owner?.z121_dummy_safety?.before_ear_damage(src, ddmg))
-		return
+	if(ddmg > 0 || ddeaf > 0)
+		owner?.z121_dummy_safety?.before_ear_damage(src)
 	return ..()
 
 // 旧伤仍保留，出血不扣血。主动付出的血量或耐力沿用各自的资源接口。
@@ -50,8 +56,7 @@
 		return FALSE
 	if(!z121_dummy_safety || amt <= 0)
 		return ..()
-	if(z121_dummy_safety.before_bleed(amt))
-		return FALSE
+	z121_dummy_safety.before_bleed(amt)
 	var/old_volume = get_blood_volume()
 	. = ..()
 	z121_dummy_safety?.after_bleed(old_volume)
@@ -88,49 +93,69 @@
 /obj/item/bodypart/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
 	if(owner?.z121_has_spatial_barrier())
 		return null
-	if(dam > 0 && owner?.z121_dummy_safety?.before_injury(user))
-		return null
+	if(dam > 0)
+		owner?.z121_dummy_safety?.before_injury(user)
 	owner?.z121_combat_ai?.observe_shield_contact(src, user, zone_precise, weapon)
 	return ..()
 
 /datum/wound/apply_to_bodypart(obj/item/bodypart/affected, silent = FALSE, crit_message = FALSE)
-	if(affected?.owner?.z121_has_spatial_barrier() || affected?.owner?.z121_dummy_safety?.before_wound(src, affected))
+	if(affected?.owner?.z121_has_spatial_barrier())
 		return FALSE
+	affected?.owner?.z121_dummy_safety?.before_wound(src, affected)
 	return ..()
 
 /obj/item/bodypart/add_embedded_object(obj/item/embedder, silent = FALSE, crit_message = FALSE)
-	if(owner?.z121_has_spatial_barrier() || owner?.z121_dummy_safety?.before_fatal())
+	if(owner?.z121_has_spatial_barrier())
 		return FALSE
+	if(embedder && owner?.z121_dummy_safety?.before_injury())
+		owner.z121_dummy_safety.embedded[embedder] = src
 	return ..()
 
 /obj/item/bodypart/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
-	return ..()
+	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
+	if(!record)
+		return ..()
+	var/obj/item/bodypart/previous = record.detaching_part
+	record.detaching_part = src
+	. = ..()
+	if(!QDELETED(record))
+		record.detaching_part = previous
 
 // 胸部和无头骑士的头各有不经过普通断肢判定的实现。
 /obj/item/bodypart/chest/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
-	if(owner?.z121_has_spatial_barrier() || (dismemberable && owner?.z121_dummy_safety?.before_fatal(user)))
+	if(owner?.z121_has_spatial_barrier())
 		return FALSE
+	if(dismemberable)
+		owner?.z121_dummy_safety?.before_injury(user)
 	return ..()
 
 /obj/item/bodypart/head/dullahan/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
-	if(owner?.z121_has_spatial_barrier() || owner?.z121_dummy_safety?.before_fatal(user))
+	if(owner?.z121_has_spatial_barrier())
 		return FALSE
+	owner?.z121_dummy_safety?.limb_struck(src)
 	return ..()
 
 /mob/living/carbon/human/death(gibbed, nocutscene = FALSE)
-	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
+	if(z121_has_spatial_barrier())
 		return FALSE
-	return ..()
+	var/datum/z121_dummy_safety/record = z121_dummy_safety
+	if(!record || stat == DEAD)
+		return ..()
+	// 种族和护命效果仍可能拒绝死亡。实际死亡信号会先于本次原生调用返回。
+	record.training_death = !gibbed && (record.training_damage() || record.training_hypoxia())
+	. = ..()
+	if(!QDELETED(record) && stat != DEAD)
+		record.training_death = FALSE
 
 /mob/living/carbon/human/gib(no_brain, no_organs, no_bodyparts, safe_gib = FALSE)
-	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
+	if(z121_has_spatial_barrier())
 		return
 	return ..()
 
 /mob/living/carbon/human/dust(just_ash, drop_items, force)
-	if(z121_has_spatial_barrier() || z121_dummy_safety?.before_fatal())
+	if(z121_has_spatial_barrier())
 		return
 	return ..()
 

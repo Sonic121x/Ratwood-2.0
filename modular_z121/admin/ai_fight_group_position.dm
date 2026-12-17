@@ -169,7 +169,9 @@
 		best = leaders[1]
 	else
 		for(var/datum/z121_fight_foe/entry as anything in leaders)
-			entry.priority += target_attack_value(entry)
+			// 脱离期间只按眼前威胁排序，不能因为无法兑现的慢招或磨甲方案丢失当前来招记录。
+			if(!recovering_stamina)
+				entry.priority += target_attack_value(entry)
 			if(!best || entry.priority > best.priority || (entry.priority == best.priority && entry == primary_foe))
 				best = entry
 	if(!best && primary_foe.retired)
@@ -410,6 +412,9 @@
 		update_defense(incoming, reserve)
 	if(!risk || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat())
 		return FALSE
+	// 未挥击时，让考虑所有敌人、掩体和追击时间的回气路线接管夹击。
+	if(recovering_stamina && !current["swings"])
+		return FALSE
 	var/urgent = current["swings"] || current["flanked"]
 	if(!urgent && (recovering_stamina || pressed_intent || hand_ready() || world.time < next_footwork))
 		return FALSE
@@ -430,7 +435,7 @@
 			cost += 30
 		if(proposal["swings"] > current["swings"] || (proposal["swings"] == current["swings"] && proposal["count"] >= current["count"] && (!current["flanked"] || proposal["flanked"])))
 			continue
-		if(get_dist(tile, enemy) > our_reach)
+		if(!recovering_stamina && get_dist(tile, enemy) > our_reach)
 			if(!urgent || get_dist(tile, enemy) > our_reach + 1)
 				continue
 			cost += 15

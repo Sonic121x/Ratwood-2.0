@@ -384,13 +384,40 @@
 		rest_reached_cover = TRUE
 		rest_cover_count++
 
+// 只在来不及走出攻击线时考虑预判。优先利用已有选区交缠，缺少把握时不赌架反回耐。
+/datum/z121_ai_fight/proc/rest_contact_defense()
+	if(dummy_level || world.time >= rhythm_expected_at || rhythm_expected_at - world.time > 0.2 SECONDS || is_searching() || has_secondary_threat())
+		return FALSE
+	if(enemy_attack_pending() || attack_unresolved() || known_enemy_guard() || prepared_guard || recovering_from_clash())
+		return FALSE
+	if(brace_for_bind())
+		return TRUE
+	// 双手剑的出手间隔可以超过一秒。按上一击是否实际扣费判断，不套用一秒追击窗口。
+	if(!rest_repeated_interruptions() || rest_interruption_at < rhythm_last_at || fighter.stamina <= fighter.max_stamina * 0.5)
+		return FALSE
+	if(fighter.has_status_effect(/datum/status_effect/buff/adrenaline_rush) || fighter.has_status_effect(/datum/status_effect/buff/clash))
+		return FALSE
+	var/datum/intent/seen = expected_enemy_strike()
+	if(!seen || seen.cleave)
+		return FALSE
+	var/reserve = max(BASE_PARRY_STAMINA_DRAIN, defense_reserve(0) - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
+	if(!try_forecast_guard(seen, reserve))
+		return FALSE
+	rest_guard_ref = reactive_guard_ref
+	rest_guard_attempts++
+	stop_rest_sprint()
+	return TRUE
+
 /datum/z121_ai_fight/proc/rest_route_step(walk_only = FALSE)
 	if(!recovering_stamina || !last_seen_tile || last_seen_tile.z != fighter.z || evading || warned_turfs[fighter.loc])
 		stop_rest_sprint()
 		return TRUE
 	// 到达预定格不代表已经甩开追击。下一次合法移动时再采样，冷却中不反复展开同一条路线。
-	if(world.time < movement_ready_at())
+	var/move_at = movement_ready_at()
+	if(world.time < move_at)
 		move_requested = TRUE
+		if(!walk_only && rhythm_expected_at && move_at >= rhythm_expected_at)
+			rest_contact_defense()
 		return TRUE
 	var/searching = is_searching()
 	var/turf/origin = fighter.loc
@@ -456,6 +483,8 @@
 					next_margin = rear_margin
 			if(!step)
 				face_last_contact()
+	if(!walk_only && !searching && !exposed && current < 0 && (!step || next_margin < 0) && rest_contact_defense())
+		return TRUE
 	if(!step)
 		var/reason = rest_stalled_steps >= 3 ? "连续三步未扩大安全距离" : "无更安全的通路"
 		rest_hold_position(reason)
@@ -463,8 +492,6 @@
 			rest_obstacle("远程威胁下暂无有效掩体")
 		rest_obstacle(reason)
 		return current > 0 || is_searching()
-	if(!searching && !exposed && current < 0 && next_margin <= current && brace_for_bind())
-		return TRUE
 	var/can_run = !walk_only && !searching && next_margin > current && rest_sprint_allowed(origin, step)
 	var/walk_for_gain = can_run && rest_gain_near()
 	var/burst_reason

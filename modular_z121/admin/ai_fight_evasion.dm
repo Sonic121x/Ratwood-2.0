@@ -1289,7 +1289,7 @@
 		return FALSE
 	return !fighter.has_status_effect(/datum/status_effect/debuff/exposed) && !fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && !fighter.has_status_effect(/datum/status_effect/debuff/riposted)
 
-/datum/z121_ai_fight/proc/can_parry_incoming(datum/intent/incoming)
+/datum/z121_ai_fight/proc/can_parry_incoming(datum/intent/incoming, check_at = world.time)
 	if(!fighter.mob_can_parry || (incoming && !incoming.parriable_intent) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(enemy))
 		return FALSE
 	if(!length(fighter.held_items))
@@ -1297,8 +1297,8 @@
 	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte))
 		return TRUE
 	if(fighter.z121_victory_glow_active())
-		return COOLDOWN_FINISHED(fighter, last_parry)
-	return fighter.dualwield_twoswing || world.time >= fighter.last_parry + fighter.parrydelay
+		return fighter.last_parry < check_at
+	return fighter.dualwield_twoswing || check_at >= fighter.last_parry + fighter.parrydelay
 
 // 两种防御都可用时才比较自身装备。原生轻装检查含身甲、衬衣和裤子，预估不提前掷防御骰。
 /datum/z121_ai_fight/proc/prefer_light_dodge(reserve)

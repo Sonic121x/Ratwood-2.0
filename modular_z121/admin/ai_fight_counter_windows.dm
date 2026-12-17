@@ -384,6 +384,9 @@
 					blocked_by_armor = TRUE
 					if(!dummy_level && option["quick_wear"] && option["start_delay"] && !option["uncertain"])
 						wear_cooling = TRUE
+						// 佯攻占用了公共冷却。已确认破绽时保留原地快攻唤醒，不为普通收招等待磨甲。
+						if(window.is_feint && !window.setup_spent && own_feint_active() && option["start_delay"] < opening)
+							next_ready = min(next_ready, world.time + option["start_delay"])
 					if(option["quick_wear"] && !option["start_delay"] && !option["uncertain"] && !enemy_attack_pending())
 						if(!window.setup_spent)
 							wear += list(option)
@@ -456,11 +459,12 @@
 			if(prefer_step)
 				mark_counter_feasible(window)
 				return step_plan
+	// 仅比较收益时才解包备用招式。原地方案未被补步或短等替代时，仍须先尝试避开预警。
+	if(direct?["try_sidestep"] && immediate == direct["fallback"])
+		return direct
 	if(immediate)
 		mark_counter_feasible(window)
-		return remember_attack_choice(immediate, now)
-	if(direct?["try_sidestep"])
-		return direct
+		return remember_attack_choice(immediate, immediate == deferred ? later : now)
 	// 确认没有当前、短等或补步直伤时才磨甲，不为磨甲单独等手或追步。
 	if(length(wear) && !dummy_level && deferred)
 		// 眼前只有磨甲，短等能打弱点或施加控制。沿用同一窗口的一次准备额度。

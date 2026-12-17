@@ -50,6 +50,9 @@
 	reset_late_guards()
 	clear_guard_entry()
 	defensive_parry_until = 0
+
+// 失去敌人视野只清理对方举架的记忆。自身架反惩罚要等原生状态解除，或会话销毁。
+/datum/z121_ai_fight/proc/unwatch_clash_recovery()
 	if(clash_exposure)
 		UnregisterSignal(clash_exposure, COMSIG_QDELETING)
 	if(clash_lock)

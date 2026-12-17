@@ -338,6 +338,7 @@
 	clear_opponents()
 	unwatch_attack_entry()
 	reset_guard_contact()
+	unwatch_clash_recovery()
 	unwatch_level_evidence()
 	clear_level_tracking()
 	unwatch_spell_warnings()
@@ -572,7 +573,7 @@
 			prepare_wear_options(plans)
 	// 普攻首选同时作为佯攻的比较基准。只有新增了可行后招才重排。
 	var/list/direct = pressure_choice(plans)
-	if(!other_hand_ready && !threatened && !pursuit_time_left() && (!opening || can_pressure_parry()))
+	if(!other_hand_ready && !threatened && !pursuit_time_left() && (!opening || can_pressure_parry() || contest_feint(direct)))
 		var/list/feint = feint_plan(direct, reserve)
 		if(feint)
 			plans += list(feint)
@@ -788,7 +789,8 @@
 				state.distance = get_dist(fighter, enemy)
 				try_angle_step(state, guarding = TRUE)
 		return
-	if(!resting && !pressed_intent && (needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)))
+	var/review_hand = needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)
+	if(!pressed_intent && review_hand && (!resting || prefer_other_hand(active, usable_melee_index(fighter.active_hand_index))))
 		if(!prepare_hands())
 			if(QDELETED(src))
 				return
@@ -865,7 +867,7 @@
 			remaining += max(0, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 		if(!quick_reply_fits(pressed_intent, fighter.rmb_intent?.type, remaining, state.opening))
 			cancel_press()
-	if(visible_swing && !visible_swing.parriable_intent && (dummy_level?.basic || !committed_threat()))
+	if(visible_swing && !visible_swing.parriable_intent && !committed_threat())
 		// 已走出双方的触及距离时等这一击收招。仅蓄力未挥出的对手最多牵制一秒。
 		if(state.distance > max(visible_swing.reach, fighter.a_intent?.reach))
 			cancel_press()
@@ -923,6 +925,14 @@
 	if(reply && !pressed_intent)
 		attack_aim = choose_counter_reply(state.opening, state.reserve, state.other_hand_ready, state.pressing)
 		mark_ready_opportunity(attack_aim)
+		// 普通收招不等于破防。没有能兑现的反击时，也可根据实际受击部位主动诱招。
+		var/can_probe = !state.threatened && !state.other_hand_ready && !state.pressing && state.distance == 1 && !reply.is_feint && !reply.setup_spent && !reply.wait_until && !attack_aim?["step"]
+		var/baits_before = recap_bait_attempts
+		if(can_probe && !secure_strike(attack_aim) && !attack_aim?["special"] && !attack_aim?["control_followup"] && !attack_aim?["try_sidestep"] && try_predictive_bait(state.reserve))
+			if(!QDELETED(src) && counter_window == reply && recap_bait_attempts > baits_before)
+				reply.miss_reason = "改用诱招"
+				give_up_counter_for_chase(TRUE)
+			return
 		// 反击选完再比较护位。不能等到已改为追击或已经为纯磨甲出手后才考虑举盾。
 		checked_shield = TRUE
 		if(try_offhand_shield(state.opening, state.reserve, attack_aim))
@@ -933,9 +943,10 @@
 			give_up_counter_for_chase(TRUE)
 			reply = null
 			attack_aim = null
-		if(state.pressure_parry && !secure_strike(attack_aim))
-			if(try_counter_feint(attack_aim, state.reserve, reply) || try_parry_adjustment(attack_aim, state.reserve, reply, state.opening))
-				return
+		if(reply && ((state.pressure_parry && !secure_strike(attack_aim)) || (can_probe && contest_feint(attack_aim))) && try_counter_feint(attack_aim, state.reserve, reply))
+			return
+		if(reply && state.pressure_parry && !secure_strike(attack_aim) && try_parry_adjustment(attack_aim, state.reserve, reply, state.opening))
+			return
 		if(attack_aim?["preparing"] && !state.threatened && !reply.setup_spent && !reply.wait_until && !reply.needs_approach && try_press_contact(state.distance))
 			return
 		if(attack_aim && prepare_counter_reply(attack_aim))

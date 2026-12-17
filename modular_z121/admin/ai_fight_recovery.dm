@@ -300,7 +300,20 @@
 /datum/z121_ai_fight/proc/immediate_reply(distance, budget, resting = FALSE, disrupt_cast = FALSE, reselect = FALSE)
 	var/list/reliable = list()
 	var/list/backup
-	for(var/list/plan as anything in rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, 0, budget, FALSE, turn_ratings(), require_contact = TRUE, immediate_only = TRUE))
+	var/list/risky
+	var/opening = resting ? opening_time_left() : 0
+	var/other_can_reply = resting && enemy_hand_may_answer()
+	var/list/ratings = turn_ratings()
+	var/list/options = list()
+	if(!resting || (hand_ready() && usable_melee_index(fighter.active_hand_index)))
+		options = rank_attack_intents(fighter.possible_a_intents, fighter.get_active_held_item(), distance, FALSE, opening, budget, other_can_reply, ratings, require_contact = TRUE, immediate_only = TRUE)
+	// 仅完整 AI 在主手冷却或副手更有把握时临时换手。沿用原生换手及追加击资格，盾留作防守。
+	if(resting && !dummy_level && !offhand_reply_active && pressure_hand_ready())
+		var/list/side = rank_attack_intents(fighter.possible_offhand_intents, fighter.get_inactive_held_item(), distance, FALSE, opening, budget, other_can_reply, ratings, swapping = TRUE, require_contact = TRUE, immediate_only = TRUE)
+		for(var/list/option as anything in side)
+			option["offhand"] = TRUE
+		options += side
+	for(var/list/plan as anything in options)
 		var/datum/intent/paired = plan["paired"]
 		if((paired && attack_windup(paired)) || plan["score"] <= 0)
 			continue
@@ -319,16 +332,19 @@
 			continue
 		if(secure_strike(plan))
 			reliable += list(plan)
-		else if(plan["parry_risk"] && !plan["rhythm_risk"] && counter_strike_reliable(plan))
-			// 有实伤潜力但可能被挡，只交给回气中的破防或低耗还击复核。
+		else if(opening && !plan["parry_risk"] && !other_can_reply && plan["weak_point"] && plan["body_chance"] >= 30 && plan["cost"] <= BASE_PARRY_STAMINA_DRAIN)
+			// 重甲缺少稳定实伤时只在收招中比较低耗弱点。纯磨甲不打断回气。
 			LAZYADD(backup, list(plan))
+		else if(plan["parry_risk"] && !other_can_reply && !plan["offhand"] && !plan["rhythm_risk"] && counter_strike_reliable(plan))
+			// 有实伤潜力但可能被挡，只交给回气中的破防或低耗还击复核。
+			LAZYADD(risky, list(plan))
 	if(reselect)
 		var/list/choice = pressure_choice(reliable)
 		var/hold = dummy_level ? 0 : pressure_reserve(choice, budget)
 		if(hold && !can_spend_stamina(choice["cost"] + hold, budget))
 			return
 		return remember_attack_choice(choice, reliable)
-	return ranked_reaction_choice(length(reliable) || !backup ? reliable : backup)
+	return ranked_reaction_choice(length(reliable) ? reliable : (backup || risky))
 
 /datum/z121_ai_fight/proc/resist_combat_grab()
 	var/down = !(fighter.mobility_flags & MOBILITY_STAND)

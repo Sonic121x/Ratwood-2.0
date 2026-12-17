@@ -780,7 +780,7 @@ function Challenge() {
         <Stack.Item grow bold color={lethal ? '#ffa49b' : accent}>
           {lethal
             ? '昏迷、入睡或濒死后，人偶仍会攻击你，可能致死。'
-            : '生命保护已启用。关闭战斗模式可随时叫停，换层会中止对练。'}
+            : '对练中可能断肢或死亡。关闭战斗模式可叫停，换层会中止对练。'}
         </Stack.Item>
         <Stack.Item>
           <Button
@@ -803,14 +803,14 @@ function Challenge() {
         <Box lineHeight="1.5" mt={0.5}>
           <Box color="#a5e8da">
             <Icon name="heart-pulse" mr={1} />
-            对练时仍会受伤、流血和消耗体力。人偶的致命或永久致残攻击会触发保护，立即停手并判你落败。
+            人偶的攻击会正常造成重创、断肢和死亡。结算时将尝试接回原肢体和器官，复活因对练死亡的挑战者。身体被毁或原部件丢失可能无法恢复。
           </Box>
           <Box>
-            战后恢复本场造成的身体损伤、耐力与精力。原有伤势不会被治愈，装备磨损与物资消耗不会恢复。
+            战后仅恢复本场人偶造成的伤势。旧伤、耐力和精力消耗、装备磨损及物资消耗均保留。
           </Box>
           <Box color="#ffbc96">
             <Icon name="triangle-exclamation" mr={1} />
-            外来攻击与环境伤害不受保护，会中止对练。
+            外来攻击和环境伤害会中止对练，由此造成的伤亡不会恢复。
           </Box>
         </Box>
       )}

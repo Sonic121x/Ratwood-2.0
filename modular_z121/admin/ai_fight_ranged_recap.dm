@@ -131,7 +131,7 @@
 
 /datum/z121_ai_fight/proc/finish_ranged_rest(recovered)
 	if(recovered && ranged_rest_had_cover)
-		ranged_count("借掩体恢复至八成")
+		ranged_count("借掩体恢复作战")
 	switch_ranged_rest(null)
 	ranged_rest_had_cover = FALSE
 	ranged_rest_origin = null

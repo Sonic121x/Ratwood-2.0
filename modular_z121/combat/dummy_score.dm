@@ -209,6 +209,13 @@
 		lines += "人偶主动诱招 [fight.recap_bait_attempts] 次，猜中 [fight.recap_bait_successes] 次。"
 		for(var/evidence in fight.recap_bait_predictions)
 			lines += "[evidence] × [fight.recap_bait_predictions[evidence]]。"
+	if(fight.bind_successes || fight.bind_opportunities || (!difficulty && player_swings))
+		lines += "人偶武器交缠成功 [fight.bind_successes] 次，实际恢复 [round(fight.bind_stamina, 0.1)] 点耐力。主动预判 [fight.bind_predictions] 次，其中 [fight.bind_predicted_hits] 次成功。"
+		if(!fight.bind_successes && !difficulty)
+			if(length(fight.bind_blocks))
+				lines += "交缠未能兑现　[fight.format_recap_counts(fight.bind_blocks)]。"
+			else if(!fight.bind_opportunities)
+				lines += "未形成可预判的交缠窗口。人偶根据近期精确命中部位和来招时机准备交缠。"
 	if(fight.recap_bait_streak >= 2)
 		var/area = fight.bait_zone_label(fight.recap_bait_streak_zone)
 		lines += "你曾在 12 秒内连续 [fight.recap_bait_streak] 轮命中[area]。下次命中[area]后，试着转攻其他区域，让对手猜错。同侧的手和手臂算一个区域，脚和腿也一样。"

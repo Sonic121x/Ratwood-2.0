@@ -269,15 +269,14 @@
 		return
 	var/opponent = "战斗人偶（[selection.opponent_label(levels[difficulty]["name"])]）"
 	var/lethal = settings.lethal
-	var/mode = lethal ? "真实厮杀" : "安全对练 · 生命保护已启用"
+	var/mode = lethal ? "真实厮杀" : "安全对练 · 战后恢复伤势"
 	var/message = "对手为[opponent]。确认后进入战斗模式，对手会出现在建筑旁，[preparation_seconds] 秒后开战。开战时请留在人偶视野内，开战后同层不限距离。\n\n"
 	if(lethal)
 		message += "即使你昏迷、入睡或濒死，人偶仍会继续攻击，可能导致残疾或死亡。装备磨损、物资消耗和伤势在战后不会恢复。\n人偶重伤失能或连续昏迷超过 16 秒时，你获胜。关闭战斗模式无法叫停，换层判为弃战。"
 	else
-		message += "战斗期间仍会正常受伤、流血和消耗体力。遭遇致命或永久致残攻击时，人偶将立即停手并判定你落败。\n"
-		message += "对练结束后，自动恢复本场造成的身体损伤、耐力与精力。原有伤势不会被治愈。\n"
-		message += "装备磨损及物资消耗不会恢复。\n"
-		message += "关闭战斗模式可随时结束对练。换层会中止对练。外来攻击与环境伤害不受保护，会中止对练。"
+		message += "攻击正常结算，可能造成断肢和死亡。战后仅恢复本场人偶造成的伤势，包括尝试接回原肢体和器官、复活因对练死亡的挑战者。身体被毁或原部件丢失可能无法恢复。\n"
+		message += "旧伤、耐力和精力消耗、装备磨损及物资消耗均保留。\n"
+		message += "关闭战斗模式可叫停，换层会中止。外来攻击和环境伤害会中止对练，由此造成的伤亡不会恢复。"
 	message += "\n对练期间不获得战斗或运动技能经验。"
 	if(!z121_confirm_practice(user, mode, message))
 		return

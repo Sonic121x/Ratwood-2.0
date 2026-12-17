@@ -101,8 +101,8 @@
 			if(absorbed >= effective)
 				return 0
 			blocked += absorbed / mult
-	if(damage > blocked && damage > 0 && H?.z121_dummy_safety?.before_injury(null, attempt))
-		return 0
+	if(damage > blocked && damage > 0)
+		H?.z121_dummy_safety?.before_injury(null, attempt)
 	var/datum/z121_ai_fight/defender = H?.z121_combat_ai
 	var/obj/item/bodypart/hit_part
 	var/damage_before
@@ -114,10 +114,7 @@
 			damage_generation = H.z121_damage_generation
 	if(attempt)
 		attempt.applying_damage = TRUE
-	var/old_stutter = H?.z121_dummy_safety ? H.stuttering : null
 	. = ..()
-	if(!isnull(old_stutter) && H?.z121_dummy_safety?.training_damage())
-		H.z121_dummy_safety.track_stutter(old_stutter)
 	if(attempt)
 		attempt.applying_damage = FALSE
 	if(. && attempt && !QDELETED(H))
@@ -140,8 +137,7 @@
 				burn -= owner.z121_fulu_ward.absorb(max(0, burn * mult - burn_reduction)) / mult
 	if(owner?.z121_dummy_safety && (brute > 0 || burn > 0 || stamina > 0))
 		if(owner.z121_dummy_safety.before_injury())
-			return FALSE
-		owner?.z121_dummy_safety?.before_training_part(src)
+			owner.z121_dummy_safety.before_training_part(src)
 	return ..()
 
 // 此处已过种族的毒性反转和免疫判定，同样保留治疗与直接设置生命状态的语义。
@@ -156,8 +152,8 @@
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0 && z121_dummy_safety?.before_loss(TOX))
-		return FALSE
+	if(amount > 0)
+		z121_dummy_safety?.before_loss(TOX)
 	return ..()
 
 /mob/living/adjustOxyLoss(amount, updating_health = TRUE, forced = FALSE)
@@ -165,8 +161,8 @@
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0 && z121_dummy_safety?.before_loss(OXY))
-		return FALSE
+	if(amount > 0)
+		z121_dummy_safety?.before_loss(OXY)
 	return ..()
 
 /mob/living/adjustCloneLoss(amount, updating_health = TRUE, forced = FALSE)
@@ -174,8 +170,8 @@
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0 && z121_dummy_safety?.before_loss(CLONE))
-		return FALSE
+	if(amount > 0)
+		z121_dummy_safety?.before_loss(CLONE)
 	return ..()
 
 /obj/item/organ/applyOrganDamage(d, maximum = maxHealth)
@@ -184,14 +180,8 @@
 	if(owner?.z121_fulu_ward && d > 0 && maximum > damage && !(owner.status_flags & GODMODE))
 		d = min(d, maximum - damage)
 		d -= owner.z121_fulu_ward.absorb(d)
-	if(d > 0 && maximum > damage && owner?.z121_dummy_safety)
-		if(owner.z121_dummy_safety.before_injury())
-			return
-		if(owner?.z121_dummy_safety)
-			if(min(maximum, damage + d) >= maxHealth)
-				owner.z121_dummy_safety.defeat()
-				return
-			owner.z121_dummy_safety.before_training_organ(src)
+	if(d > 0 && maximum > damage && owner?.z121_dummy_safety?.before_injury())
+		owner.z121_dummy_safety.before_training_organ(src)
 	var/old_damage = damage
 	. = ..()
 	// 单独的内伤不会刷新宿主的生命值。
