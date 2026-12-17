@@ -48,8 +48,8 @@
 /datum/action/cooldown/spell/conjure_spectacles/cast(list/targets, mob/living/user = usr)
 	. = ..()
 	var/spectacles_choice = input(user, "选择一种眼镜", "召唤眼镜") as anything in spectacles
-	if(!spectacles_choice)
-		return
+	if(!spectacles_choice || z121_sling_blocks_ability(user)) // 自定义修改：被绑后中止尚未确认的召唤
+		return FALSE // 自定义修改：未召唤时不扣费
 	if(src.conjured_spectacles)
 		qdel(src.conjured_spectacles)
 	spectacles_choice = spectacles[spectacles_choice]

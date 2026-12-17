@@ -198,7 +198,7 @@
 	if(target.stat == DEAD && target.mind)
 		var/message = input(user, "你正与 [target.real_name] 的灵魂交谈。你要说什么？", "与死者交谈") as text|null
 
-		if(message)
+		if(message && !z121_sling_blocks_ability(user)) // 自定义修改：被绑后中止尚未发出的通灵讯息
 			if(target.mind.current)
 				to_chat(target.mind.current, "<span style='color:gold'><b>[user.real_name]</b> 说道：\"[message]\"</span>")
 
@@ -321,7 +321,7 @@
 		if(P.livingname == pickedsoul)
 			to_chat(P, "<font color='blue'>我感觉自己正被拉离冥界。</font>")
 			sleep(2 SECONDS)
-			if(QDELETED(P) || P.summoned)
+			if(QDELETED(P) || P.summoned || z121_sling_interrupt_cast(user)) // 自定义修改：移动游魂前复核施法者状态
 				to_chat(user, "<font color='blue'>我与那道灵魂的联系突然断开了！</font>")
 				return
 			capturedsoul = P
@@ -453,7 +453,7 @@
 
 	var/selected = tgui_input_list(user, "你要寻找哪一具遗体？", "可选遗体", corpses)
 
-	if(!selected || QDELETED(src) || QDELETED(user) || QDELETED(corpses[selected]))
+	if(!selected || QDELETED(src) || QDELETED(user) || QDELETED(corpses[selected]) || z121_sling_interrupt_cast(user)) // 自定义修改：选取遗体时被绑则中止追踪
 		to_chat(user, span_warning("冥下侍女的牵引忽然脱手了。"))
 		return .
 

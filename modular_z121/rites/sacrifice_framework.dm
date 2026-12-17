@@ -47,7 +47,7 @@
 
 // 邻接、信仰、限次及会话占用均在选单返回后重新检查。
 /obj/structure/ritualcircle/sacrifice/proc/valid_rite_user(mob/living/user, selection, datum/z121_sacrifice_session/session, check_cooldown = TRUE)
-	if(QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || !user.mind)
+	if(QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || !user.mind || z121_sling_blocks_ability(user, FALSE))
 		return FALSE
 	var/turf/altar = get_turf(src)
 	var/turf/standing = get_turf(user)

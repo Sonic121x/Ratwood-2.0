@@ -58,7 +58,7 @@
 
 	var/new_wildshape_type = show_radial_menu(user, user, choices)
 
-	if(!new_wildshape_type)
+	if(!new_wildshape_type || z121_sling_blocks_ability(user)) // 自定义修改：选择兽形时被绑则取消变身
 		revert_cast()
 		return FALSE
 

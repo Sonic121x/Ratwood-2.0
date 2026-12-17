@@ -16,13 +16,18 @@
 	var/datum/component/riding/riding = GetComponent(/datum/component/riding)
 	return riding && (riding.type != /datum/component/riding/human || riding.driver)
 
-/proc/z121_attach_sling(mob/living/carbon/human/carrier, mob/living/carbon/human/passenger, obj/item/carry_sling/sling, position, reverse_facing)
-	if(!(position in list(SLING_FRONT, SLING_BACK, SLING_BELLY)) || !sling.can_bind(carrier, passenger, position))
+/proc/z121_attach_sling(datum/carry_sling_link/trip)
+	if(QDELETED(trip) || !(trip.position in list(SLING_FRONT, SLING_BACK, SLING_BELLY)))
+		return FALSE
+	var/mob/living/carbon/human/carrier = trip.carrier
+	var/mob/living/carbon/human/passenger = trip.passenger
+	var/obj/item/carry_sling/sling = trip.sling
+	if(QDELETED(sling) || !sling.can_bind(trip))
 		return FALSE
 	// 放开抓握会强制解开同一目标，须在扣上束带前完成。
 	if(passenger.pulledby)
 		passenger.pulledby.stop_pulling()
-	if(!sling.can_bind(carrier, passenger, position))
+	if(QDELETED(sling) || !sling.can_bind(trip))
 		return FALSE
 	var/datum/component/riding/human/carry_sling/rack = carrier.sling_rack
 	if(!rack)
@@ -33,36 +38,31 @@
 	if(!rack || rack.boarding)
 		return FALSE
 
-	var/datum/carry_sling_link/trip = new
-	trip.carrier = carrier
-	trip.passenger = passenger
-	trip.sling = sling
-	trip.position = position
-	trip.reverse_facing = reverse_facing
 	trip.capture_pose()
 	rack.boarding = passenger
 	// 对角相邻已通过 Adjacent 的边界和拐角检查。用零方向直接尝试进入目标格，
 	// 仍走 Exit/Enter 和移动信号，避免 step_towards 拆步后将人留在中间格。
 	if(passenger.x != carrier.x && passenger.y != carrier.y)
 		passenger.Move(carrier.loc, NONE)
-		if(QDELETED(rack) || passenger.loc != carrier.loc || !sling.can_bind(carrier, passenger, position))
+		if(QDELETED(rack) || QDELETED(trip) || passenger.loc != carrier.loc || !sling.can_bind(trip))
 			if(!QDELETED(rack))
 				rack.boarding = null
 				if(!length(rack.links))
 					qdel(rack)
-			qdel(trip)
 			return FALSE
 	// 只为本次装载扩容。普通背人仍受原上限和原来的骑乘规则约束。
 	var/old_limit = carrier.max_buckled_mobs
 	carrier.max_buckled_mobs = max(old_limit, carrier.has_buckled_mobs() + 1)
 	var/success = carrier.buckle_mob(passenger, TRUE, TRUE)
-	carrier.max_buckled_mobs = old_limit
-	rack.boarding = null
-	if(!success || passenger.buckled != carrier || !z121_has_sling_restraints(passenger) || !sling.is_worn_by(carrier))
-		if(passenger.buckled == carrier)
+	if(!QDELETED(carrier))
+		carrier.max_buckled_mobs = old_limit
+	if(!QDELETED(rack))
+		rack.boarding = null
+	// 原生扣带会触发移动与装备回调，须在登记乘客前最后核对一次身份。
+	if(!success || QDELETED(rack) || QDELETED(trip) || !trip.valid_passenger() || passenger.buckled != carrier || !z121_has_sling_restraints(passenger) || !sling.is_worn_by(carrier))
+		if(!QDELETED(carrier) && !QDELETED(passenger) && passenger.buckled == carrier)
 			carrier.unbuckle_mob(passenger, TRUE)
-		qdel(trip)
-		if(!length(rack.links))
+		if(!QDELETED(rack) && !length(rack.links))
 			qdel(rack)
 		return FALSE
 
@@ -70,15 +70,24 @@
 	passenger.sling_passage = trip
 	sling.link = trip
 	ADD_TRAIT(sling, TRAIT_NODROP, REF(trip))
+	if(QDELETED(trip))
+		return FALSE
 	trip.watch_binding()
+	trip.restrict_abilities()
+	if(QDELETED(trip))
+		return FALSE
 	rack.update_load()
 	trip.refresh_pose(carrier.dir)
+	if(QDELETED(trip))
+		return FALSE
 	trip.setup_actions()
 	return TRUE
 
 /datum/carry_sling_link
 	var/mob/living/carbon/human/carrier
 	var/mob/living/carbon/human/passenger
+	var/datum/mind/passenger_mind
+	var/client/passenger_client
 	var/obj/item/carry_sling/sling
 	var/position
 	var/reverse_facing
@@ -86,20 +95,43 @@
 /datum/carry_sling_link/proc/is_current()
 	return !QDELETED(src) && !QDELETED(carrier) && !QDELETED(passenger) && !QDELETED(sling) && sling.link == src && passenger.sling_passage == src && passenger.buckled == carrier && (src in carrier.sling_rack?.links)
 
+/datum/carry_sling_link/proc/valid_passenger()
+	return ishuman(passenger) && !QDELETED(passenger) && passenger.stat != DEAD \
+		&& passenger_client && passenger.client == passenger_client && passenger_client.mob == passenger \
+		&& !QDELETED(passenger_mind) && passenger.mind == passenger_mind && passenger_mind.current == passenger
+
+// 直接清空 current 的离体路径不经过 transfer_to，也就不会发出原生转移信号。
+#define COMSIG_Z121_SLING_MIND_LEFT "z121_sling_mind_left"
+
+/datum/mind/set_current(mob/new_current)
+	var/mob/old_body = current
+	. = ..()
+	if(old_body && current != old_body)
+		SEND_SIGNAL(src, COMSIG_Z121_SLING_MIND_LEFT)
+
+// 选位置期间离体又返回、死亡又复活或重新登录，都不能沿用上一次捆绑请求。
+/datum/carry_sling_link/proc/watch_identity()
+	RegisterSignal(passenger, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, COMSIG_MOB_MIND_TRANSFERRED_INTO), PROC_REF(on_lost))
+	RegisterSignal(passenger_mind, list(COMSIG_QDELETING, COMSIG_MIND_TRANSFERRED, COMSIG_Z121_SLING_MIND_LEFT), PROC_REF(on_lost))
+	RegisterSignal(sling, COMSIG_QDELETING, PROC_REF(on_lost))
+	RegisterSignal(carrier, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(on_lost))
+
+#undef COMSIG_Z121_SLING_MIND_LEFT
+
 /datum/carry_sling_link/proc/watch_binding()
-	RegisterSignal(passenger, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH), PROC_REF(on_lost))
-	RegisterSignal(passenger, list(COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(on_disconnect))
+	// 扣好后，携带者与束带分别由骑乘组件和物品的销毁流程负责解绑。
+	UnregisterSignal(carrier, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF))
+	UnregisterSignal(sling, COMSIG_QDELETING)
 	RegisterSignal(passenger, COMSIG_MOVABLE_MOVED, PROC_REF(on_passenger_moved))
 	for(var/obj/item/restraint in list(passenger.handcuffed, passenger.legcuffed))
 		RegisterSignal(restraint, list(COMSIG_QDELETING, COMSIG_MOVABLE_MOVED), PROC_REF(on_lost))
 
 /datum/carry_sling_link/proc/on_lost()
 	SIGNAL_HANDLER
-	release()
-
-/datum/carry_sling_link/proc/on_disconnect()
-	SIGNAL_HANDLER
-	reset_interaction()
+	if(passenger?.sling_passage == src)
+		release()
+	else
+		qdel(src)
 
 /datum/carry_sling_link/proc/on_passenger_moved(datum/source, atom/old_loc, direction, forced)
 	SIGNAL_HANDLER
@@ -115,12 +147,15 @@
 /datum/carry_sling_link/Destroy()
 	if(passenger?.sling_passage == src)
 		passenger.sling_passage = null
+		restore_abilities()
 		remove_actions()
 		restore_pose()
 	if(sling?.link == src)
 		sling.link = null
 		REMOVE_TRAIT(sling, TRAIT_NODROP, REF(src))
 	sling = null
+	passenger_mind = null
+	passenger_client = null
 	passenger = null
 	carrier = null
 	return ..()
@@ -203,7 +238,7 @@
 	for(var/datum/carry_sling_link/trip as anything in links.Copy())
 		if(QDELETED(trip))
 			continue
-		if(!trip.is_current() || !trip.sling.is_worn_by(wearer) || trip.passenger.loc != wearer.loc || !z121_has_sling_restraints(trip.passenger) || (trip.position == SLING_BELLY && !wearer.can_use_sling_belly()))
+		if(!trip.is_current() || !trip.valid_passenger() || !trip.sling.is_worn_by(wearer) || trip.passenger.loc != wearer.loc || !z121_has_sling_restraints(trip.passenger) || (trip.position == SLING_BELLY && !wearer.can_use_sling_belly()))
 			trip.release()
 			continue
 		trip.check_interaction()

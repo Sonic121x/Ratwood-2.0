@@ -206,7 +206,7 @@
 	if(target?.stat == DEAD)
 		if(!self.has_status_effect(/datum/status_effect/debuff/devitalised))
 			if(target.timeofdeath && (world.time - target.timeofdeath) <= 1 MINUTES)
-				if(alert(user, "[target]刚刚逝去。要牺牲你的灵辉，将其灵魂回溯至生前吗？", "本源复苏", "使其复苏", "任其逝去") == "使其复苏")
+				if(alert(user, "[target]刚刚逝去。要牺牲你的灵辉，将其灵魂回溯至生前吗？", "本源复苏", "使其复苏", "任其逝去") == "使其复苏" && !z121_sling_blocks_ability(user)) // 自定义修改：确认后复核施法者是否被绑
 					var/obj/effect/temp_visual/origin_restoration/V = new
 					target.vis_contents += V
 					var/turf/user_turf = get_turf(user)

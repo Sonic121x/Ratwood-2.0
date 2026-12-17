@@ -387,6 +387,8 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 		return
 	if(ui.user != holder || usr != holder || ui_status(holder) != UI_INTERACTIVE)
 		return FALSE
+	if(!(action in list("cancel_selection", "vision_stop", "leave_link", "leave", "select_room", "read")) && z121_sling_blocks_ability(holder))
+		return FALSE
 	if(findtext(action, "vision_") == 1)
 		return vision_action(action, params)
 	if(action == "cancel_selection" && selection_spell?.inviting)
@@ -541,6 +543,8 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	return TRUE
 
 /datum/group_mindlink_session/proc/send_to_room(datum/group_mindlink_room/room, raw_text, speech_checked = FALSE)
+	if(z121_sling_blocks_ability(holder))
+		return FALSE
 	if(QDELETED(src) || QDELETED(holder) || holder.stat != CONSCIOUS || !holder.client)
 		return FALSE
 	if(QDELETED(room) || room != current_room || !room.can_access(holder))
@@ -600,6 +604,8 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 	var/list/pending_members = list()
 
 /datum/action/cooldown/spell/z121/self/group_mindlink/Trigger(trigger_flags)
+	if(z121_sling_blocks_ability(owner))
+		return FALSE
 	z121_choose_targets(owner)
 	return TRUE
 

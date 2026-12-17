@@ -111,6 +111,8 @@
 /datum/qingyun_covenant/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	if(..() || ui.user != usr || ui_status(ui.user, state) != UI_INTERACTIVE)
 		return FALSE
+	if((action in list("offer", "trial", "locate")) && z121_sling_blocks_ability(ui.user))
+		return FALSE
 	switch(action)
 		if("begin_scene", "advance_scene", "answer_scene", "review_scene")
 			return dialogue_action(action, params)

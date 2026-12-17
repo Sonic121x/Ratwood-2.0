@@ -114,7 +114,7 @@
 	return source_weapon_ref?.resolve()
 
 /datum/action/cooldown/spell/z121/self/moonlight_weapon_spell/proc/validate_moonlight_weapon(mob/living/user, silent = FALSE)
-	if(!silent && z121_lich_blocks_casting(user, src))
+	if(!silent && z121_casting_blocked(user, src))
 		return FALSE
 	var/obj/item/rogueweapon/greatsword/moonlight_greatsword/weapon = get_source_weapon()
 	if(!weapon)

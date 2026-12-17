@@ -55,7 +55,7 @@
 				revert_cast()
 				return
 			var/skill_choice = input(teacher, "选择要教授的技能","技能") as null|anything in skill_names
-			if(skill_choice)
+			if(skill_choice && !z121_sling_blocks_ability(user)) // 自定义修改：教师选完技能后复核发起学习的人
 				for(var/real_skill in known_skills)//real_skill is the actual datum for the skill rather than the "Skill" string
 					if(skill_choice == GetSkillRef(real_skill))//if skill_choice (the name string) is equal to real_skill's name ref, essentially
 						if(!(teacher in range(2, user)))

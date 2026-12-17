@@ -102,7 +102,7 @@
 	set category = "替身"
 	set desc = "仅向与你相连的本体或替身传递心声。"
 
-	if(usr != src || !client)
+	if(usr != src || !client || z121_sling_blocks_ability(src))
 		return
 	var/client/sender = client
 	var/mob/partner = z121_stand_chat_partner()
@@ -111,7 +111,7 @@
 		to_chat(src, span_warning("对方当前无法接收你的心声。"))
 		return
 	var/message = stripped_input(src, "将什么传达给 [partner.name]？", "心灵交流")
-	if(!message || !sender || client != sender)
+	if(!message || !sender || client != sender || z121_sling_blocks_ability(src))
 		return
 	if(!recipient || QDELETED(partner) || partner.client != recipient || z121_stand_chat_partner() != partner)
 		to_chat(src, span_warning("联系已中断，这段心声未能传达。"))

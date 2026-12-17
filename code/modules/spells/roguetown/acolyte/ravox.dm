@@ -279,8 +279,6 @@ GLOBAL_LIST_EMPTY(arenafolks) // we're just going to use a list and add to it. S
 		for(var/obj/structure/fluff/ravox/challenged/bflag in thearena)
 			challengedspawnpoint = get_turf(bflag)
 
-		if(judge_sling_passengers(user, target)) // 自定义修改：传送前解开参战者的载人束带，并惩罚夹带第三人的施法者。
-			return TRUE // 自定义修改：神罚消耗本次施法，不占用竞技场或创建返程计时器。
 		do_teleport(user, challengerspawnpoint)
 		do_teleport(target, challengedspawnpoint)
 		GLOB.arenafolks += user

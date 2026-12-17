@@ -1025,7 +1025,7 @@
 		return FALSE
 	if(!casting_client || user.client != casting_client || user.mind != casting_mind || casting_mind.current != user)
 		return FALSE
-	if(z121_lich_blocks_casting(user, src) || z121_xray_blocks_casting(user, FALSE))
+	if(z121_casting_blocked(user, src) || z121_xray_blocks_casting(user, FALSE))
 		return FALSE
 	if(!(src in casting_mind.spell_list) && !(src in user.mob_spell_list))
 		return FALSE

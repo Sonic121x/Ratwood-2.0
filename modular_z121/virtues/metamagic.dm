@@ -86,6 +86,8 @@
 		z121_active_metamagic -= feat
 		to_chat(src, span_notice("[feat.name]已关闭。"))
 	else
+		if(z121_sling_blocks_ability(src))
+			return
 		LAZYADD(z121_active_metamagic, feat)
 		to_chat(src, span_notice("[feat.name]已开启。"))
 	z121_update_casting_factors()

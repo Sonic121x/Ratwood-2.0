@@ -20,7 +20,7 @@
 		to_chat(user, span_warning("情况不对；要么是出了错误，要么是管理操作所致，你正在没有分裂人格的情况下施放这道法术！"))
 		return
 	var/msg = stripped_input(usr, "你想对另一个自己说些什么？", null , "")
-	if(!msg)
+	if(!msg || z121_sling_blocks_ability(user)) // 自定义修改：被绑后中断尚未发出的精神交流
 		charge_counter = recharge_time
 		return
 	to_chat(user, span_boldnotice("我凝神将思绪送往另一个自己：</span> <span class='notice'>[msg]"))

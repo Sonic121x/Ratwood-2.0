@@ -53,9 +53,15 @@
 	z121_serpent_offensive = FALSE
 
 /datum/action/cooldown/spell/PreActivate(atom/target)
+	if(z121_sling_blocks_ability(owner))
+		return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
 	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
-		return ..()
+		. = ..()
+		// 异步选单中断时，原生 Activate 的失败分支可能再次登记鼠标按下信号。
+		if(!. && !QDELETED(src) && owner?.client && z121_sling_blocks_ability(owner, FALSE))
+			UnregisterSignal(owner.client, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEUP))
+		return
 	if(z121_serpent_cast)
 		return FALSE
 	z121_serpent_cast = new(stomach, owner, src)
@@ -138,7 +144,7 @@
 
 // 上游鼠标蓄力只接受地面施法；腹内通过同一套蓄力效果与中断检查完成引导。
 /datum/action/cooldown/spell/before_cast(atom/cast_on)
-	if(z121_lich_blocks_casting(owner, src) || z121_xray_blocks_casting(owner, TRUE))
+	if(z121_casting_blocked(owner, src) || z121_xray_blocks_casting(owner, TRUE))
 		return SPELL_CANCEL_CAST
 	if(z121_serpent_cast && charge_required && click_to_activate)
 		var/mob/living/caster = owner
@@ -153,13 +159,13 @@
 		if(!completed || !z121_serpent_cast?.host() || z121_serpent_cast.blocks(cast_on))
 			return SPELL_CANCEL_CAST
 	. = ..()
-	if(!(. & SPELL_CANCEL_CAST) && z121_lich_blocks_casting(owner, src))
+	if(!(. & SPELL_CANCEL_CAST) && z121_casting_blocked(owner, src))
 		. |= SPELL_CANCEL_CAST
 
 // 仅为蛇腹容器放宽地面限制，其余上游施法资格仍逐项检查。
 // 不临时搬动施法者，避免触发移动、吞吐与心智转移回调。
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
-	if(z121_lich_blocks_casting(owner, src, feedback) || z121_xray_blocks_casting(owner, feedback))
+	if(z121_casting_blocked(owner, src, feedback) || z121_xray_blocks_casting(owner, feedback))
 		return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
 	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)

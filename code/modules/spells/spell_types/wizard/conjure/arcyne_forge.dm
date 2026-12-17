@@ -67,7 +67,7 @@
 		return FALSE
 
 	var/choice = tgui_input_list(H, "选择要召唤的物品", "奥术锻炉", conjure_options)
-	if(!choice)
+	if(!choice || z121_sling_blocks_ability(H)) // 自定义修改：被绑后不能用旧选单替换召唤物
 		return FALSE
 
 	// Destroy previous conjured item

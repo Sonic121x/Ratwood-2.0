@@ -182,7 +182,7 @@
 
 /// Called only after a disabling effect has actually been applied.
 /mob/living/carbon/human/proc/dismount_on_forced_fall()
-	if(!HAS_TRAIT(src, TRAIT_PONYGIRL_RIDEABLE) || !has_buckled_mobs() || sling_rack) // 自定义修改：载人束带由独立的解绑流程处理，避免四足角色倒地时强制落马
+	if(!HAS_TRAIT(src, TRAIT_PONYGIRL_RIDEABLE) || !has_buckled_mobs())
 		return
 	if(!IsKnockdown() && !IsParalyzed())
 		return

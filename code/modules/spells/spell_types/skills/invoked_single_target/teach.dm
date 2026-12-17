@@ -98,7 +98,7 @@
 				var/datum/skill/item = choices[chosen_skill]
 				if(!item)
 					return  // student canceled
-				if(alert(L, "你确定要学习[item.name]吗？", "学习", "学习", "取消") == "取消")
+				if(alert(L, "你确定要学习[item.name]吗？", "学习", "学习", "取消") == "取消" || z121_sling_interrupt_cast(user)) // 自定义修改：学生确认后复核教师是否被绑
 					return
 				if(HAS_TRAIT(L, TRAIT_STUDENT))
 					to_chat(L, span_warning("这么多知识我根本承受不住！"))

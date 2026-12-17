@@ -333,7 +333,7 @@
 		doablename += list(doableextract[1])
 		item_map[doableextract[1]] = doableextract[2]
 	var/itemchoice = tgui_input_list(user, "选择你的恩赐", "可选恩赐", doablename)
-	if(itemchoice)
+	if(itemchoice && !z121_sling_blocks_ability(user)) // 自定义修改：施法者被绑后不再从旧选单生成恩赐
 		var/obj/item/itemtospawn = item_map[itemchoice]
 		if(itemtospawn)
 			new itemtospawn.type(altar)

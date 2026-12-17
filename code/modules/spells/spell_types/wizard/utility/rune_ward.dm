@@ -80,7 +80,7 @@
 	choices[RUNE_WARD_ALARM] = image(icon = 'icons/roguetown/misc/rune_wards.dmi', icon_state = RUNE_WARD_ICON_ALARM)
 
 	var/choice = show_radial_menu(caster, caster, choices)
-	if(!choice)
+	if(!choice || z121_sling_blocks_ability(caster)) // 自定义修改：选择符文时被绑则不开始铭刻
 		return FALSE
 
 	if(QDELETED(ash_item) || !(ash_item in caster.held_items))
@@ -204,7 +204,7 @@
 			options[person_name] = person_name
 
 	var/choice = input(caster, "选择要记住或遗忘的人：", "符文结界——记忆") as null|anything in options
-	if(!choice)
+	if(!choice || z121_sling_blocks_ability(caster)) // 自定义修改：被绑后不能通过旧名单修改符文
 		return FALSE
 
 	var/real_name = options[choice]

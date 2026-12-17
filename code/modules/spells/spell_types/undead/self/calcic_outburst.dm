@@ -21,7 +21,7 @@
 		return FALSE
 	if(user.stat == DEAD)
 		return FALSE
-	if(alert(user, "你是否要以这具躯壳为祭，引发一场威力惊人的爆炸？", "诡异爆裂", "是", "否") == "否")
+	if(alert(user, "你是否要以这具躯壳为祭，引发一场威力惊人的爆炸？", "诡异爆裂", "是", "否") == "否" || z121_sling_interrupt_cast(user)) // 自定义修改：被绑后不能通过旧确认框启动爆裂
 		return FALSE
 	playsound(get_turf(user), 'sound/magic/antimagic.ogg', 100)
 	user.visible_message(

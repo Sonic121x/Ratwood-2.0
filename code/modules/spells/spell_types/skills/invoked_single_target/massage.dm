@@ -72,6 +72,8 @@
 					return
 
 			if (agreementone && agreementtwo)
+				if(z121_sling_interrupt_cast(massager)) // 自定义修改：对方同意后复核按摩者是否被绑
+					return FALSE // 自定义修改：被绑时不开始技能读条
 				//we can proceed, they weren't afk
 			else
 				to_chat(massager, span_warning("对方现在无法作出回应。")) //a final catch all

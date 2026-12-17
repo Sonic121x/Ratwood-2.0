@@ -68,7 +68,7 @@
 	var/list/choices = get_fleshcraft_transform_choices()
 	var/chosen = input(caster, "要改变什么？", "血肉塑形") as null|anything in choices
 
-	if(!chosen)
+	if(!chosen || z121_sling_blocks_ability(caster)) // 自定义修改：选择塑形方式时被绑则中止施法
 		to_chat(caster, span_warning("你停止了血肉塑形。"))
 		return FALSE
 
@@ -350,7 +350,7 @@
 		return FALSE
 
 	var/confirm = alert(chooser, "要将[H]的外貌重置为角色偏好设置中的样子吗？这会重新应用身体特征、颜色和外貌描述，但不会改变姓名、技能或能力。", "重置外貌", "是", "否")
-	if(confirm != "是")
+	if(confirm != "是" || z121_sling_blocks_ability(chooser)) // 自定义修改：重置外观前复核施法者是否被绑
 		return FALSE
 
 	if(!H.client || !H.client.prefs)
@@ -383,7 +383,7 @@
 		valid_hairstyles[hair.name] = hair_type
 
 	var/new_style = input(chooser, "为[H]选择发型", "发型设计") as null|anything in valid_hairstyles
-	if(!new_style)
+	if(!new_style || z121_sling_blocks_ability(chooser)) // 自定义修改：发型确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -419,7 +419,7 @@
 
 /proc/fleshcraft_change_head_hair_color(mob/living/carbon/human/H, mob/living/carbon/human/chooser)
 	var/new_hair_color = color_pick_sanitized(chooser, "为[H]选择发色", "发色", H.hair_color)
-	if(!new_hair_color)
+	if(!new_hair_color || z121_sling_blocks_ability(chooser)) // 自定义修改：发色确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -460,7 +460,7 @@
 		valid_facial_hairstyles[facial.name] = facial_type
 
 	var/new_style = input(chooser, "为[H]选择胡须样式", "胡须造型") as null|anything in valid_facial_hairstyles
-	if(!new_style)
+	if(!new_style || z121_sling_blocks_ability(chooser)) // 自定义修改：胡须确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -488,7 +488,7 @@
 
 /proc/fleshcraft_change_facial_hair_color(mob/living/carbon/human/H, mob/living/carbon/human/chooser)
 	var/new_facial_hair_color = color_pick_sanitized(chooser, "为[H]选择胡须颜色", "胡须颜色", H.facial_hair_color)
-	if(!new_facial_hair_color)
+	if(!new_facial_hair_color || z121_sling_blocks_ability(chooser)) // 自定义修改：胡须颜色确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -521,7 +521,7 @@
 
 /proc/fleshcraft_change_eye_color(mob/living/carbon/human/H, mob/living/carbon/human/chooser)
 	var/new_eye_color = color_pick_sanitized(chooser, "为[H]选择眼睛颜色", "眼睛颜色", H.eye_color)
-	if(!new_eye_color)
+	if(!new_eye_color || z121_sling_blocks_ability(chooser)) // 自定义修改：眼睛颜色确认后复核施法者是否被绑
 		return FALSE
 
 	new_eye_color = sanitize_hexcolor(new_eye_color, 6, TRUE)
@@ -539,7 +539,7 @@
 /proc/fleshcraft_change_simple_color_feature(mob/living/carbon/human/H, mob/living/carbon/human/chooser, var_name, prompt, title)
 	var/current_color = H.vars[var_name]
 	var/new_color = color_pick_sanitized(chooser, "为[H][prompt]", title, current_color)
-	if(!new_color)
+	if(!new_color || z121_sling_blocks_ability(chooser)) // 自定义修改：外观颜色确认后复核施法者是否被绑
 		return FALSE
 
 	H.vars[var_name] = new_color
@@ -549,7 +549,7 @@
 /proc/fleshcraft_change_dna_color_feature(mob/living/carbon/human/H, mob/living/carbon/human/chooser, feature_key, prompt, title)
 	var/current_color = H.dna.features[feature_key] || "#FFFFFF"
 	var/new_color = color_pick_sanitized(chooser, "为[H][prompt]", title, current_color)
-	if(!new_color)
+	if(!new_color || z121_sling_blocks_ability(chooser)) // 自定义修改：特征颜色确认后复核施法者是否被绑
 		return FALSE
 
 	H.dna.features[feature_key] = new_color
@@ -563,7 +563,7 @@
 		add_hair_gradient_option(valid_gradients, gradient_type)
 
 	var/new_style = input(chooser, "为[H]选择[natural ? "天然" : "染色"]渐变", "头发渐变") as null|anything in valid_gradients
-	if(!new_style)
+	if(!new_style || z121_sling_blocks_ability(chooser)) // 自定义修改：渐变样式确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -601,7 +601,7 @@
 
 /proc/fleshcraft_change_hair_gradient_color(mob/living/carbon/human/H, mob/living/carbon/human/chooser, natural = TRUE)
 	var/new_gradient_color = color_pick_sanitized(chooser, "为[H]选择[natural ? "天然" : "染色"]渐变的颜色", "[natural ? "天然" : "染色"]渐变颜色", H.hair_color)
-	if(!new_gradient_color)
+	if(!new_gradient_color || z121_sling_blocks_ability(chooser)) // 自定义修改：渐变颜色确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -647,7 +647,7 @@
 		valid_features[A.name] = accessory_type
 
 	var/new_style = input(chooser, "为[H][prompt]", title) as null|anything in valid_features
-	if(!new_style)
+	if(!new_style || z121_sling_blocks_ability(chooser)) // 自定义修改：头部特征确认后复核施法者是否被绑
 		return FALSE
 
 	var/obj/item/bodypart/head/head = H.get_bodypart(BODY_ZONE_HEAD)
@@ -688,7 +688,7 @@
 		descriptor_options[desc.name] = desc_type
 
 	var/chosen_descriptor_name = input(chooser, "选择[H]的[chosen_category]", "选择[chosen_category]") as null|anything in descriptor_options
-	if(!chosen_descriptor_name)
+	if(!chosen_descriptor_name || z121_sling_blocks_ability(chooser)) // 自定义修改：描述确认后复核施法者是否被绑
 		return FALSE
 
 	var/new_descriptor_type = descriptor_options[chosen_descriptor_name]
@@ -713,7 +713,7 @@
 		valid_types[A.name] = accessory_path
 
 	var/new_style = input(chooser, "为[H][prompt]", title) as null|anything in valid_types
-	if(!new_style)
+	if(!new_style || z121_sling_blocks_ability(chooser)) // 自定义修改：器官样式确认后复核施法者是否被绑
 		return FALSE
 
 	if(new_style == "none")
@@ -757,7 +757,7 @@
 		current_colors += fallback
 
 	var/new_color = color_pick_sanitized(chooser, "为[H][prompt]", title, current_colors[color_index])
-	if(!new_color)
+	if(!new_color || z121_sling_blocks_ability(chooser)) // 自定义修改：器官颜色确认后复核施法者是否被绑
 		return FALSE
 
 	O.Remove(H)
@@ -778,7 +778,7 @@
 		return FALSE
 
 	var/new_size = input(chooser, "为[H][prompt]", title) as null|anything in size_map
-	if(!new_size)
+	if(!new_size || z121_sling_blocks_ability(chooser)) // 自定义修改：尺寸确认后复核施法者是否被绑
 		return FALSE
 
 	O.vars[var_name] = size_map[new_size]

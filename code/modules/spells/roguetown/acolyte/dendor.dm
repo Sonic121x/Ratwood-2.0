@@ -1048,7 +1048,7 @@
 	var/mob/living/carbon/human/H = user
 	var/list/options = list("花种", "灌木种")
 	var/choice = input(H, "你要造出哪一种种子？", "造化花种") as null|anything in options
-	if(isnull(choice) || QDELETED(H))
+	if(isnull(choice) || QDELETED(H) || z121_sling_interrupt_cast(H)) // 自定义修改：被绑后不能通过旧选单造种
 		return
 	var/obj/item/seed
 	if(choice == "灌木种")

@@ -1,3 +1,11 @@
+// 与原版入场条件保持一致。无效挑战交给原版退还施法，雷罚则消耗施法并跳过传送。
+/obj/effect/proc_holder/spell/invoked/challenge/cast(list/targets, mob/living/user)
+	if(user && length(GLOB.arenafolks) < 2 && length(targets) && isliving(targets[1]))
+		var/mob/living/target = targets[1]
+		if(target != user && user.z == target.z && judge_sling_passengers(user, target))
+			return TRUE
+	return ..()
+
 // 解带会销毁绑定记录，须先记下施法者夹带的第三人。应战者本人不算第三人。
 /obj/effect/proc_holder/spell/invoked/challenge/proc/judge_sling_passengers(mob/living/user, mob/living/target)
 	if(ishuman(user))

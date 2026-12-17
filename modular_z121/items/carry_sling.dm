@@ -73,30 +73,49 @@
 /obj/item/carry_sling/MouseDrop_T(atom/dragged, mob/living/user)
 	if(!ishuman(dragged) || !ishuman(user))
 		return ..()
-	var/mob/living/carbon/human/carrier = user
-	var/mob/living/carbon/human/passenger = dragged
-	if(carrier.doing || !can_bind(carrier, passenger, feedback = TRUE))
+	if(user.doing)
 		return FALSE
+	// 弹窗打开之前就记录乘客身份，成功扣好后才把这条记录交给骑乘组件。
+	var/datum/carry_sling_link/trip = new
+	trip.carrier = user
+	trip.sling = src
+	trip.passenger = dragged
+	trip.passenger_mind = trip.passenger.mind
+	trip.passenger_client = trip.passenger.client
+	. = try_bind(trip)
+	if(!. && !QDELETED(trip))
+		qdel(trip)
+
+/obj/item/carry_sling/proc/try_bind(datum/carry_sling_link/trip)
+	if(!can_bind(trip, feedback = TRUE))
+		return FALSE
+	trip.watch_identity()
+	var/mob/living/carbon/human/carrier = trip.carrier
+	var/mob/living/carbon/human/passenger = trip.passenger
 	var/list/positions = list(SLING_FRONT, SLING_BACK)
 	if(carrier.can_use_sling_belly())
 		positions += SLING_BELLY
-	for(var/datum/carry_sling_link/trip in carrier.sling_rack?.links)
-		positions -= trip.position
+	for(var/datum/carry_sling_link/occupied in carrier.sling_rack?.links)
+		positions -= occupied.position
 	var/position = z121_choose_sling_position(carrier, "要把[passenger]系在哪里？", positions)
-	if(!position || QDELETED(src) || !can_bind(carrier, passenger, position, feedback = TRUE))
+	if(!position || QDELETED(src) || QDELETED(trip))
+		return FALSE
+	trip.position = position
+	if(!can_bind(trip, feedback = TRUE))
 		return FALSE
 
 	var/side = z121_sling_position_name(position)
 	var/orientation = tgui_alert(carrier, "要让[side]的[passenger]朝哪边？正绑与我同向，反绑与我反向。", "载人束带", list("正绑", "反绑", "取消"))
-	if(!(orientation in list("正绑", "反绑")) || QDELETED(src) || QDELETED(carrier) || carrier.doing || !can_bind(carrier, passenger, position, feedback = TRUE))
+	if(!(orientation in list("正绑", "反绑")) || QDELETED(src) || !can_bind(trip, feedback = TRUE) || carrier.doing)
 		return FALSE
-	var/datum/callback/checks = CALLBACK(src, PROC_REF(can_bind), carrier, passenger, position, carrier.loc)
+	trip.reverse_facing = orientation == "反绑"
+	var/datum/callback/checks = CALLBACK(src, PROC_REF(can_bind), trip, carrier.loc)
 	carrier.visible_message(span_warning("[carrier]开始把[passenger]系在[side]。"), span_notice("我开始把[passenger]系在[side]。"))
 	if(!do_mob(carrier, passenger, 3 SECONDS, extra_checks = checks, double_progress = TRUE) || !checks.Invoke())
 		if(!QDELETED(carrier))
 			to_chat(carrier, span_warning("我没能系好束带。"))
 		return FALSE
-	if(!z121_attach_sling(carrier, passenger, src, position, orientation == "反绑"))
+	if(!z121_attach_sling(trip))
 		to_chat(carrier, span_warning("我现在没法把[passenger]系在[side]。"))
 		return FALSE
 	carrier.visible_message(span_warning("[carrier]扣紧束带，把[passenger][orientation]在[side]。"), span_notice("我扣紧束带，把[passenger][orientation]在[side]。"))
@@ -104,8 +123,13 @@
 	return TRUE
 
 /// 选择前、选定后和系带途中共用检查。do_mob 的双进度条会检查目标位置，另核对携带者的原位。
-/obj/item/carry_sling/proc/can_bind(mob/living/carbon/human/carrier, mob/living/carbon/human/passenger, position = null, turf/origin = null, feedback = FALSE)
-	if(QDELETED(src) || QDELETED(carrier) || QDELETED(passenger) || !carrier.client || (origin && carrier.loc != origin))
+/obj/item/carry_sling/proc/can_bind(datum/carry_sling_link/trip, turf/origin = null, feedback = FALSE)
+	if(QDELETED(src) || QDELETED(trip) || trip.sling != src)
+		return FALSE
+	var/mob/living/carbon/human/carrier = trip.carrier
+	var/mob/living/carbon/human/passenger = trip.passenger
+	var/position = trip.position
+	if(QDELETED(carrier) || QDELETED(passenger) || !carrier.client || (origin && carrier.loc != origin))
 		return FALSE
 	var/reason
 	if(!is_worn_by(carrier))
@@ -118,8 +142,10 @@
 		reason = "我现在没法站稳系好束带。"
 	else if(!isturf(carrier.loc) || !isturf(passenger.loc) || !passenger.Adjacent(carrier))
 		reason = "我得靠近些才能系好束带。"
-	else if(!passenger.client || passenger.stat == DEAD)
-		reason = "我没法用束带带走[passenger]。"
+	else if(passenger.stat == DEAD)
+		reason = "我不能用载人束带捆绑尸体。"
+	else if(!trip.valid_passenger())
+		reason = "我不能用载人束带捆绑失去心智或无人操控的躯体。"
 	else if(carrier.buckled || carrier.sling_passage || (!carrier.sling_rack && carrier.has_sling_conflict()))
 		reason = "我得先脱离骑乘或放下背着的人。"
 	else if(passenger.buckled || passenger.sling_passage || passenger.has_sling_conflict())

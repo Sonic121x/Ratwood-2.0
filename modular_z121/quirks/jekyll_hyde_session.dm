@@ -12,7 +12,7 @@
 /mob/living/carbon/human/proc/z121_hyde_available()
 	return !QDELETED(src) && !hyde_session && !z121_active_hyde_form && client && stat == CONSCIOUS && !advsetup && !notransform && !z121_hyde_editing() \
 		&& !QDELETED(mind) && !mind.z121_hyde_pair && mind.current == src && ckey(mind.key) == ckey && !is_shapeshift_shell() \
-		&& !legilimency_session && !mind.legilimency_session && !z121_hyde_conflicting_trauma()
+		&& !legilimency_session && !mind.legilimency_session && !z121_hyde_conflicting_trauma() && !z121_sling_blocks_ability(src, FALSE)
 
 // Login 会两次同步心智。换的是操作者，原主的心智、诅咒、记忆与职业始终留在身体上。
 /mob/living/sync_mind()
@@ -341,7 +341,7 @@
 	deltimer(ticket)
 	exchanging = null
 	if(!allowed || moving || !intact() || host != expected_host || incoming != waiting() || !candidate || incoming.client != candidate \
-		|| candidate.mob != incoming || host.client != driver || (consent_until && (!driver || world.time >= consent_until)))
+		|| candidate.mob != incoming || host.client != driver || (consent_until && (!driver || world.time >= consent_until || z121_sling_blocks_ability(host, FALSE))))
 		record("交接取消，资格、操作者或请求有效期已变更")
 		if(consent_until && !moving && intact())
 			announce(span_notice("交接请求已失效，身体仍由原来的人格掌控。"))
@@ -577,6 +577,9 @@
 /datum/z121_hyde_session/proc/request_handoff(mob/user)
 	if(user?.z121_current_hyde() != src || exchanging)
 		return
+	if(z121_sling_blocks_ability(host, FALSE))
+		to_chat(user, span_warning("身体被束带固定着，无法提前交接。"))
+		return
 	var/mob/other = partner(user)
 	if(!deadline || other?.z121_current_hyde() != src)
 		to_chat(user, span_warning("双方在线后才能协商交接。"))
@@ -623,6 +626,9 @@
 		return
 	var/expires = offer.expires
 	cancel_offer()
+	if(z121_sling_blocks_ability(host, FALSE))
+		announce(span_notice("身体被束带固定着，无法提前交接。"))
+		return
 	exchange("协商交接", expires)
 
 // 关闭面板也视为拒绝，此路径不能等待资格查询或转移控制权。

@@ -1,6 +1,8 @@
 /mob/living/carbon/human/proc/z121_role_draw()
 	set name = "绘制献祭法阵"
 	set category = "反派"
+	if(z121_sling_blocks_ability(src))
+		return
 	var/datum/antagonist/custom/z121_generated/role = z121_current_role()
 	var/turf/tile = loc
 	if(!role || !length(role.config["rites"]) || stat != CONSCIOUS || !istype(tile, /turf/open))
@@ -9,7 +11,7 @@
 		to_chat(src, span_warning("这里已有法阵。"))
 		return
 	visible_message(span_notice("[src]开始在地面勾画阵纹。"))
-	if(!do_after(src, 3 SECONDS, target = tile) || loc != tile || stat != CONSCIOUS || z121_current_role() != role || (locate(/obj/structure/ritualcircle) in tile))
+	if(!do_after(src, 3 SECONDS, target = tile) || loc != tile || stat != CONSCIOUS || z121_sling_blocks_ability(src) || z121_current_role() != role || (locate(/obj/structure/ritualcircle) in tile))
 		return
 	var/obj/structure/ritualcircle/sacrifice/z121_faction/circle = new(tile)
 	circle.faction = role.custom_team
@@ -27,7 +29,7 @@
 	icon_state = pattern
 
 /obj/structure/ritualcircle/sacrifice/z121_faction/valid_rite_user(mob/living/user, selection, datum/z121_sacrifice_session/session, check_cooldown = TRUE)
-	if(!ishuman(user) || QDELETED(src) || !isturf(user.loc) || !user.client || user.stat != CONSCIOUS || !Adjacent(user))
+	if(!ishuman(user) || QDELETED(src) || !isturf(user.loc) || !user.client || user.stat != CONSCIOUS || !Adjacent(user) || z121_sling_blocks_ability(user, FALSE))
 		return FALSE
 	var/mob/living/carbon/human/body = user
 	var/datum/antagonist/custom/z121_generated/role = body.z121_current_role()

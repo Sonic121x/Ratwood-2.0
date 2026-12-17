@@ -324,7 +324,7 @@
 /datum/coven_power/fae_trickery/chanjelin_ward/activate()
 	. = ..()
 	var/try_trap = input(owner, "选择陷阱：", "陷阱") as null|anything in list("暴烈", "旋转", "跌落")
-	if(!try_trap)
+	if(!try_trap || z121_sling_blocks_ability(owner)) // 自定义修改：选择后阻止被束带固定者布置陷阱
 		return
 
 	switch(try_trap)
@@ -362,7 +362,7 @@
 		for(var/datum/riddle/riddle in stored_riddles)
 			riddle_list += riddle.riddle_text
 		var/try_riddle = input(owner, "选择谜题：", "谜题") as null|anything in riddle_list
-		if(try_riddle)
+		if(try_riddle && !z121_sling_blocks_ability(owner)) // 自定义修改：选择后阻止被束带固定者施加谜题
 			if(try_riddle == "创建新谜题……")
 				var/datum/riddle/riddle = new ()
 				if(riddle.create_riddle(owner))

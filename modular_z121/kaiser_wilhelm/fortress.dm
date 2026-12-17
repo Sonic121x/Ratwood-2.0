@@ -74,7 +74,7 @@
 	mob_type_allowed_typecache = /mob/living/carbon/human
 
 /datum/emote/living/fortress_warcry/run_emote(mob/living/carbon/human/user, params, type_override, intentional)
-	if(!can_run_emote(user, TRUE, TRUE) || !HAS_TRAIT(user, TRAIT_GERMANY_WARCRY))
+	if(!can_run_emote(user, TRUE, TRUE) || !HAS_TRAIT(user, TRAIT_GERMANY_WARCRY) || z121_sling_blocks_ability(user))
 		return FALSE
 	if(!COOLDOWN_FINISHED(user, fortress_warcry_cooldown))
 		to_chat(user, span_notice("我得缓口气，才能再次战吼。"))

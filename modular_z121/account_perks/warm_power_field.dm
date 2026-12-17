@@ -226,6 +226,8 @@
 	if(!field)
 		to_chat(src, span_warning("【温暖力场】尚未就绪，请稍后再试。"))
 		return
+	if(!field.active && z121_sling_blocks_ability(src))
+		return
 	// 翻转当前开关：把切换与副作用交给组件的 set_active 统一处理。
 	field.set_active(!field.active, src)
 

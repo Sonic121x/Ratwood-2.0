@@ -43,6 +43,8 @@
 	if(isobj(targets[1]))
 		var/obj/target = targets[1]
 		var/input_message = sanitize(input(usr, "要让 [target] 说什么？", src) as null|text)
+		if(z121_sling_interrupt_cast(user)) // 自定义修改：输入时被绑则取消腹语术
+			return FALSE // 自定义修改：避免物品继续代为发言
 		target.say("[input_message]")
 		return TRUE
 	revert_cast()
@@ -640,7 +642,7 @@
 		return TRUE
 
 	var/pickedsound = input(user, "选择一种声音吧，我聪慧的官僚。", "拟声") as anything in soundpick
-	if(!pickedsound)
+	if(!pickedsound || z121_sling_blocks_ability(user)) // 自定义修改：选音时被绑则中止拟声
 		revert_cast()
 		return FALSE
 	if(T)

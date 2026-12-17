@@ -93,7 +93,8 @@
 
 	switch(alert(ruler, "要向[name]臣服并宣誓效忠吗？", "臣服", "是", "否"))
 		if("是")
-			SSmapping.retainer.king_submitted = TRUE
+			if(!z121_sling_blocks_ability(src)) // 自定义修改：等待领主答复时被束带固定则取消臣服
+				SSmapping.retainer.king_submitted = TRUE // 自定义修改：仅在发起者仍可施令时记录臣服
 		if("否")
 			to_chat(ruler, span_boldnotice("我拒绝！"))
 			to_chat(src, span_boldnotice("[ruler]拒绝了！"))
@@ -124,7 +125,7 @@
 		return
 	var/punishmentlevels = list("定身", "痛苦", "毁灭")
 	var/punishment = input(src, "惩戒的程度？", "惩戒") as null|anything in punishmentlevels
-	if(!punishment)
+	if(!punishment || z121_sling_blocks_ability(src)) // 自定义修改：选择惩戒后复核血族是否已被束带固定
 		return
 	switch(punishment)
 		if("痛苦")

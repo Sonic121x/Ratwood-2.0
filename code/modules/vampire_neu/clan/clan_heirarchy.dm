@@ -166,12 +166,16 @@
 		return
 
 	var/mob/living/carbon/human/target = input(user, "选择要命令的下属：", "命令下属") as null|anything in valid_targets
+	if(z121_sling_blocks_ability(user)) // 自定义修改：选取下属期间被束带固定则取消命令
+		return // 自定义修改：不再打开命令输入框
 
 	if(!target || !target.clan_position || !user.clan_position.is_superior_to(target.clan_position))
 		to_chat(user, "<span class='warning'>目标无效！</span>")
 		return
 
 	var/command = sanitize(input(user, "你的命令是什么？", "命令") as text|null)
+	if(z121_sling_blocks_ability(user)) // 自定义修改：命令输入期间被束带固定则取消下令
+		return // 自定义修改：不触发命令冷却
 
 	if(!command || length(command) > 200)
 		to_chat(user, "<span class='warning'>命令无效！</span>")
@@ -241,6 +245,8 @@
 		return
 
 	var/mob/living/carbon/human/target = input(user, "选择要召来的下属：", "召来下属") as null|anything in valid_targets
+	if(z121_sling_blocks_ability(user)) // 自定义修改：选取下属期间被束带固定则取消召唤
+		return // 自定义修改：不触发召唤冷却
 
 	if(!target || !target.clan_position || !user.clan_position.is_superior_to(target.clan_position))
 		to_chat(user, "<span class='warning'>目标无效！</span>")
@@ -310,6 +316,8 @@
 		return
 
 	var/command = sanitize(input(user, "你要向所有下属下达什么命令？", "集体号令") as text|null)
+	if(z121_sling_blocks_ability(user)) // 自定义修改：输入集体号令期间被束带固定则取消下令
+		return // 自定义修改：不触发号令冷却
 
 	if(!command || length(command) > 300)
 		to_chat(user, "<span class='warning'>命令无效！</span>")

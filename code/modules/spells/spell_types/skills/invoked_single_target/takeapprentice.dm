@@ -93,7 +93,7 @@
 		to_chat(user, span_warning("[L.name]拒绝了你收徒的提议。"))
 		revert_cast()
 		return
-	if(!chosen_trait)
+	if(!chosen_trait || z121_sling_blocks_ability(user)) // 自定义修改：学徒回应后复核收徒者是否被绑
 		to_chat(user, span_warning("你必须为[L.name]选择一项要学习的特质。"))
 		revert_cast()
 		return

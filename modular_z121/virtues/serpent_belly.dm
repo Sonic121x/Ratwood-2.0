@@ -261,7 +261,7 @@
 	set desc = "让腹中的消化暂歇，或继续尚未完成的消化。"
 	set hidden = FALSE
 	var/datum/component/z121_serpent_belly/ability = GetComponent(/datum/component/z121_serpent_belly)
-	if(!ability)
+	if(!ability || (!ability.digestion_enabled && z121_sling_blocks_ability(src)))
 		return
 	// 先按旧状态结算到切换瞬间，避免快速切换偷取时间或补算暂停期间的消化。
 	ability.stomach?.advance_progress()

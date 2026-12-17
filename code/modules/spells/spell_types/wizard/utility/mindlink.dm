@@ -67,7 +67,7 @@
 
 	var/second_target_name = tgui_input_list(user, "选择第二个链接对象", "心灵链接", possible_targets)
 
-	if(!second_target_name)
+	if(!second_target_name || z121_sling_blocks_ability(user)) // 自定义修改：链接前复核施法者的束带状态
 		return FALSE
 
 	var/mob/living/second_target

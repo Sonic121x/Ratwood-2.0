@@ -82,7 +82,7 @@
 				var/datum/skill/item = choices[chosen_skill]
 				if(!item)
 					return  // student canceled
-				if(alert(L, "你确定要失去 [item.name] 的一个等级吗？", "重整学业", "舍弃", "取消") == "取消")
+				if(alert(L, "你确定要失去 [item.name] 的一个等级吗？", "重整学业", "舍弃", "取消") == "取消" || z121_sling_interrupt_cast(user)) // 自定义修改：重整学业读条前复核教师是否被绑
 					return
 				if(L.has_status_effect(/datum/status_effect/buff/refocus))
 					to_chat(L, span_warning("我最近才刚重整过学业。"))

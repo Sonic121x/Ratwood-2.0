@@ -75,6 +75,9 @@
 		anti_spam = FALSE
 		return TRUE
 
+	if(z121_sling_blocks_ability(user)) // 自定义修改：选择仪式期间被绑时解除选单锁定
+		anti_spam = FALSE // 自定义修改：解绑后允许重新选择
+		return FALSE // 自定义修改：未开始的仪式不扣费
 	if(user.stat != CONSCIOUS)
 		return FALSE
 
@@ -83,7 +86,7 @@
 
 	if(!src.run_ritual_chant(user, path_choice))
 		anti_spam = FALSE
-		return TRUE
+		return !z121_sling_blocks_ability(user, FALSE) // 自定义修改：束带中止的仪式不计为成功施法
 
 	ADD_TRAIT(user, TRAIT_ARCYNE, "[type]")
 
@@ -137,7 +140,7 @@
 		if(i > 1)
 			shake_camera(user, min(i * 2, 3), i)
 
-		if(!do_after(user, 3 SECONDS, target = user))
+		if(!do_after(user, 3 SECONDS, target = user) || z121_sling_blocks_ability(user)) // 自定义修改：每段仪式完成前复核束带状态
 			to_chat(user, span_warning("仪式崩溃了。齐佐移开了目光。"))
 			return FALSE
 

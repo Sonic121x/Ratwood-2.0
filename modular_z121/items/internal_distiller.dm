@@ -67,6 +67,8 @@
 /obj/item/organ/z121_internal_distiller/proc/usable_by(mob/living/carbon/human/user)
 	if(QDELETED(user) || user != owner || user.getorganslot(slot) != src)
 		return FALSE
+	if(z121_sling_blocks_ability(user))
+		return FALSE
 	if(user.incapacitated())
 		to_chat(user, span_warning("我现在无法操作胸腔里的蒸馏装置。"))
 		return FALSE

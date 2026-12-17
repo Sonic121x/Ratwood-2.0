@@ -56,8 +56,8 @@
 /datum/action/cooldown/spell/conjure_instrument/cast(list/targets, mob/living/user = usr)
 	. = ..()
 	var/instrument_choice = input(user, "选择一种乐器", "召唤乐器") as anything in instrument
-	if(!instrument_choice)
-		return
+	if(!instrument_choice || z121_sling_blocks_ability(user)) // 自定义修改：被绑后中止尚未确认的召唤
+		return FALSE // 自定义修改：未召唤时不扣费
 	if(src.conjured_instrument)
 		qdel(src.conjured_instrument)
 	instrument_choice = instrument[instrument_choice]

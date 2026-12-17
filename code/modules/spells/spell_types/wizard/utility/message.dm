@@ -69,7 +69,10 @@
 		if(!message)
 			return FALSE
 
-		if(alert(user, "是否匿名发送？", "", "是", "否") == "否")
+		var/anonymous = alert(user, "是否匿名发送？", "", "是", "否") // 自定义修改：最后一次弹窗返回后再复核施法者
+		if(z121_sling_blocks_ability(user)) // 自定义修改：被绑后禁止发送传讯
+			return FALSE // 自定义修改：未送达的传讯不消耗资源
+		if(anonymous == "否") // 自定义修改：通过束带检查后再变更匿名状态
 			identify_difficulty = 0
 
 		HL.playsound_local(HL, 'sound/magic/message.ogg', 100)

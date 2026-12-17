@@ -25,6 +25,8 @@
 	var/choice = chosen_bundle
 	if(!chosen_bundle)
 		choice = alert(user, "你一直在研习哪类法术？", "选择道路", "实用", "攻击", "辅助")
+		if(z121_sling_interrupt_cast(user)) // 自定义修改：被绑后中止选法术并保留选择机会
+			return FALSE // 自定义修改：阻止原法术继续结算
 		chosen_bundle = choice
 	switch(choice)
 		if("实用")

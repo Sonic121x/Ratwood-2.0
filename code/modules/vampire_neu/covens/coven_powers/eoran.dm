@@ -132,7 +132,7 @@
 
 	// Get second target
 	var/mob/living/carbon/human/second_target = input(owner, "你想让[bonded]与谁建立羁绊？") as null|mob in (oviewers(5, owner) - bonded)
-	if(!second_target || !ishuman(second_target))
+	if(!second_target || !ishuman(second_target) || z121_sling_blocks_ability(owner)) // 自定义修改：羁绊选人后复核施术者的束带状态
 		to_chat(owner, span_warning("你需要第二个人才能建立亲情羁绊。"))
 		return
 

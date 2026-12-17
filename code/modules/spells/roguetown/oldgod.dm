@@ -365,14 +365,14 @@
 		if(!H.check_revive(user))
 			revert_cast()
 			return FALSE
-		if(alert(user, "要伸手将其拉回来吗？", "其中已无灵辉", "否", "是") != "是")
+		if(alert(user, "要伸手将其拉回来吗？", "其中已无灵辉", "否", "是") != "是" || z121_sling_blocks_ability(user)) // 自定义修改：被绑后中止赦免
 			revert_cast()
 			return FALSE
 		to_chat(user, span_warning("我试图以“赦免”将 [H] 拉回人世！"))
 		// Dramatic effect
 		user.visible_message(span_danger("[user]抓住[H]的手腕，银色的灵辉之线从双手涌出！"))
 
-		if(alert(H, "对方想要赦免你。你愿意吗？", "赦免", "我愿接受", "我拒绝") != "我愿接受")
+		if(alert(H, "对方想要赦免你。你愿意吗？", "赦免", "我愿接受", "我拒绝") != "我愿接受" || z121_sling_interrupt_cast(user)) // 自定义修改：等待应答期间施法者被绑则中止献祭
 			H.visible_message(span_notice("什么也没有发生。"))
 			return FALSE
 		// Create visual effects
@@ -492,7 +492,7 @@
 	var/clone_transfer = H.getCloneLoss()
 
 	if (oxy_transfer >= 150)
-		if (alert(user, "对方面如死灰、呼吸停滞。施展“分担”可能会立刻害死你，受印者。还要继续吗？", "自保", "是", "否") != "是")
+		if (alert(user, "对方面如死灰、呼吸停滞。施展“分担”可能会立刻害死你，受印者。还要继续吗？", "自保", "是", "否") != "是" || z121_sling_blocks_ability(user)) // 自定义修改：被绑后中止伤势转移
 			revert_cast()
 			return
 

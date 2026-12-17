@@ -24,7 +24,7 @@
 /datum/coven_power/siren/the_missing_voice/activate(atom/movable/target)
 	. = ..()
 	var/new_say = input(owner, "让[target]说什么？") as null|text
-	if(!new_say)
+	if(!new_say || z121_sling_blocks_ability(owner)) // 自定义修改：代言输入期间被束带固定则取消
 		return
 
 	//prevent forceful emoting and whatnot
@@ -82,11 +82,11 @@
 /datum/coven_power/siren/phantom_speaker/activate()
 	. = ..()
 	var/mob/living/target = input(owner, "你要向谁投送声音？") as null|mob in (GLOB.player_list - owner)
-	if(!target)
+	if(!target || z121_sling_blocks_ability(owner)) // 自定义修改：传声选人后复核束带状态
 		return
 
 	var/input_message = input(owner, "你要向对方传达什么？") as null|text
-	if (!input_message)
+	if (!input_message || z121_sling_blocks_ability(owner)) // 自定义修改：输入传声内容后复核束带状态
 		return
 
 	//sanitisation!
@@ -108,7 +108,7 @@
 		return
 
 	var/choice = input(owner, "选择传声所用的语言") as null|anything in available_languages
-	if(!choice)
+	if(!choice || z121_sling_blocks_ability(owner)) // 自定义修改：选择语言后阻止被绑者传声
 		return
 
 	var/datum/language/language = available_languages[choice]

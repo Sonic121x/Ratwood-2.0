@@ -254,11 +254,11 @@
 		return
 
 	var/speak = input("你想说什么？", "齐佐") as text|null
-	if(!speak)
+	if(!speak || z121_sling_blocks_ability(src)) // 自定义修改：输入传念内容后检查束带束缚
 		return
 	whisper("O schlet'a ty'schkotot ty'skvoro...")
 	sleep(5)
-	if(stat >= UNCONSCIOUS || !can_speak_vocal())
+	if(stat >= UNCONSCIOUS || !can_speak_vocal() || z121_sling_blocks_ability(src)) // 自定义修改：吟唱时被束带固定则中止传念
 		return
 	whisper("[speak]")
 
@@ -283,7 +283,7 @@
 	var/mob/living/carbon/human/choice = input(src, "哪个仆从对你已无用处？", "齐佐") as null|anything in possible
 	if(choice)
 		var/alert = tgui_alert(src, "确定要撕碎这名仆从的灵魂吗？", "齐佐", list("确定", "取消"))
-		if(alert == "确定")
+		if(alert == "确定" && !z121_sling_blocks_ability(src)) // 自定义修改：确认处决时再次检查束带束缚
 			visible_message(span_danger("[src]伸出手，撕碎了[choice]的灵魂！"))
 			to_chat(choice, span_danger("我辜负了首领！我辜负了齐佐！如今只剩一死！"))
 			sleep(20)

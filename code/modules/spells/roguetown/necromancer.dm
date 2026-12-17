@@ -237,7 +237,7 @@
 		revert_cast()
 		return FALSE
 	var/task = input(user, "汝有何吩咐？", "以她之名") as null|anything in list("劳作", "战斗", "守卫", "搜寻")
-	if(!task || !do_after(user, 6 SECONDS))
+	if(!task || z121_sling_blocks_ability(user) || !do_after(user, 6 SECONDS) || z121_sling_blocks_ability(user)) // 自定义修改：选择或引导期间被绑则不发出骷髅招募
 		revert_cast()
 		return FALSE
 	var/turf/T = get_step(user, user.dir)
@@ -246,7 +246,7 @@
 		revert_cast()
 		return FALSE
 	var/list/candidates = pollGhostCandidates("帷幕裂开，一只手从中伸出！你愿意化为高阶骷髅，侍奉[user.real_name]吗？你的使命是[task]。", ROLE_NECRO_SKELETON, null, null, 10 SECONDS, POLL_IGNORE_NECROMANCER_SKELETON)
-	if(!LAZYLEN(candidates))
+	if(!LAZYLEN(candidates) || z121_sling_blocks_ability(user)) // 自定义修改：等待灵魂回应期间被绑则中止召唤
 		to_chat(user, span_warning("深渊中无人应答。"))
 		revert_cast()
 		return FALSE

@@ -9,7 +9,7 @@
 /obj/effect/proc_holder/spell/self/telljoke/cast(list/targets,mob/user = usr)
 	. = ..()
 	var/joker = input(user, "说点好笑的吧！", "喜剧")
-	if(!joker)
+	if(!joker || z121_sling_interrupt_cast(user)) // 自定义修改：输入时被绑则中止喜剧技能
 		return FALSE
 	user.say(joker, forced = "spell")
 	sleep(20)
@@ -44,7 +44,7 @@
 /obj/effect/proc_holder/spell/self/telltragedy/cast(list/targets,mob/user = usr)
 	. = ..()
 	var/joker = input(user, "说点悲伤的吧！", "悲剧")
-	if(!joker)
+	if(!joker || z121_sling_interrupt_cast(user)) // 自定义修改：输入时被绑则中止悲剧技能
 		return FALSE
 	user.say(joker, forced = "spell")
 	sleep(20)

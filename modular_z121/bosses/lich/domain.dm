@@ -104,7 +104,7 @@
 		return
 	watched[player] = blocked
 	if(blocked)
-		z121_lich_interrupt_magic(player)
+		z121_interrupt_blocked_magic(player)
 		player.throw_alert("z121_lich_domain", /atom/movable/screen/alert/z121_lich_domain)
 		player.update_mob_action_buttons(UPDATE_BUTTON_STATUS)
 	else

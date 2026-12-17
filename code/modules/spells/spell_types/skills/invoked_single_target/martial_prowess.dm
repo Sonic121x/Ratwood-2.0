@@ -42,6 +42,8 @@
 
 			to_chat(user, span_notice("我提出传授武艺。"))
 			var/prompt = alert(trainee, "[user.name]希望收你为弟子，使你的武艺能够突破专家等级。你愿意吗？", "老兵的弟子", "拜师学艺", "我拒绝")
+			if(z121_sling_interrupt_cast(user)) // 自定义修改：等待学徒回应期间被绑则停止传授
+				return FALSE // 自定义修改：不再授予特质或扣除次数
 			if(prompt == "我拒绝")
 				to_chat(user, span_warning("对方拒绝了我的提议。"))
 				return

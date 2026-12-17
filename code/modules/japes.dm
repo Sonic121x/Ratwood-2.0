@@ -9,7 +9,7 @@
 		to_chat(src, span_warning("我得先拿着或抓住什么东西！"))
 		return
 	var/message = input(usr, "你想用腹语说些什么？", "腹语术！") as text | null
-	if(!message)
+	if(!message || z121_sling_blocks_ability(src)) // 自定义修改：腹语输入结束后复核施术者是否已被束带固定
 		return
 	I.say(message)
 	log_admin("[key_name(usr)] ventriloquated [I] at [AREACOORD(I)] to say \"[message]\"")

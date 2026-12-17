@@ -156,7 +156,7 @@
 		to_chat(user, span_notice("诺克 所赐的 奥术 知识已经尽数降下。"))
 		return TRUE
 	var/choice = input(user, "诺克 赐予你的会是哪一类法术？", "选择道路") as null|anything in available_choices
-	if(!choice)
+	if(!choice || z121_sling_blocks_ability(user)) // 自定义修改：选择期间被绑则保留原有法术选择机会
 		revert_cast()
 		return FALSE
 	chosen_bundles += choice
@@ -198,7 +198,7 @@
 			if(!available.len)
 				break
 			var/choice = input(user, "选择一道法术！剩余可选次数：[choice_count_visual]") as null|anything in available
-			if(isnull(choice))
+			if(isnull(choice) || z121_sling_blocks_ability(user)) // 自定义修改：被绑后停止继续学习法术
 				break
 			var/picked_spell = available[choice]
 			if(ispath(picked_spell, /obj/effect/proc_holder/spell) && !user.mind.has_spell(picked_spell))
@@ -446,8 +446,10 @@
 	if(!chosen_bundle)
 		choosing_bundle = TRUE
 		choice = alert(owner, "诺克赐予了你哪一类法术？", "选择道路", "魔导师", "附魔师", "先知")
-		chosen_bundle = choice
 		choosing_bundle = FALSE
+		if(z121_sling_blocks_ability(owner)) // 自定义修改：先清除选择锁，再检查施法者是否被绑
+			return FALSE // 自定义修改：不记录被打断的法术选择
+		chosen_bundle = choice // 自定义修改：仅保存有效的选择
 
 	switch(choice)
 		if("魔导师")
