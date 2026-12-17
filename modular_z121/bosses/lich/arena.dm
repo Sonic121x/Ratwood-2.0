@@ -4,6 +4,7 @@
 	var/list/room_tiles = list()
 	var/mutable_appearance/ward
 	var/empty_since
+	var/all_down_since
 	var/started = FALSE
 	var/const/path_sight = 1
 	var/const/path_bolt = 2
@@ -147,6 +148,19 @@
 			return TRUE
 	return FALSE
 
+// 最后一名挑战者濒死时允许本体继续攻击。计时从倒地开始，补刀不能无限拖住重置。
+/datum/z121_lich_controller/proc/continue_battle()
+	if(has_challenger())
+		all_down_since = null
+		return TRUE
+	if(!started || !isturf(boss.loc) || !in_arena(boss))
+		return FALSE
+	if(isnull(all_down_since))
+		all_down_since = world.time
+		pause_summons()
+		pause_echoes()
+	return world.time < all_down_since + reset_delay && visible_casualty()
+
 // 首击可以发生在下一次待机轮询之前。归属检查和轮询使用相同的开战条件。
 /datum/z121_lich_controller/proc/engage()
 	if(!ward && started && isnull(empty_since))
@@ -175,16 +189,19 @@
 	if(!started)
 		return
 	if(isnull(empty_since))
-		empty_since = world.time
+		empty_since = isnull(all_down_since) ? world.time : all_down_since
 		interrupt_combat()
 		set_ward(TRUE)
-		announce(span_warning("紫色护盾重新笼罩大巫妖。三十秒内无人应战，它便会恢复全部力量。"))
-	else if(world.time >= empty_since + reset_delay)
+		var/remaining = empty_since + reset_delay - world.time
+		if(remaining > 0)
+			announce(span_warning("紫色护盾重新笼罩大巫妖。[DisplayTimeText(remaining, chinese = TRUE)]内无人应战，它便会恢复全部力量。"))
+	if(world.time >= empty_since + reset_delay)
 		reset_encounter()
 
 /datum/z121_lich_controller/proc/reset_encounter()
 	started = FALSE
 	empty_since = null
+	all_down_since = null
 	reset_defenses()
 	clear_echoes()
 	reset_summons()

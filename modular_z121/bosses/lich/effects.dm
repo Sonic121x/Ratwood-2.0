@@ -167,7 +167,7 @@
 	duration = 0.8 SECONDS
 	color = GLOW_COLOR_ZIZO
 
-/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss)
+/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss, mob/living/aimed_unit)
 	if(!active() || QDELETED(caster) || caster.stat != CONSCIOUS || !in_arena(caster) || !in_arena(aim))
 		return
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt = new(get_turf(caster))
@@ -182,6 +182,10 @@
 		bolt.splash_damage = 15
 		bolt.scorch = FALSE
 	bolt.preparePixelProjectile(aim, caster, spread = offset)
+	// 原生弹体会越过非直瞄的卧地者。弹道仍按预警格计算，只有中心弹能补刀。
+	if(caster == boss && !offset && aimed_unit?.loc == aim && can_finish(aimed_unit))
+		bolt.original = aimed_unit
+		bolt.finish_tile = aim
 	bolt.fire()
 	if(caster == boss && bolt?.fired)
 		last_bolt_at = world.time
@@ -206,6 +210,7 @@
 	var/splash_damage = 30
 	var/scorch = TRUE
 	var/turf/impact_tile
+	var/turf/finish_tile
 	var/mob/living/direct_victim
 	var/injury_before
 
@@ -239,18 +244,23 @@
 	if(!. && !opacity && istype(mover, /obj/projectile/magic/arcane_barrage/z121_lich))
 		return TRUE
 
-/obj/projectile/magic/arcane_barrage/z121_lich/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
-	if(!isliving(target) || !controller?.can_hit(target) || (target in struck))
+/obj/projectile/magic/arcane_barrage/z121_lich/proc/can_strike(atom/target)
+	if(!isliving(target) || !controller || (target == original && finish_tile && target.loc != finish_tile))
 		return FALSE
-	return ..()
+	return controller.can_hit(target, finish_tile && target == original && firer == controller.boss)
+
+/obj/projectile/magic/arcane_barrage/z121_lich/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
+	if(!can_strike(target) || (target in struck))
+		return FALSE
+	return ..(target, passthrough, direct_target || (finish_tile && target == original), ignore_loc)
 
 /obj/projectile/magic/arcane_barrage/z121_lich/prehit(atom/target)
-	if(!isliving(target) || !controller?.active() || !controller.can_hit(target) || (target in struck))
+	if(!controller?.active() || !can_strike(target) || (target in struck))
 		return FALSE
 	return ..()
 
 /obj/projectile/magic/arcane_barrage/z121_lich/on_hit(atom/target, blocked = FALSE)
-	if(!isliving(target) || !controller?.can_hit(target))
+	if(!can_strike(target))
 		return BULLET_ACT_BLOCK
 	// 骑乘等原生命中转移也必须遵守同一轮的命中名单和新目标的防御。
 	if(target != direct_victim)
@@ -273,7 +283,7 @@
 
 // 直击与溅射均在检查防御前占用本次齐射的命中机会，抵挡第一发后不会被其余火球再次消耗防守。
 /obj/projectile/magic/arcane_barrage/z121_lich/resolve_impact(atom/target, pointblank = FALSE)
-	if(!isliving(target) || !controller?.active() || !controller.can_hit(target) || (target in struck))
+	if(!controller?.active() || !can_strike(target) || (target in struck))
 		return BULLET_ACT_BLOCK
 	var/mob/living/victim = target
 	struck += victim
@@ -283,7 +293,7 @@
 	. = ..()
 	if(QDELETED(src) || !impact_tile || !controller?.active())
 		return
-	if(scorch && controller.can_hit(direct_victim) && burn_injury(direct_victim) > injury_before)
+	if(scorch && can_strike(direct_victim) && burn_injury(direct_victim) > injury_before)
 		apply_scorch_stack(direct_victim, 2, def_zone)
 	burst(impact_tile)
 

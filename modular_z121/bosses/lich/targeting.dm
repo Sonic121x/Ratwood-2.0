@@ -14,12 +14,46 @@
 
 // 在场与可见是两个独立条件。躲入掩体不会让在场的队伍意外脱战。
 /datum/z121_lich_controller/proc/valid_player(mob/living/player, allow_contained = FALSE)
-	if(QDELETED(player) || !player.client || player.stat != CONSCIOUS || (!allow_contained && !isturf(player.loc)) || !in_arena(player))
+	return !QDELETED(player) && player.stat == CONSCIOUS && hostile_player(player, allow_contained)
+
+/datum/z121_lich_controller/proc/hostile_player(mob/living/player, allow_contained = FALSE)
+	if(!player.client || (!allow_contained && !isturf(player.loc)) || !in_arena(player))
 		return FALSE
 	return player != boss && !(player.status_flags & GODMODE) && !is_summon(player) && !boss.faction_check_mob(player)
 
-/datum/z121_lich_controller/proc/can_hit(mob/living/unit)
-	if(QDELETED(unit) || !isturf(unit.loc) || unit.stat != CONSCIOUS || !in_arena(unit) || (unit.status_flags & GODMODE))
+// 只给已接战的本体补刀。失血、缺氧也会在生命值仍为正时引起重危昏迷。
+// 不能把睡眠、短暂击昏或单纯躺下当成濒死，更不能靠搬入伤员开启战斗。
+/datum/z121_lich_controller/proc/can_finish(mob/living/player)
+	if(QDELETED(player) || !iscarbon(player) || (player.stat != SOFT_CRIT && player.stat != UNCONSCIOUS))
+		return FALSE
+	if(!started || !hostile_player(player) || player.looks_dead())
+		return FALSE
+	// 全队失去意识后，只有本场交过手的伤员可以让巫妖继续补刀。
+	if(!isnull(all_down_since) && isnull(threat[player]))
+		return FALSE
+	if(player.InCritical())
+		return TRUE
+	if(player.stat != UNCONSCIOUS || HAS_TRAIT(player, TRAIT_NOHARDCRIT))
+		return FALSE
+	return player.getOxyLoss() > 75 || (player.get_blood_volume() <= BLOOD_VOLUME_SURVIVE && !HAS_TRAIT(player, TRAIT_BLOODLOSS_IMMUNE) && !HAS_TRAIT(player, TRAIT_NO_BLOODLOSS_EFFECTS))
+
+/datum/z121_lich_controller/proc/visible_casualty()
+	if(can_finish(focus) && can_see_unit(focus))
+		return focus
+	var/mob/living/nearest
+	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
+		if(!can_finish(player) || !can_see_unit(player))
+			continue
+		if(!nearest || get_dist(boss, player) < get_dist(boss, nearest))
+			nearest = player
+	return nearest
+
+/datum/z121_lich_controller/proc/can_hit(mob/living/unit, allow_finisher = FALSE)
+	if(QDELETED(unit))
+		return FALSE
+	if(unit.stat != CONSCIOUS)
+		return allow_finisher && can_finish(unit)
+	if(!isturf(unit.loc) || !in_arena(unit) || (unit.status_flags & GODMODE))
 		return FALSE
 	if(unit.client && !is_summon(unit))
 		return valid_player(unit)
@@ -32,7 +66,7 @@
 
 // 只在每秒索敌时主动侦测。受击、移动和挥击复核不额外掷潜行侦测。
 /datum/z121_lich_controller/proc/can_see_from(mob/living/simple_animal/observer, mob/living/unit, detect_sneak = FALSE)
-	if(QDELETED(observer) || !isturf(observer.loc) || !can_hit(unit) || unit.invisibility > observer.see_invisible)
+	if(QDELETED(observer) || !isturf(observer.loc) || !can_hit(unit, observer == boss) || unit.invisibility > observer.see_invisible)
 		return FALSE
 	var/hidden = !unit.alpha && unit.rogue_sneaking
 	if(hidden && !detect_sneak)
@@ -153,13 +187,23 @@
 		next_decay = world.time + 1 SECONDS
 		for(var/mob/living/player as anything in threat.Copy())
 			if(!valid_player(player))
-				threat -= player
+				// 暂时昏迷后可能继续失血。清空额外仇恨，保留仍在场的参战记录。
+				if(!QDELETED(player) && iscarbon(player) && player.stat != DEAD && hostile_player(player))
+					threat[player] = entry_threat
+				else
+					threat -= player
 			else if(!(player in recent_attackers))
 				threat[player] *= threat_decay
 		recent_attackers.Cut()
 	if(focus && !can_see_unit(focus))
 		clear_focus()
 	if(focus && world.time < protected_until)
+		return
+	// 补刀不参与清醒者的仇恨评分、护卫指令或贴身闪现计数。
+	var/mob/living/casualty = visible_casualty()
+	if(casualty)
+		if(casualty != focus)
+			lock_target(casualty)
 		return
 	var/mob/living/best
 	for(var/mob/living/player as anything in visible_players)

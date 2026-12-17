@@ -297,10 +297,11 @@
 
 /datum/z121_lich_cast/bolt/release()
 	// 蓄力后目标仍须可见，只能射向原预警格。
-	if(!controller.can_see_unit(aimed_unit?.resolve()) || !reachable(aim))
+	var/mob/living/victim = aimed_unit?.resolve()
+	if(!controller.can_see_unit(victim) || !reachable(aim))
 		return
 	for(var/offset in angles)
-		controller.launch_bolt(aim, offset, struck)
+		controller.launch_bolt(aim, offset, struck, aimed_unit = victim)
 		if(QDELETED(src))
 			return
 	return TRUE

@@ -110,7 +110,7 @@
 		return_home()
 		if(QDELETED(src) || QDELETED(boss))
 			return
-	if(!has_challenger())
+	if(!continue_battle())
 		next_idle_check = world.time + 1 SECONDS
 		set_ward(TRUE)
 		stand_down()
@@ -120,9 +120,10 @@
 		return
 	update_phases()
 	domain?.refresh_players()
-	update_summons()
-	update_elites()
-	update_echoes()
+	if(isnull(all_down_since))
+		update_summons()
+		update_elites()
+		update_echoes()
 	update_souls()
 	if(!active())
 		cancel_spell()
@@ -131,7 +132,8 @@
 		return
 	if(world.time >= next_evaluation)
 		evaluate_threat()
-		command_guards()
+		if(isnull(all_down_since))
+			command_guards()
 	else if(!focus)
 		// 绕过拐角后即可重获目标，不额外掷潜行侦测。
 		evaluate_threat(FALSE)
@@ -169,6 +171,16 @@
 		return
 	if(fire_at(boss.loc) && escape_fire())
 		return
+	// 濒死者不会触发贴身后撤。近身先挥击，远处用原有火球预警和冷却。
+	if(can_finish(focus) && can_see_unit(focus))
+		if(try_melee() || begin_spell(/datum/z121_lich_cast/bolt))
+			return
+	// 全员倒地时不再起手新的全厅攻势。利用火球间隙接近伤员，仍需绕障、避火。
+	if(!isnull(all_down_since))
+		if(focus && !boss.Adjacent(focus) && !try_breach() && can_stride() && world.time >= next_stride)
+			pace_stride()
+			take_stride(boss.loc, choose_stride(boss.loc, last_seen, TRUE, 4, list()))
+		return
 	if(focus && begin_spell(/datum/z121_lich_cast/repulse))
 		return
 	if(phase >= 2 && begin_spell(/datum/z121_lich_cast/domain))
@@ -190,14 +202,17 @@
 		return
 	if(maneuver(last_seen, FALSE))
 		return
-	if(!can_see_unit(focus))
-		return
-	if(boss.melee_damage_upper && boss.Adjacent(focus) && world.time >= next_melee && fits_before_judgment(1 SECONDS))
-		next_melee = world.time + 2 SECONDS
-		recover_until = world.time + 1 SECONDS
-		INVOKE_ASYNC(boss, TYPE_PROC_REF(/mob/living/simple_animal/hostile, AttackingTarget))
+	if(!can_see_unit(focus) || try_melee())
 		return
 	begin_spell(/datum/z121_lich_cast/bolt)
+
+/datum/z121_lich_controller/proc/try_melee()
+	if(!boss.melee_damage_upper || !boss.Adjacent(focus) || world.time < next_melee || !fits_before_judgment(1 SECONDS))
+		return FALSE
+	next_melee = world.time + 2 SECONDS
+	recover_until = world.time + 1 SECONDS
+	INVOKE_ASYNC(boss, TYPE_PROC_REF(/mob/living/simple_animal/hostile, AttackingTarget))
+	return TRUE
 
 /datum/z121_lich_controller/proc/begin_phase()
 	cancel_spell()

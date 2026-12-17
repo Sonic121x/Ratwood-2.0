@@ -77,7 +77,7 @@
 
 /mob/living/simple_animal/hostile/boss/lich/CanAttack(atom/the_target)
 	if(z121_lich && !client)
-		return isliving(the_target) && z121_lich.can_hit(the_target)
+		return isliving(the_target) && z121_lich.can_hit(the_target, TRUE)
 	return ..()
 
 /mob/living/simple_animal/hostile/boss/lich/MoveToTarget(list/possible_targets)

@@ -67,6 +67,12 @@
 		return FALSE
 	if(unit == boss || z121_is_lich_minion(unit))
 		return TRUE
+	// 尸变沿用玩家原来的身体，仍可能保留 mind.key 和上次登录地址。
+	// 只保护已起尸且由 NPC 接管的无主尸鬼，感染期、玩家接管和契约召唤不在此列。
+	if(ishuman(unit) && !unit.client)
+		var/mob/living/carbon/human/body = unit
+		if(body.mode != NPC_AI_OFF && body.is_risen_deadite())
+			return !is_summon(body) && !body.GetComponent(/datum/component/conjured_minion) && !player_owner(body)
 	if(unit.key || unit.mind?.key || unit.lastKnownIP || z121_lich_has_owner_tag(unit) || unit.GetComponent(/datum/component/conjured_minion))
 		return FALSE
 	if(istype(unit, /mob/living/carbon/human/species/skeleton/npc))
@@ -80,6 +86,8 @@
 // 只在双方同处本次王座厅时保护大巫妖与其亲自召来的护卫、分身。
 // 不改写地图守卫的阵营、敌人列表或其他房间的战斗规则。
 /proc/z121_lich_skeleton_truce(mob/living/sentry, mob/living/other)
+	if(!issimple(other) || other.client || sentry.client)
+		return FALSE
 	var/datum/z121_lich_controller/encounter
 	if(istype(other, /mob/living/simple_animal/hostile/boss/lich))
 		var/mob/living/simple_animal/hostile/boss/lich/lich = other
@@ -90,20 +98,27 @@
 	else if(istype(other?.ai_controller, /datum/ai_controller/simple_skeleton/z121_lich))
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = other.ai_controller
 		encounter = guard_ai.lich_ref?.resolve()
-	return !QDELETED(encounter) && !other.client && encounter.in_arena(sentry) && encounter.in_arena(other) && encounter.is_ally(sentry)
+	return !QDELETED(encounter) && encounter.in_arena(sentry) && encounter.in_arena(other) && encounter.is_ally(sentry)
 
-/mob/living/carbon/human/species/skeleton/npc/should_target(mob/living/L)
+// 玩家尸变后不会变成 /species/npc/deadite 子类型。初次搜敌和已有追击都要先于 enemies 列表过滤。
+/mob/living/carbon/human/should_target(mob/living/L)
 	if(z121_lich_skeleton_truce(src, L))
 		return FALSE
 	return ..()
 
-/mob/living/carbon/human/species/skeleton/npc/retaliate(mob/living/L)
+/mob/living/carbon/human/retaliate(mob/living/L)
 	if(z121_lich_skeleton_truce(src, L))
 		return
 	return ..()
 
+// 旧追击指令仍可能进入近战。啃咬和持械攻击在这里分流，不能只拦 attack_hand。
+/mob/living/carbon/human/monkey_attack(mob/living/L)
+	if(z121_lich_skeleton_truce(src, L))
+		return FALSE
+	return ..()
+
 // 普通野骷髅的索敌、反击列表和近战执行都通过此处检查阵营。
 /mob/living/simple_animal/hostile/rogue/skeleton/faction_check_mob(mob/target, exact_match)
-	if(!exact_match && isliving(target) && z121_lich_skeleton_truce(src, target))
+	if(!exact_match && z121_lich_skeleton_truce(src, target))
 		return TRUE
 	return ..()

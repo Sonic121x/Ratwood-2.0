@@ -11,7 +11,7 @@
 			var/mob/living/master = player_owner(attacker)
 			if(master && !in_arena(master))
 				return FALSE
-	if(!has_challenger())
+	if(!continue_battle())
 		set_ward(TRUE)
 		return FALSE
 	engage()
@@ -196,6 +196,22 @@
 	fight.damage_source = previous
 	if(!QDELETED(fight) && bruteloss > before)
 		fight.note_melee_hit(user)
+
+// 尸鬼啃咬直接进入简单动物的 onbite。先拦下无主尸鬼，玩家操控的啃咬按实伤记仇恨。
+/mob/living/simple_animal/hostile/boss/lich/onbite(mob/living/carbon/human/user)
+	var/datum/z121_lich_controller/fight = z121_lich
+	if(!fight || !user?.is_risen_deadite())
+		return ..()
+	if(!fight.admit_attack(user))
+		return
+	var/mob/living/previous = fight.damage_source
+	fight.damage_source = user
+	var/before = bruteloss
+	. = ..()
+	if(!QDELETED(fight))
+		fight.damage_source = previous
+		if(bruteloss > before)
+			fight.note_melee_hit(user)
 
 /mob/living/simple_animal/hostile/boss/lich/hitby(atom/movable/AM, skipcatch, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum, damage_flag = "blunt")
 	var/datum/z121_lich_controller/fight = z121_lich
