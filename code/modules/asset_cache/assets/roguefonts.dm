@@ -9,7 +9,8 @@
 		"lora-bold.ttf" = 'interface/fonts/lora-bold.ttf',
 		"lora-medium.ttf" = 'interface/fonts/lora-medium.ttf',
 		"medievalsharp.ttf" = 'interface/fonts/medievalsharp.ttf',
-		"pterra.ttf" = 'modular_z121/fonts/pterra.ttf', // 自定义修改：用支持中文和间隔号的正文替换旧字体，兼容原资源名
+		"rw-maptext.ttf" = 'modular_z121/fonts/rw-maptext.ttf', // 自定义修改：为悬停、头顶发言等地图浮字恢复原版 Pterra，保留间隔号修正
+		"pterra.ttf" = 'modular_z121/fonts/pterra.ttf', // 自定义修改：网页正文保留原资源名，内部使用 Ratwood Text 以免覆盖浮字字体
 		"rw-font-licenses.txt" = 'modular_z121/fonts/OFL.txt', // 自定义修改：随字体分发作者署名和开放字体许可证
 		"newrocker.ttf" = 'interface/fonts/newrocker.ttf',
 		"nosfer.ttf" = 'interface/fonts/nosfer.ttf',

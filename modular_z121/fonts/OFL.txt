@@ -1,7 +1,9 @@
 Ratwood 中文字体 · SIL Open Font License 1.1
-正文使用 Noto Sans SC 的静态子集，保留 Pterra 族名供原生地图文字和界面调用。
+网页正文使用 Noto Sans SC 的静态子集，字体族为 Ratwood Text，CSS 别名为 Pterra。
 RW 系列是下列字体的中文子集，按聊天语言调整字形、笔画装饰、间距和基线，
-并转为 WOFF2。下列署名和许可适用于这些中文资源。游戏原有的拉丁字体未作修改。
+并转为 WOFF2。下列署名和许可适用于这些中文资源。
+地图浮字 rw-maptext.ttf 沿用游戏原有的 interface/fonts/pterra.ttf，仅将 U+00B7
+映射到该字体自带的 bullet 字形。原版 Pterra 的版权信息保留在字体内，不适用下列 OFL。
 
 pterra.ttf — Noto Sans SC Regular (400), static game subset
 https://github.com/google/fonts/tree/main/ofl/notosanssc
@@ -19,10 +21,9 @@ Miiiller · 香萃字库
 Source Han Serif (https://github.com/adobe-fonts/source-han-serif)
 © 2017–2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
-rw-otavan.woff2 — 流江毛草
-https://github.com/google/fonts/tree/main/ofl/liujianmaocao
-Liu Zhengjiang, Kimberly Geswein, ZhongQi
-Copyright 2018 The Liu Jian Mao Cao Project Authors (https://www.github.com/googlefonts/liujianmaocao)
+rw-otavan.woff2 — 霞鹜文楷 Light
+由上列 rw-elf.woff2 的汉字轮廓改制，调整字宽、字重、倾斜和收笔。
+沿用上列 LXGW 与 The Klee Project Authors 的版权和保留字体名称声明。
 
 rw-dwarf.woff2 — 狮尾螺帽黑体 Black
 https://github.com/max32002/swei-nut-sans

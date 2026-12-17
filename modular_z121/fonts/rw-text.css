@@ -1,4 +1,4 @@
-/* 和地图文字共用 Pterra 名称。相对路径由资源命名空间解析。 */
+/* 网页沿用 Pterra 别名加载 Ratwood Text。原生地图浮字使用独立的旧版 Pterra。 */
 @font-face {
   font-family: 'Pterra';
   src: url('pterra.ttf') format('truetype');
