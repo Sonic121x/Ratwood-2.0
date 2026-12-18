@@ -53447,15 +53447,6 @@
 /obj/structure/fluff/railing/corner,
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/outdoors/mountains/decap/grim)
-"gvB" = (
-/obj/structure/roguemachine/atm{
-	location_tag = "Bathhouse External";
-	mammonsiphoned = 250;
-	pixel_x = 32;
-	pixel_y = 0
-	},
-/turf/open/floor/rogue/tile/harem1,
-/area/rogue/indoors/town/bath/grim)
 "gvD" = (
 /obj/machinery/light/rogue/torchholder/c,
 /obj/structure/fluff/railing/border{
@@ -124507,6 +124498,14 @@
 "oYp" = (
 /turf/closed/mineral/rogue/bedrock,
 /area/rogue/under/cave/scarymaze)
+"oYq" = (
+/obj/structure/roguemachine/atm{
+	location_tag = "Bathhouse External";
+	mammonsiphoned = 250;
+	pixel_y = 0
+	},
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/indoors/town/bath/grim)
 "oYr" = (
 /turf/open/floor/rogue/ruinedwood,
 /area/rogue/outdoors/beach/forest/north/grim)
@@ -265242,9 +265241,9 @@ bhF
 bhF
 nEr
 dZG
+fsw
+fsw
 nIX
-fsw
-fsw
 mcE
 bhF
 bhF
@@ -377954,7 +377953,7 @@ mWg
 mWg
 mWg
 mWg
-kPV
+oYq
 kPV
 smG
 smG
@@ -382911,7 +382910,7 @@ qWN
 cGy
 kDf
 cGy
-gvB
+kDf
 kDf
 kDf
 kDf
