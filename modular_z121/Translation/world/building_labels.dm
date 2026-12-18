@@ -2,6 +2,14 @@
 /proc/get_building_display(value)
 	if(!istext(value) || !length(value))
 		return value
+	if(SSmapping?.current_map?.map_name == "Voyage")
+		switch(value)
+			if("Captain")
+				return "船长"
+			if("Throne")
+				return "王座厅"
+			if("Smithy")
+				return "铁匠铺"
 	var/static/list/labels = list(
 		"chaplain's tower" = "司祭塔", "forbidden archive" = "禁书档案室", "idol of noc" = "诺克神像",
 		"inner shrine" = "内殿", "keeper dungeon" = "看守人地牢", "knight's armory" = "骑士军械库",

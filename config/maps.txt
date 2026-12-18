@@ -41,3 +41,8 @@ endmap
 map deserttown
 	votable
 endmap
+
+map voyager
+	votable
+endmap
+# 自定义修改：远航参加常规投票，沿用权重 1 和不限人数的默认值

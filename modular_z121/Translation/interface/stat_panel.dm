@@ -25,6 +25,9 @@
 	var/static/list/names = list(
 		"Rockhill" = "岩丘", "Desert Town" = "沙漠镇", "Dun World" = "腐木谷",
 		"Pilgrim" = "朝圣城",
+		"Voyage" = "远航", "The Sea" = "大海",
+		"Islands 1" = "第一群岛", "Islands 1 2" = "第一群岛二层", "Islands 1 3" = "第一群岛三层", "Islands 1 4" = "第一群岛四层",
+		"Islands 2" = "第二群岛", "Islands 2 2" = "第二群岛二层", "Islands 2 3" = "第二群岛三层", "Islands 2 4" = "第二群岛四层",
 		"Wretch Coast" = "弃民海岸", "Wretch Coast 2" = "弃民海岸二层", "Wretch Coast 3" = "弃民海岸三层",
 		"Lich's Lair" = "巫妖巢穴",
 		"Build Your Own Settlement" = "自建聚落", "Roguetest" = "罗格测试",

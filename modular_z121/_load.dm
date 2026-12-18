@@ -603,3 +603,13 @@
 #include "maps/jagged_jaw/housing.dm"
 #include "maps/jagged_jaw/outposts.dm"
 #include "maps/jagged_jaw/outpost_access.dm"
+
+#include "maps/voyager/jobs.dm"
+#include "maps/voyager/ship_objects.dm"
+#include "maps/voyager/islands.dm"
+#include "maps/voyager/terrain.dm"
+#include "maps/voyager/settlements.dm"
+#include "maps/voyager/boat_trim.dm"
+#include "maps/voyager/berth.dm"
+#include "maps/voyager/navigation.dm"
+#include "maps/voyager/chart.dm"

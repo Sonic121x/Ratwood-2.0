@@ -35,3 +35,4 @@
 #include "world/player_archives.dm"
 #include "world/scom_tags.dm"
 #include "world/treasury.dm"
+#include "world/voyager_display.dm"

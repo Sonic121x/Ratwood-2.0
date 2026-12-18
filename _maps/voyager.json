@@ -1,0 +1,18 @@
+{
+	"map_name": "Voyage",
+	"map_path": "map_files/voyager",
+	"map_file": "voyager.dmm",
+	"traits": [
+		{ "Name": "The Sea", "Up": true },
+		{ "Up": true, "Down": true },
+		{ "Up": true, "Down": true },
+		{ "Down": true }
+	],
+	"other_z": [
+		"_maps/map_files/voyager/island_batch.json",
+		"_maps/map_files/voyager/island_batch2.json"
+	],
+	"space_empty_levels": 0,
+	"space_ruin_levels": 0,
+	"shuttles": {}
+}

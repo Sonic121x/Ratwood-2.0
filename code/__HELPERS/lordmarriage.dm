@@ -1,4 +1,6 @@
 /mob/proc/lord_marriage_choice()
+	if(istype(SSmapping.map_adjustment, /datum/map_adjustment/template/voyager)) // 自定义修改：避免船长的婚配选项重新开放远航禁用的王配和求婚贵胄
+		return
 	
 	var/datum/job/suitor_job = SSjob.GetJob("Suitor")
 	var/datum/job/consort_job = SSjob.GetJob("Consort")

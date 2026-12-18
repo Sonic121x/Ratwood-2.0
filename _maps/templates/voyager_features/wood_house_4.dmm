@@ -1,0 +1,568 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"bm" = (
+/obj/structure/chair/wood{
+	dir = 8
+	},
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"ds" = (
+/obj/structure/roguewindow/openclose{
+	dir = 1
+	},
+/obj/structure/curtain,
+/obj/structure/bars,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"dM" = (
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"et" = (
+/obj/structure/bookcase/random,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"eE" = (
+/obj/machinery/light/rogue/torchholder/r,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"gE" = (
+/obj/structure/chair/wood,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"hu" = (
+/obj/structure/bookcase/random,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"hJ" = (
+/obj/structure/fluff/walldeco/bigpainting/lake{
+	pixel_x = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"iG" = (
+/obj/structure/fluff/railing/border,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 10
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"jj" = (
+/obj/structure/chair/wood{
+	dir = 8
+	},
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"jm" = (
+/turf/closed/wall/mineral/rogue/wooddark/horizontal,
+/area/rogue/indoors/shelter)
+"md" = (
+/turf/closed/wall/mineral/rogue/decowood,
+/area/rogue/indoors/shelter)
+"mo" = (
+/obj/structure/stairs{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"nN" = (
+/obj/structure/fluff/railing/border{
+	dir = 5
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"pH" = (
+/obj/effect/landmark/settlement_road_node,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"qv" = (
+/obj/structure/fluff/railing/border{
+	dir = 6
+	},
+/obj/structure/fluff/walldeco/painting/queen{
+	pixel_x = -32
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"rx" = (
+/obj/structure/chair/wood{
+	dir = 4
+	},
+/obj/machinery/light/rogue/torchholder/l,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"tN" = (
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_x = -16;
+	pixel_y = 32
+	},
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"vA" = (
+/turf/closed/wall/mineral/rogue/stonebrick{
+	wallclimb = 1;
+	climbdiff = 1
+	},
+/area/rogue/indoors/shelter)
+"wI" = (
+/obj/structure/table/wood/long_table,
+/obj/structure/ladder{
+	layer = 2.7
+	},
+/obj/item/reagent_containers/glass/cup/silver,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"xI" = (
+/obj/structure/fluff/railing/border,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 6
+	},
+/obj/structure/closet/crate/drawer{
+	pixel_x = -3;
+	pixel_y = 7
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"yO" = (
+/obj/machinery/light/rogue/torchholder/l,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"zd" = (
+/obj/machinery/light/rogue/firebowl,
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Am" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Ce" = (
+/obj/effect/decal/carpet,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Cp" = (
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"CY" = (
+/obj/structure/fluff/railing/border{
+	dir = 10
+	},
+/obj/structure/mirror{
+	pixel_x = 33;
+	pixel_y = 0
+	},
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"DH" = (
+/obj/structure/chair/stool,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Ei" = (
+/obj/structure/bed/rogue/inn,
+/obj/item/bedsheet,
+/obj/machinery/light/rogue/firebowl,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"EZ" = (
+/obj/structure/table/vtable/v2,
+/obj/machinery/light/rogue/torchholder/r,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"Gl" = (
+/obj/structure/bookcase/random_recipes,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"GC" = (
+/obj/structure/table/wood,
+/obj/item/millstone{
+	pixel_x = 5;
+	pixel_y = 13
+	},
+/obj/item/reagent_containers/food/snacks/grown/wheat,
+/obj/item/reagent_containers/food/snacks/grown/wheat,
+/obj/item/reagent_containers/food/snacks/grown/wheat,
+/obj/item/reagent_containers/food/snacks/grown/wheat,
+/obj/item/reagent_containers/food/snacks/grown/wheat,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"Hi" = (
+/obj/structure/fermentation_keg/water,
+/obj/machinery/light/rogue/torchholder/r,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Hj" = (
+/obj/structure/table/wood/long_table{
+	dir = 4
+	},
+/obj/item/reagent_containers/glass/cup/wooden{
+	pixel_x = -5
+	},
+/obj/item/reagent_containers/glass/cup/wooden{
+	pixel_x = 9;
+	pixel_y = 6
+	},
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"Hw" = (
+/obj/structure/table/wood,
+/obj/item/reagent_containers/glass/bowl{
+	pixel_x = 9;
+	pixel_y = 7
+	},
+/obj/item/reagent_containers/glass/bowl{
+	pixel_x = -7;
+	pixel_y = -12
+	},
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"Id" = (
+/obj/structure/table/wood/long_table{
+	dir = 1
+	},
+/obj/item/reagent_containers/glass/bottle/rogue/redwine{
+	pixel_x = 4;
+	pixel_y = -1
+	},
+/obj/item/reagent_containers/glass/cup/silver{
+	pixel_x = -8;
+	pixel_y = 2
+	},
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"Js" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/indoors/shelter)
+"JV" = (
+/obj/structure/roguewindow/openclose{
+	dir = 8
+	},
+/obj/structure/curtain,
+/obj/structure/bars,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"LX" = (
+/obj/structure/roguewindow/openclose{
+	dir = 4
+	},
+/obj/structure/curtain,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Nd" = (
+/obj/structure/table/wood/long_table{
+	dir = 8
+	},
+/obj/item/kitchen/rollingpin{
+	pixel_x = -4;
+	pixel_y = 6
+	},
+/obj/item/rogueweapon/huntingknife{
+	pixel_x = 9;
+	pixel_y = 1
+	},
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"Ne" = (
+/obj/structure/closet/crate/roguecloset/inn/south,
+/obj/item/clothing/suit/roguetown/armor/leather,
+/obj/item/rogueweapon/pitchfork,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"NS" = (
+/obj/structure/table/vtable,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"NX" = (
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"QK" = (
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"SA" = (
+/obj/machinery/light/rogue/hearth,
+/obj/machinery/light/rogue/oven{
+	pixel_y = 32
+	},
+/obj/item/reagent_containers/glass/bucket/pot,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"Tq" = (
+/obj/structure/stairs{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Tu" = (
+/obj/machinery/light/rogue/hearth,
+/obj/machinery/light/rogue/oven{
+	pixel_y = 32
+	},
+/obj/item/cooking/pan,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/indoors/shelter)
+"UD" = (
+/obj/machinery/light/rogue/campfire/fireplace{
+	pixel_y = 32
+	},
+/obj/effect/decal/carpet/square{
+	pixel_x = 15
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"Vp" = (
+/obj/machinery/light/rogue/firebowl,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"VL" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+"VR" = (
+/turf/open/transparent/openspace,
+/area/rogue/indoors/shelter)
+"XI" = (
+/obj/structure/chair/wood{
+	dir = 4
+	},
+/obj/effect/landmark/settlement_mob_spawn,
+/turf/open/floor/carpet/red,
+/area/rogue/indoors/shelter)
+"XS" = (
+/turf/closed/wall/mineral/rogue/wooddark/vertical,
+/area/rogue/indoors/shelter)
+"Zj" = (
+/obj/structure/roguewindow,
+/obj/structure/curtain,
+/obj/structure/bars,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
+
+(1,1,1) = {"
+Js
+jm
+jm
+Js
+Zj
+Zj
+jm
+Js
+"}
+(2,1,1) = {"
+jm
+vA
+vA
+vA
+VL
+XI
+rx
+jm
+"}
+(3,1,1) = {"
+jm
+vA
+vA
+vA
+tN
+Id
+wI
+Zj
+"}
+(4,1,1) = {"
+Js
+mo
+mo
+Js
+VL
+bm
+jj
+Zj
+"}
+(5,1,1) = {"
+vA
+hJ
+VL
+VL
+VL
+VL
+VL
+Js
+"}
+(6,1,1) = {"
+vA
+VL
+VL
+VL
+VL
+VL
+Ce
+pH
+"}
+(7,1,1) = {"
+Js
+XS
+XS
+Js
+Vp
+VL
+VL
+Js
+"}
+(8,1,1) = {"
+vA
+Tu
+dM
+dM
+VL
+VL
+VL
+Zj
+"}
+(9,1,1) = {"
+vA
+SA
+NX
+Nd
+DH
+VL
+VL
+Zj
+"}
+(10,1,1) = {"
+jm
+GC
+Hw
+Hj
+DH
+VL
+Hi
+jm
+"}
+(11,1,1) = {"
+Js
+jm
+jm
+jm
+Zj
+Zj
+jm
+Js
+"}
+
+(1,1,2) = {"
+Js
+md
+Js
+LX
+LX
+Js
+md
+Js
+"}
+(2,1,2) = {"
+md
+zd
+VL
+nN
+VL
+VL
+QK
+md
+"}
+(3,1,2) = {"
+md
+mo
+mo
+Am
+VL
+eE
+VL
+md
+"}
+(4,1,2) = {"
+Js
+VR
+VR
+Js
+XS
+Js
+VL
+Js
+"}
+(5,1,2) = {"
+md
+VR
+VR
+jm
+hu
+yO
+VL
+ds
+"}
+(6,1,2) = {"
+md
+XS
+XS
+Js
+Gl
+VL
+VL
+ds
+"}
+(7,1,2) = {"
+md
+Ne
+qv
+xI
+VL
+VL
+QK
+ds
+"}
+(8,1,2) = {"
+Js
+UD
+VL
+Tq
+VL
+VL
+et
+Js
+"}
+(9,1,2) = {"
+md
+VL
+VL
+Tq
+QK
+Cp
+NS
+md
+"}
+(10,1,2) = {"
+md
+Ei
+CY
+iG
+VL
+gE
+EZ
+md
+"}
+(11,1,2) = {"
+Js
+md
+Js
+JV
+JV
+Js
+md
+Js
+"}
