@@ -235,7 +235,7 @@
 		return FALSE
 	if(window && (window != counter_window || window.setup_spent || window.wait_until || opening <= world.tick_lag))
 		return FALSE
-	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || direct["stationary_special"] || direct["control_followup"] || secure_strike(direct)))
+	if(direct && (direct["feint"] || direct["step"] || direct["start_delay"] || direct["try_sidestep"] || valuable_art(direct) || secure_strike(direct)))
 		return FALSE
 	if(!can_pressure_parry() || !chase_available() || pursuit_time_left() || enemy_hand_may_answer() || !safe_chase_surface(fighter.loc) || enemy.incapacitated())
 		return FALSE

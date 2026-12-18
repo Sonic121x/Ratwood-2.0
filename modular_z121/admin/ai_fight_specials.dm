@@ -1,6 +1,35 @@
 /datum/z121_ai_fight
 	var/datum/z121_intent_recap/ring_cast_results = new
 	var/datum/z121_intent_recap/parry_art_results = new
+	var/pending_art_reason
+	var/list/art_reasons = list()
+	var/list/ring_wave_results = list()
+
+/datum/z121_fight_wave
+	var/ring_hit = FALSE
+	var/ring_damage = FALSE
+	var/ring_wear = FALSE
+
+// 一次环扫的第三波对胸部有两笔独立判甲。实际伤害与耗甲各按波计一次，另记结算笔数。
+/datum/z121_ai_fight/proc/note_art_impact(datum/z121_melee_attempt/impact)
+	var/datum/z121_fight_wave/wave = started_special?.z121_resolving_wave
+	if(!wave || !istype(started_special, /datum/special_intent/greatsword_swing) || wave.pilot?.resolve() != src || wave.pilot_vision_revision != vision_revision || wave.cast_at != impact.started_at || impact.recorded_enemy?.resolve() != enemy)
+		return
+	var/label = "环扫第[wave.ordinal]波"
+	var/list/row = dummy_record?.cast_event
+	if(!wave.ring_hit)
+		wave.ring_hit = TRUE
+		ring_wave_results["[label]命中"]++
+	if(!wave.ring_damage && !isnull(impact.damage_confirmed_at))
+		wave.ring_damage = TRUE
+		ring_wave_results["[label]实伤"]++
+	if(!wave.ring_wear && (impact.damaged_armor || impact.broken_coverage))
+		wave.ring_wear = TRUE
+		ring_wave_results["[label]耗甲"]++
+	if(row)
+		row["[label]结算笔数"]++
+		row["[label]实伤"] = wave.ring_damage ? "已确认" : "未确认"
+		row["[label]耗甲"] = wave.ring_wear ? "已确认" : "未确认"
 
 // 只给实际提交的战技挂接原有命中及实伤回执，不在反击补步、佯攻后招或落点预选时记账。
 /datum/z121_ai_fight/proc/note_art_choice(datum/special_intent/special, list/plan)
@@ -14,18 +43,25 @@
 				row["预计第[wave]波覆盖率（%）"] = round(100 * plan["ring_wave_[wave]"], 0.1)
 			row["预计有效耗甲"] = round(plan["expected_wear"] || 0, 0.1)
 			row["预计自身定身秒数"] = special.z121_movement_lock() / (1 SECONDS)
-	if(!row)
-		return
+			row["预计自身易伤秒数"] = special.z121_vulnerability() / (1 SECONDS)
+			row["第三波追加预计耗甲"] = round(plan["ring_extra_wear"] || 0, 0.1)
 	if(plan["shin_chase"])
-		row["战技取舍"] = "限制后撤并衔接追击"
+		pending_art_reason = "限制后撤并衔接追击"
+	else if(plan["area_value"])
+		pending_art_reason = "覆盖多名敌人"
 	else if(plan["break_parry"])
-		row["战技取舍"] = plan["pressure_wear"] ? "绕过招架磨甲" : "绕过招架衔接控制"
+		pending_art_reason = plan["pressure_wear"] ? "绕过招架磨甲" : "绕过招架衔接控制"
 	else if(plan["control_followup"])
-		row["战技取舍"] = plan["follow_wear_only"] ? "控制后集中磨甲" : "控制后追击"
+		pending_art_reason = plan["follow_wear_only"] ? "控制后磨甲" : "控制后追击"
 	else if(plan["pressure_wear"])
-		row["战技取舍"] = "预计有效磨甲"
+		pending_art_reason = "预计有效磨甲"
 	else if(plan["stationary_special"])
-		row["战技取舍"] = "压制站桩"
+		pending_art_reason = "压制站桩"
+	else
+		pending_art_reason = "比较覆盖与收招代价后出手"
+	if(row)
+		row["战技取舍"] = pending_art_reason
+		row["战技净评分"] = round(plan["score"] || 0, 0.01)
 
 /datum/z121_ai_fight/proc/art_choice_metrics()
 	return list(
@@ -42,6 +78,10 @@
 		"巨剑环扫出手" = ring_cast_results.attempts,
 		"巨剑环扫命中" = ring_cast_results.results["hit"] || 0,
 		"巨剑环扫实伤" = ring_cast_results.damaging_hits,
+		"巨剑环扫各波" = ring_wave_results.Copy(),
+		"施放依据" = art_reasons.Copy(),
+		"护位依据" = recap_shield_choices.Copy(),
+		"未用护位" = recap_shield_declines.Copy(),
 	)
 
 // 估计目标在本波预警期间变向的余地。连续脚步用于预测落点，周围可走格用于估计该预测有多可靠。
@@ -85,6 +125,9 @@
 		if(humans_only && !ishuman(other))
 			continue
 		var/power = special.z121_wave_power(fighter, other, weapon, wave_number, time_to_hit)
+		if(istype(special, /datum/special_intent/greatsword_swing) && wave_number == 3 && ishuman(other))
+			var/datum/special_intent/greatsword_swing/swing = special
+			power += swing.z121_extra_power(fighter, other)
 		var/control = 0
 		if(other.mobility_flags & MOBILITY_MOVE)
 			if(controls)
@@ -132,7 +175,7 @@
 	if(!length(barriers[zone]))
 		return 0
 	// 固定部位的 z121_fixed_power 已按护甲等级折价，先还原原生威力，再按实际防护层计算。
-	return (1 + 2 * ratings[zone]) * loss[zone] * min(1, breakthrough_weight(barriers[zone], PEN_NONE))
+	return (1 + 2 * ratings[zone]) * loss[zone] * min(1, breakthrough_weight(barriers[zone], PEN_NONE, recent_layer_wear(cache)))
 
 // 巨型链枷单人命中只减速并推一格。已见墙体挡住击退时仍可能吃到下一波内圈，未知落点不预支后续命中。
 /datum/z121_ai_fight/proc/predict_flail_landing(turf/caster, turf/target, list/visible)
@@ -341,7 +384,7 @@
 			if(sweeping && can_pressure_parry())
 				confidence = 1
 			if(stationary && sweeping && !planned_paired_intent(weapon, swapping, impact + first))
-				var/repeat_after = max(estimate_action_cooldown(follow.clickcd), swing_delay)
+				var/repeat_after = max(estimate_action_cooldown(follow.clickcd), swing_delay, dummy_level?.attack_interval || 0)
 				if(first + repeat_after + world.tick_lag <= window && can_spend_stamina(cost + 2 * cost_each, reserve))
 					follow_power *= 1.35
 			var/follow_score = follow_power * confidence / (1 + first / CLICK_CD_MELEE)
@@ -350,7 +393,7 @@
 				choice["follow_wear_only"] = aim["armor_stops"]
 				choice["follow_focus"] = aim["focus"]
 			continue
-		var/cycle = swing_delay + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0))
+		var/cycle = max(world.tick_lag, dummy_level?.attack_interval || 0, swing_delay + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0)))
 		var/hits = 1
 		while(coil && hits < 3 && first + hits * cycle + world.tick_lag <= window && can_spend_stamina(cost + (hits + 1) * cost_each, reserve))
 			hits++
@@ -360,7 +403,11 @@
 			value *= first < 2 SECONDS ? 0.75 : 0.5
 		else
 			value *= smash_followup_coverage(from, target, follow)
-		best = max(best, value / (1 + delay / CLICK_CD_MELEE))
+		var/next_score = value / (1 + delay / CLICK_CD_MELEE)
+		if(next_score > best)
+			best = next_score
+			choice["follow_wear_only"] = aim["armor_stops"]
+			choice["follow_focus"] = aim["focus"]
 	return best > 0 ? best + control : 0
 
 /datum/z121_ai_fight/proc/smash_followup_coverage(turf/from, turf/target, datum/intent/follow)
@@ -430,9 +477,15 @@
 	if(!ishuman(target))
 		return weapon_power * (wave_number == 3 ? 2 : 1)
 	var/multiplier = 1 + 0.5 * clamp(wave_number - 1, 0, 2)
-	if(wave_number == 3)
+	if(wave_number == 3 && !istype(src, /datum/special_intent/greatsword_swing))
 		multiplier += 0.8
 	return z121_fixed_power(user, target, damage * multiplier, BODY_ZONE_CHEST, damage_type)
+
+// 第三波追加独立结算 PEN_NONE。无甲时仍可伤及目标，不推测首笔已经击碎防具。
+/datum/special_intent/greatsword_swing/proc/z121_extra_power(mob/living/user, mob/living/carbon/human/target)
+	if(!(target.mobility_flags & MOBILITY_STAND))
+		return 0
+	return z121_fixed_power(user, target, dam * 0.8, BODY_ZONE_CHEST, "slash")
 
 /datum/special_intent/greatsword_swing/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	return z121_ring_power(user, target, dam, ..(), wave_number, "slash")

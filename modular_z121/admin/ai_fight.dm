@@ -630,14 +630,20 @@
 		plans = length(timely) ? timely : reliable
 		var/list/direct = list()
 		var/list/stable_damage = list()
+		var/list/control_candidates
 		for(var/list/plan as anything in plans)
 			if(counter_strike_reliable(plan) && !plan["feint"] && !plan["parry_risk"])
 				stable_damage += list(plan)
+			else if(!waiting && !stable && plan["control_followup"] && valuable_art(plan))
+				// 首击被甲挡下时，仍比较能在控制窗口内接上的实伤；不挤占现成破绽。
+				LAZYADD(control_candidates, list(plan))
 			if(!plan["armor_stops"] || plan["control_followup"] || plan["hobble_value"] || plan["quick_wear"] || plan["short_wear"] || plan["pressure_wear"] || plan["area_value"])
 				direct += list(plan)
 		// 仍有高频闪避反馈时保留原来的佯攻比较。弱点快攻、控制和磨甲按各自预期收益竞争。
 		if(length(stable_damage) && !frequent_defense_intent("dodge"))
 			plans = compare_head_options(direct, stable_damage)
+			if(length(control_candidates))
+				plans += control_candidates
 		else if(length(direct))
 			plans = direct
 			if(construct_policy == /datum/species/construct/metal)
@@ -1034,7 +1040,7 @@
 	if(prioritize_hit && !reply && (!attack_aim || attack_aim["gap"]) && try_wield_weapon())
 		return
 	// 普通出招先比较当前两手，再决定是否值得花掉这一拍诱招、补捡第二件装备或切换握法。
-	if(prioritize_hit && !state.disabled && !reply && !state.pressing && !secure_strike(attack_aim) && !attack_aim?["stationary_special"] && !attack_aim?["feint"] && !attack_aim?["control_followup"])
+	if(prioritize_hit && !state.disabled && !reply && !state.pressing && !secure_strike(attack_aim) && !valuable_art(attack_aim) && !attack_aim?["feint"])
 		if((state.distance <= preferred_contact_distance() && try_predictive_bait(state.reserve)) || try_recover_weapon(state.opening))
 			return
 		if(!counter_window?.pursuing && !state.opening && try_combat_grip(state.distance, state.opening, state.other_hand_ready, state.threatened))

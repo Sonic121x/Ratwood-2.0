@@ -197,9 +197,9 @@
 	var/list/backup = list()
 	for(var/list/option as anything in options)
 		// 门槛同普通进攻。高频招架下，可被挡的直伤仍应与可靠控场及弱点攻击比较。
-		if(secure_strike(option) || option["stationary_special"])
+		if(secure_strike(option) || ((option["stationary_special"] || option["control_followup"]) && valuable_art(option)))
 			direct += list(option)
-		else if(counter_strike_reliable(option) || counter_backup(option))
+		else if(counter_strike_reliable(option) || counter_backup(option) || option["stationary_special"])
 			backup += list(option)
 	// 把头部备选加入同一次安全复核，危险战技折价后仍有原地快攻可选。
 	if(construct_policy == /datum/species/construct/metal && length(direct))
@@ -429,7 +429,8 @@
 		mark_counter_feasible(window)
 		return remember_attack_choice(immediate, now)
 	// 盾牌重招即便有控制价值，也要和能当场磨甲的主手或普通盾击比较。
-	if(immediate?["shield_strike"] && immediate["armor_stops"] && length(wear) && (dummy_level || !counter_backup(immediate)))
+	// 站桩战技若只能磨甲，仍须胜过现成的快攻。等待或补步不为磨甲放宽。
+	if(length(wear) && immediate?["armor_stops"] && ((immediate["shield_strike"] && (dummy_level || !counter_backup(immediate))) || (immediate["special"] && !valuable_art(immediate))))
 		immediate = pressure_choice(wear + list(immediate))
 		now += wear
 	var/list/deferred = counter_choice(later, preview = TRUE)

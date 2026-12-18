@@ -156,7 +156,9 @@
 		for(var/list/option as anything in plans)
 			if(!option["special"] || !option["break_parry"] || option["uncertain"] || option["rhythm_risk"] || option["gap"] || option["start_delay"])
 				continue
-			if(option["score"] >= best["score"] * 0.8 && (!cast || cast["score"] < option["score"]))
+			// 只有能接实伤、直伤或确实覆盖多名敌人时才额外放宽；纯耗甲沿用九成门槛。
+			var/minimum = valuable_art(option) ? 0.8 : 0.9
+			if(option["score"] >= best["score"] * minimum && (!cast || cast["score"] < option["score"]))
 				cast = option
 		if(cast)
 			return cast
@@ -169,7 +171,7 @@
 	for(var/list/plan as anything in plans)
 		if(plan["score"] < best["wear_peak"] * 0.9 || plan["rhythm_risk"] || plan["uncertain"])
 			continue
-		if(plan["feint"] || plan["control_followup"] || plan["pressure_wear"])
+		if(plan["feint"] || (plan["control_followup"] && (!plan["follow_wear_only"] || plan["follow_focus"])) || plan["pressure_wear"])
 			pressure += list(plan)
 			continue
 		var/datum/intent/alternative = plan["intent"]
@@ -217,7 +219,7 @@
 	if(delay > 0 && delay <= 1 SECONDS)
 		var/list/possible = weapon_special_plans(reserve, 0, delay)
 		var/list/cast = choose_safe_attack(possible, preview = TRUE)
-		if(cast?["control_followup"] && !cast["try_sidestep"])
+		if(cast?["control_followup"] && !cast["try_sidestep"] && (valuable_art(cast) || cast["follow_focus"]))
 			hold = max(hold, cast["cost"] + fighter.max_stamina * 0.15)
 	return hold
 

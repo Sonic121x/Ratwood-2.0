@@ -11,6 +11,12 @@
 	var/list/embedded = list()
 	var/datum/mind/original_mind
 	var/head_destroyed
+	var/list/stress_limbs
+	var/list/prior_limb_stress
+	var/datum/stressevent/training_limb_stress
+	var/training_stress_time
+	var/training_stress_stacks
+	var/list/limb_stress_report
 
 /datum/z121_dummy_safety/proc/capture_condition()
 	opening_parts = list()
@@ -37,6 +43,47 @@
 	if(part.owner == body && before_injury())
 		severed |= part
 		before_training_part(part)
+
+// 本人失肢心情只有一个实例，再次失肢即使已满层也会刷新时间。保留原绝对时间，
+// 不能在结算时重新 add_stress，也不能只在开场记账（期间旧心情可能自然到期）。
+/datum/z121_dummy_safety/proc/capture_limb_stress(obj/item/bodypart/part)
+	if(!(part in opening_parts) || !part.is_organic_limb() || !training_damage())
+		return
+	var/datum/stressevent/event = body.get_stress_event(/datum/stressevent/dismembered)
+	return list("event" = event, "time" = event?.time_added, "stacks" = event?.stacks)
+
+/datum/z121_dummy_safety/proc/note_limb_stress(obj/item/bodypart/part, list/prior)
+	if(restoring || outside || QDELETED(body) || body.z121_dummy_safety != src || !(part in severed) || part.owner == body)
+		return
+	var/datum/stressevent/event = body.get_stress_event(/datum/stressevent/dismembered)
+	if(!event || event.time_added != world.time)
+		return
+	// 多次连断只保留首次刷新前的状态。如果中途发生外部变化，新的基线优先。
+	if(!prior_limb_stress || prior["event"] != training_limb_stress || prior["time"] != training_stress_time || prior["stacks"] != training_stress_stacks)
+		prior_limb_stress = prior
+	training_limb_stress = event
+	training_stress_time = event.time_added
+	training_stress_stacks = event.stacks
+	LAZYSET(stress_limbs, part.body_zone, part)
+	limb_stress_report = list("涉及部位数" = length(stress_limbs), "结果" = "未结算，原身体不可恢复。")
+
+/datum/z121_dummy_safety/proc/restore_limb_stress()
+	var/datum/stressevent/event = body.get_stress_event(/datum/stressevent/dismembered)
+	if(!event)
+		return "断肢心情已经消退。"
+	if(event != training_limb_stress || event.time_added != training_stress_time || event.stacks != training_stress_stacks)
+		return "断肢心情已由其他来源更新，按现状保留。"
+	// 仅核对造成该心情的原肢体，不能用接回的器官总数或其他替代肢体抵消。
+	for(var/zone in stress_limbs)
+		var/obj/item/bodypart/part = stress_limbs[zone]
+		if(QDELETED(part) || part.owner != body || body.bodyparts_by_zone[zone] != part)
+			return "原肢体尚未全部接回，保留断肢心情。"
+	if(prior_limb_stress["event"] == event && prior_limb_stress["time"] + event.timer > world.time)
+		event.time_added = prior_limb_stress["time"]
+		event.stacks = prior_limb_stress["stacks"]
+		return "断肢心情已恢复至原有期限。"
+	body.remove_stress(/datum/stressevent/dismembered)
+	return "已消除本场对练造成的断肢心情。"
 
 /datum/z121_dummy_safety/proc/organ_removed(mob/living/source, obj/item/organ/organ)
 	SIGNAL_HANDLER

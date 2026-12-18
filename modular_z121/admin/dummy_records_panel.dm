@@ -155,6 +155,13 @@
 		else if(rest)
 			result["回气脱困"] = summary_fields(rest, list("主动脱离", "稳定脱离", "安全后再次被追击", "最大落点距离"))
 		result["移动格数"] = summary_fields(movement["分阶段移动格数"], list("正常交锋", "交锋回气", "脱离回气", "紧急规避", "失联搜索"))
+	var/list/art = pace?["战技取舍"]
+	for(var/field in list("施放依据", "巨剑环扫各波", "护位依据"))
+		if(length(art?[field]))
+			result[field] = summary_fields(art[field], art[field])
+	var/list/layers = tactics?["磨甲反馈"]?["实际损耗装备"]
+	if(length(layers))
+		result["实际损耗装备"] = summary_fields(layers, layers)
 	var/list/runners = movement?["冲刺避让"]
 	if(runners?["冲刺威胁"] || runners?["跑步接触"])
 		result["冲刺避让"] = summary_fields(runners, list("冲刺威胁", "侧路补步", "实际侧移", "对方跑过原位", "无路举架", "跑步接触"))
@@ -181,9 +188,13 @@
 			main_delay = reason
 	if(main_delay)
 		result["就绪后主要停顿"] = "[main_delay]，累计 [delays[main_delay]] 秒"
+	if(islist(data["安全对练断肢心情"]))
+		result["安全对练断肢心情"] = summary_fields(data["安全对练断肢心情"], list("涉及部位数", "结果"))
 	var/list/mirror = data["镜像核对"]
 	if(!mirror)
 		return result
+	if(islist(mirror["差异说明"]) && length(mirror["差异说明"]))
+		result["镜像开场差异"] = jointext(mirror["差异说明"], "、")
 	var/list/hands = mirror["武器与握法"]
 	for(var/hand in hands)
 		var/list/gear = hands[hand]
@@ -200,7 +211,7 @@
 			result["装备·[slot]"] = details["差异"]
 	if(length(mirror["未复制"]))
 		result["未复制装备"] = jointext(mirror["未复制"], "、")
-	result["增益"] = summary_fields(mirror, list("复制成功", "跳过"))
+	result["增益"] = summary_fields(mirror, list("复制成功", "部分模拟", "跳过"))
 	var/list/buffs = list()
 	for(var/effect in mirror["挑战者状态"])
 		if(!islist(effect))

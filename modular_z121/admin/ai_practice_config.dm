@@ -81,19 +81,24 @@
 /datum/z121_practice_config/proc/prepare_item(obj/item/item, key, datum/z121_practice_round/duel)
 	return null
 
+/datum/z121_practice_config/proc/apply_skills(mob/living/carbon/human/body, list/previous)
+	var/datum/skill_holder/holder = body.ensure_skills()
+	for(var/path in SSskills.all_skills)
+		var/level = skills["[path]"] || SKILL_LEVEL_NONE
+		if(previous && previous["[path]"] == level)
+			continue
+		if(level != z121_role_skill_base(body, path))
+			var/datum/skill/skill = GetSkillRef(path)
+			var/list/brackets = holder.get_xp_brackets(level)
+			holder.adjust_experience(path, brackets[1] - (holder.skill_experience[skill] || 0), TRUE)
+
 /datum/z121_practice_config/proc/prepare(datum/z121_practice_round/duel)
 	var/mob/living/carbon/human/body = duel.pawn
 	apply_stats(body)
 	for(var/id in traits)
 		if(!HAS_TRAIT(body, id))
 			ADD_TRAIT(body, id, "z121_practice")
-	var/datum/skill_holder/holder = body.ensure_skills()
-	for(var/path in SSskills.all_skills)
-		var/level = skills["[path]"] || SKILL_LEVEL_NONE
-		if(level != z121_role_skill_base(body, path))
-			var/datum/skill/skill = GetSkillRef(path)
-			var/list/brackets = holder.get_xp_brackets(level)
-			holder.adjust_experience(path, brackets[1] - (holder.skill_experience[skill] || 0), TRUE)
+	apply_skills(body)
 	body.active_hand_index = active_hand
 	. = equip_items(duel)
 	if(.)

@@ -30,6 +30,7 @@ type Report = {
   grade: string;
   note: string;
   recovery?: string[];
+  mirrorDifferences?: string[];
   habits?: string[];
   sections: {
     title: string;
@@ -219,7 +220,7 @@ export function CombatDummy() {
                         <Box bold color={violet}>
                           {data.mirror.species} · {data.mirror.size}
                         </Box>
-                        <Box mb={0.5}>主手为{data.mirror.hand}，重置可还原上次复制。</Box>
+                        <Box mb={0.5}>上次复制时主手为{data.mirror.hand}，未手调的项目随开战更新。</Box>
                         <Button.Confirm
                           icon="rotate"
                           fluid
@@ -237,7 +238,7 @@ export function CombatDummy() {
                             textColor="#ffd199"
                             onClick={() => setTab('装备')}
                           >
-                            查看装备差异（{data.mirror.notes.length}）
+                            查看镜像说明（{data.mirror.notes.length}）
                           </Button>
                         )}
                       </Box>
@@ -430,20 +431,23 @@ function Levels() {
             「如果连昨日的自己都无法战胜，又谈何成为传奇？」
           </Box>
           <Box color="#c5bddc">
-            镜像以健康状态出战，不复制身份、伤势、法术或权限。更换角色或断线后清除。
+            镜像以健康、满耐力和满精力出战。原有伤势、负面状态、身份和权限不会复制。更换角色或断线后清除。
           </Box>
         </Box>
       )}
       <Box style={grid}>
         <Box>
           <Box color={accent} bold mb={1}>
-            开场属性 · 1–20
+            {data.mirror ? '基础属性' : '开场属性'} · 1–20
           </Box>
           {Object.entries(data.statNames).map(([id, name]) => (
             <Level key={id} stat id={id} name={name} />
           ))}
           <Box mt={1} color="#a7bad1">
-            属性按穿戴装备后的数值设置。技能按基础等级设置，最高可达传奇。
+            {data.mirror
+              ? '镜像在基础属性上另计装备和增益。未手调的项目在开战时重新读取。'
+              : '属性按穿戴装备后的数值设置。'}
+            技能按基础等级设置，最高可达传奇。
           </Box>
         </Box>
         {(data.mirror ? groups : [null]).map((group) => (
@@ -513,7 +517,7 @@ function Equipment() {
       {!!data.mirror && (
         <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
           <Box color={violet}>
-            开战前同步当前装备和增益。手动替换或留空的槽位保持原设置，重置镜像后恢复同步。容器内容和液体不复制，特殊效果的差异见下方说明。
+            开战前同步外观、属性、技能、战斗特性、装备及正面增益。手调项目和主动留空的槽位保留，重置后恢复同步。容器内容和液体不复制。人偶使用近战 AI，无法主动施法或射击。特殊效果的差异会在开战时提示。
           </Box>
           {data.mirror.notes.map((line, index) => (
             <Box key={index} color="#ffd199">{line}</Box>
@@ -601,6 +605,14 @@ function Recap() {
               {report.recovery[0]}
             </Box>
             {report.recovery.slice(1).map((line, index) => (
+              <Box key={index} mt={0.25}>{line}</Box>
+            ))}
+          </Box>
+        )}
+        {!!report.mirrorDifferences?.length && (
+          <Box my={1} px={1.5} py={1} backgroundColor="#302645">
+            <Box bold color={violet}>镜像开场差异</Box>
+            {report.mirrorDifferences.map((line, index) => (
               <Box key={index} mt={0.25}>{line}</Box>
             ))}
           </Box>

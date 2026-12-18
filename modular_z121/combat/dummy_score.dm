@@ -313,6 +313,8 @@
 				locations += "[parse_zone(zone)] [hit_zones[zone]] 次[blocked ? "（全吸收 [blocked] 次）" : ""]"
 			attack_lines += "实际命中部位　[jointext(locations, "、")]。"
 			attack_lines += "其中 [player_absorbed] 次被护甲完全吸收，仍算命中，不另扣分。"
+	if(fight.recap_shield_started)
+		attack_lines += "人偶发动盾护 [fight.recap_shield_started] 次，实际拦截 [fight.recap_shield_blocks] 次。"
 	sections += list(score_section("进攻", player_swings ? attack : null, 40, attack_summary, attack_lines))
 
 	var/list/defense_lines = list()
@@ -334,6 +336,14 @@
 			defense_lines += "最近 [length(recent_hits)] 次受击（从开战算起）　[jointext(recent_hits, "、")]。"
 	if(casts)
 		defense_lines += cast_note
+	if(length(fight.recap_layer_hits))
+		var/most_worn = most_frequent(fight.recap_layer_hits)
+		defense_lines += "你的[most_worn]承受了 [fight.recap_layer_hits[most_worn]] 次装备损耗。人偶全场击坏护甲 [fight.recap_armor_broken] 件，击破后同部位实伤 [fight.recap_after_break_damage] 次。"
+	if(length(fight.ring_wave_results))
+		var/list/waves = list()
+		for(var/key in fight.ring_wave_results)
+			waves += "[key] [fight.ring_wave_results[key]] 次"
+		defense_lines += "人偶巨剑环扫　[jointext(waves, "、")]。"
 	sections += list(score_section("防守", incoming ? defense : null, 40, defense_summary, defense_lines))
 
 	var/list/stamina_lines = list("每次力竭扣约 6.67 分，三次扣满 20 分。本场扣 [round(20 - endurance, 0.1)] 分。")

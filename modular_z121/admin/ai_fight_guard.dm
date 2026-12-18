@@ -48,7 +48,8 @@
 		plans = weapon_special_plans(reserve, 0)
 		if(length(plans))
 			cast = choose_safe_attack(plans)
-			if(!cast?["special"] || cast["uncertain"] || (!cast["stationary_special"] && !cast["control_followup"] && !feint_reply_fits(cast, TRUE)))
+			var/pressure = valuable_art(cast) && (cast["stationary_special"] || cast["control_followup"])
+			if(!cast?["special"] || cast["uncertain"] || (!pressure && !feint_reply_fits(cast, TRUE)))
 				cast = null
 		note_stationary_decision(cast, plans)
 	if(!fighter.Adjacent(enemy))

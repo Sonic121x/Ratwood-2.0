@@ -93,7 +93,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	account = fight.npc_pilot ? fight.npc_pilot.assigned_by : participant.ckey
 	character_name = participant.real_name
 	sustained = fight.sustained_combat()
-	report = list("版本" = 11, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 12, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -184,6 +184,11 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	report["多人交战"] = fight.group_metrics()
 	report["事件省略数"] = omitted
 	report["时间线"] = ordered_events()
+	// 战果以恢复前的身体为准。恢复完成后再封存匿名结果，避免重复执行恢复。
+	if(practice?.safety)
+		practice.restore_player()
+	if(practice?.limb_stress_report)
+		report["安全对练断肢心情"] = practice.limb_stress_report
 	// deep_copy_list 会把顺序表里的子表重新写成关联键。只编码一次，计时器之后改写
 	// 回执也不会变更归档。管理员查询所需的身份、索引均不进入匿名快照。
 	var/payload = json_encode(report)

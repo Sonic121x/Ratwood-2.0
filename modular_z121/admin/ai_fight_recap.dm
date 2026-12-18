@@ -573,6 +573,10 @@
 		lines += shin_recap_line()
 	if(recap_axe_casts)
 		lines += axe_recap_line()
+	if(length(art_reasons))
+		lines += "战技选择　[format_recap_counts(art_reasons)]。"
+	if(length(ring_wave_results))
+		lines += "巨剑环扫　[format_recap_counts(ring_wave_results)]。"
 	lines += armor_zone_recap()
 	lines += parry_recap()
 	lines += ground_recap()

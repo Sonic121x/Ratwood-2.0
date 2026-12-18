@@ -67,7 +67,11 @@
 		"[SLOT_HEAD]" = list(
 			/obj/item/clothing/head/roguetown/helmet/leather, /obj/item/clothing/head/roguetown/helmet/leather/advanced,
 			/obj/item/clothing/head/roguetown/helmet/skullcap, /obj/item/clothing/head/roguetown/helmet/heavy/sheriff),
-		"[SLOT_WEAR_MASK]" = list(/obj/item/clothing/mask/rogue/facemask, /obj/item/clothing/mask/rogue/facemask/steel),
+		// 镜像对不宜直接生成的特殊装备使用首项作为替身，保持铁面具在首位。
+		"[SLOT_WEAR_MASK]" = list(
+			/obj/item/clothing/mask/rogue/facemask, /obj/item/clothing/mask/rogue/facemask/steel,
+			/obj/item/clothing/mask/rogue/facemask/padded, /obj/item/clothing/mask/rogue/facemask/leather,
+			/obj/item/clothing/mask/rogue/facemask/maille, /obj/item/clothing/mask/rogue/facemask/steel/maille),
 		"[SLOT_NECK]" = list(
 			/obj/item/clothing/neck/roguetown/coif, /obj/item/clothing/neck/roguetown/leather,
 			/obj/item/clothing/neck/roguetown/chaincoif/iron, /obj/item/clothing/neck/roguetown/chaincoif,

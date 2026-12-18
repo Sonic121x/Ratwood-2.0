@@ -118,10 +118,13 @@
 	if(!record)
 		return ..()
 	var/obj/item/bodypart/previous = record.detaching_part
+	var/list/prior_stress = record.capture_limb_stress(src)
 	record.detaching_part = src
 	. = ..()
 	if(!QDELETED(record))
 		record.detaching_part = previous
+		if(. && prior_stress)
+			record.note_limb_stress(src, prior_stress)
 
 // 胸部和无头骑士的头各有不经过普通断肢判定的实现。
 /obj/item/bodypart/chest/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)

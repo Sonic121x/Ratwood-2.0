@@ -80,6 +80,10 @@
 	var/reserve = defense_reserve(0)
 	if(plan["special"])
 		var/list/rechecked = weapon_special_plans(reserve, 0)
+		if(!length(rechecked))
+			return
+		// 换手重建意图后，战技还得胜过新主手当前可安全打出的普攻。
+		rechecked += rank_attack_intents(fighter.possible_a_intents, weapon, get_dist(fighter, enemy), enemy_attack_pending(), 0, reserve, FALSE, turn_ratings(), require_contact = TRUE)
 		var/list/cast = choose_safe_attack(rechecked, preview = TRUE)
 		if(cast?["special"] != plan["special"] || cast["weapon"] != weapon)
 			return

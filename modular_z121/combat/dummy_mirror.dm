@@ -41,6 +41,11 @@
 	var/list/using_copy
 	// 手动留空也必须锁定，不能仅根据 equipment 里是否有物品来判断。
 	var/list/manual_slots = list()
+	var/list/manual_stats = list()
+	var/list/manual_skills = list()
+	var/list/manual_traits = list()
+	// 面板仍只接受 1～20。原身已有的溢出和小数只从服务器快照取值。
+	var/list/base_offsets = list()
 	var/list/extra_slots = list()
 	var/list/omissions = list()
 
@@ -56,7 +61,7 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/is_customized()
 	// 即使换成同类型的普通装备，也已丢失原快照的强化值。
-	return length(manual_slots) || attributes_changed()
+	return length(manual_slots) || length(manual_stats) || length(manual_skills) || length(manual_traits) || attributes_changed()
 
 /datum/z121_practice_config/combat_dummy/mirror/editable_skills()
 	return SSskills.all_skills
@@ -97,7 +102,10 @@
 	// 种族固有特性由新身体生成。排除法术、临时状态、管理来源和种族禁用特性。
 	trait_choices = allowed_traits | list(TRAIT_LONGSWORDSMAN, TRAIT_SABRIST, TRAIT_BARBARICFIGHTER,
 		TRAIT_TAVERN_FIGHTER, TRAIT_STRONGKICK, TRAIT_CIVILIZEDBARBARIAN, TRAIT_BLOOD_RESISTANCE,
-		TRAIT_CRITICAL_WEAKNESS, TRAIT_STEELHEARTED, TRAIT_LIGHT_STEP, TRAIT_BREADY, TRAIT_SHARPER_BLADES)
+		TRAIT_CRITICAL_WEAKNESS, TRAIT_STEELHEARTED, TRAIT_LIGHT_STEP, TRAIT_BREADY, TRAIT_SHARPER_BLADES,
+		TRAIT_NATURALARMOR, TRAIT_COMBAT_AWARE, TRAIT_MAGEARMOR, TRAIT_MAGEDEXTERITY,
+		TRAIT_UNCAPPED_SPEED, TRAIT_SHATTER_WEAKNESS, TRAIT_HARDDISMEMBER, TRAIT_EASYDISMEMBER,
+		TRAIT_IGNOREDAMAGESLOWDOWN, TRAIT_FIRE_RESIST)
 	trait_choices -= race.inherent_traits
 	trait_choices -= race.banned_traits
 	original_traits = list()
@@ -117,17 +125,10 @@
 	var/datum/species/race = body.dna.species
 	var/list/slots = z121_practice_slots()
 	var/list/stock = equipment_options()
-	var/skip_belt = ("[SLOT_BELT]" in manual_slots) && !equipment["[SLOT_BELT]"]
-	var/skip_pockets = ("[SLOT_PANTS]" in manual_slots) && !equipment["[SLOT_PANTS]"]
 	for(var/key in slots)
 		var/slot = text2num(key)
-		if(key in manual_slots)
-			continue
 		var/obj/item/item = slot < 0 ? body.get_item_for_held_index(-slot) : body.get_item_by_slot(slot)
 		if(QDELETED(item) || item.loc != body || (item.item_flags & ABSTRACT) || istype(item, /obj/item/grabbing) || (race.mutanthands && istype(item, race.mutanthands)))
-			continue
-		if((skip_belt && (slot == SLOT_BELT_L || slot == SLOT_BELT_R)) || (skip_pockets && (slot == SLOT_L_STORE || slot == SLOT_R_STORE)))
-			omissions += "[slots[key]]未同步，配置已手动清空对应的穿戴槽。"
 			continue
 		// 即使本件装备无法生成训练替身，也不能把暂时的持械技能固化为基础技能。
 		if(slot < 0 && original_skills)
@@ -145,26 +146,46 @@
 	if(body.glasses || body.s_store || body.back)
 		omissions += "旧版眼部、外衣储物或背部槽位不支持安全穿戴，未复制。"
 
-// 编辑稿与场次分离。只重新读取装备和持物手，不改动已保存的属性、技能、特性或手动装备。
+// 先还原玩家的裸身值，再套用逐项修改。即使手动留空，也必须先剥离玩家穿戴该件装备的加成。
 /datum/z121_practice_config/combat_dummy/mirror/proc/for_round(datum/z121_practice_config/combat_dummy/mirror/saved, mob/living/carbon/human/body)
 	if(QDELETED(saved) || !body.dna?.species || saved.race_path != body.dna.species.type)
 		return "镜像角色或种族已变化，请重新复制。"
-	race_path = saved.race_path
-	species_id = saved.species_id
-	body_scale = saved.body_scale
-	size_trait = saved.size_trait
-	trait_choices = saved.trait_choices.Copy()
-	stats = saved.stats.Copy()
-	skills = saved.skills.Copy()
-	traits = saved.traits.Copy()
-	active_hand = body.active_hand_index
+	. = copy_from(body)
+	if(.)
+		return
+	manual_stats = saved.manual_stats.Copy()
+	manual_skills = saved.manual_skills.Copy()
+	manual_traits = saved.manual_traits.Copy()
+	for(var/id in manual_stats)
+		stats[id] = saved.stats[id]
+	for(var/id in manual_skills)
+		skills[id] = saved.skills[id]
+	for(var/id in manual_traits)
+		if(id in saved.traits)
+			traits |= id
+		else
+			traits -= id
 	manual_slots = saved.manual_slots.Copy()
 	for(var/key in manual_slots)
+		using_copy -= key
+		equipment -= key
 		if(saved.equipment[key])
 			equipment[key] = saved.equipment[key]
-	capture_gear(body)
-	load_copies()
+	var/list/slots = z121_practice_slots()
+	for(var/key in using_copy.Copy())
+		var/slot = text2num(key)
+		if(((slot == SLOT_BELT_L || slot == SLOT_BELT_R) && !equipment["[SLOT_BELT]"]) || ((slot == SLOT_L_STORE || slot == SLOT_R_STORE) && !equipment["[SLOT_PANTS]"]))
+			using_copy -= key
+			equipment -= key
+			omissions += "[slots[key]]缺少腰带或裤子，无法佩戴。"
 	return validate_config()
+
+/datum/z121_practice_config/combat_dummy/mirror/proc/base_value(id)
+	return stats[id] + ((id in manual_stats) ? 0 : (base_offsets[id] || 0))
+
+/datum/z121_practice_config/combat_dummy/mirror/apply_stats(mob/living/carbon/human/body)
+	for(var/id in stats)
+		z121_stat_delta(body, id, base_value(id) - z121_stat_total(body, id))
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/restore_original()
 	stats = original_stats.Copy()
@@ -172,6 +193,9 @@
 	traits = original_traits.Copy()
 	equipment = list()
 	manual_slots.Cut()
+	manual_stats.Cut()
+	manual_skills.Cut()
+	manual_traits.Cut()
 	load_copies()
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/load_copies()
@@ -194,9 +218,20 @@
 	if(action == "reset")
 		restore_original()
 		return null
-	if(action != "equip" || !islist(params) || !istext(params["id"]))
+	if(!islist(params) || !istext(params["id"]))
 		return ..()
 	var/key = params["id"]
+	if(action != "equip")
+		. = ..()
+		if(!.)
+			switch(action)
+				if("stat")
+					manual_stats |= key
+				if("skill")
+					manual_skills |= key
+				if("trait")
+					manual_traits |= key
+		return
 	if((key in extra_slots) && isnull(params["value"]))
 		equipment -= key
 	else
@@ -210,7 +245,14 @@
 /datum/z121_practice_config/combat_dummy/mirror/panel_data()
 	. = ..()
 	var/list/notes = omissions.Copy()
-	notes += "配置为基础属性。每次开战时按挑战者当时的剩余时间复制可独立生效的战斗增益。"
+	notes += "面板显示保存的基础值。每次开战重读未手调的项目和独立增益，人偶满耐力、满精力出战。"
+	for(var/id in manual_stats)
+		notes += "[get_stat_display_name(id)] · 手调为 [stats[id]]。"
+	for(var/id in manual_skills)
+		var/datum/skill/skill = GetSkillRef(text2path(id))
+		notes += "[skill.name] · 手调为 [skills[id]] 级。"
+	for(var/id in manual_traits)
+		notes += "[get_rogue_trait_display(id)] · 手动[(id in traits) ? "启用" : "关闭"]。"
 	var/list/display = equipment.Copy()
 	var/list/slots = z121_practice_slots()
 	for(var/key in manual_slots)
@@ -243,7 +285,73 @@
 	// 不沿用新生角色随机的轻度饥渴，避免倒计时里先被扣去意志。
 	body.set_nutrition(NUTRITION_LEVEL_WELL_FED)
 	body.set_hydration((HYDRATION_LEVEL_SMALLTHIRST + HYDRATION_LEVEL_HYDRATED) / 2)
-	// 只取原生常驻缩放，不复制含临时法术、动画和倒地方向的 transform。
+	apply_appearance(body, duel.target)
+	. = ..()
+	if(.)
+		return
+	return finish_gear(duel)
+
+// 不能使用 copy_physical_features()，它会转移身份、职业、阵营并共享头部特征实例。
+/datum/z121_practice_config/combat_dummy/mirror/proc/apply_appearance(mob/living/carbon/human/body, mob/living/carbon/human/player, previous_size)
+	body.set_gender(player.gender)
+	body.age = player.age
+	body.set_skin_tone(player.skin_tone)
+	body.set_mutant_skin(player.mutant_skin)
+	body.set_mutant_color(player.dna.features["mcolor"])
+	body.detail_color = player.detail_color
+	body.lip_style = player.lip_style
+	body.lip_color = player.lip_color
+	body.shavelevel = player.shavelevel
+	body.has_stubble = player.has_stubble
+	for(var/obj/item/bodypart/part as anything in body.bodyparts)
+		var/obj/item/bodypart/original = player.bodyparts_by_zone[part.body_zone]
+		if(!original)
+			continue
+		part.markings = original.markings?.Copy()
+		part.aux_markings = original.aux_markings?.Copy()
+		part.set_render_dirty()
+		if(part.body_zone != BODY_ZONE_HEAD)
+			continue
+		for(var/datum/bodypart_feature/old as anything in part.bodypart_features?.Copy())
+			if(istype(old, /datum/bodypart_feature/hair) || istype(old, /datum/bodypart_feature/face_detail) || istype(old, /datum/bodypart_feature/accessory) || istype(old, /datum/bodypart_feature/crest))
+				part.remove_bodypart_feature(old)
+		for(var/datum/bodypart_feature/feature as anything in original.bodypart_features)
+			if(!istype(feature, /datum/bodypart_feature/hair) && !istype(feature, /datum/bodypart_feature/face_detail) && !istype(feature, /datum/bodypart_feature/accessory) && !istype(feature, /datum/bodypart_feature/crest))
+				continue
+			var/datum/bodypart_feature/fresh = new feature.type()
+			fresh.accessory_type = feature.accessory_type
+			fresh.accessory_colors = feature.accessory_colors
+			if(istype(feature, /datum/bodypart_feature/hair))
+				var/datum/bodypart_feature/hair/from_hair = feature
+				var/datum/bodypart_feature/hair/to_hair = fresh
+				to_hair.hair_color = from_hair.hair_color
+				to_hair.natural_gradient = from_hair.natural_gradient
+				to_hair.natural_color = from_hair.natural_color
+				to_hair.hair_dye_gradient = from_hair.hair_dye_gradient
+				to_hair.hair_dye_color = from_hair.hair_dye_color
+			part.add_bodypart_feature(fresh)
+	var/obj/item/organ/eyes/eyes = player.getorganslot(ORGAN_SLOT_EYES)
+	var/obj/item/organ/eyes/mirror_eyes = body.getorganslot(ORGAN_SLOT_EYES)
+	if(eyes && mirror_eyes)
+		// 原生 setter 只会开启异瞳，复核时也要能从异瞳恢复为单色。
+		mirror_eyes.heterochromia = eyes.heterochromia
+		mirror_eyes.second_color = eyes.heterochromia ? eyes.second_color : eyes.eye_color
+		body.set_eye_color(eyes.eye_color, eyes.heterochromia ? eyes.second_color : null)
+	for(var/slot in list(ORGAN_SLOT_EARS, ORGAN_SLOT_TAIL, ORGAN_SLOT_TAIL_FEATURE, ORGAN_SLOT_HORNS, ORGAN_SLOT_SNOUT, ORGAN_SLOT_FRILLS, ORGAN_SLOT_WINGS))
+		var/obj/item/organ/source = player.getorganslot(slot)
+		var/obj/item/organ/copy = body.getorganslot(slot)
+		if(source && copy && source.type == copy.type)
+			copy.set_accessory_type(source.accessory_type, source.accessory_colors)
+			copy.set_render_dirty()
+	// 只取常驻缩放。开战复核时不重复叠加大个子或娇小。
+	if(previous_size && previous_size != size_trait && HAS_TRAIT_FROM(body, previous_size, "z121_practice"))
+		REMOVE_TRAIT(body, previous_size, "z121_practice")
+		if(previous_size == TRAIT_PETITE)
+			if(!z121_small_size_exempt(body))
+				z121_remove_small_size_scale(body)
+		else
+			body.transform = body.transform.Translate(0, -4)
+			body.transform = body.transform.Scale(0.8, 0.8)
 	body.dna.features["body_size"] = body_scale
 	body.dna.update_body_size()
 	if(size_trait && !HAS_TRAIT(body, size_trait))
@@ -254,14 +362,12 @@
 			body.transform = body.transform.Scale(1.25, 1.25)
 			body.transform = body.transform.Translate(0, 4)
 			body.update_transform()
-	. = ..()
-	if(.)
-		return
-	return finish_gear(duel)
+	body.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/finish_gear(datum/z121_practice_round/duel, list/updated)
 	var/mob/living/carbon/human/body = duel.pawn
 	body.active_hand_index = active_hand
+	reconcile_blessing(body)
 	var/list/slots = z121_practice_slots()
 	for(var/key in equipment)
 		var/slot = text2num(key)
@@ -289,7 +395,7 @@
 	body.regenerate_icons()
 	return null
 
-// 只替换玩家在倒计时内实际改变的自动槽位。不重建身体，也不重复穿戴未变化的附魔装备。
+// 复核时继续使用独立的本场配置，不能把再次采样的值写回玩家编辑稿。
 /datum/z121_practice_round/combat_dummy/proc/sync_mirror_gear()
 	if(settings.mirror_owner?.resolve() != target || !istype(settings.config, /datum/z121_practice_config/combat_dummy/mirror))
 		return "无法确认原镜像角色。"
@@ -311,18 +417,19 @@
 	var/list/slots = z121_practice_slots()
 	var/list/changed = list()
 	synced_slots = list()
+	var/refit_skills = !z121_dummy_config_matches(round_mirror.skills, fresh.skills) || length(round_mirror.traits ^ fresh.traits)
 	for(var/key in (round_mirror.using_copy | fresh.using_copy))
-		var/datum/z121_mirror_gear/before = round_mirror.gear[key]
-		var/datum/z121_mirror_gear/after = fresh.gear[key]
-		if(before && after && before.matches(after))
+		var/datum/z121_mirror_gear/before = (key in round_mirror.using_copy) ? round_mirror.gear[key] : null
+		var/datum/z121_mirror_gear/after = (key in fresh.using_copy) ? fresh.gear[key] : null
+		var/obj/item/worn = issued_slots[key]
+		var/skill_item = refit_skills && worn && (worn.GetComponent(/datum/component/skill_blessed) || istype(worn, /obj/item/clothing/suit/roguetown/armor/plate/ancient/artificer))
+		if(before && after && !skill_item && before.matches(after, worn))
 			continue
 		changed += key
 		synced_slots[slots[key]] = !before ? "新增" : (!after ? "清空" : "更新")
 	pawn.active_hand_index = fresh.active_hand
 	if(!("[SLOT_SHOES]" in changed) && !check_shoes())
 		return "原鞋已失效。"
-	if(!length(changed))
-		return fresh.finish_gear(src, changed)
 	var/list/refit = changed.Copy()
 	// 原生卸腰带会把挂件丢在地上。先取下挂件，腰带换好后复用原实例。
 	if("[SLOT_BELT]" in changed)
@@ -346,6 +453,18 @@
 			if(!QDELETED(item))
 				release_contents(item)
 				qdel(item)
+	// 仅应用裸身变化的差值，未卸下的装备加成仍由各自的组件管理。
+	for(var/id in MOBSTATS)
+		z121_stat_delta(pawn, id, fresh.base_value(id) - round_mirror.base_value(id))
+	for(var/id in (round_mirror.traits - fresh.traits))
+		REMOVE_TRAIT(pawn, id, "z121_practice")
+	for(var/id in (fresh.traits - round_mirror.traits))
+		ADD_TRAIT(pawn, id, "z121_practice")
+	if(refit_skills)
+		fresh.apply_skills(pawn, round_mirror.skills)
+	fresh.apply_appearance(pawn, target, round_mirror.size_trait)
+	if(!length(refit))
+		return fresh.finish_gear(src, changed)
 	var/list/previous = issued.Copy()
 	. = fresh.equip_items(src, refit)
 	if(.)

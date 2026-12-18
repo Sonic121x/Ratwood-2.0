@@ -44,6 +44,8 @@
 	var/original_mouse_opacity
 	var/added_godmode
 	var/datum/z121_dummy_safety/safety
+	var/list/player_recovery
+	var/list/limb_stress_report
 	var/obj/item/training_shoes
 	var/shoe_type
 	var/shoe_loss_logged = FALSE
@@ -297,22 +299,32 @@
 
 /datum/z121_practice_round/combat_dummy/proc/restore_player()
 	if(!safety)
-		return
+		return player_recovery
 	var/datum/z121_dummy_safety/record = safety
 	safety = null
 	record.restore()
-	. = record.recovery
+	player_recovery = record.recovery
+	limb_stress_report = record.limb_stress_report
 	qdel(record)
+	return player_recovery
 
 /datum/z121_practice_round/combat_dummy/save_recap(reason)
-	// 断线后设置可能已经释放，仍在生命恢复前按开场难度归档。
+	// 双方战果都在恢复前读取。匿名归档与个人复盘共用同一次安全结算，断线也归档。
+	if(!QDELETED(settings))
+		try
+			settings.recap = player_report(reason)
+		catch(var/exception/error)
+			settings.recap = null
+			log_runtime("战斗人偶生成个人复盘失败：[error]")
 	if(fight.dummy_record)
 		archive_challenge_record(reason)
-	if(QDELETED(settings))
+	if(QDELETED(settings) || !settings.recap)
 		return
-	settings.recap = player_report(reason)
-	if(safety)
+	if(safety || player_recovery)
 		settings.recap["recovery"] = restore_player()
+	var/list/differences = mirror_opening_report?["差异说明"]
+	if(islist(differences) && length(differences))
+		settings.recap["mirrorDifferences"] = differences.Copy()
 	if(target?.client?.z121_dummy_settings == settings)
 		to_chat(target, span_notice(chat_report(settings.recap)))
 

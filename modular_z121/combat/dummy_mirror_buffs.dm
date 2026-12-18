@@ -20,19 +20,36 @@
 		else if(istype(effect, /datum/status_effect/buff/gift_of_the_sun))
 			var/datum/status_effect/buff/gift_of_the_sun/sun = effect
 			modifiers = sun.bonus_active ? sun.sun_stats : null
-		else if(effect.duration == -1 && !istype(effect, /datum/status_effect/debuff) && !istype(effect, /datum/status_effect/buff))
+		else if(effect.duration == -1 && !istype(effect, /datum/status_effect/debuff) && !istype(effect, /datum/status_effect/buff) && !istype(effect, /datum/status_effect/mood))
 			continue
 		for(var/id in modifiers)
 			if((id in values) && isnum(modifiers[id]))
 				values[id] -= modifiers[id]
 	for(var/id in values)
-		values[id] = clamp(round(values[id]), 1, 20)
+		var/display_value = clamp(round(values[id]), 1, 20)
+		base_offsets[id] = values[id] - display_value
+		values[id] = display_value
 	return values
+
+// 特殊限时增益只模拟已生效的正面属性，不执行来源法术、施法者或场外对象的回调。
+// 不同来源各有独立到期时间，原生 on_apply / on_remove 负责上限和撤销。
+/datum/status_effect/z121_mirror_bonus
+	id = "z121_mirror_bonus"
+	alert_type = null
+	tick_interval = INFINITY
+
+/datum/status_effect/z121_mirror_bonus/on_creation(mob/living/new_owner, list/bonus, remaining)
+	id = "z121_mirror_bonus_[REF(src)]"
+	effectedstats = bonus.Copy()
+	duration = remaining
+	return ..()
 
 // 精确匹配，不自动信任子类。只复制接收者自己持有的独立效果，绝不复制施法、
 // 演奏、装备组件、阵营/契约、一次性触发器或全身状态列表。
 /datum/z121_practice_config/combat_dummy/mirror/proc/allowed_effect(datum/status_effect/effect)
 	var/static/list/allowed = list(
+		/datum/status_effect/mood/good, /datum/status_effect/mood/vgood,
+		/datum/status_effect/buff/gift_of_the_sun, /datum/status_effect/buff/fortify, /datum/status_effect/buff/featherfall,
 		/datum/status_effect/buff/snackbuff, /datum/status_effect/buff/greatsnackbuff,
 		/datum/status_effect/buff/mealbuff, /datum/status_effect/buff/greatmealbuff,
 		/datum/status_effect/buff/sweet, /datum/status_effect/buff/sermon,
@@ -79,14 +96,31 @@
 			return "含负面或混合修正"
 	if(istype(source, /datum/status_effect/debuff))
 		return "负面状态"
-	if(source.duration == -1 || !source.needs_processing)
+	// 长期正面心情使用本场独立的 mood 状态，白昼赐福由人偶按昼夜自行结算。
+	var/independent = istype(source, /datum/status_effect/mood) || istype(source, /datum/status_effect/buff/gift_of_the_sun)
+	if(!independent && (source.duration == -1 || !source.needs_processing))
 		return "非独立计时状态"
-	if(source.duration <= world.time)
+	if(source.duration != -1 && source.duration <= world.time)
 		return "已经到期"
-	if(!allowed_effect(source))
-		return "外部依赖或未列入安全清单"
 	if(body.has_status_effect(source.type))
 		return "镜像已有同类效果"
+	if(!allowed_effect(source))
+		var/list/bonus = list()
+		if(istype(source, /datum/status_effect/buff) && source.duration > world.time)
+			for(var/id in source.effectedstats)
+				if((id in MOBSTATS) && source.effectedstats[id] > 0)
+					bonus[id] = source.effectedstats[id]
+		if(!length(bonus))
+			return "外部依赖或未列入安全清单"
+		var/datum/status_effect/simulation = body.apply_status_effect(/datum/status_effect/z121_mirror_bonus, bonus, source.duration - world.time)
+		if(!istype(simulation) || QDELETED(simulation))
+			return "无法独立模拟属性"
+		var/list/applied_bonus = list()
+		for(var/id in simulation.effectedstats)
+			applied_bonus[get_stat_display_name(id)] = simulation.effectedstats[id]
+		row["实际属性加成"] = applied_bonus
+		row["部分模拟"] = TRUE
+		return "仅模拟正面属性及期限，未复现附加效果"
 	if(istype(source, /datum/status_effect/buff/z121_fulu_ward))
 		var/datum/status_effect/buff/z121_fulu_ward/ward = source
 		if(ward.remaining <= 0 || ward.owner.z121_fulu_ward != ward)
@@ -134,8 +168,10 @@
 		return
 	var/list/effects = list()
 	var/list/attributes = list()
-	mirror_opening_report = list("挑战者状态" = effects, "开场属性" = attributes)
+	var/list/differences = config.omissions.Copy()
+	mirror_opening_report = list("挑战者状态" = effects, "开场属性" = attributes, "差异说明" = differences)
 	var/copied = 0
+	var/simulated = 0
 	for(var/datum/status_effect/effect as anything in target.status_effects)
 		if(QDELETED(effect) || effect.owner != target || (!istype(effect, /datum/status_effect/buff) && !length(effect.effectedstats)))
 			continue
@@ -149,8 +185,13 @@
 		row["结果"] = skipped || "已复制"
 		if(!skipped)
 			copied++
+		else if(istype(effect, /datum/status_effect/buff) && skipped != "镜像已有同类效果" && skipped != "已经到期")
+			if(row["部分模拟"])
+				simulated++
+			differences |= "[title]（[skipped]）"
 	mirror_opening_report["复制成功"] = copied
-	mirror_opening_report["跳过"] = length(effects) - copied
+	mirror_opening_report["部分模拟"] = simulated
+	mirror_opening_report["跳过"] = length(effects) - copied - simulated
 	// 属性、装备和持械技能全部落定后，再由原生公式计算两个上限并按满状态开战。
 	pawn.updatehealth()
 	pawn.stamina = 0
@@ -160,8 +201,26 @@
 	pawn.update_move_intent_slowdown()
 	mirror_opening_report["开场上限"] = list("人偶精力" = pawn.max_energy, "挑战者精力" = target.max_energy, "人偶耐力" = pawn.max_stamina, "挑战者耐力" = target.max_stamina)
 	for(var/id in MOBSTATS)
-		attributes[get_stat_display_name(id)] = list("配置" = config.stats[id], "挑战者" = target.get_stat(id), "人偶" = pawn.get_stat(id), "差值" = pawn.get_stat(id) - target.get_stat(id))
-	mirror_opening_report["武器与握法"] = config.weapon_diagnostics(pawn)
+		var/label = get_stat_display_name(id)
+		attributes[label] = list("配置" = config.base_value(id), "挑战者" = target.get_stat(id), "人偶" = pawn.get_stat(id), "差值" = pawn.get_stat(id) - target.get_stat(id))
+		if(target.get_stat(id) != pawn.get_stat(id))
+			differences |= "[label] [target.get_stat(id)]→[pawn.get_stat(id)][(id in config.manual_stats) ? "（手调）" : ""]"
+	for(var/id in config.skills)
+		var/path = text2path(id)
+		if(!ispath(path, /datum/skill/combat) && path != /datum/skill/misc/athletics && path != /datum/skill/magic/arcane)
+			continue
+		if(pawn.get_skill_level(path) != target.get_skill_level(path))
+			var/datum/skill/skill = GetSkillRef(path)
+			differences |= "[skill.name] [target.get_skill_level(path)]→[pawn.get_skill_level(path)][(id in config.manual_skills) ? "（手调）" : ""]"
+	for(var/id in config.trait_choices)
+		if(!!HAS_TRAIT(target, id) != !!HAS_TRAIT(pawn, id))
+			differences |= "[get_rogue_trait_display(id)]（人偶[HAS_TRAIT(pawn, id) ? "持有" : "未持有"]）"
+	var/list/weapons = config.weapon_diagnostics(pawn)
+	mirror_opening_report["武器与握法"] = weapons
+	for(var/hand in weapons)
+		var/list/weapon = weapons[hand]
+		if(weapon["槽位"] == "按快照" && length(weapon["缺失意图"]))
+			differences |= "[hand]缺少[jointext(weapon["缺失意图"], "、")]"
 	mirror_opening_report["倒计时装备变化"] = synced_slots || list()
 	mirror_opening_report["未复制"] = config.omissions.Copy()
 	var/list/slots = z121_practice_slots()
@@ -173,8 +232,13 @@
 		var/obj/item/item = issued_slots[key]
 		if(QDELETED(item))
 			equipment[slots[key]] = "开战时装备已失效"
+			differences |= "[slots[key]]装备已失效"
 			continue
 		var/list/details = entry.diagnostics(item)
+		if(details["差异"] && details["差异"] != "无")
+			differences |= "[slots[key]] · [details["差异"]]"
+		if(text2num(key) < 0 && (entry.alt_grip_type != item.current_alt_grip?.type || !!entry.two_handed != !!item.wielded))
+			differences |= "[slots[key]]握法有变化"
 		var/list/applied = entry.applied_stats(item, pawn)
 		if(length(applied))
 			var/list/bonuses = list()
@@ -183,3 +247,20 @@
 			details["实际装备加成"] = bonuses
 		equipment[slots[key]] = details
 	mirror_opening_report["全身装备"] = equipment
+	// 匿名记录不包含能反推出职业的专属法术名称。只向本场挑战者列出其自己的法术。
+	var/list/spells = list()
+	for(var/datum/spell as anything in ((target.mind?.spell_list || list()) | (target.mob_spell_list || list())))
+		var/title
+		if(istype(spell, /obj/effect/proc_holder/spell))
+			var/obj/effect/proc_holder/spell/legacy = spell
+			title = initial(legacy.name)
+		else if(istype(spell, /datum/action/cooldown/spell))
+			var/datum/action/cooldown/spell/action = spell
+			title = initial(action.name)
+		if(title)
+			spells |= title
+	if(length(spells))
+		differences += "近战人偶不主动施放角色法术（[length(spells)] 种）"
+		to_chat(target, span_notice("不主动施放的法术有[html_encode(jointext(spells, "、"))]。"))
+	if(length(differences))
+		to_chat(target, span_notice("镜像健康出战，保留手调配置。开场差异（你 → 人偶）[html_encode(jointext(differences, "；"))]。"))

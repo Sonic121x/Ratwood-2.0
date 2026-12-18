@@ -395,9 +395,7 @@
 		pressure_until = primary_foe.shield_until
 		RegisterSignal(shield, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_shield_progress))
 	for(var/datum/z121_melee_attempt/attempt as anything in confirmed_armor_hits)
-		var/obj/item/clothing/armor = attempt.damaged_armor?.resolve()
-		if(istype(armor) && armor.loc == enemy && !armor.obj_broken && attempt.worn_at + 8 SECONDS > world.time)
-			watch_armor_contact(armor, attempt)
+		watch_worn_layers(attempt)
 	var/list/motion = primary_foe.last_motion
 	if(length(motion) && !isnull(motion[1]) && world.time - motion[1] <= SSfastprocess.wait && motion[8] == primary_foe.sighting && primary_foe.seen_now)
 		observed_step_at = motion[1]

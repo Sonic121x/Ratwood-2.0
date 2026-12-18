@@ -95,6 +95,9 @@
 	note_stationary_option(null)
 
 /datum/z121_ai_fight/proc/finish_stationary_cast(succeeded)
+	if(succeeded && pending_art_reason)
+		art_reasons[pending_art_reason]++
+	pending_art_reason = null
 	if(!stationary_cast_state)
 		return
 	if(!succeeded)

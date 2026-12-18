@@ -672,7 +672,7 @@
 
 // 用装备额定的可破坏部分估计相对工作量。穿甲足以越过的下一层不会拖慢同一招。
 // 相同损耗下优先集中在较快能打开缺口的部位，避免因一击同时擦伤多层而偏爱厚甲。
-/datum/z121_ai_fight/proc/breakthrough_weight(list/barriers, penetration)
+/datum/z121_ai_fight/proc/breakthrough_weight(list/barriers, penetration, list/wear_seen)
 	if(!length(barriers))
 		return 1
 	var/burden = 0
@@ -681,7 +681,9 @@
 			continue
 		if(!layer.max_integrity || (layer.resistance_flags & INDESTRUCTIBLE))
 			return 0
-		burden += layer.max_integrity * (1 - layer.integrity_failure)
+		var/nominal = layer.max_integrity * (1 - layer.integrity_failure)
+		// 回执早于原生截断，最多折算一半额定突破成本。仅在此层仍可见且挡住本招时生效。
+		burden += nominal - min(nominal * 0.5, wear_seen?[layer] || 0)
 	return 2 / (1 + burden / ARMOR_INT_CHEST_MEDIUM_STEEL)
 
 // 原生 lying_attack_check 直接读取当前选区，失败时会向玩家发消息。预选按同样规则只读比较。
@@ -750,12 +752,13 @@
 	var/list/loss = cache["loss_[key]"]
 	var/list/focus = cache["focus_[key]"]
 	var/list/barriers = cache["barriers_[key]"]
+	var/list/wear_seen = recent_layer_wear(cache)
 	var/list/feedback = special ? null : cache[intent]
 	if(!special && length(recent_attack_intents) && !feedback)
 		feedback = list()
 		var/distance = get_dist(fighter, enemy)
 		cache["offsets_[REF(intent)]"] = absorbed_aim_offsets(intent, ratings, distance)
-		if(!dummy_level)
+		if(!dummy_level?.basic)
 			cache["wear_offsets_[REF(intent)]"] = missed_armor_offsets(intent, barriers, distance)
 		for(var/zone in ratings)
 			feedback[zone] = attack_feedback_weight(intent, zone, distance, ratings[zone])
@@ -836,14 +839,14 @@
 		// 全吸收只降低本体伤害预期。仍能消耗同件护甲时，连续攻击不会自我降权。
 		wear[zone] = integrity
 		var/usable_pen = !dull && (damage_type in ARMOR_DBLOCK_TYPES) ? penetration : PEN_NONE
-		var/gain = integrity * breakthrough_weight(barriers[zone], usable_pen)
+		var/gain = integrity * breakthrough_weight(barriers[zone], usable_pen, wear_seen)
 		progress[zone] = gain * (zone2covered(zone, FEET) ? 0.5 : 1)
 		priority[zone] = progress[zone] * focus[zone]
 		if(construct_policy && gain > 0 && check_zone(zone) == BODY_ZONE_HEAD)
 			var/weight = helmet_pressure_weight(zone, barriers[zone])
 			helmet_bonus[zone] = (weight - 1) * (progress[zone] + 0.25 * priority[zone])
 	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "progress" = progress, "focus" = priority, "offsets" = cache["offsets_[REF(intent)]"])
-	if(!special && !dummy_level)
+	if(!special && !dummy_level?.basic)
 		profile["wear_offsets"] = cache["wear_offsets_[REF(intent)]"]
 	if(construct_policy)
 		profile["generic_body"] = generic_body
@@ -1663,7 +1666,7 @@
 			continue
 		var/weak_followup = shin && armor_stops && !choice["shin_chase"] && (!choice["control_followup"] || (choice["follow_wear_only"] && !choice["follow_focus"]))
 		if(weak_followup)
-			if(!start_after && !feint_setup && (!counter_position || counter_position == fighter.loc) && save_shield_cooldown(weapon, reserve))
+			if(!start_after && !feint_setup && !choice["area_value"] && (!counter_position || counter_position == fighter.loc) && save_shield_cooldown(weapon, reserve))
 				if(evaluation)
 					evaluation["reason"] = "后招仅磨甲，保留盾护"
 				continue
@@ -1674,7 +1677,8 @@
 		// 反招架不能假设目标站桩。按每波真实落点覆盖率计算，至少抵一击基础威力才为耗甲单独参选。
 		if((against_parry || ring) && choice["expected_wear"] >= ordinary_power)
 			choice["pressure_wear"] = TRUE
-		if(against_parry && (choice["pressure_wear"] || (choice["control_followup"] && !weak_followup)))
+		var/useful_control = choice["control_followup"] && !weak_followup && (!choice["follow_wear_only"] || choice["follow_focus"])
+		if(against_parry && (choice["pressure_wear"] || useful_control))
 			choice["break_parry"] = TRUE
 		if(ring && armor_stops && !choice["pressure_wear"] && !choice["area_value"])
 			if(evaluation)
@@ -1690,7 +1694,7 @@
 			choice["score"] = (waves_value - exposure_cost) * value_multiplier
 			choice["base_score"] = waves_value * resource_weight
 			// 磨甲按覆盖率折算，整次施放至少抵一次普通攻击的基础威力才值得抢先使用。
-			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!armor_stops || (choice["control_followup"] && !weak_followup) || choice["expected_wear"] >= ordinary_power))
+			if(pressure && choice["stationary_coverage"] && choice["score"] > 0 && (!armor_stops || useful_control || choice["area_value"] || choice["expected_wear"] >= ordinary_power))
 				choice["stationary_special"] = TRUE
 			if(construct_policy)
 				var/unweighted = max(0, choice["generic_waves"] - exposure_cost) * value_multiplier / aim_weight
@@ -1757,11 +1761,20 @@
 		var/power = special.z121_wave_power(fighter, enemy, weapon, wave_number, time_to_hit, feint_setup)
 		if(power <= 0 && !axe)
 			continue
+		var/extra = 0
+		if(ring && wave_number == 3 && ishuman(enemy))
+			var/datum/special_intent/greatsword_swing/swing = special
+			extra = swing.z121_extra_power(fighter, enemy)
 		if(wear_share > 0)
 			var/wear = power * wear_share
 			choice["expected_wear"] += wear * coverage
 			// 环扫确认被甲挡伤时只看耗甲收益。其他战技保留原有折价估值，二者不叠加。
 			power = ring ? wear * 0.35 : max(power, wear * 0.35)
+			if(extra)
+				choice["ring_extra_wear"] = extra * wear_share * coverage
+				choice["expected_wear"] += choice["ring_extra_wear"]
+				extra *= wear_share * 0.35
+		power += extra
 		var/raw_power = power
 		if(construct_policy)
 			power *= fixed_species_weight(special, weapon, time_to_hit, feint_setup, choice)

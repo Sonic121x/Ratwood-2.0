@@ -17,6 +17,8 @@
 	var/list/recap_armor_zones = list()
 	var/list/recap_focus_labels = list()
 	var/list/recap_focus_wear = list()
+	var/list/recap_layer_hits = list()
+	var/list/recap_wear_locations = list()
 	var/recap_wear_offsets = 0
 	var/recap_wear_redirects = 0
 
@@ -42,6 +44,8 @@
 	var/armor_damage_expected
 
 /datum/z121_melee_attempt
+	// 只保存本击确认的损耗信号，不持有装备本体，也不查询耐久余额。
+	var/list/layer_wear
 	var/datum/weakref/damaged_armor
 	var/datum/weakref/missed_armor
 	var/datum/weakref/focused_armor
@@ -68,8 +72,10 @@
 
 /datum/z121_ai_fight/proc/armor_zone_recap()
 	var/list/lines = list()
-	if(!dummy_level)
+	if(!dummy_level?.basic)
 		lines += "集中磨甲　实际继续损耗 [format_recap_counts(recap_focus_wear)]。耗甲时瞄点偏移 [recap_wear_offsets] 次，其中未损耗原定防具 [recap_wear_redirects] 次。击破后实伤 [recap_after_break_damage] 次。"
+		if(length(recap_layer_hits))
+			lines += "实际损耗装备　[format_recap_counts(recap_layer_hits)]。"
 	for(var/zone in recap_armor_zones)
 		var/datum/z121_armor_zone_recap/stats = recap_armor_zones[zone]
 		if(!stats.contacts && !stats.estimates && !stats.followups)
@@ -79,7 +85,8 @@
 	return lines
 
 /datum/z121_ai_fight/proc/armor_focus_metrics()
-	return list("集中损耗装备" = recap_focus_wear.Copy(), "耗甲时瞄点偏移" = recap_wear_offsets, "偏移后未损耗原定防具" = recap_wear_redirects, "击破后实伤" = recap_after_break_damage)
+	return list("集中损耗装备" = recap_focus_wear.Copy(), "耗甲时瞄点偏移" = recap_wear_offsets, "偏移后未损耗原定防具" = recap_wear_redirects, "击破后实伤" = recap_after_break_damage,
+		"实际损耗装备" = recap_layer_hits.Copy(), "瞄点与承伤部位" = recap_wear_locations.Copy())
 
 // 盾牌要求连续两次挡下，护甲则按近四击中同件装备真正吸收的次数记录。
 /datum/z121_ai_fight/proc/reset_equipment_streak(obj/item/source)
@@ -136,7 +143,7 @@
 /datum/z121_ai_fight/proc/record_armor_progress(datum/z121_melee_attempt/attempt)
 	// 完全吸收校准瞄点。较低难度仍从最近四次普攻中寻找磨甲进展。
 	attempt.absorbed_at = world.time
-	if(dummy_level)
+	if(dummy_level?.basic)
 		track_armor_wear(attempt)
 
 /datum/z121_ai_fight/proc/watch_armor_contact(obj/item/clothing/gear, datum/z121_melee_attempt/attempt)
@@ -145,18 +152,29 @@
 		RegisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX), PROC_REF(reset_armor_progress))
 	LAZYSET(armor_contacts, ref, attempt)
 
-// 一次原生结算只记一击。多层损耗取实际承伤且防护最高的一层，不按瞄点推算。
+/datum/z121_ai_fight/proc/watch_worn_layers(datum/z121_melee_attempt/attempt)
+	if(isnull(attempt.worn_at) || world.time >= attempt.worn_at + 8 SECONDS)
+		return
+	for(var/datum/weakref/ref as anything in attempt.layer_wear)
+		var/obj/item/clothing/layer = ref.resolve()
+		if(istype(layer) && layer.loc == enemy && !layer.obj_broken)
+			watch_armor_contact(layer, attempt)
+	var/obj/item/clothing/missed = attempt.missed_armor?.resolve()
+	if(istype(missed) && missed.loc == enemy && !missed.obj_broken)
+		watch_armor_contact(missed, attempt)
+
+// 多层损耗仍只占一次历史。每个目标各自保留最近四次有效回执。
 /datum/z121_ai_fight/proc/track_armor_wear(datum/z121_melee_attempt/attempt)
 	var/obj/item/clothing/gear = attempt.damaged_armor?.resolve()
 	if(!istype(gear) || gear.obj_broken || gear.loc != enemy || (gear in enemy.held_items))
 		return
 	attempt.worn_at = world.time
-	if(!dummy_level)
+	if(!dummy_level?.basic)
 		LAZYADD(confirmed_armor_hits, attempt)
 		if(length(confirmed_armor_hits) > 4)
 			confirmed_armor_hits.Cut(1, 2)
 		cached_ratings = null
-	var/list/history = dummy_level ? recent_attack_intents : confirmed_armor_hits
+	var/list/history = dummy_level?.basic ? recent_attack_intents : confirmed_armor_hits
 	for(var/datum/weakref/ref as anything in armor_contacts)
 		var/datum/z121_melee_attempt/prior = armor_contacts[ref]
 		if((prior in history) && world.time < prior.worn_at + 8 SECONDS)
@@ -165,15 +183,32 @@
 		if(old)
 			UnregisterSignal(old, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
 		armor_contacts -= ref
-	watch_armor_contact(gear, attempt)
-	var/obj/item/clothing/missed = attempt.missed_armor?.resolve()
-	if(missed)
-		watch_armor_contact(missed, attempt)
+	if(dummy_level?.basic)
+		watch_armor_contact(gear, attempt)
+	else
+		watch_worn_layers(attempt)
+
+// 一轮选招只汇总一次。仅用自身观察到的损耗估计相对进展，不用它预测哪一击一定破甲。
+/datum/z121_ai_fight/proc/recent_layer_wear(list/cache)
+	if(dummy_level?.basic || !length(confirmed_armor_hits))
+		return
+	if(!isnull(cache["recent_wear"]))
+		return cache["recent_wear"]
+	var/list/totals = list()
+	for(var/datum/z121_melee_attempt/attempt as anything in confirmed_armor_hits)
+		if(isnull(attempt.worn_at) || world.time >= attempt.worn_at + 8 SECONDS)
+			continue
+		for(var/datum/weakref/ref as anything in attempt.layer_wear)
+			var/obj/item/clothing/layer = ref.resolve()
+			if(istype(layer) && layer.loc == enemy && !layer.obj_broken && !(layer in enemy.held_items))
+				totals[layer] += attempt.layer_wear[ref]
+	cache["recent_wear"] = totals
+	return totals
 
 /datum/z121_ai_fight/proc/focus_armor()
 	if(!length(armor_contacts))
 		return
-	var/list/history = dummy_level ? recent_attack_intents : confirmed_armor_hits
+	var/list/history = dummy_level?.basic ? recent_attack_intents : confirmed_armor_hits
 	var/obj/item/clothing/latest
 	for(var/i = length(history), i >= 1, i--)
 		var/datum/z121_melee_attempt/last = history[i]
@@ -189,7 +224,7 @@
 			if(prior.damaged_armor == last.damaged_armor && !isnull(prior.worn_at) && world.time < prior.worn_at + 8 SECONDS)
 				return gear
 	// 密集招架下能取得的样本较少。优先复用真正受损的装备，不以未命中的原瞄点代替。
-	if(!dummy_level && latest && can_pressure_parry())
+	if(!dummy_level?.basic && latest && can_pressure_parry())
 		return latest
 
 /datum/z121_ai_fight/proc/focusing_armor(obj/item/gear)
@@ -259,6 +294,7 @@
 	clear_equipment_watch()
 	if(!enemy || enemy.z121_damage_generation != impact.damage_generation + 1)
 		if(impact.damaged_armor || impact.broken_coverage)
+			note_art_impact(impact)
 			finish_followup_hit(impact, cast = TRUE)
 		return
 	if(impact.helmet_absorbed)
@@ -270,6 +306,7 @@
 			confirm_dodge_cast_damage(impact.zone)
 		record_breach_followup(impact)
 		record_guard_followup(impact.started_at)
+	note_art_impact(impact)
 	finish_followup_hit(impact, cast = TRUE)
 
 /datum/z121_ai_fight/proc/watch_armor_layers(zone, damage_flag, datum/z121_melee_attempt/attempt, datum/intent/strike)
@@ -286,7 +323,7 @@
 	if(length(coverage))
 		var/datum/z121_armor_zone_recap/stats = armor_zone_record(zone)
 		attempt.armor_zone_stats = stats
-		if(!dummy_level)
+		if(!dummy_level?.basic)
 			observe_wear_plan(attempt, zone, damage_flag)
 		// 按实际落点在原生扣耐久之前估值，避免把击坏后的新防护当成这一击的条件。
 		if(strike?.masteritem && rating)
@@ -317,7 +354,7 @@
 	for(var/obj/item/gear as anything in watched_equipment)
 		if(!QDELETED(gear))
 			UnregisterSignal(gear, list(COMSIG_OBJ_TAKE_DAMAGE, COMSIG_ITEM_BROKEN))
-	if(!dummy_level && equipment_damage_flag && equipment_attempt?.damaged_armor && equipment_attempt.armor_zone_stats && !QDELETED(enemy))
+	if(!dummy_level?.basic && equipment_damage_flag && equipment_attempt?.damaged_armor && equipment_attempt.armor_zone_stats && !QDELETED(enemy))
 		finish_wear_feedback(equipment_attempt)
 	// 一击可能同时击坏多层，整次结算完成后再复查同一落点。
 	if(equipment_attempt?.broken_coverage && equipment_attempt.armor_zone_stats && equipment_attempt.zone && equipment_damage_flag && !QDELETED(enemy) && ishuman(enemy))
@@ -364,14 +401,25 @@
 		attempt.armor_zone_stats.layers_hit++
 		// 原生此信号早于击坏阈值截断，不用隐藏剩余耐久倒算实际扣除量。
 		attempt.armor_zone_stats.wear_reported += amount
-	if(attempt.focused_armor && attempt.focused_armor == WEAKREF(gear))
-		var/label = recap_focus_labels[attempt.focused_armor]
+	var/datum/weakref/layer_ref = WEAKREF(gear)
+	if(!dummy_level?.basic && attempt.armor_zone_stats)
+		var/label = recap_focus_labels[layer_ref]
 		if(!label)
 			label = "[initial(gear.name)]（[length(recap_focus_labels) + 1]）"
-			recap_focus_labels[attempt.focused_armor] = label
-		recap_focus_wear[label]++
-		if(attempt.dummy_strike)
-			attempt.dummy_strike["集中损耗装备"] = label
+			recap_focus_labels[layer_ref] = label
+		LAZYSET(attempt.layer_wear, layer_ref, amount)
+		recap_layer_hits[label]++
+		var/aim = attempt.aimed_zone ? parse_zone(attempt.aimed_zone) : "战技"
+		var/location = "[aim]→[parse_zone(attempt.zone)]·[label]"
+		recap_wear_locations[location]++
+		if(row)
+			var/list/actual = row["实际耗甲"] || list()
+			actual[location]++
+			row["实际耗甲"] = actual
+		if(attempt.focused_armor == layer_ref)
+			recap_focus_wear[label]++
+			if(row)
+				row["集中损耗装备"] = label
 	if(!attempt.damaged_armor)
 		if(attempt.intent_recap)
 			attempt.intent_recap.results["worn"]++

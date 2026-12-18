@@ -190,6 +190,9 @@
 			affected_ears.deaf = min(affected_ears.deaf, deaf_limit)
 		if(!restore_condition())
 			complete = FALSE
+		else if(limb_stress_report)
+			limb_stress_report["结果"] = restore_limb_stress()
+			recovery += limb_stress_report["结果"]
 	catch(var/exception/condition_error)
 		complete = FALSE
 		log_runtime("战斗人偶恢复伤势失败：[condition_error]")

@@ -143,6 +143,13 @@
 	if(!attacker)
 		return
 	confirm_incoming_round(attacker, hit.absorbed ? "护甲吸收" : "命中")
+	// 只在实际起手的自缚窗口内、移动确实受限时统计已匹配到普攻的回执。
+	var/datum/special_intent/greatsword_swing/ring = started_special
+	if(istype(ring) && ring.z121_recap_started_at == recap_cast_started_at && world.time < recap_cast_started_at + ring.self_immob && !(fighter.mobility_flags & MOBILITY_MOVE))
+		var/key = hit.absorbed ? "定身期普攻全吸收" : "定身期普攻实伤"
+		ring_wave_results[key]++
+		if(dummy_record?.cast_event)
+			dummy_record.cast_event[key]++
 	if(attacker != enemy)
 		return
 	// 通用对练副本没有建筑人偶的独立评分回执，改用已确认的本次肢体或护甲接触。
@@ -185,10 +192,10 @@
 		return observed_pair
 	return WEAKREF(active)
 
-/datum/z121_ai_fight/proc/preferred_shield_zone(require_repeat = FALSE, predict = FALSE)
+/datum/z121_ai_fight/proc/preferred_shield_zone(require_repeat = FALSE)
 	var/obj/item/active = enemy.get_active_held_item()
 	if(active && (!active.alpha || active.invisibility > fighter.see_invisible))
-		return (require_repeat || predict) ? null : BODY_ZONE_CHEST
+		return require_repeat ? null : BODY_ZONE_CHEST
 	var/datum/source = active_attack_source()
 	var/list/scores = list()
 	var/list/counts = list()
@@ -198,16 +205,18 @@
 		var/weight = (12 SECONDS) - (world.time - hit.at)
 		if(weight <= 0)
 			break
-		if(hit.attack_source != source || (require_repeat && hit.absorbed))
+		if(hit.attack_source != source)
 			continue
 		var/obj/item/bodypart/part = hit.part_ref.resolve()
 		if(!part || part != fighter.get_bodypart(hit.zone))
 			continue
-		// 眼、手、足等精确命中归入对应大部位。只用自己能感受到的损伤，不读取对方瞄准输入。
+		// 判甲取真实落点，举盾才按原生 check_zone 合并至大部位。头盔厚度不能代替咽喉防护。
 		var/injury = clamp((part.brute_dam + part.burn_dam) / max(1, part.max_damage), 0, 1)
-		var/protection = armor_rating(fighter, hit.zone, hit.damage_type)
+		var/protection = armor_rating(fighter, hit.landed_zone || hit.zone, hit.damage_type)
 		scores[hit.zone] += weight * (hit.absorbed ? 0.3 : 1) * (1 + 0.35 * injury + 0.25 * hit.precise) / (1 + protection * 0.1)
-		counts[hit.zone]++
+		// 两次受击可以包含同区吸收，但仅有吸收不能取得护位优先权。
+		if(!require_repeat || world.time < hit.at + 6 SECONDS)
+			counts[hit.zone]++
 		if(!hit.absorbed && isnull(latest_damage[hit.zone]))
 			latest_damage[hit.zone] = hit.at
 	var/best_zone
@@ -216,12 +225,10 @@
 		var/recent_damage = !isnull(latest_damage[zone]) && world.time < latest_damage[zone] + 6 SECONDS
 		if(require_repeat && (counts[zone] < 2 || !recent_damage))
 			continue
-		if(predict && counts[zone] < 2 && !(recent_damage && shield_attack_expected()))
-			continue
 		if(scores[zone] > best_score)
 			best_zone = zone
 			best_score = scores[zone]
-	if(require_repeat || predict)
+	if(require_repeat)
 		return best_zone
 	return best_zone || BODY_ZONE_CHEST
 
@@ -241,19 +248,24 @@
 // 偶尔被甲挡下不打断对同部位的判断，但只挨过护甲吸收时仍让位给有把握的进攻战技。
 /datum/z121_ai_fight/proc/sustained_shield_pressure(zone)
 	var/datum/source = active_attack_source()
-	var/count = 0
 	var/same_zone = 0
-	var/hurt_here = FALSE
+	var/damage = 0
 	for(var/datum/z121_shield_hit/hit as anything in recent_shield_hits)
-		if(hit.attack_source != source || world.time >= hit.at + 6 SECONDS || hit.part_ref.resolve() != fighter.get_bodypart(hit.zone))
+		if(hit.zone != zone || hit.attack_source != source || world.time >= hit.at + 6 SECONDS || hit.part_ref.resolve() != fighter.get_bodypart(hit.zone))
 			continue
-		if(hit.zone == zone)
-			same_zone++
-			if(!hit.absorbed)
-				hurt_here = TRUE
+		same_zone++
 		if(!hit.absorbed)
-			count++
-	return count >= 2 || (hurt_here && same_zone >= 2)
+			damage++
+	return damage >= 2 || (damage && same_zone >= 3)
+
+// 只在护位实际成立后写时间线。精确部位取最近一次实伤，不能当成玩家下次的瞄点。
+/datum/z121_ai_fight/proc/shield_evidence_label(zone)
+	var/datum/source = active_attack_source()
+	for(var/i = length(recent_shield_hits), i >= 1, i--)
+		var/datum/z121_shield_hit/hit = recent_shield_hits[i]
+		if(hit.zone == zone && hit.attack_source == source && !hit.absorbed && world.time < hit.at + 6 SECONDS && hit.part_ref.resolve() == fighter.get_bodypart(zone))
+			return "[parse_zone(hit.landed_zone || zone)]实伤，护住[parse_zone(zone)]"
+	return parse_zone(zone)
 
 // 近身时，腿甲挡伤且后招只能磨甲，先留出观察来招的机会。盾技不可用或对方已远离时不留。
 /datum/z121_ai_fight/proc/save_shield_cooldown(obj/item/weapon, reserve)
@@ -267,13 +279,7 @@
 		return FALSE
 	if(saving_stamina())
 		return !!rest_shield_contact(null, TRUE)
-	return length(recent_attack_intents) < 2 || preferred_shield_zone(predict = TRUE)
-
-/datum/z121_ai_fight/proc/shield_attack_expected()
-	if(expected_enemy_strike())
-		return TRUE
-	var/datum/intent/seen = recovery_intent?.resolve()
-	return seen && seen.masteritem == enemy.get_active_held_item() && !enemy_has_two_melee_weapons() && opening_time_left() > 0
+	return length(recent_attack_intents) < 2 || preferred_shield_zone(require_repeat = TRUE)
 
 /datum/z121_ai_fight/proc/planned_shield_zone()
 	var/zone = preferred_shield_zone(require_repeat = TRUE)
@@ -407,16 +413,13 @@
 		shield_round_available = TRUE
 	var/hold_for_pressure = FALSE
 	if(direct && !direct["feint"] && !direct["step"] && !direct["start_delay"])
-		if(direct["stationary_special"])
+		if(direct["special"])
 			hold_for_pressure = sustained_shield_pressure(zone)
-			if(!hold_for_pressure)
-				return shield_declined("优先战技压制站桩")
-		else if(direct["special"] && direct["control_followup"] && !direct["uncertain"])
-			hold_for_pressure = sustained_shield_pressure(zone)
-			if(!hold_for_pressure)
-				return shield_declined("优先控制战技接追击")
+			if(!hold_for_pressure && valuable_art(direct))
+				return shield_declined(direct["control_followup"] ? "优先控制战技接追击" : "优先实伤或多目标战技")
 		else if(secure_strike(direct))
 			return shield_declined("优先可靠实伤")
+	var/evidence = shield_evidence_label(zone)
 	stop_short_chase()
 	if(!validate() || react_to_warnings())
 		return TRUE
@@ -446,9 +449,9 @@
 			note_stationary_option("持续受伤，优先盾护")
 		shield_declined(null)
 		recap_shield_zones[parse_zone(prepared_guard.protected_zone)]++
-		var/choice = shield_attack_expected() ? "预计再攻" : "同部位重复受击"
-		recap_shield_choices[hold_for_pressure ? "持续受伤，优先盾护" : choice]++
-		dummy_record?.event("举盾", "[parse_zone(prepared_guard.protected_zone)]·[hold_for_pressure ? "持续受伤，优先盾护" : choice]")
+		var/choice = hold_for_pressure ? "持续受伤，优先盾护" : (direct?["special"] ? "放弃低收益战技" : "同部位受击且预计再攻")
+		recap_shield_choices[choice]++
+		dummy_record?.event("举盾", "[evidence]·[choice]")
 		interrupt_counter_setup("提前举盾")
 	else
 		shield_declined("原生发动未成功")

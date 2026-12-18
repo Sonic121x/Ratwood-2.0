@@ -93,11 +93,35 @@
 /datum/z121_ai_fight/proc/stationary_attack_window()
 	return stationary_pressure() && !recovering_stamina && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending() && !enemy_hand_may_answer() && !pursuit_time_left() && !observed_opening_covers(0) && !guard_reply_available() && !own_feint_active() && !pursuit_marker(/datum/status_effect/debuff/riposted)
 
-// 先保留真正覆盖当前站位的战技，再走双方的收招风险复核。重新打分后不能选回被排除的候选。
-/datum/z121_ai_fight/proc/stationary_cast(list/plans)
+// 站桩修正波次覆盖率。普通出招、反击和收招风险复算都以本轮仍可用的招式为基准。
+// 只够磨甲的战技不能挤掉可靠实伤；能接实伤的控制和有效范围攻击可以近分优先。
+/datum/z121_ai_fight/proc/valuable_art(list/plan)
+	if(!plan?["special"] || plan["utility"] || plan["uncertain"] || plan["rhythm_risk"] || plan["gap"] || plan["score"] <= 0)
+		return FALSE
+	return secure_strike(plan) || plan["area_value"] || (plan["control_followup"] && !plan["follow_wear_only"])
+
+/datum/z121_ai_fight/proc/stationary_cast(list/plans, list/ordinary)
+	if(construct_policy == /datum/species/construct/metal)
+		plans = filter_head_gambles(plans)
 	var/list/best
+	var/peak = 0
+	var/secure = FALSE
 	for(var/list/plan as anything in plans)
-		if(!plan["stationary_special"] || plan["score"] <= 0 || plan["uncertain"] || plan["rhythm_risk"] || plan["gap"])
+		if(plan["score"] <= 0 || plan["uncertain"] || plan["rhythm_risk"] || plan["gap"])
+			continue
+		peak = max(peak, plan["score"])
+		if(!plan["special"] && !plan["feint"] && secure_strike(plan))
+			secure = TRUE
+	for(var/list/option as anything in ordinary)
+		if(option["gap"] || option["uncertain"] || option["rhythm_risk"])
+			continue
+		peak = max(peak, option["score"])
+		if(secure_strike(option))
+			secure = TRUE
+	for(var/list/plan as anything in plans)
+		if(!plan["stationary_special"] || plan["score"] <= 0 || plan["uncertain"] || plan["rhythm_risk"] || plan["gap"] || plan["score"] < peak * 0.9)
+			continue
+		if(secure && !valuable_art(plan))
 			continue
 		if(!best || plan["score"] > best["score"] || (plan["score"] == best["score"] && plan["stationary_coverage"] > best["stationary_coverage"]))
 			best = plan
@@ -141,10 +165,14 @@
 	var/turf/target = enemy.loc
 	var/list/here = weapon_special_plans(reserve, 0, delay, counter_position = origin)
 	var/list/local_cast = choose_safe_attack(here, preview = TRUE, position = origin)
-	if(local_cast?["stationary_special"])
+	// 同轮只算一次原格的下一击。可用战技不足以胜过原地进攻时，不为其占用换角机会。
+	var/has_melee = counter_lane_clear(origin, target, fighter.possible_a_intents)
+	var/list/ordinary
+	if(has_melee)
+		ordinary = rank_attack_intents(fighter.possible_a_intents, weapon, get_dist(origin, target), FALSE, 0, reserve, FALSE, turn_ratings(), start_after = delay, require_contact = TRUE, position = origin)
+	if(local_cast?["stationary_special"] && stationary_cast(list(local_cast), ordinary))
 		stationary_cast_tile = origin
 		return preserve_cast
-	var/has_melee = counter_lane_clear(origin, target, fighter.possible_a_intents)
 	var/list/visible = turn_view()
 	var/list/impacts = possible_weapon_impacts()
 	var/turf/best
@@ -164,7 +192,7 @@
 		if(!length(options))
 			continue
 		var/list/choice = choose_safe_attack(options, preview = TRUE, position = step)
-		if(!choice?["stationary_special"])
+		if(!choice?["stationary_special"] || !stationary_cast(list(choice), ordinary))
 			continue
 		var/score = choice["score"] * (1 + choice["stationary_coverage"]) / (1 + risk / 12)
 		if(get_dist(step, target) == preferred_contact_distance())
