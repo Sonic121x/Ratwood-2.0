@@ -159,7 +159,7 @@
 		var/can_reply = separation <= next_hit.reach && counter_lane_clear(step, target, list(next_hit))
 		// 躲到柱后时要能在出手前重新露头。能直接从安全格接招时无需等待回切。
 		if(find_cover && (separation <= other_reach || allow_exit) && risk <= current_risk && !enemy_lane_to(step))
-			if(can_reply || (world.time + angle_interval(origin, step) + max(world.tick_lag, dummy_level?.decision_interval) <= ready_at && tactical_step(step, origin)))
+			if(can_reply || (world.time + angle_interval(origin, step) + max(world.tick_lag, dummy_level?.decision_interval) <= ready_at && reversible_exit(origin, step)))
 				var/cover_score = 20 + (separation <= other_reach ? 8 : 0) + can_reply * 8 + (current_risk - risk) / 3
 				if(cover_score > best_score)
 					best_score = cover_score

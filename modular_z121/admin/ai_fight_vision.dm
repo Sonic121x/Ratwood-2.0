@@ -198,6 +198,18 @@
 /datum/z121_ai_fight/proc/pawn_return_known(turf/from, turf/tile)
 	return pawn_ground && from && !warned_turfs[from] && !known_trap_on(from) && !burning_tiles[from] && pawn_memory_edge(from, tile) && !pawn_floor_seen(tile)
 
+// 从记忆中的一步退路只能试算原路回到脚下，不能借此从视锥外继续拓展路径。
+// 真正回切时出发格已是当前格，照常走 tactical_step 和 move_one 的完整校验。
+/datum/z121_ai_fight/proc/reversible_exit(turf/home, turf/step)
+	if(home != fighter.loc || !uses_pawn_vision() || !pawn_return_known(home, step))
+		return tactical_step(step, home)
+	if(pawn_ground_danger(home) || step_recently_stopped(step, home) || step.z121_automatic_transfer() || home.z121_automatic_transfer())
+		return FALSE
+	for(var/obj/structure/stairs/stairs in step)
+		if(stairs.get_target_loc(get_dir(step, home)))
+			return FALSE
+	return home.z121_walk_edge(fighter, step) && step.z121_walk_edge(fighter, home) && !steps_into_swing(step, home) && !enters_charge_lane(step, home)
+
 /datum/z121_ai_fight/proc/pawn_ground_danger(turf/tile)
 	return warned_turfs[tile] || stasis_tiles[tile] || burning_tiles[tile] || known_trap_on(tile)
 

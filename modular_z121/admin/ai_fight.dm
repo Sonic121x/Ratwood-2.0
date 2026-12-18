@@ -835,7 +835,12 @@
 	state.other_hand_ready = !state.disabled && enemy_hand_may_answer()
 	if(!state.opening)
 		counter_ready = FALSE
-	var/datum/intent/incoming = state.threatened ? enemy.used_intent : null
+	var/datum/intent/incoming
+	if(state.threatened)
+		if(dummy_level?.basic)
+			incoming = enemy.used_intent
+		else
+			incoming = isanimal(enemy) ? primary_foe?.live_swing() : observed_charge_threat()
 	var/datum/intent/visible_swing
 	if(enemy.is_swinging() && observed_victim?.resolve() == fighter)
 		visible_swing = observed_intent?.resolve()
@@ -889,6 +894,8 @@
 
 // 只在紧急行动、失能追击和回气均未接管时进行选招。
 /datum/z121_ai_fight/proc/choose_exchange(datum/z121_exchange_state/state)
+	if(resume_after_exit(state))
+		return
 	// 先检查本轮能否争取交缠。保留可以立即兑现的攻击，不在预判阶段更改攻击选区。
 	var/bind_window = !dummy_level && !state.disabled && !state.pressing && !pressed_intent && !has_secondary_threat() && predict_bind(attack_unresolved(), TRUE)
 	// 已迈出的诱步先复核第二步或回切；能在当前位置打到时直接让给正常反击。
@@ -904,6 +911,8 @@
 	if(dummy_level && !dummy_level.attack_ready())
 		state.ready = FALSE
 		interrupt_counter_setup("难度间隔")
+		if(try_defensive_step(state))
+			return
 		if(!continuing && try_tempo_action(state))
 			return
 		if(!state.disabled && (try_offhand_shield(state.opening, state.reserve, null) || try_recover_weapon(state.opening)))
@@ -938,6 +947,8 @@
 	if(reply && !pressed_intent)
 		attack_aim = choose_counter_reply(state.opening, state.reserve, state.other_hand_ready, state.pressing)
 		mark_ready_opportunity(attack_aim)
+		if(counter_can_yield_step(attack_aim) && try_defensive_step(state, bind_window))
+			return
 		if(bind_window && attack_aim && !secure_strike(attack_aim) && !attack_aim["control_followup"] && prefer_bind_now())
 			defense_hold_at = world.time
 			return
@@ -967,7 +978,7 @@
 			return
 		if(attack_aim && prepare_counter_reply(attack_aim))
 			return
-		if(!attack_aim && reply && !reply.needs_approach && !state.threatened && (!dummy_level || !state.other_hand_ready) && give_up_counter_for_chase(TRUE))
+		if(!attack_aim && reply && !reply.needs_approach && !state.threatened && (!dummy_level?.basic || !state.other_hand_ready) && give_up_counter_for_chase(TRUE))
 			reply = null
 	if(!prioritize_hit && !state.pressing && !attack_aim && !pressed_intent && try_recover_weapon(state.opening))
 		return
@@ -981,6 +992,8 @@
 			return
 		if(reply)
 			// 仍在等合法出手或需要防守，不能把它当成普通追击。
+			if(!dummy_level?.basic && !hand_ready() && !state.threatened)
+				cooldown_footwork(state)
 			return
 	state.spacing = clamp(fighter.a_intent.reach, 2, 3)
 	// 只为同一轮起手短暂留出招架或侧移的时间，敌人一直蓄力也会重新进攻。
@@ -991,7 +1004,7 @@
 	state.guarding = !state.opening && !pressed_intent && world.time < guard_until
 	state.ready = world.time >= special_recovery_until && hand_ready()
 	var/attack_window = (counter_window?.pursuing || (state.pressing && !attack_aim)) ? 0 : state.opening
-	if(!dummy_level && state.other_hand_ready)
+	if(!dummy_level?.basic && state.other_hand_ready)
 		// 即使本轮已经放弃反击准备，另一手仍可能还击。保留快攻时限，避免把零窗口传给 quick_reply_fits。
 		attack_window = state.opening
 	var/idle = !pressed_intent && !state.guarding
@@ -1004,12 +1017,14 @@
 	// 两手与战技只选一次。已确认的窗口和能立即兑现的实伤优先于让出先手。
 	var/datum/intent/paired = attack_aim?["paired"]
 	var/timely = secure_strike(attack_aim) && !attack_aim["start_delay"] && !attack_aim["windup"] && !attack_aim["rhythm_risk"] && (!paired || !attack_windup(paired))
+	if(!timely && !reply && !attack_aim?["control_followup"] && !attack_aim?["feint"] && !attack_aim?["break_parry"] && try_defensive_step(state, bind_window))
+		return
 	if(bind_window && !timely && !attack_aim?["control_followup"] && prefer_bind_now())
 		defense_hold_at = world.time
 		end_ready_opportunity(TRUE)
 		return
 	if(!timely && !state.disabled && !state.threatened && !pressed_intent && defer_costly_trade(attack_aim))
-		if(!reply && !state.other_hand_ready)
+		if(!reply)
 			cooldown_footwork(state)
 		return
 	if(!continuing && !reply && !timely && !attack_aim?["feint"] && !attack_aim?["break_parry"] && try_tempo_action(state))
@@ -1049,11 +1064,18 @@
 
 // 进阶的难度间隔和普通手部冷却共用同一次走位机会。没选中反招架落点仍可截步或接敌。
 /datum/z121_ai_fight/proc/cooldown_footwork(datum/z121_exchange_state/state)
-	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || known_enemy_guard())
+	if(state.disabled || state.pressing || state.threatened || (dummy_level?.basic && state.other_hand_ready) || known_enemy_guard())
 		return FALSE
 	// 多波战技在首波之后仍有未结算的覆盖区。紧急避险已在上游处理。
 	if(attack_unresolved())
 		return TRUE
+	if(try_defensive_step(state))
+		return TRUE
+	if(exit_home && fighter.loc == exit_landing && enemy.loc == exit_target && !enemy_lane_to(fighter.loc) && exchange_reach(TRUE))
+		return TRUE
+	// 无断线位置时仍可在冷却中改善角度，不为换角主动迎向另一把武器。
+	if(state.other_hand_ready)
+		return try_angle_step(state)
 	if(try_animal_spacing(state) || try_defense_flank(state))
 		return TRUE
 	if(!angle_finish && !dummy_level && !state.opening && try_stationary_shift(state.reserve))
@@ -1394,7 +1416,9 @@
 			other = max(1, visible_enemy_reach())
 	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
-	if(resting_step && (rest_step_used || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
+	if(resting_step && (!rest_cut_ready() || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
+		return FALSE
+	if(purpose == "预防下一击" && (!contact || !retreat_ready() || recovering_stamina || enemy_lane_to(destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
 	if(!urgent && ((contact && steps_into_swing(origin, destination)) || enters_charge_lane(origin, destination)))
 		return FALSE
@@ -1402,6 +1426,7 @@
 		return FALSE
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
+	var/step_revision = vision_revision
 	door_action = push_door
 	attempted_tile = destination
 	move_actor(origin, destination)
@@ -1447,6 +1472,8 @@
 			note_strike_escape(origin, destination)
 		if(contact)
 			note_spacing_move(origin, destination, contact, purpose, urgent, own, other, ran)
+			if(!urgent && !dummy_level?.basic && (resting_step || purpose == "预防下一击"))
+				note_defensive_landing(origin, destination, contact, purpose, step_revision)
 		if(ran)
 			ran_steps++
 		else

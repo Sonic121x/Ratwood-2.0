@@ -109,6 +109,8 @@
 	var/list/counters = totals?["反击"]
 	var/list/movement = totals?["走位"]
 	var/list/tempo = movement?["交战节奏"]
+	var/list/pace = movement?["战斗策略"]
+	var/list/footwork = pace?["近战避击"]
 	var/list/result = list(
 		"本场" = summary_fields(data, list("难度", "模式", "AI结果", "时长")),
 		"结束" = data["结束原因（挑战者视角）"] ? "挑战者视角 · [data["结束原因（挑战者视角）"]]" : (data["结束原因"] || "未记录"),
@@ -136,9 +138,10 @@
 		result["反击"] = summary_fields(counters, list("识别机会", "可行", "出手", "命中", "普攻确认实伤"))
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
+	for(var/phase in list("正常交锋", "交锋回气"))
+		result["近战避击·[phase]"] = summary_fields(footwork?[phase], list("可行动轮次", "有安全出口", "实际避击步", "确认挥空", "移后仍中", "移后防住", "结果不明"))
 	if(movement?["正常交锋"])
 		result["交锋走位"] = summary_fields(movement["正常交锋"], list("双方射程交锋秒数", "可移动但原地互攻秒数", "原地交锋次数", "完成两步换角", "冷却脱距", "冷却回切", "举架中走位"))
-		var/list/pace = movement["战斗策略"]
 		result["诱空反击"] = summary_fields(pace?["预判攻防"], list("一步诱空", "两步诱空", "诱步期间确认挥空", "挥空后回切"))
 		result["实招规避"] = summary_fields(movement["撤离续战"], list("脱距", "断线", "撤后仍被命中"))
 		var/list/rest = pace?["交锋回气"] || pace?["回气脱困"]
@@ -359,6 +362,8 @@
 			delete data['人偶开场'];
 			delete data['挑战者开场'];
 			parts.push('【AI战斗记录】\n' + describe(data, ''));
+			var movement = (data['全场统计'] || {})['走位'], pace = movement && movement['战斗策略'];
+			if (!pace || !pace['近战避击']) parts.push('近战避击　未记录');
 			if (dummy) parts.push('【人偶开场】\n' + describe(dummy, ''));
 			if (challenger) parts.push('【挑战者开场】\n' + describe(challenger, ''));
 		}

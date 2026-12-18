@@ -1,3 +1,5 @@
+#include "ai_fight_defensive_step.dm"
+
 // 站桩以双方同时处在可交锋位置为准。只计算实际可走而未走的时间，
 // 不把回气、移动冷却或防守受限当成需要强制绕位的依据。
 /datum/z121_ai_fight
@@ -341,6 +343,11 @@
 			shift_obstacle = old_reason
 			parry_hold_tile = old_tile
 		if(!step)
+			return FALSE
+	if(state.other_hand_ready)
+		var/list/impacts = possible_weapon_impacts()
+		if(group_exposure(step) || phalanx_front[step] || step_exposure(origin, step, impacts) > step_exposure(origin, origin, impacts) || !counter_lane_clear(step, target, fighter.possible_a_intents) || (!enemy_lane_to(origin) && enemy_lane_to(step)))
+			angle_finish = null
 			return FALSE
 	var/exit_line = !second && !angle_finish && enemy_lane_to(origin) && !enemy_lane_to(step)
 	var/cover = exit_line && get_dist(step, target) <= visible_enemy_reach()

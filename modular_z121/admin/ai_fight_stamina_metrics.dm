@@ -38,6 +38,8 @@
 	var/previous_pool = observer?.mark_stamina("招架")
 	. = ..()
 	observer?.mark_stamina(previous_pool)
+	if(. && observer && z121_combat_ai == observer)
+		observer.confirm_incoming_round(attacker, "招架")
 
 /datum/z121_ai_fight/proc/record_stamina_change(previous, added)
 	if(QDELETED(fighter))

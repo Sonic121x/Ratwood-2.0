@@ -46,7 +46,7 @@
 	if(purpose == "一步断线")
 		rest_break_steps++
 		rest_step_used = TRUE
-		rest_retreat_target = contact
+		rest_retreat_target = is_searching() ? null : contact
 	else if(purpose == "回气换角")
 		rest_shifted = TRUE
 		rest_side_steps++
@@ -139,8 +139,10 @@
 	if(!recovering_stamina || !last_seen_tile || is_searching() || evading || warned_turfs[fighter.loc] || !switch_to_walk())
 		return TRUE
 	if(!has_control() || is_searching() || !can_walk_for_combat() || fighter.pulledby || fighter.pulling || world.time < special_recovery_until)
+		defensive_observation("受控或动作未结束")
 		return TRUE
 	if(world.time < movement_ready_at())
+		defensive_observation("移动冷却")
 		move_requested = TRUE
 		return TRUE
 	var/turf/origin = fighter.loc
@@ -157,9 +159,10 @@
 	if(!in_range && ours && !walk_only && !enemy_attack_pending() && rest_retreat_target != target && !exposed)
 		approach(ours)
 		return TRUE
-	if(!exposed || (rest_step_used && rest_shifted && in_range))
+	if(!exposed)
 		finish_blocked_wait()
 		return TRUE
+	var/allow_cut = rest_cut_ready()
 	var/turf/cut
 	var/turf/side
 	var/distance = get_dist(origin, target)
@@ -168,28 +171,32 @@
 	var/shots = ranged_exposure(origin, shooters, visible)
 	for(var/direction in GLOB.cardinals)
 		var/turf/tile = get_step(origin, direction)
-		if(!clear_chase_step(origin, tile, visible) || !rest_walk_edge(origin, tile) || steps_into_swing(origin, tile) || enters_charge_lane(origin, tile))
+		if(!tactical_step(origin, tile) || !rest_walk_edge(origin, tile))
 			continue
 		if(group_exposure(tile) > risk || ranged_exposure(tile, shooters, visible) > shots)
 			continue
 		var/lane = ours && attack_lane_clear(tile, target, ours)
 		if(rest_clearance(tile, reach, longest))
-			if(!rest_step_used)
-				cut = tile
-				if(lane)
-					break
+			cut = tile
+			if(allow_cut && lane)
+				break
 			continue
 		if(!walk_only && !rest_shifted && lane && get_dist(tile, target) <= distance && parry_angle(get_dir(target, tile)) > angle)
 			side = tile
+	var/reason = !cut ? "无安全出口" : (allow_cut ? null : "等待新交锋")
+	defensive_observation(reason, TRUE, !!cut)
+	if(!allow_cut)
+		cut = null
 	if(cut || side)
-		if(move_one(cut || side, purpose = cut ? "一步断线" : "回气换角") || QDELETED(src))
+		if(move_one(cut || side, purpose = cut ? "一步断线" : "回气换角") || step_consumed_turn(origin))
 			return TRUE
-	if(!rest_step_used && !walk_only && check_rear_ground("一步断线"))
+		defensive_observation("移动未完成", TRUE, !!cut)
+	if(allow_cut && !walk_only && check_rear_ground("一步断线"))
 		return TRUE
 	if(!in_range && !walk_only && ours && !enemy_attack_pending() && target != rest_retreat_target)
 		approach(ours)
 		return TRUE
-	if(!rest_step_used && !rest_shifted && !walk_only && hand_ready())
+	if(allow_cut && !walk_only && hand_ready())
 		rest_obstacle("无安全断线或换角位置")
 		if(isnull(rest_blocked_at))
 			rest_blocked_at = world.time

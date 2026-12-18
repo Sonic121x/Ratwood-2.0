@@ -70,6 +70,8 @@
 		critical_rest_used = FALSE
 		rest_step_used = FALSE
 		rest_retreat_target = null
+		if(!ishuman(enemy))
+			defensive_cutoff = null
 		if(isnull(retreated_at))
 			blocked_retreat = FALSE
 

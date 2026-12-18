@@ -132,6 +132,7 @@
 		return
 	var/started_at = attempt ? attempt.started_at : recap_cast_started_at
 	note_rhythm_strike(attempt, stats)
+	note_defensive_reply(attempt, stats)
 	if(!isnull(escape_reply_at) && started_at >= escape_reply_at)
 		if(attempt)
 			stats += escape_replies
@@ -180,7 +181,7 @@
 			continue
 		if(!exit_tile && choice["mode"] != fighter.rmb_intent?.type)
 			continue
-		if(secure_strike(choice) || (!exit_tile && choice["quick_wear"]))
+		if(secure_strike(choice) || (!exit_tile && choice["quick_wear"] && !predict_bind(FALSE, preview = TRUE)))
 			quick += list(choice)
 	var/list/plan = remember_attack_choice(pressure_choice(quick), quick)
 	if(!plan || !apply_attack_intent(plan))

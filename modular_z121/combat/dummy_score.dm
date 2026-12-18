@@ -232,6 +232,11 @@
 		lines += "你向人偶诱招 [fight.recap_baits + fight.recap_baits_protected] 次，猜中 [fight.recap_baits_taken] 次，受保护期阻挡 [fight.recap_baits_protected] 次。"
 	lines += fight.stamina_recap_lines("人偶")
 	if(!difficulty?.basic)
+		var/list/footwork = fight.defensive_step_metrics()
+		for(var/phase in list("正常交锋", "交锋回气"))
+			var/list/steps = footwork?[phase]
+			if(steps?["实际避击步"])
+				lines += "[phase]时，人偶主动避击 [steps["实际避击步"]] 步。确认你挥空 [steps["确认挥空"]] 轮、仍然命中 [steps["移后仍中"]] 轮、人偶移后防住 [steps["移后防住"]] 轮、结果不明 [steps["结果不明"]] 轮。"
 		var/rest = fight.pace_detail_text(fight.rest_route_metrics())
 		if(rest)
 			lines += "人偶交锋回气　[rest]。"

@@ -1,4 +1,5 @@
 /datum/z121_shield_hit
+	var/datum/weakref/attacker_ref
 	var/datum/weakref/weapon_ref
 	var/datum/attack_source
 	var/datum/weakref/part_ref
@@ -36,7 +37,7 @@
 /datum/z121_ai_fight/proc/watch_shield_attacks()
 	for(var/obj/item/rogueweapon/shield/shield in fighter.held_items)
 		note_shield_skill(shield)
-	if(ishuman(enemy))
+	if(!dummy_level || ishuman(enemy))
 		RegisterSignal(fighter, COMSIG_ITEM_ATTACKED_SUCCESS, PROC_REF(shield_weapon_contact))
 		RegisterSignal(fighter, COMSIG_ATOM_ATTACK_HAND, PROC_REF(shield_hand_contact))
 
@@ -50,9 +51,10 @@
 // 持械命中先经过防御判定，再进入物种伤害；同拍多段伤害也必须是下一次实际结算。
 /datum/z121_ai_fight/proc/shield_weapon_contact(mob/living/source, obj/item/weapon, mob/living/attacker)
 	SIGNAL_HANDLER
-	if(attacker != enemy || !weapon || !melee_intent(attacker.used_intent, weapon))
+	if(!weapon || !ishuman(attacker) || !melee_intent(attacker.used_intent, weapon) || (attacker != enemy && !melee_contact_id(attacker)))
 		return
 	pending_shield_hit = new
+	pending_shield_hit.attacker_ref = WEAKREF(attacker)
 	pending_shield_hit.weapon_ref = WEAKREF(weapon)
 	pending_shield_hit.at = world.time
 	pending_shield_hit.generation = source.z121_damage_generation + 1
@@ -60,7 +62,7 @@
 // 徒手的顺序相反，肢体损伤之后才发命中信号。未匹配的伤害不猜测攻击意图。
 /datum/z121_ai_fight/proc/shield_hand_contact(mob/living/source, mob/living/attacker)
 	SIGNAL_HANDLER
-	if(attacker != enemy || !pending_shield_hit || pending_shield_hit.weapon_ref)
+	if(!pending_shield_hit || pending_shield_hit.weapon_ref || pending_shield_hit.attacker_ref?.resolve() != attacker)
 		return
 	var/datum/z121_shield_hit/hit = pending_shield_hit
 	pending_shield_hit = null
@@ -74,7 +76,7 @@
 	shield_hit_part = null
 	if(confirmed && part.owner == fighter && ishuman(attacker))
 		group_received(attacker, TRUE)
-	if(!confirmed || part.owner != fighter || attacker != enemy || !ishuman(attacker) || (weapon && weapon.loc != attacker))
+	if(!confirmed || part.owner != fighter || !ishuman(attacker) || (weapon && weapon.loc != attacker) || (attacker != enemy && !melee_contact_id(attacker)))
 		return
 	var/zone = part.body_zone
 	if(zone == BODY_ZONE_TAUR)
@@ -87,10 +89,11 @@
 		if(!melee_intent(attacker.used_intent, null))
 			return
 		hit = new
+		hit.attacker_ref = WEAKREF(attacker)
 		hit.at = world.time
 		hit.generation = shield_hit_generation
 		pending_shield_hit = hit
-	else if(!hit || hit.weapon_ref?.resolve() != weapon || hit.at != world.time || hit.generation != shield_hit_generation)
+	else if(!hit || hit.attacker_ref?.resolve() != attacker || hit.weapon_ref?.resolve() != weapon || hit.at != world.time || hit.generation != shield_hit_generation)
 		return
 	hit.part_ref = WEAKREF(part)
 	hit.damage_type = weapon?.d_type || "blunt"
@@ -103,17 +106,23 @@
 
 // 原生普攻完成选区后才有护甲回执。只认来自同一轮攻击的实际落点，不读取对手的瞄准输入。
 /datum/z121_ai_fight/proc/observe_shield_absorb(mob/living/attacker, obj/item/weapon, precise_zone, damage_type, blade_class)
-	if(!ishuman(attacker) || attacker != enemy || !melee_intent(attacker.used_intent, weapon) || attacker.used_intent.blade_class != blade_class)
+	if(!ishuman(attacker) || !melee_intent(attacker.used_intent, weapon) || attacker.used_intent.blade_class != blade_class)
 		return
 	var/datum/z121_shield_hit/hit = pending_shield_hit
 	if(weapon)
-		if(!hit || hit.weapon_ref?.resolve() != weapon || hit.at != world.time || hit.generation != fighter.z121_damage_generation + 1 || weapon.d_type != damage_type)
+		if(!hit || hit.attacker_ref?.resolve() != attacker || hit.weapon_ref?.resolve() != weapon || hit.at != world.time || hit.generation != fighter.z121_damage_generation + 1 || weapon.d_type != damage_type)
 			return
 	else
-		if(isnull(shield_punch_at) || shield_punch_at != world.time || damage_type != "blunt")
+		if(damage_type != "blunt")
 			return
-		shield_punch_at = null
+		if(attacker == enemy)
+			if(isnull(shield_punch_at) || shield_punch_at != world.time)
+				return
+			shield_punch_at = null
+		else if(!melee_contact_id(attacker))
+			return
 		hit = new
+		hit.attacker_ref = WEAKREF(attacker)
 		hit.at = world.time
 	var/zone = check_zone(precise_zone)
 	var/obj/item/bodypart/part = fighter.get_bodypart(zone)
@@ -130,6 +139,12 @@
 	remember_shield_hit(hit)
 
 /datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
+	var/mob/living/attacker = hit.attacker_ref?.resolve()
+	if(!attacker)
+		return
+	confirm_incoming_round(attacker, hit.absorbed ? "护甲吸收" : "命中")
+	if(attacker != enemy)
+		return
 	// 通用对练副本没有建筑人偶的独立评分回执，改用已确认的本次肢体或护甲接触。
 	if(duel && !istype(duel, /datum/z121_practice_round/combat_dummy))
 		notice_direction(enemy, "受击")
@@ -518,6 +533,7 @@
 	var/datum/z121_ai_fight/attacking = user?.z121_combat_ai
 	var/entry = attacking?.match_guard_entry(target, I)
 	var/datum/z121_ai_fight/session = z121_shield_observer(target, user)
+	var/datum/z121_incoming_round/intercept = session?.intercept_snapshot(user, I)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.enemy == user && session?.can_observe_enemy() ? session.pursuit_marker(/datum/status_effect/debuff/exposed) : null
 	var/mob/living/attacker = user
@@ -526,7 +542,7 @@
 	. = ..()
 	counter?.leave_counter()
 	if((. & COMPONENT_NO_ATTACK) && !QDELETED(session))
-		session.confirm_shield_intercept(revision, prior, attacker, spent_before)
+		session.confirm_shield_intercept(revision, prior, attacker, spent_before, intercept)
 	if((. & COMPONENT_NO_ATTACK) && entry && !QDELETED(attacking))
 		attacking.confirm_enemy_shield(entry)
 
@@ -546,17 +562,18 @@
 	var/datum/z121_ai_fight/attacking = attacker?.z121_combat_ai
 	var/entry = attacking?.match_guard_entry(defender, null)
 	var/datum/z121_ai_fight/session = z121_shield_observer(defender, attacker)
+	var/datum/z121_incoming_round/intercept = session?.intercept_snapshot(attacker)
 	var/revision = session?.vision_revision
 	var/atom/prior = session?.enemy == attacker && session?.can_observe_enemy() ? session.pursuit_marker(/datum/status_effect/debuff/exposed) : null
 	var/datum/z121_dummy_safety/counter = attacker?.z121_dummy_safety?.enter_counter(defender)
 	. = ..()
 	counter?.leave_counter()
 	if((. & COMPONENT_HAND_NO_ATTACK) && !QDELETED(session))
-		session.confirm_shield_intercept(revision, prior, attacker)
+		session.confirm_shield_intercept(revision, prior, attacker, intercept = intercept)
 	if((. & COMPONENT_HAND_NO_ATTACK) && entry && !QDELETED(attacking))
 		attacking.confirm_enemy_shield(entry)
 
-/datum/z121_ai_fight/proc/confirm_shield_intercept(revision, atom/prior, mob/living/attacker, spent_before)
+/datum/z121_ai_fight/proc/confirm_shield_intercept(revision, atom/prior, mob/living/attacker, spent_before, datum/z121_incoming_round/intercept)
 	// 徒手接触也会返回拦截成功，却没有回耐。只核对原生持械、撕咬回执前后的实际差值。
 	if(!isnull(spent_before) && !QDELETED(fighter) && spent_before > fighter.stamina)
 		var/restored = spent_before - fighter.stamina
@@ -566,6 +583,8 @@
 	dummy_record?.guard_intercept()
 	dummy_record?.defended("盾护")
 	group_defended(attacker)
+	if(intercept && revision == vision_revision)
+		confirm_incoming_round(attacker, "盾护", intercept)
 	if(revision != vision_revision || attacker != enemy || !has_control() || !can_observe_enemy())
 		return
 	recap_shield_blocks++

@@ -131,6 +131,8 @@
 	dummy_record?.strike(attempt, intent, fighter.dualwield_processing && length(recent_attack_intents))
 	if(attempt.dummy_strike)
 		stationary_decision_fields(attempt.dummy_strike)
+		if((normal_steps.replies in attempt.strike_context) || (recovery_steps.replies in attempt.strike_context))
+			attempt.dummy_strike["避击后首击"] = "是"
 		if(stationary_heavies in attempt.strike_context)
 			attempt.dummy_strike["站桩重招"] = "是"
 	if(attempt.choice_row)

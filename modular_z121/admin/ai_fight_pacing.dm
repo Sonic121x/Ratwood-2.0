@@ -102,7 +102,7 @@
 
 /datum/z121_ai_fight/proc/manage_rest_exchange(distance, reserve, threatened)
 	blocked_since = null
-	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || fighter.is_swinging() || fighter.doing || world.time < special_recovery_until)
+	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
 	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
 	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
@@ -113,8 +113,9 @@
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
-	if(prefer_bind_now())
+	if(conserve_by_binding() && prefer_bind_now())
 		defense_hold_at = world.time
+		defensive_observation("省耐争取交缠")
 		return TRUE
 	if(pending_counter())
 		interrupt_counter_setup("交锋回气")
@@ -276,6 +277,7 @@
 		"恢复后首击平均等待秒数" = resume_attacks.attempts ? z121_dummy_record_seconds(resume_delay / resume_attacks.attempts) : null,
 		"恢复后首击" = resume_attacks.dummy_record_totals(),
 		"预判攻防" = rhythm_metrics(), "战技取舍" = art_choice_metrics(),
+		"近战避击" = defensive_step_metrics(),
 		"高防应对" = defense_pressure_metrics(), "侧后切入" = flank_metrics(), "简单生物" = animal_metrics(),
 	)
 
@@ -296,7 +298,7 @@
 		"作战风格　[style_name()]。各阶段用时（秒）　[pace_detail_text(stats["阶段秒数"])]。",
 		"距离控制　主动控距 [pace_control_steps] 次，保持攻击距离 [pace_holds] 次，回切 [pace_returns] 次。格距变化　[format_recap_counts(distance_changes)]",
 	)
-	for(var/category in list("预判攻防", "战技取舍", "交锋回气", "高防应对", "简单生物"))
+	for(var/category in list("预判攻防", "近战避击", "战技取舍", "交锋回气", "高防应对", "简单生物"))
 		var/detail = pace_detail_text(stats[category])
 		if(detail)
 			lines += "[category]　[detail]。"

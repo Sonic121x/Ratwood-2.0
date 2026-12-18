@@ -311,6 +311,9 @@
 		prior_exposure = opponent.has_status_effect(/datum/status_effect/debuff/exposed)
 		prior_lock = opponent.has_status_effect(/datum/status_effect/debuff/clickcd)
 	var/observed = guard && guard.owner == src && ishuman(opponent) && session.enemy == opponent
+	var/datum/z121_incoming_round/intercept
+	if(guard && guard.owner == src && !is_bite && ishuman(opponent) && !opponent.has_status_effect(/datum/status_effect/buff/clash))
+		intercept = session.intercept_snapshot(opponent, IU)
 	// 接收者的举架信号先于攻击者的起手信号，预判命中无法依赖 observed_swing_at。
 	var/forecast_contact = guard && session.forecast_guard == guard && istype(opponent) && opponent != src && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	var/predicted = observed && forecast_contact && !is_bite
@@ -337,6 +340,8 @@
 		if(QDELETED(guard) && session.forecast_guard == guard)
 			// 旁人消耗了架势也能获得激涌，但不能记成对主目标的预判成功或被破架。
 			session.finish_forecast_guard(predicted && z121_combat_ai == session && revision == session.vision_revision && !QDELETED(opponent) && session.can_observe_enemy())
+	if(intercept && QDELETED(guard) && !QDELETED(session) && session == z121_combat_ai)
+		session.confirm_incoming_round(opponent, "架反", intercept)
 	if(observed && QDELETED(guard) && !QDELETED(opponent) && !QDELETED(session) && z121_combat_ai == session && revision == session.vision_revision && session.can_observe_enemy())
 		session.dummy_record?.defended("架反")
 		session.finish_exchange("架反")
@@ -422,8 +427,9 @@
 	frontier.Insert(start)
 	var/list/earliest = list()
 	earliest[origin] = start_at
-	// 按最早能脱离的时间挑出口。拐角后的落点只要求自己能看见。
-	var/list/sight = turn_view()
+	// 人偶只可用两秒内看过的相邻安全格作为终点，不能从视锥外接着找路。
+	var/use_memory = !dummy_level?.basic && uses_pawn_vision()
+	var/list/sight = use_memory ? null : turn_view()
 	var/turf/best
 	var/best_score = -INFINITY
 	var/exit_at = INFINITY
@@ -437,13 +443,21 @@
 			var/turf/step = get_step(node.source, direction)
 			if(!step || (!isnull(earliest[step]) && earliest[step] <= node.g))
 				continue
-			if(!chase_tile_visible(step, sight) || !safe_footwork_step(node.source, step) || steps_into_swing(node.source, step))
+			var/seen = use_memory ? pawn_floor_seen(step) : chase_tile_visible(step, sight)
+			if(!seen && (!use_memory || !pawn_memory_edge(node.source, step)))
+				continue
+			if(!safe_footwork_step(node.source, step) || steps_into_swing(node.source, step))
 				continue
 			var/turf/first = node.first_step || step
 			if(!attack_lane_clear(enemy.loc, step, incoming, enemy, fighter))
-				var/score = -group_exposure(step) - get_dist(step, enemy)
+				var/risk = group_exposure(step)
+				var/charge = enters_charge_lane(origin, first)
+				// 旧落点被堵时同轮继续比较其他出口。提交时 move_one 仍会复核并切回步行。
+				if(!seen && (risk >= 20 || charge || step.z121_automatic_transfer() || !origin.z121_walk_edge(fighter, step)))
+					continue
+				var/score = -risk - get_dist(step, enemy)
 				// 同拍能避开挥击的出口优先取不迎面撞上另一人的方向。
-				if(enters_charge_lane(origin, first))
+				if(charge)
 					score -= 30
 				if(fighter.a_intent && attack_lane_clear(step, enemy.loc, fighter.a_intent))
 					score += 6
@@ -451,6 +465,8 @@
 					exit_at = node.g
 					best_score = score
 					best = first
+				continue
+			if(!seen)
 				continue
 			var/ready_at = node.g + max(evasion_step_interval(node.source, direction), dummy_level?.decision_interval)
 			if(ready_at > min(exit_at, deadline) || (!isnull(earliest[step]) && earliest[step] <= ready_at))
@@ -472,14 +488,14 @@
 		return FALSE
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
 	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
-	var/matched = equal_combat_reach()
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
 	var/distance = get_dist(fighter, enemy)
 	// 同一击已经够不到就守住安全位置。对手跟进后仍按最新攻击线重新判断。
 	if(distance && !attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 		cancel_press()
 		return !recovering_stamina
-	if(releasing || evading || moving || fighter.doing || fighter.is_swinging() || warned_turfs[fighter.loc] || world.time < special_recovery_until)
+	// 原生 swingdelay 在结算后仍短暂保留，不能让残留标记吃掉可撤离的最后一拍。
+	if(releasing || evading || moving || fighter.doing || (fighter.swing_state && fighter.is_swinging()) || warned_turfs[fighter.loc] || world.time < special_recovery_until)
 		return FALSE
 	if(world.time > deadline)
 		if(rigid)
@@ -490,15 +506,23 @@
 	if(rigid && pressed_intent)
 		cancel_press()
 	var/turf/escape = step_out_of_strike(incoming, deadline)
-	if(escape || rigid)
-		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, matched)
-		if(QDELETED(src))
+	// 能确定躲开重击时先走，不能把抢攻、打断或交缠的预期收益当成已经防住。
+	var/dangerous = guardable || !incoming.parriable_intent || incoming.cleave || incoming.swingdelay >= 0.8 SECONDS
+	if(escape ? !dangerous : rigid)
+		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, equal_combat_reach())
+		if(QDELETED(src) || is_searching())
 			return TRUE
 		if(rushed)
 			// 出手会产生原生回执、换位或反制。下一合法拍再从实际位置重新规划，不在同拍移动。
 			schedule_extra_turn(urgent = TRUE)
 			return TRUE
+		// 抢攻复核可能因来招消失、换敌或紧急预警而失败，不能再提交原退路。
+		if(evading || warned_turfs[fighter.loc] || observed_intent?.resolve() != incoming || !committed_threat())
+			return TRUE
 	if(escape)
+		// 普通快攻击中前的短窗口才比较交缠。即将自然回耐或无法回耐时，有退路就走。
+		if(!dangerous && conserve_by_binding() && prefer_bind_now())
+			return TRUE
 		cancel_press()
 		move_requested = TRUE
 		if(movement_ready_at() > world.time)

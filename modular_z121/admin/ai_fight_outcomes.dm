@@ -118,6 +118,7 @@
 		bind_predicted_hits++
 	dummy_record?.event("武器交缠", "[predicted ? "预判成功" : "自然触发"]，实际恢复 [round(restored, 0.1)] 点耐力")
 	group_defended(attacker)
+	confirm_incoming_round(attacker, "交缠")
 	if(attacker != enemy)
 		return
 	finish_exchange("武器交缠")
@@ -188,7 +189,7 @@
 		var/datum/z121_ai_fight/observer = defender.z121_combat_ai
 		if(observer?.pending_weapon_defense(src, used_intent) && used_intent.masteritem == tool)
 			observer.bind_no_defense("来招未通过触及检查")
-		if(observer?.duel_stepped && observer.enemy == src && observer.observed_victim?.resolve() == defender && observer.observed_weapon?.resolve() == tool)
+		if(observer && observer.enemy == src && observer.observed_victim?.resolve() == defender && observer.observed_weapon?.resolve() == tool)
 			if(used_intent && observer.observed_intent?.resolve() == used_intent && world.time >= observer.observed_swing_at + used_intent.swingdelay && observer.can_observe_enemy())
 				observer.escaped_reach_failed = TRUE
 	if(. || !tool || view_only || session?.outcome_weapon != tool || z != ultimate_target?.z || !session.observing_attack(ultimate_target))
@@ -287,6 +288,7 @@
 		if(has_status_effect(/datum/status_effect/buff/weapon_binded))
 			z121_combat_ai.bind_parries++
 		z121_combat_ai.group_defended(attacker)
+		z121_combat_ai.confirm_incoming_round(attacker, "招架")
 		if(weapon && attacker != z121_combat_ai.enemy)
 			z121_combat_ai.dummy_record?.parried_with(weapon)
 	if(. && weapon && z121_combat_ai?.enemy == attacker && attacker)
@@ -320,6 +322,10 @@
 	var/datum/z121_ai_fight/session = z121_combat_ai
 	var/spent_before = stamina
 	var/fatigue_before = last_fatigued
+	// 闪避会改变位置和可见性。移动前核对本轮近战，其他类型的闪避不发放防守步。
+	var/dodge_round = session?.melee_contact_id(attacker)
+	if(dodge_round && !session.group_can_see(attacker))
+		dodge_round = null
 	var/turf/previous = session && !session.dummy_level?.basic && session.enemy == attacker && !session.is_searching() ? get_turf(src) : null
 	var/turf/contact = previous ? session.last_seen_tile : null
 	var/sequence = (session && attacker && session.enemy == attacker && session.mutual_exchange()) ? session.retreat_id : null
@@ -336,6 +342,8 @@
 		session.observe_rest_defense(spent_before, fatigue_before)
 	if(.)
 		session?.group_defended(attacker)
+		if(dodge_round && session == z121_combat_ai && !QDELETED(session))
+			session.confirm_incoming_round(attacker, "闪避", dodge_round = dodge_round)
 		if(contact && session == z121_combat_ai && !QDELETED(session) && !session.is_searching() && isturf(loc) && z == previous.z && previous != loc)
 			session.note_spacing_move(previous, loc, contact, "原生闪避", TRUE)
 		if(sequence && !QDELETED(session) && session == z121_combat_ai)

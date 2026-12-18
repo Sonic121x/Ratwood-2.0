@@ -494,6 +494,14 @@
 		return list("preparing" = TRUE)
 	return null
 
+// 手部尚在冷却不代表脚步也在冷却。真实破绽、能兑现的反击和已经选定的补步不让位。
+/datum/z121_ai_fight/proc/counter_can_yield_step(list/plan)
+	if(!counter_window || counter_window.is_feint || counter_window.parry_broken || guard_reply_available() || bind_opening())
+		return FALSE
+	if(!plan || plan["preparing"])
+		return TRUE
+	return !plan["step"] && !plan["control_followup"] && plan["armor_stops"] && !counter_backup(plan)
+
 // 先执行一次准备动作。移动可能触发预警、强制位移或结束会话，不能带着原方案继续出手。
 /datum/z121_ai_fight/proc/prepare_counter_reply(list/plan)
 	if(plan["preparing"])

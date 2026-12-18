@@ -113,7 +113,10 @@
 	clear_retreat(reason)
 
 /datum/z121_ai_fight/proc/retreat_ready()
-	return isnull(retreated_at) && !(recovering_stamina && rest_step_used)
+	return isnull(retreated_at) && isnull(defensive_cutoff) && !(recovering_stamina && rest_step_used)
+
+/datum/z121_ai_fight/proc/rest_cut_ready()
+	return !rest_step_used && isnull(defensive_cutoff)
 
 /datum/z121_ai_fight/proc/switch_to_walk()
 	stop_short_chase()
@@ -264,7 +267,7 @@
 	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical)
 	if(!reply)
 		return FALSE
-	if(!secure_strike(reply) && prefer_bind_now())
+	if(!secure_strike(reply) && conserve_by_binding() && prefer_bind_now())
 		defense_hold_at = world.time
 		return TRUE
 	if(!switch_to_walk())
@@ -351,12 +354,12 @@
 	if(after <= before)
 		return TRUE
 	if(recovering_stamina && !dummy_level?.basic)
-		return purpose == "一步断线" && !rest_step_used
+		return purpose == "一步断线" && rest_cut_ready()
 	if(purpose == "节奏诱招" && rhythm_second_step(origin, step))
 		return !saving_stamina()
 	if(!retreat_ready())
 		return FALSE
-	if(purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距")
+	if(purpose == "节奏诱招" || purpose == "掩体换角" || purpose == "冷却脱距" || purpose == "预防下一击")
 		return after == before + 1
 	if(recovering_stamina)
 		return before == 1 && !can_spend_stamina(0, defense_reserve(0))
@@ -378,12 +381,17 @@
 	var/from_range = get_dist(origin, contact)
 	var/to_range = get_dist(step, contact)
 	distance_changes["[from_range]→[to_range]"]++
+	var/ordinary_retreat = !urgent && purpose && purpose != "一步断线" && purpose != "拾回武器" && !is_searching() && to_range > from_range
+	// 落地时一次性记账。普通断线包含绕障后格距不变的情形。回气断线即使走到掩体后
+	// 刚好失去视野也保留编号，下一轮真实交锋才会重新放行。
+	if(!dummy_level?.basic && !urgent && ishuman(enemy) && (ordinary_retreat || purpose == "一步断线" || (purpose == "预防下一击" && !is_searching())))
+		defensive_cutoff = incoming_sequence
 	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose && purpose != "拾回武器")
 		rest_step_used = TRUE
 		rest_retreat_target = contact
 	if(!dummy_level?.basic && purpose && to_range > from_range)
 		retreat_reasons[purpose]++
-		if(!urgent && purpose != "一步断线" && purpose != "拾回武器" && !is_searching())
+		if(ordinary_retreat)
 			pace_control_steps++
 			if(isnull(retreated_at))
 				retreated_at = world.time

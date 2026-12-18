@@ -83,8 +83,6 @@
 
 // 只收集实际指向自己的可见出手。双持追加仍参与防御和伤害判定，不单独推进节奏。
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
-	forget_rhythm_step()
-	rhythm_reply_at = null
 	if(victim == fighter)
 		last_direct_swing = world.time
 		recap_incoming_swings++
@@ -93,6 +91,8 @@
 		begin_shield_round()
 	if(enemy.dualwield_twoswing || (!isnull(rhythm_last_at) && rhythm_last_at == world.time))
 		return
+	forget_rhythm_step()
+	rhythm_reply_at = null
 	var/obj/item/weapon = intent.masteritem
 	if(victim != fighter || !enemy_has_controls() || !ishuman(enemy) || (weapon && (!weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))))
 		reset_attack_rhythm()
@@ -191,11 +191,14 @@
 /datum/z121_ai_fight/proc/try_tempo_action(datum/z121_exchange_state/state)
 	if(!rhythm_origin && (world.time >= rhythm_expected_at || dummy_level?.basic))
 		return FALSE
-	if(state.disabled || state.pressing || state.threatened || state.other_hand_ready || recovering_stamina || has_secondary_threat() || attack_unresolved() || prepared_guard || known_enemy_guard() || confirmed_parry_break() || !chase_available())
+	if(state.disabled || state.pressing || state.threatened || recovering_stamina || has_secondary_threat() || attack_unresolved() || prepared_guard || known_enemy_guard() || confirmed_parry_break() || !chase_available())
 		forget_rhythm_step()
 		return FALSE
 	if(rhythm_origin)
 		return finish_rhythm_step(state.reserve)
+	// 另一手可能出招时只比较当下即可断线的一步，不等到预测的主手时刻再动。
+	if(state.other_hand_ready)
+		return try_defensive_step(state, !dummy_level && predict_bind(FALSE, preview = TRUE))
 	var/ready_at = max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at)
 	var/datum/z121_counter_window/window = pending_counter()
 	if(window && (window.setup_spent || ready_at < window.deadline))
@@ -257,7 +260,7 @@
 	var/reason = "没有安全脱离路线"
 	for(var/direction in GLOB.cardinals)
 		var/turf/step = get_step(origin, direction)
-		if(!tactical_step(origin, step) || !can_open_distance(origin, step, "节奏诱招") || !tactical_step(step, origin))
+		if(!tactical_step(origin, step) || !can_open_distance(origin, step, "节奏诱招") || !reversible_exit(origin, step))
 			continue
 		if(enemy_lane_to(step))
 			if(get_dist(step, enemy) >= get_dist(origin, enemy))

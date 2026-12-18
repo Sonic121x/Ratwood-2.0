@@ -1,6 +1,8 @@
 #define COMSIG_Z121_MELEE_MISS "z121_melee_miss"
 #define COMSIG_Z121_EXHAUSTED "z121_exhausted"
 
+#include "ai_fight_incoming_round.dm"
+
 // 人形的耐力修正已在子类处理。只有原生耗尽分支发出公开提示并推迟回气，
 // 饥渴导致心脏病的提前返回不算。观察者只收到事件，不接收耐力或点击冷却。
 /mob/living/carbon/stamina_add(added as num, emote_override, force_emote = TRUE)
@@ -54,6 +56,7 @@
 	RegisterSignal(enemy, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, PROC_REF(observe_unarmed_swing))
 
 /datum/z121_ai_fight/proc/unwatch_enemy_openings()
+	clear_incoming_round()
 	unwatch_shield_attacks()
 	clear_pursuit()
 	close_counter_window()
@@ -225,6 +228,7 @@
 /datum/z121_ai_fight/proc/observe_weapon_pair()
 	if(observed_pair?.unchanged(enemy, fighter))
 		return observed_pair
+	forget_paired_sequence()
 	observed_pair = null
 	if(!enemy_has_two_melee_weapons())
 		return
@@ -289,6 +293,7 @@
 		return
 	if(victim == fighter)
 		shield_punch_at = world.time
+	observe_melee_round(primary_foe, attacker, victim, attacker.used_intent)
 	observe_attack_rhythm(victim, attacker.used_intent)
 	observe_new_attack()
 
@@ -314,6 +319,7 @@
 	recovery_intent = null
 	recovery_hand = null
 	if(lost)
+		clear_incoming_round()
 		observed_pair = null
 	guard_opening_effect = null
 	enemy_opening_until = 0
@@ -325,10 +331,13 @@
 	SIGNAL_HANDLER
 	clear_observed_swing()
 	if(source != enemy || attacker != enemy || !can_observe_enemy())
+		forget_paired_sequence()
 		return
 	var/datum/intent/intent = enemy.used_intent
-	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim))
+	if(!weapon || !melee_intent(intent, weapon) || intent.noaa || !sees(victim) || (!dummy_level?.basic && !visible_melee_weapon(attacker, weapon)))
+		forget_paired_sequence()
 		return
+	observe_melee_round(primary_foe, attacker, victim, intent, weapon)
 	observe_attack_rhythm(victim, intent)
 	observe_new_attack()
 	var/hand = enemy.get_held_index_of_item(weapon)
@@ -388,6 +397,8 @@
 		var/completed = !interruptible_swing(intent) || escaped_reach_failed || (rigid && !rigid.is_disrupted())
 		if(unchanged && completed && victim.z == enemy.z && isturf(victim.loc) && isturf(enemy.loc))
 			if(get_dist(enemy, victim) > intent.reach || (victim == fighter && victim.loc != enemy.loc && !attack_lane_clear(enemy.loc, fighter.loc, intent, enemy, fighter)))
+				if(victim == fighter && escaped_reach_failed)
+					confirm_incoming_whiff(intent)
 				record_enemy_recovery(intent)
 				note_duel_miss(intent, out_of_reach = escaped_reach_failed)
 		if(victim == fighter)
@@ -436,6 +447,9 @@
 /datum/z121_fight_foe/proc/watch_exhaustion(datum/z121_ai_fight/session, mob/living/other)
 	observer = WEAKREF(session)
 	RegisterSignal(other, COMSIG_Z121_EXHAUSTED, PROC_REF(mark_exhaustion))
+	if(ishuman(other))
+		RegisterSignal(other, COMSIG_MOB_ITEM_ATTACK, PROC_REF(side_weapon_round))
+		RegisterSignal(other, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, PROC_REF(side_hand_round))
 
 /datum/z121_fight_foe/proc/mark_exhaustion(mob/living/other)
 	SIGNAL_HANDLER

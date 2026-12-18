@@ -201,6 +201,10 @@
 	if(rhythm_expected_at && rhythm_expected_at >= world.time - 0.1 SECONDS)
 		return rhythm_expected_at
 
+// 仅用于交缠和可靠退路同时可选的情况。不能回耐或即将自然回耐时优先避击。
+/datum/z121_ai_fight/proc/conserve_by_binding()
+	return !dummy_level && saving_stamina() && !rest_gain_near() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
+
 // 只在这一记已承诺的挥击或可靠预测的临界拍让出低收益动作，不为接招靠近或延长窗口。
 /datum/z121_ai_fight/proc/prefer_bind_now()
 	if(dummy_level || length(bind_contacts) < 2 || is_searching() || attack_unresolved() || has_secondary_threat())

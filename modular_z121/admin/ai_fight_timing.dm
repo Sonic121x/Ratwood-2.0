@@ -269,6 +269,13 @@
 		reason = recovering_stamina ? "贴身回气" : "等待出手机会"
 	if(idle)
 		rest_idle_reason = reason
+		if(!dummy_level?.basic && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending())
+			if(defense_hold_at == world.time)
+				rest_idle_reason = "主动防守或等回耐"
+			else if(defensive_sample_at == world.time && defensive_hold)
+				rest_idle_reason = defensive_hold == "等待新交锋" ? "有出口，等待新交锋" : defensive_hold
+			else if(!enemy_lane_to(fighter.loc) && !has_secondary_threat())
+				rest_idle_reason = "已在攻击线外"
 	if(ready)
 		attack_delay_reason = recovering_stamina ? "耐力恢复" : reason
 
