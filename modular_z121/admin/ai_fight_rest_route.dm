@@ -184,6 +184,8 @@
 	if(cut || side)
 		if(move_one(cut || side, purpose = cut ? "一步断线" : "回气换角") || QDELETED(src))
 			return TRUE
+	if(!rest_step_used && !walk_only && check_rear_ground("一步断线"))
+		return TRUE
 	if(!in_range && !walk_only && ours && !enemy_attack_pending() && target != rest_retreat_target)
 		approach(ours)
 		return TRUE

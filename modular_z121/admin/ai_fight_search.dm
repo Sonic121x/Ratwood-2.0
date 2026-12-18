@@ -30,6 +30,10 @@
 	return !isnull(lost_at)
 
 /datum/z121_ai_fight/proc/remember_contact()
+	if(uses_pawn_vision())
+		if(pawn_cue)
+			drop_pawn_cue()
+		vision_contact(TRUE)
 	if(last_seen_tile != enemy.loc)
 		last_seen_direction = null
 	last_seen_tile = enemy.loc
@@ -40,6 +44,8 @@
 
 /datum/z121_ai_fight/proc/level_changed(mob/living/source, old_z, new_z)
 	SIGNAL_HANDLER
+	if(uses_pawn_vision())
+		reset_pawn_observation()
 	if(source == enemy)
 		if(is_searching())
 			return
@@ -98,6 +104,10 @@
 		dummy_record?.event("失去目标视野")
 		search_anchor = last_seen_tile
 		search_heading = last_seen_at + 2 SECONDS >= lost_at ? last_seen_direction : null
+		if(uses_pawn_vision())
+			vision_contact(FALSE)
+			search_heading = pawn_course_at + 2 SECONDS >= lost_at ? pawn_course : null
+			predict_pawn_turn()
 	vision_revision++
 	search_started = FALSE
 	search_points = list()
@@ -285,6 +295,15 @@
 /datum/z121_ai_fight/proc/search_turn(turf/tile)
 	if(!tile)
 		return FALSE
+	if(uses_pawn_vision())
+		if(pawn_look_at == world.time || (pawn_cue && pawn_cue_time == world.time))
+			return TRUE
+		if(!turn_pawn_to(tile, "搜索"))
+			return FALSE
+		// 旧路径仍在本轮调用栈中。只看新方向的危险，重获目标由下一轮 refresh_contact 接手。
+		if(!react_to_warnings() && !QDELETED(src) && can_observe_enemy())
+			vision_contact(TRUE)
+		return TRUE
 	var/old_dir = fighter.dir
 	fighter.face_atom(tile)
 	if(old_dir == fighter.dir)

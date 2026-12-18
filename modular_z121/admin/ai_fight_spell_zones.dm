@@ -86,7 +86,7 @@
 			continue
 		LAZYSET(current, wave, mist)
 		for(var/turf/tile in range(mist.effect_radius, mist.loc))
-			note_spell_hazard(wave, tile, -1, "持续")
+			note_spell_hazard(wave, tile, -1, "持续", mist.loc)
 	// 中心不可见时只记亲眼看见的雾格，不能从边缘读取隐藏的中心位置。
 	for(var/obj/effect/temp_visual/frozen_mist_tile/mark in zones)
 		var/datum/z121_fight_wave/wave = mark.z121_recap_wave
@@ -102,7 +102,7 @@
 		LAZYSET(current, wave, blades)
 		for(var/turf/tile in range(blades.effect_radius, blades.loc))
 			if(tile != blades.loc)
-				note_spell_hazard(wave, tile, -1, "剑舞")
+				note_spell_hazard(wave, tile, -1, "剑舞", blades.loc)
 	var/list/harmless
 	for(var/obj/effect/z121_lich_warning/mark in zones)
 		if(!mark.z121_lich_cast_ref || !spell_visible(mark, visible))

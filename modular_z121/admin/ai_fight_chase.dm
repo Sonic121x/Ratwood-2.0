@@ -190,6 +190,8 @@
 	return "追击　首次拉开后跟进 [recap_first_chase] 次，斜向短跑 [recap_diagonal_chase] 次，实际跑步 [ran_steps] 格。放弃短跑（按机会）　[format_recap_counts(recap_chase_skips)]。"
 
 /datum/z121_ai_fight/proc/safe_chase_surface(turf/tile)
+	if(uses_pawn_vision() && tile != fighter.loc && !pawn_floor_seen(tile))
+		return pawn_memory_edge(fighter.loc, tile)
 	if(tile.GetComponent(/datum/component/wet_floor))
 		return FALSE
 	// 离开深水还要支付游泳耐力；有桥面或能悬浮时照常追步。
@@ -228,10 +230,13 @@
 	return previous && get_dist(fighter, previous) < get_dist(fighter, enemy)
 
 /datum/z121_ai_fight/proc/chase_tile_visible(turf/tile, list/visible)
-	return (tile in visible) && z121_in_view_cone(fighter, tile) && (!fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0)
+	return (tile in visible) && in_fight_cone(tile) && (!fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0)
 
 /datum/z121_ai_fight/proc/clear_chase_step(turf/start, turf/destination, list/visible)
-	if(!destination || !chase_tile_visible(destination, visible) || !safe_footwork_step(start, destination) || (locate(/mob/living) in destination))
+	if(!destination)
+		return FALSE
+	var/by_memory = uses_pawn_vision() && !chase_tile_visible(destination, visible) && pawn_memory_edge(start, destination)
+	if((!by_memory && (!chase_tile_visible(destination, visible) || (locate(/mob/living) in destination))) || !safe_footwork_step(start, destination))
 		return FALSE
 	// 移动中的人只限制眼前这一步。后续步骤到达后再复核，不把临时冲刺线当作永久障碍。
 	return start != fighter.loc || !enters_charge_lane(start, destination, visible)
@@ -252,7 +257,8 @@
 			return edges[step]
 	step_checks++
 	var/reason
-	if(!chase_tile_visible(step, turn_view()))
+	var/seen = chase_tile_visible(step, turn_view())
+	if(!seen && !(uses_pawn_vision() && pawn_memory_edge(from, step)))
 		reason = "不可见"
 	else if(warned_turfs[step] || !safe_footwork_step(from, step))
 		reason = "预警或地形"
@@ -260,7 +266,7 @@
 		reason = "正面冲刺"
 	else if(steps_into_swing(from, step) || group_exposure(step) >= 20)
 		reason = "挥击或夹击"
-	else
+	else if(seen)
 		for(var/mob/living/occupant in step)
 			if(occupant != fighter)
 				reason = "位置被占"

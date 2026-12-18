@@ -86,6 +86,8 @@
 		npc_pilot.fight = src
 	else if(duel)
 		duel.fight = src
+		if(uses_pawn_vision())
+			fighter.update_fov_angles()
 		var/datum/z121_practice_round/combat_dummy/practice_dummy = duel
 		if(istype(practice_dummy) && practice_dummy.difficulty?.attack_interval)
 			dummy_level = practice_dummy.difficulty
@@ -152,6 +154,7 @@
 	recap_target = "[enemy]"
 	own_condition = new(fighter)
 	bind_focus()
+	watch_duel_sounds()
 	if(!duel)
 		start_combat_record()
 	RegisterSignal(fighter, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(level_changed))
@@ -330,6 +333,7 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	reset_pawn_observation()
 	unwatch_rest_lock()
 	reset_rest_route()
 	QDEL_NULL(dummy_record)
@@ -416,6 +420,8 @@
 	return poll_fight("regular")
 
 /datum/z121_ai_fight/proc/poll_fight(reason)
+	if(uses_pawn_vision())
+		fighter.update_fov_angles()
 	if(!update_opponents())
 		return QDELETED(src) ? PROCESS_KILL : null
 	if(!session_active())
@@ -442,6 +448,10 @@
 	refresh_contact()
 	if(QDELETED(src))
 		return PROCESS_KILL
+	if(pawn_cue && is_searching())
+		follow_pawn_cue()
+		if(QDELETED(src))
+			return PROCESS_KILL
 	if(last_combat_turn_at == world.time && !busy)
 		schedule_extra_turn()
 		return
@@ -466,7 +476,7 @@
 		if(!moving && !evading && !fighter.pulledby)
 			world.PushUsr(fighter, CALLBACK(src, PROC_REF(ground_defense)))
 		return
-	if(!busy && !moving && !evading && last_combat_turn_at != world.time)
+	if(!busy && !moving && !evading && last_combat_turn_at != world.time && pawn_look_at != world.time)
 		busy = TRUE
 		INVOKE_ASYNC(src, PROC_REF(take_turn), reason, sample_time, revision, mobility_only)
 
@@ -485,7 +495,7 @@
 		handle_offhand_shield()
 
 /datum/z121_ai_fight/proc/take_turn(reason, sample_time, revision, mobility_only = FALSE)
-	if(QDELETED(src) || last_combat_turn_at == world.time || evading || moving || !session_valid())
+	if(QDELETED(src) || last_combat_turn_at == world.time || pawn_look_at == world.time || evading || moving || !session_valid())
 		busy = FALSE
 		return
 	// 常规、补拍、反击和战技唤醒共用同一决策间隔。安全校验和预警撤离始终在此之前处理。
@@ -1185,6 +1195,8 @@
 		return FALSE
 	var/turf/best_step = spacing_step(limit)
 	next_footwork = world.time + 1 SECONDS
+	if(!best_step && last_seen_tile && get_dist(fighter, last_seen_tile) < limit && check_rear_ground())
+		return TRUE
 	return best_step && move_one(best_step, purpose = recovering_stamina ? "回气" : "射程控制", urgent = committed_threat())
 
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE, blade_reply = FALSE)
@@ -1326,6 +1338,21 @@
 	var/turf/origin = get_turf(fighter)
 	if(!origin || !destination)
 		return FALSE
+	// 记忆只用于挑选退路。实际落脚仍受原生碰撞、楼梯、移动代价及本场通行限制。
+	var/by_memory = uses_pawn_vision() && !sees(destination)
+	if(by_memory)
+		if(!pawn_memory_edge(origin, destination) || push_door)
+			return FALSE
+		if(destination.z121_automatic_transfer() || !origin.z121_walk_edge(fighter, destination))
+			pawn_ground -= destination
+			path = null
+			return FALSE
+		for(var/obj/structure/stairs/stairs in origin)
+			if(stairs.get_target_loc(get_dir(origin, destination)))
+				pawn_ground -= destination
+				return FALSE
+		if(!switch_to_walk() || fighter.loc != origin)
+			return FALSE
 	var/on_fire = fire_at_step(origin)
 	if(on_fire && !evading)
 		queue_warning_scan()
@@ -1395,10 +1422,17 @@
 		check_opening_door()
 		return FALSE
 	if(fighter.loc == origin)
+		if(by_memory)
+			LAZYREMOVE(pawn_ground, destination)
 		if(!fighter.incapacitated() && can_walk_for_combat() && !fighter.pulledby)
 			remember_stopped_step(origin, destination)
 		return FALSE
 	if(isturf(fighter.loc))
+		if(uses_pawn_vision() && origin.z == fighter.z && get_dist(origin, fighter) == 1)
+			if(!pawn_ground_danger(origin))
+				LAZYSET(pawn_ground, origin, world.time)
+			if(by_memory && fighter.loc == destination)
+				vision_memory_steps++
 		structure_step_taken(origin, fighter.loc)
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		record_trap_exit(origin, fighter.loc)
@@ -1520,6 +1554,8 @@
 	var/list/positions = list()
 	var/preferred = preferred_contact_distance()
 	for(var/turf/position in RANGE_TURFS(intent.reach, target))
+		if(uses_pawn_vision() && !pawn_floor_seen(position))
+			continue
 		if(position != origin && !warned_turfs[position] && !position.density && position.can_traverse_safely(fighter) && attack_lane_clear(position, target, intent))
 			var/separation = get_dist(position, target)
 			positions[position] = attack_position_penalty(intent, separation) + max(0, separation - preferred)
@@ -1579,7 +1615,7 @@
 			continue
 		for(var/direction in GLOB.cardinals)
 			var/turf/next = get_step(tile, direction)
-			if(!next || next == target || (recovering_stamina && !rest_walk_edge(tile, next)))
+			if(!next || next == target || (uses_pawn_vision() && !pawn_floor_seen(next)) || (recovering_stamina && !rest_walk_edge(tile, next)))
 				continue
 			var/cost = node.g + max(1, tile.Heuristic_cardinal_3d(next, fighter))
 			if(cost >= best_score || (!isnull(best_cost[next]) && cost >= best_cost[next]))

@@ -114,12 +114,14 @@
 // 预警扫描只把可见的覆盖写入事件。选路时沿用同一批视野，不向未见的施法者查询位置。
 /datum/z121_ai_fight/proc/cover_stops_spell(datum/z121_spell_sighting/event, turf/tile, list/visible)
 	var/datum/z121_fight_wave/wave = event.wave
-	if(!tile || !isnull(event.tiles[tile]) || !(tile in visible))
+	if(!tile || !isnull(event.tiles[tile]) || !spell_tile_visible(tile, visible))
+		return FALSE
+	if(uses_pawn_vision() && !event.pawn_observed)
 		return FALSE
 	if(istype(wave, /datum/z121_fight_wave/spell_flight))
 		return spell_flight_cover(wave, tile, visible)
 	var/turf/from = wave.z121_origin
-	if(!from || !(from in visible) || from.z != tile.z)
+	if(!from || !spell_tile_visible(from, visible) || from.z != tile.z)
 		return FALSE
 	if(wave.z121_cover_rule == "beam")
 		// 原生光束只遇实体地格停止。架子和门不会替角色吸收这道光束。
@@ -132,13 +134,13 @@
 		var/direction = abs(dx) >= abs(dy) ? (dx > 0 ? EAST : WEST) : (dy > 0 ? NORTH : SOUTH)
 		for(var/index in 1 to get_dist(from, tile))
 			from = get_step(from, direction)
-			if(!from || !(from in visible))
+			if(!from || !spell_tile_visible(from, visible))
 				return FALSE
 			if(from.density)
 				return TRUE
 	else if(wave.z121_cover_rule == "volley" || wave.z121_cover_rule == "orbit")
 		for(var/turf/part in get_line(from, tile))
-			if(!(part in visible))
+			if(!spell_tile_visible(part, visible))
 				return FALSE
 			if(part.density)
 				return TRUE
@@ -174,7 +176,7 @@
 				continue
 			for(var/direction in GLOB.cardinals)
 				var/turf/next = get_step(from, direction)
-				if(!next || next == origin || !(next in visible) || !evasion_passage(from, next) || !safe_chase_surface(next) || group_exposure(next) >= 45)
+				if(!next || next == origin || !spell_tile_visible(next, visible) || !evasion_passage(from, next) || !safe_chase_surface(next) || group_exposure(next) >= 45)
 					continue
 				var/next_ready = arrival + evasion_step_interval(from, direction)
 				if(!isnull(ready[next]) && ready[next] <= next_ready)

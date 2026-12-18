@@ -44,7 +44,7 @@
 	return FALSE
 
 // 从目标向外沿可通行的地面找空位。优先三格，狭窄场地再退到两格或一格。
-/datum/z121_practice_round/proc/find_position()
+/datum/z121_practice_round/proc/find_position(side_mask = 0)
 	var/list/frontier = list(target.loc)
 	var/list/visited = frontier.Copy()
 	var/view_size = target.client?.view || world.view
@@ -65,6 +65,10 @@
 				if(z121_practice_trap_at(tile, target))
 					continue
 				next += tile
+				if(side_mask && abs(tile.x - target.x) == abs(tile.y - target.y))
+					var/facing = tile.x < target.x ? EAST : WEST
+					if(((side_mask & FOV_RIGHT) && target.InCone(tile, turn(facing, -90))) || ((side_mask & FOV_LEFT) && target.InCone(tile, turn(facing, 90))))
+						continue
 				var/distance = get_dist(target, tile)
 				if(distance < best_distance || !can_spawn_at(tile) || !z121_visible_in_view(target, tile, view_size))
 					continue
@@ -85,7 +89,7 @@
 	return FALSE
 
 /datum/z121_practice_round/proc/spawn_opponent(datum/z121_practice_config/config)
-	origin = find_position()
+	origin = find_position(config.opening_side_mask())
 	if(!origin)
 		finish(no_position_message)
 		return
@@ -109,7 +113,7 @@
 	if(!check_spawn_safety())
 		return
 	pawn.face_atom(target)
-	if(!z121_visible_in_view(pawn, target, world.view))
+	if(!z121_pawn_opening_sight(pawn, target))
 		finish("副本无法看见目标或双方状态不适合战斗。")
 		return
 	RegisterSignal(pawn, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED), PROC_REF(participant_lost))

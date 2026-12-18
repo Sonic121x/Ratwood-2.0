@@ -177,7 +177,7 @@
 		"接敌寻路" = path_searches, "连续同起终点寻路" = repeated_searches, "复用受阻结论" = blocked_search_skips,
 		"连攻就绪唤醒" = followup_wakes, "多段战技额外决策" = recap_wave_turns,
 	)
-	return list(
+	var/list/metrics = list(
 		"普攻" = strikes, "防守" = defense_counts, "战技" = specials, "战术" = tactics, "反击" = counters,
 		"行动停顿" = stall_metrics(), "移动资格" = mobility_metrics(), "武器交缠" = bind_metrics(),
 		"耐力管理" = stamina_metrics(),
@@ -196,3 +196,6 @@
 		),
 		"走位" = movement, "避险" = hazards, "异常与恢复" = recovery, "决策性能" = timing,
 	)
+	if(vision_report)
+		metrics["视野与感知"] = vision_metrics()
+	return metrics

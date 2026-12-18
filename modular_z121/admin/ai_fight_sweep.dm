@@ -308,6 +308,8 @@
 /datum/z121_ai_fight/proc/check_sweep_wake(datum/special_intent/special, datum/z121_fight_wave/wave)
 	if(QDELETED(src) || QDELETED(special) || special.cancelled || !special.howner || wave.caster?.resolve() != special.howner || special.z121_wave_start != wave.cast_at || observed_wave_starts?[WEAKREF(special)] != special.z121_recap_waves?[0])
 		return
+	if(uses_pawn_vision() && (special.howner != enemy || !pawn_wave_in_sight(wave)))
+		return
 	if(!session_valid() || !fighter.cmode)
 		return
 	observe_displacement()

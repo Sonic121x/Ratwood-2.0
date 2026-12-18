@@ -223,6 +223,8 @@
 
 // 无法及时避开时再面向目击过且仍然可见的发射者。眼前的抓握、近战挥击优先。
 /datum/z121_ai_fight/proc/face_ranged_threat()
+	if(pawn_look_at == world.time)
+		return
 	if(!length(spell_threats) || fighter.pulledby || fighter.fixedeye || fighter.tempfixeye || (!is_searching() && committed_threat()))
 		return
 	for(var/datum/z121_fight_foe/entry as anything in visible_threats)

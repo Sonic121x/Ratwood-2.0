@@ -169,6 +169,7 @@
 		to_chat(viewer, span_warning("[message]连续晕厥超过 16 秒将判定落败。"))
 
 /datum/z121_ai_fight/proc/interrupt_for_knockout()
+	reset_pawn_observation()
 	vision_revision++
 	cancel_extra_turn()
 	if(releasing)

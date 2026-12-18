@@ -74,9 +74,9 @@
 			if(!field.z121_field_wave || field.caster == fighter || field.exempt_partner == fighter)
 				continue
 			LAZYSET(current, field, COMSIG_QDELETING)
-			if(!spell_sightings[field.z121_field_wave])
+			if(uses_pawn_vision() || !spell_sightings[field.z121_field_wave])
 				for(var/turf/tile as anything in field.affected_turfs)
-					note_spell_hazard(field.z121_field_wave, tile, -1, "持续")
+					note_spell_hazard(field.z121_field_wave, tile, -1, "持续", field.loc)
 			if(field.affected_atoms[fighter])
 				confirmed_spell_contact(field.z121_field_wave)
 			continue

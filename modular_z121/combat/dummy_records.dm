@@ -93,7 +93,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	account = fight.npc_pilot ? fight.npc_pilot.assigned_by : participant.ckey
 	character_name = participant.real_name
 	sustained = fight.sustained_combat()
-	report = list("版本" = 9, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = practice ? 10 : 9, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -237,6 +237,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		row["交锋阶段"] = fight.pace_phase
 		if(fight.enemy)
 			row["当前目标"] = fight.foe_label(fight.enemy)
+		if(kind == "重新发现目标" && fight.vision_report && fight.is_searching())
+			row["失联秒数"] = z121_dummy_record_seconds(world.time - fight.lost_at)
 	if(detail)
 		row["说明"] = detail
 	var/mob/living/body = fight?.fighter
@@ -354,7 +356,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 /datum/z121_dummy_record/proc/defended(kind)
 	if(kind == "架反")
 		clashes++
-	event("成功防御", kind)
+	return event("成功防御", kind)
 
 // 只记原生实际走到判定的招架和闪避，不能把所有受击都反推成一次防守失败。
 /datum/z121_dummy_record/proc/failed_defense(parry)
@@ -366,6 +368,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 
 /datum/z121_dummy_record/proc/received(zone)
 	incoming_event = event("AI被普攻命中", parse_zone(zone))
+	return incoming_event
 
 /datum/z121_dummy_record/proc/wave_hit()
 	wave_hits++

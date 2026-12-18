@@ -343,7 +343,7 @@
 	for(var/turf/tile in get_line(from, landing))
 		if(tile == from)
 			continue
-		if(tile == landing || !(tile in visible))
+		if(tile == landing || !spell_tile_visible(tile, visible))
 			return FALSE
 		var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
 		if(impact)
@@ -368,7 +368,7 @@
 	for(var/turf/tile in get_line(impact, far_end))
 		if(tile == impact)
 			continue
-		if(!remaining || !(tile in visible) || tile.density)
+		if(!remaining || !spell_tile_visible(tile, visible) || tile.density)
 			break
 		for(var/obj/structure/barrier in tile)
 			if(barrier.density && !barrier.climbable && spell_visible(barrier, visible))
@@ -383,7 +383,7 @@
 // 骨片与本箭同拍结算，按可见来向只补一格。弧射即使飞越中间人也不能推测实际落点。
 /datum/z121_ai_fight/proc/forecast_magic_splinter(obj/projectile/bolt, turf/impact, deadline, list/visible)
 	var/turf/behind = get_step(impact, angle2dir(bolt.Angle))
-	if(!behind || !(behind in visible) || behind.density || spell_flight_barrier(bolt, impact, behind, visible))
+	if(!behind || !spell_tile_visible(behind, visible) || behind.density || spell_flight_barrier(bolt, impact, behind, visible))
 		return
 	if(diagonally_blocked(impact, behind))
 		return
@@ -438,7 +438,7 @@
 				tile = projection.return_turf()
 			if(tile == previous)
 				continue
-			if(!tile || tile.z != fighter.z || !(tile in visible))
+			if(!tile || tile.z != fighter.z || !spell_tile_visible(tile, visible))
 				return
 			var/turf/impact = spell_flight_barrier(bolt, previous, tile, visible)
 			if(impact && istype(bolt, /obj/projectile/magic/arcane_barrage/z121_lich))

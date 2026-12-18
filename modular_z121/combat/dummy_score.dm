@@ -56,6 +56,7 @@
 	tired_at_start = source.max_stamina > 0 && source.stamina >= 0.75 * source.max_stamina
 	if(tired_at_start)
 		tired_swings++
+	fight.vision_incoming()
 
 // 仅消费本次已记账的出手。没走到明确判定的挥击不推测为打空、脱距或被打断。
 /datum/z121_practice_round/combat_dummy/proc/record_miss(mob/living/attacker, datum/intent/action, kind)
@@ -63,8 +64,10 @@
 		return
 	player_swing = null
 	misses[kind]++
+	var/list/row
 	if(kind == "parry" || kind == "dodge")
-		fight?.dummy_record?.defended(kind == "parry" ? "招架" : "闪避")
+		row = fight?.dummy_record?.defended(kind == "parry" ? "招架" : "闪避")
+	fight?.vision_incoming(kind, row)
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/attempt_parry(datum/intent/intenty, mob/living/attacker)
 	if(training?.allow_reply(attacker))
@@ -152,10 +155,16 @@
 		return ..()
 	practice.player_swing = null
 	practice.player_hits++
-	practice.fight?.dummy_record?.received(def_zone)
+	var/list/row = practice.fight?.dummy_record?.received(def_zone)
 	practice.hit_zones[def_zone]++
 	if(practice.tired_at_start)
 		practice.tired_hits++
+	// 即使未目击起手，此处也已核实真实受击。观察异常不能阻断原生查甲和伤害。
+	try
+		practice.fight?.notice_direction(usr, "受击")
+		practice.fight?.vision_incoming("hit", row)
+	catch(var/exception/error)
+		log_runtime("人偶受击感知失败：[error]")
 	. = ..()
 	if(QDELETED(practice) || damage <= 0 || . <= 0)
 		return

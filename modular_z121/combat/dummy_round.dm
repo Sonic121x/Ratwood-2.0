@@ -210,7 +210,7 @@
 		return
 	end_preparation()
 	pawn.face_atom(target)
-	if(!z121_visible_in_view(pawn, target, world.view))
+	if(!z121_pawn_opening_sight(pawn, target))
 		finish("准备结束时人偶看不见你，对练中止。")
 		return
 	if(!lethal)

@@ -9,6 +9,9 @@
 	var/turf/turn_goal
 	var/mob/living/turn_target
 	var/turn_revision
+	var/turn_facing
+	var/turn_fov
+	var/turn_standing
 	var/turn_hand
 	var/list/cached_view
 	var/list/cached_ratings
@@ -130,6 +133,10 @@
 	turn_goal = is_searching() ? search_anchor : enemy.loc
 	turn_target = enemy
 	turn_revision = vision_revision
+	if(uses_pawn_vision())
+		turn_facing = fighter.dir
+		turn_fov = fighter.fovangle
+		turn_standing = fighter.mobility_flags & MOBILITY_STAND
 	turn_hand = fighter.active_hand_index
 	if(fresh && group_view_origin == turn_origin && group_view_time == world.time)
 		cached_view = group_view
@@ -292,10 +299,13 @@
 
 // 只在这次选招和走位的同步计算中复用。移动、寻路让出执行权和预警回调都可能改变战况。
 /datum/z121_ai_fight/proc/turn_cache_valid()
+	if(turn_facing && (turn_facing != fighter.dir || turn_fov != fighter.fovangle || turn_standing != (fighter.mobility_flags & MOBILITY_STAND)))
+		return FALSE
 	return busy && last_combat_turn_at == world.time && turn_origin == fighter.loc && turn_target == enemy && turn_revision == vision_revision && turn_hand == fighter.active_hand_index && turn_goal == (is_searching() ? search_anchor : enemy.loc)
 
 /datum/z121_ai_fight/proc/clear_turn_cache()
 	SIGNAL_HANDLER
+	turn_facing = null
 	turn_origin = null
 	turn_goal = null
 	turn_target = null

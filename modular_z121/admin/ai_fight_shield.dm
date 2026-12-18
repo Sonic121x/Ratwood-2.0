@@ -130,6 +130,10 @@
 	remember_shield_hit(hit)
 
 /datum/z121_ai_fight/proc/remember_shield_hit(datum/z121_shield_hit/hit)
+	// 通用对练副本没有建筑人偶的独立评分回执，改用已确认的本次肢体或护甲接触。
+	if(duel && !istype(duel, /datum/z121_practice_round/combat_dummy))
+		notice_direction(enemy, "受击")
+		vision_incoming("hit")
 	if(is_searching() || !can_observe_enemy())
 		return
 	finish_exchange("承受来招")

@@ -1159,6 +1159,11 @@
 	if(!can_observe_enemy())
 		INVOKE_ASYNC(src, PROC_REF(lose_contact))
 		return
+	// 同一正交子步的外层斜移通知不代表再次移动，不能用它抹掉刚才目击的方向。
+	if(uses_pawn_vision() && !forced && direction && ISDIAGONALDIR(direction) && observed_step_at == world.time && last_seen_tile == source.loc && get_dir(old_loc, source) != direction)
+		return
+	var/normal_pawn_step = uses_pawn_vision() && last_seen_tile == old_loc && !source.throwing && !source.force_moving && !source.moving_from_pull
+	pawn_course = null
 	remember_contact()
 	if(!dummy_level && (forced || old_loc != source.loc))
 		if(old_loc != source.loc && isturf(old_loc) && sees(old_loc))
@@ -1214,6 +1219,9 @@
 	observed_step_at = world.time
 	observed_step_dir = step_dir
 	last_seen_direction = step_dir
+	if(normal_pawn_step)
+		pawn_course = step_dir
+		pawn_course_at = world.time
 	var/wake_for_run = observe_charge_step(source, old_loc, step_dir)
 	if(chase_departure)
 		// 重甲移动尚未恢复时保留这次跟进机会；新的脚步、强制位移或失联仍会立刻覆盖。

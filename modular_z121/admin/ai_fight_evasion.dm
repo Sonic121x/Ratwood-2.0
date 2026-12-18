@@ -339,26 +339,34 @@
 			INVOKE_ASYNC(src, PROC_REF(evade_warning))
 	return TRUE
 
-/datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers)
+/datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers, observe_only = FALSE)
 	warned_turfs.Cut()
 	warning_impacts.Cut()
 	fire_warnings.Cut()
 	other_unknown_warnings.Cut()
 	waves_here.Cut()
-	begin_spell_scan()
-	if(is_blind(fighter))
+	var/pawn_vision = uses_pawn_vision()
+	var/blind = is_blind(fighter)
+	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
+	var/list/visible = blind ? null : dview(combat_view(), get_turf(fighter), fighter.see_invisible)
+	begin_spell_scan(visible)
+	if(blind)
 		clear_spell_projectiles()
 		clear_spell_zones()
 		clear_spell_artifacts()
 		clear_cast_sightings()
+		if(pawn_vision)
+			recall_pawn_markers()
 		finish_spell_scan()
 		mark_ground_fire()
+		if(pawn_vision)
+			prune_pawn_ground()
 		return
-	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
-	var/list/visible = dview(combat_view(), get_turf(fighter), fighter.see_invisible)
+	if(pawn_vision)
+		remember_pawn_ground(visible)
 	// 刚生成的标记有时尚不在视野对象列表中。只补入可见地格上的本次标记，统一经过下方的视锥、亮度等检查。
 	for(var/obj/effect/temp_visual/special_intent/marker as anything in markers)
-		if(!QDELETED(marker) && (marker.loc in visible) && marker.z121_special_ref?.resolve() == new_special)
+		if(!QDELETED(marker) && (marker.loc in visible) && (!pawn_vision || in_fight_cone(marker)) && marker.z121_special_ref?.resolve() == new_special)
 			visible |= marker
 	// 整个视野只遍历一次。各组判定仍使用原视野核对地格及障碍，空组也要清理旧记录和信号。
 	var/list/flames
@@ -370,6 +378,8 @@
 	var/list/warnings
 	for(var/obj/hazard in visible)
 		if(!isturf(hazard.loc) || QDELETED(hazard))
+			continue
+		if(pawn_vision && !pawn_cone_contains(hazard))
 			continue
 		if(istype(hazard, /obj/projectile))
 			LAZYADD(projectiles, hazard)
@@ -410,12 +420,15 @@
 	for(var/obj/effect/temp_visual/warning as anything in warnings)
 		if(QDELETED(warning) || !isturf(warning.loc))
 			continue
-		var/radius = warning.z121_get_warning_radius(fighter)
-		if(isnull(radius))
+		// 旧代打先取半径。副本只在确认落点可见后才解读标记的施法凭据。
+		var/radius
+		if(!pawn_vision)
+			radius = warning.z121_get_warning_radius(fighter)
+			if(isnull(radius))
+				continue
+		if(warning.invisibility > fighter.see_invisible || !in_fight_cone(warning))
 			continue
 		var/turf/center = warning.loc
-		if(warning.invisibility > fighter.see_invisible || !z121_in_view_cone(fighter, warning))
-			continue
 		if(!warning.alpha)
 			var/obj/effect/temp_visual/telegraph/fading = warning
 			if(!istype(fading) || !initial(fading.alpha))
@@ -425,11 +438,16 @@
 				continue
 		if(warning.plane != ABOVE_LIGHTING_PLANE && fighter.lighting_alpha && get_dist(fighter, center) > fighter.see_in_dark && center.get_lumcount() <= 0)
 			continue
+		if(pawn_vision)
+			radius = warning.z121_get_warning_radius(fighter)
+			if(isnull(radius))
+				continue
 		if(!is_searching() && new_special && istype(warning, /obj/effect/temp_visual/special_intent))
 			var/obj/effect/temp_visual/special_intent/mark = warning
 			if(mark.z121_special_ref?.resolve() == new_special && mark.z121_recap_wave == new_special.z121_recap_waves?[0])
 				observe_special_start(new_special, mark.z121_recap_wave)
 				new_special = null
+		// 保留已见波次原有的结算唤醒，但副本不展开 affected_turfs 中尚未绘制的格子。
 		observe_sweep_warning(warning)
 		// 超过预定时刻仍能看到前摇时，结算定时器可能滞后，等标记消失再穿越。
 		var/deadline = warning.z121_impact_at
@@ -441,7 +459,7 @@
 				see_recap_wave(warning.z121_recap_wave, deadline, get_dist(center, fighter) <= radius)
 			if(radius)
 				for(var/turf/tile in RANGE_TURFS(radius, center))
-					note_spell_hazard(warning.z121_recap_wave, tile, deadline, kind)
+					note_spell_hazard(warning.z121_recap_wave, tile, deadline, kind, center)
 			else
 				note_spell_hazard(warning.z121_recap_wave, center, deadline, kind)
 			continue
@@ -455,18 +473,27 @@
 			see_recap_wave(warning.z121_recap_wave, deadline, at_fighter)
 		// ultio 子类是独立瞬爆，不是可用于紧急撤离的待燃地格。
 		var/fire_marker = warning.type == /obj/effect/temp_visual/telegraph/wall/fire && isnull(warning.z121_impact_at)
+		if(pawn_vision)
+			remember_pawn_marker(warning, center, radius, deadline, fire_marker, warning.plane == ABOVE_LIGHTING_PLANE)
 		if(radius)
 			for(var/turf/tile in RANGE_TURFS(radius, center))
 				record_warning(tile, deadline, fire_marker)
 		else
 			record_warning(center, deadline, fire_marker)
-	mark_remaining_sweep()
-	if(qingyun_pierce_mark)
+	if(!pawn_vision)
+		mark_remaining_sweep()
+	if(qingyun_pierce_mark && (!pawn_vision || can_observe_enemy()))
 		record_warning(qingyun_pierce_mark, -1)
 		see_recap_wave(qingyun_recap_wave, null, qingyun_pierce_mark == fighter.loc)
+		if(pawn_vision && qingyun_recap_wave)
+			remember_pawn_marker(qingyun_recap_wave, qingyun_pierce_mark, 0, qingyun_recap_wave.cast_at + 1 SECONDS, pierce = TRUE)
+	if(pawn_vision)
+		recall_pawn_markers(visible)
 	finish_spell_scan()
 	mark_ground_fire()
-	if(!is_searching())
+	if(pawn_vision)
+		prune_pawn_ground()
+	if(!observe_only && !is_searching())
 		try_observed_special_reply()
 
 /datum/z121_ai_fight/proc/record_warning(turf/tile, deadline, fire_marker = FALSE)
@@ -500,6 +527,11 @@
 		return FALSE
 	if(session.known_trap_on(destination) || session.step_recently_stopped(src, destination))
 		return FALSE
+	if(session.uses_pawn_vision())
+		if(src != mover.loc && !session.pawn_floor_seen(src))
+			return FALSE
+		if(!session.pawn_floor_seen(destination))
+			return !diagonal_part && session.pawn_memory_edge(src, destination)
 	// 混乱只会在客户端提交整步时偏转一次。首步选路也要排除偏转后会踩中陷阱的方向。
 	if(!diagonal_part && src == mover.loc && session.player && mover.confused && session.confused_trap_risk(src, destination))
 		return FALSE
@@ -579,6 +611,10 @@
 				step = escape_step()
 	else if(can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
 		step = escape_step()
+		if(!step && look_for_pawn_exit() && warned_turfs[origin])
+			step = escape_step()
+	if(QDELETED(src))
+		return
 	if(step)
 		blade_corner = null
 		if(step == origin)
@@ -674,10 +710,14 @@
 /datum/z121_ai_fight/proc/footwork_score(turf/tile, turf/entered_from, list/enemy_sight, preferred_range)
 	var/exits = 0
 	var/turf/target = enemy_sight ? enemy.loc : null
-	for(var/direction in GLOB.cardinals)
-		var/turf/onward = get_step(tile, direction)
-		if(onward && onward != entered_from && onward != target && tile.z121_fight_path_step(fighter, onward, null))
-			exits++
+	// 盲区记忆只许走一步。仍可按原路返回时，不把未知的后续路线误判为死角。
+	if(pawn_return_known(entered_from, tile))
+		exits = 1
+	else
+		for(var/direction in GLOB.cardinals)
+			var/turf/onward = get_step(tile, direction)
+			if(onward && onward != entered_from && onward != target && tile.z121_fight_path_step(fighter, onward, null))
+				exits++
 	// 搜索时只看退路和预警，不能借移动评分反推隐藏目标的位置。
 	if(!target)
 		return (exits ? 64 : 0) + min(exits, 3)
@@ -953,6 +993,8 @@
 	var/ready_in = from == destination ? max(0, movement_ready_at() - world.time) : evasion_step_interval(from, get_dir(from, destination))
 	var/risk = strafe_exposure(destination, impacts, ready_in)
 	risk += group_exposure(destination) + phalanx_front[destination]
+	if(pawn_return_known(from, destination))
+		return risk
 	for(var/direction in GLOB.cardinals)
 		var/turf/onward = get_step(destination, direction)
 		if(onward != from && safe_footwork_step(destination, onward))
@@ -1408,6 +1450,11 @@
 		if(direction == toward)
 			continue
 		var/turf/candidate = get_step(origin, direction)
+		// 原生闪避仍逐格复核。预选防御时未知退路既不算空地，也不否决已确认的侧路。
+		if(require_open_space && candidate && uses_pawn_vision() && !pawn_floor_seen(candidate) && !pawn_memory_edge(origin, candidate))
+			if(known_trap_on(candidate) || warned_turfs[candidate] || burning_tiles[candidate] || stasis_tiles[candidate])
+				return null
+			continue
 		if(!fighter.check_dodge_turf(candidate))
 			if(require_open_space)
 				return null

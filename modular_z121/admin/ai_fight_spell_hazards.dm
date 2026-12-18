@@ -62,12 +62,13 @@
 /datum/z121_ai_fight/proc/spell_visible(atom/effect, list/visible)
 	if(QDELETED(effect) || !isturf(effect.loc) || effect.z != fighter.z || !effect.alpha || effect.invisibility > fighter.see_invisible)
 		return FALSE
-	if(!(effect in visible) || !z121_in_view_cone(fighter, effect))
+	if(!(effect in visible) || !in_fight_cone(effect))
 		return FALSE
 	var/turf/tile = effect.loc
 	return effect.plane == ABOVE_LIGHTING_PLANE || !fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0
 
 /datum/z121_ai_fight/proc/clear_spell_hazards()
+	pawn_markers = null
 	clear_spell_projectiles()
 	clear_spell_zones()
 	clear_spell_artifacts()
@@ -79,16 +80,20 @@
 	blade_corner = null
 	close_spell_exposure()
 
-/datum/z121_ai_fight/proc/begin_spell_scan()
+/datum/z121_ai_fight/proc/begin_spell_scan(list/visible)
 	stasis_tiles.Cut()
 	spell_fields.Cut()
 	spell_threats.Cut()
+	var/pawn_vision = uses_pawn_vision()
 	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
 		var/datum/z121_spell_sighting/event = spell_sightings[wave]
+		if(pawn_vision)
+			prepare_pawn_spell(event, visible)
+			continue
 		if(wave.z121_redraw || event.kind == "飞行" || event.kind == "剑舞" || (event.kind == "持续" && !wave.z121_hold_until))
 			event.tiles.Cut()
 
-/datum/z121_ai_fight/proc/note_spell_hazard(datum/z121_fight_wave/wave, turf/tile, deadline, kind)
+/datum/z121_ai_fight/proc/note_spell_hazard(datum/z121_fight_wave/wave, turf/tile, deadline, kind, turf/center)
 	if(!wave || !tile || fighter.z != tile.z || wave.cancelled || !isnull(wave.settled_at) || (wave.z121_blocked_by_antimagic && HAS_TRAIT(fighter, TRAIT_ANTIMAGIC)))
 		return
 	var/datum/z121_spell_sighting/event = spell_sightings[wave]
@@ -101,6 +106,11 @@
 		log_spell_sighting(event)
 		event.redraw_seen = wave.z121_redraw
 	else if(kind != "飞行" && wave.z121_redraw != event.redraw_seen)
+		if(uses_pawn_vision())
+			// 只有亲眼看见同一波改画，才废弃先前的图案。
+			event.tiles.Cut()
+			event.pawn_expiry = null
+			event.pawn_centers = null
 		event.redraw_seen = wave.z121_redraw
 		spell_tally["目击重绘"]++
 		if(event.in_area)
@@ -115,6 +125,8 @@
 	// 同一弹的直射和撞点溅射可能落在同一格。
 	if(kind == "飞行" && !isnull(event.tiles[tile]))
 		deadline = min(deadline, event.tiles[tile])
+	if(uses_pawn_vision())
+		event.remember_pawn_spell(tile, deadline, center)
 	event.tiles[tile] = deadline
 
 // 时间来自本次施法的预警参数，伤害动画的显示时长不能替代结算时刻。
@@ -123,21 +135,31 @@
 	var/in_field = FALSE
 	var/threat_count = 0
 	var/other_warning = !!warned_turfs[origin]
+	var/pawn_vision = uses_pawn_vision()
 	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
 		var/datum/z121_spell_sighting/event = spell_sightings[wave]
 		var/field = event.field()
-		var/ended = wave.cancelled || !isnull(wave.settled_at)
+		var/ended = !pawn_vision && (wave.cancelled || !isnull(wave.settled_at))
 		if(wave.z121_blocked_by_antimagic && HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
 			event.tiles.Cut()
+		// 连击日程在初次绘制时固定。盲区内不以实际命中、被打断或改画回调更新走位。
+		var/completed = 0
 		if(!wave.cancelled && length(wave.z121_spell_hits))
-			// 原生动量会改变实际连击数。只计已经回调的波次，不把最大预留次数算作结算。
+			// 原生回执仅供复盘计数。
 			spell_wave_count += wave.z121_settled_hits - event.last_wave
 			event.last_wave = wave.z121_settled_hits
+		if(pawn_vision)
+			for(var/deadline in wave.z121_spell_hits)
+				if(deadline >= world.time)
+					break
+				completed++
+		else
+			completed = wave.z121_settled_hits
 		if(!ended)
 			for(var/turf/tile as anything in event.tiles)
 				var/impact = event.tiles[tile]
 				var/until = wave.z121_hold_until || impact
-				if((until >= 0 && until < world.time) || (until < 0 && event.last_seen != world.time))
+				if(!pawn_vision && ((until >= 0 && until < world.time) || (until < 0 && event.last_seen != world.time)))
 					event.tiles -= tile
 					continue
 				if(field)
@@ -147,7 +169,7 @@
 					spell_fields[tile] = TRUE
 					warned_turfs[tile] = -1
 				else if(length(wave.z121_spell_hits))
-					for(var/index in wave.z121_settled_hits + 1 to length(wave.z121_spell_hits))
+					for(var/index in completed + 1 to length(wave.z121_spell_hits))
 						record_warning(tile, max(world.time, wave.z121_spell_hits[index]))
 				else
 					record_warning(tile, impact)
@@ -165,8 +187,8 @@
 		if(field)
 			in_field = TRUE
 		var/next_hit = event.tiles[origin]
-		if(wave.z121_settled_hits < length(wave.z121_spell_hits))
-			next_hit = wave.z121_spell_hits[wave.z121_settled_hits + 1]
+		if(completed < length(wave.z121_spell_hits))
+			next_hit = wave.z121_spell_hits[completed + 1]
 		event.impact_here = next_hit
 		if(event.cover_reached && !event.in_area)
 			event.cover_reached = FALSE

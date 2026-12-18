@@ -50,7 +50,7 @@
 	for(var/turf/part in get_line(from, tile))
 		if(part == from)
 			continue
-		if(part == tile || !(part in visible))
+		if(part == tile || !spell_tile_visible(part, visible))
 			break
 		var/turf/impact = ranged_barrier(flags, from, part, visible, shooter, lich_bolt)
 		if(impact)

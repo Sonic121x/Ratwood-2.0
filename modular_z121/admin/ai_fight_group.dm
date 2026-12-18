@@ -116,7 +116,7 @@
 	var/turf/tile = other.loc
 	if(fighter.lighting_alpha && get_dist(fighter, other) > fighter.see_in_dark && tile.get_lumcount() <= 0)
 		return FALSE
-	return z121_in_view_cone(fighter, other)
+	return in_fight_cone(other)
 
 // 原生 should_target 会拒绝重危者，一些 NPC 还会提前拒绝非清醒者。
 // 仅对本场已交手的伤者绕过状态限制，仍按原生顺序复核停战、朋友、仇恨和阵营。

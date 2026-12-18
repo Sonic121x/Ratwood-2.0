@@ -558,6 +558,8 @@
 	if(!istype(duel, /datum/z121_practice_round/combat_dummy))
 		lines += species_recap_lines()
 	lines += search_recap()
+	if(vision_report)
+		lines += vision_recap_lines()
 	if(can_track_levels())
 		lines += level_recap_lines()
 	lines += fire_recap_lines()

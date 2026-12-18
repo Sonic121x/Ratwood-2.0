@@ -313,6 +313,8 @@
 	ambient_channels.Cut()
 	one_shot_channels.Cut()
 
+#define COMSIG_Z121_DUEL_SOUND "z121_duel_sound"
+
 // 音效的原始接收名单已由 playsound 检查墙体和传播范围；只在真正的接收者上转发。
 /mob/living/playsound_local(turf/turf_source, soundin, vol as num, vary, frequency, falloff_exponent, channel = 0, pressure_affected = FALSE, sound/S, max_distance, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, distance_multiplier = 1, use_reverb = TRUE, muffled = FALSE, min_volume = SOUND_DEFAULT_MIN_VOLUME, travel = SOUND_TRAVEL_UNRESTRICTED, floor_volume = null, erp = FALSE, volume_pref = null)
 	var/datum/sound_token/token
@@ -327,6 +329,9 @@
 		sound_file = file_sound.file
 	if(findtext("[sound_file]", "sound/music/") || findtext("[sound_file]", "sound/misc/notice"))
 		scene_sound = FALSE
+	// 只用挑战者所在格的一次性广播取样。挑战者自身的听力和音量设置不能替副本决定能否听见。
+	if(scene_sound && client && turf_source == loc && !token && !erp && S?.file && max_distance > 0 && vol > 0)
+		SEND_SIGNAL(src, COMSIG_Z121_DUEL_SOUND, soundin, S.file, vol, max_distance, falloff_distance, falloff_exponent, min_volume, travel)
 	if(!QDELETED(group_mindlink_view) && !group_mindlink_view.restoring_sounds && (scene_sound || channel == CHANNEL_WEATHER))
 		if(token)
 			group_mindlink_view.local_loops |= token

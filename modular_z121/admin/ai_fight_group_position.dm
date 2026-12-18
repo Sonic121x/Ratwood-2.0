@@ -296,6 +296,8 @@
 
 /datum/z121_fight_foe/proc/covers(datum/z121_ai_fight/session, turf/tile, committed = FALSE)
 	var/mob/living/other = body.resolve()
+	if(session.uses_pawn_vision() && !session.group_can_see(other, session.turn_view()))
+		return FALSE
 	if(!other || !seen_now || !tile || sighting != other.loc || tile.z != sighting.z)
 		return FALSE
 	var/datum/intent/strike = committed ? live_swing() : longest

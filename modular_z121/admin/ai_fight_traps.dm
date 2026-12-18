@@ -97,7 +97,7 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/boulder_at(turf/tile, live)
-	if(live && tile.z == fighter.z && (known_boulders[tile] || (locate(/obj/item/natural/rock) in tile)) && z121_visible_in_view(fighter, tile, combat_view()))
+	if(live && tile.z == fighter.z && in_fight_cone(tile) && (known_boulders[tile] || (locate(/obj/item/natural/rock) in tile)) && z121_visible_in_view(fighter, tile, combat_view()))
 		return observe_boulders(tile)
 	return known_boulders[tile]
 
@@ -239,6 +239,8 @@
 	if(tile.z == fighter.z && !is_blind(fighter))
 		var/changed = FALSE
 		for(var/turf/source in RANGE_TURFS(1, tile))
+			if(!in_fight_cone(source))
+				continue
 			var/datum/z121_trap_site/site = trap_sites[source]
 			if(source == tile)
 				if(!site)
@@ -346,6 +348,10 @@
 	if(QDELETED(src) || !known_trap_on(fighter.loc) || attack_unresolved() || !trap_exit_ready())
 		return
 	var/turf/step = planned || choose_trap_exit()
+	if(!step && look_for_pawn_exit() && known_trap_on(fighter.loc))
+		step = choose_trap_exit()
+	if(QDELETED(src))
+		return
 	if(!step || !move_one(step, escaping_trap = TRUE))
 		trap_escape_retry = world.time + 0.3 SECONDS
 

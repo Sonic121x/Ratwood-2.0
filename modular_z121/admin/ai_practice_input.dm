@@ -32,7 +32,7 @@
 	// 落点预测反复询问同一批地格。只复用本轮 view，角色和物品的可见性仍实时核对。
 	if(isturf(subject) && turn_cache_valid())
 		return !QDELETED(subject) && subject.z == fighter.z && subject.alpha && subject.invisibility <= fighter.see_invisible && !is_blind(fighter) && chase_tile_visible(subject, turn_view())
-	return z121_visible_in_view(fighter, subject, combat_view())
+	return (!uses_pawn_vision() || pawn_cone_contains(subject)) && z121_visible_in_view(fighter, subject, combat_view())
 
 /datum/z121_ai_fight/proc/movement_ready_at()
 	return player ? player.move_delay : npc_next_move
@@ -71,7 +71,11 @@
 	var/glide_delay = diagonal ? delay * 2 : delay
 	npc_next_move = started_at + max(world.tick_lag, glide_delay)
 	fighter.set_glide_size(DELAY_TO_GLIDE_SIZE(glide_delay))
+	// Move 可能临时朝向侧面或背后。移动信号和攻击回调只能沿移动前的视锥观察。
+	if(uses_pawn_vision() && !is_searching())
+		pawn_step_facing = fighter.dir
 	fighter.Move(destination, direction)
+	pawn_step_facing = null
 	if(QDELETED(src))
 		return
 	if(diagonal && fighter.loc != destination)
