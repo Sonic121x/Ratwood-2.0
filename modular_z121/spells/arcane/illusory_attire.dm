@@ -223,6 +223,7 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 
 /datum/component/conjured_item/illusory_attire
 	var/obj/item/style_type
+	var/replica_icon_state
 	var/mob/living/carbon/human/wearer
 	var/covered_parts
 	var/watched_limbs
@@ -236,6 +237,10 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 		return COMPONENT_INCOMPATIBLE
 	. = ..(null, TRUE, null, null, TRUE)
 	style_type = style
+	replica_icon_state = initial(style.icon_state)
+	// 这五款披风的仿品只保留静态图案，穿脱和刷新图标时也使用对应的单帧贴图。
+	if(ispath(style, /obj/item/clothing/cloak/cape/z121_arcane))
+		replica_icon_state += "_still"
 	var/obj/item/item = parent
 	item.name = "虚假[initial(style.name)]"
 	item.desc = "魔力织成的衣饰，只有一根幻丝将它维系成形。"
@@ -250,7 +255,7 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 	item.experimental_inhand = initial(style.experimental_inhand)
 	if(!item.experimental_inhand)
 		// 一些款式只有物品图和穿戴图，拿在手中时由物品图生成手持外观。
-		var/hand_state = initial(style.item_state) || initial(style.icon_state)
+		var/hand_state = initial(style.item_state) || replica_icon_state
 		item.experimental_inhand = !icon_exists(item.lefthand_file, hand_state) || !icon_exists(item.righthand_file, hand_state)
 	item.experimental_onhip = initial(style.experimental_onhip)
 	item.experimental_onback = initial(style.experimental_onback)
@@ -318,10 +323,10 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 
 /datum/component/conjured_item/illusory_attire/proc/restore_sprite(obj/item/item)
 	SIGNAL_HANDLER
-	if(item.icon == initial(style_type.icon) && item.icon_state == initial(style_type.icon_state) && item.item_state == initial(style_type.item_state))
+	if(item.icon == initial(style_type.icon) && item.icon_state == replica_icon_state && item.item_state == initial(style_type.item_state))
 		return
 	item.icon = initial(style_type.icon)
-	item.icon_state = initial(style_type.icon_state)
+	item.icon_state = replica_icon_state
 	item.item_state = initial(style_type.item_state)
 
 /datum/component/conjured_item/illusory_attire/on_examine(datum/source, mob/user, list/examine_list)
