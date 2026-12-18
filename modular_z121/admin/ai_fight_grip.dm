@@ -212,6 +212,8 @@
 	return apply_combat_grip(weapon, best, istype(best, /datum/alt_grip) ? directions[best] : 0)
 
 /datum/z121_ai_fight/proc/apply_combat_grip(obj/item/rogueweapon/weapon, chosen, direction = 0)
+	if(!pilot_can_act())
+		return FALSE
 	var/current = current_grip(weapon)
 	if(chosen == Z121_GRIP_SINGLE)
 		weapon.ungrip(fighter)

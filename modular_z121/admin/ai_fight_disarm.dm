@@ -10,7 +10,7 @@
 
 // 原生 swap_hand 会打断挥击或触发破架，临时切盾、追加击期间也不能抢回活动手。
 /datum/z121_ai_fight/proc/prefer_other_hand(obj/item/active, index)
-	if(active?.wielded || weapon_before_shield || offhand_reply_active || pressed_intent || releasing || fighter.atkswinging || fighter.atkreleasing || fighter.dualwield_processing || fighter.doing || fighter.is_swinging() || fighter.has_status_effect(/datum/status_effect/buff/clash))
+	if(active?.wielded || weapon_before_shield || offhand_reply_active || pressed_intent || releasing || fighter.z121_attack_held() || fighter.atkreleasing || fighter.dualwield_processing || fighter.doing || fighter.is_swinging() || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return FALSE
 	var/other = fighter.get_inactive_hand_index()
 	var/obj/item/backup = fighter.get_inactive_held_item()
@@ -77,7 +77,7 @@
 		return "暂不可操作"
 	if(fighter.resting || fighter.lying || !(fighter.mobility_flags & MOBILITY_STAND) || !(fighter.mobility_flags & MOBILITY_PICKUP) || fighter.pulledby || fighter.incapacitated() || fighter.restrained() || fighter.notransform)
 		return "倒地或受控"
-	if(!pressing && (pressed_intent || fighter.atkswinging || is_charging()))
+	if(!pressing && (pressed_intent || fighter.z121_attack_held() || is_charging()))
 		return "暂不可操作"
 	if(releasing || fighter.atkreleasing || fighter.is_swinging() || fighter.dualwield_processing || weapon_before_shield || offhand_reply_active || fighter.pulling || fighter.doing || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return "暂不可操作"
@@ -389,6 +389,8 @@
 
 // 沿用原生触碰或抓取的按下和点击。不能用当前拳击意图点击地上的装备。
 /datum/z121_ai_fight/proc/touch_dropped_weapon(datum/z121_weapon_drop/loss, obj/item/weapon, hand, first_only)
+	if(!pilot_can_act())
+		return
 	var/datum/intent/touch = locate(/datum/intent/unarmed/help) in fighter.possible_a_intents
 	if(!touch)
 		touch = locate(/datum/intent/unarmed/grab) in fighter.possible_a_intents
@@ -410,5 +412,5 @@
 		return
 	if(pressed_intent == touch)
 		cancel_press()
-	if(previous_index && fighter.active_hand_index == hand && !fighter.get_active_held_item() && fighter.a_intent == touch)
+	if(previous_index && pilot_can_act() && fighter.active_hand_index == hand && !fighter.get_active_held_item() && fighter.a_intent == touch)
 		fighter.rog_intent_change(previous_index)

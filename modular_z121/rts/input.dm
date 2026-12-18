@@ -44,11 +44,17 @@
 /// Remember which presses we consumed, even if the session closes before MouseUp.
 /client/var/list/rts_captured_buttons
 
-/client/proc/is_rts_button(atom/target)
+/client/proc/is_rts_button(atom/target, check_drag = TRUE)
 	// MouseDrop 绕过 ClickOn。旁观人格在这个共用的鼠标入口消耗拖放，避免移动场景物品。
 	if(istype(mob, /mob/camera/z121_hyde_seat))
 		return TRUE
-	return istype(target, /atom/movable/screen/rts_toggle) || istype(target, /atom/movable/screen/rts_help)
+	// 拖框中按快捷键关闭或切换选取器，剩余的拖动仍由旧手势占用。
+	if(check_drag && length(rts_captured_buttons) && isatom(target) && target.weak_reference)
+		for(var/button in rts_captured_buttons)
+			var/list/pick = rts_captured_buttons[button]
+			if(islist(pick) && pick["origin"] == target.weak_reference && pick["picker"] != rts_session?.weak_reference)
+				return TRUE
+	return istype(target, /atom/movable/screen/rts_toggle) || istype(target, /atom/movable/screen/rts_help) || istype(target, /atom/movable/screen/z121_pilot_button)
 
 /client/proc/rts_changed_button(list/modifiers)
 	var/button = modifiers[BUTTON_CHANGED] || modifiers[BUTTON_DRAGGED]
@@ -59,11 +65,14 @@
 			return flag
 
 /client/proc/rts_mouse_down(atom/target, control, list/modifiers)
-	if(z121_fight)
-		z121_fight.manual_click(target, control, modifiers)
-	var/hud_press = is_rts_button(target)
-	if(!rts_session && !hud_press && !length(rts_captured_buttons))
-		return FALSE
+	// 先分派指挥、代打按钮和地图选取。只有交给角色的操作才触发临时接管。
+	var/hud_press = is_rts_button(target, FALSE)
+	if((rts_session || hud_press || length(rts_captured_buttons)) && capture_rts_press(target, control, modifiers, hud_press))
+		return TRUE
+	z121_fight_watch?.manual_click(target, control, modifiers)
+	return FALSE
+
+/client/proc/capture_rts_press(atom/target, control, list/modifiers, hud_press)
 	var/button = rts_changed_button(modifiers)
 	if(!button)
 		return FALSE
@@ -76,7 +85,10 @@
 		LAZYSET(rts_captured_buttons, button, "hud")
 		return TRUE
 	if(rts_session?.captures_map(target, control))
-		LAZYSET(rts_captured_buttons, button, "map")
+		if(istype(rts_session, /datum/rts_session/z121_fight_picker))
+			LAZYSET(rts_captured_buttons, button, list("picker" = WEAKREF(rts_session), "origin" = WEAKREF(target)))
+		else
+			LAZYSET(rts_captured_buttons, button, "map")
 		rts_session.mouse_down(target, modifiers, button)
 		return TRUE
 	return FALSE
@@ -91,6 +103,13 @@
 	if(!origin)
 		return FALSE
 	rts_captured_buttons -= button
+	if(islist(origin))
+		if(origin["picker"] != rts_session?.weak_reference)
+			// Click 可能紧随 MouseUp 到达，此时旧选取器的点击拦截已经卸载。
+			if(mob && target && control == SKIN_MAPWINDOW_MAP && modifiers[SCREEN_LOC])
+				new /datum/z121_cancelled_pick(mob, target, button, modifiers[SCREEN_LOC])
+			return TRUE
+		origin = "map"
 	if(origin == "map" && rts_session?.pressed_button == button)
 		rts_session.mouse_up(target, control, modifiers)
 	return TRUE

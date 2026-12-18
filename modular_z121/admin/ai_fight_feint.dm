@@ -269,6 +269,8 @@
 		return TRUE
 	if(!fighter.has_status_effect(/datum/status_effect/debuff/feintcd))
 		return FALSE
+	var/datum/z121_fight_watch/watch = feedback_watch()
+	var/sequence = watch?.show_strike(strike_label("主动佯攻"), "结果未确认")
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
 	feint_decisions[basis]++
@@ -289,6 +291,7 @@
 	if(!validate())
 		return TRUE
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
+	watch?.show_strike_result(sequence, opened ? "制造破绽" : "未制造破绽")
 	var/list/feint_choice = log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
 	if(dummy_record)
 		var/list/row = dummy_record.event("佯攻", opened ? "制造破绽" : "未制造破绽")

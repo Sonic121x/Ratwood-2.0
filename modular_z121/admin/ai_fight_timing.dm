@@ -68,7 +68,7 @@
 	return get_dist(fighter, enemy) <= reach + 2
 
 /datum/z121_ai_fight/proc/schedule_extra_turn(urgent = FALSE)
-	if(knockout_pending())
+	if(!pilot_can_act() || knockout_pending())
 		return
 	// 先让原生攻击、耗尽和控制效果完成结算，再用同一个补充计时器复查。
 	if(urgent)

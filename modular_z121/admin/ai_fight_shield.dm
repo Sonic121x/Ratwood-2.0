@@ -364,7 +364,7 @@
 	var/other = hand == fighter.active_hand_index ? fighter.get_inactive_hand_index() : fighter.active_hand_index
 	if(!fighter.has_hand_for_held_index(hand, TRUE) || fighter.check_arm_grabbed(hand) || !usable_melee_index(other))
 		return "手臂受限"
-	if(pressed_intent || releasing || fighter.atkswinging || fighter.is_swinging() || fighter.doing || fighter.pulledby || fighter.pulling || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash))
+	if(pressed_intent || releasing || fighter.z121_attack_held() || fighter.is_swinging() || fighter.doing || fighter.pulledby || fighter.pulling || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return "自身动作受限"
 	if(recovering_stamina)
 		return "耐力储备不足"

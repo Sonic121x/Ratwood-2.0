@@ -320,6 +320,7 @@
 				record_contact_fire("无安全出口")
 			return FALSE
 	if(!busy && !moving && !evading)
+		turn_control_revision = control_revision
 		busy = TRUE
 		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap), exit)
 	return TRUE

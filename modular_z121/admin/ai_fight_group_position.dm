@@ -10,11 +10,20 @@
 		return FALSE
 	if(dummy_level || !own_condition || level_landing_timer)
 		return TRUE
-	if(!duel && (npc_pilot || length(opponents) > 1))
+	var/datum/z121_fight_watch/watch = player?.z121_fight_watch
+	var/on_hold = watch && !watch.allows_actions()
+	if(!duel && (npc_pilot || length(opponents) > 1 || on_hold))
 		var/own_loss = own_condition.defeat_reason(fighter)
 		if(own_loss)
 			finish("自身[own_loss]。")
 			return FALSE
+	// 暂停和临时接管只保留待命监听、失效清理与已提交动作的回执。
+	if(on_hold)
+		if(!length(watch.enemies) && !busy && !releasing && !special_pending())
+			finish(enemy?.stat == DEAD ? "目标已死亡。" : "敌人已离场或移出名单。")
+		return FALSE
+	if(watch?.sync_pending)
+		watch.sync_opponents(src)
 	if(!isnull(last_group_scan) && last_group_scan == world.time && !primary_foe.retired)
 		return TRUE
 	last_group_scan = world.time
@@ -159,9 +168,19 @@
 			level_in_flight.interrupted = "重新发现敌人"
 		return !primary_foe.retired
 	var/datum/z121_fight_foe/best
+	var/datum/z121_fight_foe/preferred = foe_entry(watch?.focus_target())
+	// 主攻不参与普通的加分竞赛。仍保留所有可见敌人的来招观察、紧急排序和失能后续战限制。
+	var/ordered = preferred && !preferred.retired && preferred.seen_now && (preferred in visible_threats)
+	if(ordered)
+		var/datum/z121_fight_foe/urgent = length(leaders) ? leaders[1] : null
+		if(urgent && urgent.priority >= 300)
+			best = urgent
+		else
+			best = preferred
+			best.reason = "管理员指定主攻"
 	// 多人场合只预选当前手可就地发动的即时攻击。切换后仍要通过完整选招、线路和误伤检查。
-	if(followup && !length(leaders))
-		best = followup
+	else if(followup && !length(leaders))
+		best = preferred?.seen_now && !preferred.retired && world.time >= max(preferred.next_followup_at, preferred.route_retry_at) ? preferred : followup
 	else if(followup && !contested && world.time >= max(followup.next_followup_at, followup.avoid_contested_until) && !pressed_intent && !special_pending() && !recovering_stamina && !fighter.pulledby && !fighter.pulling && hand_ready() && target_attack_value(followup, TRUE) > 0)
 		followup.reason = "清醒威胁未能触及，原地即时追击"
 		best = followup
@@ -174,11 +193,17 @@
 				entry.priority += target_attack_value(entry)
 			if(!best || entry.priority > best.priority || (entry.priority == best.priority && entry == primary_foe))
 				best = entry
+	if(!best && preferred && !preferred.retired)
+		best = preferred
 	if(!best && primary_foe.retired)
 		best = backup
 	if(!best || best == primary_foe)
 		return TRUE
-	if(primary_foe.seen_now)
+	if(ordered && best == preferred && best.priority < 300)
+		// 新目标可在下一次合法决策接手，但不能改写尚在结算的战技归属。
+		if(special_pending())
+			return !primary_foe.retired
+	else if(primary_foe.seen_now)
 		var/immediate = best.priority >= 300 && best.priority > primary_foe.priority
 		if(sustained_combat() && (best == followup || primary_foe.disabled(enemy)))
 			// 一旦清醒对手逼近或即时攻击已不成立，不能被换人间隔、蓄力或上轮评分卡住。

@@ -5,7 +5,7 @@
 /client/proc/z121_ai_fight()
 	set name = "AI代打"
 	set category = "MOD"
-	set desc = "启用近战代打，自动反击明确的敌人。再次使用可管理敌人列表或停止代打。"
+	set desc = "启用代打快捷栏并自动待命。再次使用可管理敌人名单。"
 	if(!check_rights_for(src, R_ADMIN))
 		return
 	if(istype(rts_session, /datum/rts_session/z121_fight_picker))
@@ -17,7 +17,7 @@
 		to_chat(src, span_warning("请使用自己能操控的清醒人形身体。"))
 		return
 	var/mob/living/carbon/human/fighter = mob
-	if(fighter.channeling_spell || fighter.atkswinging || fighter.is_swinging() || charging || active_mousedown_item || selected_target[1])
+	if(fighter.channeling_spell || fighter.z121_attack_held() || fighter.is_swinging() || charging || active_mousedown_item || selected_target[1])
 		to_chat(src, span_warning("请先结束当前攻击或施法，并松开鼠标。"))
 		return
 	if(rts_session)
@@ -50,6 +50,10 @@
 	var/list/enemies = list()
 	var/list/designated = list()
 	var/list/ignored = list()
+	// 指定主攻与本场正在应对的敌人分开。紧急转火不能清除管理员的指令。
+	var/datum/weakref/preferred_enemy
+	var/sync_pending = FALSE
+	var/menu_revision = 0
 	var/combat_trigger
 	var/opened_cmode = FALSE
 	var/starting = FALSE
@@ -60,6 +64,7 @@
 	player = controller
 	fighter = body
 	player.z121_fight_watch = src
+	listen_for_input()
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
 	if(!fighter.cmode)
 		opened_cmode = TRUE
@@ -71,7 +76,8 @@
 		return
 	watch_attacks()
 	START_PROCESSING(SSfastprocess, src)
-	to_chat(player, span_notice("AI代打待命。会自动应对明确攻击你或你主动攻击的目标。再次使用「AI代打」可管理敌人列表或停止代打，关闭战斗模式也会停止。"))
+	refresh_toolbar()
+	to_chat(player, span_notice("AI代打待命。可用快捷栏指定主攻或管理敌人，再次使用「AI代打」查看名单。关闭战斗模式也会停止代打。"))
 	log_admin("[key_name(player)] 启用 AI代打。")
 
 /datum/z121_fight_watch/proc/valid()
@@ -100,8 +106,13 @@
 
 /datum/z121_fight_watch/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	stop_listening()
+	clear_toolbar()
 	if(player?.z121_fight_watch == src)
+		if(istype(player.rts_session, /datum/rts_session/z121_fight_picker))
+			player.stop_rts()
 		player.z121_fight_watch = null
+	preferred_enemy = null
 	enemies.Cut()
 	designated.Cut()
 	ignored.Cut()
@@ -112,13 +123,22 @@
 /datum/z121_fight_watch/proc/has_enemy(mob/living/target)
 	return !QDELETED(target) && (WEAKREF(target) in enemies)
 
+/datum/z121_fight_watch/proc/focus_target()
+	if(preferred_enemy && (preferred_enemy in enemies))
+		return preferred_enemy.resolve()
+
 /datum/z121_fight_watch/proc/forget_enemy(mob/living/target)
 	var/datum/weakref/key = target?.weak_reference
 	if(!key || !(key in enemies))
 		return
+	clear_entry(key)
+	UnregisterSignal(target, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT, COMSIG_MOB_DEATH))
+
+/datum/z121_fight_watch/proc/clear_entry(datum/weakref/key)
 	enemies -= key
 	designated -= key
-	UnregisterSignal(target, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT, COMSIG_MOB_DEATH))
+	if(preferred_enemy == key)
+		preferred_enemy = null
 
 /datum/z121_fight_watch/proc/opponent_lost(mob/living/target)
 	SIGNAL_HANDLER
@@ -140,33 +160,58 @@
 		RegisterSignal(target, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT, COMSIG_MOB_DEATH), PROC_REF(opponent_lost))
 		if(!player.z121_fight)
 			combat_trigger = reason
-	if(player.z121_fight && !player.z121_fight.finishing && !player.z121_fight.changing_focus)
-		player.z121_fight.add_watch_enemy(target, outgoing)
+	if(player.z121_fight)
+		if(allows_actions() && !player.z121_fight.finishing && !player.z121_fight.changing_focus)
+			player.z121_fight.add_watch_enemy(target, outgoing)
+		else
+			sync_pending = TRUE
 	return TRUE
 
 /datum/z121_fight_watch/process()
 	if(!valid())
 		stop(fighter?.cmode ? "身体或管理员权限已失效。" : "已关闭战斗模式。", FALSE)
 		return PROCESS_KILL
-	if(!length(enemies) || starting || world.time < retry_at || !z121_can_pilot(player, fighter, in_fight = TRUE))
+	update_controls()
+	if(QDELETED(src))
+		return PROCESS_KILL
+	var/datum/rts_session/z121_fight_picker/picker = player.rts_session
+	if(istype(picker))
+		picker.refresh_preview()
+	if(paused)
+		// 假死没有统一的死亡信号。只有亲眼看见时才清除，避免恢复后追击已经失效的目标。
+		for(var/datum/weakref/key as anything in enemies)
+			var/mob/living/target = key.resolve()
+			if(!target)
+				clear_entry(key)
+			else if(z121_fight_enemy_visible(fighter, target) && (target.looks_dead() || HAS_TRAIT(target, TRAIT_DEATHCOMA)))
+				forget_enemy(target)
+				player.z121_fight?.remove_watch_enemy(target)
+		return
+	if(!length(enemies) || starting || world.time < retry_at || !allows_actions() || !z121_can_pilot(player, fighter, in_fight = TRUE))
 		return
 	var/datum/z121_ai_fight/fight = player.z121_fight
 	if(!fight)
-		if(!z121_fight_enemy_awake(fighter) || fighter.z121_combat_ai || fighter.atkswinging || fighter.is_swinging() || fighter.doing || fighter.channeling_spell || fighter.in_throw_mode || fighter.z121_dash || fighter.click_intercept || player.click_intercept || player.charging || player.active_mousedown_item || player.selected_target[1] || player.intended_direction || player.next_move_dir_add)
+		if(!z121_fight_enemy_awake(fighter) || fighter.z121_combat_ai || fighter.z121_attack_held() || fighter.is_swinging() || fighter.doing)
 			return
 	else if(fight.finishing || fight.changing_focus)
 		return
+	sync_opponents(fight)
+
+// 恢复时若战斗的唤醒早于待命调度，先合并暂停期间记下的新敌人，再判断是否结束本场。
+/datum/z121_fight_watch/proc/sync_opponents(datum/z121_ai_fight/fight)
+	sync_pending = FALSE
 	var/list/visible
 	var/mob/living/nearest
 	var/nearest_awake = FALSE
 	for(var/datum/weakref/key as anything in enemies)
 		var/mob/living/target = key.resolve()
 		if(!target)
-			enemies -= key
-			designated -= key
+			clear_entry(key)
 			continue
 		var/datum/z121_fight_foe/entry = fight?.foe_entry(target)
 		if(entry && !entry.retired)
+			if(key in designated)
+				entry.selected = TRUE
 			continue
 		if(!z121_fight_enemy_visible(fighter, target))
 			continue
@@ -179,7 +224,11 @@
 			continue
 		LAZYADD(visible, target)
 		var/awake = z121_fight_enemy_awake(target)
-		if(!nearest || (awake && !nearest_awake) || (awake == nearest_awake && get_dist(fighter, target) < get_dist(fighter, nearest)))
+		// 同为清醒或同为失能时先看指定主攻，其次看距离。
+		var/better = awake && !nearest_awake
+		if(nearest && awake == nearest_awake && nearest.weak_reference != preferred_enemy)
+			better = key == preferred_enemy || get_dist(fighter, target) < get_dist(fighter, nearest)
+		if(!nearest || better)
 			nearest = target
 			nearest_awake = awake
 	if(!nearest)
@@ -195,80 +244,215 @@
 	if(!valid())
 		stop("当前控制已失效。", FALSE)
 		return
-	var/list/options = list("添加敌人", "停止代打")
+	var/revision = ++menu_revision
+	var/list/options = list("添加敌人" = "add", "指定主攻" = "focus", "移除敌人" = "remove", "停止代打" = "stop")
+	options[paused ? "恢复代打" : "暂停代打"] = "pause"
 	var/list/counts = list()
 	for(var/datum/weakref/key as anything in enemies)
 		var/mob/living/target = key.resolve()
 		if(!target)
 			continue
-		var/state = player.z121_fight?.enemy == target ? "主攻" : ((key in designated) ? "指定" : "自动")
+		var/state = preferred_enemy == key ? "指定主攻" : ((key in designated) ? "指定" : "自动")
+		if(player.z121_fight?.enemy == target)
+			state += "，当前应对"
 		var/label = "移除 · [enemies[key]]（[state]）"
 		options[avoid_assoc_duplicate_keys(label, counts)] = key
-	var/choice = tgui_input_list(fighter, "当前[player.z121_fight ? "交战中" : "待命"]，敌人 [length(enemies)] 名。移除后将忽略该目标，直到主动攻击或重新添加。", "AI代打 · 敌人列表", options)
-	if(!choice || !valid())
+	var/choice = tgui_input_list(fighter, "[control_label()]，敌人 [length(enemies)] 名。移除后将忽略该目标，直到主动攻击或重新添加。", "AI代打 · 敌人列表", options)
+	if(!choice || !valid() || revision != menu_revision)
 		return
-	if(choice == "停止代打")
-		stop("已手动停止。")
-		return
-	if(choice == "添加敌人")
-		if(player.rts_session || player.click_intercept || fighter.click_intercept)
-			to_chat(player, span_warning("请先结束当前地图选取。"))
-			return
-		player.z121_fight?.yield_input()
-		var/datum/rts_session/z121_fight_picker/picker = new(player)
-		player.rts_session = picker
-		if(!picker.setup_input(FALSE))
-			qdel(picker)
-			return
-		START_PROCESSING(SSprocessing, picker)
-		to_chat(player, span_notice("点选或框选要添加的敌人。再次使用「AI代打」可取消选取并返回列表。"))
+	if(istext(options[choice]))
+		command(options[choice])
 		return
 	var/datum/weakref/selected = options[choice]
-	var/mob/living/removed = selected?.resolve()
-	if(!has_enemy(removed))
+	if(remove_enemy(selected?.resolve()))
+		refresh_toolbar()
+		to_chat(player, span_notice("已从代打名单中移除该敌人。"))
+
+/datum/z121_fight_watch/proc/remove_enemy(mob/living/target)
+	if(!has_enemy(target))
+		return FALSE
+	ignored |= WEAKREF(target)
+	forget_enemy(target)
+	player.z121_fight?.remove_watch_enemy(target)
+	return TRUE
+
+/datum/z121_fight_watch/proc/selection_label()
+	var/datum/rts_session/z121_fight_picker/picker = player?.rts_session
+	if(istype(picker))
+		return picker.label
+
+// 快捷栏、按键和名单共享入口。更换指令使旧选框、延迟提交和重叠角色弹窗立即失效。
+/datum/z121_fight_watch/proc/command(action)
+	if(!valid())
 		return
-	ignored |= selected
-	forget_enemy(removed)
-	player.z121_fight?.remove_watch_enemy(removed)
-	to_chat(player, span_notice("已从代打名单中移除该敌人。"))
+	var/revision = ++menu_revision
+	if(istype(player.rts_session, /datum/rts_session/z121_fight_picker))
+		player.stop_rts()
+	switch(action)
+		if("stop")
+			stop("已手动停止。")
+			return
+		if("pause")
+			toggle_pause()
+			return
+		if("add", "focus", "remove")
+			if(!z121_can_pilot(player, fighter))
+				to_chat(player, span_warning("当前身体无法选敌。"))
+				return
+		else
+			return
+	if(player.rts_session || player.click_intercept || fighter.click_intercept)
+		to_chat(player, span_warning("请先结束当前地图选取。"))
+		return
+	suspend_actions()
+	if(!valid() || player.rts_session || revision != menu_revision)
+		return
+	var/datum/rts_session/z121_fight_picker/picker = new(player)
+	player.rts_session = picker
+	picker.action = action
+	picker.label = action == "focus" ? "指定主攻" : (action == "remove" ? "移除敌人" : "添加敌人")
+	if(!picker.setup_input(FALSE))
+		qdel(picker)
+		return
+	START_PROCESSING(SSprocessing, picker)
+	refresh_toolbar()
+	to_chat(player, span_notice("正在[picker.label]。左键[action == "focus" ? "点选一人" : "点选或拖框"]，右键取消。"))
 
 /datum/rts_session/z121_fight_picker
-	var/list/selected_enemies
+	var/action
+	var/label
+	var/committed = FALSE
+	var/cancelled = FALSE
+	var/list/markers = list()
 
 /datum/rts_session/z121_fight_picker/is_active()
-	return ..() && holder.z121_fight_watch?.valid() && holder.z121_fight_watch.fighter == body
+	return ..() && holder.z121_fight_watch?.valid() && holder.z121_fight_watch.fighter == body && z121_can_pilot(holder, body)
 
 /datum/rts_session/z121_fight_picker/mouse_down(atom/target, list/modifiers, button)
-	if(!selected_enemies && button == LEFT_CLICK)
+	if(button == RIGHT_CLICK)
+		reset_gesture()
+		pressed_button = RIGHT_CLICK
+		cancelled = TRUE
+		return
+	if(!cancelled && !committed && button == LEFT_CLICK)
 		return ..()
 
-/datum/rts_session/z121_fight_picker/commit_selection(turf/start, turf/finish, atom/clicked, modifier)
-	var/list/targets = list()
-	if(start == finish && isliving(clicked))
-		if(z121_fight_enemy_awake(clicked) && z121_fight_enemy_visible(body, clicked))
-			targets += clicked
-	else
-		for(var/turf/tile as anything in block(start, finish))
-			for(var/mob/living/candidate in tile)
-				if(z121_fight_enemy_awake(candidate) && z121_fight_enemy_visible(body, candidate))
-					targets += candidate
-	if(!length(targets))
-		to_chat(holder, span_warning("选区内没有可见且清醒的敌人，请重新点选或框选。"))
-		return
-	selected_enemies = targets
-	// 等本次选取的 MouseUp 和 Click 都被拦下，再把地图输入交还给角色。
-	addtimer(CALLBACK(src, PROC_REF(start_melee)), world.tick_lag)
+/datum/rts_session/z121_fight_picker/mouse_up(atom/target, control, list/modifiers)
+	if(pressed_button == RIGHT_CLICK)
+		reset_gesture()
+		// 让本次 Click 仍由选取器消耗，不能传给原生右键或怪物指挥。
+		addtimer(CALLBACK(src, PROC_REF(cancel_selection)), world.tick_lag)
+		return TRUE
+	return ..()
 
-/datum/rts_session/z121_fight_picker/proc/start_melee()
-	if(QDELETED(src))
+/datum/rts_session/z121_fight_picker/proc/cancel_selection()
+	if(!QDELETED(src))
+		qdel(src)
+
+/datum/rts_session/z121_fight_picker/proc/eligible(mob/living/target)
+	if(!z121_fight_enemy_visible(body, target))
+		return FALSE
+	if(action == "remove")
+		return holder.z121_fight_watch.has_enemy(target)
+	return z121_fight_enemy_awake(target) && !target.looks_dead()
+
+/datum/rts_session/z121_fight_picker/proc/candidates(turf/start, turf/finish)
+	var/list/targets = list()
+	if(action == "focus" && start != finish)
+		return targets
+	for(var/turf/tile as anything in block(start, finish))
+		for(var/mob/living/candidate in tile)
+			if(eligible(candidate))
+				targets += candidate
+	return targets
+
+// 只在选框存在时更新。标记附着在已看见的地格上，避免跟随离开视野的角色。
+/datum/rts_session/z121_fight_picker/proc/refresh_preview()
+	if(!is_active())
+		qdel(src)
 		return
-	var/datum/z121_fight_watch/watch = is_active() ? holder.z121_fight_watch : null
-	var/list/targets = selected_enemies
+	if(!preview_end)
+		return
+	var/list/marked = list()
+	for(var/mob/living/candidate as anything in candidates(selection_start, preview_end))
+		var/turf/tile = candidate.loc
+		marked[tile] = TRUE
+		if(markers[tile])
+			continue
+		var/image/marker = image('modular_z121/rts/mark.dmi', tile, "plumbob")
+		marker.plane = ABOVE_LIGHTING_PLANE
+		marker.color = action == "remove" ? "#ff8090" : (action == "focus" ? "#ffda70" : "#8df8a1")
+		marker.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		markers[tile] = marker
+		holder.images += marker
+	for(var/turf/tile as anything in markers)
+		if(!marked[tile])
+			holder.images -= markers[tile]
+			markers -= tile
+
+/datum/rts_session/z121_fight_picker/clear_preview()
+	..()
+	if(holder)
+		for(var/turf/tile as anything in markers)
+			holder.images -= markers[tile]
+	markers.Cut()
+
+/datum/rts_session/z121_fight_picker/draw_preview(turf/finish)
+	if(finish == preview_end)
+		return
+	pressed_modifier = action == "remove" ? SHIFT_CLICKED : null
+	..()
+	refresh_preview()
+
+/datum/rts_session/z121_fight_picker/commit_selection(turf/start, turf/finish, atom/clicked, modifier)
+	if(cancelled || committed || !is_active())
+		return
+	committed = TRUE
+	// 同格有多个可选角色时，即使直接点中了其中一个，也按重叠处理。
+	var/list/targets = list()
+	for(var/mob/living/target as anything in candidates(start, finish))
+		targets += WEAKREF(target)
+	addtimer(CALLBACK(src, PROC_REF(apply_selection), targets, start == finish && length(targets) > 1), world.tick_lag)
+
+/datum/rts_session/z121_fight_picker/proc/apply_selection(list/targets, choose_one)
+	if(cancelled || !is_active())
+		return
+	if(choose_one)
+		var/list/options = list()
+		var/list/counts = list()
+		for(var/datum/weakref/key as anything in targets)
+			var/mob/living/target = key.resolve()
+			if(!QDELETED(target) && eligible(target))
+				options[avoid_assoc_duplicate_keys("[target]", counts)] = key
+		var/choice
+		if(length(options))
+			choice = tgui_input_list(body, "同一格有多个可选角色，请选择一人。", label, options)
+		if(cancelled || !is_active())
+			return
+		if(!choice)
+			qdel(src)
+			return
+		targets = list(options[choice])
+	var/datum/z121_fight_watch/watch = holder.z121_fight_watch
+	var/count = 0
+	for(var/datum/weakref/key as anything in targets)
+		var/mob/living/target = key.resolve()
+		if(QDELETED(target) || !eligible(target))
+			continue
+		if(action == "remove")
+			if(watch.remove_enemy(target))
+				count++
+		else if(watch.notice_opponent(target, "管理员指定", TRUE))
+			if(action == "focus")
+				watch.preferred_enemy = key
+			count++
+	var/message = count ? span_notice("[label]完成 [count] 人，当前名单共 [length(watch.enemies)] 人。") : span_warning("未选中符合条件的角色，名单未变。")
 	qdel(src)
-	if(!watch?.valid())
+	if(!watch.valid())
 		return
-	var/added = 0
-	for(var/mob/living/candidate in targets)
-		if(watch.notice_opponent(candidate, "管理员指定", TRUE))
-			added++
-	to_chat(watch.player, span_notice("已确认 [added] 名敌人，当前名单共 [length(watch.enemies)] 人。"))
+	to_chat(watch.player, message)
+	watch.refresh_toolbar()
+	var/datum/z121_ai_fight/fight = watch.player.z121_fight
+	if(count && fight && watch.allows_actions())
+		fight.last_group_scan = null
+		fight.schedule_extra_turn(urgent = TRUE)

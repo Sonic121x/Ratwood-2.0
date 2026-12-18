@@ -165,7 +165,7 @@
 
 
 /datum/z121_ai_fight/proc/use_offhand_counter(index, grab_deadline, allow_wear = FALSE, list/fallback_plan)
-	if(guard_stops_preparation() || recovering_from_clash())
+	if(!pilot_can_act() || guard_stops_preparation() || recovering_from_clash())
 		return FALSE
 	var/main_hand = fighter.active_hand_index
 	var/other_hand = fighter.get_inactive_hand_index()
@@ -195,6 +195,8 @@
 	if(revision == vision_revision && validate() && !guard_stops_preparation() && fighter.active_hand_index == other_hand && fighter.get_active_held_item() == side_weapon && candidate?.type == chosen_type)
 		if(candidate != fighter.a_intent)
 			fighter.rog_intent_change(index)
+		if(!pilot_can_act())
+			return TRUE
 		offhand_reply_active = TRUE
 		attempted = perform_offhand_counter(candidate, side_weapon, grab_deadline, allow_wear, fallback_plan)
 		offhand_reply_active = FALSE
@@ -222,6 +224,8 @@
 	if(fighter.o_intent?.type == chosen_type && (other_hand == 1 ? fighter.l_index : fighter.r_index) == index)
 		if(index != side_index && side_index <= length(fighter.possible_offhand_intents))
 			fighter.rog_intent_change(side_index, TRUE)
+			if(!pilot_can_act())
+				return TRUE
 		if(other_hand == 1 && fighter.l_ua_index == index)
 			fighter.l_ua_index = side_unarmed_index
 		else if(other_hand == 2 && fighter.r_ua_index == index)

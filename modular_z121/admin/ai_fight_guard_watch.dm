@@ -146,6 +146,7 @@
 
 // 仅在本会话 ClickOn 调用期间监听两手，原生第三击会自行换手并再次走攻击入口。
 /datum/z121_ai_fight/proc/watch_attack_entry()
+	strike_control_revision = control_revision
 	guard_gate_items = fighter.held_items.Copy()
 	for(var/obj/item/weapon in guard_gate_items)
 		RegisterSignal(weapon, COMSIG_ITEM_ATTACK, PROC_REF(check_guard_item))
@@ -165,6 +166,7 @@
 	guard_entry_intent = null
 	guard_entry_weapon = null
 	guard_entry_snapshot = null
+	guard_strike_label = null
 
 /datum/z121_ai_fight/proc/check_guard_item(obj/item/source, mob/living/target, mob/living/user)
 	SIGNAL_HANDLER
@@ -178,6 +180,9 @@
 
 /datum/z121_ai_fight/proc/block_guard_entry(atom/target, obj/item/weapon)
 	if(!releasing || !fighter || fighter.z121_combat_ai != src || usr != fighter || target != enemy || guard_kick)
+		return FALSE
+	// 旧 ClickOn 可能还在等前摇，手动接管后的点击不属于这次攻击。
+	if(player && strike_control_revision != control_revision)
 		return FALSE
 	if(fighter.used_intent != pressed_intent && !(fighter.dualwield_processing && fighter.dualwield_twoswing))
 		return FALSE
@@ -204,6 +209,8 @@
 	guard_entry_distance = get_dist(fighter, enemy)
 	guard_entry_intent = fighter.used_intent
 	guard_entry_weapon = weapon
+	if(player)
+		guard_strike_label = strike_label(guard_entry_intent.name, fighter.zone_selected, fighter.rmb_intent?.name)
 	if(dummy_record)
 		// 盾护可能在回执前先缴械，实际手位和握法只能在这里确定。
 		guard_entry_snapshot = list("招式" = initial(guard_entry_intent.name))
@@ -225,6 +232,9 @@
 		finalize_observed_outcome(kind)
 	else
 		guard_preemptions++
+		if(guard_strike_label)
+			var/datum/z121_fight_watch/watch = feedback_watch()
+			watch?.show_strike(guard_strike_label, kind == "clash" ? "被主动架反" : "被盾护拦截")
 		if(rest_reply_active && !fighter.dualwield_processing && !dummy_level?.basic)
 			var/list/confirmed = list()
 			note_actual_commit(guard_entry_at)

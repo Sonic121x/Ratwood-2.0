@@ -10,6 +10,7 @@
 	var/guard_counter_press = FALSE
 	var/interrupt_swing_at
 	var/datum/intent/kick/guard_kick
+	var/kick_strike_sequence
 	var/datum/weakref/last_kicked_guard
 	var/datum/weakref/last_approached_guard
 	var/datum/weakref/kick_opportunity
@@ -243,22 +244,34 @@
 	fighter.mmb_intent = guard_kick
 	pressed_intent = guard_kick
 	press_attack(enemy, MIDDLE_CLICK)
+	if(QDELETED(src) || !guard_kick)
+		return TRUE
 	var/during_stationary = !!stationary_pressure()
-	if(fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
+	if(pilot_can_act() && fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
 		RegisterSignal(fighter, COMSIG_MOB_ON_KICK, PROC_REF(guard_kick_started))
 		fighter.ClickOn(enemy, "middle=1")
 	if(!QDELETED(src) && channel)
 		finish_interrupt_attempt(channel)
 	if(!QDELETED(src) && guard_kick)
 		// 前摇期间自然消失的架势不会通过 checkmiss 前的复核。踢击即使被招架也可能已破架。
-		if(!channel && kick_guard_verified && QDELETED(guard))
+		var/broken = !channel && kick_guard_verified && QDELETED(guard)
+		if(broken)
 			record_guard_break(TRUE, null, during_stationary)
+		if(kick_strike_sequence)
+			var/datum/z121_fight_watch/watch = feedback_watch()
+			if(channel?.confirmed)
+				watch?.show_strike_result(kick_strike_sequence, "已打断施法")
+			else if(broken)
+				watch?.show_strike_result(kick_strike_sequence, "已破架")
 		cancel_press()
 	return TRUE
 
 /datum/z121_ai_fight/proc/guard_kick_started(mob/living/source)
 	SIGNAL_HANDLER
 	if(guard_kick && source.used_intent == guard_kick)
+		if(player)
+			var/datum/z121_fight_watch/watch = feedback_watch()
+			kick_strike_sequence = watch?.show_strike("踢击·胸部", "结果未确认")
 		if(kick_channel)
 			record_cast_attack(kick_channel)
 		reset_parry_step()
@@ -275,6 +288,7 @@
 	before_kick_middle = null
 	before_kick_used = null
 	planned_kick_landing = null
+	kick_strike_sequence = null
 	kick_guard_verified = FALSE
 	kick_channel = null
 	QDEL_NULL(guard_kick)
@@ -563,6 +577,8 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell, running_charge = FALSE)
+	if(!pilot_can_act())
+		return FALSE
 	// 真正挥出以后才举架，会由原生 attack 的前摇后分支拦截，那个分支要求防守者当前手持物品。
 	if(prepared_guard || !fighter.get_active_held_item() || !(fighter.mobility_flags & MOBILITY_STAND) || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, reserve))
 		return FALSE

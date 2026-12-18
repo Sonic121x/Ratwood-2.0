@@ -29,6 +29,11 @@
 			if(session && session.started_special == src && session.cast_pending && session.unhit_cast == src)
 				wave.pilot = WEAKREF(session)
 				wave.pilot_vision_revision = session.vision_revision
+			else if(session?.player && session.started_special == src)
+				// 玩家手动再次使用同一件武器，旧会话不能记录、打断或取消本次战技。
+				session.started_special = null
+				session.unhit_cast = null
+				session.consuming_feint_special = null
 		z121_recap_waves[offset] = wave
 	return wave
 
@@ -79,7 +84,7 @@
 // 弱引用随本次施放建立。换身、换会话或同一件装备再次发动时，旧回调不能认领新目标。
 /datum/special_intent/proc/z121_cast_session(datum/z121_fight_wave/wave)
 	var/datum/z121_ai_fight/session = wave.pilot.resolve()
-	if(!cancelled && session && session.started_special == src && session.fighter == howner && wave.caster?.resolve() == howner && session.vision_revision == wave.pilot_vision_revision && session.validate())
+	if(!cancelled && session && session.started_special == src && session.fighter == howner && wave.caster?.resolve() == howner && session.vision_revision == wave.pilot_vision_revision && session.validate(committed = TRUE))
 		return session
 
 /datum/special_intent/proc/z121_resolve_wave(list/turfs, datum/z121_fight_wave/wave, offset)
@@ -317,6 +322,7 @@
 		return
 	if(QDELETED(src) || busy || evading || moving || last_combat_turn_at == world.time || !validate() || !fighter.cmode)
 		return
+	turn_control_revision = control_revision
 	busy = TRUE
 	recap_wave_turns++
 	take_turn("wave")

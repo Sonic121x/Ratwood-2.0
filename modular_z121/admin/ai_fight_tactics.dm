@@ -206,6 +206,9 @@
 	attempt.weapon_ref = weapon ? WEAKREF(weapon) : null
 	attempt.distance = get_dist(fighter, victim)
 	attempt.started_at = world.time
+	if(player)
+		var/datum/z121_fight_watch/watch = feedback_watch()
+		attempt.strike_sequence = watch?.show_strike(strike_label(attacker.used_intent.name, attempt.aimed_zone, attacker.rmb_intent?.name))
 	record_intent_attempt(attempt, attacker.used_intent)
 	if(construct_policy)
 		note_helmet_attempt(attempt)
@@ -250,6 +253,8 @@
 	return best
 
 /datum/z121_ai_fight/proc/apply_attack_intent(list/plan)
+	if(player && !pilot_can_act())
+		return FALSE
 	var/index = plan["index"]
 	var/datum/intent/selected = plan["intent"]
 	if(!index || index > length(fighter.possible_a_intents) || fighter.possible_a_intents[index] != selected || selected.masteritem != fighter.get_active_held_item())
@@ -1147,6 +1152,8 @@
 	return aim["zone"]
 
 /datum/z121_ai_fight/proc/aim_at_zone(zone)
+	if(player && !pilot_can_act())
+		return
 	// 普通怪物没有可比较的人形部位，回到躯干，不沿用管理员接管前的精确瞄准。
 	ai_zone = zone || BODY_ZONE_CHEST
 	if(ai_zone != fighter.zone_selected)
@@ -1522,6 +1529,8 @@
 		return FALSE
 	// 由玩家右键入口支付体力、部署招式并结算冷却。持续动作中仍可手动结束代打。
 	stop_short_chase()
+	if(QDELETED(src) || !pilot_can_act())
+		return FALSE
 	started_special = special
 	if(!plan["utility"])
 		cancel_counter_wake()

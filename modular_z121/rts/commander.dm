@@ -79,6 +79,9 @@ SUBSYSTEM_DEF(rts)
 			QDEL_NULL(rts_button)
 
 /client/proc/restore_rts_hud()
+	// show_hud 此时尚未设置新 HUD 样式。等重绘结束再核对，且不依赖怪物指挥按钮。
+	if(z121_fight_watch)
+		addtimer(CALLBACK(z121_fight_watch, TYPE_PROC_REF(/datum/z121_fight_watch, refresh_toolbar)), world.tick_lag, TIMER_UNIQUE)
 	if(rts_button)
 		if(prefs?.hide_rts_button)
 			screen -= rts_button

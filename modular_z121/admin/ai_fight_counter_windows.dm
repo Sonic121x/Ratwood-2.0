@@ -104,7 +104,7 @@
 		close_counter_window("破绽消失")
 
 /datum/z121_ai_fight/proc/record_counter_window(is_feint = FALSE, melee_resolved = FALSE)
-	if(dummy_level?.basic || enemy_opening_until <= world.time)
+	if(!pilot_can_act() || dummy_level?.basic || enemy_opening_until <= world.time)
 		return
 	// 同一击的多个原生通知和同拍双持动作只刷新截止时间，不重置准备次数。
 	var/reuse = counter_window && !is_feint && !counter_window.is_feint && (world.time < counter_window.deadline || counter_window.opened_at == world.time)
@@ -129,7 +129,7 @@
 
 // 先等当前攻击调用栈结算。若移动可先于攻击就绪，允许在冷却期间利用这次决策补步。
 /datum/z121_ai_fight/proc/request_counter_turn()
-	if(!counter_window || counter_window.attacked || counter_window.pursuing || world.time >= counter_window.deadline)
+	if(!pilot_can_act() || !counter_window || counter_window.attacked || counter_window.pursuing || world.time >= counter_window.deadline)
 		return
 	cancel_counter_wake()
 	INVOKE_ASYNC(src, PROC_REF(check_counter_wake), counter_wake_revision, TRUE)
@@ -174,6 +174,7 @@
 		return
 	if(QDELETED(src) || revision != counter_wake_revision || busy || moving || evading || last_combat_turn_at == world.time || !validate() || !fighter.cmode)
 		return
+	turn_control_revision = control_revision
 	busy = TRUE
 	take_turn("counter")
 

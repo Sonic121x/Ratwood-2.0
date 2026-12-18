@@ -14,7 +14,7 @@
 /datum/z121_ai_fight/proc/has_control(require_awake = TRUE)
 	if(QDELETED(fighter) || fighter.z121_combat_ai != src)
 		return FALSE
-	if(require_awake && (knockout_pending() || !z121_fight_enemy_awake(fighter) || !can_engage_enemy()))
+	if(require_awake && (!pilot_can_act() || knockout_pending() || !z121_fight_enemy_awake(fighter) || !can_engage_enemy()))
 		return FALSE
 	if(duel)
 		return duel.fight == src && duel.pawn == fighter && duel.target == enemy && duel.valid(require_awake = FALSE)
@@ -57,6 +57,8 @@
 		return
 	var/direction = get_dir(origin, destination)
 	if(player)
+		if(!pilot_can_act())
+			return
 		return player.Move(destination, direction)
 	if(!has_control(require_awake = FALSE) || world.time < npc_next_move || fighter.buckled || fighter.incapacitated())
 		return
@@ -100,6 +102,9 @@
 	if(target == enemy && (is_searching() || !can_observe_enemy()))
 		return
 	if(player)
+		if(!pilot_can_act())
+			return
+		press_mouse_revision = player.z121_fight_watch.mouse_revision
 		if(button == MIDDLE_CLICK)
 			return player.handle_middle_click(target, "middle=1", list(MIDDLE_CLICK = TRUE))
 		return player.handle_left_click(target, get_turf(target), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))

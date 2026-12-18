@@ -104,8 +104,8 @@
 /datum/z121_ai_fight/proc/knockout_pending()
 	return waiting_for_wake || own_condition?.pending || (enemy_condition?.pending && !sustained_combat())
 
-/datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim)
-	return !QDELETED(src) && releasing && !swing_interrupted && victim == enemy && validate()
+/datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim, committed = FALSE)
+	return !QDELETED(src) && releasing && !swing_interrupted && victim == enemy && validate(committed)
 
 // 距离检查失败时原生 attack 返回空值。中断的 AI 挥击还必须阻止后续 afterattack。
 /obj/item/rogueweapon/attack(mob/living/M, mob/living/user)
@@ -130,7 +130,7 @@
 	fighter.r_ua_index = right_index
 
 /mob/living/carbon/human/complete_dualwield_attack(atom/target, params)
-	if(z121_combat_ai?.releasing && (target != z121_combat_ai.enemy || z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_combat_ai.can_engage_enemy()))
+	if(z121_combat_ai?.releasing && (!z121_combat_ai.pilot_can_act() || target != z121_combat_ai.enemy || z121_combat_ai.knockout_pending() || !z121_fight_enemy_awake(src) || !z121_combat_ai.can_engage_enemy()))
 		dualwield_finisher = FALSE
 		return
 	return ..()

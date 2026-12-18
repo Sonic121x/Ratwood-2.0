@@ -579,6 +579,8 @@
 	var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
 	var/key = armor_feedback_key(armor_damage_intent, armor_damage_zone, armor_damage_penetration, attempt.rating)
 	if(armor_damage_blocked >= damage)
+		if(attempt.strike_sequence)
+			show_melee_result(attempt, armor_damage_zone, "护甲吸收")
 		var/area_name = armor_damage_zone ? parse_zone(armor_damage_zone) : "全身"
 		recap_armor_blocks["[armor_damage_intent.name]·[area_name]"]++
 		if(attempt.dummy_strike)
@@ -622,6 +624,8 @@
 		return
 	if(isnull(damage_confirmed_at) && damage_generation == victim.z121_damage_generation && damage_amount(victim) > damage_before)
 		damage_confirmed_at = world.time
+		if(strike_sequence)
+			session.show_melee_result(src, zone, "造成伤害")
 		session.recap_damaging_attacks++
 		session.armor_avoid_until -= armor_key
 		session.reset_equipment_streak()

@@ -119,6 +119,8 @@
 	return !rest_step_used && isnull(defensive_cutoff)
 
 /datum/z121_ai_fight/proc/switch_to_walk()
+	if(!pilot_can_act())
+		return FALSE
 	stop_short_chase()
 	if(QDELETED(src) || QDELETED(fighter))
 		return FALSE

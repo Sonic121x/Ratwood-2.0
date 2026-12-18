@@ -196,7 +196,7 @@
 
 /datum/z121_ai_fight/proc/ground_defense()
 	// 起身读条可以跨过失联和重新目击，失联期间保持原来的防御和朝向。
-	if(is_searching() || !can_observe_enemy())
+	if(!pilot_can_act() || is_searching() || !can_observe_enemy())
 		return
 	fighter.face_atom(enemy)
 	update_defense(enemy_attack_pending() ? enemy.used_intent : null, defense_reserve(0))
@@ -266,7 +266,7 @@
 		return
 	ground_defense()
 	if(!rise_blocker())
-		if(world.time >= next_rise_at && !fighter.atkswinging && !(fighter.swing_state && fighter.is_swinging()))
+		if(world.time >= next_rise_at && !fighter.z121_attack_held() && !(fighter.swing_state && fighter.is_swinging()))
 			rise_from_ground()
 		return
 	stationary_reply()

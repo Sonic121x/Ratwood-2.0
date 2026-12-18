@@ -32,12 +32,6 @@
 
 /client/var/datum/z121_ai_fight/z121_fight
 
-// 手动输入优先，松开后仍由原战斗会话接续。AI 使用 handle_left_click，不经过 MouseDown。
-/mob/living/carbon/human/key_down(_key, client/user)
-	if(user?.z121_fight && user.movement_keys[_key])
-		user.z121_fight.yield_input()
-	return ..()
-
 /datum/z121_ai_fight
 	var/defense = INTENT_PARRY
 	var/client/player
@@ -49,7 +43,6 @@
 	var/turf/last_footwork_origin
 	var/walked_for_combat = FALSE
 	var/busy = FALSE
-	var/manual_until = 0
 	var/releasing = FALSE
 	var/swing_interrupted = FALSE
 	var/datum/intent/pressed_intent
@@ -171,25 +164,12 @@
 	SIGNAL_HANDLER
 	finish(fighter?.stat == DEAD && !duel ? "自身已死亡。" : "原身体已失效。")
 
-/datum/z121_ai_fight/proc/manual_click(atom/object, control, list/buttons)
-	if(!object || control != SKIN_MAPWINDOW_MAP)
-		return
-	if(!istype(object, /atom/movable/screen/click_catcher) && (istype(object, /atom/movable/screen) || (object in player.screen)))
-		return
-	if(player.rts_changed_button(buttons) in list(LEFT_CLICK, RIGHT_CLICK, MIDDLE_CLICK))
-		yield_input()
-
-/datum/z121_ai_fight/proc/yield_input()
-	manual_until = world.time + world.tick_lag
-	if(!releasing && pressed_intent)
-		cancel_press()
-
 // 原生武器前摇会让出执行权。结算前再查一次本场交战资格。
 /datum/z121_ai_fight/proc/check_swing_target(datum/source, mob/living/victim)
 	SIGNAL_HANDLER
 	if(!releasing)
 		return
-	if(!can_resolve_swing(victim))
+	if(!can_resolve_swing(victim, committed = TRUE))
 		return COMPONENT_ITEM_NO_ATTACK
 	if(istype(outcome_intent, /datum/intent/effect/hobble))
 		// 在原生前摇结束后采样，避免把别人趁前摇施加的减速算给本次攻击。
@@ -201,7 +181,7 @@
 		return COMPONENT_ITEM_NO_ATTACK
 
 // 失去行动资格时仍要处理断线、接管、离场、胜负及已经提交的跨层落地。
-/datum/z121_ai_fight/proc/session_active()
+/datum/z121_ai_fight/proc/session_active(committed = FALSE)
 	if(QDELETED(src) || finishing || changing_focus)
 		return FALSE
 	// 伤害、删除、追加击回调只封住旧动作，目标切换统一在决策入口执行。
@@ -226,13 +206,9 @@
 	if(!isnull(last_seen_at) && !fighter.cmode)
 		finish("已退出战斗模式。")
 		return FALSE
-	// 选敌、调整装备和手动攻击只暂时让出输入；不能在原生蓄力中替管理员松键。
-	if(player?.z121_fight_watch)
-		if(world.time < manual_until || player.intended_direction || player.next_move_dir_add || player.active_mousedown_item || player.selected_target[1])
-			return FALSE
-		if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player.click_intercept)
-			return FALSE
-		return !!pressed_intent || (!is_charging() && !fighter.atkswinging)
+	// 已提交动作只复核本场资格和命中安全。暂停不能授权后续动作，也不能撤销已经出手的攻击。
+	if(player)
+		return committed || pilot_can_act()
 	if(fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player?.click_intercept)
 		finish("其他操作已接管身体。")
 		return FALSE
@@ -242,13 +218,13 @@
 	return TRUE
 
 // 行动协程被中断时不能停掉 SSfastprocess。紧急避险只要求自身清醒。
-/datum/z121_ai_fight/proc/session_valid(evacuating = FALSE)
-	if(!session_active() || !z121_fight_enemy_awake(fighter))
+/datum/z121_ai_fight/proc/session_valid(evacuating = FALSE, committed = FALSE)
+	if(!session_active(committed) || !z121_fight_enemy_awake(fighter))
 		return FALSE
 	return evacuating || (!knockout_pending() && can_engage_enemy())
 
-/datum/z121_ai_fight/proc/validate()
-	if(!session_valid() || is_searching())
+/datum/z121_ai_fight/proc/validate(committed = FALSE)
+	if(!session_valid(committed = committed) || is_searching())
 		return FALSE
 	if(can_observe_enemy())
 		return !npc_pilot || npc_can_engage(primary_foe, enemy)
@@ -279,7 +255,7 @@
 	if(prefer_other_hand(weapon, index))
 		hands_changed = TRUE
 		if(fighter.swap_hand())
-			if(QDELETED(src))
+			if(!pilot_can_act())
 				return FALSE
 			interrupt_counter_setup("装备变化")
 			index = usable_melee_index(fighter.active_hand_index)
@@ -291,23 +267,25 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/restore_hands()
-	if(fighter.active_hand_index != original_hand)
+	var/hand_to_restore = restore_hand || original_hand
+	var/list/items_to_restore = restore_items || original_items
+	if(fighter.active_hand_index != hand_to_restore)
 		// 换手在更新双手后可能触发会等待的架势惩罚，不能阻塞接回身体的输入。
-		INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, swap_hand), original_hand)
-	if(fighter.active_hand_index != original_hand)
+		INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, swap_hand), hand_to_restore)
+	if(fighter.active_hand_index != hand_to_restore)
 		return
-	for(var/hand in 1 to min(2, length(original_items)))
-		if(fighter.get_item_for_held_index(hand) != original_items[hand])
+	for(var/hand in 1 to min(2, length(items_to_restore)))
+		if(fighter.get_item_for_held_index(hand) != items_to_restore[hand])
 			continue
 		var/index = original_indices[hand]
 		if(index != (hand == 1 ? fighter.l_index : fighter.r_index))
-			fighter.rog_intent_change(index, hand != original_hand)
+			fighter.rog_intent_change(index, hand != hand_to_restore)
 		if(hand == 1)
 			fighter.l_ua_index = original_unarmed_indices[hand]
 		else
 			fighter.r_ua_index = original_unarmed_indices[hand]
 	var/other_hand = fighter.get_inactive_hand_index()
-	if(original_offhand_active != fighter.oactive && other_hand && other_hand <= length(original_items) && fighter.get_inactive_held_item() == original_items[other_hand])
+	if(original_offhand_active != fighter.oactive && other_hand && other_hand <= length(items_to_restore) && fighter.get_inactive_held_item() == items_to_restore[other_hand])
 		fighter.oactive = original_offhand_active
 		fighter.hud_used?.action_intent?.switch_intent(fighter.r_index, fighter.l_index, fighter.oactive)
 
@@ -381,11 +359,11 @@
 		if(!QDELETED(fighter))
 			release_reactive_guard()
 			restore_tactics()
-		if(!QDELETED(fighter) && !duel && (!npc_pilot || (!fighter.client && !fighter.key && !fighter.mind?.key && !fighter.rts_order)))
+		if(!QDELETED(fighter) && !duel && !manual_equipment && (!player || (player.mob == fighter && fighter.client == player)) && (!npc_pilot || (!fighter.client && !fighter.key && !fighter.mind?.key && !fighter.rts_order)))
 			restore_starting_grip()
 			if(releasing && fighter.is_swinging())
 				fighter.swing_state = FALSE
-			if(hands_changed || fighter.active_hand_index != original_hand)
+			if(hands_changed || fighter.active_hand_index != (restore_hand || original_hand))
 				restore_hands()
 			if(fighter.d_intent == defense)
 				fighter.def_intent_change(original_defense)
@@ -404,6 +382,7 @@
 	npc_pilot?.released(src)
 	npc_pilot = null
 	original_items = null
+	restore_items = null
 	path = null
 	path_intent = null
 	warned_turfs = null
@@ -478,6 +457,7 @@
 		return
 	if(!busy && !moving && !evading && last_combat_turn_at != world.time && pawn_look_at != world.time)
 		busy = TRUE
+		turn_control_revision = control_revision
 		INVOKE_ASYNC(src, PROC_REF(take_turn), reason, sample_time, revision, mobility_only)
 
 /datum/z121_ai_fight/proc/observe_exchange()
@@ -515,6 +495,10 @@
 	begin_turn(reason, fresh)
 	world.PushUsr(fighter, CALLBACK(src, PROC_REF(dispatch_fight_turn), mobility_only))
 	if(QDELETED(src))
+		return
+	if(!pilot_can_act())
+		clear_turn_cache()
+		busy = FALSE
 		return
 	if(!is_searching())
 		settle_combat_posture()
@@ -1201,7 +1185,7 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/update_defense(datum/intent/incoming, reserve, consider_entry = FALSE)
-	if(dummy_level?.beginner || empty_stamina_defense())
+	if(!pilot_can_act() || dummy_level?.beginner || empty_stamina_defense())
 		return FALSE
 	var/desired = INTENT_PARRY
 	var/hold_parry = FALSE
@@ -1228,6 +1212,8 @@
 	return best_step && move_one(best_step, purpose = recovering_stamina ? "回气" : "射程控制", urgent = committed_threat())
 
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE, blade_reply = FALSE)
+	if(!pilot_can_act())
+		return
 	if((dummy_level && !dummy_level.attack_ready()) || followup_delayed())
 		cancel_press()
 		return
@@ -1317,7 +1303,7 @@
 	releasing = FALSE
 	cancel_press()
 
-/datum/z121_ai_fight/proc/cancel_press()
+/datum/z121_ai_fight/proc/cancel_press(restore_posture = TRUE)
 	QDEL_NULL(npc_charge)
 	clear_pressure_plan()
 	charged_reply = null
@@ -1329,9 +1315,12 @@
 	if(!pressed_intent)
 		return
 	pressed_intent = null
+	if(player && (fighter?.channeling_spell || (manual_equipment && press_mouse_revision != player.z121_fight_watch?.mouse_revision)))
+		return
 	if(!QDELETED(fighter) && fighter.client == player)
 		fighter.stop_attack()
-		settle_combat_posture()
+		if(restore_posture && pilot_can_act())
+			settle_combat_posture()
 		return
 	// 身体被删除或客户端已换身时，旧身体的 stop_attack 无法清理原连接的蓄力。
 	if(player && (player.mob == fighter || !player.mob?.atkswinging))
@@ -1348,6 +1337,8 @@
 	return destination && origin && get_dist(origin, destination) == 1 && origin.z121_fight_path_step(fighter, destination, null)
 
 /datum/z121_ai_fight/proc/can_walk_for_combat()
+	if(!pilot_can_act())
+		return FALSE
 	if(!(fighter.mobility_flags & MOBILITY_MOVE) || player?.movement_blocked || player?.movement_locked || fighter.force_moving || fighter.throwing || fighter.incorporeal_move || fighter.shifting || fighter.notransform)
 		return FALSE
 	if(HAS_TRAIT(fighter, TRAIT_IN_FRENZY) || HAS_TRAIT(fighter, TRAIT_MOVEMENT_BLOCKED))

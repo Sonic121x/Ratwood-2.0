@@ -282,6 +282,8 @@
 	react_to_enemy_telegraph()
 
 /datum/z121_ai_fight/proc/react_to_warnings(datum/special_intent/special, list/markers)
+	if(!pilot_can_act())
+		return FALSE
 	var/resuming = under_warning
 	refresh_warnings(special, markers)
 	if(!under_warning && warned_turfs[fighter.loc])
@@ -1424,7 +1426,7 @@
 
 // 主动选闪要求侧后方均安全；只能闪避时一个安全出口就够。实际结算仍保留原生合法方向。
 /datum/z121_ai_fight/proc/dodge_step(turf/native_step, require_open_space = FALSE)
-	if(is_searching() || (native_step && !can_observe_enemy()))
+	if(!pilot_can_act() || is_searching() || (native_step && !can_observe_enemy()))
 		return native_step
 	var/turf/origin = fighter.loc
 	var/toward = get_dir(origin, enemy)
@@ -1479,4 +1481,7 @@
 	if(!..())
 		return FALSE
 	var/datum/z121_ai_fight/session = z121_combat_ai
-	return !session || (!session.trap_blocks_step(loc, destination, live = TRUE) && session.can_step(destination) && session.safe_chase_surface(destination) && !session.blocking_fire(loc, destination))
+	// 暂停和手动接管仍保留本场会话，但原生被动闪避不受代打路径缓存约束。
+	if(!session || (session.player && !session.pilot_can_act()))
+		return TRUE
+	return !session.trap_blocks_step(loc, destination, live = TRUE) && session.can_step(destination) && session.safe_chase_surface(destination) && !session.blocking_fire(loc, destination)

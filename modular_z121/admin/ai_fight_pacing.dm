@@ -171,7 +171,7 @@
 // 空耐力时原生闪避在支付前就会失败，招架则可能再走一次力竭分支。
 // 只切换自己的原生防御选择；不能取消已发生的伤害、冷却、定身和疲劳。
 /datum/z121_ai_fight/proc/empty_stamina_defense()
-	if(dummy_level?.basic || fighter.stamina < fighter.max_stamina || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+	if(!pilot_can_act() || dummy_level?.basic || fighter.stamina < fighter.max_stamina || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return FALSE
 	if(defense != INTENT_DODGE || fighter.d_intent != INTENT_DODGE)
 		defense = INTENT_DODGE

@@ -165,7 +165,7 @@
 
 /datum/z121_ai_fight/proc/check_level_arrival()
 	level_landing_timer = null
-	if(!session_active())
+	if(!session_active(committed = TRUE))
 		return
 	var/datum/z121_level_route/route = level_in_flight
 	if(!level_landing && !level_unexpected && route)
@@ -224,7 +224,7 @@
 	blocked_since = null
 	next_escape_retry = 0
 	forget_old_level_warnings()
-	if(knockout_pending())
+	if(knockout_pending() || !pilot_can_act())
 		return
 	// 先由正常轮次复核视野和脚下危险，不能在原生移动调用栈中直接出手。
 	if(!busy && !moving && !evading && last_combat_turn_at != world.time)

@@ -180,7 +180,8 @@
 		interrupt_counter_setup("移出敌人名单")
 	clear_turn_cache()
 	dummy_record?.event("解除敌对", "对手[entry.number]")
-	schedule_extra_turn(urgent = TRUE)
+	if(player.z121_fight_watch?.allows_actions())
+		schedule_extra_turn(urgent = TRUE)
 
 /datum/z121_ai_fight/proc/register_foe(mob/living/target, designated = FALSE)
 	var/datum/z121_fight_foe/entry = foe_entry(target)
@@ -272,7 +273,7 @@
 /datum/z121_ai_fight/proc/observe_hostility(mob/living/attacker, datum/intent/intent)
 	if(finishing || QDELETED(src) || !group_can_see(attacker) || !z121_fight_enemy_awake(attacker))
 		return
-	if((npc_pilot && !fighter.should_target(attacker)) || (player && !player.z121_fight_watch?.has_enemy(attacker)))
+	if((npc_pilot && !fighter.should_target(attacker)) || (player && (!player.z121_fight_watch?.has_enemy(attacker) || !player.z121_fight_watch.allows_actions())))
 		return
 	var/datum/z121_fight_foe/entry = register_foe(attacker)
 	if(entry.retired)

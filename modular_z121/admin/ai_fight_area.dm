@@ -100,6 +100,11 @@
 	area_victims -= recipient
 	session.group_area_hit(victim, src)
 	if(victim != session.enemy)
+		if(session.player && session.unhit_cast == special)
+			session.cast_secondary_hit = TRUE
+			if(session.cast_strike_sequence)
+				var/datum/z121_fight_watch/watch = session.feedback_watch()
+				watch?.show_strike_result(session.cast_strike_sequence, "命中其他敌人")
 		session.dummy_record?.area_hit(victim, special, special.iparent)
 
 /datum/z121_fight_wave/proc/queue_recipient(mob/living/victim)

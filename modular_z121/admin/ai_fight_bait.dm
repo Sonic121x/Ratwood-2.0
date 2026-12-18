@@ -148,7 +148,7 @@
 
 // 同一预测窗口内可以因冷却结束而转为可用，只在收尾时记一个最终原因。
 /datum/z121_ai_fight/proc/finish_bind_window(success = FALSE)
-	if(bind_window_zone && !QDELETED(src) && !QDELETED(fighter) && fighter.z121_combat_ai == src && fighter.zone_selected == bind_window_zone && !attack_unresolved())
+	if(bind_window_zone && !QDELETED(src) && !QDELETED(fighter) && fighter.z121_combat_ai == src && pilot_can_act() && fighter.zone_selected == bind_window_zone && !attack_unresolved())
 		aim_at_zone(BODY_ZONE_CHEST)
 	if(!success && (bind_window_zone || bind_window_block))
 		bind_blocks[bind_window_block || "预测失效"]++
@@ -279,7 +279,7 @@
 
 /datum/z121_ai_fight/proc/attack_unresolved()
 	// 原生结算后 swingdelay 还会保留两拍，单凭该状态不能认定仍在挥击。
-	if(pressed_intent || releasing || guard_kick || fighter.atkswinging || fighter.dualwield_processing || (fighter.swing_state && fighter.is_swinging()) || cast_pending)
+	if(pressed_intent || releasing || guard_kick || fighter.z121_attack_held() || fighter.dualwield_processing || (fighter.swing_state && fighter.is_swinging()) || cast_pending)
 		return TRUE
 	// 部分战技在 apply_hit 才读取选区。即使预计时间已到，也要等原生结算。
 	if(started_special?.howner == fighter && !started_special.cancelled)
@@ -291,7 +291,7 @@
 
 // 诱招在对手右键的瞬间读取双方选区。只在自己的空档收回瞄点，不响应对方的输入。
 /datum/z121_ai_fight/proc/settle_combat_posture()
-	if(QDELETED(fighter) || fighter.z121_combat_ai != src || QDELETED(enemy))
+	if(QDELETED(fighter) || fighter.z121_combat_ai != src || QDELETED(enemy) || !pilot_can_act())
 		return
 	var/busy = attack_unresolved()
 	if(!busy && pre_attack_mode == /datum/rmb_intent/riposte)

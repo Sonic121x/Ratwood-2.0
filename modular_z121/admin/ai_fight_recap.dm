@@ -434,6 +434,8 @@
 	if(attempt.result)
 		return
 	attempt.result = kind
+	if(attempt.strike_sequence)
+		show_melee_result(attempt, zone)
 	if(interrupt_attempt?.attempted && !interrupt_attempt.confirmed && !interrupt_attempt.result)
 		interrupt_attempt.result = kind
 	if(attempt.disabled_target)
@@ -610,6 +612,11 @@
 
 // 战技共用冷却。同一招的各波沿用同一个实例，直到首次命中或下一次施放。
 /datum/z121_ai_fight/proc/begin_offensive_cast(datum/special_intent/special)
+	if(player)
+		// 原生读条返回时，玩家可能已经换手。仅在确认施放后发布这份快照。
+		cast_strike_label = strike_label("战技·[special.name]")
+		cast_strike_sequence = null
+		cast_secondary_hit = FALSE
 	cast_disabled_target = targeting_disabled()
 	snapshot_pressure_options()
 	cast_context = pursuit_context()
@@ -643,6 +650,10 @@
 	dummy_record?.finish_cast(succeeded)
 	finish_stationary_cast(succeeded)
 	if(succeeded)
+		if(cast_strike_label)
+			var/datum/z121_fight_watch/watch = feedback_watch()
+			var/result = cast_secondary_hit ? "命中其他敌人" : (special.cancelled ? "战技中断" : "已施放·命中未确认")
+			cast_strike_sequence = watch?.show_strike(cast_strike_label, result)
 		note_actual_commit(recap_cast_started_at)
 		resumed_attack(cast_context, recap_cast_started_at)
 		mark_spell_resume(cast_context, recap_cast_started_at, cast_counter_window)
@@ -675,12 +686,15 @@
 		cast_counter_window = null
 		unhit_cast = null
 	cast_choice = null
+	cast_strike_label = null
 
-/datum/z121_ai_fight/proc/record_cast_hit(datum/special_intent/special)
+/datum/z121_ai_fight/proc/record_cast_hit(datum/special_intent/special, zone)
 	if(unhit_cast != special)
 		return
 	// do_after 成功时，首段可能在原生右键返回前就击倒目标并结束会话。
 	finish_offensive_cast(special, TRUE)
+	if(cast_strike_sequence)
+		show_cast_hit(zone)
 	if(cast_row)
 		cast_row["outcome"] = "命中锁定目标"
 	if(dummy_record?.cast_event)
@@ -714,6 +728,8 @@
 	if(cast_damage_confirmed || unhit_cast)
 		return
 	cast_damage_confirmed = TRUE
+	if(cast_strike_sequence)
+		show_cast_hit(zone)
 	if(cast_disabled_target)
 		primary_foe?.reset_stall()
 	if(dummy_record?.cast_event)
@@ -734,7 +750,7 @@
 	z121_resolving_wave?.record_area_impact(session, victim)
 	if(!session || session.fighter != howner || session.enemy != victim || session.started_special != src)
 		return FALSE
-	if(z121_resolving_wave && z121_resolving_wave.cast_at != session.recap_cast_started_at)
+	if(z121_resolving_wave && (z121_resolving_wave.cast_at != session.recap_cast_started_at || (session.player && z121_resolving_wave.pilot?.resolve() != session)))
 		return FALSE
 	if(!weapon_hit)
 		// 空手上挑等招式会击退目标，但原生武器伤害入口不会结算部位。
@@ -748,7 +764,7 @@
 			RegisterSignal(victim, COMSIG_MOB_APPLY_DAMGE, PROC_REF(z121_confirm_special_damage))
 			return TRUE
 		return FALSE
-	session.record_cast_hit(src)
+	session.record_cast_hit(src, zone)
 	session.record_feint_followup(src)
 	if(zone)
 		var/obj/item/bodypart/part = victim.get_bodypart(zone)

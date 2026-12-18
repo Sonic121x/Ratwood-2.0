@@ -525,6 +525,8 @@
 	return power / (1 + (exposure + recovery * 0.1) / opening)
 
 /datum/z121_ai_fight/proc/apply_attack_mode(mode, strong_reply = FALSE)
+	if(player && !pilot_can_act())
+		return FALSE
 	if(mode && fighter.rmb_intent?.type != mode)
 		if(!fighter.rmb_intent || !(fighter.rmb_intent.type in fighter.possible_rmb_intents) || !(mode in fighter.possible_rmb_intents))
 			return FALSE

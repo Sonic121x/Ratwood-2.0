@@ -9,6 +9,9 @@
 /datum/z121_ai_fight/proc/begin_attack_outcome(datum/intent/intent, obj/item/weapon)
 	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
 		return FALSE
+	// 归属只在新出手时核对，已提交挥击的命中回执可晚于暂停或手动接管。
+	if(player && strike_control_revision != control_revision)
+		return FALSE
 	finish_attack_outcome()
 	if(interrupt_attempt)
 		record_cast_attack(interrupt_attempt)
@@ -172,7 +175,7 @@
 /datum/z121_ai_fight/proc/block_interrupted_swing(atom/victim, obj/item/weapon)
 	if(!releasing || usr != fighter || victim != enemy || !outcome_intent || fighter.used_intent != outcome_intent || weapon != outcome_weapon)
 		return FALSE
-	if(can_resolve_swing(victim))
+	if(can_resolve_swing(victim, committed = TRUE))
 		return FALSE
 	swing_interrupted = TRUE
 	return TRUE
