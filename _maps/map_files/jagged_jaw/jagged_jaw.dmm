@@ -17174,6 +17174,11 @@
 /obj/structure/fluff/railing/border/east,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
+"cck" = (
+/obj/structure/chair/arrestchair,
+/obj/effect/decal/cleanable/blood,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/outdoors/woods/grim/northeast/wardenscheckpoint)
 "ccn" = (
 /obj/effect/decal/cleanable/blood,
 /turf/open/floor/rogue/churchmarble,
@@ -35534,6 +35539,10 @@
 /obj/machinery/light/rogue/firebowl,
 /turf/open/floor/rogue/cobble,
 /area/rogue/outdoors/bog/north/grim/ne)
+"emz" = (
+/obj/structure/chair/arrestchair,
+/turf/open/floor/rogue/tile/brownbrick/browner,
+/area/rogue/outdoors/exposed/under/sewer/grim)
 "emC" = (
 /obj/machinery/light/rogue/firebowl/standing/blue,
 /turf/open/floor/rogue/cobblerock,
@@ -35623,6 +35632,7 @@
 /turf/open/floor/carpet/purple,
 /area/rogue/indoors/town/tavern/grim)
 "enb" = (
+/obj/structure/chair/arrestchair,
 /obj/effect/decal/cleanable/blood,
 /turf/open/floor/rogue/concrete,
 /area/rogue/outdoors/town/grim)
@@ -38211,10 +38221,6 @@
 /obj/structure/fluff/railing/border,
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/outdoors/town/grim)
-"eCy" = (
-/obj/structure/roguemachine/contractledger,
-/turf/open/floor/rogue/carpet,
-/area/rogue/indoors/town/shop)
 "eCC" = (
 /obj/effect/spawner/lootdrop/roguetown/sewers,
 /turf/open/floor/rogue/concrete{
@@ -45417,6 +45423,10 @@
 	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/grim)
+"fvr" = (
+/obj/structure/chair/arrestchair,
+/turf/open/floor/rogue/concrete,
+/area/rogue/outdoors/beach/forest/hamlet/grim)
 "fvs" = (
 /obj/structure/fluff/walldeco/church/line{
 	dir = 8;
@@ -134576,10 +134586,6 @@
 	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/outdoors/exposed/town/keep/grim)
-"qgQ" = (
-/obj/item/roguemachine/navigator/private,
-/turf/open/floor/rogue/tile/brownbrick/browner,
-/area/rogue/indoors/town/shop)
 "qgR" = (
 /obj/structure/table/wood/large_table/south_east,
 /obj/item/needle/thorn{
@@ -149094,6 +149100,10 @@
 /obj/structure/fluff/railing/corner/north_east,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/bath/grim)
+"rUY" = (
+/obj/structure/chair/arrestchair,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/indoors/shelter)
 "rVe" = (
 /obj/structure/closet/crate/roguecloset/inn,
 /obj/item/cooking/platter,
@@ -157757,6 +157767,10 @@
 /obj/structure/fluff/railing/corner,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/grim)
+"sUn" = (
+/obj/structure/chair/arrestchair,
+/turf/open/floor/rogue/cobble,
+/area/rogue/outdoors/exposed/town/keep/grim)
 "sUp" = (
 /obj/structure/fluff/walldeco/chains,
 /obj/effect/decal/remains/human,
@@ -263313,7 +263327,7 @@ nyq
 lRH
 cAx
 xuW
-jxj
+emz
 jxj
 ubV
 kbu
@@ -414847,7 +414861,7 @@ agk
 agk
 byy
 ewV
-jto
+rUY
 pNk
 jto
 jto
@@ -417187,7 +417201,7 @@ pOW
 wkC
 lNA
 aDO
-uCK
+cck
 uQz
 osx
 nlI
@@ -506270,7 +506284,7 @@ mIm
 jul
 ble
 ble
-eCy
+ble
 dnL
 aDp
 aDp
@@ -518857,7 +518871,7 @@ jQR
 sEe
 dmo
 aXw
-aXw
+sUn
 nhS
 tRM
 tRM
@@ -525588,7 +525602,7 @@ sJJ
 wgD
 qmW
 ybm
-ekA
+fvr
 xeL
 aIM
 dDY
@@ -628122,7 +628136,7 @@ lUq
 iGv
 uFN
 kyJ
-qgQ
+lUn
 bXE
 cBk
 efi
