@@ -30,7 +30,7 @@
 	return CALENDAR_EPOCH_YEAR
 
 /datum/decree/proc/get_display_name()
-	return "[name] of [year]"
+	return "[name] of [get_display_year()]" // 自定义修改：特许状名称按现行纪年显示签发年份
 
 /// Fills %RULER% / %RULER_NAME% and any %REGION_<ID>% token. The region tokens read the live
 /// table, so a map that swaps a trade region out (map_adjustment.trade_region_swaps) gets the

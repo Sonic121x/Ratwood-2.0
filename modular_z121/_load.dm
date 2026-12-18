@@ -426,6 +426,7 @@
 #include "species/shadekin_equipment_access.dm"
 #include "datum/loadout.dm"//添加新的开局物品选项
 #include "datum/legacy_loadout_paths.dm"
+#include "datum/decree_year.dm"
 #include "vices/grayscale.dm"
 // 腹内法术适配须先于蛇腹者的施法拦截加载。
 #include "virtues/serpent_belly_spell_adapters.dm"

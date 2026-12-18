@@ -16,7 +16,7 @@
 		decree_list += list(list(
 			"id" = D.id,
 			"name" = D.name,
-			"year" = D.year,
+			"year" = D.get_display_year(), // 自定义修改：领地宪章面板按现行纪年显示签发年份
 			"category" = D.category,
 			"mechanical" = D.mechanical_text,
 			"flavor" = D.get_display_flavor_text(),

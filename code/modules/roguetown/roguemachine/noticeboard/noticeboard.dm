@@ -271,7 +271,7 @@
 			continue
 		rows += list(list(
 			"name" = D.name,
-			"year" = D.year,
+			"year" = D.get_display_year(), // 自定义修改：公告板按现行纪年显示特许状签发年份
 			"active" = D.active ? TRUE : FALSE,
 			"flavor_text" = D.get_display_flavor_text(),
 		))
