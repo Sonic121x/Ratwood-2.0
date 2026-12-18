@@ -747,7 +747,7 @@
 				if(parts.len > 1)
 					amount = CLAMP(text2num(parts[2]), 1, ADMIN_SPAWN_CAP)
 				var/chosen = pick_closest_path(path_text)
-				if(!chosen || !ispath(chosen, /atom))
+				if(!chosen || !ispath(chosen, /atom) || !z121_admin_can_spawn_path(chosen)) // 自定义修改：批量生成时将唯一披风计入跳过项
 					skipped++
 					continue
 				for(var/i in 1 to amount)
@@ -776,6 +776,8 @@
 				return TRUE
 			var/spawned = 0
 			for(var/atom/sub as anything in subs)
+				if(!z121_admin_can_spawn_path(sub)) // 自定义修改：生成全部子类型时跳过唯一披风
+					continue
 				var/atom/A = new sub(T)
 				A.flags_1 |= ADMIN_SPAWNED_1
 				spawned++

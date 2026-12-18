@@ -1039,7 +1039,7 @@ GLOBAL_LIST_EMPTY(friendly_animal_types)
 			var/static/list/all_item_slots = ALL_ITEM_SLOTS
 			for(var/slot in all_item_slots)
 				var/obj/item/item = human_gear_override.get_item_by_slot(slot)
-				if(!item)
+				if(!item || istype(item, /obj/item/clothing/cloak/cape/z121_arcane)) // 自定义修改：分身生成装备外观时跳过唯一披风
 					continue
 				var/obj/item/new_item
 				if(item.visual_replacement)

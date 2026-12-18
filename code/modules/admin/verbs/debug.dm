@@ -1328,6 +1328,8 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 			items_to_copy += held
 	
 	for(var/obj/item/I in items_to_copy)
+		if(istype(I, /obj/item/clothing/cloak/cape/z121_arcane)) // 自定义修改：管理员复制角色装备时跳过唯一披风
+			continue
 		var/obj/item/copy = new I.type()
 		
 		// Try to equip in appropriate slot

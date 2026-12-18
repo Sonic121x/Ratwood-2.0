@@ -1149,7 +1149,7 @@
 		amount = CLAMP(text2num(preparsed[2]),1,ADMIN_SPAWN_CAP)
 
 	var/chosen = pick_closest_path(path)
-	if(!chosen)
+	if(!chosen || !z121_admin_can_spawn_path(chosen, usr)) // 自定义修改：避免直接生成唯一披风并误报成功
 		return
 	var/turf/T = get_turf(usr)
 
@@ -1173,7 +1173,7 @@
 		return
 
 	var/chosen = pick_closest_path(object)
-	if(!chosen)
+	if(!chosen || !z121_admin_can_spawn_path(chosen, usr)) // 自定义修改：在补给舱投放前拦截唯一披风
 		return
 	var/turf/T = get_turf(usr)
 

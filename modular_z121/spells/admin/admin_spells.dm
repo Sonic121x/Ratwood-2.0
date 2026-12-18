@@ -98,7 +98,7 @@
 
 /datum/action/cooldown/spell/z121/invoked/mimicry/copy
 	name = "物品复制"
-	desc = "复制触手可及的物品及其液体和容器内容。容器内容最多递归复制8层，并跳过抽象物品、循环分支和无法装入容器的物品。"
+	desc = "复制触手可及的物品及其液体和容器内容。容器内容最多递归复制8层，并跳过唯一披风、抽象物品、循环分支和无法装入容器的物品。"
 	point_cost = 0
 	primary_resource_cost = 0
 	hold_drain = 0
@@ -148,7 +148,7 @@
 			duplicate.reagents.add_reagent(source_reagent.type, source_reagent.volume)
 
 /datum/action/cooldown/spell/z121/invoked/mimicry/copy/proc/can_copy_item(obj/item/source)
-	if(!source)
+	if(!source || istype(source, /obj/item/clothing/cloak/cape/z121_arcane))
 		return FALSE
 	if(source.item_flags & ABSTRACT)
 		return FALSE
@@ -202,7 +202,7 @@
 
 	for(var/obj/item/source_child as anything in source_contents)
 		if(!can_copy_item(source_child))
-			copy_stats["skipped_abstract"] += 1
+			copy_stats["skipped_uncopyable"] += 1
 			continue
 
 		var/obj/item/duplicate_child = new source_child.type(get_turf(duplicate))
@@ -225,8 +225,8 @@
 		return FALSE
 
 	var/obj/item/target_item = target
-	if(target_item.item_flags & ABSTRACT)
-		to_chat(user, span_warning("[target_item] 没有可供复制的稳定形态。"))
+	if(!can_copy_item(target_item))
+		to_chat(user, span_warning("我无法复制[target_item]。"))
 		z121_cancel()
 		return FALSE
 
@@ -234,7 +234,7 @@
 	copy_item_state(target_item, duplicate)
 	var/list/copy_stats = list(
 		"copied_nested" = 0,
-		"skipped_abstract" = 0,
+		"skipped_uncopyable" = 0,
 		"skipped_restricted" = 0,
 		"skipped_depth" = 0,
 		"skipped_recursive" = 0,
@@ -244,8 +244,8 @@
 	var/list/copy_notes = list()
 	if(copy_stats["copied_nested"])
 		copy_notes += "已复制容器内的[copy_stats["copied_nested"]]件物品"
-	if(copy_stats["skipped_abstract"])
-		copy_notes += "已跳过[copy_stats["skipped_abstract"]]件抽象物品"
+	if(copy_stats["skipped_uncopyable"])
+		copy_notes += "已跳过[copy_stats["skipped_uncopyable"]]件不可复制的物品"
 	if(copy_stats["skipped_restricted"])
 		copy_notes += "因容器限制跳过[copy_stats["skipped_restricted"]]件物品"
 	if(copy_stats["skipped_depth"])

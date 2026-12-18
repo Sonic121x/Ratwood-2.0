@@ -50,6 +50,8 @@
 // 有些同系装备会在构造或装备时绑定角色、授予契约或改变世界状态。
 // 在 new 之前拦截，不能依靠事后删除回滚初始化副作用。
 /datum/z121_mirror_gear/proc/safe_path(obj/item/source, slot)
+	if(istype(source, /obj/item/clothing/cloak/cape/z121_arcane))
+		return null
 	if(istype(source, /obj/item/clothing/gloves/roguetown/chain/contraption))
 		return /obj/item/clothing/gloves/roguetown/chain/z121_mirror
 	if(istype(source, /obj/item/rogueweapon/shield/steam))

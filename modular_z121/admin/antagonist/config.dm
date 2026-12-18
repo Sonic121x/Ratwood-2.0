@@ -71,7 +71,7 @@
 	if(!items)
 		items = list()
 		for(var/obj/item/item as anything in subtypesof(/obj/item))
-			if(item != initial(item.abstract_type) && initial(item.name))
+			if(item != initial(item.abstract_type) && initial(item.name) && z121_admin_can_spawn_path(item))
 				items["[item]"] = initial(item.name)
 	return items
 

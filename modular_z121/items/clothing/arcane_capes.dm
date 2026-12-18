@@ -8,6 +8,35 @@
 	nodismemsleeves = TRUE
 	boobed = FALSE
 
+/obj/item/clothing/cloak/cape/z121_arcane/Initialize(mapload)
+	. = ..()
+	var/datum/weakref/record = GLOB.z121_arcane_capes[type]
+	var/datum/z121_cape_weaving/attempt = record?.resolve()
+	if(!istype(attempt) || !attempt.paid || attempt.site != loc || attempt.recipe.result != type)
+		return INITIALIZE_HINT_QDEL
+	// 用成品替换一次性织造许可。弱引用只在物品真正删除后失效，转手、入库和破损都不释放名额。
+	attempt.paid = FALSE
+	GLOB.z121_arcane_capes[type] = WEAKREF(src)
+
+/obj/item/mimictrinket/attack_obj(obj/target, mob/living/user)
+	if(istype(target, /obj/item/clothing/cloak/cape/z121_arcane))
+		to_chat(user, span_warning("拟态饰物无法模仿这件披风。"))
+		return FALSE
+	return ..()
+
+/obj/item/melee/touch_attack/parlor_trick/make_copy(atom/target, mob/user)
+	if(istype(target, /obj/item/clothing/cloak/cape/z121_arcane))
+		to_chat(user, span_warning("这件披风的纹样在幻象中消散了。"))
+		return
+	return ..()
+
+/obj/effect/proc_holder/spell/invoked/mimicry/cast(list/targets, mob/living/user)
+	if(istype(targets[1], /obj/item/clothing/cloak/cape/z121_arcane))
+		to_chat(user, span_warning("这件披风的纹样在幻象中消散了。"))
+		revert_cast()
+		return FALSE
+	return ..()
+
 /obj/item/clothing/cloak/cape/z121_arcane/fire
 	name = "烬焰披风"
 	desc = "一簇簇金红的火舌舔过焦黑的衣摆。伸手去接飘起的火星，指间却只余一缕凉丝。"

@@ -87,6 +87,8 @@
 	for(var/path in paths)
 		if(!ispath(path, /obj) && !ispath(path, /mob) && !ispath(path, /turf))
 			return reject("只能生成物体、生物或地块。")
+		if(!z121_admin_can_spawn_path(path))
+			return reject("这类披风只能在织机上制作。")
 		if((where == "inhand" || where == "targethand") && !ispath(path, /obj/item))
 			return reject("只有物品可以生成在手中。")
 		if(ispath(path, /turf) && !(where in list("onfloor", "atmarked", "target")))

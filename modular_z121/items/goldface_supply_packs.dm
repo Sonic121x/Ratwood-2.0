@@ -35,28 +35,3 @@
 	cost = 2026
 	static_cost = TRUE
 	contains = list(/obj/item/teleport_stone)
-
-// 五款披风仅在金面“衣装”栏单件出售，沿用商店的价格浮动和关税。
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane
-	cost = 300
-	not_in_public = TRUE
-
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane/fire
-	name = /obj/item/clothing/cloak/cape/z121_arcane/fire::name
-	contains = list(/obj/item/clothing/cloak/cape/z121_arcane/fire)
-
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane/dragon
-	name = /obj/item/clothing/cloak/cape/z121_arcane/dragon::name
-	contains = list(/obj/item/clothing/cloak/cape/z121_arcane/dragon)
-
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane/blood
-	name = /obj/item/clothing/cloak/cape/z121_arcane/blood::name
-	contains = list(/obj/item/clothing/cloak/cape/z121_arcane/blood)
-
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane/sun
-	name = /obj/item/clothing/cloak/cape/z121_arcane/sun::name
-	contains = list(/obj/item/clothing/cloak/cape/z121_arcane/sun)
-
-/datum/supply_pack/rogue/wardrobe/cloaks/z121_arcane/moon
-	name = /obj/item/clothing/cloak/cape/z121_arcane/moon::name
-	contains = list(/obj/item/clothing/cloak/cape/z121_arcane/moon)

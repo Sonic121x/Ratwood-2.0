@@ -16,6 +16,9 @@
 	glow_intensity = GLOW_INTENSITY_LOW
 	var/obj/item/selected_style
 
+/proc/z121_can_imitate_attire(style)
+	return ispath(style, /obj/item) && !ispath(style, /obj/item/clothing/cloak/cape/z121_arcane)
+
 /datum/action/cooldown/spell/z121/self/illusory_attire/proc/style_group(obj/item/style)
 	if(ispath(style, /obj/item/undies))
 		return "内衣"
@@ -63,7 +66,7 @@
 	var/list/counts = list()
 	for(var/root in list(/obj/item/clothing, /obj/item/storage/belt/rogue/leather, /obj/item/flowercrown, /obj/item/lockpick/goldpin, /obj/item/undies, /obj/item/legwears))
 		for(var/obj/item/style as anything in typesof(root))
-			if(is_abstract(style) || (initial(style.item_flags) & ABSTRACT) || !initial(style.name) || !initial(style.icon_state))
+			if(!z121_can_imitate_attire(style) || is_abstract(style) || (initial(style.item_flags) & ABSTRACT) || !initial(style.name) || !initial(style.icon_state))
 				continue
 			var/group = style_group(style)
 			if(!group || !icon_exists(initial(style.icon), initial(style.icon_state)))
@@ -107,7 +110,7 @@
 	var/mob/living/carbon/human/caster = owner
 	var/obj/item/style = selected_style
 	selected_style = null
-	if(!istype(caster) || caster != cast_on || !style)
+	if(!istype(caster) || caster != cast_on || !z121_can_imitate_attire(style))
 		return FALSE
 	var/hand = free_hand(caster)
 	if(!hand)
@@ -223,7 +226,6 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 
 /datum/component/conjured_item/illusory_attire
 	var/obj/item/style_type
-	var/replica_icon_state
 	var/mob/living/carbon/human/wearer
 	var/covered_parts
 	var/watched_limbs
@@ -233,14 +235,10 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 	var/list/limb_damage
 
 /datum/component/conjured_item/illusory_attire/Initialize(obj/item/style)
-	if(!isitem(parent) || !ispath(style, /obj/item))
+	if(!isitem(parent) || !z121_can_imitate_attire(style))
 		return COMPONENT_INCOMPATIBLE
 	. = ..(null, TRUE, null, null, TRUE)
 	style_type = style
-	replica_icon_state = initial(style.icon_state)
-	// 这五款披风的仿品只保留静态图案，穿脱和刷新图标时也使用对应的单帧贴图。
-	if(ispath(style, /obj/item/clothing/cloak/cape/z121_arcane))
-		replica_icon_state += "_still"
 	var/obj/item/item = parent
 	item.name = "虚假[initial(style.name)]"
 	item.desc = "魔力织成的衣饰，只有一根幻丝将它维系成形。"
@@ -255,7 +253,7 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 	item.experimental_inhand = initial(style.experimental_inhand)
 	if(!item.experimental_inhand)
 		// 一些款式只有物品图和穿戴图，拿在手中时由物品图生成手持外观。
-		var/hand_state = initial(style.item_state) || replica_icon_state
+		var/hand_state = initial(style.item_state) || initial(style.icon_state)
 		item.experimental_inhand = !icon_exists(item.lefthand_file, hand_state) || !icon_exists(item.righthand_file, hand_state)
 	item.experimental_onhip = initial(style.experimental_onhip)
 	item.experimental_onback = initial(style.experimental_onback)
@@ -323,10 +321,10 @@ Z121_ATTIRE_SHELL(/obj/item/legwears/z121_attire)
 
 /datum/component/conjured_item/illusory_attire/proc/restore_sprite(obj/item/item)
 	SIGNAL_HANDLER
-	if(item.icon == initial(style_type.icon) && item.icon_state == replica_icon_state && item.item_state == initial(style_type.item_state))
+	if(item.icon == initial(style_type.icon) && item.icon_state == initial(style_type.icon_state) && item.item_state == initial(style_type.item_state))
 		return
 	item.icon = initial(style_type.icon)
-	item.icon_state = replica_icon_state
+	item.icon_state = initial(style_type.icon_state)
 	item.item_state = initial(style_type.item_state)
 
 /datum/component/conjured_item/illusory_attire/on_examine(datum/source, mob/user, list/examine_list)

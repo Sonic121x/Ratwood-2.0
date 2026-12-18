@@ -47,6 +47,8 @@
 			log_admin("Build Mode: [key_name(c)] modified [T] in [AREACOORD(object)] to [objholder]")
 			T.ChangeTurf(objholder)
 		else if(!isnull(objholder))
+			if(!z121_admin_can_spawn_path(objholder, c)) // 自定义修改：建造模式禁止放置或取样复制唯一披风
+				return
 			var/obj/A = new objholder (get_turf(object))
 			A.setDir(BM.build_dir)
 			log_admin("Build Mode: [key_name(c)] modified [A]'s [COORD(A)] dir to [BM.build_dir]")

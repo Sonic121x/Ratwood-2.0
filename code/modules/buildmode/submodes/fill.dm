@@ -53,6 +53,8 @@
 			// if there's an analogous proc for this on tg lmk
 			// empty_region(block(get_turf(cornerA),get_turf(cornerB)))
 		else
+			if(!z121_admin_can_spawn_path(objholder, c)) // 自定义修改：禁止用唯一披风填充选区
+				return
 			for(var/turf/T in block(get_turf(cornerA),get_turf(cornerB)))
 				if(ispath(objholder,/turf))
 					T.PlaceOnTop(objholder)

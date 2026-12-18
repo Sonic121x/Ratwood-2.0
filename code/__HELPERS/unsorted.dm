@@ -1587,7 +1587,7 @@ GLOBAL_LIST_INIT(duplicate_forbidden_vars,list(
 
 /proc/DuplicateObject(atom/original, perfectcopy = TRUE, sameloc, atom/newloc = null, nerf, holoitem)
 	RETURN_TYPE(original.type)
-	if(!original)
+	if(!original || istype(original, /obj/item/clothing/cloak/cape/z121_arcane)) // 自定义修改：禁止复制唯一披风，避免将原件变量写回已删除的副本
 		return
 	var/atom/O
 
