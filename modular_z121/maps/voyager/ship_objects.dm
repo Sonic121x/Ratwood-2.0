@@ -1,37 +1,44 @@
 // Ship layout and sprites from Monkestation/Vanderlin, e10440c83f07d1f21f11790e4b8cc10937cd4ebc.
 // Covus Cruiser by quackjack (Caustic Cove #103), adapted by dwasint (#3514), remade by Syndro101 (#4663).
 
+// 首次登船时 SSdroning 会先比较当前曲目与客户端上次播放的曲目，预填当前曲目以免两者均为空。
+#define VOYAGER_SHIP_AUDIO(track) \
+	droning_sound = track; \
+	droning_sound_current = track; \
+	droning_sound_dusk = null; \
+	droning_sound_night = null; \
+	ambientsounds = AMB_BOAT; \
+	ambientnight = AMB_BOAT
+
 /area/rogue/outdoors/town/voyager
 	name = "上甲板"
 	first_time_text = "上甲板"
 	detail_text = null
 	deathsight_message = "海风掠过的上甲板"
-	droning_sound = 'sound/music/area/harbor.ogg'
-	droning_sound_dusk = null
-	droning_sound_night = null
-	ambientsounds = AMB_BEACH
-	ambientnight = AMB_BEACH
+	VOYAGER_SHIP_AUDIO('modular_z121/maps/voyager/sound/topdeckdrone.ogg')
 
 /area/rogue/indoors/town/voyager
 	name = "中甲板"
 	first_time_text = "中甲板"
 	detail_text = null
 	deathsight_message = "水手往来穿梭的中甲板"
-	droning_sound = 'sound/music/area/harbor.ogg'
-	droning_sound_dusk = null
-	droning_sound_night = null
+	VOYAGER_SHIP_AUDIO('modular_z121/maps/voyager/sound/topdeckdrone.ogg')
 
 /area/rogue/indoors/town/manor/voyager
 	name = "贵族舱"
 	first_time_text = "贵族舱"
 	detail_text = null
 	deathsight_message = "铺着厚实地毯的贵族舱"
+	VOYAGER_SHIP_AUDIO('modular_z121/maps/voyager/sound/nobledeckdrone.ogg')
 
 /area/rogue/indoors/town/cell/voyager
 	name = "船牢"
 	first_time_text = "船牢"
 	detail_text = null
 	deathsight_message = "铁锁随浪作响的船牢"
+	VOYAGER_SHIP_AUDIO('modular_z121/maps/voyager/sound/shipbrig.ogg')
+
+#undef VOYAGER_SHIP_AUDIO
 
 /area/rogue/indoors/town/church/voyager_inquisition
 	name = "宗教审判所"
