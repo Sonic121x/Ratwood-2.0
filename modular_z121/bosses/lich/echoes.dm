@@ -166,6 +166,8 @@
 		spawn_echoes()
 	if(echo_swap_due)
 		advance_echo_swap()
+	// 分身先于本体行动。解锁与末轮同时到期时，先让末轮结算，再恢复治疗。
+	var/final_wave_due = istype(pending, /datum/z121_lich_cast/judgment) && pending.wave == pending.waves && world.time >= pending.due
 	for(var/mob/living/simple_animal/z121_lich_echo/echo as anything in echoes.Copy())
 		if(QDELETED(src) || !active())
 			return
@@ -177,7 +179,7 @@
 		if(!echo.can_act())
 			echo.cancel_echo_cast()
 			continue
-		if(world.time >= echo.next_heal_at && !locked() && !weakened())
+		if(world.time >= echo.next_heal_at && !locked() && !final_wave_due)
 			echo.next_heal_at = world.time + 10 SECONDS
 			if(boss.health < boss.maxHealth && boss.invisibility <= echo.see_invisible && sight_clear(echo.loc, boss.loc))
 				boss.adjustHealth(-min(60, boss.maxHealth - boss.health))
@@ -336,8 +338,11 @@
 		Move(destination, get_dir(origin, destination))
 
 // 换位占用本体的行动窗口，绝不取消已蓄力的法术、闪现或被选分身的前摇。
+/datum/z121_lich_controller/proc/can_swap_now()
+	return !pending && !casting_auxiliary() && !blink_destination && !boss.swinging && world.time >= recover_until
+
 /datum/z121_lich_controller/proc/try_echo_swap()
-	if(!length(echoes) || world.time < next_echo_swap || weakened() || !fits_before_judgment(0.8 SECONDS))
+	if(!length(echoes) || echo_swap_due || world.time < next_echo_swap || !can_swap_now() || !fits_before_judgment(0.8 SECONDS))
 		return FALSE
 	start_echo_swap()
 	return !!echo_swap_due
@@ -387,7 +392,7 @@
 	swap_destination = null
 
 /datum/z121_lich_controller/proc/advance_echo_swap()
-	if(QDELETED(swap_echo) || boss.loc != swap_origin || swap_echo.loc != swap_destination || pending || blink_destination || boss.swinging || weakened() || world.time < recover_until)
+	if(QDELETED(swap_echo) || boss.loc != swap_origin || swap_echo.loc != swap_destination || !can_swap_now())
 		cancel_echo_swap()
 		return
 	if(world.time < echo_swap_due)

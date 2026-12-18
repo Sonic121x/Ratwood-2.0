@@ -572,6 +572,7 @@
 #include "bosses/lich/lich.dm"
 #include "bosses/lich/controller.dm"
 #include "bosses/lich/arena.dm"
+#include "bosses/lich/participants.dm"
 #include "bosses/lich/targeting.dm"
 #include "bosses/lich/damage.dm"
 #include "bosses/lich/defense.dm"

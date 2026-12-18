@@ -196,28 +196,35 @@
 			return TRUE
 	return FALSE
 
-// 最后一名挑战者濒死时允许本体继续攻击。计时从倒地开始，补刀不能无限拖住重置。
+// 全倒期限先于复苏、入场和同拍施法检查。仍有本场伤员时本体继续战斗，墙壁只影响目视锁敌。
 /datum/z121_lich_controller/proc/continue_battle()
-	if(has_challenger())
+	// 先结清上一场的期限，避免登记新入场者后又在 engage 中清空参战记录。
+	if(all_down_expired() || (!isnull(empty_since) && world.time >= empty_since + reset_delay))
+		return FALSE
+	if(refresh_participants())
+		if(!isnull(all_down_since))
+			next_evaluation = 0
+			down_targets.Cut()
 		all_down_since = null
 		return TRUE
-	if(!started || !isturf(boss.loc) || !in_arena(boss))
+	if(!started || !isnull(empty_since) || !isturf(boss.loc) || !in_arena(boss))
 		return FALSE
 	if(isnull(all_down_since))
 		all_down_since = world.time
+		next_evaluation = 0
 		pause_summons()
 		pause_echoes()
-	return world.time < all_down_since + reset_delay && visible_casualty()
+		addtimer(CALLBACK(src, PROC_REF(check_all_down), all_down_since), reset_delay, TIMER_DELETE_ME)
+	return length(participants) > 0
+
+/datum/z121_lich_controller/proc/check_all_down(since)
+	if(all_down_since == since && all_down_expired())
+		process()
 
 // 首击可以发生在下一次待机轮询之前。归属检查和轮询使用相同的开战条件。
 /datum/z121_lich_controller/proc/engage()
 	if(!ward && started && isnull(empty_since))
 		return
-	// 受击可以先于空场轮询唤醒控制器。已过重置期限时不能沿用上一场的锁血与军团记录。
-	if(!isnull(empty_since) && world.time >= empty_since + reset_delay)
-		reset_encounter()
-		if(QDELETED(src) || QDELETED(boss))
-			return
 	empty_since = null
 	set_ward(FALSE)
 	refresh_contact()
@@ -228,7 +235,6 @@
 		return
 	started = TRUE
 	collect_room_tiles()
-	last_bolt_at = world.time
 	opening_at = world.time + opening_delay
 	recover_until = opening_at
 	announce(span_boldwarning("大巫妖喝道：“谁敢惊扰我的王座？”"))
@@ -262,7 +268,6 @@
 	opening_at = 0
 	room_tiles.Cut()
 	recover_until = 0
-	last_bolt_at = 0
 	next_regeneration = 0
 	next_melee = 0
 	return_home()

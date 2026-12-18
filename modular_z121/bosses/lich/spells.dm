@@ -1,6 +1,11 @@
-// 本体主动攻击与破墙共用 pending。军团、幻身和已离手的亡魂独立推进。
+// 主法术、火球和索魂各自拥有一份预警和后摇。军团、幻身和已离手的亡魂独立推进。
 /datum/z121_lich_controller
 	var/datum/z121_lich_cast/pending
+	var/datum/z121_lich_cast/bolt/pending_bolt
+	var/datum/z121_lich_cast/souls/pending_souls
+	var/bolt_recover_until = 0
+	var/soul_recover_until = 0
+	var/auxiliary_pause_until = 0
 	var/list/spell_cooldowns = list()
 	var/list/pattern_history = list()
 	var/next_major_spell = 0
@@ -39,20 +44,16 @@
 		if(try_affliction())
 			return TRUE
 		// 在本阶段可用的强攻之间循环。没有合法预警格的技能不扣冷却。
-		var/static/list/first = list(/datum/z121_lich_cast/bones, /datum/z121_lich_cast/bolt/fan)
-		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
-		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/sweep, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bolt/fan, /datum/z121_lich_cast/bones)
+		var/static/list/first = list(/datum/z121_lich_cast/bones)
+		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bones)
+		var/static/list/third = list(/datum/z121_lich_cast/rain, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/ring, /datum/z121_lich_cast/lightning/verdict, /datum/z121_lich_cast/sweep, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bones)
 		var/list/rotation = phase >= 3 ? third : (phase == 2 ? second : first)
 		for(var/i in 1 to length(rotation))
 			var/spell_type = rotation[major_index]
 			major_index = (major_index % length(rotation)) + 1
 			if(begin_spell(spell_type))
 				return TRUE
-	if(!focus)
-		return FALSE
-	if(phase >= 2 && begin_spell(/datum/z121_lich_cast/souls))
-		return TRUE
-	if(world.time < next_counter)
+	if(!focus || world.time < next_counter)
 		return FALSE
 	// 反制技能之间也保留喘息时间。优先压制站桩目标，否则先用直线诅咒。
 	for(var/mob/living/player in visible_players)
@@ -63,32 +64,57 @@
 	return begin_spell(/datum/z121_lich_cast/wither) || begin_spell(/datum/z121_lich_cast/pressure)
 
 /datum/z121_lich_controller/proc/begin_spell(spell_type, turf/aim_override)
-	if(pending || blink_destination || !active() || world.time < recover_until || world.time < spell_cooldowns[spell_type])
+	if(pending || blink_destination || !active() || world.time < recover_until)
 		return FALSE
+	pending = prepare_cast(spell_type, aim_override)
+	if(!pending)
+		return FALSE
+	if(pending.major)
+		next_major_spell = world.time + major_interval
+	return TRUE
+
+/datum/z121_lich_controller/proc/casting_auxiliary()
+	return pending_bolt || pending_souls
+
+/datum/z121_lich_controller/proc/is_casting(datum/z121_lich_cast/cast)
+	return cast && (pending == cast || pending_bolt == cast || pending_souls == cast)
+
+/datum/z121_lich_controller/proc/try_auxiliary()
+	if(world.time < opening_at || world.time < auxiliary_pause_until || blink_destination || echo_swap_due || boss.swinging)
+		return
+	if(!pending_bolt && world.time >= bolt_recover_until && focus && can_see_unit(focus))
+		// 普通火球只填弹幕间隙。让下一轮弹幕准时获得起手机会。
+		var/fan_ready = spell_cooldowns[/datum/z121_lich_cast/bolt/fan]
+		var/datum/z121_lich_cast/bolt/single = /datum/z121_lich_cast/bolt
+		if(world.time >= fan_ready)
+			pending_bolt = prepare_cast(/datum/z121_lich_cast/bolt/fan, auxiliary = TRUE)
+		else if(world.time + initial(single.windup) + initial(single.recovery) <= fan_ready)
+			pending_bolt = prepare_cast(single, auxiliary = TRUE)
+	if(phase >= 2 && !pending_souls && world.time >= soul_recover_until && (focus || length(visible_players) || length(down_targets)))
+		pending_souls = prepare_cast(/datum/z121_lich_cast/souls, get_turf(boss), auxiliary = TRUE)
+
+// 只有主法术需要为首次审判留出时间。另两路可跨越审判的起手和末轮。
+/datum/z121_lich_controller/proc/prepare_cast(spell_type, turf/aim_override, auxiliary = FALSE)
+	if(world.time < spell_cooldowns[spell_type])
+		return
 	var/datum/z121_lich_cast/cast = new spell_type
 	var/duration = cast.windup + (cast.waves - 1) * cast.interval
-	if(first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? major_interval : cast.recovery)))
+	if(!auxiliary && first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? major_interval : cast.recovery)))
 		qdel(cast)
-		return FALSE
+		return
 	cast.controller = src
 	cast.origin = get_turf(boss)
 	cast.caster_tile = cast.origin
 	cast.aim = cast.room_spell ? cast.origin : (aim_override || get_turf(focus))
 	if(!in_arena(cast.aim) || !cast.warn(cast.windup))
 		qdel(cast)
-		return FALSE
-	pending = cast
+		return
 	if(cast.aim != cast.origin)
 		boss.face_atom(cast.aim)
-	if(cast.major)
-		next_major_spell = world.time + major_interval
-	if(phase == 4 && spell_type == /datum/z121_lich_cast/bolt)
-		cast.cooldown = 1.2 SECONDS
 	spell_cooldowns[spell_type] = world.time + cast.cooldown
-	return TRUE
+	return cast
 
-/datum/z121_lich_controller/proc/advance_spell()
-	var/datum/z121_lich_cast/cast = pending
+/datum/z121_lich_controller/proc/advance_spell(datum/z121_lich_cast/cast)
 	if(!cast)
 		return
 	if(!active() || boss.loc != cast.caster_tile || !in_arena(cast.origin))
@@ -96,11 +122,28 @@
 		return
 	if(world.time < cast.due)
 		return
+	// 同一拍内还可能收到另一路的定时唤醒。新一轮预警会独立重设到期时间。
+	cast.due = INFINITY
 	cast.finish_warning()
 	var/released = cast.release()
-	if(pending != cast || QDELETED(cast))
+	if(QDELETED(src) || QDELETED(cast) || !is_casting(cast))
 		return
 	cast.z121_recap_wave?.z121_finish_impact()
+	// 末轮已经落地，即使击杀最后一人，也不能按中断退还首次审判的冷却。
+	if(istype(cast, /datum/z121_lich_cast/judgment) && cast.wave == cast.waves)
+		first_judgment_due = 0
+	// 这轮攻击可能刚好击杀最后一名参战者，不能再显示下轮预警或发射另一枚弹体。
+	if(!active())
+		cancel_spell()
+		return
+	if(cast == pending_bolt)
+		bolt_recover_until = world.time + cast.recovery
+		QDEL_NULL(pending_bolt)
+		return
+	if(cast == pending_souls)
+		soul_recover_until = world.time + cast.recovery
+		QDEL_NULL(pending_souls)
+		return
 	if(cast.major)
 		next_major_spell = world.time + major_interval
 		if(released && cast.wave == cast.waves)
@@ -109,12 +152,6 @@
 		cast.wave++
 		if(cast.warn(cast.interval))
 			return
-	if(istype(cast, /datum/z121_lich_cast/judgment) && cast.wave == cast.waves)
-		first_judgment_due = 0
-		weak_until = world.time + cast.recovery
-		QDEL_NULL(domain)
-		incoming_hits.Cut()
-		announce(span_boldwarning("永夜审判结束！大巫妖陷入虚弱，四秒内无法行动！"))
 	if(cast.counter)
 		next_counter = world.time + 3 SECONDS
 	recover_until = max(recover_until, world.time + cast.recovery)
@@ -125,6 +162,8 @@
 	if(first_judgment_due && istype(pending, /datum/z121_lich_cast/judgment))
 		spell_cooldowns -= /datum/z121_lich_cast/judgment
 	QDEL_NULL(pending)
+	QDEL_NULL(pending_bolt)
+	QDEL_NULL(pending_souls)
 
 /datum/z121_lich_controller/proc/reset_spells()
 	cancel_spell()
@@ -134,6 +173,9 @@
 	clear_maladies()
 	reset_barrier()
 	spell_cooldowns.Cut()
+	bolt_recover_until = 0
+	soul_recover_until = 0
+	auxiliary_pause_until = 0
 	pattern_history.Cut()
 	major_index = 1
 	majors_before_affliction = 1
@@ -223,7 +265,7 @@
 	if(room_spell && !harmless)
 		// 关盖会遮挡视野。只向本轮危险格内躲进箱柜的玩家补发提示。
 		for(var/mob/living/player in SSmobs.clients_by_zlevel[origin.z])
-			if(!isturf(player.loc) && controller.room_challenger(player) && (get_turf(player) in tiles))
+			if(!isturf(player.loc) && controller.can_receive_attack(player, TRUE) && (get_turf(player) in tiles))
 				to_chat(player, span_userdanger("「[label]」的法印正在下方亮起！躲进箱柜也无法避开，快离开这里！"))
 	if(charge_sound)
 		playsound(origin, charge_sound, 50, TRUE)
@@ -232,7 +274,7 @@
 	return TRUE
 
 /datum/z121_lich_cast/proc/wake_controller(expected_wave)
-	if(!QDELETED(controller) && controller.pending == src && wave == expected_wave && world.time >= due)
+	if(!QDELETED(controller) && controller.is_casting(src) && wave == expected_wave && world.time >= due)
 		controller.process()
 
 /datum/z121_lich_cast/proc/select_tiles()
@@ -263,10 +305,7 @@
 		for(var/mob/living/victim as anything in targets_on(tile))
 			if(QDELETED(victim) || (victim in struck) || get_turf(victim) != tile)
 				continue
-			if(isturf(victim.loc))
-				if(!controller.can_hit(victim))
-					continue
-			else if(!room_spell || !controller.room_challenger(victim))
+			if(!controller.can_receive_attack(victim, room_spell))
 				continue
 			if(room_spell && controller.spatial_wall_between(origin, tile))
 				continue
@@ -306,7 +345,7 @@
 	impact_sound = 'sound/magic/fireball.ogg'
 	major = FALSE
 	windup = 0.5 SECONDS
-	cooldown = 1.6 SECONDS
+	cooldown = 1 SECONDS
 	recovery = 0.4 SECONDS
 	var/list/angles = list(0)
 	var/datum/weakref/aimed_unit
@@ -314,9 +353,8 @@
 /datum/z121_lich_cast/bolt/fan
 	label = "炼狱弹幕"
 	warning = "七团烈火在大巫妖掌中展开！"
-	major = TRUE
 	windup = 1 SECONDS
-	cooldown = 7 SECONDS
+	cooldown = 3 SECONDS
 	recovery = 0.8 SECONDS
 	angles = list(-30, -20, -10, 0, 10, 20, 30)
 
@@ -334,7 +372,7 @@
 	if(!controller.can_see_unit(victim) || !reachable(aim))
 		return
 	for(var/offset in angles)
-		controller.launch_bolt(aim, offset, struck, aimed_unit = victim)
+		controller.launch_bolt(aim, offset, struck)
 		if(QDELETED(src))
 			return
 	return TRUE
@@ -435,7 +473,7 @@
 	cooldown = 26 SECONDS
 	waves = 3
 	interval = 2 SECONDS
-	recovery = 4 SECONDS
+	recovery = 0
 
 /datum/z121_lich_cast/judgment/select_tiles()
 	struck.Cut()

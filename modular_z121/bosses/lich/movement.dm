@@ -254,7 +254,7 @@
 	return world.time >= blink_retry_at && (isnull(last_blink_at) || world.time >= last_blink_at + (9 - phase) SECONDS)
 
 /datum/z121_lich_controller/proc/can_blink()
-	if(boss.swinging || echo_swap_due || weakened() || (pending && !pending.allows_blink()))
+	if(boss.swinging || echo_swap_due || casting_auxiliary() || (pending && !pending.allows_blink()))
 		return FALSE
 	return can_stride() && !arena.noteleport && !boss.has_buckled_mobs() && !HAS_TRAIT(boss, TRAIT_NO_TELEPORT)
 
@@ -336,7 +336,9 @@
 	melee_since.Cut()
 	stuck_since = null
 	failed_steps.Cut()
-	recover_until = max(recover_until, world.time + 0.4 SECONDS)
+	var/blink_recovery = world.time + 0.4 SECONDS
+	recover_until = max(recover_until, blink_recovery)
+	auxiliary_pause_until = max(auxiliary_pause_until, blink_recovery)
 
 /datum/z121_lich_controller/proc/cancel_blink()
 	if(blink_destination)

@@ -23,7 +23,7 @@
 	// 蓄力时没有地面伤害，实际碰撞由各自的光球处理。
 	harmless = TRUE
 	windup = 1.5 SECONDS
-	cooldown = 15 SECONDS
+	cooldown = 5 SECONDS
 	damage = 60
 	armor_bypass = 0.2
 	var/list/charging = list()
@@ -32,6 +32,7 @@
 	if(controller.phase < 2)
 		return
 	var/list/candidates = controller.visible_players.Copy()
+	candidates |= controller.down_targets
 	if(controller.focus)
 		candidates |= controller.focus
 	for(var/obj/effect/z121_lich_soul/orb as anything in controller.soul_flights)
@@ -39,7 +40,7 @@
 	while(length(candidates) && length(charging) < 3)
 		var/mob/living/chosen
 		for(var/mob/living/player in candidates)
-			if(!controller.valid_player(player) || !controller.can_see_unit(player))
+			if(!controller.soul_target(player) || !controller.can_see_unit(player))
 				continue
 			if(player == controller.focus)
 				chosen = player
@@ -122,7 +123,7 @@
 
 /obj/effect/z121_lich_soul/proc/advance()
 	var/mob/living/player = prey?.resolve()
-	if(!controller?.battle_open() || !controller.valid_player(player))
+	if(!controller?.battle_open() || !controller.soul_target(player))
 		qdel(src)
 		return
 	// 引导期间只有玩家身上的符印。计时单独限速，避免法术唤醒和常规处理同拍推进两次。
@@ -232,7 +233,7 @@
 
 /datum/z121_lich_cast/repulse/hit(mob/living/victim, factor)
 	..()
-	if(QDELETED(src) || !controller?.can_hit(victim) || victim.loc == origin || victim.buckled || victim.anchored || length(victim.buckled_mobs))
+	if(QDELETED(src) || !controller?.can_receive_attack(victim) || victim.loc == origin || victim.buckled || victim.anchored || length(victim.buckled_mobs))
 		return
 	var/direction = get_dir(origin, victim)
 	for(var/i in 1 to 2)
@@ -246,5 +247,5 @@
 				return
 		if(victim.pulling)
 			victim.stop_pulling()
-		if(!victim.Move(destination, direction) || QDELETED(src) || !controller?.can_hit(victim) || victim.loc != destination)
+		if(!victim.Move(destination, direction) || QDELETED(src) || !controller?.can_receive_attack(victim) || victim.loc != destination)
 			return

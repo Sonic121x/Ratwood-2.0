@@ -7,7 +7,6 @@
 	var/next_idle_check = 0
 	var/recover_until = 0
 	var/next_melee = 0
-	var/last_bolt_at = 0
 	var/next_regeneration = 0
 
 /datum/z121_lich_controller/New(mob/living/simple_animal/hostile/boss/lich/owner)
@@ -50,7 +49,7 @@
 
 // 已登记的军团和发射后的索魂不依赖本体的行动能力。
 /datum/z121_lich_controller/proc/battle_open()
-	return started && isnull(empty_since) && automatic() && boss.stat != DEAD && isturf(boss.loc) && in_arena(boss)
+	return started && length(participants) && isnull(empty_since) && !all_down_expired() && automatic() && boss.stat != DEAD && isturf(boss.loc) && in_arena(boss)
 
 /datum/z121_lich_controller/proc/refresh_contact()
 	next_regeneration = world.time + regeneration_delay
@@ -99,7 +98,7 @@
 		return
 	update_defenses()
 	if(!automatic())
-		if(started && (pending || domain || blink_destination || focus || next_evaluation || search_until || length(projectiles)))
+		if(started && (pending || casting_auxiliary() || domain || blink_destination || focus || next_evaluation || search_until || length(projectiles) || length(soul_flights)))
 			interrupt_combat()
 		set_ward(FALSE)
 		return
@@ -125,7 +124,12 @@
 		update_elites()
 		update_echoes()
 	update_souls()
+	if(QDELETED(src))
+		return
 	if(!active())
+		if(!length(participants))
+			stand_down()
+			return
 		cancel_spell()
 		cancel_blink()
 		melee_since.Cut()
@@ -150,49 +154,50 @@
 	update_regeneration()
 	track_barrier()
 	var/pressured = track_melee_pressure()
-	// 已经预警的法阵和闪现独立到期，任一动作的后摇只阻止新的起手。
-	if(pending || blink_destination)
-		if(pending)
-			advance_spell()
-		if(QDELETED(src) || !active())
-			return
-		if(blink_destination)
-			advance_blink()
-		else if(pressured && pending?.allows_blink() && world.time >= recover_until)
-			escape_melee()
+	// 先结算同拍到期的三路预警。任一路都可能在反击或信号处理中结束遭遇。
+	if(pending)
+		advance_spell(pending)
+	if(!QDELETED(src) && pending_bolt)
+		advance_spell(pending_bolt)
+	if(!QDELETED(src) && pending_souls)
+		advance_spell(pending_souls)
+	if(!QDELETED(src) && !length(participants))
+		stand_down()
 		return
-	if(world.time < recover_until || boss.swinging || echo_swap_due || weakened())
+	if(QDELETED(src) || !active())
 		return
-	if(first_judgment_due && world.time >= first_judgment_due)
+	if(blink_destination)
+		advance_blink()
+		return
+	if(boss.swinging || echo_swap_due || world.time < opening_at || world.time < auxiliary_pause_until)
+		return
+	if(!pending && first_judgment_due && world.time >= first_judgment_due)
 		begin_spell(/datum/z121_lich_cast/judgment, get_turf(boss))
-		return
-	// 既不打断已有动作，也不在失去目标或距离理想时继续站在火中。
-	if(pressured && escape_melee())
-		return
-	if(fire_at(boss.loc) && escape_fire())
-		return
-	// 濒死者不会触发贴身后撤。近身先挥击，远处用原有火球预警和冷却。
-	if(can_finish(focus) && can_see_unit(focus))
-		if(try_melee() || begin_spell(/datum/z121_lich_cast/bolt))
+	// 贴身时让已起手的火球和索魂先射出，不用下一次蓄力挤掉闪现机会。
+	if(pressured && blink_ready() && fits_before_judgment(1 SECONDS) && (!pending || pending.allows_blink()))
+		if(casting_auxiliary() || world.time < recover_until || escape_melee())
 			return
-	// 全员倒地时不再起手新的全厅攻势。利用火球间隙接近伤员，仍需绕障、避火。
-	if(!isnull(all_down_since))
-		if(focus && !boss.Adjacent(focus) && !try_breach() && can_stride() && world.time >= next_stride)
-			pace_stride()
-			take_stride(boss.loc, choose_stride(boss.loc, last_seen, TRUE, 4, list()))
+	if(!pending && world.time >= recover_until)
+		if(fire_at(boss.loc) && can_stride() && (casting_auxiliary() || escape_fire()))
+			return
+		choose_main_action()
+	if(!QDELETED(src) && active())
+		try_auxiliary()
+
+// 即使全员失去意识，已参战的存活敌人仍可成为目标。召唤军团和分身继续暂停。
+/datum/z121_lich_controller/proc/choose_main_action()
+	if(focus && can_finish(focus) && can_see_unit(focus) && !casting_auxiliary() && try_melee())
 		return
 	if(focus && begin_spell(/datum/z121_lich_cast/repulse))
 		return
 	if(phase >= 2 && begin_spell(/datum/z121_lich_cast/domain))
 		return
-	if(try_breach() || try_echo_swap())
+	if(try_breach() || (isnull(all_down_since) && try_echo_swap()))
 		return
-	if(focus)
+	if(focus && can_see_unit(focus))
 		boss.face_atom(focus)
-		if(phase >= 3 && world.time >= last_bolt_at + bolt_interval && begin_spell(/datum/z121_lich_cast/bolt))
-			return
-	// 全厅法阵只看地形。丢失视野后照常巡搜，施法本身不刷新交锋计时。
-	if(try_spell())
+	// 全厅法阵只看地形。不能在火球或索魂蓄力途中自行走掉，导致三路一起中断。
+	if(try_spell() || casting_auxiliary())
 		return
 	if(!focus)
 		if(searching())
@@ -200,11 +205,8 @@
 		else
 			patrol_arena()
 		return
-	if(maneuver(last_seen, FALSE))
-		return
-	if(!can_see_unit(focus) || try_melee())
-		return
-	begin_spell(/datum/z121_lich_cast/bolt)
+	if(!maneuver(last_seen, FALSE) && can_see_unit(focus))
+		try_melee()
 
 /datum/z121_lich_controller/proc/try_melee()
 	if(!boss.melee_damage_upper || !boss.Adjacent(focus) || world.time < next_melee || !fits_before_judgment(1 SECONDS))
@@ -225,6 +227,7 @@
 		prefer_drowning = phase >= 3
 	announced_phase = phase
 	recover_until = max(opening_at, world.time + transition_delay)
+	auxiliary_pause_until = recover_until
 	major_index = 1
 	show_transition()
 	playsound(boss, 'sound/magic/antimagic.ogg', 70, TRUE)

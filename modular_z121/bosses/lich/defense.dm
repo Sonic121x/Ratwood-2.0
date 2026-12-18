@@ -3,7 +3,6 @@
 	var/lock_until = 0
 	var/lock_warned = FALSE
 	var/first_judgment_due = 0
-	var/weak_until = 0
 	var/mutable_appearance/immortal_ward
 	var/obj/effect/spell_rune_under/immortal_rune
 	var/mutable_appearance/bone_ward
@@ -15,12 +14,6 @@
 
 /datum/z121_lich_controller/proc/locked()
 	return world.time < lock_until
-
-/datum/z121_lich_controller/proc/weakened()
-	if(world.time < weak_until)
-		return TRUE
-	// 解锁与末轮结算可能在同一拍。先于本体行动的幻身也不能在这个间隙补血。
-	return istype(pending, /datum/z121_lich_cast/judgment) && pending.wave == pending.waves && world.time >= pending.due
 
 /datum/z121_lich_controller/proc/fits_before_judgment(duration)
 	return !first_judgment_due || world.time + duration <= first_judgment_due
@@ -74,7 +67,6 @@
 	lock_until = 0
 	lock_warned = FALSE
 	first_judgment_due = 0
-	weak_until = 0
 	next_bone_ward = 0
 	silver_source = FALSE
 	incoming_hits.Cut()
@@ -102,7 +94,7 @@
 
 // 按受击时刻合并同拍的多段伤害。使用防御结算后、分身分摊前的来袭量，触发的这一击不被吸收。
 /datum/z121_lich_controller/proc/charge_bones(amount)
-	if(locked() || weakened() || world.time < next_bone_ward || amount <= 0)
+	if(locked() || world.time < next_bone_ward || amount <= 0)
 		return
 	var/key = "[world.time]"
 	incoming_hits[key] += amount

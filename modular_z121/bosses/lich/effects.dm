@@ -167,7 +167,7 @@
 	duration = 0.8 SECONDS
 	color = GLOW_COLOR_ZIZO
 
-/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss, mob/living/aimed_unit)
+/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss)
 	if(!active() || QDELETED(caster) || caster.stat != CONSCIOUS || !in_arena(caster) || !in_arena(aim))
 		return
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt = new(get_turf(caster))
@@ -182,13 +182,7 @@
 		bolt.splash_damage = 15
 		bolt.scorch = FALSE
 	bolt.preparePixelProjectile(aim, caster, spread = offset)
-	// 原生弹体会越过非直瞄的卧地者。弹道仍按预警格计算，只有中心弹能补刀。
-	if(caster == boss && !offset && aimed_unit?.loc == aim && can_finish(aimed_unit))
-		bolt.original = aimed_unit
-		bolt.finish_tile = aim
 	bolt.fire()
-	if(caster == boss && bolt?.fired)
-		last_bolt_at = world.time
 
 /datum/z121_lich_controller/proc/clear_projectiles()
 	clear_souls()
@@ -210,7 +204,6 @@
 	var/splash_damage = 30
 	var/scorch = TRUE
 	var/turf/impact_tile
-	var/turf/finish_tile
 	var/mob/living/direct_victim
 	var/injury_before
 
@@ -245,14 +238,14 @@
 		return TRUE
 
 /obj/projectile/magic/arcane_barrage/z121_lich/proc/can_strike(atom/target)
-	if(!isliving(target) || !controller || (target == original && finish_tile && target.loc != finish_tile))
-		return FALSE
-	return controller.can_hit(target, finish_tile && target == original && firer == controller.boss)
+	return isliving(target) && controller?.can_receive_attack(target)
 
 /obj/projectile/magic/arcane_barrage/z121_lich/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
 	if(!can_strike(target) || (target in struck))
 		return FALSE
-	return ..(target, passthrough, direct_target || (finish_tile && target == original), ignore_loc)
+	// 只在原生碰撞检查中将沿途卧地者视为直瞄目标。弹道仍指向预警格，不追踪移动的角色。
+	var/mob/living/victim = target
+	return ..(target, passthrough, direct_target || victim.lying || victim.stat != CONSCIOUS, ignore_loc)
 
 /obj/projectile/magic/arcane_barrage/z121_lich/prehit(atom/target)
 	if(!controller?.active() || !can_strike(target) || (target in struck))
@@ -314,7 +307,7 @@
 		if(!controller.area_clear(center, tile))
 			continue
 		for(var/mob/living/victim in tile)
-			if((victim in struck) || !controller.can_hit(victim))
+			if((victim in struck) || !can_strike(victim))
 				continue
 			struck += victim
 			if(warded(victim) || victim.anti_magic_check())
@@ -327,7 +320,7 @@
 			z121_spell_effect_applied(victim)
 			var/before = scorch ? burn_injury(victim) : 0
 			victim.apply_damage(splash_damage, BURN, BODY_ZONE_CHEST, blocked, spread_damage = TRUE)
-			if(scorch && controller?.can_hit(victim) && burn_injury(victim) > before)
+			if(scorch && can_strike(victim) && burn_injury(victim) > before)
 				apply_scorch_stack(victim)
 			if(QDELETED(src) || !controller?.active())
 				return

@@ -13,7 +13,6 @@
 	var/const/patrol_step_limit = 32
 	var/const/regeneration_delay = 20 SECONDS
 	var/const/regeneration_amount = 33
-	var/const/bolt_interval = 4 SECONDS
 	var/const/entry_threat = 20
 	var/const/close_threat = 30
 	var/const/focus_threat = 25

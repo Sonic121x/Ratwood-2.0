@@ -31,15 +31,13 @@
 		return FALSE
 	return player != boss && !(player.status_flags & GODMODE) && !is_summon(player) && !boss.faction_check_mob(player)
 
-// 只给已接战的本体补刀。失血、缺氧也会在生命值仍为正时引起重危昏迷。
-// 不能把睡眠、短暂击昏或单纯躺下当成濒死，更不能靠搬入伤员开启战斗。
+// 全倒时继续瞄准本场倒下的参战者。有清醒队友时仍只优先补刀真正濒死的伤员。
 /datum/z121_lich_controller/proc/can_finish(mob/living/player)
-	if(QDELETED(player) || !iscarbon(player) || (player.stat != SOFT_CRIT && player.stat != UNCONSCIOUS))
+	if(!started || !living_player(player) || player.stat == CONSCIOUS || !participants[player])
 		return FALSE
-	if(!started || !hostile_player(player) || player.looks_dead())
-		return FALSE
-	// 全队失去意识后，只有本场交过手的伤员可以让巫妖继续补刀。
-	if(!isnull(all_down_since) && isnull(threat[player]))
+	if(!isnull(all_down_since))
+		return !all_down_expired()
+	if(!iscarbon(player) || player.looks_dead())
 		return FALSE
 	if(player.InCritical())
 		return TRUE
@@ -51,7 +49,8 @@
 	if(can_finish(focus) && can_see_unit(focus))
 		return focus
 	var/mob/living/nearest
-	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
+	var/list/candidates = isnull(all_down_since) ? participants : down_targets
+	for(var/mob/living/player in candidates)
 		if(!can_finish(player) || !can_see_unit(player))
 			continue
 		if(!nearest || get_dist(boss, player) < get_dist(boss, nearest))
@@ -62,7 +61,7 @@
 	if(QDELETED(unit))
 		return FALSE
 	if(unit.stat != CONSCIOUS)
-		return allow_finisher && can_finish(unit)
+		return allow_finisher && soul_target(unit)
 	if(!isturf(unit.loc) || !in_arena(unit) || (unit.status_flags & GODMODE))
 		return FALSE
 	if(unit.client && !is_summon(unit))
@@ -116,6 +115,7 @@
 /datum/z121_lich_controller/proc/reset_targets()
 	clear_focus(FALSE)
 	clear_observations()
+	clear_participants()
 	next_evaluation = 0
 	next_decay = 0
 	threat.Cut()
@@ -152,6 +152,7 @@
 	var/mob/living/player = (unit.client && !is_summon(unit)) ? unit : player_owner(unit)
 	if(!valid_player(player))
 		return
+	register_participant(player)
 	if(isnull(threat[player]))
 		threat[player] = entry_threat
 	threat[player] += amount
@@ -177,6 +178,11 @@
 	if(detect_sneak)
 		next_evaluation = world.time + 1 SECONDS
 	visible_players.Cut()
+	down_targets.Cut()
+	if(!isnull(all_down_since))
+		for(var/mob/living/player in participants)
+			if(can_finish(player) && can_see_from(boss, player, detect_sneak))
+				down_targets += player
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
 		if(!valid_player(player))
 			continue
@@ -197,8 +203,8 @@
 		next_decay = world.time + 1 SECONDS
 		for(var/mob/living/player as anything in threat.Copy())
 			if(!room_challenger(player))
-				// 暂时昏迷后可能继续失血。清空额外仇恨，保留仍在场的参战记录。
-				if(!QDELETED(player) && iscarbon(player) && player.stat != DEAD && hostile_player(player))
+				// 暂时昏迷后清空额外仇恨。参战者名册单独维护。
+				if(participants[player])
 					threat[player] = entry_threat
 				else
 					threat -= player
@@ -226,7 +232,7 @@
 	// 玩家都藏在掩体后时，才允许转向附近有明确归属的敌方召唤物。
 	if(!focus)
 		for(var/mob/living/unit in hearers(boss.vision_range, boss))
-			if(!valid_player(unit) && can_see_unit(unit) && (!best || get_dist(unit, boss) < get_dist(best, boss)))
+			if(unit.stat == CONSCIOUS && !valid_player(unit) && can_see_unit(unit) && (!best || get_dist(unit, boss) < get_dist(best, boss)))
 				best = unit
 		if(best)
 			lock_target(best)
