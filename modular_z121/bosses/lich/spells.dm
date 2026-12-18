@@ -2,6 +2,7 @@
 /datum/z121_lich_controller
 	var/datum/z121_lich_cast/pending
 	var/list/spell_cooldowns = list()
+	var/list/pattern_history = list()
 	var/next_major_spell = 0
 	var/next_counter = 0
 	var/major_index = 1
@@ -133,6 +134,7 @@
 	clear_maladies()
 	reset_barrier()
 	spell_cooldowns.Cut()
+	pattern_history.Cut()
 	major_index = 1
 	majors_before_affliction = 1
 	prefer_drowning = FALSE
@@ -171,6 +173,7 @@
 /datum/z121_lich_cast/Destroy()
 	z121_recap_wave?.z121_cancel_impact()
 	telegraph_clear(markers)
+	previous_safe = null
 	controller = null
 	origin = null
 	caster_tile = null
@@ -190,6 +193,9 @@
 
 /datum/z121_lich_cast/proc/warn(delay)
 	tiles.Cut()
+	var/new_pattern = length(pattern_names) && (wave == 1 || !continuous_pattern)
+	if(new_pattern)
+		choose_pattern()
 	select_tiles()
 	if(!length(tiles))
 		return FALSE
@@ -209,8 +215,11 @@
 		markers += marker
 		if(!room_spell)
 			show_warning(tile, delay)
+	if(new_pattern)
+		record_pattern()
 	if(warning)
-		controller.announce(span_boldwarning(warning))
+		var/message = pattern_index ? "「[pattern_names[pattern_index]]」[warning]" : warning
+		controller.announce(span_boldwarning(message))
 	if(room_spell && !harmless)
 		// 关盖会遮挡视野。只向本轮危险格内躲进箱柜的玩家补发提示。
 		for(var/mob/living/player in SSmobs.clients_by_zlevel[origin.z])
@@ -430,12 +439,11 @@
 
 /datum/z121_lich_cast/judgment/select_tiles()
 	struck.Cut()
-	var/static/list/directions = list("纵列", "横排", "斜线")
 	var/static/list/damages = list(75, 80, 85)
 	damage = damages[wave]
 	tint = wave == 2 ? GLOW_COLOR_LIGHTNING : (wave == 3 ? "#ff4040" : GLOW_COLOR_ZIZO)
 	impact_sound = wave == 2 ? 'sound/magic/lightning.ogg' : 'sound/magic/cosmic_expansion.ogg'
-	warning = "永夜审判，第[wave]轮！避开[directions[wave]]上的印记！"
+	warning = "永夜审判，第[wave]轮！避开亮起的印记！"
 	return ..()
 
 /datum/z121_lich_cast/judgment/damage_factor(mob/living/victim)

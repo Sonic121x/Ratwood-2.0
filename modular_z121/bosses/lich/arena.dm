@@ -58,6 +58,36 @@
 		return surface.density || surface.climbable
 	return surface.climbable || istype(surface, /obj/structure/table) || istype(surface, /obj/structure/bed) || istype(surface, /obj/structure/chair)
 
+// 已通过 room_floor_kind 的地格只检查平走能借道的边。相邻两格须同时放行，不试撞或查询角色。
+/datum/z121_lich_controller/proc/transfer_edges(turf/tile)
+	var/edges = ALL_CARDINALS
+	for(var/obj/obstacle in tile)
+		if(istype(obstacle, /obj/structure/fluff/railing))
+			// 普通斜角只封斜向，木栏转角还会挡住对应的两条正交边。
+			if(!ISDIAGONALDIR(obstacle.dir) || obstacle.icon_state == "woodrailing")
+				edges &= ~obstacle.dir
+			continue
+		if(obstacle.density || istype(obstacle, /obj/effect/curtain_fire) || istype(obstacle, /obj/effect/hotspot) || istype(obstacle, /obj/structure/forcefield_weak))
+			return 0
+		if(!isstructure(obstacle) || ISDIAGONALDIR(obstacle.dir))
+			continue
+		if(istype(obstacle, /obj/structure/fluff/statue))
+			edges &= ~obstacle.dir
+		else if(istype(obstacle, /obj/structure/chair))
+			// 从椅背穿行会掀翻木椅并打断这一步。王座没有可掀翻的椅子物品。
+			var/obj/structure/chair/seat = obstacle
+			if(istype(seat, /obj/structure/chair/bench) || (seat.item_chair && istype(seat, /obj/structure/chair/wood/rogue)))
+				edges &= ~REVERSE_DIR(seat.dir)
+		else if(istype(obstacle, /obj/structure/stairs))
+			// 仅配对的楼梯会把行人带离本层。
+			var/obj/structure/stairs/stairs = obstacle
+			if(stairs.get_target_loc(stairs.dir))
+				edges &= ~stairs.dir
+			var/back = REVERSE_DIR(stairs.dir)
+			if(stairs.get_target_loc(back))
+				edges &= ~back
+	return edges
+
 // 闪现用默认通道。局部地面法术可越过透明召唤墙，崩解只能到达迎面第一段墙体。
 /datum/z121_lich_controller/proc/open_tile(turf/tile, mode, turf/previous, atom/firer, obj/structure/forcefield_weak/breach_target, area_target = FALSE)
 	if(!in_arena(tile) || tile.opacity)

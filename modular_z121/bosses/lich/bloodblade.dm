@@ -1,5 +1,6 @@
 /datum/z121_lich_cast/bloodblade
 	label = "猩红血刃"
+	pattern_names = list("斜斩", "双刃交叉", "回旋刀弧", "折返锯齿", "扇形刀阵")
 	warning = "猩红血刃！大巫妖低语道：“让你们的鲜血，重新浸透这座王座。”"
 	tint = "#ff2547"
 	room_spell = TRUE
@@ -9,9 +10,23 @@
 	charge_sound = null
 	impact_sound = 'sound/magic/blade_burst.ogg'
 
-// 每四行反转斜线方向，折点两侧的安全格仍相邻。沿用全厅分区的四分之一安全格配额。
 /datum/z121_lich_cast/bloodblade/safety_rank(turf/tile, column, row)
-	return (column + abs(row % 8 - 4)) % 4
+	var/dx = column % 8 - 3.5
+	var/dy = row % 8 - 3.5
+	switch(pattern_index)
+		if(1)
+			return band_rank(column - row, row + 2 * round((column - row) / 4))
+		if(2)
+			return min(15, 4 * abs(abs(dx) - abs(dy)) + row % 4)
+		if(3)
+			// 对角象限分别沿内外两段圆弧排布。
+			var/arc = dx * dy > 0 ? 6.5 : 12.5
+			return min(15, abs(dx * dx + dy * dy - arc))
+		if(4)
+			return band_rank(column + abs(row % 8 - 4), row + 1)
+		if(5)
+			var/spread = round((row % 8) / 2) + 0.5
+			return min(15, 4 * abs(abs(dx) - spread) + (row + (dx < 0 ? 0 : 2)) % 4)
 
 /datum/z121_lich_cast/bloodblade/show_impact(turf/tile)
 	var/obj/effect/temp_visual/zizo_crack/z121_lich/crack = new(tile)
@@ -19,7 +34,19 @@
 	remember_effect(crack)
 	var/obj/effect/temp_visual/blade_cut/blade = new(tile)
 	blade.color = tint
-	blade.dir = (tile.y + shift_y) % 8 < 4 ? NORTHEAST : NORTHWEST
+	var/east = (tile.x + shift_x) % 8 >= 4
+	var/north = (tile.y + shift_y) % 8 >= 4
+	switch(pattern_index)
+		if(1)
+			blade.dir = NORTHEAST
+		if(2)
+			blade.dir = east == north ? NORTHEAST : NORTHWEST
+		if(3)
+			blade.dir = east != north ? NORTHEAST : NORTHWEST
+		if(4)
+			blade.dir = north ? NORTHWEST : NORTHEAST
+		if(5)
+			blade.dir = east ? NORTHEAST : NORTHWEST
 	remember_effect(blade)
 	var/obj/effect/temp_visual/cult/sparks/sparks = new(tile)
 	sparks.color = "#a41328"

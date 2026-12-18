@@ -571,6 +571,8 @@
 #include "bosses/lich/patrol.dm"
 #include "bosses/lich/spells.dm"
 #include "bosses/lich/patterns.dm"
+#include "bosses/lich/formations.dm"
+#include "bosses/lich/pillars.dm"
 #include "bosses/lich/assault.dm"
 #include "bosses/lich/hexes.dm"
 #include "bosses/lich/afflictions.dm"

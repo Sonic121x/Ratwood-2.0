@@ -49,6 +49,7 @@
 
 /datum/z121_lich_cast/affliction/miasma
 	label = "腐骨瘴阵"
+	pattern_names = list("棋盘斑块", "分裂毒斑", "腐蚀环", "网状裂隙", "蔓生毒枝")
 	warning = "腐骨瘴阵！大巫妖低语道：“让腐败从你们的血肉深处绽放！”快离开绿色瘴印！"
 	second_warning = "腐骨瘴阵，第二轮！瘴气移位了，快避开新的绿色瘴印！"
 	tint = "#74ed4a"
@@ -60,8 +61,23 @@
 	loss_cap = 85
 
 /datum/z121_lich_cast/affliction/miasma/safety_rank(turf/tile, column, row)
-	// 每两行错开一块，第二轮的安全区沿横向平移两格。
-	return (round(column / 2) + round(row / 2) + wave - 1) % 4
+	var/dx = abs(column % 8 - 3.5)
+	var/dy = abs(row % 8 - 3.5)
+	switch(pattern_index)
+		if(1)
+			return band_rank(round(column / 2) + round(row / 2), 2 * (column % 2) + row % 2)
+		if(2)
+			return min(15, 3 * abs(dx - 2.5) + 2 * abs(dy - 1.5))
+		if(3)
+			return min(15, abs(dx * dx + dy * dy - 8.5))
+		if(4)
+			var/seam = min(abs(column % 8 - 4), abs(row % 8 - 4))
+			return min(15, 4 * seam + (column + row) % 4)
+		if(5)
+			// 主干每四行向两侧分出一对斜枝。
+			var/trunk = abs(column % 8 - 4)
+			var/fork = row % 4 - 1
+			return min(15, 4 * min(trunk, abs(trunk - fork)) + (row + trunk) % 4)
 
 /datum/z121_lich_cast/affliction/miasma/show_impact(turf/tile)
 	var/obj/effect/temp_visual/zizo_crack/z121_lich/crack = new(tile)
@@ -73,8 +89,9 @@
 
 /datum/z121_lich_cast/affliction/drowning
 	label = "冥河溺息"
-	warning = "冥河溺息！大巫妖怒喝道：“沉入冥河，交出你们最后一口气息！”避开横向的蓝色潮纹！"
-	second_warning = "冥河溺息，第二轮！潮水转向了，避开纵向的蓝色潮纹！"
+	pattern_names = list("平行潮线", "双向对冲", "人字浪", "漩涡", "扇形回流")
+	warning = "冥河溺息！大巫妖怒喝道：“沉入冥河，交出你们最后一口气息！”避开蓝色潮纹！"
+	second_warning = "冥河溺息，第二轮！潮水转向了，避开新的蓝色潮纹！"
 	tint = "#397dff"
 	impact_sound = 'sound/magic/abyssor_splash.ogg'
 	windup = 2 SECONDS
@@ -84,7 +101,23 @@
 	loss_cap = 65
 
 /datum/z121_lich_cast/affliction/drowning/safety_rank(turf/tile, column, row)
-	return (wave == 1 ? row : column) % 4
+	var/dx = column % 8 - 3.5
+	var/dy = row % 8 - 3.5
+	switch(pattern_index)
+		if(1)
+			return band_rank(row, column + 2 * round(row / 4))
+		if(2)
+			var/current = round((row % 4) / 2)
+			return band_rank(column + (dy < 0 ? current : -current), row)
+		if(3)
+			return band_rank(row + abs(column % 8 - 4), column)
+		if(4)
+			// 旋转一周，波峰沿半径推进一个完整的四格周期。
+			var/radius = sqrt(dx * dx + dy * dy)
+			return band_rank(round(radius - arctan(dx, dy) / 90), column + row)
+		if(5)
+			var/depth = row % 8
+			return band_rank(round(sqrt(dx * dx + depth * depth)), column)
 
 /datum/z121_lich_cast/affliction/drowning/show_impact(turf/tile)
 	var/obj/effect/temp_visual/zizo_ring/z121_lich/ripple = new(tile)
