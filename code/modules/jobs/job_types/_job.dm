@@ -266,7 +266,7 @@
 		var/used_title = display_title || title
 		if((H.pronouns == SHE_HER || H.pronouns == THEY_THEM_F) && f_title)
 			used_title = f_title
-		scom_announce("[H.real_name]，[used_title]，[istype(SSmapping.map_adjustment, /datum/map_adjustment/template/voyager) ? "已登船" : "从新王田抵达"]。") // 自定义修改：远航迟入公告按船员登船描述
+		scom_announce("[H.real_name]，[used_title]，从新王田抵达。")
 
 	if(give_bank_account)
 		if(give_bank_account > 1)

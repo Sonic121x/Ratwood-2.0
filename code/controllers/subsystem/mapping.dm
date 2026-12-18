@@ -110,8 +110,6 @@ SUBSYSTEM_DEF(mapping)
 		SSregionthreat?.on_map_ready()
 		log_world("Applied '[map_adjustment.map_file_name]' map adjustment: on_mapping_init()")
 	loadWorld()
-	if(current_map.map_file == "voyager.dmm") // 自定义修改：远航三组地图全部载入后再按地标生成岛屿
-		generate_voyager_islands()
 	repopulate_sorted_areas()
 	process_teleport_locs()			//Sets up the wizard teleport locations
 	preloadTemplates()
@@ -344,8 +342,7 @@ SUBSYSTEM_DEF(mapping)
 	var/list/otherZ = list()
 
 	#ifndef NO_DUNGEON
-	if(current_map.map_file != "voyager.dmm") // 自定义修改：远航各岛自带地下区域，不载入独立的公共地下城
-		otherZ += load_map_config("_maps/map_files/otherz/dungeon.json")
+	otherZ += load_map_config("_maps/map_files/otherz/dungeon.json")
 	#endif
 
 	for(var/map_json in current_map.other_z)
