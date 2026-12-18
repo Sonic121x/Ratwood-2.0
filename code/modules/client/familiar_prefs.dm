@@ -131,7 +131,9 @@
 				fam_show_ui()
 				return
 			familiar_flavortext = new_flavortext
-			familiar_flavortext_display = format_profile_text(familiar_flavortext) // 自定义修改：编辑和读档使用同一魔宠描述格式。
+			familiar_flavortext_display = format_profile_text( // 自定义修改：编辑和读档使用同一魔宠描述格式。
+				familiar_flavortext,
+			)
 			to_chat(user, "<span class='notice'>已更新魔宠风味文本</span>")
 			log_game("[user] has set their familiar flavortext.")
 
@@ -145,7 +147,9 @@
 				fam_show_ui()
 				return
 			familiar_ooc_notes = new_ooc_notes
-			familiar_ooc_notes_display = format_profile_text(familiar_ooc_notes) // 自定义修改：编辑和读档使用同一魔宠备注格式。
+			familiar_ooc_notes_display = format_profile_text( // 自定义修改：编辑和读档使用同一魔宠备注格式。
+				familiar_ooc_notes,
+			)
 			to_chat(user, "<span class='notice'>已更新魔宠 OOC 备注。</span>")
 			log_game("[user] has set their Familiar OOC notes.")
 
@@ -225,32 +229,27 @@
 	if(user.client)
 		fam_show_ui()
 
-/datum/familiar_prefs/proc/format_profile_text(raw_text) // 自定义修改：从已保存的文本生成魔宠报名和查看资料所需的显示内容。
-	return raw_text ? replacetext(html_encode(parsemarkdown_basic(raw_text)), "\n", "<BR>") : null
-
-/datum/familiar_prefs/proc/load_familiar_prefs(savefile/S)
-	S["familiar_name"]					>> familiar_name
-	S["familiar_pronouns"]				>> familiar_pronouns
-	S["familiar_specie"]				>> familiar_specie
-	S["familiar_headshot_link"]			>> familiar_headshot_link
-	S["familiar_flavortext"]			>> familiar_flavortext
-	S["familiar_ooc_notes"]				>> familiar_ooc_notes
-	S["familiar_ooc_extra"]				>> familiar_ooc_extra
-	S["familiar_ooc_extra_link"]		>> familiar_ooc_extra_link
-	familiar_flavortext_display = format_profile_text(familiar_flavortext) // 自定义修改：读档后恢复角色描述，让已填写资料的魔宠可以重新报名。
-	familiar_ooc_notes_display = format_profile_text(familiar_ooc_notes) // 自定义修改：读档后恢复魔宠的 OOC 备注。
+/datum/familiar_prefs/proc/load_familiar_prefs(list/S)
+	familiar_name = S["familiar_name"]
+	familiar_pronouns = S["familiar_pronouns"]
+	familiar_specie = S["familiar_specie"]
+	familiar_headshot_link = S["familiar_headshot_link"]
+	familiar_flavortext = S["familiar_flavortext"]; familiar_flavortext_display = format_profile_text(familiar_flavortext) // 自定义修改：读档后恢复魔宠报名所需的角色描述。
+	familiar_ooc_notes = S["familiar_ooc_notes"]; familiar_ooc_notes_display = format_profile_text(familiar_ooc_notes) // 自定义修改：读档后恢复魔宠的 OOC 备注。
+	familiar_ooc_extra = S["familiar_ooc_extra"]
+	familiar_ooc_extra_link = S["familiar_ooc_extra_link"]
 	return TRUE
 
-/datum/familiar_prefs/proc/save_familiar_prefs(savefile/S)
-	if(istype(S))
-		WRITE_FILE(S["familiar_name"] , familiar_name)
-		WRITE_FILE(S["familiar_pronouns"] , familiar_pronouns)
-		WRITE_FILE(S["familiar_specie"] , familiar_specie)
-		WRITE_FILE(S["familiar_headshot_link"] , familiar_headshot_link)
-		WRITE_FILE(S["familiar_flavortext"] , familiar_flavortext)
-		WRITE_FILE(S["familiar_ooc_notes"] , familiar_ooc_notes)
-		WRITE_FILE(S["familiar_ooc_extra"] , familiar_ooc_extra)
-		WRITE_FILE(S["familiar_ooc_extra_link"] , familiar_ooc_extra_link)
+/datum/familiar_prefs/proc/save_familiar_prefs(list/S)
+	if(islist(S))
+		S["familiar_name"] = familiar_name
+		S["familiar_pronouns"] = familiar_pronouns
+		S["familiar_specie"] = familiar_specie
+		S["familiar_headshot_link"] = familiar_headshot_link
+		S["familiar_flavortext"] = familiar_flavortext
+		S["familiar_ooc_notes"] = familiar_ooc_notes
+		S["familiar_ooc_extra"] = familiar_ooc_extra
+		S["familiar_ooc_extra_link"] = familiar_ooc_extra_link
 	return TRUE
 
 

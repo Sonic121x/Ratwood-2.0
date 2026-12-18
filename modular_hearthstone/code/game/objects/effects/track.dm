@@ -70,7 +70,7 @@
 
 //For highlighting tracks
 /mob/living/carbon/human
-	var/mob/living/current_mark
+	var/datum/weakref/current_mark
 
 //Analysis levels depending on skillcheck during reveal.
 #define ANALYSIS_TERRIBLE 1
@@ -265,7 +265,7 @@
 	known_by[tracker] = competence
 	if(ishuman(tracker))
 		var/mob/living/carbon/human/H = tracker
-		if(H.current_mark == creator && (H.get_skill_level(/datum/skill/misc/tracking) >= SKILL_LEVEL_MASTER || HAS_TRAIT(H, TRAIT_PERFECT_TRACKER)))
+		if(creator && H.current_mark?.resolve() == creator && (H.get_skill_level(/datum/skill/misc/tracking) >= SKILL_LEVEL_MASTER || HAS_TRAIT(H, TRAIT_PERFECT_TRACKER)))
 			if(!(tracker in highlighted))
 				real_icon_state = "tracks_marked"
 				real_image = image(icon, src, real_icon_state, ABOVE_OPEN_TURF_LAYER, original_dir)
@@ -302,8 +302,8 @@
 		return //Huh?
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(!isnull(H.current_mark))
-			if(H.current_mark == creator && !(H in highlighted))
+		if(creator && H.current_mark?.resolve() == creator)
+			if(!(H in highlighted))
 				real_icon_state = "tracks_marked"
 				real_image = image(icon, src, real_icon_state, ABOVE_OPEN_TURF_LAYER, original_dir)
 				LAZYADD(highlighted, H)
@@ -338,7 +338,7 @@
 		else if(overwrites >= 2)
 			. += "[span_warning("这里也残留着大约[overwrites]道更早的痕迹……")]<br>"
 		var/mob/living/carbon/human/H = user
-		if(!isnull(H.current_mark) && H.current_mark == creator)
+		if(creator && H.current_mark?.resolve() == creator)
 			. += span_nicegreen("这些痕迹属于你的标记目标。")
 		if(H.get_skill_level(/datum/skill/misc/tracking) >= SKILL_LEVEL_EXPERT)
 			. += span_nicegreen("<i><font size = 2>右键这些痕迹可标记它们的主人。</font></i>")
@@ -521,7 +521,7 @@
 				to_chat(H, span_warning("这些还不足以标记对方。我需要更完整的痕迹。"))
 			to_chat(H, span_info("你开始记下此人的步态、体重和其他独特特征。"))
 			if(do_after(user, (50 - H.STAPER*2)))
-				H.current_mark = creator
+				H.current_mark = WEAKREF(creator)
 				to_chat(H, span_warning("你已标记此人。若再发现新的痕迹，你会认出来。"))
 		else
 			to_chat(H, span_info("我的技巧还不够！（需要专家级）"))

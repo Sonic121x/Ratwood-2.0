@@ -8,6 +8,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	var/client/parent
 	//doohickeys for savefiles
 	var/path
+	var/tmp/datum/json_savefile/cached_savefile
 	var/default_slot = 1				//Holder so it doesn't default to slot 1, rather the last one used
 	var/max_save_slots = 60
 
@@ -525,7 +526,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	UI_style = GLOB.available_ui_styles[1]
 	if(istype(C))
 		if(!IsGuestKey(C.key))
-			load_path(C.ckey)
+			try_savefile_type_migration(C.ckey)
 			unlock_content = C.IsByondMember()
 			if(unlock_content)
 				max_save_slots = 100
@@ -1069,11 +1070,10 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				job_unavailable = new_player.IsJobUnavailable(job.title, latejoin = FALSE)
 			if(isnull(job_unavailable) || job_unavailable == JOB_UNAVAILABLE_SLOTFULL) // 自定义修改：非大厅编辑或名额已满时，设置下局志愿仍需职业授权
 				job_unavailable = z121_job_whitelist_status(user.ckey, job.title)
-			if(job_unavailable == JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：未授权的职业只显示申请提示
-				HTML += "<font color=#a36c63>[used_name]</font></td> <td>[z121_job_whitelist_label(job.title)]</td></tr>"
-				continue
 			if(job_unavailable != JOB_AVAILABLE) // 自定义修改：其余不可选原因沿用原有显示
-				HTML += "<font color=#a36c63>[used_name]</font></td> <td> </td></tr>"
+				var/needs_whitelist = job_unavailable == JOB_UNAVAILABLE_Z121_WHITELIST // 自定义修改：只为未授权的职业显示申请提示。
+				var/unavailable_label = needs_whitelist ? z121_job_whitelist_label(job.title) : " "
+				HTML += "<font color=#a36c63>[used_name]</font></td> <td>[unavailable_label]</td></tr>"
 				continue
 
 			var/job_display = used_name
@@ -1196,9 +1196,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	popup.open(FALSE)
 
 /datum/preferences/proc/SetJobPreferenceLevel(datum/job/job, level)
-	if (!job)
-		return FALSE
-	if(level && !z121_job_whitelist_allows(parent?.ckey, job.title)) // 自定义修改：拒绝旧窗口提交的未授权志愿，仍允许取消
+	if(!job || (level && !z121_job_whitelist_allows(parent?.ckey, job.title))) // 自定义修改：拒绝旧窗口提交的未授权志愿，仍允许取消。
 		return FALSE
 
 	if (level == JP_HIGH) // to high
@@ -1246,7 +1244,6 @@ GLOBAL_LIST_EMPTY(chosen_names)
 			to_chat(user, "<font color='red'>你的 PQ 对于 [used_name] 来说太低（最低 PQ：[job.min_pq]），你只能将其设为低。</font>")
 			jpval = JP_LOW
 	#endif
-
 	if(!SetJobPreferenceLevel(job, jpval)) // 自定义修改：资格变动时提示申请并刷新职业列表
 		to_chat(user, span_warning(get_job_unavailable_error_message(JOB_UNAVAILABLE_Z121_WHITELIST, job.title)))
 	SetChoices(user)
@@ -2776,9 +2773,9 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				if("save")
 					if(savefile_ready(user, "saving"))
 						COOLDOWN_START(src, savefile_cooldown, SAVEFILE_COOLDOWN_TIME)
-						save_preferences()
-						save_character()
-						to_chat(user, span_notice("角色已保存。"))
+						var/preferences_saved = save_preferences() // 自定义修改：记录偏好设置是否成功写入 JSON。
+						var/character_saved = save_character() // 自定义修改：单独检查角色及附属资料是否保存成功。
+						to_chat(user, (preferences_saved && character_saved) ? span_notice("角色已保存。") : span_warning("部分或全部设置未能保存，请联系管理员。")) // 自定义修改：存档写入失败时不再误报成功。
 
 				if("load")
 					if(savefile_ready(user, "undoing"))
@@ -2794,15 +2791,13 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					COOLDOWN_START(src, slot_choice_cooldown, SAVEFILE_COOLDOWN_TIME)
 					var/list/choices = list()
 					if(path)
-						var/savefile/S = new /savefile(path)
-						if(S)
+						var/datum/json_savefile/savefile = get_savefile()
+						if(!savefile.broken)
 							for(var/i=1, i<=max_save_slots, i++)
-								var/name
-								S.cd = "/character[i]"
-								S["real_name"] >> name
-								if(!name)
-									name = "槽位[i]"
-								choices[name] = i
+								var/name = savefile.get_character_name(i)
+								var/slot_label = "槽位[i]" // 自定义修改：始终使用唯一的槽位编号，避免同名角色相互覆盖。
+								var/option = name ? "[slot_label] · [name]" : slot_label
+								choices[option] = i
 					var/choice = tgui_input_list(user, "选择一位英雄", "盗贼小镇", choices)
 					if(choice)
 						choice = choices[choice]

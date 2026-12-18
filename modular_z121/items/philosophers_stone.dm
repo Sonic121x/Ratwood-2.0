@@ -535,7 +535,7 @@ GLOBAL_LIST_EMPTY(philo_creatable_item_types)
 		to_chat(user, span_info("我把[I]作为合成材料放入了[src]。"))
 		ingredients += I                                          // 记录该固体材料
 		brewing = 0                                              // 投料会重置沸腾进度（与原版投料行为一致）
-		lastuser = user                                         // 记录最后操作者（结算时用于技能判定/给经验）
+		lastuser = WEAKREF(user)                                // 记录最后操作者（结算时用于技能判定/给经验）
 		playsound(src, "bubbles", 100, TRUE)                    // 投料音效
 		return TRUE
 	// 非合成材料：走精炼锅继承来的原版投料/倒液逻辑。

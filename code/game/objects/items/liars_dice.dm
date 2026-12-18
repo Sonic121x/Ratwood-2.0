@@ -134,7 +134,7 @@
 		if(choice == "立即开始")
 			start_game()
 		else if(choice == "离开游戏")
-			players -= joiner
+			players -= joiner; UnregisterSignal(joiner, COMSIG_QDELETING) // 自定义修改：退出赛前大厅时解除删除监听，避免重新加入时重复注册。
 			game_bag.visible_message(span_notice("[joiner]离开了准备大厅。([players.len]/[max_players])"))
 			if(!players.len)
 				cancel_game(joiner)
@@ -145,6 +145,7 @@
 		return
 
 	players += joiner
+	RegisterSignal(joiner, COMSIG_QDELETING, PROC_REF(on_player_deleted))
 	die_counts[joiner] = 5
 	cups[joiner] = list()
 	round_rolled[joiner] = FALSE
@@ -158,6 +159,10 @@
 	game_bag.active_game = null
 	qdel(src)
 
+/datum/liars_dice_game/proc/on_player_deleted(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(leave_game), source)
+
 /datum/liars_dice_game/proc/leave_game(mob/living/leaver)
 	if(!(leaver in players))
 		to_chat(leaver, span_warning("你不在这局吹牛骰中。"))
@@ -169,6 +174,7 @@
 		next_after_current = get_next_active_player_after(leaver)
 
 	players -= leaver
+	UnregisterSignal(leaver, COMSIG_QDELETING)
 	die_counts -= leaver
 	cups -= leaver
 	round_rolled -= leaver

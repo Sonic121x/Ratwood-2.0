@@ -89,9 +89,7 @@
 		body += "<br><a href='?_src_=holder;[HrefToken()];edittriumphs=add;mob=[REF(M)]'>\[修改凯旋点\]</a> "
 		body += "<br>"
 		body += "<a href='?_src_=holder;[HrefToken()];roleban=add;mob=[REF(M)]'>\[角色封禁面板\]</a> "
-		if(check_rights(R_ADMIN, FALSE)) // 自定义修改：仅向可管理职业白名单的管理员显示当前账号的授权入口
-			body += "<a href='?_src_=holder;[HrefToken()];z121_job_whitelist=[url_encode(M.client.ckey)]'>\[职业白名单管理\]</a> "
-
+		body += check_rights(R_ADMIN, FALSE) ? "<a href='?_src_=holder;[HrefToken()];z121_job_whitelist=[url_encode(M.client.ckey)]'>\[职业白名单管理\]</a> " : "" // 自定义修改：仅向有权限的管理员显示该账号的授权入口。
 		var/patron = "无"
 		if(isliving(M))
 			var/mob/living/living = M
@@ -311,11 +309,7 @@
 	body += "<A href='?_src_=holder;[HrefToken()];heal_refresh=[REF(M)]'>刷新</A>"
 	if(ishuman(M))
 		body += " | <A href='?_src_=holder;[HrefToken()];heal_modify_organs=[REF(M)]'>修改器官</A>"
-	//鼠木修改 治疗面板优化
-	body += " | <A href='?_src_=holder;[HrefToken()];inventory_panel=[REF(M)]'>物品栏面板</A>"
-	body += " | <A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=repair_all;inventory_from_heal=1'>全部修复</A>"
-	//鼠木修改 治疗面板优化结束
-	body += "<br><br>"
+	body += "[z121_heal_inventory_links(M)]<br><br>" // 自定义修改：在治疗面板保留物品栏和装备修复入口。
 	
 	if(ishuman(M))
 		var/mob/living/carbon/human/H = M
@@ -487,10 +481,7 @@
 	body += "<b>物品栏面板：[M.name]</b><br><br>"
 	body += "<A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=repair_all'>全部修复</A> | "
 	body += "<A href='?_src_=holder;[HrefToken()];target=[REF(M)];inventory_action=refresh'>刷新</A>"
-	//鼠木修改 治疗面板优化
-	body += " | <A href='?_src_=holder;[HrefToken()];heal_panel=[REF(M)]'>治疗面板</A>"
-	//鼠木修改 治疗面板优化结束
-	body += "<br><br>"
+	body += " | <A href='?_src_=holder;[HrefToken()];heal_panel=[REF(M)]'>治疗面板</A><br><br>" // 自定义修改：允许从物品栏返回治疗面板。
 	
 	var/list/all_items = list()
 	
@@ -657,12 +648,7 @@
 			to_chat(target, span_notice("我的装备被魔法修复了！"))
 			message_admins("[key_name_admin(usr)] 修复了 [key_name_admin(target)] 的全部装备。")
 			log_admin("[key_name(usr)] repaired all equipment for [key_name(target)].")
-			//鼠木修改 治疗面板优化
-			if(href_list["inventory_from_heal"] == "1")
-				show_heal_panel(target)
-			else
-				show_inventory_panel(target)
-			//鼠木修改 治疗面板优化结束
+			z121_refresh_repair_panel(target, href_list["inventory_from_heal"] == "1") // 自定义修改：修复装备后刷新发起操作的面板。
 		
 		if("damage_all")
 			var/damaged_count = 0
@@ -902,7 +888,7 @@
 		to_chat(src, span_boldwarning("That's you!"))
 		return
 	*/
-	if(!fexists("data/player_saves/[copytext(ckey,1,2)]/[ckey]/preferences.sav"))
+	if(!player_save_exists(ckey))
 		to_chat(src, span_boldwarning("用户不存在。"))
 		return
 	var/amt2change = input("玩家质量分（PQ）要调整多少？（[!check_rights(R_ADMIN,0) ? "-20 至 20，或输入 " : ""]0 仅添加备注）") as null|num
@@ -915,11 +901,10 @@
 	to_chat(M.client, "<span class=\"admin\"><span class=\"prefix\">管理员记录：</span> <span class=\"message linkify\">[admin]将你的玩家质量分（PQ）调整了[amt2change]，原因：[raisin]</span></span>")
 
 /datum/admins/proc/Game()
-	/* 自定义修改：因管理员游戏面板更新，注释保留原 HTML 游戏菜单实现。
-	if(!check_rights(0))
+	if(usr?.client != owner || !check_rights(R_ADMIN)) // 自定义修改：仅向当前管理账户本人开放游戏面板。
 		return
-
-	var/dat = "<html><meta charset='UTF-8'><head><title>游戏面板</title></head><body>"
+	owner.open_z121_game_panel() // 自定义修改：指令与模式变更后的刷新共用同一个 TGUI 游戏面板。
+	/* var/dat = "<html><meta charset='UTF-8'><head><title>游戏面板</title></head><body>"
 	dat += {"
 		<center><B>游戏面板</B></center><hr>\n
 		"}
@@ -939,12 +924,8 @@
 		dat += "<A href='?src=[REF(src)];[HrefToken()];dupe_marked_datum=1'>复制已标记的数据对象</A><br>"
 
 	dat += "</body></html>"
-	usr << browse(dat, "window=admin2;size=240x280")
+	usr << browse(dat, "window=admin2;size=240x280") */
 	return
-	*/
-	if(usr?.client != owner || !check_rights(R_ADMIN)) // 自定义修改：仅向当前管理账户本人开放游戏面板。
-		return
-	owner.open_z121_game_panel() // 自定义修改：指令与模式变更后的刷新共用同一个 TGUI 游戏面板。
 
 /////////////////////////////////////////////////////////////////////////////////////////////////admins2.dm merge
 //i.e. buttons/verbs

@@ -140,7 +140,7 @@
 		if(choice == "立即开始")
 			start_game()
 		else if(choice == "离开游戏")
-			players -= joiner
+			players -= joiner; UnregisterSignal(joiner, COMSIG_QDELETING) // 自定义修改：退出赛前大厅时解除删除监听，避免重新加入时重复注册。
 			game_bag.visible_message(span_notice("[joiner]离开了准备大厅。([players.len]/[max_players])"))
 			if(!players.len)
 				cancel_game(joiner)
@@ -151,6 +151,7 @@
 		return
 
 	players += joiner
+	RegisterSignal(joiner, COMSIG_QDELETING, PROC_REF(on_player_deleted))
 	scores[joiner] = 0
 	game_bag.visible_message(span_notice("[joiner]加入了法克尔！([players.len]/[max_players] 名玩家)"))
 	if(players.len >= max_players)
@@ -163,6 +164,10 @@
 	game_bag.active_game = null
 	qdel(src)
 
+/datum/farkle_game/proc/on_player_deleted(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(leave_game), source)
+
 /datum/farkle_game/proc/leave_game(mob/living/leaver)
 	if(!(leaver in players))
 		to_chat(leaver, span_warning("你不在这局法克尔中。"))
@@ -172,6 +177,7 @@
 	var/was_current = (leaver_index == current_player_index)
 
 	players -= leaver
+	UnregisterSignal(leaver, COMSIG_QDELETING)
 	scores -= leaver
 
 	game_bag.visible_message(span_notice("[leaver]离开了法克尔。([players.len]/[max_players] 名玩家剩余)"))
@@ -241,7 +247,7 @@
 	dice_to_roll = 6
 	turn_token++
 	can_initiate_turn_roll = TRUE
-
+	busy = FALSE // 自定义修改：上一名玩家中途离开时，允许下一名玩家正常掷骰。
 	game_bag.visible_message(span_notice("--- [active]的回合 [final_round ? "(最终轮)" : ""] | [get_score_display()] ---"))
 	to_chat(active, span_notice("轮到你了！激活（Z）骰袋来掷骰。"))
 
@@ -302,8 +308,8 @@
 		animate(pixel_x = oldx - 3, time = 1)
 		animate(pixel_x = oldx, time = 1)
 	sleep(8)  // ~0.8s pause - enough to feel deliberate
-
-	// Roll all active dice
+	if(!roll_is_current(active, expected_turn_token)) // 自定义修改：摇骰期间销毁骰袋或更换玩家时中止旧回合。
+		return
 	var/list/rolled = list()
 	for(var/i in 1 to dice_to_roll)
 		rolled += rand(1, 6)
@@ -333,7 +339,7 @@
 		// Build the input menu
 		var/list/menu = list()
 		for(var/list/play in available)
-			menu += "[play["name"]] (+[play["score"]] pts)"
+			menu += "[play["name"]]（+[play["score"]] 分）"
 		if(!first_pick)
 			menu += "完成选择"
 
@@ -341,8 +347,8 @@
 		for(var/v in remaining)
 			rem_str += "[v]"
 		var/chosen = input(active, "剩余骰子：[jointext(rem_str, " - ")]\n本回合当前累计：[turn_score + turn_so_far] 分\n选择要保留的计分组合：", "法克尔") as null|anything in menu
-
-		// Null = cancelled/disconnected - safety valve
+		if(!roll_is_current(active, expected_turn_token)) // 自定义修改：忽略失效回合的计分选择。
+			return
 		if(!chosen)
 			null_count++
 			if(null_count >= 3 || !first_pick)
@@ -357,7 +363,7 @@
 		// Match the selection to a play
 		var/list/chosen_play = null
 		for(var/list/play in available)
-			if("[play["name"]] (+[play["score"]] pts)" == chosen)
+			if("[play["name"]]（+[play["score"]] 分）" == chosen)
 				chosen_play = play
 				break
 		if(!chosen_play)
@@ -394,12 +400,12 @@
 	)
 
 	var/decision = input(active, "本回合当前累计：[turn_score] 分 | 若存分则总分为：[scores[active] + turn_score]\n你要怎么做？", "法克尔") as null|anything in options
+	if(!roll_is_current(active, expected_turn_token)) // 自定义修改：存分或重掷前确认对局仍存在，避免旧玩家影响新回合。
+		return
 
 	if(!decision || decision == "存分 [turn_score] 分（总分将变为：[scores[active] + turn_score]）")
 		// Bank the points
-		if(expected_turn_token != turn_token)
-			busy = FALSE
-			return
+
 		scores[active] += turn_score
 		game_bag.visible_message(span_notice("[active]存下了 [turn_score] 分！[active]现在总共有 [scores[active]] 分。"))
 
@@ -423,7 +429,7 @@
 /datum/farkle_game/proc/get_score_display()
 	var/list/parts = list()
 	for(var/mob/M in players)
-		parts += "[M]: [scores[M]] pts"
+		parts += "[M]：[scores[M]] 分"
 	return jointext(parts, " | ")
 
 

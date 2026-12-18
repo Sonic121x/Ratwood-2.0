@@ -61,7 +61,7 @@
 		if(choice == "立即开始")
 			start_game()
 		else if(choice == "离开游戏")
-			players -= joiner
+			players -= joiner; UnregisterSignal(joiner, COMSIG_QDELETING) // 自定义修改：退出赛前大厅时解除删除监听，避免重新加入时重复注册。
 			hp -= joiner
 			game_bag.visible_message(span_notice("[joiner]离开了赛前大厅。([players.len]/[max_players])"))
 			if(!players.len)
@@ -73,10 +73,15 @@
 		return
 
 	players += joiner
+	RegisterSignal(joiner, COMSIG_QDELETING, PROC_REF(on_player_deleted))
 	hp[joiner] = 50
 	game_bag.visible_message(span_notice("[joiner]加入了骰子战争！([players.len]/[max_players] 名玩家)"))
 	if(players.len >= max_players)
 		start_game()
+
+/datum/dice_war_game/proc/on_player_deleted(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(leave_game), source)
 
 /datum/dice_war_game/proc/leave_game(mob/living/leaver)
 	if(!(leaver in players))
@@ -84,6 +89,7 @@
 		return
 
 	players -= leaver
+	UnregisterSignal(leaver, COMSIG_QDELETING)
 	hp -= leaver
 
 	game_bag.visible_message(span_notice("[leaver]离开了骰子战争。"))

@@ -128,7 +128,7 @@
 		if(choice == "立即开始")
 			start_game()
 		else if(choice == "离开游戏")
-			players -= joiner
+			players -= joiner; UnregisterSignal(joiner, COMSIG_QDELETING) // 自定义修改：退出赛前大厅时解除删除监听，避免重新加入时重复注册。
 			game_bag.visible_message(span_notice("[joiner]离开了准备大厅。([players.len]/[max_players])"))
 			if(!players.len)
 				cancel_game(joiner)
@@ -139,6 +139,7 @@
 		return
 
 	players += joiner
+	RegisterSignal(joiner, COMSIG_QDELETING, PROC_REF(on_player_deleted))
 	scores[joiner] = 0
 	rolled[joiner] = FALSE
 	eliminated[joiner] = FALSE
@@ -151,6 +152,10 @@
 	game_bag.active_game = null
 	qdel(src)
 
+/datum/dwarven_dice_game/proc/on_player_deleted(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(leave_game), source)
+
 /datum/dwarven_dice_game/proc/leave_game(mob/living/leaver)
 	if(!(leaver in players))
 		to_chat(leaver, span_warning("你不在这局矮人骰中。"))
@@ -160,6 +165,7 @@
 	var/was_current = (leaver_index == current_player_index)
 
 	players -= leaver
+	UnregisterSignal(leaver, COMSIG_QDELETING)
 	scores -= leaver
 	rolled -= leaver
 	eliminated -= leaver

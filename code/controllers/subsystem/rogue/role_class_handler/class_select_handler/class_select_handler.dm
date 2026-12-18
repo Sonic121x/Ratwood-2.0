@@ -4,7 +4,6 @@
 /datum/class_select_handler
 	var/client/linked_client //the ss will link it!
 	var/menu_job_override // 自定义修改：记录事件指定的菜单职业，不改变角色本职
-	//Well, we basically need to fill out our options
 
 /*
 	This list is organized like so
@@ -82,7 +81,7 @@
 
 /datum/class_select_handler/Destroy()
 	if(register_id)
-		SSrole_class_handler.remove_class_register_listener(register_id, linked_client.mob)
+		SSrole_class_handler.remove_class_register_listener(register_id, linked_client?.mob)
 	ForceCloseMenus() // force menus closed
 	// Cleanup anything holding references, aka these lists holding refs to class datums and the other two
 	linked_client = null
@@ -229,8 +228,7 @@
 	data += "<div id='top_handwriting'> 命运赐予…… </div>"
 	data += "<div id='class_select_box_div'>"
 
-	var/mob/living/carbon/human/H = linked_client.mob
-	var/menu_job = menu_job_override ? menu_job_override : H.job // 自定义修改：优先按事件指定的职业显示候选项
+	var/menu_job = menu_job_override ? menu_job_override : linked_client.mob?.job // 自定义修改：优先按事件指定的职业显示候选项，断线时允许角色为空。
 	if(!menu_job) // 自定义修改：使用本次菜单的职业检查布局是否可用
 		return
 	if(menu_job == "Drifter" && !showing_combat_classes) // 自定义修改：仅流浪者菜单筛选冒险职业

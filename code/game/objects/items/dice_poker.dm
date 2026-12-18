@@ -318,7 +318,7 @@
 		if(choice == "立即开始")
 			start_game()
 		else if(choice == "离开游戏")
-			players -= joiner
+			players -= joiner; UnregisterSignal(joiner, COMSIG_QDELETING) // 自定义修改：退出赛前大厅时解除删除监听，避免重新加入时重复注册。
 			round_wins -= joiner
 			hands -= joiner
 			rolls_used -= joiner
@@ -334,6 +334,7 @@
 		return
 
 	players += joiner
+	RegisterSignal(joiner, COMSIG_QDELETING, PROC_REF(on_player_deleted))
 	round_wins[joiner] = 0
 	round_active[joiner] = TRUE
 	hands[joiner] = list()
@@ -349,12 +350,17 @@
 	if(players.len == max_players)
 		start_game()
 
+/datum/dice_poker_game/proc/on_player_deleted(mob/living/source)
+	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, PROC_REF(leave_game), source)
+
 /datum/dice_poker_game/proc/leave_game(mob/living/leaver)
 	if(!(leaver in players))
 		to_chat(leaver, span_warning("你不在这局骰子扑克中。"))
 		return
 
 	players -= leaver
+	UnregisterSignal(leaver, COMSIG_QDELETING)
 	round_active -= leaver
 	round_wins -= leaver
 	hands -= leaver

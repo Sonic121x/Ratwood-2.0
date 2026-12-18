@@ -28,6 +28,15 @@
 			labels += "[product]"
 	return english_list(labels, "无", "和", "、")
 
+/proc/z121_brew_reagents_display(list/outputs)
+	var/list/labels = list()
+	for(var/datum/reagent/product as anything in outputs)
+		if(ispath(product, /datum/reagent) && initial(product.name))
+			labels += "[get_stat_display_name(initial(product.name))]（[product]）"
+		else
+			labels += "[product]"
+	return english_list(labels, "无", "和", "、")
+
 /proc/z121_game_panel_categories()
 	var/static/list/labels = list(
 		"[/obj]" = "全部物体",

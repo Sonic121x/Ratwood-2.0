@@ -10,6 +10,9 @@
 
 /datum/familiar_prefs/var/tmp/summon_offer_pending = FALSE
 
+/datum/familiar_prefs/proc/format_profile_text(raw_text)
+	return raw_text ? replacetext(html_encode(parsemarkdown_basic(raw_text)), "\n", "<BR>") : null
+
 /datum/action/cooldown/spell/z121/self/find_familiar
 	name = "寻觅魔宠"
 	desc = "从已报名的魔宠中选择一位，邀请对方与你结契。再次施法可以解除契约，或用持在手中的魔石复活死去的魔宠。"

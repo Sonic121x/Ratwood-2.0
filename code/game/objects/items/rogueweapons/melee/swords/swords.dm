@@ -2824,7 +2824,7 @@
 /obj/item/rogueweapon/sword/falx/stalker
 	name = "潜猎者镰刃"
 	desc = "一柄带锯齿、刃口内弯的兵刃。作为卓尔战士的热门之选，镰刃擅长劈开人类的护甲，以及下等种族的血肉。"
-	icon_state = "spiderfalx"
+	icon_state = "spidersaber"
 	sheathe_icon = "spidersaber"
 	wbalance = WBALANCE_SWIFT
 	possible_item_intents = list(/datum/intent/sword/cut/falx,  /datum/intent/sword/chop/falx, /datum/intent/dagger/sucker_punch)

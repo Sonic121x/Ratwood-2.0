@@ -1,4 +1,15 @@
 //鼠木编辑 - 治疗面板状态与操作
+/datum/admins/proc/z121_heal_inventory_links(mob/living/target)
+	var/links = " | <A href='?_src_=holder;[HrefToken()];inventory_panel=[REF(target)]'>物品栏面板</A>"
+	links += " | <A href='?_src_=holder;[HrefToken()];target=[REF(target)];inventory_action=repair_all;inventory_from_heal=1'>全部修复</A>"
+	return links
+
+/datum/admins/proc/z121_refresh_repair_panel(mob/living/target, from_heal)
+	if(from_heal)
+		show_heal_panel(target)
+	else
+		show_inventory_panel(target)
+
 /datum/admins/proc/render_z121_heal_panel_conditions(mob/living/carbon/human/H)
 	if(!check_rights(R_ADMIN, FALSE))
 		return ""

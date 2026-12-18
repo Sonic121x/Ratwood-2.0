@@ -13,6 +13,7 @@
 	req_items = list(/obj/item/clothing/neck/roguetown/psicross)
 	sound = 'sound/items/bsmithfail.ogg'
 	invocations = list("借火与灰烬之力，让活力再起，凭 玛勒姆 之手，使力量重归！")
+	// 自定义修改：上游在此重复设置同一句祷词，保留一次赋值。
 	invocation_type = "shout"
 	associated_skill = /datum/skill/magic/holy
 	antimagic_allowed = FALSE
@@ -106,7 +107,7 @@
 	for(var/turf/closed/wall/damagedwalls in view(radius, fallzone))
 		damagedwalls.take_damage(structure_damage, BRUTE,"blunt",1)
 	for(var/turf/closed/mineral/aoemining in view(radius, fallzone))
-		aoemining.lastminer = usr
+		aoemining.lastminer = WEAKREF(usr)
 		aoemining.take_damage(structure_damage, BRUTE,"blunt",1)
 
 /obj/effect/proc_holder/spell/invoked/heatmetal/cast(list/targets, mob/user = usr)
