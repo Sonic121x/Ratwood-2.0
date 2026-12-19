@@ -19,6 +19,8 @@
 #define FLYING_BROOM_OFFSET_ID "flying_broom_hover"
 /// 拖尾生成间隔（deciseconds，2 = 0.2 秒）。
 #define FLYING_BROOM_TRAIL_COOLDOWN 2
+/// 起飞读条时间（3 秒）。
+#define FLYING_BROOM_TAKEOFF_TIME 3 SECONDS
 
 /obj/item/broom/flying
 	name = "魔法扫帚"
@@ -27,6 +29,12 @@
 	icon_state = "broom"
 	/// 当前正在骑着这把扫帚的人（弱引用，防止物品顶着已删除的 mob）
 	var/datum/weakref/flyer_ref
+	/// 手持或佩戴扫帚时速度属性 -4，放下或收进容器即恢复。
+	z121_bonus_speed = -4
+
+/obj/item/broom/flying/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/z121_item_stat_bonuses)
 
 /// 判断某人是否正骑着魔法扫帚。
 /// 骑扫帚期间禁止施法：核心的施法检查（`cast_check` / `can_cast` / `can_cast_spell`）
@@ -58,6 +66,14 @@
 
 	if(H.stat != CONSCIOUS || H.handcuffed || H.incapacitated() || !(H.mobility_flags & MOBILITY_STAND))
 		to_chat(H, span_warning("我现在没法跨上 [src]。"))
+		return
+
+	// 起飞需要读条，期间移动或被打断会取消。
+	H.visible_message(span_notice("[H]握紧 [src]，低声念动咒语……"),
+		span_notice("我握紧扫帚，低声念动咒语，准备升空……"))
+	if(!do_after(H, FLYING_BROOM_TAKEOFF_TIME, target = H))
+		return
+	if(QDELETED(src) || QDELETED(H) || H.get_active_held_item() != src || H.stat != CONSCIOUS || H.handcuffed || H.incapacitated() || !(H.mobility_flags & MOBILITY_STAND) || H.has_status_effect(/datum/status_effect/buff/fly))
 		return
 
 	flyer_ref = WEAKREF(H)
@@ -439,6 +455,7 @@
 #undef FLYING_BROOM_TRAIT_SOURCE
 #undef FLYING_BROOM_OFFSET_ID
 #undef FLYING_BROOM_TRAIL_COOLDOWN
+#undef FLYING_BROOM_TAKEOFF_TIME
 
 // ---------------------------------------------------------------------------
 // 女巫专属召唤法术：开局自带，10 秒冷却，同时只能存在一把召唤扫帚。
