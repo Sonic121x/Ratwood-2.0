@@ -620,3 +620,4 @@
 #include "ocean/ocean.dm"
 #include "inland/water.dm"
 #include "inland/fixtures.dm"
+#include "molten/pools.dm"
