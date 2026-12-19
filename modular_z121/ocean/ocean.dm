@@ -7,6 +7,11 @@
 	return (type == /turf/open/water/ocean || type == /turf/open/water/ocean/deep) && water_color == initial(water_color)
 
 /turf/open/water/ocean/proc/ocean_environment()
+	// 海岸上方被遮挡时，update_see_sky() 会把区域改成地下湖。水面仍与相邻海浪拼接。
+	// 首次创建地下湖时 primary_area 记的是湖区自身，之后的转换才记录原海岸。
+	if(istype(loc, /area/rogue/under/lake) && (ispath(primary_area, /area/rogue/outdoors/beach) || primary_area == /area/rogue/under/lake))
+		return "sea"
+
 	// 地下海岸归在 indoors/cave，露天下水道则归在 outdoors。
 	var/static/list/cave_areas = typecacheof(list(
 		/area/rogue/indoors/cave,
