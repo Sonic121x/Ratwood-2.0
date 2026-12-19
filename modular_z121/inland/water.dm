@@ -1,0 +1,216 @@
+// 只记录显示样式。water_color 仍由原有的水质、地图初始化和灌溉系统管理。
+/turf/open/water
+	var/inland_profile = "clear"
+	var/inland_surface
+
+/turf/open/water/ocean
+	inland_profile = null
+
+/turf/open/water/ocean/deep/thermalwater
+	inland_profile = "healing"
+
+/turf/open/water/cleanshallow/deep
+	inland_profile = "deep"
+
+/turf/open/water/pond
+	inland_profile = "pond"
+
+/turf/open/water/swamp
+	inland_profile = "swamp"
+
+/turf/open/water/swamp/deep
+	inland_profile = "bog"
+
+/turf/open/water/bloody
+	inland_profile = "blood"
+
+/turf/open/water/bath
+	inland_profile = "bath"
+
+/turf/open/water/bath/fakepond
+	inland_profile = "dyed"
+
+/turf/open/water/sewer
+	inland_profile = "waste"
+
+/turf/open/water/watering_hole
+	inland_profile = "well"
+
+/turf/open/water/river
+	inland_profile = "river"
+
+/turf/open/water/river/flow/deep
+	inland_profile = "rapids"
+
+/turf/open/water/river/muddy
+	inland_profile = "muddy"
+
+/turf/open/water/river/flow/murk/deep
+	inland_profile = "murk"
+
+// 96 像素水面拆成九格，贴图行号和地图 Y 坐标方向相反。
+/proc/inland_tile_index(atom/source)
+	return ((3 - (source.y % 3)) % 3) * 3 + (source.x % 3)
+
+/turf/open/water/proc/reset_water_layer()
+	if(!water_overlay)
+		return
+	water_overlay.layer = inland_surface ? HIGH_TURF_LAYER : BELOW_MOB_LAYER
+	water_overlay.plane = inland_surface ? FLOOR_PLANE : GAME_PLANE
+
+/turf/open/water/proc/render_inland_water()
+	if(!inland_profile || !water_overlay || !water_top_overlay)
+		return FALSE
+	var/is_river = istype(src, /turf/open/water/river)
+	var/previous = inland_surface
+	inland_surface = inland_profile
+	// 血咒会设置水色，普通溅血只改变试剂，不应让整格水面变成血河。
+	if(water_color == "#C80000")
+		if(is_river)
+			inland_surface = "curse"
+		else
+			inland_surface = initial(water_level) == 2 ? "blood" : "blood[initial(water_level)]"
+	else if(inland_profile == "pond" && water_color == "#3459a3")
+		inland_surface = "bluepond"
+
+	var/state = "[inland_surface]-[inland_tile_index(src)]"
+	var/sheet = is_river ? 'modular_z121/inland/river.dmi' : 'modular_z121/inland/still.dmi'
+	var/tint
+	if(inland_surface == "waste")
+		switch(water_color)
+			if("#697043")
+				tint = "#d1edc9"
+			if("#6C6543")
+				tint = "#f3edc8"
+	water_overlay.icon = sheet
+	water_overlay.icon_state = "[state]-bottom"
+	water_overlay.color = tint
+	water_top_overlay.icon = sheet
+	water_top_overlay.icon_state = "[state]-top"
+	water_top_overlay.color = tint
+	if(is_river)
+		water_overlay.dir = dir
+		water_top_overlay.dir = dir
+	water_top_overlay.plane = FLOOR_PLANE
+	water_top_overlay.layer = ABOVE_OPEN_TURF_LAYER
+	if(water_overlay.layer != ABOVE_MOB_LAYER)
+		reset_water_layer()
+	if(previous && previous != inland_surface)
+		queue_smooth(src)
+		queue_smooth_neighbors(src)
+	return TRUE
+
+// 接缝使用邻格水面与河床叠加后的颜色，不参与取水和灌溉。
+/turf/open/water/proc/inland_tone()
+	var/static/list/tones = list(
+		"clear" = "#365f5c", "deep" = "#27505b", "pond" = "#35735e", "bluepond" = "#234e7e",
+		"swamp" = "#4f4c2b", "bog" = "#343c23", "redbog" = "#55221a", "waste" = "#504630",
+		"bath" = "#506969", "dyed" = "#31706a", "healing" = "#3f8f95", "well" = "#4a7770",
+		"river" = "#2d605d", "rapids" = "#214657", "muddy" = "#725737", "murk" = "#4f4532",
+		"blood" = "#571219", "blood1" = "#5c171c", "blood3" = "#59141b", "curse" = "#6d212a",
+	)
+	var/tone = tones[inland_surface]
+	return tone ? tone : water_color
+
+/turf/open/water/ocean/inland_tone()
+	if(!uses_ocean_sprites())
+		return ..()
+	if(ocean_environment() == "sea")
+		return type == /turf/open/water/ocean/deep ? "#19405c" : "#286269"
+	return type == /turf/open/water/ocean/deep ? "#1a3247" : "#294751"
+
+/turf/open/water/proc/inland_bank(turf/neighbor)
+	switch(inland_surface)
+		if("bath", "dyed")
+			return "soap"
+		if("blood", "blood1", "blood3", "curse")
+			return "blood"
+		if("waste")
+			return "oil"
+		if("healing")
+			return "brick"
+		if("well")
+			return "silt"
+	// 浮叶只靠自然岸边生长，避免遮盖码头、人工池壁或台阶。
+	var/static/list/soft_banks = typecacheof(list(
+		/turf/open/floor/rogue/dirt, /turf/open/floor/rogue/grass, /turf/open/floor/rogue/grasscold,
+		/turf/open/floor/rogue/grassred, /turf/open/floor/rogue/grasspurple, /turf/open/floor/rogue/grassyel,
+		/turf/open/floor/rogue/grassgrey,
+		/turf/open/floor/rogue/sand, /turf/open/floor/rogue/AzureSand, /turf/open/floor/rogue/dunes,
+	))
+	if(is_type_in_typecache(neighbor, soft_banks))
+		switch(inland_surface)
+			if("swamp", "bog", "redbog")
+				return "fen"
+			if("pond", "bluepond")
+				return "pads"
+			if("clear", "deep")
+				return "grass"
+	else if(!istype(neighbor, /turf/closed/mineral) && !istype(neighbor, /turf/open/floor/rogue/naturalstone) && !istype(neighbor, /turf/closed/wall/mineral/rogue/stone))
+		return "brick"
+	if(inland_surface == "muddy" || inland_surface == "murk" || istype(src, /turf/open/water/swamp))
+		return "silt"
+	return "brook"
+
+// 岸线、转角和交界共用固定数量的外观，不为每一格创建动态对象。
+/turf/open/water/proc/inland_edge(style, direction, tint)
+	var/static/list/cache = list()
+	var/state = style
+	if(ISDIAGONALDIR(direction))
+		state += "-corner"
+		direction = turn(direction, 45)
+	else if(!tint)
+		var/segment = (direction & (NORTH | SOUTH)) ? (x % 3) : ((3 - (y % 3)) % 3)
+		state += "-[segment]"
+	var/key = "[state]-[direction]-[tint]"
+	if(!cache[key])
+		var/image/edge = image(icon = 'modular_z121/inland/banks.dmi', icon_state = state, dir = direction)
+		edge.color = tint
+		cache[key] = edge.appearance
+	return cache[key]
+
+/turf/open/water/proc/smooth_inland_water(adjacencies)
+	if(!water_top_overlay)
+		return
+	water_top_overlay.cut_overlays()
+	var/list/joins
+	var/list/banks
+	var/occupied = 0
+	// alldirs 先列四边，再列四角。直边已覆盖的角不重复叠加。
+	for(var/direction in GLOB.alldirs)
+		var/corner = ISDIAGONALDIR(direction)
+		if(corner && (occupied & direction))
+			continue
+		var/turf/neighbor = get_step(src, direction)
+		if(!neighbor)
+			continue
+		if(istype(neighbor, /turf/open/water))
+			var/turf/open/water/other = neighbor
+			var/style
+			if(other.inland_surface == inland_surface)
+				if(!istype(src, /turf/open/water/river) || other.dir == dir)
+					continue
+				style = "turn"
+			else if(!other.inland_profile)
+				style = "mouth"
+			else
+				style = other.water_reagent == water_reagent ? "mix" : "line"
+			LAZYADD(joins, inland_edge(style, direction, other.inland_tone()))
+			// 只在露天河口的内陆一侧延续海浪，避免在地下或染色海面上叠加亮纹。
+			if(style == "mouth" && istype(other, /turf/open/water/ocean))
+				var/turf/open/water/ocean/sea = other
+				if(sea.uses_ocean_sprites() && sea.ocean_environment() == "sea")
+					LAZYADD(joins, inland_edge("estuary", direction))
+		else
+			if(corner)
+				if(!is_type_in_list(neighbor, canSmoothWith))
+					continue
+			else if(!(adjacencies & (1 << direction)))
+				continue
+			LAZYADD(banks, inland_edge(inland_bank(neighbor), direction))
+		if(!corner)
+			occupied |= direction
+	if(joins)
+		water_top_overlay.add_overlay(joins)
+	if(banks)
+		water_top_overlay.add_overlay(banks)

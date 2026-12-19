@@ -48,8 +48,7 @@
 /turf/open/water/proc/lower_water_overlay()
 	if(locate(/mob/living) in src)
 		return
-	water_overlay.layer = BELOW_MOB_LAYER
-	water_overlay.plane = GAME_PLANE
+	reset_water_layer() // 自定义修改：延时退水时让内陆水面回到格栅和物品下方
 
 /turf/open/water/proc/raise_water_overlay(atom/movable/AM)
 	if(AM.loc != src)
@@ -88,6 +87,8 @@
 		return
 
 /turf/open/water/update_icon()
+	if(render_inland_water()) // 自定义修改：内陆水域使用独立的分层动画，其他水体沿用原着色
+		return
 	if(water_overlay)
 		water_overlay.color = water_color
 		water_overlay.icon_state = "bottom[water_level]"
@@ -110,8 +111,7 @@
 	if(!(living_user.movement_type & FLYING) && !HAS_TRAIT(living_user, TRAIT_ON_BOAT))
 		if(water_overlay)
 			if((get_dir(src, newloc) == SOUTH))
-				water_overlay.layer = BELOW_MOB_LAYER
-				water_overlay.plane = GAME_PLANE
+				reset_water_layer() // 自定义修改：向南离开水面时与延时退水使用相同图层
 			else
 				addtimer(CALLBACK(src, PROC_REF(lower_water_overlay)), 6)
 		var/drained = get_stamina_drain(living_user, get_dir(src, newloc))
@@ -191,6 +191,8 @@
 
 
 /turf/open/water/cardinal_smooth(adjacencies)
+	if(inland_surface) // 自定义修改：内陆水域单独拼接岸线和水质交界，避免重复绘制旧岸线
+		return smooth_inland_water(adjacencies)
 	roguesmooth(adjacencies)
 
 /turf/open/water/roguesmooth(adjacencies)
@@ -490,6 +492,8 @@
 /turf/open/water/swamp/Initialize(mapload)
 	icon_state = "dirt"
 	dir = pick(GLOB.cardinals)
+	if(water_color == "#8f1717") // 自定义修改：在初始化重置水色前保留地图暗红沼泽的显示样式
+		inland_profile = "redbog"
 	water_color = pick("#705a43")
 	.  = ..()
 
@@ -622,6 +626,8 @@
 	dir = 1
 
 /turf/open/water/river/update_icon()
+	if(render_inland_water()) // 自定义修改：河流按实际流向使用清河、浑泥河及事件水纹
+		return
 	if(water_overlay)
 		water_overlay.color = water_color
 		water_overlay.icon_state = "riverbot"

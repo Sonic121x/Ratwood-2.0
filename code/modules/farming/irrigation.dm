@@ -164,7 +164,7 @@
 	cut_overlays()
 	if(!network?.wet)
 		return
-	var/mutable_appearance/water_overlay = mutable_appearance('icons/turf/roguefloor.dmi', "together")
+	var/mutable_appearance/water_overlay = mutable_appearance('modular_z121/inland/fixtures.dmi', "channel-[icon_state]-[inland_tile_index(src)]") // 自定义修改：按沟槽走向选择动态水纹，保留水源染色与原有遮罩
 	water_overlay.blend_mode = BLEND_INSET_OVERLAY
 	var/water_color = network.get_water_color()
 	if(water_color)
