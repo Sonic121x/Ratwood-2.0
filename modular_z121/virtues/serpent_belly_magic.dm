@@ -45,7 +45,6 @@
 // 攻击动作重定向到宿主，原动作仍负责蓄力、资源和冷却。
 /datum/action/cooldown/spell
 	var/z121_serpent_offensive = FALSE
-	var/z121_admin_authorized = FALSE
 
 /datum/action/cooldown/spell/projectile
 	z121_serpent_offensive = TRUE
@@ -53,9 +52,23 @@
 /datum/action/cooldown/spell/projectile/fetch
 	z121_serpent_offensive = FALSE
 
-/datum/action/cooldown/spell/PreActivate(atom/target)
+// 施法者正被蛇腹所容时返回腹部容器；攻击类法术由此改为打击宿主。
+/datum/action/cooldown/spell/proc/z121_serpent_inside()
 	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
 	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+		return null
+	return stomach
+
+// 变形、兽化会把本体挪出腹部，甚至借着兽形走出容器，因此在腹中一律禁止。
+/obj/effect/proc_holder/spell/perform(list/targets, recharge = TRUE, mob/user = usr)
+	if(istype(user?.loc, /obj/effect/z121_serpent_stomach) && (istype(src, /obj/effect/proc_holder/spell/targeted/shapeshift) || istype(src, /obj/effect/proc_holder/spell/self/wildshape)))
+		to_chat(user, span_warning("狭窄的血肉把我箍得死死的，我变不了形。"))
+		return FALSE
+	return ..()
+
+/datum/action/cooldown/spell/PreActivate(atom/target)
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		return ..()
 	if(z121_serpent_cast)
 		return FALSE
@@ -87,7 +100,13 @@
 
 /obj/projectile/fire(angle, atom/direct_target)
 	if(!z121_serpent_cast)
-		return ..()
+		. = ..()
+		if(fired)
+			z121_confirm_release()
+			// 法术和能量弹在各自原有的入口唤醒。
+			if(istype(src, /obj/projectile/bullet) || istype(src, /obj/projectile/z121_alpha))
+				z121_wake_flight_observers()
+		return
 	if(z121_serpent_resolved)
 		return
 	z121_serpent_resolved = TRUE
@@ -122,9 +141,9 @@
 
 
 // 腹内点按法术按钮即可锁定宿主，使用原生施法链统一结算。
-/datum/action/cooldown/spell/Trigger(trigger_flags)
-	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
-	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+/datum/action/cooldown/spell/Trigger(trigger_flags, atom/target)
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		return ..()
 	if(!IsAvailable() || currently_charging || !can_cast_spell(TRUE))
 		return FALSE
@@ -133,6 +152,8 @@
 
 // 上游鼠标蓄力只接受地面施法；腹内通过同一套蓄力效果与中断检查完成引导。
 /datum/action/cooldown/spell/before_cast(atom/cast_on)
+	if(z121_xray_blocks_casting(owner, TRUE))
+		return SPELL_CANCEL_CAST
 	if(z121_serpent_cast && charge_required && click_to_activate)
 		var/mob/living/caster = owner
 		on_start_charge()
@@ -150,11 +171,10 @@
 // 仅为蛇腹容器放宽地面限制，其余上游施法资格仍逐项检查。
 // 不临时搬动施法者，避免触发移动、吞吐与心智转移回调。
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
-	if((type in GLOB.z121_admin_learnable_spells) && !z121_admin_authorized)
-		if(!owner?.client || !check_rights_for(owner.client, R_ADMIN))
-			return FALSE
-	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
-	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+	if(z121_xray_blocks_casting(owner, feedback))
+		return FALSE
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		return ..()
 	if(!isliving(owner) || !stomach.host || stomach.host.stat == DEAD)
 		return FALSE
@@ -170,6 +190,9 @@
 		if(!isnull(tier) && tier > CLERIC_T1)
 			return FALSE
 	if(!(spell_requirements & SPELL_CASTABLE_WHILE_MOUNTED) && caster.client && isliving(caster.buckled))
+		return FALSE
+	// 与上游一致：骑扫帚时不能施法，扫帚自带的上下楼按钮除外。
+	if(is_riding_flying_broom(caster) && !istype(src, /datum/action/cooldown/spell/fly_up) && !istype(src, /datum/action/cooldown/spell/fly_down))
 		return FALSE
 	if((spell_requirements & SPELL_REQUIRES_CMODE) && !caster.cmode)
 		return FALSE
