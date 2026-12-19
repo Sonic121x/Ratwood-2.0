@@ -1,6 +1,9 @@
 // 节奏只用来预估下一次威胁，不能产生反击窗口或让慢招获得额外的安全时间。
 /datum/z121_ai_fight
 	var/datum/weakref/rhythm_intent
+	var/datum/weakref/rhythm_npc_weapon
+	var/rhythm_npc_grip
+	var/rhythm_npc_wielded
 	var/datum/z121_observed_pair/rhythm_pair
 	var/rhythm_type
 	var/dual_forecasts = 0
@@ -68,6 +71,9 @@
 
 /datum/z121_ai_fight/proc/clear_rhythm_prediction()
 	rhythm_intent = null
+	rhythm_npc_weapon = null
+	rhythm_npc_grip = null
+	rhythm_npc_wielded = null
 	rhythm_pair = null
 	rhythm_type = null
 	rhythm_last_at = null
@@ -76,6 +82,15 @@
 
 // 换手后只把同一对同型、同握武器的相同招式视为连续出手。不能据此判定副手已收招。
 /datum/z121_ai_fight/proc/last_rhythm_intent()
+	// 普通 NPC 重新选招时可能重建意图。只匹配目击的同一件武器、握法和招式。
+	if(rhythm_npc_weapon)
+		var/obj/item/weapon = rhythm_npc_weapon.resolve()
+		if(!weapon || !can_profile_npc() || weapon != enemy.get_active_held_item() || !visible_melee_weapon(enemy, weapon) || weapon.obj_broken || weapon.wielded != rhythm_npc_wielded || weapon.current_alt_grip?.type != rhythm_npc_grip)
+			return
+		for(var/datum/intent/option as anything in enemy.possible_a_intents)
+			if(option.type == rhythm_type && melee_intent(option, weapon))
+				return option
+		return
 	if(!rhythm_pair)
 		return rhythm_intent?.resolve()
 	if(rhythm_pair == observed_pair)
@@ -94,10 +109,14 @@
 	forget_rhythm_step()
 	rhythm_reply_at = null
 	var/obj/item/weapon = intent.masteritem
-	if(victim != fighter || !enemy_has_controls() || !ishuman(enemy) || (weapon && (!weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))))
+	if(victim != fighter || !ishuman(enemy) || !can_read_melee_cues() || (weapon && (!weapon.alpha || weapon.invisibility > fighter.see_invisible || (weapon.altgripped && !weapon.can_see_altgrip_name(fighter, enemy)))))
 		reset_attack_rhythm()
 		return
-	var/datum/z121_observed_pair/pair = observe_weapon_pair()
+	var/npc_weapon = weapon && !enemy_has_controls()
+	var/datum/z121_observed_pair/pair = npc_weapon ? null : observe_weapon_pair()
+	if(npc_weapon && (weapon != enemy.get_active_held_item() || !visible_melee_weapon(enemy, weapon)))
+		reset_attack_rhythm()
+		return
 	if(pair && (!pair.same_kind || weapon != enemy.get_active_held_item()))
 		reset_attack_rhythm()
 		return
@@ -107,6 +126,10 @@
 		rhythm_pair = pair
 		rhythm_type = intent.type
 		rhythm_intent = WEAKREF(intent)
+		if(npc_weapon)
+			rhythm_npc_weapon = WEAKREF(weapon)
+			rhythm_npc_grip = weapon.current_alt_grip?.type
+			rhythm_npc_wielded = weapon.wielded
 	else
 		var/tolerance = max(2 * world.tick_lag, rhythm_interval * 0.2)
 		if(rhythm_expected_at && abs(world.time - rhythm_expected_at) <= tolerance)

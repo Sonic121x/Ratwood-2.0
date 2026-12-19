@@ -752,7 +752,7 @@
 		if(!require_lane && turn_cache_valid())
 			cached_reach_intent = strike
 		return max(1, strike?.reach)
-	if(!ishuman(enemy) || !enemy_has_controls() || !can_observe_enemy(turn_cache_valid() ? turn_view() : null))
+	if(!ishuman(enemy) || !can_read_melee_cues() || !can_observe_enemy(turn_cache_valid() ? turn_view() : null))
 		return 0
 	var/mob/living/carbon/human/opponent = enemy
 	var/reach = 1
@@ -1338,8 +1338,8 @@
 		return FALSE
 	return !fighter.has_status_effect(/datum/status_effect/debuff/exposed) && !fighter.has_status_effect(/datum/status_effect/debuff/vulnerable) && !fighter.has_status_effect(/datum/status_effect/debuff/riposted)
 
-/datum/z121_ai_fight/proc/can_parry_incoming(datum/intent/incoming, check_at = world.time)
-	if(!fighter.mob_can_parry || (incoming && !incoming.parriable_intent) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(enemy))
+/datum/z121_ai_fight/proc/can_parry_incoming(datum/intent/incoming, check_at = world.time, mob/living/attacker = enemy)
+	if(!fighter.mob_can_parry || (incoming && !incoming.parriable_intent) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || !fighter.can_see_cone(attacker))
 		return FALSE
 	if(!length(fighter.held_items))
 		return FALSE

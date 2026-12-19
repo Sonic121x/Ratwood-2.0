@@ -175,7 +175,7 @@
 	if(!length(barriers[zone]))
 		return 0
 	// 固定部位的 z121_fixed_power 已按护甲等级折价，先还原原生威力，再按实际防护层计算。
-	return (1 + 2 * ratings[zone]) * loss[zone] * min(1, breakthrough_weight(barriers[zone], PEN_NONE, recent_layer_wear(cache)))
+	return (1 + 2 * ratings[zone]) * loss[zone] * min(1, breakthrough_weight(barriers[zone], PEN_NONE, recent_layer_wear(cache), can_profile_npc()))
 
 // 巨型链枷单人命中只减速并推一格。已见墙体挡住击退时仍可能吃到下一波内圈，未知落点不预支后续命中。
 /datum/z121_ai_fight/proc/predict_flail_landing(turf/caster, turf/target, list/visible)
@@ -213,7 +213,7 @@
 	if(aim?["zone"])
 		return aim["armor_stops"]
 	var/dull = weapon.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD
-	if(construct_policy && (istype(special, /datum/special_intent/madman_delusion) || istype(special, /datum/special_intent/scythe_cone)))
+	if((construct_policy || can_profile_npc()) && (istype(special, /datum/special_intent/madman_delusion) || istype(special, /datum/special_intent/scythe_cone)))
 		var/zone = istype(special, /datum/special_intent/madman_delusion) ? BODY_ZONE_HEAD : BODY_ZONE_CHEST
 		return dull || armor_rating(enemy, zone, "slash") > 0
 	if(istype(special, /datum/special_intent/shin_swipe) || istype(special, /datum/special_intent/axe_swing))
@@ -228,11 +228,19 @@
 	return armor_rating(enemy, BODY_ZONE_CHEST, "blunt") > 0
 
 // 只对本波可穿透的固定落点计种族收益。自选部位已走瞄准评分，控制和后招在外层另计。
-/datum/z121_ai_fight/proc/fixed_species_weight(datum/special_intent/special, obj/item/weapon, impact, feint_setup, list/choice)
+/datum/z121_ai_fight/proc/fixed_species_weight(datum/special_intent/special, obj/item/weapon, impact, feint_setup, list/choice, power)
+	var/datum/z121_npc_matchup/npc = npc_matchup(turn_ratings())
+	if(npc && isanimal(enemy))
+		var/ward = construct_policy == /mob/living/simple_animal/hostile/boss/lich
+		var/weight = npc.animal_factor(weapon, weapon?.force_dynamic, ward)
+		if(ward || !weight)
+			choice["npc_capped"] = TRUE
+			choice["npc_ward"] = !!ward
+		return weight
 	// 对简单生物，通用战技直接走 target.attacked_by，只有武器来源确认为银器才额外消耗壁垒。
 	if(construct_policy == /mob/living/simple_animal/hostile/boss/lich)
 		return species_attack_factor(weapon, null, null)
-	if(!construct_policy || !ishuman(enemy) || !istype(weapon, /obj/item/rogueweapon))
+	if((!construct_policy && !npc) || !ishuman(enemy) || !istype(weapon, /obj/item/rogueweapon))
 		return 1
 	var/zone
 	if(istype(special, /datum/special_intent/upper_cut) || istype(special, /datum/special_intent/arcyne_descent))
@@ -253,6 +261,12 @@
 		var/right = foot ? BODY_ZONE_PRECISE_R_FOOT : BODY_ZONE_R_LEG
 		var/left_share = special.z121_fixed_power(fighter, enemy, 1, left, damage_type)
 		var/right_share = special.z121_fixed_power(fighter, enemy, 1, right, damage_type)
+		if(npc)
+			var/left_direct = left_share == 1 ? npc.direct_weight(left, BRUTE, power) : 0
+			var/right_direct = right_share == 1 ? npc.direct_weight(right, BRUTE, power) : 0
+			if(!left_direct && !right_direct)
+				choice["npc_capped"] = TRUE
+			return ((left_share == 1 ? left_direct : left_share) + (right_share == 1 ? right_direct : right_share)) / (left_share + right_share)
 		var/left_value = left_share == 1 ? species_attack_factor(weapon, null, left, can_cut = FALSE, special = TRUE) : left_share
 		var/right_value = right_share == 1 ? species_attack_factor(weapon, null, right, can_cut = FALSE, special = TRUE) : right_share
 		return (left_value + right_value) / (left_share + right_share)
@@ -278,6 +292,18 @@
 	// 战技直接结算伤害，无法复用普攻击中后的断肢流程。破甲突刺全穿透也不代表可以越甲重创。
 	var/blade = is_type_in_typecache(special, blunt_specials) ? BCLASS_BLUNT : null
 	var/crit = !istype(special, /datum/special_intent/piercing_lunge) || !armor_rating(enemy, zone, "stab")
+	if(npc)
+		var/fire = istype(special, /datum/special_intent/martyr_volcano_slam) || istype(special, /datum/special_intent/martyr_blazing_sweep) || istype(special, /datum/special_intent/martyr_blazing_sweep_sword) || istype(special, /datum/special_intent/martyr_blazing_trident)
+		var/direct = npc.direct_weight(zone, fire ? BURN : BRUTE, power)
+		var/ward_gain = npc.ward_weight(fire ? BURN : BRUTE, power)
+		if(!direct)
+			choice["npc_capped"] = TRUE
+			if(ward_gain)
+				choice["npc_ward"] = TRUE
+		var/extra = npc.secondary_value(zone, blade, power, 1, weapon, null, TRUE, FALSE)
+		if(extra > direct * 0.25)
+			choice["npc_effect"] = TRUE
+		return direct + extra + ward_gain
 	return species_attack_factor(weapon, blade, zone, crit, FALSE, TRUE)
 
 /datum/special_intent/side_sweep/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)

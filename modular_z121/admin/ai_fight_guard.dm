@@ -346,6 +346,7 @@
 		session.start_stamina_sample()
 		session.rest_guard_refunds++
 		session.rest_guard_restored += rest_spent - stamina
+		session.mark_pilot_fatigue("首次回耐")
 		session.note_defense_refund(opponent, "架反", rest_spent - stamina)
 	counter?.leave_counter()
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
@@ -523,7 +524,7 @@
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	// 能确定躲开重击时先走，不能把抢攻、打断或交缠的预期收益当成已经防住。
 	var/dangerous = guardable || !incoming.parriable_intent || incoming.cleave || incoming.swingdelay >= 0.8 SECONDS
-	if(escape ? !dangerous : rigid)
+	if(!pilot_avoid_depletion() && (escape ? !dangerous : rigid))
 		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, equal_combat_reach())
 		if(QDELETED(src) || is_searching())
 			return TRUE
@@ -536,7 +537,7 @@
 			return TRUE
 	if(escape)
 		// 普通快攻击中前的短窗口才比较交缠。即将自然回耐或无法回耐时，有退路就走。
-		if(!dangerous && conserve_by_binding() && prefer_bind_now())
+		if(!dangerous && !pilot_avoid_depletion() && conserve_by_binding() && prefer_bind_now())
 			return TRUE
 		cancel_press()
 		move_requested = TRUE
@@ -547,6 +548,8 @@
 		if(world.time > deadline || !enemy.swing_state || observed_victim?.resolve() != fighter || observed_intent?.resolve() != incoming)
 			return FALSE
 	// 已按实际步间冷却搜过所有出口，不再为同一记挥击尝试没有时间走完的侧移。
+	if(recovering_stamina && pilot_avoid_depletion() && deadline > world.time && rest_route_step(escape_only = TRUE))
+		return TRUE
 	if(prefer_bind_now())
 		return TRUE
 	// 提前举架会直接消费原生拦截，连交缠的判定都进不去。等到命中前才做最后取舍。

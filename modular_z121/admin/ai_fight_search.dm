@@ -93,6 +93,8 @@
 /datum/z121_ai_fight/proc/lose_contact(switching = FALSE)
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
+	mark_pilot_fatigue(switching ? "切换敌人" : "失联")
+	clear_pilot_focus()
 	if(weapon_switch)
 		cancel_weapon_switch()
 	finish_stall(switching ? "切换目标" : "失去视野")

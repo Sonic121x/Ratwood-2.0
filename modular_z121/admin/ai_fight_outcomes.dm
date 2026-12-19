@@ -78,7 +78,7 @@
 	bind_defense_skips[reason]++
 	finish_bind_window()
 
-/datum/z121_ai_fight/proc/defense_entry_block(datum/intent/incoming)
+/datum/z121_ai_fight/proc/defense_entry_block(datum/intent/incoming, mob/living/attacker = enemy)
 	if(fighter.stat)
 		return "失去意识"
 	if(!(fighter.mobility_flags & MOBILITY_MOVE))
@@ -94,14 +94,14 @@
 			return "来招不可招架"
 		if(!defense_available())
 			return "抓握或防御受限"
-		if(!can_parry_incoming(incoming))
+		if(!can_parry_incoming(incoming, attacker = attacker))
 			return "招架冷却、朝向或资格不足"
 	else if(fighter.d_intent == INTENT_DODGE)
 		if(!incoming.dodgeable_intent)
 			return "来招不可闪避"
 		if(!fighter.mob_can_dodge || fighter.legcuffed || fighter.dodge_sanity || fighter.stamina >= fighter.max_stamina)
 			return "闪避资格不足"
-		if(!enemy.dualwield_twoswing && world.time < fighter.last_dodge + fighter.dodgetime)
+		if(!attacker.dualwield_twoswing && world.time < fighter.last_dodge + fighter.dodgetime)
 			return "闪避冷却"
 	else
 		return "未选择防御"
@@ -151,7 +151,15 @@
 	var/observed = session.pending_weapon_defense(attacker, intenty)
 	if(observed)
 		session.observed_defense_pending = FALSE
-	var/blocked = observed ? session.defense_entry_block(intenty) : null
+	var/datum/z121_fight_foe/receipt
+	if(session.is_admin_pilot() && session.pilot_can_act() && attacker?.used_intent == intenty && session.melee_contact_id(attacker) && session.group_can_see(attacker))
+		receipt = session.foe_entry(attacker)
+		if(receipt.incoming_round.defense_checked)
+			receipt = null
+		else
+			receipt.incoming_round.defense_checked = TRUE
+	var/blocked = (observed || receipt) ? session.defense_entry_block(intenty, attacker) : null
+	var/immobilized = receipt && !(mobility_flags & MOBILITY_MOVE) && has_status_effect(STATUS_EFFECT_IMMOBILIZED)
 	var/predicted = observed && session.bind_window_zone && session.bind_window_zone == zone_selected && !session.bind_window_block && world.time <= session.bind_window_at + world.tick_lag && !session.attack_unresolved()
 	var/had_bind = has_status_effect(/datum/status_effect/buff/weapon_binded)
 	var/previous = stamina
@@ -161,6 +169,13 @@
 	if(swing && session.outcome_swing?.resolve() == swing && swing.is_disrupted())
 		session.outcome_disrupted = TRUE
 		blocked = "自身挥击被打断"
+	if(!QDELETED(receipt))
+		if(. || !blocked)
+			receipt.incoming_totals["进入防御"]++
+		else
+			receipt.incoming_totals[immobilized ? "定身未判定" : "防御受限"]++
+		if(. && isanimal(attacker))
+			session.confirm_incoming_round(attacker, "防住兽击")
 	var/bound = . && !had_bind && has_status_effect(/datum/status_effect/buff/weapon_binded)
 	if(bound)
 		session.confirm_bind(attacker, intenty, predicted, previous)
@@ -218,9 +233,12 @@
 // 人形目标在精准命中、部位存在、姿势及格挡判定后，以实际部位查询护甲；
 // 此时尚未施加伤害，也能记录最终一击。护甲承伤仍属于命中。
 /mob/living/carbon/human/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
-	if(!isliving(usr) || QDELETED(usr))
+	var/datum/z121_ai_fight/defender = z121_combat_ai
+	var/pilot_weapon = defender?.is_admin_pilot() && defender.pilot_can_act() && isitem(used_weapon) && istext(def_zone) && isnum(damage) && damage > 0
+	var/valid_user = isliving(usr) && !QDELETED(usr)
+	if(!valid_user && !pilot_weapon)
 		return ..()
-	var/datum/z121_ai_fight/session = usr.z121_combat_ai
+	var/datum/z121_ai_fight/session = valid_user ? usr.z121_combat_ai : null
 	var/datum/intent/strike
 	if(session?.outcome_intent && istext(def_zone) && isnum(damage) && used_weapon == session.outcome_weapon && blade_dulling == session.outcome_intent.blade_class && (used_weapon || (attack_flag == "blunt" && intdamfactor == session.outcome_intent.intent_intdamage_factor)))
 		strike = session.confirm_attack_outcome(src, "hit", def_zone)
@@ -229,10 +247,15 @@
 			var/rating = session.watch_armor_layers(def_zone, attack_flag, session.recent_attack_intents[length(session.recent_attack_intents)], strike)
 			session.record_hit_context(def_zone, rating)
 	. = ..()
-	if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0 && isliving(usr) && usr != src && used_weapon && usr.used_intent?.masteritem == used_weapon && blade_dulling == usr.used_intent?.blade_class)
-		z121_combat_ai.group_received(usr, FALSE)
-	if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0 && . >= damage)
-		z121_combat_ai.observe_shield_absorb(usr, used_weapon, def_zone, attack_flag, blade_dulling)
+	if(pilot_weapon)
+		var/obj/item/contact_weapon = used_weapon
+		if(!QDELETED(defender) && defender == z121_combat_ai && !QDELETED(contact_weapon))
+			defender.pilot_armor_contact(contact_weapon, def_zone, attack_flag, blade_dulling, .)
+	else if(z121_combat_ai && istext(def_zone) && isnum(damage) && damage > 0)
+		if(isliving(usr) && usr != src && used_weapon && usr.used_intent?.masteritem == used_weapon && blade_dulling == usr.used_intent?.blade_class)
+			z121_combat_ai.group_received(usr, FALSE)
+		if(. >= damage)
+			z121_combat_ai.observe_shield_absorb(usr, used_weapon, def_zone, attack_flag, blade_dulling)
 	if(strike && !QDELETED(session))
 		session.clear_equipment_watch()
 		session.watch_armor_damage(strike, def_zone, armor_penetration, ., attack_flag, damage)

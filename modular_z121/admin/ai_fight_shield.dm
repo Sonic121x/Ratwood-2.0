@@ -10,6 +10,9 @@
 	var/damage_type
 	var/at
 	var/generation
+	var/armor_round
+	var/armor_block
+	var/armor_zone
 
 /datum/z121_ai_fight
 	var/list/recent_shield_hits = list()
@@ -58,6 +61,43 @@
 	pending_shield_hit.weapon_ref = WEAKREF(weapon)
 	pending_shield_hit.at = world.time
 	pending_shield_hit.generation = source.z121_damage_generation + 1
+
+// NPC 的 melee_attack_chain 传递明确的 user，未必有 usr。成功信号还可能只是缴械，
+// 所以要等本次武器真正查询受击部位的防具，且与目击的定向来招、伤害代次相符。
+/datum/z121_ai_fight/proc/pilot_armor_contact(obj/item/weapon, precise_zone, attack_flag, blade_class, blocked)
+	var/datum/z121_shield_hit/hit = pending_shield_hit
+	if(!hit || hit.at != world.time || hit.generation != fighter.z121_damage_generation + 1 || hit.weapon_ref?.resolve() != weapon)
+		return
+	var/mob/living/attacker = hit.attacker_ref?.resolve()
+	if(!attacker || weapon.loc != attacker || weapon.d_type != attack_flag || !melee_intent(attacker.used_intent, weapon) || attacker.used_intent.blade_class != blade_class)
+		return
+	var/round_id = melee_contact_id(attacker)
+	if(!round_id || !group_can_see(attacker))
+		return
+	var/datum/z121_fight_foe/entry = foe_entry(attacker)
+	if(entry.incoming_round.armor_checked)
+		return
+	entry.incoming_round.armor_checked = TRUE
+	hit.armor_round = round_id
+	hit.armor_zone = precise_zone
+	hit.armor_block = blocked
+	if(!attacker.client && usr != attacker)
+		entry.incoming_totals["无客户端命中复核"]++
+	group_received(attacker, FALSE)
+
+// 物种在 run_armor_check 返回后才乘弱点倍率。用实际传给 apply_damage 的伤害
+// 和同一笔防具减免确认吸收，护盾抵消、部位封顶、没有实伤回执都不能替代它。
+/datum/z121_ai_fight/proc/confirm_pilot_absorb(mob/living/victim, damage, damage_type, def_zone, blocked)
+	var/datum/z121_shield_hit/hit = pending_shield_hit
+	if(!hit?.armor_round || victim != fighter || hit.at != world.time || hit.generation != victim.z121_damage_generation + 1)
+		return
+	if(damage <= 0 || blocked < damage || blocked != hit.armor_block || check_zone(hit.armor_zone) != def_zone || !is_admin_pilot() || !pilot_can_act())
+		return
+	var/mob/living/attacker = hit.attacker_ref?.resolve()
+	var/obj/item/weapon = hit.weapon_ref?.resolve()
+	if(!attacker || !weapon || weapon.loc != attacker || weapon.damtype != damage_type || melee_contact_id(attacker) != hit.armor_round)
+		return
+	observe_shield_absorb(attacker, weapon, hit.armor_zone, weapon.d_type, attacker.used_intent.blade_class)
 
 // 徒手的顺序相反，肢体损伤之后才发命中信号。未匹配的伤害不猜测攻击意图。
 /datum/z121_ai_fight/proc/shield_hand_contact(mob/living/source, mob/living/attacker)
@@ -142,6 +182,9 @@
 	var/mob/living/attacker = hit.attacker_ref?.resolve()
 	if(!attacker)
 		return
+	if(is_admin_pilot() && pilot_can_act() && melee_contact_id(attacker) && group_can_see(attacker))
+		var/datum/z121_fight_foe/entry = foe_entry(attacker)
+		entry.incoming_totals[hit.absorbed ? "护甲吸收" : "确认实伤"]++
 	confirm_incoming_round(attacker, hit.absorbed ? "护甲吸收" : "命中")
 	// 只在实际起手的自缚窗口内、移动确实受限时统计已匹配到普攻的回执。
 	var/datum/special_intent/greatsword_swing/ring = started_special

@@ -169,6 +169,13 @@
 	if(pickups?["双手脱手后捡回首件"])
 		result["双手恢复"] = summary_fields(pickups, list("双手脱手后捡回首件", "补齐双手", "平均补齐耗时秒"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	if(data["来源"] == "AI代打")
+		var/list/pilot = totals?["代打决策"]
+		result["代打选招"] = summary_fields(pilot?["战术依据"], pilot?["战术依据"])
+		result["代打战果"] = summary_fields(pilot, list("普攻确认重创伤口", "余量告急", "最近告急时余额"))
+		result["连续避击"] = summary_fields(pilot?["连续避击"], list("启动次数", "实际步数", "成功断线", "中途失效", "无路可走"))
+		result["防守复核"] = summary_fields(footwork?["来招"], list("进入防御", "定身未判定", "防御受限", "护甲吸收", "确认实伤", "无客户端命中复核", "结果未知"))
+		result["无心智交缠"] = summary_fields(totals?["武器交缠"], list("大部位证据", "大部位预判"))
 	var/list/endurance = totals?["耐力管理"]
 	if(endurance)
 		result["剩余耐力"] = summary_fields(endurance, list("平均剩余耐力", "最低剩余（%）", "平均剩余（%）", "低于半耐秒数", "重复力竭"))

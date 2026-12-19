@@ -356,6 +356,8 @@
 	if(after <= before)
 		return TRUE
 	if(recovering_stamina && !dummy_level?.basic)
+		if(purpose == "连续断线")
+			return rest_escape_matches(origin, step, last_seen_tile)
 		return purpose == "一步断线" && rest_cut_ready()
 	if(purpose == "节奏诱招" && rhythm_second_step(origin, step))
 		return !saving_stamina()
@@ -383,10 +385,11 @@
 	var/from_range = get_dist(origin, contact)
 	var/to_range = get_dist(step, contact)
 	distance_changes["[from_range]→[to_range]"]++
-	var/ordinary_retreat = !urgent && purpose && purpose != "一步断线" && purpose != "拾回武器" && !is_searching() && to_range > from_range
+	var/rest_cut = purpose == "一步断线" || purpose == "连续断线"
+	var/ordinary_retreat = !urgent && purpose && !rest_cut && purpose != "拾回武器" && !is_searching() && to_range > from_range
 	// 落地时一次性记账。普通断线包含绕障后格距不变的情形。回气断线即使走到掩体后
 	// 刚好失去视野也保留编号，下一轮真实交锋才会重新放行。
-	if(!dummy_level?.basic && !urgent && ishuman(enemy) && (ordinary_retreat || purpose == "一步断线" || (purpose == "预防下一击" && !is_searching())))
+	if(!dummy_level?.basic && !urgent && (ishuman(enemy) || (rest_cut && is_admin_pilot())) && (ordinary_retreat || rest_cut || (purpose == "预防下一击" && !is_searching())))
 		defensive_cutoff = incoming_sequence
 	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose && purpose != "拾回武器")
 		rest_step_used = TRUE

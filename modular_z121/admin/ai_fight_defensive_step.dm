@@ -79,15 +79,18 @@
 			exit_result = contact ? "移后仍中" : "移后防住"
 			last_exit.counts[exit_result]++
 			dummy_record?.event("避击结果", "第[round_id]轮，[result]")
+	if(recovering_stamina && rest_shifted && round_id > rest_shift_round && is_admin_pilot())
+		rest_shifted = FALSE
 	if(isnull(defensive_cutoff) || round_id <= defensive_cutoff)
 		return
 	defensive_cutoff = null
 	if(recovering_stamina)
+		reset_rest_escape()
 		rest_step_used = FALSE
 		rest_retreat_target = null
 		rest_last_retreat = null
 		recovery_steps.counts["再次获得防守步"]++
-		dummy_record?.event("回气防守", "第[round_id]轮[result]，可再断线一步")
+		dummy_record?.event("回气防守", "第[round_id]轮[result]，可再次断线")
 
 /datum/z121_ai_fight/proc/note_defensive_whiff(round_id)
 	if(!last_exit || exit_result || round_id != exit_against || fighter.loc != exit_landing)
@@ -119,7 +122,7 @@
 // 防守步独立于己方单方面出招也会触发的 finish_exchange。原生移动确实到达才扣额度。
 // 截止编号包含此时已经发出的所有来招，延后的追加回执不能重复刷新。
 /datum/z121_ai_fight/proc/note_defensive_landing(turf/origin, turf/step, turf/contact, reason, revision)
-	var/datum/z121_defensive_steps/sample = reason == "一步断线" ? recovery_steps : normal_steps
+	var/datum/z121_defensive_steps/sample = (reason == "一步断线" || reason == "连续断线") ? recovery_steps : normal_steps
 	sample.counts["实际避击步"]++
 	dummy_record?.event("主动避击", "[reason]，距离 [get_dist(origin, contact)] → [get_dist(step, contact)] 格")
 	// 绕到掩体后可能在原生移动回调内失去视野。保留实际步数，不恢复过期的回切计划。
@@ -171,7 +174,7 @@
 /datum/z121_ai_fight/proc/defensive_cue(datum/z121_exchange_state/state)
 	if(dummy_level?.basic || state.disabled || state.pressing || state.threatened || recovering_stamina || rhythm_origin || is_searching())
 		return
-	if(!incoming_round_id() || isnull(last_direct_swing) || last_direct_swing != last_incoming_at || !enemy_has_controls() || known_enemy_guard() || confirmed_parry_break())
+	if(!incoming_round_id() || isnull(last_direct_swing) || last_direct_swing != last_incoming_at || !can_read_melee_cues() || known_enemy_guard() || confirmed_parry_break())
 		return
 	var/soon = world.time < rhythm_expected_at && rhythm_expected_at <= world.time + 0.3 SECONDS && expected_enemy_strike()
 	if(observed_pair && observed_pair.unchanged(enemy, fighter))
@@ -182,7 +185,7 @@
 	if(soon)
 		return "预判避击"
 
-// 贴身快攻时只走一个能真正断线的正交步。视野、危险与原路返回通行沿用换角试算。
+// 贴身快攻时只走一个能真正断线的步子。视野、危险与原路返回通行沿用换角试算。
 // 不为低收益先手无限等出手；自己短兵时最多让出就绪后的 0.3 秒。
 /datum/z121_ai_fight/proc/try_defensive_step(datum/z121_exchange_state/state, bind_window = FALSE)
 	if(defensive_check_at == world.time)
@@ -218,9 +221,11 @@
 	var/turf/best
 	var/best_score = -INFINITY
 	var/declined = "受阻或仍在对手射程内"
-	for(var/direction in GLOB.cardinals)
+	for(var/direction in (is_admin_pilot() ? GLOB.alldirs : GLOB.cardinals))
 		var/turf/step = get_step(origin, direction)
 		if(!tactical_step(origin, step) || enemy_lane_to(step) || !rest_walk_edge(origin, step))
+			continue
+		if(ISDIAGONALDIR(direction) && !rest_diagonal_safe(origin, step, shooters, visible, shots))
 			continue
 		if(group_exposure(step) || phalanx_front[step] || ranged_exposure(step, shooters, visible) > shots)
 			declined = "落点有其他威胁"

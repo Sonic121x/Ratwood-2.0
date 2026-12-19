@@ -546,6 +546,8 @@
 	armor_damage_expected = null
 
 /mob/living/proc/z121_begin_strike_damage(damage, damagetype, def_zone, blocked)
+	if(z121_combat_ai?.pending_shield_hit?.armor_round)
+		z121_combat_ai.confirm_pilot_absorb(src, damage, damagetype, def_zone, blocked)
 	z121_damage_generation++
 	// 战技由计时器结算，usr 未必是施放者。只同步通知正在观察这次头部命中的会话。
 	if(damage > 0 && blocked >= damage && isbodypart(def_zone))

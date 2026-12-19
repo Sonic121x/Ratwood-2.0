@@ -96,7 +96,9 @@
 	if(dam > 0)
 		owner?.z121_dummy_safety?.before_injury(user)
 	owner?.z121_combat_ai?.observe_shield_contact(src, user, zone_precise, weapon)
-	return ..()
+	. = ..()
+	if(user?.z121_combat_ai?.pilot_choices && istype(., /datum/wound) && !istype(., /datum/wound/dynamic))
+		user.z121_combat_ai.confirm_pilot_critical(owner, weapon, zone_precise)
 
 /datum/wound/apply_to_bodypart(obj/item/bodypart/affected, silent = FALSE, crit_message = FALSE)
 	if(affected?.owner?.z121_has_spatial_barrier())

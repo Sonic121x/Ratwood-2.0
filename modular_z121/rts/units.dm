@@ -1,6 +1,9 @@
 // Ratwood AI adapters for Superlagg's Coyote Bayou RTS commands (PR #5423).
+#define COMSIG_Z121_RTS_COMMAND "z121_rts_command"
 /mob/living
 	var/datum/rts_move_order/rts_order
+	// 非点化单位也可能正在执行带读条的手动攻击。选择单位本身不算操控。
+	var/rts_strikes_in_progress = 0
 
 /mob/living/proc/rts_eligible()
 	if(QDELETED(src) || stat != CONSCIOUS || health <= 0 || !isturf(loc))
@@ -65,6 +68,7 @@
 	commander = session
 	destination = goal
 	unit.rts_order = src
+	SEND_SIGNAL(unit, COMSIG_Z121_RTS_COMMAND)
 	commander.ordered_units |= unit
 	best_distance = get_dist(unit, goal)
 	progress_deadline = world.time + 10 SECONDS
@@ -187,23 +191,25 @@
 	if(!session?.is_active() || !rts_eligible() || QDELETED(aim) || aim == src || z != aim.z || incapacitated() || next_move > world.time)
 		return
 	var/mob/living/carbon/human/human = src
-	if(istype(human) && human.z121_npc_pilot)
-		// 指定攻击可能有读条。结束自动战斗，直到整次指挥操作完成才允许重新接管。
-		var/datum/z121_npc_pilot/pilot = human.z121_npc_pilot
-		if(pilot.rts_attacking)
-			return
+	var/datum/z121_npc_pilot/pilot = istype(human) ? human.z121_npc_pilot : null
+	if(pilot?.rts_attacking)
+		return
+	if(pilot)
 		pilot.rts_attacking = TRUE
-		try
-			pilot.fight?.finish("指挥官已下达攻击命令。")
-			rts_execute_strike(aim, ranged_order, session)
-		catch(var/exception/error)
-			if(!QDELETED(pilot))
-				pilot.rts_attacking = FALSE
-			throw error
+	// 指挥读条中可以解除点化。对手是否仍受指挥由身体记录，独立于点化对象。
+	rts_strikes_in_progress++
+	try
+		SEND_SIGNAL(src, COMSIG_Z121_RTS_COMMAND)
+		pilot?.fight?.finish("指挥官已下达攻击命令。")
+		rts_execute_strike(aim, ranged_order, session)
+	catch(var/exception/error)
+		rts_strikes_in_progress--
 		if(!QDELETED(pilot))
 			pilot.rts_attacking = FALSE
-		return
-	rts_execute_strike(aim, ranged_order, session)
+		throw error
+	rts_strikes_in_progress--
+	if(!QDELETED(pilot))
+		pilot.rts_attacking = FALSE
 
 /mob/living/proc/rts_execute_strike(atom/aim, ranged_order, datum/rts_session/session)
 	if(ranged_order)

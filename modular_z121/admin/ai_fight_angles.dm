@@ -69,7 +69,7 @@
 /datum/z121_ai_fight/proc/sample_angle_exchange()
 	if(dummy_level?.basic)
 		return
-	if(!standing_for_exchange() || recovering_stamina || evading || is_searching() || warned_turfs[fighter.loc] || !can_walk_for_combat() || fighter.pulledby || fighter.pulling || !enemy_has_controls() || targeting_disabled())
+	if(!standing_for_exchange() || recovering_stamina || evading || is_searching() || warned_turfs[fighter.loc] || !can_walk_for_combat() || fighter.pulledby || fighter.pulling || !can_read_melee_cues() || targeting_disabled())
 		reset_angle_plan()
 		return
 	var/distance = get_dist(fighter, enemy)

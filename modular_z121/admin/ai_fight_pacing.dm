@@ -84,7 +84,7 @@
 
 // 保留已有的全效攻击距离。双方都能打到时，从一格退到两格本身不能避险。
 /datum/z121_ai_fight/proc/tempo_spacing(base)
-	if(!uses_tempo_style() || recovering_stamina || is_searching() || !fighter.a_intent || !enemy_has_controls() || pursuit_time_left() || confirmed_parry_break())
+	if(!uses_tempo_style() || recovering_stamina || is_searching() || !fighter.a_intent || !can_read_melee_cues() || pursuit_time_left() || confirmed_parry_break())
 		return base
 	var/other = visible_enemy_reach()
 	var/datum/intent/option = spacing_attack_intent(other)
@@ -104,12 +104,15 @@
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
+	// 余额不足时先走出攻击线。没有出口才允许在真实破绽中原地自救。
+	if(pilot_avoid_depletion() && rest_route_step(escape_only = TRUE))
+		return TRUE
 	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
 	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
 		var/reason = rest_reply_window(distance)
 		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason))
 			return TRUE
-		if(!QDELETED(src) && wait_for_rest_feint(distance, reserve))
+		if(!QDELETED(src) && !pilot_avoid_depletion() && wait_for_rest_feint(distance, reserve))
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
@@ -179,7 +182,7 @@
 		dummy_record?.event("力竭防守", "停止无法支付的招架")
 	return TRUE
 
-/datum/z121_ai_fight/proc/observe_own_stamina(previous, exhausted)
+/datum/z121_ai_fight/proc/observe_own_stamina(previous, exhausted, payment)
 	if(dummy_level?.basic || QDELETED(src) || QDELETED(fighter) || fighter.z121_combat_ai != src)
 		return
 	if(exhausted)
@@ -187,9 +190,15 @@
 			repeated_exhaustions++
 		else
 			first_exhaustions++
+			if(pilot_choices)
+				start_pilot_fatigue(previous, payment)
 		empty_stamina_defense()
+	if(pilot_choices && fighter.stamina < previous)
+		mark_pilot_fatigue("首次回耐")
 	if(fighter.stamina > previous || exhausted)
 		last_rest_spend = world.time
+		if(pilot_choices && !pilot_high_risk && fighter.max_stamina - fighter.stamina <= 2 * recent_defense_cost())
+			schedule_extra_turn(urgent = TRUE)
 	if(!recovering_stamina || fighter.stamina >= previous)
 		return
 	if(fighter.max_stamina - fighter.stamina >= rest_resume_budget && fighter.max_stamina - previous < rest_resume_budget)
@@ -209,6 +218,7 @@
 	var/datum/status_effect/lock = fighter.has_status_effect(STATUS_EFFECT_IMMOBILIZED)
 	if(!QDELETED(lock))
 		rest_lock = lock
+		mark_pilot_fatigue("观察到定身")
 		RegisterSignal(lock, COMSIG_QDELETING, PROC_REF(rest_lock_ended))
 
 /datum/z121_ai_fight/proc/unwatch_rest_lock()

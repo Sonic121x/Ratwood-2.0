@@ -458,9 +458,13 @@
 			before_aim = score
 			score *= aim_weight
 		else if(isanimal(enemy))
-			score *= animal_strike_weight(intent, aim)
+			var/datum/z121_npc_matchup/npc = npc_matchup(armor_by_type)
+			score *= animal_strike_weight(intent, aim, FALSE, npc)
 			if(paired)
-				score += follow_score * animal_strike_weight(paired, aim, TRUE)
+				score += follow_score * animal_strike_weight(paired, aim, TRUE, npc)
+		else if(iscarbon(enemy) && !ishuman(enemy) && can_profile_npc())
+			aim = list()
+			score = (score + follow_score) * npc_carbon_aim(intent, paired, mode, aim, armor_by_type)
 		else
 			score += follow_score
 		var/shield_gain = shield_score * resource * (!dummy_level && last_parried && !feint_setup ? 0.5 : 0.35)
@@ -510,6 +514,9 @@
 	return plans
 
 /datum/z121_ai_fight/proc/apply_attack_aim(list/plan, list/aim)
+	if(aim["npc_effect"] || aim["npc_ward"] || plan["npc_effect"] || plan["npc_ward"])
+		plan["npc_effect"] = aim["npc_effect"]
+		plan["npc_ward"] = aim["npc_ward"]
 	plan["zone"] = aim["zone"]
 	plan["armor_stops"] = aim["armor_stops"]
 	plan["weak_point"] = aim["weak_point"]

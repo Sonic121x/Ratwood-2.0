@@ -88,6 +88,8 @@
 
 // 按原生出手时的意图归类。双持追加击和延迟返回的伤害回执都沿用各自的出手记录。
 /datum/z121_ai_fight/proc/record_intent_attempt(datum/z121_melee_attempt/attempt, datum/intent/intent)
+	if(pilot_choices)
+		record_pilot_choice(profile_strike_reason || "常规判断")
 	attempt.recorded_enemy = WEAKREF(enemy)
 	if(primary_foe?.awaiting_followup)
 		attempt.after_switch = TRUE
@@ -130,6 +132,8 @@
 		last_strike_mode = mode.type
 	dummy_record?.strike(attempt, intent, fighter.dualwield_processing && length(recent_attack_intents))
 	if(attempt.dummy_strike)
+		if(pilot_choices)
+			attempt.dummy_strike["战术依据"] = profile_strike_reason || "常规判断"
 		stationary_decision_fields(attempt.dummy_strike)
 		if((normal_steps.replies in attempt.strike_context) || (recovery_steps.replies in attempt.strike_context))
 			attempt.dummy_strike["避击后首击"] = "是"
@@ -180,6 +184,7 @@
 	record_guard_followup(attempt.started_at)
 
 /datum/z121_ai_fight/proc/clear_pressure_plan()
+	profile_strike_reason = null
 	planned_stationary_heavy = FALSE
 	planned_wear_trial = FALSE
 	pressed_choice = null
@@ -211,6 +216,8 @@
 /datum/z121_ai_fight/proc/track_pressure_plan(list/plan)
 	snapshot_pressure_options()
 	clear_pressure_plan()
+	if(pilot_choices)
+		profile_strike_reason = pilot_choice_reason(plan)
 	planned_wear_trial = plan?["wear_trial"]
 	planned_stationary_heavy = plan?["stationary_heavy"]
 	planned_feint_skip = feint_skip_reason(plan)
@@ -550,6 +557,8 @@
 	lines += mobility_recap_lines()
 	lines += bind_recap_lines()
 	lines += stamina_recap_lines()
+	if(pilot_choices)
+		lines += pilot_recap_lines()
 	if(length(opponents) > 1)
 		var/list/group = group_metrics()
 		lines += "多人交战　敌人 [group["敌人总数"]] 名，最多同时看见 [group_peak] 名，多人交战 [round(group["多人交战秒"], 0.01)] 秒，切换主攻 [group_switches] 次。"

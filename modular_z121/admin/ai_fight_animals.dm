@@ -114,7 +114,7 @@
 
 // 动物只有一件护具。持械命中按武器本身穿甲判定，徒手才用意图穿甲。
 // 不调用会消耗耐久的 getarmor，也不按人形选区或假定的物种弱点加分。
-/datum/z121_ai_fight/proc/animal_strike_weight(datum/intent/strike, list/aim, second = FALSE)
+/datum/z121_ai_fight/proc/animal_strike_weight(datum/intent/strike, list/aim, second = FALSE, datum/z121_npc_matchup/npc)
 	var/obj/item/weapon = strike.masteritem
 	var/kind = weapon ? strike.blade_class : strike.item_d_type
 	var/pen = weapon ? weapon.armor_penetration : strike.penfactor
@@ -135,16 +135,24 @@
 			through = pen == rating ? PEN_PASSTHROUGH_PROJ_EQUAL : PEN_PASSTHROUGH_PROJ_MORE
 		else
 			through = PEN_PASSTHROUGH_MINIMUM + pen * PEN_PASSTHROUGH_RATIO
-	aim[second ? "second_chance" : "first_chance"] = through > 0 ? 100 : 0
+	var/ward = construct_policy == /mob/living/simple_animal/hostile/boss/lich
+	var/weight = through
+	if(npc)
+		weight *= npc.animal_factor(weapon, weapon?.force_dynamic, ward)
+		if(npc.immune || (weapon && !npc.animal_can_hit(weapon, weapon.force_dynamic)))
+			wear = 0
+		if(ward && weight)
+			aim["npc_ward"] = TRUE
+	aim[second ? "second_chance" : "first_chance"] = weight > 0 && !(npc && ward) ? 100 : 0
 	aim["body_chance"] = aim["first_chance"] || aim["second_chance"]
 	aim["armor_stops"] = !aim["body_chance"]
 	aim[second ? "second_wear" : "first_wear"] = wear
 	aim["wear_value"] = aim["first_wear"] + aim["second_wear"]
 	aim["wear"] = 100 * aim["wear_value"]
 	// 骸骨壁垒按白银来源加倍消耗，效果仅适用于穿过装备之后的那部分威胁。
-	if(through && construct_policy == /mob/living/simple_animal/hostile/boss/lich)
-		through *= species_attack_factor(weapon, kind, null)
-	return (through || wear * 0.1) * armor_feedback_weight(strike, null, pen, rating)
+	if(weight && ward && !npc)
+		weight *= species_attack_factor(weapon, kind, null)
+	return (weight || wear * 0.1) * armor_feedback_weight(strike, null, pen, rating)
 
 /datum/z121_ai_fight/proc/animal_metrics()
 	return list("目击前摇" = animal_windups, "主动规避步数" = animal_steps, "结算时已脱距" = animal_outside, "观察到反击空档" = animal_windows, "长兵控距" = animal_spacing_steps)

@@ -19,6 +19,8 @@
 #include "ai_fight_fire.dm"
 #include "ai_fight_traps.dm"
 #include "ai_fight_levels.dm"
+#include "ai_fight_pilot.dm"
+#include "ai_fight_npc_profile.dm"
 #include "ai_fight_species.dm"
 #include "ai_fight_exchange.dm"
 #include "ai_fight_pacing.dm"
@@ -68,6 +70,8 @@
 /datum/z121_ai_fight/New(client/controller, mob/living/carbon/human/pawn, mob/living/opponent, datum/z121_practice_round/practice, datum/z121_npc_pilot/pilot, list/selected)
 	..()
 	player = controller
+	if(controller && !practice && !pilot)
+		pilot_choices = list()
 	fighter = pawn
 	enemy = opponent
 	recap_clock_start = world.time
@@ -228,6 +232,8 @@
 	if(!session_valid(committed = committed) || is_searching())
 		return FALSE
 	if(can_observe_enemy())
+		if(profile_in_use && !committed && !profile_still_allowed(visible = TRUE))
+			return FALSE
 		return !npc_pilot || npc_can_engage(primary_foe, enemy)
 	if(isnull(last_seen_at))
 		finish("开战前已看不见目标。")
@@ -464,6 +470,8 @@
 		INVOKE_ASYNC(src, PROC_REF(take_turn), reason, sample_time, revision, mobility_only)
 
 /datum/z121_ai_fight/proc/observe_exchange()
+	if(pilot_choices)
+		sample_pilot_risk()
 	observe_ground_state()
 	sample_weapon_recovery()
 	check_opening_door()
@@ -606,7 +614,7 @@
 		if(plan["score"] <= 0 || plan["uncertain"] || plan["gap"])
 			continue
 		reliable += list(plan)
-		if((!waiting && !stable) || (plan["armor_stops"] && !plan["quick_wear"] && !plan["control_followup"]))
+		if((!waiting && !stable) || (plan["armor_stops"] && !plan["quick_wear"] && !plan["control_followup"] && !plan["npc_effect"] && !plan["npc_ward"]))
 			continue
 		// 飘字阶段优先立即命中。定身末尾优先能在恢复移动前落下的整组攻击。
 		var/datum/intent/second = plan["paired"]
@@ -624,7 +632,7 @@
 			else if(!waiting && !stable && plan["control_followup"] && valuable_art(plan))
 				// 首击被甲挡下时，仍比较能在控制窗口内接上的实伤；不挤占现成破绽。
 				LAZYADD(control_candidates, list(plan))
-			if(!plan["armor_stops"] || plan["control_followup"] || plan["hobble_value"] || plan["quick_wear"] || plan["short_wear"] || plan["pressure_wear"] || plan["area_value"])
+			if(!plan["armor_stops"] || plan["control_followup"] || plan["hobble_value"] || plan["quick_wear"] || plan["short_wear"] || plan["pressure_wear"] || plan["area_value"] || plan["npc_effect"] || plan["npc_ward"])
 				direct += list(plan)
 		// 仍有高频闪避反馈时保留原来的佯攻比较。弱点快攻、控制和磨甲按各自预期收益竞争。
 		if(length(stable_damage) && !frequent_defense_intent("dodge"))
@@ -662,7 +670,7 @@
 /datum/z121_ai_fight/proc/choose_safe_attack(list/plans, list/approach_plan, preview = FALSE, turf/position, list/preferred_plan)
 	var/list/best = preferred_plan || pressure_choice(plans)
 	var/datum/special_intent/preferred = best?["special"]
-	if(!preferred || !preferred.z121_self_commit() || !enemy_has_controls())
+	if(!preferred || !preferred.z121_self_commit() || !can_read_melee_cues())
 		return best
 	var/list/impacts = possible_weapon_impacts()
 	var/turf/origin = position || fighter.loc
@@ -850,7 +858,9 @@
 		return
 	if(restore_combat_loadout(state.opening))
 		return
-	if((weapon_switch || !state.threatened) && try_weapon_switch(state.opening))
+	// 回气时不另起换装。已收起旧件时允许在安全空档完成取物，不能一直空手等复攻。
+	var/rearming = weapon_switch && !weapon_switch.stowing && !pilot_avoid_depletion()
+	if((weapon_switch || !state.threatened) && (!resting || !is_admin_pilot() || rearming) && try_weapon_switch(state.opening))
 		return
 	if(resting)
 		recover_in_motion(state.distance, state.reserve, state.give_ground)
@@ -1205,6 +1215,10 @@
 		hold_parry = consider_entry && can_parry && can_press_windup()
 		if((!can_parry || (!hold_parry && prefer_light_dodge(reserve))) && can_dodge_incoming(incoming, can_parry))
 			desired = INTENT_DODGE
+		if(is_admin_pilot() && saving_stamina())
+			desired = pilot_defense_choice(incoming, desired, can_parry)
+			if(desired != INTENT_PARRY)
+				hold_parry = FALSE
 	if(desired != defense || fighter.d_intent != desired)
 		defense = desired
 		fighter.def_intent_change(defense)
@@ -1221,7 +1235,7 @@
 	return best_step && move_one(best_step, purpose = recovering_stamina ? "回气" : "射程控制", urgent = committed_threat())
 
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE, blade_reply = FALSE)
-	if(!pilot_can_act())
+	if(!pilot_can_act() || !profile_still_allowed())
 		return
 	if((dummy_level && !dummy_level.attack_ready()) || followup_delayed())
 		cancel_press()
@@ -1404,7 +1418,8 @@
 				brake_at_structure(blocker)
 		return FALSE
 	var/turf/contact = !is_searching() ? last_seen_tile : null
-	var/resting_step = recovering_stamina && !dummy_level?.basic && purpose == "一步断线"
+	var/short_escape = purpose == "连续断线"
+	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape)
 	var/picking_up = purpose == "拾回武器"
 	var/own
 	var/other
@@ -1422,7 +1437,14 @@
 			other = max(1, visible_enemy_reach())
 	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
-	if(resting_step && (!rest_cut_ready() || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
+	if(short_escape)
+		if(!rest_escape_matches(origin, destination, contact) || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
+			return FALSE
+		var/reach = max(1, visible_enemy_reach())
+		var/datum/intent/longest = rest_longest_intent(reach)
+		if(rest_clearance(origin, reach, longest) || (length(rest_escape_path) == 1 && !rest_clearance(destination, reach, longest)))
+			return FALSE
+	else if(resting_step && (!rest_cut_ready() || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
 		return FALSE
 	if(purpose == "预防下一击" && (!contact || !retreat_ready() || recovering_stamina || enemy_lane_to(destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
@@ -1468,6 +1490,8 @@
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		record_trap_exit(origin, fighter.loc)
 	if(fighter.loc == destination)
+		if(pilot_fatigue)
+			pilot_fatigue_step()
 		var/phase = urgent ? "紧急规避" : (is_searching() ? "失联搜索" : (recovering_stamina ? "交锋回气" : "正常交锋"))
 		movement_phases[phase]++
 		if(recovering_stamina && !dummy_level?.basic)
@@ -1478,7 +1502,7 @@
 			note_strike_escape(origin, destination)
 		if(contact)
 			note_spacing_move(origin, destination, contact, purpose, urgent, own, other, ran)
-			if(!urgent && !dummy_level?.basic && (resting_step || purpose == "预防下一击"))
+			if(!urgent && !dummy_level?.basic && ((resting_step && (!short_escape || length(rest_escape_path) == 1)) || purpose == "预防下一击"))
 				note_defensive_landing(origin, destination, contact, purpose, step_revision)
 		if(ran)
 			ran_steps++

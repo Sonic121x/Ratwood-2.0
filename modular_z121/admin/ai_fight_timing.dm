@@ -312,6 +312,7 @@
 
 /datum/z121_ai_fight/proc/clear_turn_cache()
 	SIGNAL_HANDLER
+	profile_turn_allowed = null
 	turn_facing = null
 	turn_origin = null
 	turn_goal = null

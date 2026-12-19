@@ -252,6 +252,7 @@
 /mob/living/carbon/human/attack_animal(mob/living/simple_animal/M)
 	var/datum/z121_ai_fight/session = z121_combat_ai
 	var/datum/z121_fight_foe/seen
+	var/datum/z121_incoming_round/animal_round
 	if(M && !M.swinging && M.melee_damage_upper > 0 && !HAS_TRAIT(M, TRAIT_PACIFISM))
 		client?.z121_fight_watch?.animal_attack(M)
 		if(!session)
@@ -260,11 +261,16 @@
 			seen = session.observe_hostility(M, M.used_intent)
 			if(seen)
 				session.animal_strike_started(seen)
+				if(session.is_admin_pilot() && M.used_intent)
+					animal_round = session.observe_melee_round(seen, M, src, M.used_intent)
 	. = ..()
 	if(!QDELETED(session) && session == z121_combat_ai)
 		if(.)
 			session.group_received(M, TRUE)
 		if(!QDELETED(seen) && !QDELETED(M))
+			// 兽击会等待前摇，且可能转给坐骑。只承认本体进入防御并收到的同一击。
+			if(. && animal_round && seen.incoming_round == animal_round && animal_round.defense_checked && session.pilot_can_act())
+				session.confirm_incoming_round(M, "命中")
 			session.animal_strike_ended(seen, M)
 
 /datum/z121_ai_fight/proc/group_projectile(mob/living/source, obj/projectile/projectile)

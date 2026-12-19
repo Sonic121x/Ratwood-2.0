@@ -196,6 +196,8 @@
 		),
 		"走位" = movement, "避险" = hazards, "异常与恢复" = recovery, "决策性能" = timing,
 	)
+	if(pilot_choices)
+		metrics["代打决策"] = pilot_metrics()
 	if(vision_report)
 		metrics["视野与感知"] = vision_metrics()
 	if(length(observed_species_tactics))

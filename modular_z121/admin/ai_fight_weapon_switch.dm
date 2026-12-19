@@ -15,6 +15,7 @@
 	var/pair_key
 	var/revision
 	var/observed_form
+	var/npc_profiled = FALSE
 	var/mob/living/target
 	var/turf/origin
 	var/open_until
@@ -78,6 +79,17 @@
 // 只比较主要部位和有明确收益的颅骨、咽喉，换好武器后仍由完整的选招流程复核。
 /datum/z121_ai_fight/proc/mount_attack_value(obj/item/rogueweapon/weapon, datum/intent/option, list/cache, guarded, power, require_gain)
 	var/blade = initial(option.blade_class)
+	var/datum/z121_npc_matchup/npc = npc_matchup(cache)
+	if(npc && isanimal(enemy))
+		var/ward = construct_policy == /mob/living/simple_animal/hostile/boss/lich
+		// 挂在腰背的武器尚未实际换握，按候选握法的基础力值核对门槛。
+		var/weight = npc.animal_factor(weapon, power / max(0.01, initial(option.damfactor)), ward)
+		var/barding = animal_armor_rating(blade)
+		if(barding && (blade in ARMOR_DR_PIERCE_TYPES))
+			weight /= 1 + 0.2 * barding
+		else if(barding && ((blade in ARMOR_DR_TYPES) || weapon.armor_penetration < barding))
+			weight *= 0.1
+		return weight
 	if(!ishuman(enemy))
 		var/modifier = species_attack_factor(weapon, blade, BODY_ZONE_CHEST)
 		return (require_gain && modifier <= 1) ? 0 : modifier
@@ -89,6 +101,8 @@
 		ratings = zone_armor_ratings(kind, cache, kind, FALSE)
 		cache[kind] = ratings
 	var/list/loss = cache["loss_[kind]"]
+	var/list/barriers = cache["barriers_[kind]"]
+	var/datum/component/silverbless/blessing = npc?.silver_weak && weapon.is_silver ? weapon.GetComponent(/datum/component/silverbless) : null
 	var/best = 0
 	var/static/list/regions = list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG, BODY_ZONE_PRECISE_SKULL, BODY_ZONE_PRECISE_NECK)
 	for(var/zone in regions)
@@ -102,6 +116,14 @@
 			else if((kind in ARMOR_DBLOCK_TYPES) && pen >= rating)
 				through = kind == "piercing" ? (pen == rating ? PEN_PASSTHROUGH_PROJ_EQUAL : PEN_PASSTHROUGH_PROJ_MORE) : PEN_PASSTHROUGH_MINIMUM + pen * PEN_PASSTHROUGH_RATIO
 		var/modifier = species_attack_factor(weapon, blade, zone, !rating || blade == BCLASS_PICK, can_cut)
+		if(npc)
+			var/direct = through * npc.direct_weight(zone, weapon.damtype, power * through)
+			if(weapon.is_silver && npc.silver_weak)
+				direct *= 1.25
+			var/extra = npc.secondary_value(zone, blade, power, through, weapon, null, FALSE, !!blessing?.is_blessed)
+			var/wear = !through && !npc.immune ? 0.12 * loss[zone] * initial(option.intent_intdamage_factor) * breakthrough_weight(barriers[zone], pen, null, TRUE) : 0
+			best = max(best, (direct + extra + wear) * (zone == check_zone(zone) ? 1 : 0.7))
+			continue
 		// 有主武器时，单纯磨甲或更高的面板伤害不足以打断当前战术。
 		if(require_gain && (!through || modifier <= 1))
 			continue
@@ -193,6 +215,7 @@
 			choice.target = enemy
 			choice.revision = control_revision
 			choice.observed_form = construct_revision
+			choice.npc_profiled = can_profile_npc()
 			choice.expires = world.time + delay + 3 SECONDS
 	if(choice && benchmark && hand_ready())
 		var/distance = get_dist(fighter, enemy)
@@ -209,6 +232,8 @@
 	if(QDELETED(src) || !change || weapon_switch != change || change.revision != control_revision || enemy != change.target || !has_control() || !fighter.cmode)
 		return FALSE
 	if(!change.restoring && change.observed_form != construct_revision)
+		return FALSE
+	if(!change.restoring && change.npc_profiled && !profile_eligible(live = TRUE))
 		return FALSE
 	if(fighter.loc != change.origin || fighter.active_hand_index != change.hand || fighter.get_inactive_held_item() != change.partner || change.partner?.wielded)
 		return FALSE
@@ -288,7 +313,7 @@
 		return FALSE
 	var/datum/z121_weapon_switch/change = weapon_switch
 	if(!change)
-		if(world.time < next_weapon_check || (!construct_policy && !no_attack && !needs_first_weapon()))
+		if(world.time < next_weapon_check || (!construct_policy && !no_attack && !needs_first_weapon() && !can_profile_npc()))
 			return FALSE
 		next_weapon_check = world.time + 1 SECONDS
 		if(!has_weapon_backup() || save_hand_for_recovery() || pickup_blocker() || attack_unresolved() || enemy_attack_pending() || is_searching() || !can_observe_enemy())

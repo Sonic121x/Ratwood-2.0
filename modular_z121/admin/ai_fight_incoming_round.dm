@@ -11,6 +11,8 @@
 	var/confirmed = FALSE
 	var/contact = FALSE
 	var/whiff = FALSE
+	var/defense_checked = FALSE
+	var/armor_checked = FALSE
 
 /datum/z121_fight_foe
 	var/datum/z121_incoming_round/incoming_round
@@ -88,7 +90,7 @@
 	if(primary && !pair)
 		forget_paired_sequence()
 	var/datum/z121_incoming_round/incoming = entry.incoming_round
-	var/impact_at = world.time + (weapon && has_swing_delay(intent) ? intent.swingdelay : 0)
+	var/impact_at = world.time + (isanimal(attacker) || (weapon && has_swing_delay(intent)) ? intent.swingdelay : 0)
 	// 仅在实际出手或拦截信号内辨认已经发出的副手。首击有前摇时，追加在首击落下的那拍开始。
 	if(attacker.dualwield_twoswing)
 		if(!incoming || incoming.revision != vision_revision || incoming.extra || abs(world.time - incoming.impact) > world.tick_lag)
@@ -116,7 +118,10 @@
 				// 原生在前摇、触及与失能复核以后才计数。起手本身不足以推进连段。
 				incoming.chain_hand = attacker.active_hand_index
 	incoming.intent = WEAKREF(intent)
-	// 徒手信号后直接进入 checkdefense，持械才会在此处等待前摇。
+	// 同轮双持共享防守步，防御和护甲结算则分别属于本次实际挥击。
+	incoming.defense_checked = FALSE
+	incoming.armor_checked = FALSE
+	// 人形徒手直接进入 checkdefense，持械与兽击会等待前摇。
 	incoming.impact = impact_at
 	if(primary && !incoming.extra)
 		on_melee_threat(incoming.id, incoming.paired_risk)
@@ -220,13 +225,21 @@
 /datum/z121_ai_fight/proc/incoming_round_metrics()
 	var/list/by_foe = list()
 	var/list/totals = list("独立来招" = 0, "实际交锋" = 0, "受击轮次" = 0, "实际追加" = 0, "追加预测" = 0, "追加预测验证" = 0, "脱距断线挥空" = 0)
+	var/pilot = player && !duel && !npc_pilot
+	if(pilot)
+		for(var/metric in list("进入防御", "定身未判定", "防御受限", "护甲吸收", "确认实伤", "无客户端命中复核", "结果未知"))
+			totals[metric] = 0
 	for(var/key in opponents)
 		var/datum/z121_fight_foe/entry = opponents[key]
 		if(!length(entry.incoming_totals))
 			continue
-		by_foe["对手[entry.number]"] = entry.incoming_totals.Copy()
-		for(var/metric in entry.incoming_totals)
-			totals[metric] += entry.incoming_totals[metric]
+		var/list/details = entry.incoming_totals.Copy()
+		if(pilot)
+			// 按独立来招计未知轮次。没有防守或伤害回执不等于对手挥空。
+			details["结果未知"] = max(0, details["独立来招"] - details["实际交锋"] - details["脱距断线挥空"])
+		by_foe["对手[entry.number]"] = details
+		for(var/metric in details)
+			totals[metric] += details[metric]
 	totals["未见预期追加"] = totals["追加预测"] - totals["追加预测验证"]
 	totals["连段证据失效"] = paired_evidence_lost
 	totals["分敌来招"] = by_foe
