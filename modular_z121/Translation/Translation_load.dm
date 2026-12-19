@@ -24,6 +24,7 @@
 #include "items/shield_heraldry_display.dm"
 #include "items/spellbooks.dm"
 #include "items/tabletop_games.dm"
+#include "items/weapon_names.dm"
 #include "magic/zizo.dm"
 
 #include "world/announcements.dm"

@@ -304,7 +304,7 @@
 	contains = list(/obj/item/rogueweapon/flail)
 
 /datum/supply_pack/rogue/Brigand/steelflail
-	name = "铁连枷"
+	name = "钢连枷"
 	cost = 20
 	contains =  list(/obj/item/rogueweapon/flail/sflail)
 

@@ -753,7 +753,7 @@
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/steel/flail
-	name = "铁连枷"
+	name = "钢连枷"
 	req_blade = /obj/item/blade/steel_sword
 	created_item = /obj/item/rogueweapon/flail/sflail
 	display_category = ITEM_CAT_WEAPONS_FLAILS

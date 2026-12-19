@@ -110,7 +110,7 @@
 	H.adjust_blindness(-3)
 	if(H.mind)
 		var/weapons = list("长剑","军刀","铁连枷", "钢制四分杖")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapon_choice = input_steel_flail_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
 			if("长剑")

@@ -46,7 +46,7 @@
 		if(H.mind.current)
 			H.mind.current.faction += "[H.name]_faction"
 		var/weapons = list(HAS_TRAIT(H, TRAIT_PSYDONIAN_GRIT) ? "耐战长剑" : "长剑", HAS_TRAIT(H, TRAIT_PSYDONIAN_GRIT) ? "耐战钉头锤" : "钢钉头锤", HAS_TRAIT(H, TRAIT_PSYDONIAN_GRIT) ? "耐战连枷" : "铁连枷", HAS_TRAIT(H, TRAIT_PSYDONIAN_GRIT) ? "耐战战斧" : "钢斧", HAS_TRAIT(H, TRAIT_PSYDONIAN_GRIT) ? "坚忍长矛" : "钩镰枪")
-		var/weapon_choice = input(H, "选择你的武器。", "披甲执兵") as anything in weapons
+		var/weapon_choice = input_steel_flail_loadout_display(H, weapons, "选择你的武器。", "披甲执兵")
 		switch(weapon_choice)
 			if("长剑", "耐战长剑")
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)

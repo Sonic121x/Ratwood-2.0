@@ -38,12 +38,21 @@
 			names[key] = initial(item_type.name) || key
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
+// 仅用于发放钢连枷的配装，保留各职业原有的选项键。
+/proc/input_steel_flail_loadout_display(mob/user, list/values, prompt, title)
+	var/static/list/names = list(
+		"铁连枷" = /obj/item/rogueweapon/flail/sflail::name,
+		"铁连枷与塔盾" = "钢连枷与塔盾",
+		"连枷与鸢盾" = "钢连枷与鸢盾",
+	)
+	return input_translation_choice(user, prompt, title, values, names, TRUE)
+
 /proc/input_church_loadout_display(mob/user, list/values, prompt, title)
 	var/static/list/names = list(
 		"Barbute" = "阿斯特拉塔巴尔布特盔", "Visored Barbute" = "羽饰阿斯特拉塔头盔", "Buckethelm" = "阿斯特拉塔桶盔",
 		"Holy Silver Bascinet" = "圣银尖盔", "Holy Silver Armet" = "圣银闭面盔", "Holy Silver Barbute" = "圣银巴尔布特盔",
 		"New Age" = "新式", "Classical" = "古典式",
-		"Longsword" = "圣座长剑", "Flail" = "铁连枷", "Mace" = "钢钉头锤", "Battle Axe" = "战斧",
+		"Longsword" = "圣座长剑", "Flail" = /obj/item/rogueweapon/flail/sflail::name, "Mace" = "钢钉头锤", "Battle Axe" = "战斧",
 		"Spear" = "圣座长矛", "Crossbow + Shortsword" = "十字弩 + 钢短剑",
 		"Solar Judgement" = "“曜日审判”", "Eclipsum Longsword" = "蚀辉长剑", "Moonlight Khopesh" = "月辉寇派什弯剑",
 		"Swift End" = "“迅捷旅途”", "Respite" = "喘息", "Plaguebringer Sickles" = "双持瘟灾之镰",

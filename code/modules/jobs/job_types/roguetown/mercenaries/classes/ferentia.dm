@@ -42,7 +42,7 @@
 	to_chat(H, span_warning("战斗经验与武艺可付不起食宿，真能买单的是马蒙。你只是看起来像个骑士，于是投身佣兵行会，把自己这副持剑卖力的身板卖给出价最高的人。"))
 	if(H.mind)
 		var/weapons = list("大剑", "穿甲刺剑", "长剑与鸢盾", "刺剑与小圆盾 - +速度/感知，-力量/体质", "战斧与鸢盾", "战锤与鸢盾", "连枷与鸢盾")
-		var/weapon_choice = input(H, "选择你的武器。", "整备武装") as anything in weapons
+		var/weapon_choice = input_steel_flail_loadout_display(H, weapons, "选择你的武器。", "整备武装")
 		switch(weapon_choice)
 			if("大剑")
 				backl = /obj/item/rogueweapon/scabbard/gwstrap

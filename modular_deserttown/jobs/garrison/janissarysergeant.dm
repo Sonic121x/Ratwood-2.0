@@ -105,7 +105,7 @@
 	H.adjust_blindness(-3)
 	if(H.mind)
 		var/weapons = list("罗姆法亚弯剑","铁连枷与塔盾","偃月刀","军刀与十字弩")	//Bit more unique than footsman, you are a jack-of-all-trades + slightly more 'elite'.
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapon_choice = input_steel_flail_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
 			if("罗姆法亚弯剑")
