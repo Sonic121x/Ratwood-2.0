@@ -725,7 +725,7 @@ SUBSYSTEM_DEF(job)
 		var/handled_resident_spawn = FALSE
 		if(istype(H, /mob/living/carbon/human))
 			if(should_use_towner_spawn(H, M?.client))
-				if(spawn_resident_in_tavern(H))
+				if(SSmapping?.current_map?.map_name != "Pilgrim" && spawn_resident_in_tavern(H)) // 自定义修改：朝圣城酒馆包含上锁客房，居民开局改用公共大厅的镇民出生点
 					handled_resident_spawn = TRUE
 				else
 					spawn_rank = "Towner"

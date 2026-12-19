@@ -47,6 +47,38 @@
 // 原生出生地标名与可选职业的内部 title 不一致，专用地标避免改变旧地图。
 /obj/effect/landmark/start/rockhillslaver/pilgrim
 	name = "Slaver"
+	jobspawn_override = list("Slaver")
+	delete_after_roundstart = FALSE
 
 /obj/effect/landmark/start/rockhillslave/pilgrim
 	name = "Slave"
+	delete_after_roundstart = FALSE
+
+// 开局按职业名逐个分配空位，之后再供晚加入使用，避免随机覆盖把多人送到同一格。
+/obj/effect/landmark/start/rockhillslave/pilgrim/after_round_start()
+	. = ..()
+	jobspawn_override = list(name)
+	LAZYADDASSOCLIST(GLOB.jobspawn_overrides, name, src)
+
+// 镇民和居民共用大厅的座位。满座时只沿同层通道找空地，避免把后来的人都叠在第一张椅子上。
+/obj/effect/landmark/start/villager/JoinPlayerHere(mob/M, buckle)
+	if(SSmapping?.current_map?.map_name != "Pilgrim" || !(locate(/mob/living) in loc))
+		return ..()
+
+	var/area/hall = get_area(src)
+	var/list/queue = list()
+	for(var/obj/effect/landmark/start/villager/seat in GLOB.start_landmarks_list)
+		if(seat.z == z && get_area(seat) == hall)
+			queue |= get_turf(seat)
+
+	for(var/i = 1; i <= length(queue); i++)
+		var/turf/current = queue[i]
+		for(var/turf/open/floor/spot in get_adjacent_open_turfs(current))
+			if((spot in queue) || get_area(spot) != hall || is_blocked_turf(spot, TRUE))
+				continue
+			if((locate(/obj/structure/stairs) in spot) || (locate(/obj/structure/fluff/railing) in spot) || !current.Adjacent(spot))
+				continue
+			if(!(locate(/mob/living) in spot))
+				return spot.JoinPlayerHere(M, FALSE)
+			queue += spot
+	return ..()

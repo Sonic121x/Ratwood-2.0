@@ -817,10 +817,6 @@
 	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/garrison/grim)
-"aeW" = (
-/obj/effect/landmark/start/rookie,
-/turf/open/floor/rogue/carpet,
-/area/rogue/indoors/town/garrison/grim)
 "aeX" = (
 /obj/structure/flora/roguegrass/herb/rosa,
 /turf/open/floor/rogue/grass,
@@ -6652,13 +6648,6 @@
 	},
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/under/cavewet/bogcaves/west)
-"aNE" = (
-/obj/structure/broadcast_horn/paid{
-	broadcaster_tag = "Slave Auction";
-	pixel_y = 16
-	},
-/turf/open/floor/rogue/cobblerock,
-/area/rogue/outdoors/town/grim)
 "aNI" = (
 /turf/open/floor/rogue/rooftop/green/west,
 /area/rogue/outdoors/mountains/grim)
@@ -23045,6 +23034,10 @@
 /obj/structure/fluff/railing/corner,
 /turf/open/floor/rogue/twig,
 /area/rogue/druidsgrove/grim/tree)
+"cNg" = (
+/obj/effect/landmark/start/guardsman,
+/turf/open/floor/rogue/ruinedwood/spiral,
+/area/rogue/indoors/town/garrison/grim)
 "cNh" = (
 /obj/effect/decal/remains/human,
 /obj/effect/decal/cleanable/blood,
@@ -30695,7 +30688,6 @@
 	dir = 1
 	},
 /obj/structure/fluff/railing/border,
-/obj/effect/landmark/start/guardsman,
 /turf/open/floor/rogue/ruinedwood/herringbone,
 /area/rogue/indoors/town/garrison/grim)
 "dHq" = (
@@ -50759,6 +50751,7 @@
 	color = "#3f3f3f";
 	dir = 4
 	},
+/obj/effect/landmark/start/orphan,
 /turf/open/floor/rogue/twig,
 /area/rogue/outdoors/town/grim)
 "geI" = (
@@ -62435,7 +62428,6 @@
 /area/rogue/indoors/town/physician)
 "hAw" = (
 /obj/item/reagent_containers/food/snacks/rogue/crackerscooked,
-/obj/effect/landmark/start/orphan,
 /obj/structure/bed/rogue/shit,
 /turf/open/floor/rogue/concrete/bronze,
 /area/rogue/outdoors/town/roofs/grim)
@@ -74321,10 +74313,6 @@
 "iTq" = (
 /turf/open/floor/rogue/rooftop/green/corner1/dirfive,
 /area/rogue/outdoors/town/roofs/grim)
-"iTu" = (
-/obj/effect/landmark/latejoin,
-/turf/open/floor/rogue/cobble,
-/area/rogue/outdoors/town/grim)
 "iTC" = (
 /obj/structure/roguewindow/stained/zizo,
 /turf/open/floor/rogue/concrete,
@@ -74871,6 +74859,10 @@
 	},
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/abandonedhotsprings/grim)
+"iWJ" = (
+/obj/effect/landmark/start/archivist,
+/turf/open/floor/rogue/ruinedwood/spiral,
+/area/rogue/indoors/town/magician/grim)
 "iWL" = (
 /turf/closed/wall/mineral/rogue/stonebrick,
 /area/rogue/outdoors/mountains/decap/grim)
@@ -77689,10 +77681,6 @@
 /obj/structure/fluff/statue/small,
 /turf/open/floor/rogue/cobblerock,
 /area/rogue/outdoors/rtfield/grim/south)
-"jnH" = (
-/obj/effect/landmark/start/manorguardsman,
-/turf/open/floor/rogue/tile,
-/area/rogue/indoors/town/garrison/grim)
 "jnI" = (
 /obj/effect/decal/edge{
 	color = "#3f3f3f"
@@ -83413,13 +83401,6 @@
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/outdoors/mountains/decap/gunduzirak)
-"jXN" = (
-/obj/machinery/light/rogue/candle/r,
-/obj/effect/landmark/start/guardsman{
-	dir = 8
-	},
-/turf/open/floor/rogue/ruinedwood/spiral,
-/area/rogue/indoors/town/garrison/grim)
 "jXO" = (
 /obj/machinery/light/rogue/torchholder{
 	dir = 1
@@ -99612,7 +99593,7 @@
 /turf/open/floor/rogue/hay,
 /area/rogue/indoors/town/grim)
 "lXT" = (
-/obj/effect/landmark/start/rookie,
+/obj/effect/landmark/start/manorguardsman,
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/garrison/grim)
 "lXV" = (
@@ -108526,7 +108507,6 @@
 /area/rogue/outdoors/rtfield/grim)
 "nbm" = (
 /obj/effect/landmark/start/rockhillslave/pilgrim,
-/obj/effect/landmark/start/rockhillslavelate,
 /turf/open/floor/rogue/blocks/newstone/alt,
 /area/rogue/under/town/basement/grim)
 "nbn" = (
@@ -125359,10 +125339,6 @@
 /mob/living/simple_animal/hostile/retaliate/rogue/spider,
 /turf/open/floor/rogue/dirt,
 /area/rogue/outdoors/exposed/under/sewer/grim)
-"pem" = (
-/obj/effect/landmark/start/guardsman,
-/turf/open/floor/carpet/royalblack,
-/area/rogue/indoors/town/garrison/grim)
 "peo" = (
 /obj/structure/stairs/stone{
 	dir = 1
@@ -131067,6 +131043,15 @@
 	},
 /turf/open/floor/rogue/blocks/paving/vert,
 /area/rogue/outdoors/mountains/decap/gunduzirak)
+"pLp" = (
+/obj/structure/fluff/railing/border/west,
+/obj/structure/table/wood,
+/obj/structure/broadcast_horn/paid{
+	broadcaster_tag = "Slave Auction";
+	pixel_y = 16
+	},
+/turf/open/floor/rogue/grass,
+/area/rogue/outdoors/town/grim)
 "pLq" = (
 /turf/closed/wall/mineral/rogue/stone/window/unbreakable,
 /area/rogue/under/cave/his_vault/two)
@@ -134208,7 +134193,6 @@
 /area/rogue/under/cave/licharena/grim)
 "qeJ" = (
 /obj/structure/chair/bench/couch/r,
-/obj/effect/landmark/start/guardsman,
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/garrison/grim)
 "qeK" = (
@@ -155665,15 +155649,6 @@
 "sHw" = (
 /turf/open/transparent/openspace,
 /area/rogue/outdoors/beach/forest/north/grim)
-"sHz" = (
-/obj/structure/fluff/walldeco/customflag{
-	pixel_x = 32
-	},
-/obj/effect/landmark/start/guardsman{
-	dir = 8
-	},
-/turf/open/floor/rogue/ruinedwood/spiral,
-/area/rogue/indoors/town/garrison/grim)
 "sHC" = (
 /obj/structure/roguerock,
 /turf/open/floor/rogue/dirt,
@@ -167322,10 +167297,6 @@
 	},
 /turf/open/floor/rogue/herringbone,
 /area/rogue/outdoors/town/roofs/grim)
-"uaC" = (
-/obj/effect/landmark/start/rookie,
-/turf/open/floor/rogue/carpet/lord/left,
-/area/rogue/indoors/town/garrison/grim)
 "uaD" = (
 /obj/structure/fluff/railing/border{
 	dir = 5
@@ -189095,6 +189066,10 @@
 /obj/effect/decal/cleanable/blood/tracks,
 /turf/open/floor/rogue/ruinedwood/turned,
 /area/rogue/under/underdark/grim)
+"wCi" = (
+/obj/effect/landmark/start/rookie,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/indoors/town/garrison/grim)
 "wCk" = (
 /obj/structure/fluff/nest{
 	name = "Hay";
@@ -192754,7 +192729,6 @@
 /area/rogue/under/underdark/north/grim)
 "wYg" = (
 /obj/structure/chair/bench/couch,
-/obj/effect/landmark/start/archivist,
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/town/magician/grim)
 "wYn" = (
@@ -397377,8 +397351,8 @@ dup
 rOV
 wQb
 qBC
-uaC
-uaC
+hay
+hay
 oOT
 vqd
 wrj
@@ -398523,7 +398497,7 @@ hXa
 rjc
 sFo
 qUj
-aeW
+kEm
 kEm
 kKO
 vqd
@@ -398905,7 +398879,7 @@ lDw
 rjc
 wQb
 qBC
-uaC
+hay
 vMP
 rjc
 bkn
@@ -399290,7 +399264,7 @@ bMd
 kzJ
 rjc
 rjc
-jnH
+kYQ
 kYQ
 aSh
 wvX
@@ -399671,7 +399645,7 @@ rjc
 rjc
 rjc
 rjc
-jnH
+kYQ
 mka
 rjc
 rjc
@@ -400818,7 +400792,7 @@ rjc
 rjc
 rjc
 wAI
-jnH
+kYQ
 kYQ
 xdo
 jrK
@@ -401193,14 +401167,14 @@ drY
 wvm
 rjc
 ecC
-nXw
+sDd
 xCI
 rjc
 rjc
 rjc
 rjc
 ruY
-jnH
+kYQ
 qpY
 rjc
 xnY
@@ -401580,7 +401554,7 @@ sDd
 rjc
 otZ
 pap
-hcF
+kYQ
 kYQ
 kYQ
 qpY
@@ -401961,7 +401935,7 @@ qvr
 sDd
 icL
 oaT
-hcF
+kYQ
 kYQ
 oaT
 lOm
@@ -403113,7 +403087,7 @@ rjc
 gyA
 lXT
 lXT
-pem
+tfL
 hRs
 rjc
 rjc
@@ -403499,9 +403473,9 @@ tty
 sUV
 wMk
 cPc
-fsF
+sDd
 aZf
-fsF
+sDd
 sDd
 sDd
 phW
@@ -403881,9 +403855,9 @@ dHp
 bcO
 sDd
 hBr
-fJt
-sHz
-jXN
+sDd
+hBr
+gEP
 hBr
 sDd
 rjc
@@ -493384,7 +493358,7 @@ iWW
 wUb
 kqz
 wBw
-aNE
+gRB
 gRB
 gRB
 gRB
@@ -494530,7 +494504,7 @@ rhO
 dxU
 xcq
 cWI
-fRf
+pLp
 qEK
 qbV
 dfx
@@ -510588,11 +510562,11 @@ gRB
 nNn
 aDp
 aDp
-iTu
+aDp
 gRB
 nQh
 bQx
-bDh
+vkH
 bQx
 bQx
 bQx
@@ -510970,11 +510944,11 @@ aDp
 kMz
 aDp
 xNU
-iTu
+aDp
 aDp
 kMz
 bDh
-bDh
+vkH
 uZN
 bDh
 bDh
@@ -519999,8 +519973,8 @@ eUm
 rzo
 bBP
 vQB
-kYQ
-kYQ
+hcF
+hcF
 bBP
 ekP
 sDd
@@ -520381,14 +520355,14 @@ cMZ
 pXQ
 bBP
 fjJ
-kYQ
-kYQ
+hcF
+hcF
 bBP
 vUa
 sDd
-sDd
-sDd
-sDd
+fsF
+fsF
+cNg
 sDd
 sDd
 mTf
@@ -520768,9 +520742,9 @@ kYQ
 pLa
 sDd
 sDd
-sDd
-sDd
-sDd
+fJt
+cNg
+cNg
 pjG
 sDd
 mTf
@@ -521145,13 +521119,13 @@ eUm
 qQJ
 bBP
 bPd
-kYQ
+hcF
 kYQ
 bBP
 dLu
-sDd
-sDd
-sDd
+nXw
+fJt
+fJt
 tdo
 gvO
 pjG
@@ -521527,7 +521501,7 @@ sZl
 iYL
 bBP
 hNt
-kYQ
+hcF
 pGT
 bBP
 bBP
@@ -521915,8 +521889,8 @@ dbA
 bBP
 bRj
 pOw
-kxX
-kxX
+wCi
+wCi
 tse
 uRJ
 bBP
@@ -522297,8 +522271,8 @@ bGh
 bBP
 leU
 vKJ
-kxX
-kxX
+wCi
+wCi
 pOw
 rGq
 bBP
@@ -639297,7 +639271,7 @@ pVh
 uBD
 azg
 puL
-dBj
+iWJ
 qqJ
 hor
 kJF

@@ -164,6 +164,14 @@
 	var/static/list/labels = list("None" = "无", "Elvish Saber" = "精灵军刀", "Elvish Dagger" = "精灵匕首", "Holy See" = "格伦泽尔霍夫特教廷", "Orthodoxy" = "奥塔瓦正教会", "Misdeed" = "轻罪")
 	return labels[value] || value
 
+/proc/get_item_choice_labels(list/item_options)
+	var/list/labels = list()
+	for(var/key in item_options)
+		var/obj/item/product = item_options[key]
+		if(ispath(product, /obj/item))
+			labels[key] = initial(product.name)
+	return labels
+
 /proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names, required = FALSE, timeout = 0)
 	var/list/options = list()
 	for(var/value in values)

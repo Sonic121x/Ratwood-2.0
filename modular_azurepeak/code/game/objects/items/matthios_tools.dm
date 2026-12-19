@@ -247,7 +247,7 @@ GLOBAL_LIST_INIT(da_bubbles, list(
 		"Meat Handpie" = /obj/item/reagent_containers/food/snacks/rogue/handpie/meat,
 		"Bread" = /obj/item/reagent_containers/food/snacks/rogue/bread,
 	)
-	var/food_choice = input_translation_choice(user, "要把祭品变成什么食物？", "王宴", food_options, list("Meat Tomatoplate" = "番茄肉盘", "Chocolate" = "巧克力", "Meat Handpie" = "手拿肉馅饼", "Bread" = "面包"))
+	var/food_choice = input_translation_choice(user, "要把祭品变成什么食物？", "王宴", food_options, get_item_choice_labels(food_options))
 	if(!food_choice)
 		return
 	var/result_type = food_options[food_choice]
