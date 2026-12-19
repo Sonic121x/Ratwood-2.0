@@ -2,6 +2,7 @@
 #define COMSIG_Z121_CASTING_CIRCLE_START "z121_casting_circle_start"
 #define COMSIG_Z121_CASTING_CIRCLE_END "z121_casting_circle_end"
 #define Z121_CIRCLE_STEPS 64
+#define Z121_CIRCLE_FINISH_TIME (0.2 SECONDS)
 
 /datum/quirk/z121_casting_circle
 	name = "施法法阵"
@@ -116,8 +117,8 @@
 		return
 	circle.set_step(Z121_CIRCLE_STEPS)
 	active_spell = null
-	// 松键或 do_after 完成可能与蓄满在同一刻，给最后一笔留出一次可见更新。
-	clear_at = world.time + 2
+	// 松键或画符完成可能与合阵同刻，给最后一笔留出提亮和回落的时间。
+	clear_at = world.time + Z121_CIRCLE_FINISH_TIME
 
 /datum/component/z121_casting_circle/process(seconds_per_tick)
 	if(clear_at)
@@ -215,14 +216,26 @@
 	anchored = TRUE
 	density = FALSE
 	var/reveal_step = 0
+	var/has_flashed = FALSE
 
 /obj/effect/z121_casting_circle/proc/set_step(step)
 	if(step == reveal_step)
 		return
 	reveal_step = step
 	alpha = step ? 255 : 0
-	if(!step || step == Z121_CIRCLE_STEPS)
+	if(!step)
+		// 连续施法可能在上一轮淡回原色前复用法阵。
+		animate(src)
+		color = initial(color)
+		has_flashed = FALSE
 		filters = null
+		return
+	if(step == Z121_CIRCLE_STEPS)
+		filters = null
+		if(!has_flashed)
+			has_flashed = TRUE
+			color = color_matrix_lightness(0.25)
+			animate(src, color = color_matrix_identity(), time = Z121_CIRCLE_FINISH_TIME)
 		return
 	// 所有法相共用逐笔展开的遮罩，每档仅解码一次。
 	var/static/list/masks = list()
@@ -235,3 +248,4 @@
 #undef COMSIG_Z121_CASTING_CIRCLE_START
 #undef COMSIG_Z121_CASTING_CIRCLE_END
 #undef Z121_CIRCLE_STEPS
+#undef Z121_CIRCLE_FINISH_TIME
