@@ -24,6 +24,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 
 /datum/controller/subsystem/custom_bootstrap/Initialize()
 	GLOB.z121_job_whitelist.initialize()
+	z121_exclude_forged_weapons_from_covenant()
 	cache_teleport_stone_spawns()
 	RegisterSignal(SSdcs, COMSIG_GLOB_PLAYER_LOGIN, PROC_REF(world_cleanup_on_player_login))
 	for(var/mob/living/body in GLOB.player_list)
