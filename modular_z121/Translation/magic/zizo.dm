@@ -21,6 +21,43 @@
 		"WALL" = "墙壁", "DOOR" = "门", "ILLUSORY WALL" = "幻墙", "REALITY REND" = "现实裂隙", "FUGE" = "异界织机")
 	return names[uppertext(value)] || value
 
+/// 神谕和秘闻任务共用同一份文本。只列当前地图上符合完成条件的区域，同名房间合并。
+/datum/zizogoal/New()
+	..()
+	var/area/target_type
+	switch(type)
+		if(/datum/zizogoal/worshipzizo_church, /datum/zizogoal/profaneshrine_church)
+			target_type = /area/rogue/indoors/town/church
+		if(/datum/zizogoal/worshipzizo_garrison)
+			target_type = /area/rogue/indoors/town/garrison
+		if(/datum/zizogoal/worshipzizo_warden)
+			target_type = /area/rogue/indoors/town/warden
+		if(/datum/zizogoal/profaneshrine_tavern)
+			target_type = /area/rogue/indoors/town/tavern
+		if(/datum/zizogoal/profaneshrine_bath)
+			target_type = /area/rogue/indoors/town/bath
+		if(/datum/zizogoal/profaneshrine_academy)
+			target_type = /area/rogue/indoors/town/academy
+		if(/datum/zizogoal/robgrave, /datum/zizogoal/profaneshrine_graveyard)
+			target_type = /area/rogue/outdoors/town/graveyard
+		else
+			return
+
+	var/list/area_types = typesof(target_type)
+	if(type == /datum/zizogoal/profaneshrine_academy)
+		area_types += typesof(/area/rogue/indoors/town/magician)
+	var/list/names = list()
+	for(var/area_type in area_types)
+		var/area/place = GLOB.areas_by_type[area_type]
+		if(!length(place?.contents))
+			continue
+		names |= place.building_label_display("name", place.name)
+	var/locations = english_list(names, initial(target_type.name), "或", "、")
+	name = replacetext(name, "{地点}", length(names) > 2 ? "[names[1]]等地" : locations)
+	desc = replacetext(desc, "{地点}", locations)
+	if(!length(names))
+		desc += "（当前地图未找到对应区域。）"
+
 /proc/zizo_scent_display(list/info)
 	var/static/list/distances = list("very close" = "近在咫尺", "nearby" = "就在附近", "far away" = "还在远处")
 	var/static/list/heights = list(", somewhere above" = "，在上方某处", ", somewhere below" = "，在下方某处")

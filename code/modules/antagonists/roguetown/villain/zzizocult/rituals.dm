@@ -61,8 +61,8 @@ GLOBAL_LIST_INIT(ritualslist, build_zizo_rituals())
 	desc = "在三名教外人士眼前礼赞齐佐。"
 
 /datum/zizogoal/worshipzizo_church
-	name = "在教堂礼赞齐佐"
-	desc = "进入教堂，礼赞齐佐。"
+	name = "在{地点}礼赞齐佐"
+	desc = "进入{地点}，礼赞齐佐。"
 
 /datum/zizogoal/drinklux
 	name = "饮下灵辉"
@@ -71,35 +71,35 @@ GLOBAL_LIST_INIT(ritualslist, build_zizo_rituals())
 
 /datum/zizogoal/robgrave
 	name = "盗墓"
-	desc = "挖开墓地里一座有标记的坟墓。"
+	desc = "在{地点}挖开一座有标记的坟墓。"
 
 /datum/zizogoal/worshipzizo_garrison
-	name = "在兵营礼赞齐佐"
-	desc = "进入兵营，礼赞齐佐。"
+	name = "在{地点}礼赞齐佐"
+	desc = "进入{地点}，礼赞齐佐。"
 
 /datum/zizogoal/worshipzizo_warden
-	name = "在守望者堡垒礼赞齐佐"
-	desc = "进入守望者堡垒，礼赞齐佐。"
+	name = "在{地点}礼赞齐佐"
+	desc = "进入{地点}，礼赞齐佐。"
 
 /datum/zizogoal/profaneshrine_church
-	name = "在教堂设立神龛"
-	desc = "在教堂内举行“竖立亵渎神龛”仪式。"
+	name = "在{地点}设立神龛"
+	desc = "在{地点}举行“竖立亵渎神龛”仪式。"
 
 /datum/zizogoal/profaneshrine_tavern
-	name = "在酒馆设立神龛"
-	desc = "在酒馆内举行“竖立亵渎神龛”仪式。"
+	name = "在{地点}设立神龛"
+	desc = "在{地点}举行“竖立亵渎神龛”仪式。"
 
 /datum/zizogoal/profaneshrine_bath
-	name = "在澡堂设立神龛"
-	desc = "在澡堂内举行“竖立亵渎神龛”仪式。"
+	name = "在{地点}设立神龛"
+	desc = "在{地点}举行“竖立亵渎神龛”仪式。"
 
 /datum/zizogoal/profaneshrine_academy
-	name = "在学院设立神龛"
-	desc = "在学院内举行“竖立亵渎神龛”仪式。"
+	name = "在{地点}设立神龛"
+	desc = "在{地点}举行“竖立亵渎神龛”仪式。"
 
 /datum/zizogoal/profaneshrine_graveyard
-	name = "在墓地设立神龛"
-	desc = "在教堂墓地内举行“竖立亵渎神龛”仪式。"
+	name = "在{地点}设立神龛"
+	desc = "在{地点}举行“竖立亵渎神龛”仪式。"
 
 /proc/complete_zgoal(mob/living/carbon/human/user, goal_type)
 	for(var/datum/zizogoal/gl in user.zizo_goals)
