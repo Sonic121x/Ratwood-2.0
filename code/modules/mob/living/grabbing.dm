@@ -253,6 +253,8 @@
 				if(iscarbon(M) && M != user)
 					user.stamina_add(rand(1,3))
 					var/mob/living/carbon/C = M
+					if(z121_dummy_wrestling(user, C, "勒颈")) // 自定义修改：勒颈已发动，护颈挡下也计入违规
+						return FALSE // 自定义修改：违规中止，不再追加窒息伤害
 					if(get_location_accessible(C, BODY_ZONE_PRECISE_NECK))
 						if(prob(25))
 							C.emote("choke")
@@ -307,6 +309,8 @@
 							if(H.age == AGE_ADULT)
 								// extra bit of balancing, only gonna work from behind
 								if(user && (H.dir == turn(get_dir(H, user), 180)))
+									if(z121_dummy_wrestling(user, H, "后颈压制")) // 自定义修改：从背后抓颈压制人偶视为违规
+										return FALSE // 自定义修改：阻止退场后追加麻痹
 									user.stamina_add(rand(2,5))
 									H.Paralyze(20) // 2 seconds of paralysis, might be a bit much...?
 									H.visible_message(span_danger("[user]揪住[H]的后颈皮，使其浑身瘫软！"), \
@@ -377,6 +381,8 @@
 				if(user.loc != M.loc)
 					to_chat(user, span_warning("我得站到对方身上。"))
 					return
+				if(z121_dummy_wrestling(user, M, "按地压制")) // 自定义修改：核对站位后只处理一次人偶压制
+					return FALSE // 自定义修改：不进入重复压制循环
 				var/stun_dur = max(((65 + (skill_diff * 10) + (user.grapple_str() * 5) - (M.grapple_str() * 5)) * combat_modifier), 20)
 				var/pincount = 0
 				var/list/pin_hold
@@ -402,6 +408,8 @@
 					badluckmessage(user)
 					user.stop_pulling()
 					return FALSE
+				if(z121_dummy_wrestling(user, M, "抓握推倒")) // 自定义修改：只在实际尝试推倒时判罚
+					return FALSE // 自定义修改：不对退场人偶执行推倒
 				user.stamina_add(rand(5,15))
 				if(M.compliance || prob(clamp((((4 + (((user.grapple_str() - M.grapple_str())/2) + skill_diff)) * 10 + rand(-5, 5)) * combat_modifier), 5, 95)))
 					M.visible_message(span_danger("[user]把[M]推倒在地！"), \
@@ -426,6 +434,8 @@
 			user.stamina_add(rand(3,8))
 			var/probby = clamp((((3 + (((user.grapple_str() - M.grapple_str())/4) + skill_diff)) * 10) * combat_modifier), 5, 95)
 			if(I)
+				if(z121_dummy_wrestling(user, M, "抓握缴械")) // 自定义修改：须有可缴械物品才算发动
+					return FALSE // 自定义修改：不从退场人偶转移武器
 				if(M.mind)
 					if(I.associated_skill)
 						probby -= M.get_skill_level(I.associated_skill) * 5
@@ -461,6 +471,8 @@
 		user.stop_pulling()
 		return
 	var/mob/living/carbon/C = grabbed
+	if(z121_dummy_wrestling(user, C, limb_grabbed?.body_zone == BODY_ZONE_HEAD ? "扭动头部" : "扭动肢体")) // 自定义修改：在护甲吸收前确认人偶扭肢违规
+		return // 自定义修改：违规后停止扭肢伤害和拆肢
 	var/damage = user.get_punch_dmg()
 	var/armor_block = C.run_armor_check(limb_grabbed, "slash", armor_penetration = PEN_NONE, damage = damage)
 	if(grabbed == user && limb_grabbed.status == BODYPART_ROBOTIC)	//removing ones own prosthetic should not be violent, nor damaging
@@ -556,6 +568,8 @@
 		to_chat(H, span_warning("我为什么要这么做？我疯了吗？！"))
 		return FALSE
 	var/mob/living/carbon/C = grabbed
+	if(z121_dummy_wrestling(H, C, "抓握头撞")) // 自定义修改：仅判罚抓住人偶后发动的头撞
+		return FALSE // 自定义修改：终止双方撞击伤害
 	var/obj/item/bodypart/Chead = C.get_bodypart(BODY_ZONE_HEAD)
 	var/obj/item/bodypart/Hhead = H.get_bodypart(BODY_ZONE_HEAD)
 	var/armor_block = C.run_armor_check(Chead, "blunt")
@@ -698,6 +712,8 @@
 		user.stop_pulling()
 		return
 	var/mob/living/carbon/C = grabbed
+	if(z121_dummy_wrestling(user, C, "抓握猛砸")) // 自定义修改：砸向地面或家具共用同一判罚入口
+		return // 自定义修改：不再伤害退场人偶
 	var/armor_block = C.run_armor_check(limb_grabbed, d_type, armor_penetration = PEN_NONE)
 	var/damage = user.get_punch_dmg()
 	var/unarmed_skill = user.get_skill_level(/datum/skill/combat/unarmed)

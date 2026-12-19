@@ -44,6 +44,8 @@
 
 /datum/z121_ai_fight/proc/level_changed(mob/living/source, old_z, new_z)
 	SIGNAL_HANDLER
+	if(source == fighter && weapon_switch)
+		cancel_weapon_switch()
 	if(uses_pawn_vision())
 		reset_pawn_observation()
 	if(source == enemy)
@@ -91,6 +93,8 @@
 /datum/z121_ai_fight/proc/lose_contact(switching = FALSE)
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
+	if(weapon_switch)
+		cancel_weapon_switch()
 	finish_stall(switching ? "切换目标" : "失去视野")
 	ready_opportunity = null
 	reset_contact_pressure()

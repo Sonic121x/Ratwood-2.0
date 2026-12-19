@@ -18,11 +18,11 @@
 	var/helmet_breach = NONE
 
 /datum/z121_ai_fight/proc/note_helmet_attempt(datum/z121_melee_attempt/attempt)
-	if(construct_policy && attempt.strike_kind == "纯磨甲" && check_zone(attempt.aimed_zone) == BODY_ZONE_HEAD)
+	if(focus_helmet() && attempt.strike_kind == "纯磨甲" && check_zone(attempt.aimed_zone) == BODY_ZONE_HEAD)
 		recap_helmet_attempts++
 
 /datum/z121_ai_fight/proc/helmet_pressure_paused()
-	if(!construct_policy || world.time >= helmet_pause_until || !ishuman(enemy))
+	if(!focus_helmet() || world.time >= helmet_pause_until || !ishuman(enemy))
 		return FALSE
 	var/obj/item/clothing/layer = helmet_resistance?.resolve()
 	if(!layer || layer.obj_broken || layer.loc != enemy)
@@ -31,7 +31,7 @@
 	return !!visible[layer]
 
 /datum/z121_ai_fight/proc/helmet_pressure_weight(zone, list/barriers)
-	if(!construct_policy || !length(barriers) || check_zone(zone) != BODY_ZONE_HEAD)
+	if(!focus_helmet() || !length(barriers) || check_zone(zone) != BODY_ZONE_HEAD)
 		return 1
 	// barriers 仅含可见防具。暂停只跟随原实例，不能连带压低其他无遮蔽部位的收益。
 	if(world.time < helmet_pause_until)
@@ -75,7 +75,7 @@
 		cast_impact.helmet_absorbed = TRUE
 
 /datum/z121_ai_fight/proc/record_helmet_absorb(datum/z121_melee_attempt/attempt)
-	if(!construct_policy || attempt.helmet_revision != construct_revision || attempt.helmet_worn || attempt.broken_coverage)
+	if(!focus_helmet() || attempt.helmet_revision != construct_revision || attempt.helmet_worn || attempt.broken_coverage)
 		return
 	var/obj/item/clothing/layer = attempt.helmet_layer?.resolve()
 	if(!layer || layer.obj_broken || layer.loc != enemy)

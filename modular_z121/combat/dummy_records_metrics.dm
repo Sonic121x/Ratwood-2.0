@@ -198,4 +198,10 @@
 	)
 	if(vision_report)
 		metrics["视野与感知"] = vision_metrics()
+	if(length(observed_species_tactics))
+		metrics["种族适配"] = list(
+			"公开线索" = observed_species_tactics.Copy(), "改变瞄点或招式" = recap_species_changes,
+			"头颈普攻瞄准" = recap_head_aims, "实际命中头颈" = recap_head_hits, "头颈实伤" = recap_head_damage,
+			"战技命中头颈" = recap_head_cast_hits, "战技头颈实伤" = recap_head_cast_damage,
+		)
 	return metrics

@@ -517,6 +517,7 @@
 #include "admin/ai_fight_vision_records.dm"
 #include "admin/ai_fight_warning_memory.dm"
 #include "admin/ai_fight_grip.dm"
+#include "admin/ai_fight_weapon_switch.dm"
 #include "admin/ai_fight_disarm.dm"
 #include "admin/ai_fight_openings.dm"
 #include "admin/ai_fight_counter_windows.dm"

@@ -4,6 +4,20 @@
 	var/atom/movable/screen/z121_pilot_readout/readout
 	var/atom/movable/screen/z121_pilot_button/pause_button
 	var/toolbar_snapshot
+	var/last_strike_until = 0
+
+// 同场暂停、失联、转火不会重开会话。新场次作废旧的战技和追加击回执。
+/datum/z121_fight_watch/proc/begin_readout()
+	strike_sequence++
+	last_strike = null
+	last_result = null
+	last_strike_until = 0
+	refresh_toolbar()
+
+/datum/z121_fight_watch/proc/finish_readout()
+	if(last_strike)
+		last_strike_until = world.time + 3 SECONDS
+	refresh_toolbar()
 
 /datum/z121_fight_watch/proc/clear_toolbar()
 	if(player && toolbar)
@@ -15,6 +29,10 @@
 	toolbar_snapshot = null
 
 /datum/z121_fight_watch/proc/refresh_toolbar()
+	if(last_strike_until && world.time >= last_strike_until)
+		last_strike_until = 0
+		last_strike = null
+		last_result = null
 	if(!valid() || !fighter.hud_used || fighter.hud_used.hud_version == HUD_STYLE_NOHUD)
 		if(toolbar)
 			clear_toolbar()
@@ -47,24 +65,26 @@
 	if(focus_name && current_name && current != focus && fight.primary_foe?.priority >= 300 && !paused && !manual_until)
 		response = fight.primary_foe.reason == "抓握者" ? "解抓" : "应急"
 	var/state = control_label()
-	var/snapshot = "[state]\t[paused]\t[length(enemies)]\t[focus_name]\t[response]\t[current_name]\t[last_strike]\t[last_result]"
+	var/expanded = !!fight || !!last_strike_until
+	var/snapshot = "[expanded]\t[state]\t[paused]\t[length(enemies)]\t[focus_name]\t[response]\t[current_name]\t[last_strike]\t[last_result]"
 	if(snapshot == toolbar_snapshot)
 		return
 	toolbar_snapshot = snapshot
 	pause_button.set_caption(paused ? "恢复" : "暂停")
 	var/state_color = paused ? "#ffcb85" : "#94e3ca"
-	var/summary = "<div style='font-family:Microsoft YaHei,sans-serif;font-size:10px;line-height:14px;color:#f0ede4'>"
-	summary += "<b style='color:#ffdb97'>AI代打</b>　<span style='color:[state_color]'>[state]</span>　敌人 [length(enemies)]<br>"
-	summary += "<span style='color:#b0c3dd'>主攻</span> [toolbar_name(focus_name) || "自动"]　<span style='color:#b0c3dd'>[response]</span> [toolbar_name(current_name) || "—"]<br>"
-	summary += "<span style='color:#b0c3dd'>上一击</span> [last_strike || "—"]<br>"
-	summary += "<span style='color:#b0c3dd'>结果</span> [last_result || "—"]</div>"
-	readout.maptext = summary
+	readout.set_expanded(expanded)
+	readout.set_line(1, "<b style='color:#ffdb97'>AI代打</b>　<span style='color:[state_color]'>[state]</span>　敌人 [length(enemies)]")
+	if(expanded)
+		readout.set_line(2, "<span style='color:#b0c3dd'>主攻</span> [toolbar_text(focus_name, 5) || "自动"]　<span style='color:#b0c3dd'>[response]</span> [toolbar_text(current_name, 5) || "—"]")
+		readout.set_line(3, "<span style='color:#b0c3dd'>上一击</span> [toolbar_text(last_strike, 14) || "—"]")
+		readout.set_line(4, "<span style='color:#b0c3dd'>结果</span> [toolbar_text(last_result, 15) || "—"]")
 
-/datum/z121_fight_watch/proc/toolbar_name(label)
+/datum/z121_fight_watch/proc/toolbar_text(label, limit)
 	if(!label)
 		return
-	var/plain = html_decode(label)
-	return html_encode(length_char(plain) > 6 ? "[copytext_char(plain, 1, 6)]…" : plain)
+	var/plain = replacetext(replacetext(html_decode(label), "\n", " "), ascii2text(13), "")
+	plain = replacetext(plain, "\t", " ")
+	return html_encode(length_char(plain) > limit ? "[copytext_char(plain, 1, limit)]…" : plain)
 
 // observer.dm 的 sync_observed_screens 还会整份复制被观察者的 client.screen。
 // 在同名入口过滤代打私有对象，保留普通 HUD、状态提示和观察视野的原生同步。
@@ -74,25 +94,54 @@
 	LAZYOR(observed_screens, screen_object)
 	client.screen |= screen_object
 
-// 底板只生成一次。战况文字允许点透，只有按钮拦截鼠标。
+// 每行独立定位，不依赖客户端对 maptext 多行行距的处理。子对象不占按钮序号。
 /atom/movable/screen/z121_pilot_readout
 	screen_loc = "EAST-6:10,NORTH-3:14"
 	layer = ABOVE_HUD_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	maptext_width = 196
-	maptext_height = 60
-	maptext_x = 7
-	maptext_y = 3
+	var/list/rows = list()
+	var/expanded
 
 /atom/movable/screen/z121_pilot_readout/Initialize(mapload)
 	. = ..()
-	var/static/icon/background
-	if(!background)
-		background = icon('icons/hud/storage.dmi', "blank")
-		background.Scale(208, 64)
-		background.DrawBox("#101922dc", 1, 1, 208, 64)
-		background.DrawBox("#c49a5d", 1, 1, 2, 64)
-	icon = background
+	for(var/index in 1 to 4)
+		var/atom/movable/screen/maptext_holder/row = new(src)
+		row.icon = null
+		row.layer = ABOVE_HUD_LAYER + 0.01
+		row.maptext_x = 7
+		row.maptext_width = 195
+		row.maptext_height = 16
+		rows += row
+		vis_contents += row
+
+/atom/movable/screen/z121_pilot_readout/Destroy()
+	QDEL_LIST(rows)
+	return ..()
+
+/atom/movable/screen/z121_pilot_readout/proc/set_expanded(show_all)
+	if(!isnull(expanded) && expanded == show_all)
+		return
+	expanded = show_all
+	var/static/list/backgrounds = list()
+	var/count = expanded ? 4 : 1
+	var/height = 18 * count + 4
+	if(!backgrounds["[count]"])
+		var/icon/background = icon('icons/hud/storage.dmi', "blank")
+		background.Scale(208, height)
+		background.DrawBox("#101922dc", 1, 1, 208, height)
+		background.DrawBox("#c49a5d", 1, 1, 2, height)
+		backgrounds["[count]"] = background
+	icon = backgrounds["[count]"]
+	for(var/index in 1 to length(rows))
+		var/atom/movable/screen/maptext_holder/row = rows[index]
+		if(index > count)
+			row.maptext = null
+		else
+			row.maptext_y = 3 + (count - index) * 18
+
+/atom/movable/screen/z121_pilot_readout/proc/set_line(index, message)
+	var/atom/movable/screen/maptext_holder/row = rows[index]
+	row.maptext = "<div style='font-family:Microsoft YaHei,sans-serif;font-size:10px;color:#f0ede4;white-space:nowrap'>[message]</div>"
 
 /atom/movable/screen/z121_pilot_button
 	layer = ABOVE_HUD_LAYER

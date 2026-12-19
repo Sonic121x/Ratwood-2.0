@@ -304,7 +304,11 @@
 		visible_message("<span class='danger'>[src]掷出了[thrown_thing]。</span>", \
 						"<span class='danger'>我掷出了[thrown_thing]。</span>")
 		log_message("投掷了 [thrown_thing]", LOG_ATTACK)
-		thrown_thing.safe_throw_at(target, thrown_range, thrown_speed, src, null, null, null, move_force)
+		if(istype(thrown_thing, /mob/living/carbon/human/species/z121_practice/combat_dummy)) // 自定义修改：人偶抓投仅在确认实投后判罚
+			var/mob/living/carbon/human/species/z121_practice/combat_dummy/dummy = thrown_thing // 自定义修改：限定本次被投掷的人偶
+			dummy.throw_from_grab(target, thrown_range, thrown_speed, src, move_force) // 自定义修改：在首步碰撞前核对挑战者
+		else // 自定义修改：其余投掷维持原生处理
+			thrown_thing.safe_throw_at(target, thrown_range, thrown_speed, src, null, null, null, move_force) // 自定义修改：保留普通投掷参数
 		changeNext_move(CLICK_CD_MELEE)
 		if(!used_sound)
 			used_sound = pick(PUNCHWOOSH)

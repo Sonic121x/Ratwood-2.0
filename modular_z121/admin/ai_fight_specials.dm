@@ -229,6 +229,9 @@
 
 // 只对本波可穿透的固定落点计种族收益。自选部位已走瞄准评分，控制和后招在外层另计。
 /datum/z121_ai_fight/proc/fixed_species_weight(datum/special_intent/special, obj/item/weapon, impact, feint_setup, list/choice)
+	// 对简单生物，通用战技直接走 target.attacked_by，只有武器来源确认为银器才额外消耗壁垒。
+	if(construct_policy == /mob/living/simple_animal/hostile/boss/lich)
+		return species_attack_factor(weapon, null, null)
 	if(!construct_policy || !ishuman(enemy) || !istype(weapon, /obj/item/rogueweapon))
 		return 1
 	var/zone
@@ -250,7 +253,9 @@
 		var/right = foot ? BODY_ZONE_PRECISE_R_FOOT : BODY_ZONE_R_LEG
 		var/left_share = special.z121_fixed_power(fighter, enemy, 1, left, damage_type)
 		var/right_share = special.z121_fixed_power(fighter, enemy, 1, right, damage_type)
-		return ((left_share == 1 ? species_zone_weight(left) : left_share) + (right_share == 1 ? species_zone_weight(right) : right_share)) / (left_share + right_share)
+		var/left_value = left_share == 1 ? species_attack_factor(weapon, null, left, can_cut = FALSE, special = TRUE) : left_share
+		var/right_value = right_share == 1 ? species_attack_factor(weapon, null, right, can_cut = FALSE, special = TRUE) : right_share
+		return (left_value + right_value) / (left_share + right_share)
 	else
 		var/static/list/chest_specials = typecacheof(list(
 			/datum/special_intent/piercing_lunge, /datum/special_intent/ground_smash, /datum/special_intent/flail_sweep,
@@ -264,7 +269,16 @@
 	if(!zone)
 		return 1
 	choice["fixed_zone"] = zone
-	return counter_special_blocked(special, impact, null, weapon, feint_setup) ? 1 : species_zone_weight(zone)
+	if(counter_special_blocked(special, impact, null, weapon, feint_setup))
+		return 1
+	var/static/list/blunt_specials = typecacheof(list(
+		/datum/special_intent/upper_cut, /datum/special_intent/arcyne_descent, /datum/special_intent/ground_smash,
+		/datum/special_intent/flail_sweep, /datum/special_intent/greatflail_swing, /datum/special_intent/polearm_backstep,
+	))
+	// 战技直接结算伤害，无法复用普攻击中后的断肢流程。破甲突刺全穿透也不代表可以越甲重创。
+	var/blade = is_type_in_typecache(special, blunt_specials) ? BCLASS_BLUNT : null
+	var/crit = !istype(special, /datum/special_intent/piercing_lunge) || !armor_rating(enemy, zone, "stab")
+	return species_attack_factor(weapon, blade, zone, crit, FALSE, TRUE)
 
 /datum/special_intent/side_sweep/z121_wave_power(mob/living/user, mob/living/target, obj/item/weapon, wave_number, time_to_hit = null, feint_setup = FALSE)
 	if(!weapon || !(target.mobility_flags & MOBILITY_STAND))

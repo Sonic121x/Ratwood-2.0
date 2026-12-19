@@ -40,6 +40,12 @@
 	if(QDELETED(offender) || offender.stat == DEAD)
 		return
 	to_chat(offender, span_userdanger("你们触怒了拉沃克斯！"))
+	z121_burn_to_half_health(offender)
+
+// 人偶判罚和束带雷罚共用单体伤害计算。特效、通知和适用对象由各自场景决定。
+/proc/z121_burn_to_half_health(mob/living/carbon/human/offender)
+	if(QDELETED(offender) || offender.stat == DEAD)
+		return
 	var/half_health = offender.maxHealth * 0.5
 	if(offender.health <= half_health || (offender.status_flags & GODMODE))
 		return

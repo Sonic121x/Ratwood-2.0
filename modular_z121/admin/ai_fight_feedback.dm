@@ -49,7 +49,8 @@
 		details += "·[parse_zone(zone)]"
 	if(stance)
 		details += "·[stance]"
-	var/limit = max(2, 13 - length_char(details))
+	// 预留手位、选区和姿态，仅截短招式名。
+	var/limit = max(2, 11 - length_char(details))
 	if(length_char(action) > limit)
 		action = "[copytext_char(action, 1, limit)]…"
 	return "[hand]·[action][details]"

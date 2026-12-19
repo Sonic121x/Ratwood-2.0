@@ -210,7 +210,7 @@
 		var/datum/z121_fight_watch/watch = feedback_watch()
 		attempt.strike_sequence = watch?.show_strike(strike_label(attacker.used_intent.name, attempt.aimed_zone, attacker.rmb_intent?.name))
 	record_intent_attempt(attempt, attacker.used_intent)
-	if(construct_policy)
+	if(focus_helmet())
 		note_helmet_attempt(attempt)
 	recent_attack_intents += attempt
 	if(length(recent_attack_intents) > 4)
@@ -776,7 +776,10 @@
 	if(opened || opening > max(0.7 SECONDS, windup))
 		precision += 0.65
 	// 各姿态共用部位和护甲估值，精度和重创收益在各自评分时计算。
-	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]"
+	var/can_cut = FALSE
+	if(construct_policy && !special && weapon && (blade_class == BCLASS_CUT || blade_class == BCLASS_CHOP) && !ispath(mode, /datum/rmb_intent/weak))
+		can_cut = species_can_cut(weapon, blade_class, strike_power(intent, mode))
+	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]|[can_cut]"
 	var/list/profile = cache[profile_key]
 	if(profile)
 		if(profile["bonus"] != bonus)
@@ -792,6 +795,12 @@
 	var/list/body = list()
 	var/list/generic_body = construct_policy ? list() : null
 	var/list/helmet_bonus = construct_policy ? list() : null
+	var/artery_value = species_artery_value()
+	var/crit_value = species_crit_value()
+	var/weigh_helmet = focus_helmet()
+	var/intent_value = construct_policy && !special ? species_intent_factor(intent) : 1
+	var/datum/component/silverbless/blessing = recognized_silver && weapon?.is_silver ? weapon.GetComponent(/datum/component/silverbless) : null
+	var/blessed = !!blessing?.is_blessed
 	var/list/wear = list()
 	var/list/progress = list()
 	var/list/priority = list()
@@ -802,20 +811,20 @@
 			value = 1.15
 		else if(zone2covered(zone, FEET))
 			value = (enemy.mobility_flags & MOBILITY_STAND) ? 0.65 : 0.45
-		var/artery_gain = 1
+		var/precise_gain = 0
+		var/precision_weight = crit_value
 		if(!rating && precision)
 			switch(zone)
 				if(BODY_ZONE_PRECISE_L_EYE, BODY_ZONE_PRECISE_R_EYE)
 					if(blade_class in GLOB.stab_bclasses)
-						value *= 1 + precision
+						precise_gain = precision
 				if(BODY_ZONE_PRECISE_NECK)
 					if(blade_class in GLOB.artery_bclasses)
-						artery_gain = 1 + precision
-						if(!construct_policy)
-							value *= artery_gain
+						precise_gain = precision
+						precision_weight *= artery_value
 				if(BODY_ZONE_PRECISE_SKULL)
 					if(blade_class in GLOB.fracture_bclasses)
-						value *= 1 + precision
+						precise_gain = precision
 		var/through = !rating ? 1 : 0
 		var/integrity = loss[zone] * factor
 		if(rating)
@@ -839,15 +848,23 @@
 			value *= armor_feedback_weight(intent, zone, penetration, rating)
 		body[zone] = dull ? 0 : through * value * (feedback?[zone] || 1)
 		if(construct_policy)
-			generic_body[zone] = body[zone] * artery_gain
-			body[zone] *= species_zone_weight(zone)
+			generic_body[zone] = body[zone] * (1 + precise_gain)
+			if(body[zone])
+				// 祝圣替换重创类型。战技直接结算所属大部位，不经过武器斩首流程。
+				var/crit_eligible = !rating || blade_class == BCLASS_PICK
+				var/impact_zone = special ? check_zone(zone) : zone
+				body[zone] *= intent_value * species_attack_factor(weapon, blade_class, impact_zone, crit_eligible, can_cut, !!special, blessed)
+				if(!blessed && !special)
+					body[zone] *= 1 + precise_gain * precision_weight
+		else
+			body[zone] *= 1 + precise_gain
 		// 全吸收只降低本体伤害预期。仍能消耗同件护甲时，连续攻击不会自我降权。
 		wear[zone] = integrity
 		var/usable_pen = !dull && (damage_type in ARMOR_DBLOCK_TYPES) ? penetration : PEN_NONE
 		var/gain = integrity * breakthrough_weight(barriers[zone], usable_pen, wear_seen)
 		progress[zone] = gain * (zone2covered(zone, FEET) ? 0.5 : 1)
 		priority[zone] = progress[zone] * focus[zone]
-		if(construct_policy && gain > 0 && check_zone(zone) == BODY_ZONE_HEAD)
+		if(weigh_helmet && gain > 0 && check_zone(zone) == BODY_ZONE_HEAD)
 			var/weight = helmet_pressure_weight(zone, barriers[zone])
 			helmet_bonus[zone] = (weight - 1) * (progress[zone] + 0.25 * priority[zone])
 	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "progress" = progress, "focus" = priority, "offsets" = cache["offsets_[REF(intent)]"])
@@ -1073,7 +1090,7 @@
 	if(construct_policy && aim["zone"])
 		aim["species_changed"] = aim["zone"] != generic_zone
 		aim["generic_peak"] = generic_best / 100
-		if(check_zone(aim["zone"]) != BODY_ZONE_HEAD)
+		if(species_prefers_head() && check_zone(aim["zone"]) != BODY_ZONE_HEAD)
 			aim["head_fallback"] = head_skip_reason(guarded_zone, head_allowed, head_through)
 		if(reliable && weak_score > best_score * 1.1)
 			weak_head["species_changed"] = TRUE
@@ -1710,7 +1727,7 @@
 				var/raw_aim = special_aim["zone"] ? special_aim["generic_score"] : 1
 				var/raw_peak = special_aim["zone"] ? special_aim["generic_peak"] : 1
 				set_species_scores(choice, special_aim, unweighted * raw_aim, unweighted * raw_peak)
-				if(choice["fixed_non_head"] || choice["fixed_zone"] == BODY_ZONE_CHEST)
+				if(species_prefers_head() && (choice["fixed_non_head"] || choice["fixed_zone"] == BODY_ZONE_CHEST))
 					choice["head_fallback"] = "战技固定部位"
 			plans += list(choice)
 	return plans

@@ -41,6 +41,8 @@
 	var/datum/z121_melee_attempt/trial
 	var/policy
 	var/identified
+	var/recognized_silver = FALSE
+	var/species_evidence
 	var/identified_at
 	var/unidentified_reason = "尚未辨认"
 	var/armor_serial = 0
@@ -326,6 +328,8 @@
 		primary_foe.watch_old_armor(shield)
 	primary_foe.policy = construct_policy
 	primary_foe.identified = recognized_species_name
+	primary_foe.recognized_silver = recognized_silver
+	primary_foe.species_evidence = species_evidence
 	primary_foe.identified_at = species_seen_at
 	primary_foe.unidentified_reason = species_unknown_reason
 	primary_foe.slow = paused_swings
@@ -379,6 +383,8 @@
 	construct_policy = primary_foe.policy
 	construct_revision++
 	recognized_species_name = primary_foe.identified
+	recognized_silver = primary_foe.recognized_silver
+	species_evidence = primary_foe.species_evidence
 	species_seen_at = primary_foe.identified_at
 	species_unknown_reason = primary_foe.unidentified_reason
 	paused_swings = primary_foe.slow
@@ -413,6 +419,8 @@
 	if(!target || next.retired || next == primary_foe)
 		return
 	changing_focus = TRUE
+	if(weapon_switch)
+		cancel_weapon_switch()
 	var/previous = primary_foe.number
 	finish_attack_outcome()
 	save_foe_memory()

@@ -154,11 +154,18 @@
 
 // 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
 /datum/z121_ai_fight/proc/stance_wound_weight(datum/intent/intent, mode, generic = FALSE)
-	var/artery_bonus = generic || !construct_policy
-	if(artery_bonus && ispath(mode, /datum/rmb_intent/aimed) && (intent.blade_class in GLOB.artery_bclasses))
-		return 1.1
-	if(ispath(mode, /datum/rmb_intent/strong) && ((intent.blade_class in GLOB.fracture_bclasses) || (artery_bonus && (intent.blade_class in GLOB.artery_strong_bclasses))))
-		return 1.1
+	var/artery_bonus = generic ? 1 : species_artery_value()
+	var/crit_value = generic ? 1 : species_crit_value()
+	if(!generic && recognized_silver && intent.masteritem?.is_silver)
+		var/datum/component/silverbless/blessing = intent.masteritem.GetComponent(/datum/component/silverbless)
+		if(blessing?.is_blessed)
+			return 1
+	if(ispath(mode, /datum/rmb_intent/aimed) && (intent.blade_class in GLOB.artery_bclasses))
+		return 1 + 0.1 * artery_bonus * crit_value
+	if(ispath(mode, /datum/rmb_intent/strong) && (intent.blade_class in GLOB.fracture_bclasses))
+		return 1 + 0.1 * crit_value
+	if(ispath(mode, /datum/rmb_intent/strong) && (intent.blade_class in GLOB.artery_strong_bclasses))
+		return 1 + 0.1 * artery_bonus * crit_value
 	return 1
 
 // 同一轮两手共用对手的实际防守记录。首击可利用已生效的破绽，追加击不能预支同一破绽。

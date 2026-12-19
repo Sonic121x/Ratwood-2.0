@@ -39,8 +39,15 @@
 				"火焰" = ratings.fire, "酸蚀" = ratings.acid, "魔法" = ratings.magic, "子弹" = ratings.bullet)
 	return info
 
-/proc/z121_dummy_record_config(mob/living/carbon/human/body)
-	var/datum/species/race = body.dna?.species
+/proc/z121_dummy_record_config(mob/living/carbon/human/body, datum/z121_ai_fight/observer)
+	// 对手可能遮面、骨化或变形。只记录开场已辨认的形态，不能用底层种族补全。
+	var/species_name
+	if(observer)
+		species_name = observer.recognized_species_name
+	else
+		var/datum/species/race = body.dna?.species
+		if(race)
+			species_name = initial(race.name)
 	var/list/stats = list()
 	for(var/id in MOBSTATS)
 		stats[get_stat_display_name(id)] = body.get_stat(id)
@@ -81,5 +88,5 @@
 		else if(!istype(item, /obj/item/clothing))
 			continue
 		equipment[slots[key]] = z121_dummy_record_item(item, slot < 0)
-	return list("种族" = race ? get_species_display_name(initial(race.name)) : "未知", "体型倍率" = body.dna?.current_body_size,
+	return list("种族" = species_name ? get_species_display_name(species_name) : "未知", "体型倍率" = body.dna?.current_body_size,
 		"属性" = stats, "战斗技能" = skills, "战斗特性" = traits, "主手" = body.active_hand_index == 1 ? "左手" : "右手", "装备" = equipment)

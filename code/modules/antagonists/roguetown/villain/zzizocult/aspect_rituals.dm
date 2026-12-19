@@ -2673,6 +2673,8 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		revert_cast()
 		return FALSE
 
+	if(z121_dummy_wrestling(user, target, "暗焰擒拿")) // 自定义修改：通过强力抓取检查后判定人偶违规
+		return TRUE // 自定义修改：招式已发动，终止后续擒拿和伤害
 	var/datum/component/wrestle_combat_tracker/tracker = user.GetComponent(/datum/component/wrestle_combat_tracker)
 	if(!tracker)
 		tracker = user.AddComponent(/datum/component/wrestle_combat_tracker)

@@ -25,6 +25,7 @@
 /datum/z121_ai_fight/proc/species_snapshot(list/plan)
 	return list(
 		"revision" = construct_revision,
+		"assessment" = species_evidence,
 		"zone" = plan["zone"],
 		"changed" = plan["species_changed"],
 		"move_changed" = plan["species_move_changed"],
@@ -61,6 +62,8 @@
 /datum/z121_ai_fight/proc/log_species_choice(list/choice, list/row)
 	var/list/entry = choice["species"]
 	var/list/original = entry["original"]
+	if(entry["assessment"])
+		row["summary"] += "　[html_encode(entry["assessment"])]"
 	if(entry["reviewed"])
 		if(original)
 			row["summary"] += species_score_detail(original, "种族评分")
@@ -104,11 +107,16 @@
 	if(recognized_species_name)
 		var/species_label = html_encode(get_species_display_name(recognized_species_name))
 		lines += "种族识别　[wave_recap_time(species_seen_at)] 首次辨认，最近确认为[species_label]。[construct_policy ? "采用针对性评分。" : "该种族沿用通用策略。"]"
+	else if(species_evidence)
+		lines += "种族未辨认　[html_encode(species_evidence)]。"
 	else
 		lines += "种族识别　[html_encode(species_unknown_reason)]，沿用通用策略。"
-	if(construct_revision)
+	if(length(observed_species_tactics))
+		lines += "可见依据及应对　[html_encode(observed_species_tactics.Join("、"))]。"
+	if(length(observed_species_tactics) || recap_species_changes)
 		lines += "种族调整　改变瞄点或招式 [recap_species_changes] 次。改选其他部位　[format_recap_counts(recap_head_fallbacks)]。"
 		lines += "种族策略生效期间的头部选区（含面部与咽喉）　普攻瞄准 [recap_head_aims] 击，命中 [recap_head_hits] 击，实伤 [recap_head_damage] 击。战技自主瞄准 [recap_head_cast_aims] 次，含固定部位共命中 [recap_head_cast_hits] 次，实伤 [recap_head_cast_damage] 次。"
 		lines += "头部弱点（选区穿透机会低于 50%）　尝试 [recap_head_weak.attempts] 次，命中头部 [recap_head_weak.results["hit"] || 0] 次，头部实伤 [recap_head_weak.damaging_hits] 次。"
-		lines += helmet_recap_line()
+		if(recap_helmet_attempts || recap_helmet_worn || recap_helmet_pauses)
+			lines += helmet_recap_line()
 	return lines

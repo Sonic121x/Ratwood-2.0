@@ -107,7 +107,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 			report["镜像核对"] = practice.mirror_opening_report
 		report["模式"] = practice.lethal ? "真实厮杀" : "安全对练"
 		report["人偶开场"] = z121_dummy_record_config(body)
-		report["挑战者开场"] = z121_dummy_record_config(practice.target)
+		report["挑战者开场"] = z121_dummy_record_config(practice.target, fight)
 	else
 		report["模板"] = fight.npc_pilot ? "[body.type]" : "管理员当前身体"
 		report["配置"] = "现有装备"
@@ -146,6 +146,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 			return "主动中止"
 		return "中止"
 	// 场次的结束文案从挑战者视角书写。弃战与正常击败分开。
+	if(findtext(reason, "违规中止，") == 1)
+		return "违规中止"
 	if(findtext(reason, "胜利，") == 1)
 		return "落败"
 	if(findtext(reason, "落败，") == 1)
@@ -174,6 +176,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	report["时长秒"] = elapsed / (1 SECONDS)
 	report["场次"] = ++serial
 	report["AI结果"] = ai_result(reason, practice)
+	if(practice?.wrestling_violation)
+		report["违规动作"] = practice.wrestling_violation
 	report[practice ? "结束原因（挑战者视角）" : "结束原因"] = reason
 	report[practice ? "人偶体力" : "AI体力"] = vitals
 	report["实际使用武器"] = used_weapons

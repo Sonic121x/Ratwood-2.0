@@ -271,6 +271,9 @@
 	var/casts = fight.recap_offensive_casts - disabled_results["cast"]
 	var/cast_hits = fight.recap_casts_on_target - disabled_results["cast_hit"]
 	var/cast_note = casts ? "人偶施放了 [casts] 次进攻战技，其中 [cast_hits] 次命中。战技单列，不计入普攻评分。" : ""
+	if(wrestling_violation)
+		report["note"] = "本场不评分，不计胜负。违规前你普攻 [player_swings] 次，命中 [player_hits] 次。人偶普攻 [incoming] 次，你化解 [defended] 次，被命中 [taken] 次。[disabled_note][cast_note]"
+		return report
 	if(!player_swings && !incoming)
 		report["note"] = "没有可评分的近战交锋，本场不评分。[disabled_note][cast_note]"
 		return report
@@ -282,7 +285,7 @@
 	var/score = round(100 * (attack + defense + endurance) / weight, 1)
 	report["score"] = score
 	report["grade"] = player_grade(score)
-	var/note = "胜负单列，摔跤不计分。"
+	var/note = "胜负单列。"
 	if(weight < 100)
 		note += "[player_swings ? "防守" : "进攻"]缺少样本，按其余两项所得 [round(attack + defense + endurance, 0.1)] / [weight] 折算为百分制。"
 	else

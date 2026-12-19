@@ -315,7 +315,7 @@
 		return
 	var/list/coverage = list()
 	var/rating = armor_rating(enemy, zone, damage_flag, coverage)
-	if(construct_policy && rating && check_zone(zone) == BODY_ZONE_HEAD)
+	if(focus_helmet() && rating && check_zone(zone) == BODY_ZONE_HEAD)
 		observe_helmet_layers(attempt, coverage, damage_flag, rating)
 	// 只有另一记确实命中的攻击才中断连续记录。招架、闪避或未确认结果不会进入这里。
 	if(helmet_resistance && helmet_resistance != attempt.helmet_layer && world.time >= helmet_pause_until)
@@ -467,7 +467,7 @@
 	var/followed_up = FALSE
 	var/quick_breach = FALSE
 	var/helmet_breach = FALSE
-	var/head_hit = construct_policy && check_zone(strike.zone) == BODY_ZONE_HEAD
+	var/head_hit = focus_helmet() && check_zone(strike.zone) == BODY_ZONE_HEAD
 	if(head_hit && helmet_resistance)
 		reset_helmet_pressure()
 	for(var/datum/z121_melee_attempt/breach as anything in armor_breaches)

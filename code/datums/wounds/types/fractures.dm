@@ -81,6 +81,7 @@
 	mortal = TRUE
 	/// Some head fractures will knock your lights out, if not flat-out paralyze you.
 	var/knockout = 10	//10 tick knockout (1 sec)
+	shatter_wound = TRUE // 自定义修改：恢复上游头部骨折对脆裂之躯的判定，子类按原生继承。
 
 /datum/wound/fracture/head/on_mob_gain(mob/living/affected)
 	. = ..()
@@ -244,6 +245,9 @@
 	if(HAS_TRAIT(affected, TRAIT_CRITICAL_WEAKNESS))
 		affected.emote("deathgurgle", forced = TRUE)
 		affected.death()
+	if(shatter_wound && HAS_TRAIT(affected, TRAIT_SHATTER_WEAKNESS)) // 自定义修改：恢复上游仅限带脆裂标记的颈部骨折结算。
+		affected.emote("scream", forced = TRUE)
+		affected.death()
 
 /datum/wound/fracture/neck/on_mob_loss(mob/living/affected)
 	. = ..()
@@ -266,6 +270,7 @@
 	bleed_rate = 15
 	clotting_threshold = 0.5
 	clotting_rate = 1			//Good clotting rate; within 24 ticks (~3 seconds) will lower heavily.
+	shatter_wound = TRUE // 自定义修改：恢复上游胸廓骨折的脆裂标记，沿用通用伤口结算。
 
 /datum/wound/fracture/chest/on_mob_gain(mob/living/affected)
 	. = ..()

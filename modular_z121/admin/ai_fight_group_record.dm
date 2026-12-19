@@ -184,6 +184,13 @@
 			"AI普攻实伤" = entry.damaging, "AI普攻反击" = entry.replies, "AI战技命中及顺势劈额外命中" = entry.area_hits,
 			"预警命中AI波次" = entry.special_received,
 		)
+		// 当前对手还没有写回切换记忆。其余对手只读上次接触时已确认的内容。
+		var/known = entry == primary_foe ? recognized_species_name : entry.identified
+		var/evidence = entry == primary_foe ? species_evidence : entry.species_evidence
+		if(known || evidence)
+			var/list/contact = rows["对手[entry.number]"]
+			contact["最近辨认"] = known ? get_species_display_name(known) : "未知"
+			contact["针对依据"] = evidence || "通用策略"
 		if(sustained_combat() && (!duel || entry == primary_foe))
 			var/list/row = rows["对手[entry.number]"]
 			row["可见失能秒"] = z121_dummy_record_seconds(entry.disabled_elapsed, entry.disabled_since)

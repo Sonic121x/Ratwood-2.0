@@ -141,6 +141,9 @@
 	aim[second ? "second_wear" : "first_wear"] = wear
 	aim["wear_value"] = aim["first_wear"] + aim["second_wear"]
 	aim["wear"] = 100 * aim["wear_value"]
+	// 骸骨壁垒按白银来源加倍消耗，效果仅适用于穿过装备之后的那部分威胁。
+	if(through && construct_policy == /mob/living/simple_animal/hostile/boss/lich)
+		through *= species_attack_factor(weapon, kind, null)
 	return (through || wear * 0.1) * armor_feedback_weight(strike, null, pen, rating)
 
 /datum/z121_ai_fight/proc/animal_metrics()

@@ -114,7 +114,10 @@
 		return TRUE
 	if(session.guard_kick && session.kick_guard_verified && session.fighter.used_intent == session.guard_kick)
 		return TRUE
-	if(!session.releasing || !receipt || session.fighter.used_intent != strike || !length(session.recent_attack_intents))
+	return resolving_strike(session)
+
+/datum/z121_dummy_safety/proc/resolving_strike(datum/z121_ai_fight/session)
+	if(QDELETED(session) || !session.releasing || !receipt || session.fighter?.used_intent != strike || !length(session.recent_attack_intents))
 		return FALSE
 	if(session.recent_attack_intents[length(session.recent_attack_intents)] != receipt)
 		return FALSE
@@ -152,7 +155,8 @@
 /datum/z121_dummy_safety/proc/defer_finish(reason)
 	if(outside || restoring || finishing_hit || QDELETED(body))
 		return FALSE
-	if(!finish_queued && (training_damage() || training_hypoxia()))
+	// 抓技由挑战者提交，usr 不是人偶。只用原命中回执决定是否等末击，不放宽伤害归属。
+	if(!finish_queued && (training_damage() || training_hypoxia() || (round_owner?.wrestling_violation && resolving_strike(round_owner.fight))))
 		finish_queued = TRUE
 		finish_deadline = world.time + 2 SECONDS
 		addtimer(CALLBACK(src, PROC_REF(finish_after_hit), reason), world.tick_lag)

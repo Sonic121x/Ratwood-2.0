@@ -559,7 +559,7 @@
 	lines += stationary_recap_lines()
 	lines += exchange_recap()
 	lines += wear_trial_recap()
-	if(!istype(duel, /datum/z121_practice_round/combat_dummy))
+	if(species_tactics_enabled())
 		lines += species_recap_lines()
 	lines += search_recap()
 	if(vision_report)

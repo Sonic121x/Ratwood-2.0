@@ -86,6 +86,7 @@
 			dummy_level = practice_dummy.difficulty
 	else
 		player.z121_fight = src
+		player.z121_fight_watch?.begin_readout()
 	original_zone = fighter.zone_selected
 	original_aimheight = fighter.aimheight
 	last_strike_mode = fighter.rmb_intent?.type
@@ -114,7 +115,7 @@
 	try_wield_weapon()
 	if(!validate())
 		return
-	if(!starting_blocked && !prepare_hands() && !length(weapon_losses))
+	if(!starting_blocked && !prepare_hands() && !length(weapon_losses) && !has_weapon_backup())
 		finish("手中没有可用的近战攻击。")
 		return
 	if(!validate())
@@ -311,6 +312,7 @@
 
 /datum/z121_ai_fight/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	cancel_weapon_switch()
 	reset_pawn_observation()
 	unwatch_rest_lock()
 	reset_rest_route()
@@ -346,6 +348,7 @@
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
+			player.z121_fight_watch?.finish_readout()
 	unwatch_enemy_openings()
 	if(enemy)
 		UnregisterSignal(enemy, list(COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
@@ -791,20 +794,24 @@
 				try_angle_step(state, guarding = TRUE)
 		return
 	var/review_hand = needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)
-	if(!pressed_intent && review_hand && (!resting || prefer_other_hand(active, usable_melee_index(fighter.active_hand_index))))
+	// 收起旧武器后，原生换手或双握可能占用为新武器预留的手。
+	if(!weapon_switch && !pressed_intent && review_hand && (!resting || prefer_other_hand(active, usable_melee_index(fighter.active_hand_index))))
 		if(!prepare_hands())
 			if(QDELETED(src))
 				return
 			needs_backup_hand = TRUE
 			// 手部可能仍可触碰物品，即使当前没有可用的徒手攻击。
-			if(length(weapon_losses) && (!dummy_level || world.time >= dummy_level.open_until) && !enemy_attack_pending() && !react_to_warnings())
-				try_recover_weapon(state.opening, first_only = TRUE)
+			if((dummy_level && world.time < dummy_level.open_until) || enemy_attack_pending() || react_to_warnings())
+				return
+			if(length(weapon_losses) && try_recover_weapon(state.opening, first_only = TRUE))
+				return
+			try_weapon_switch(state.opening, TRUE)
 			return
 		needs_backup_hand = FALSE
 		if(!validate() || evading || warned_turfs[fighter.loc])
 			return
 	// 换握会重建原生招式列表。本拍结束后再选招，包含入门和普通档。
-	if((dummy_level || length(pickup_grips)) && !resting && try_wield_weapon())
+	if(!weapon_switch && (dummy_level || length(pickup_grips)) && !resting && try_wield_weapon())
 		return
 	fighter.face_atom(enemy)
 	if(!resting && state.disabled && (followup_delayed() || (dummy_level?.basic && known_enemy_guard())))
@@ -842,6 +849,8 @@
 	if(avoid_incoming(visible_swing, state))
 		return
 	if(restore_combat_loadout(state.opening))
+		return
+	if((weapon_switch || !state.threatened) && try_weapon_switch(state.opening))
 		return
 	if(resting)
 		recover_in_motion(state.distance, state.reserve, state.give_ground)

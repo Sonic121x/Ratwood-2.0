@@ -13,7 +13,7 @@
 	return deactivated || ..()
 
 /mob/living/carbon/human/species/z121_practice/combat_dummy/can_be_pulled(user, grab_state, force)
-	if(training?.countdown)
+	if(deactivated || training?.countdown)
 		return FALSE
 	return ..()
 
@@ -49,6 +49,42 @@
 	var/obj/item/training_shoes
 	var/shoe_type
 	var/shoe_loss_logged = FALSE
+	var/wrestling_violation
+	var/datum/mind/offender_mind
+	var/penalty_pending = FALSE
+
+// 仅由通过原生动作前置检查的抓技调用。锁定本场双方，不把普通抓取或旁人攻击算给挑战者。
+/proc/z121_dummy_wrestling(mob/living/user, atom/victim, action)
+	if(!istype(victim, /mob/living/carbon/human/species/z121_practice/combat_dummy))
+		return FALSE
+	var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = victim
+	var/datum/z121_practice_round/combat_dummy/duel = body.training
+	if(QDELETED(duel) || duel.pawn != body || duel.target != user || QDELETED(user) || body.client || body.key || body.mind?.key)
+		return FALSE
+	if(duel.wrestling_violation)
+		return TRUE
+	if(!duel.announced || duel.countdown || body.deactivated || QDELETED(duel.fight) || !duel.challenger_ready(FALSE))
+		return FALSE
+	duel.wrestling_violation = action
+	duel.offender_mind = user.mind
+	duel.penalty_pending = TRUE
+	duel.fight.dummy_record?.event("违规中止", action)
+	duel.finish("违规中止，挑战者使用了[action]。")
+	return TRUE
+
+// safe_throw_at 可因抗力、信号或动量取消。仅在抓人投掷的同步调用中监听实投，
+// 此时原生已完成所有检查，尚未执行首步，先暂停以免人偶撞伤旁人。
+/mob/living/carbon/human/species/z121_practice/combat_dummy/proc/throw_from_grab(atom/destination, distance, speed, mob/living/user, force)
+	RegisterSignal(src, COMSIG_MOVABLE_POST_THROW, PROC_REF(confirm_grab_throw))
+	safe_throw_at(destination, distance, speed, user, null, null, null, force)
+	UnregisterSignal(src, COMSIG_MOVABLE_POST_THROW)
+	if(training?.wrestling_violation && throwing?.paused)
+		QDEL_NULL(throwing)
+
+/mob/living/carbon/human/species/z121_practice/combat_dummy/proc/confirm_grab_throw(atom/movable/source, datum/thrownthing/flight)
+	SIGNAL_HANDLER
+	if(z121_dummy_wrestling(flight.get_thrower(), src, "抓取投掷"))
+		flight.paused = TRUE
 
 // 只限制正式开战的挑战者。保留至原生攻击结算完、人偶回收，避免最后一击在 finish 后才发放经验。
 /mob/living/carbon/human/proc/z121_dummy_blocks_experience(skill, amount)
@@ -171,6 +207,7 @@
 	body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	announced = TRUE
 	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！开战时请留在人偶视野内，开战后同层不限距离。[lethal ? "真实厮杀中，昏迷、入睡或濒死后仍会受到攻击，可能死亡。关闭战斗模式无法叫停，换层判弃战。" : "关闭战斗模式可立即叫停。"]")
+	announce("禁止对人偶扭头、扭肢、勒颈、抓握撞击、摔投、压制、缴械或施展摔跤招式。发动即中止本场，不计胜负和评分。结算后若生命高于一半，雷罚会将其降至约一半。")
 	addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
 
 /datum/z121_practice_round/combat_dummy/proc/block_early_hit()
@@ -250,7 +287,7 @@
 
 /datum/z121_practice_round/combat_dummy/proc/limit_step(mob/living/source, atom/destination)
 	SIGNAL_HANDLER
-	if(ending || countdown || !on_station_level(destination))
+	if(ending || wrestling_violation || countdown || !on_station_level(destination))
 		return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
 
 /datum/z121_practice_round/combat_dummy/proc/check_position(mob/living/source)
@@ -272,11 +309,20 @@
 	if(!QDELETED(pawn) && !pawn.client && !pawn.key && !pawn.mind?.key)
 		var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
 		body.deactivated = TRUE
-	if(safety?.defer_finish(reason))
-		return
+		if(wrestling_violation)
+			// 立即退场，但不提前删除仍被末击回执和训练装备回收引用的身体。
+			body.invisibility = INVISIBILITY_ABSTRACT
+			body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+			body.density = FALSE
+			body.pulledby?.stop_pulling()
+			body.stop_pulling()
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.z121_cancel_pending_waves()
-	if(safety?.outside)
+	if(safety?.defer_finish(reason))
+		return
+	if(wrestling_violation)
+		reason = "违规中止，挑战者使用了[wrestling_violation]。"
+	else if(safety?.outside)
 		reason = "对练中止，外来或非对练伤害不予恢复。"
 	else if(!QDELETED(target) && target.stat == DEAD)
 		// 场次的死亡信号可能先于战斗会话收到，趁实际伤害回执仍在时记录归属。
@@ -296,6 +342,22 @@
 	..(reason)
 	// AI 未能启动或客户端已断开时，也要结算原身体的伤势。
 	restore_player()
+	if(penalty_pending)
+		penalty_pending = FALSE
+		// finish 也会在伤害和投掷信号内执行。雷罚引发的耐力、移速更新可能等待。
+		INVOKE_ASYNC(src, PROC_REF(strike_offender))
+
+// 两种模式均在存档和解除伤势监听后执行。仅对原身体补灼伤，避免电击传导。
+/datum/z121_practice_round/combat_dummy/proc/strike_offender()
+	if(QDELETED(target) || target.stat == DEAD || target.mind != offender_mind || (target.client && target.client.z121_dummy_settings != settings))
+		return
+	var/turf/location = get_turf(target)
+	if(!location)
+		return
+	new /obj/effect/temp_visual/thunderstrike_actual(location)
+	playsound(location, 'sound/magic/lightning.ogg', 80, TRUE)
+	target.visible_message(span_boldwarning("一道雷霆劈中了[target]！"), span_userdanger("你违反了战斗人偶的摔跤禁令，雷罚降临！"))
+	z121_burn_to_half_health(target)
 
 /datum/z121_practice_round/combat_dummy/proc/restore_player()
 	if(!safety)
@@ -410,6 +472,7 @@
 	parts = null
 
 /datum/z121_practice_round/combat_dummy/Destroy()
+	offender_mind = null
 	training_shoes = null
 	QDEL_NULL(round_mirror)
 	restore_player()
