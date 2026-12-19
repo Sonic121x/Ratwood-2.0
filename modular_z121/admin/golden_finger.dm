@@ -1,5 +1,4 @@
 #define GOLDEN_FINGER_CKEY "kukuling"
-#define GOLDEN_FINGER_SOURCE "z121_golden_finger"
 
 // 指令属于账号连接，面板属于打开它的身体。
 SUBSYSTEM_DEF(z121_golden_finger)
@@ -53,6 +52,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	for(var/trait in GLOB.roguetraits)
 		if(!(trait in trait_catalog))
 			trait_catalog[trait] = trait
+	trait_catalog[TRAIT_Z121_LIMIT_BREAK] = get_rogue_trait_display(TRAIT_Z121_LIMIT_BREAK)
 
 /datum/z121_golden_finger/proc/end_session()
 	SIGNAL_HANDLER
@@ -264,6 +264,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 	)
 	return list(
 		"stats" = stats,
+		"statCap" = owner.z121_stat_cap(),
 		"owned" = owned,
 		"skills" = skills,
 		"spellFactors" = spell_factors,
@@ -324,7 +325,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 				if(value != 1 && value != -1)
 					return FALSE
 				value += owner.get_stat(id)
-			if(value != round(value) || value < 1 || value > 20)
+			if(value != round(value) || value < 1 || value > owner.z121_stat_cap())
 				return FALSE
 			z121_stat_delta(owner, id, value - z121_stat_total(owner, id))
 			owner.update_stamina()
@@ -332,7 +333,7 @@ SUBSYSTEM_DEF(z121_golden_finger)
 		if("add_trait")
 			if(!(id in trait_catalog) || HAS_TRAIT(owner, id))
 				return FALSE
-			ADD_TRAIT(owner, id, GOLDEN_FINGER_SOURCE)
+			ADD_TRAIT(owner, id, Z121_GOLDEN_FINGER_SOURCE)
 		if("remove_trait")
 			if(!HAS_TRAIT(owner, id))
 				return FALSE
@@ -352,5 +353,4 @@ SUBSYSTEM_DEF(z121_golden_finger)
 			return FALSE
 	return TRUE
 
-#undef GOLDEN_FINGER_SOURCE
 #undef GOLDEN_FINGER_CKEY

@@ -53,6 +53,7 @@ type Data = {
   hasGrandcaster: number; // 自定义修改：区分首次授予和刷新大施法者资质。
   items: { id: string; name: string; category: string }[]; // 自定义修改：展示服务端允许领取的物品。
   stats: { id: string; name: string; value: number }[];
+  statCap: number; // 自定义修改：读取当前角色的属性上限。
   catalog: Trait[];
   owned: string[];
   skills: Skill[];
@@ -180,7 +181,7 @@ export function GoldenFinger() {
                       <NumberInput
                         value={value}
                         minValue={1}
-                        maxValue={20}
+                        maxValue={data.statCap} // 自定义修改：输入上限随突破极限特性变化。
                         step={1}
                         width="5em"
                         onChange={(next) =>
@@ -190,7 +191,7 @@ export function GoldenFinger() {
                       <Button
                         icon="plus"
                         tooltip="增加 1 点"
-                        disabled={value >= 20}
+                        disabled={value >= data.statCap} // 自定义修改：达到当前属性上限时禁用加点按钮。
                         onClick={() => act('step_stat', { id, value: 1 })}
                       />
                     </LabeledList.Item>

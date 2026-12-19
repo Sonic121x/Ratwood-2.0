@@ -3,6 +3,8 @@
 #include "spells/_registry.dm"
 #include "spells/action_support.dm"
 #include "spells/independent_rewards.dm"
+#define Z121_GOLDEN_FINGER_SOURCE "z121_golden_finger"
+#include "limit_break.dm"
 #include "stat_helpers.dm"
 #include "fonts/chat_fonts.dm"
 #include "mouse_side_keybindings.dm"

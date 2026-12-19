@@ -24,24 +24,32 @@
 	var/list/fields = z121_stat_fields(stat)
 	if(!fields || !amount)
 		return
-	var/total = holder.vars[fields[1]] + holder.vars[fields[2]] + amount
-	holder.vars[fields[1]] = clamp(total, 1, 20)
-	holder.vars[fields[2]] = total - holder.vars[fields[1]]
-	if(stat == STATKEY_PER)
-		holder.see_override = initial(holder.see_invisible) + (holder.STAPER / 3.25)
-		holder.update_sight()
-		holder.update_fov_angles()
-	if(stat == STATKEY_SPD)
-		holder.update_move_intent_slowdown()
+	holder.z121_apply_stat_change(stat, fields, amount)
 
-// 已有溢出时只改变一次总量。零值撤销和已有来源仍交给原过程处理。
+// 上限切换时增量为零，只重新分配生效值与溢出值，不改动来源记录。
+/mob/living/proc/z121_apply_stat_change(stat, list/fields, amount = 0)
+	var/previous = vars[fields[1]]
+	var/total = previous + vars[fields[2]] + amount
+	var/value = clamp(total, 1, z121_stat_cap())
+	vars[fields[1]] = value
+	vars[fields[2]] = total - value
+	if(!amount && value == previous)
+		return
+	if(stat == STATKEY_PER)
+		see_override = initial(see_invisible) + (STAPER / 3.25)
+		update_sight()
+		update_fov_angles()
+	if(stat == STATKEY_SPD)
+		update_move_intent_slowdown()
+
+// 突破极限时首次超过 20 也走总量结算。零值撤销和已有来源仍交给原过程处理。
 /mob/living/change_stat(stat, amt, index)
 	if(amt && (!index || !statindex[index]))
 		var/list/fields = z121_stat_fields(stat)
-		if(fields && vars[fields[2]])
+		if(fields && (vars[fields[2]] || z121_has_limit_break()))
 			if(index)
 				statindex[index] = list("stat" = stat, "amt" = amt)
-			z121_stat_delta(src, stat, amt)
+			z121_apply_stat_change(stat, fields, amt)
 			return
 	return ..()
 

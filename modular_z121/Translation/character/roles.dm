@@ -62,6 +62,8 @@
 	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
 
 /proc/get_rogue_trait_display(id)
+	if(id == TRAIT_Z121_LIMIT_BREAK)
+		return "突破极限"
 	if(id == TRAIT_WEAK_HEART)
 		return "心脏虚弱"
 	return id == TRAIT_THINBLOOD ? "薄血之躯" : get_stat_display_name(id)
@@ -95,6 +97,10 @@
 	return options
 
 /proc/select_admin_traits(mob/user, datum/target, list/ids, list/owned, list/descriptions)
+	// 单独加入角色的 VV 菜单，避免全局特性表被其他玩法收录。
+	if(isliving(target))
+		ids |= TRAIT_Z121_LIMIT_BREAK
+		descriptions[TRAIT_Z121_LIMIT_BREAK] = "七项属性上限提高至 [Z121_LIMIT_BREAK_CAP]，不额外加点。移除后恢复 20 点上限并保留溢出值。"
 	var/list/options = get_rogue_trait_options(ids)
 	var/list/labels = list()
 	var/list/defaults = list()
