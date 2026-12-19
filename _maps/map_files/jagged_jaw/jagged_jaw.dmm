@@ -10214,10 +10214,6 @@
 "bjW" = (
 /turf/closed/wall/mineral/rogue/stone/moss,
 /area/rogue/indoors/town/garrison/grim)
-"bjZ" = (
-/obj/effect/landmark/start/vanguard,
-/turf/open/floor/rogue/ruinedwood/spiral,
-/area/rogue/indoors/town/grim)
 "bkb" = (
 /obj/structure/closet/crate/roguecloset/inn,
 /obj/effect/spawner/lootdrop/roguetown/dungeon/clothing,
@@ -21685,11 +21681,6 @@
 	dir = 4
 	},
 /area/rogue/under/cave/dungeon1/gethsmane)
-"cFm" = (
-/obj/effect/landmark/start/baron,
-/obj/effect/landmark/start/baronlate,
-/turf/open/floor/rogue/tile/harem1,
-/area/rogue/indoors/town/grim)
 "cFn" = (
 /obj/effect/decal/remains/human,
 /turf/open/floor/rogue/dirt/road,
@@ -45020,6 +45011,12 @@
 	},
 /turf/open/floor/rogue/ruinedwood,
 /area/rogue/indoors/shelter)
+"fsF" = (
+/obj/effect/landmark/start/guardsman{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/spiral,
+/area/rogue/indoors/town/garrison/grim)
 "fsO" = (
 /obj/structure/fluff/railing/border/north,
 /obj/structure/fluff/railing/border/west,
@@ -55096,11 +55093,6 @@
 /obj/structure/chair/bench,
 /turf/open/floor/rogue/blocks,
 /area/rogue/under/cave/orcdungeon)
-"gFC" = (
-/obj/effect/landmark/start/retainer,
-/obj/effect/landmark/start/retainerlate,
-/turf/open/floor/rogue/carpet,
-/area/rogue/indoors/town/grim)
 "gFD" = (
 /obj/structure/closet/crate/coffin,
 /obj/machinery/light/rogue/candle/blue/l,
@@ -403507,9 +403499,9 @@ tty
 sUV
 wMk
 cPc
-sDd
+fsF
 aZf
-sDd
+fsF
 sDd
 sDd
 phW
@@ -525877,7 +525869,7 @@ pFk
 vDt
 pFk
 pFk
-bjZ
+pFk
 wir
 gVN
 gaU
@@ -526259,7 +526251,7 @@ qex
 qem
 qWJ
 oKP
-bjZ
+pFk
 pFk
 pFk
 wnV
@@ -526642,8 +526634,8 @@ qem
 yjE
 rDR
 pFk
-bjZ
-bjZ
+pFk
+pFk
 dlx
 jXj
 qjJ
@@ -614863,7 +614855,7 @@ pVh
 cWI
 mNe
 kkZ
-gFC
+kkZ
 cAY
 vso
 rMC
@@ -616391,7 +616383,7 @@ pVh
 cWI
 bRM
 kQS
-cFm
+msm
 msm
 cWI
 rMC

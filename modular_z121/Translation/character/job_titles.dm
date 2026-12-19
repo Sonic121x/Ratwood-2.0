@@ -4,6 +4,8 @@
 /proc/get_advclass_name_display(raw_name)
 	if(!istext(raw_name))
 		return raw_name
+	if(raw_name == /datum/advclass/watchcaptain/watchcaptain::name && SSmapping?.current_map?.map_name == "Pilgrim")
+		return get_job_title_display(/datum/job/roguetown/watchcaptain::title)
 	var/static/list/names = list(
 		"Atgervi Varangian" = "阿特格维瓦兰吉安战士",
 		"Atgervi Shaman" = "阿特格维萨满",

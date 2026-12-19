@@ -106,7 +106,8 @@
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/onfeet)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/hold)
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/order/focustarget)
-		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/convertrole/vanguard)
+		if(SSmapping.current_map.map_name != "Pilgrim") // 自定义修改：朝圣城停用先锋守卒，守林总长不再获得该职业的征募能力
+			H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/convertrole/vanguard)
 	add_verb(H, list(/mob/living/carbon/human/proc/request_outlaw, /mob/proc/haltyell, /mob/living/carbon/human/mind/proc/setorders))
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/steel/special = 1,

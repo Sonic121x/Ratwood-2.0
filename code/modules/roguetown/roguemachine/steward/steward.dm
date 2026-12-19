@@ -62,7 +62,8 @@
 		daily_payments["Master Warden"] = 35 //Garrison
 		daily_payments["Sergeant"] = 40 //Garrison
 		daily_payments["City Guard"] = 30
-		daily_payments["Vanguard"] = 10
+		if(SSmapping.current_map.map_name == "Rockhill") // 自定义修改：朝圣城已撤销先锋守卒，仅岩丘保留这项日薪
+			daily_payments["Vanguard"] = 10
 	daily_payments["Rookie"] = 15//paid more than squires because they don't get to live in a castle with maids cooking them dinner
 	daily_payments["Veteran"] = 20
 	daily_payments["Squire"] = 10

@@ -1,4 +1,4 @@
-// 岩丘的编制和称号适用于朝圣城。荒野与商路则沿用五区地图的默认任务配置。
+// 朝圣城以岩丘编制为基础，荒野与商路沿用五区地图的默认任务配置。
 /datum/map_adjustment/template/rockhill/pilgrim
 	map_file_name = "jagged_jaw.dmm"
 	realm_name = "朝圣城"
@@ -12,6 +12,32 @@
 	trade_region_swaps = null
 	towner_quest_regions = null
 	blockade_route_map = null
+
+/datum/map_adjustment/template/rockhill/pilgrim/job_change()
+	var/list/removed_jobs = list(
+		/datum/job/roguetown/baron,
+		/datum/job/roguetown/baron_retainer,
+		/datum/job/roguetown/vanguard,
+	)
+	blacklist |= removed_jobs
+	slot_adjust[/datum/job/roguetown/guardsman] = 8
+	slot_adjust[/datum/job/roguetown/watchcaptain] = 1
+	title_adjust[/datum/job/roguetown/watchcaptain] = list(display_title = "城卫队长")
+	tutorial_adjust[/datum/job/roguetown/guardsman] = replacetext(/datum/job/roguetown/guardsman::tutorial, "守望队长", "城卫队长")
+	tutorial_adjust[/datum/job/roguetown/marshal] = replacetext(tutorial_adjust[/datum/job/roguetown/marshal], "守望队长", "城卫队长")
+	tutorial_adjust[/datum/job/roguetown/warden] = "你听从守林总长的指挥，深入下城区以南的荒野侦察，清剿危险的野兽，护送旅人。守住南部要塞，保障道路畅通。执法官或王权征召时，你还须协助驻军守卫朝圣城。"
+	tutorial_adjust[/datum/job/roguetown/wardenmaster] = "你率领守林人巡逻下城区和城墙以南的荒野，守卫南部要塞。派出斥候探明险情，清除威胁城外道路的野兽与匪徒，听从执法官与王权的调遣。"
+	. = ..()
+	// 男爵和家臣即使没有剩余名额，默认也会出现在迟到菜单中。
+	for(var/job_type in removed_jobs)
+		var/datum/job/removed_job = SSjob.GetJobType(job_type)
+		removed_job.always_show_on_latechoices = FALSE
+
+// 子职业详情直接读取自身的教程，不经过岗位的 tutorial_adjust。
+/datum/advclass/guardsman/cityguard/New()
+	. = ..()
+	if(SSmapping?.current_map?.map_name == "Pilgrim")
+		tutorial = replacetext(tutorial, "守望队长", "城卫队长")
 
 // 原图只对少数壁炉和火把架设置此标志。保留未点燃火源的手动点燃途径。
 /obj/machinery/light/rogue/var/roundstart_forbid = FALSE
