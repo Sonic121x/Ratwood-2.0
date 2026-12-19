@@ -8,6 +8,9 @@
 /mob/living/proc/z121_stat_cap()
 	return z121_has_limit_break() ? Z121_LIMIT_BREAK_CAP : 20
 
+// 装备或诅咒可能在移除特性之后才结束。只为用过此特性的角色接管这些直接写值的结算。
+/mob/living/var/tmp/z121_had_limit_break = FALSE
+
 // 与超魔分开监听，避免在同一对象上覆盖已有的全局特性信号。
 GLOBAL_DATUM_INIT(z121_stat_limits, /datum/z121_stat_limits, new)
 
@@ -18,16 +21,18 @@ GLOBAL_DATUM_INIT(z121_stat_limits, /datum/z121_stat_limits, new)
 	SIGNAL_HANDLER
 	if(trait != TRAIT_Z121_LIMIT_BREAK || !isliving(holder) || !holder.z121_has_limit_break())
 		return
+	holder.z121_had_limit_break = TRUE
 	RegisterSignal(holder, SIGNAL_REMOVETRAIT(TRAIT_Z121_LIMIT_BREAK), PROC_REF(on_trait_removed))
 	holder.z121_rebalance_stats()
 
 /datum/z121_stat_limits/proc/on_trait_removed(mob/living/holder)
 	SIGNAL_HANDLER
 	UnregisterSignal(holder, SIGNAL_REMOVETRAIT(TRAIT_Z121_LIMIT_BREAK))
-	if(!QDELETED(holder))
-		holder.z121_rebalance_stats()
+	holder.z121_rebalance_stats()
 
 /mob/living/proc/z121_rebalance_stats()
+	if(!z121_had_limit_break || QDELETED(src))
+		return
 	for(var/stat in MOBSTATS)
 		z121_apply_stat_change(stat, z121_stat_fields(stat))
 
@@ -56,16 +61,60 @@ GLOBAL_DATUM_INIT(z121_stat_limits, /datum/z121_stat_limits, new)
 /datum/magic_item/mundane/xylix/on_equip(obj/item/i, mob/living/user, slot)
 	var/was_active = active_item
 	. = ..()
-	if(!was_active && active_item && user.z121_has_limit_break())
+	if(!was_active && active_item && user.z121_had_limit_break)
 		user.z121_apply_stat_change(STATKEY_LCK, z121_stat_fields(STATKEY_LCK))
 
 /datum/magic_item/mundane/xylix/on_drop(obj/item/i, mob/living/user)
 	var/was_active = active_item
 	. = ..()
-	if(was_active && !active_item && (user.BUFLUC || user.z121_has_limit_break()))
+	if(was_active && !active_item && user.z121_had_limit_break)
 		user.z121_apply_stat_change(STATKEY_LCK, z121_stat_fields(STATKEY_LCK))
 
 /datum/component/martyrweapon/adjust_stats(state)
 	. = ..()
-	if(current_holder?.z121_has_limit_break())
-		current_holder.z121_rebalance_stats()
+	current_holder?.z121_rebalance_stats()
+
+// 诅咒的施加和解除直接增减字段，两边都要计算溢出，避免解除时多加属性。
+/mob/living/carbon/human/add_curse(datum/curse/C)
+	. = ..()
+	if(.)
+		z121_rebalance_stats()
+
+/mob/living/carbon/human/remove_curse(datum/curse/C)
+	. = ..()
+	if(.)
+		z121_rebalance_stats()
+
+// 其他绕过 change_stat 的奖励只重分配结果，不改原有判定、点数或持续时间。
+/obj/item/mundane/puzzlebox/impossible/attack_self(mob/living/user)
+	. = ..()
+	user?.z121_rebalance_stats()
+
+/datum/outfit/job/wretch/wretchedtoiler/pre_equip(mob/living/carbon/human/H)
+	. = ..()
+	H?.z121_rebalance_stats()
+
+/datum/antagonist/ascendant/on_gain()
+	. = ..()
+	owner?.current?.z121_rebalance_stats()
+
+/obj/structure/ascendant_altar/consume_artefact(obj/item/I, mob/living/user)
+	. = ..()
+	if(.)
+		user.z121_rebalance_stats()
+
+// 飞升先加点再异步演出，第三阶段在最终公告前还会第二次加点。
+/obj/structure/ascendant_altar/var/datum/weakref/z121_ascending_user
+
+/obj/structure/ascendant_altar/ascend(mob/living/user)
+	set waitfor = FALSE
+	if(ascend_stage == 2)
+		z121_ascending_user = WEAKREF(user)
+	. = ..()
+	user?.z121_rebalance_stats()
+
+/obj/structure/ascendant_altar/heavensaysdanger()
+	var/mob/living/user = z121_ascending_user?.resolve()
+	z121_ascending_user = null
+	user?.z121_rebalance_stats()
+	return ..()
