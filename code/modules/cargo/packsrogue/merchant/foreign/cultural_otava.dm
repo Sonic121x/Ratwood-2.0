@@ -5,7 +5,7 @@
 	not_in_public = TRUE
 
 /datum/supply_pack/rogue/otava/morningstar
-	name = "钢钉头锤"
+	name = "钢晨星锤"
 	cost = 130
 	contains = list(/obj/item/rogueweapon/mace/steel/morningstar)
 	ship_qty_min = 1
@@ -19,7 +19,7 @@
 	ship_qty_max = 2
 
 /datum/supply_pack/rogue/otava/falchion
-	name = "单手剑"
+	name = "钢制弯刃刀"
 	cost = 90
 	contains = list(/obj/item/rogueweapon/sword/falchion)
 	ship_qty_min = 1

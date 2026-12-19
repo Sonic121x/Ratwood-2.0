@@ -23,7 +23,7 @@
 
 /datum/trade_good/equipment/crafted/falchion
 	id = TRADE_GOOD_STEEL_FALCHION
-	name = "单手剑"
+	name = "钢制弯刃刀"
 	item_type = /obj/item/rogueweapon/sword/falchion
 
 /datum/trade_good/equipment/crafted/messer

@@ -1729,7 +1729,7 @@
 	display_category = ITEM_CAT_WEAPONS_POLEARMS
 
 /datum/anvil_recipe/weapons/holysteel/decasword
-	name = "长剑，另需1块圣钢锭"
+	name = "十重祝圣长剑，另需1块圣钢锭"
 	additional_items = list(/obj/item/ingot/steelholy)
 	created_item = /obj/item/rogueweapon/sword/long/undivided
 	display_category = ITEM_CAT_WEAPONS_SWORDS

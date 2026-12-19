@@ -5,7 +5,7 @@
 	not_in_public = TRUE
 
 /datum/supply_pack/rogue/etrusca/falchion
-	name = "单手剑"
+	name = "钢制弯刃刀"
 	cost = 90
 	contains = list(/obj/item/rogueweapon/sword/falchion)
 	ship_qty_min = 1

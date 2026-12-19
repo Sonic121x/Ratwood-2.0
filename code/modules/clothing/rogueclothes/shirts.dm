@@ -231,7 +231,7 @@
 // End royal clothes
 
 /obj/item/clothing/suit/roguetown/shirt/dress/winterdress_light
-	name = "冬日礼裙"
+	name = "寒地长裙"
 	icon = 'icons/roguetown/clothing/shirts_royalty.dmi'
 	mob_overlay_icon = 'icons/roguetown/clothing/onmob/shirts_royalty.dmi'
 	hiked_base_icon = 'icons/roguetown/clothing/onmob/shirts_royalty.dmi'

@@ -13,7 +13,7 @@
 
 /datum/trade_good/equipment/crafted/bronze_prosthetic
 	id = TRADE_GOOD_BRONZE_PROSTHETIC
-	name = "青铜义肢"
+	name = "已选部位的青铜义肢"
 	item_type = /obj/item/bodypart/l_arm/prosthetic/bronzeleft // representative limb; also drives derived pricing
 	alt_item_types = list(
 		/obj/item/bodypart/r_arm/prosthetic/bronzeright,
