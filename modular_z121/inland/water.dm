@@ -106,7 +106,7 @@
 		"clear" = "#365f5c", "deep" = "#27505b", "pond" = "#35735e", "bluepond" = "#234e7e",
 		"swamp" = "#4f4c2b", "bog" = "#343c23", "redbog" = "#55221a", "waste" = "#504630",
 		"bath" = "#506969", "dyed" = "#31706a", "healing" = "#3f8f95", "well" = "#4a7770",
-		"river" = "#2d605d", "rapids" = "#214657", "muddy" = "#725737", "murk" = "#4f4532",
+		"river" = "#293f3b", "rapids" = "#1c3039", "muddy" = "#493c2d", "murk" = "#343126",
 		"blood" = "#571219", "blood1" = "#5c171c", "blood3" = "#59141b", "curse" = "#6d212a",
 	)
 	var/tone = tones[inland_surface]
@@ -162,6 +162,9 @@
 	else if(!tint)
 		var/segment = (direction & (NORTH | SOUTH)) ? (x % 3) : ((3 - (y % 3)) % 3)
 		state += "-[segment]"
+	// 先按原规则选好岸线分段，再压低河岸反光。河口保留更多浪光，水体接缝仍用邻格色。
+	if(!tint && istype(src, /turf/open/water/river) && inland_surface != "curse")
+		tint = style == "estuary" ? "#c5d0cc" : "#aeb6ae"
 	var/key = "[state]-[direction]-[tint]"
 	if(!cache[key])
 		var/image/edge = image(icon = 'modular_z121/inland/banks.dmi', icon_state = state, dir = direction)
@@ -195,12 +198,18 @@
 				style = "mouth"
 			else
 				style = other.water_reagent == water_reagent ? "mix" : "line"
-			LAZYADD(joins, inland_edge(style, direction, other.inland_tone()))
+			var/join_tint = other.inland_tone()
+			var/tidal = FALSE
 			// 只在露天河口的内陆一侧延续海浪，避免在地下或染色海面上叠加亮纹。
 			if(style == "mouth" && istype(other, /turf/open/water/ocean))
 				var/turf/open/water/ocean/sea = other
-				if(sea.uses_ocean_sprites() && sea.ocean_environment() == "sea")
-					LAZYADD(joins, inland_edge("estuary", direction))
+				tidal = sea.uses_ocean_sprites() && sea.ocean_environment() == "sea"
+				// 河口遮罩会透出约两成暗河底色。补偿后，最外一行与相邻海面的平均亮度相近。
+				if(tidal && istype(src, /turf/open/water/river) && inland_surface != "curse")
+					join_tint = sea.type == /turf/open/water/ocean/deep ? "#1b4f71" : "#34858e"
+			LAZYADD(joins, inland_edge(style, direction, join_tint))
+			if(tidal)
+				LAZYADD(joins, inland_edge("estuary", direction))
 		else
 			if(corner)
 				if(!is_type_in_list(neighbor, canSmoothWith))

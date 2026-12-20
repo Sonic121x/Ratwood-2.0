@@ -92,7 +92,7 @@
 	return "pier"
 
 // 同一段动画由所有同向岸线共享。沿岸四格为一个周期，避免白沫整排同时起落。
-/turf/open/water/ocean/proc/coast_appearance(style, direction, subdued)
+/turf/open/water/ocean/proc/coast_appearance(style, direction, subdued, sand_edges = 0)
 	var/static/list/cache = list()
 	var/corner = ISDIAGONALDIR(direction)
 	var/state = style
@@ -101,15 +101,22 @@
 		// 四向转角帧分别指向相应方向右侧的对角格。
 		direction = turn(direction, 45)
 	else if(style == "sand" || style == "rock" || style == "pier")
-		var/segment = (direction & (NORTH | SOUTH)) ? (x % 4) : ((4 - (y % 4)) % 4)
+		var/horizontal = direction & (NORTH | SOUTH)
+		var/segment = horizontal ? (x % 4) : ((4 - (y % 4)) % 4)
 		state += "-[segment]"
+		if(style == "sand")
+			// 横岸从左到右，竖岸从上到下。相邻沙岸各画半段弧，内角只出现一层白沫。
+			if(sand_edges & (horizontal ? WEST : NORTH))
+				state += "-start"
+			if(sand_edges & (horizontal ? EAST : SOUTH))
+				state += "-end"
 	var/key = "[state]-[direction]-[subdued]"
 	if(!cache[key])
 		var/image/edge = image(icon = OCEAN_COAST_ICON, icon_state = state, dir = direction)
 		if(style == "sand" && !corner)
-			// 留出六像素让浪头越过水线，不改变沙滩地格。
-			edge.pixel_x = direction == EAST ? 6 : (direction == WEST ? -6 : 0)
-			edge.pixel_y = direction == NORTH ? 6 : (direction == SOUTH ? -6 : 0)
+			// 贴图的前八像素覆盖沙面，退潮后保留湿沙。
+			edge.pixel_x = direction == EAST ? 8 : (direction == WEST ? -8 : 0)
+			edge.pixel_y = direction == NORTH ? 8 : (direction == SOUTH ? -8 : 0)
 		if(subdued)
 			edge.alpha = 72
 		cache[key] = edge.appearance
@@ -127,6 +134,7 @@
 	var/list/transitions
 	var/list/shores
 	var/occupied_edges = 0
+	var/sand_edges = 0
 	// 原有平滑掩码只包含陆地。先处理四边，再补没有直边相连的外角。
 	for(var/direction in GLOB.alldirs)
 		var/corner = ISDIAGONALDIR(direction)
@@ -147,9 +155,17 @@
 			else if(!(adjacencies & (1 << direction)))
 				continue
 			var/material = coast_material(neighbor, environment)
-			LAZYADD(shores, coast_appearance(material, direction, environment == "cave"))
+			if(!corner && material == "sand")
+				sand_edges |= direction
+			else
+				LAZYADD(shores, coast_appearance(material, direction, environment == "cave"))
 		if(!corner)
 			occupied_edges |= direction
+	// 只合并两侧都临沙的内角。岩岸、栈桥和深浅水分界也占边，但不参与沙滩转角。
+	if(sand_edges)
+		for(var/direction in GLOB.cardinals)
+			if(sand_edges & direction)
+				LAZYADD(shores, coast_appearance("sand", direction, environment == "cave", sand_edges))
 	if(transitions)
 		water_top_overlay.add_overlay(transitions)
 	if(shores)
