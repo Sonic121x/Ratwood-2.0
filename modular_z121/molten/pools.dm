@@ -1,5 +1,7 @@
 #define MOLTEN_SURFACE_ICON 'modular_z121/molten/surface.dmi'
 #define MOLTEN_RIM_ICON 'modular_z121/molten/rims.dmi'
+#define ACID_SURFACE_ICON 'modular_z121/molten/surface_acid.dmi'
+#define ACID_RIM_ICON 'modular_z121/molten/rims_acid.dmi'
 
 /turf/open/lava/ComponentInitialize()
 	. = ..()
@@ -11,7 +13,7 @@
 
 	// 单方向的 5×5 液面不受熔岩初始化时随机朝向的影响。贴图行号与地图 Y 轴相反。
 	var/tile = ((5 - (y % 5)) % 5) * 5 + (x % 5)
-	icon = MOLTEN_SURFACE_ICON
+	icon = type == /turf/open/lava/acid ? ACID_SURFACE_ICON : MOLTEN_SURFACE_ICON
 	icon_state = "[initial(icon_state)]-[tile]"
 	// 酸液瀑布落点已有独立雾气。低雾另用 3×3 周期，避免和气泡一起重复。
 	if(type == /turf/open/lava/acid && !(locate(/obj/effect/waterfall) in src))
@@ -45,13 +47,14 @@
 		state += "-[segment]"
 	var/key = "[state]-[direction]"
 	if(!cache[key])
-		var/image/rim = image(icon = MOLTEN_RIM_ICON, icon_state = state, dir = direction, layer = HIGH_TURF_LAYER)
+		var/rim_sheet = icon == ACID_SURFACE_ICON ? ACID_RIM_ICON : MOLTEN_RIM_ICON
+		var/image/rim = image(icon = rim_sheet, icon_state = state, dir = direction, layer = HIGH_TURF_LAYER)
 		rim.plane = FLOOR_PLANE
 		cache[key] = rim.appearance
 	return cache[key]
 
 /turf/open/lava/roguesmooth(adjacencies)
-	if(icon != MOLTEN_SURFACE_ICON)
+	if(icon != MOLTEN_SURFACE_ICON && icon != ACID_SURFACE_ICON)
 		return ..()
 	// 只替换岸线，保留低雾和其他覆盖物。原掩码不包含石砖、金属等地形。
 	if(neighborlay_list)
@@ -71,5 +74,7 @@
 	if(neighborlay_list)
 		add_overlay(neighborlay_list)
 
+#undef ACID_RIM_ICON
+#undef ACID_SURFACE_ICON
 #undef MOLTEN_RIM_ICON
 #undef MOLTEN_SURFACE_ICON

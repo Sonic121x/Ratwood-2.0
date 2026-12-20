@@ -32,6 +32,6 @@
 	. = ..()
 	var/column = 1 + istype(get_step(src, WEST), /turf/open/rebound) - istype(get_step(src, EAST), /turf/open/rebound)
 	var/row = 1 + istype(get_step(src, NORTH), /turf/open/rebound) - istype(get_step(src, SOUTH), /turf/open/rebound)
-	var/mutable_appearance/current = mutable_appearance('modular_z121/inland/fixtures.dmi', "current-[row * 3 + column]")
+	var/mutable_appearance/current = mutable_appearance('modular_z121/inland/fixtures_current.dmi', "current-[row * 3 + column]")
 	current.appearance_flags = RESET_COLOR | RESET_ALPHA
 	add_overlay(current)

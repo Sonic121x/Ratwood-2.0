@@ -617,6 +617,7 @@
 #include "maps/jagged_jaw/outposts.dm"
 #include "maps/jagged_jaw/outpost_access.dm"
 
+#include "inland/surface.dm"
 #include "ocean/ocean.dm"
 #include "inland/water.dm"
 #include "inland/fixtures.dm"

@@ -48,19 +48,16 @@
 /turf/open/water/proc/lower_water_overlay()
 	if(locate(/mob/living) in src)
 		return
-	reset_water_layer() // 自定义修改：延时退水时让内陆水面回到格栅和物品下方
+	set_water_raised(FALSE) // 自定义修改：延时退水时复用格栅和物品下方的水面外观
 
 /turf/open/water/proc/raise_water_overlay(atom/movable/AM)
 	if(AM.loc != src)
 		return
-	water_overlay.layer = ABOVE_MOB_LAYER
-	water_overlay.plane = GAME_PLANE_HIGHEST
+	set_water_raised(TRUE) // 自定义修改：延时涉水时切换遮挡外观，保留原有水位与时机
 
 /turf/open/water/Initialize(mapload)
 	.  = ..()
-	water_overlay = new(src)
-	water_top_overlay = new(src)
-	update_icon()
+	update_icon() // 自定义修改：重绘水面共用地格外观，只有旧式染色水面需要独立对象
 
 /turf/open/water/attack_hand(mob/user)
 	. = ..()
@@ -109,9 +106,9 @@
 		return
 
 	if(!(living_user.movement_type & FLYING) && !HAS_TRAIT(living_user, TRAIT_ON_BOAT))
-		if(water_overlay)
+		if(water_surface || water_overlay) // 自定义修改：地格水面也执行原有的退水计时
 			if((get_dir(src, newloc) == SOUTH))
-				reset_water_layer() // 自定义修改：向南离开水面时与延时退水使用相同图层
+				set_water_raised(FALSE) // 自定义修改：向南离开水面时与延时退水使用相同图层
 			else
 				addtimer(CALLBACK(src, PROC_REF(lower_water_overlay)), 6)
 		var/drained = get_stamina_drain(living_user, get_dir(src, newloc))
@@ -239,14 +236,13 @@
 		else
 			if(water_level == 2)
 				living_movable.SoakMob(BELOW_CHEST)
-		if(water_overlay)
+		if(water_surface || water_overlay) // 自定义修改：地格水面保留原涉水声音、体温和遮挡判断
 			if(water_level > 1 && !istype(oldLoc, type))
 				playsound(AM, 'sound/foley/waterenter.ogg', 100, FALSE)
 			else
 				playsound(AM, pick('sound/foley/watermove (1).ogg','sound/foley/watermove (2).ogg'), 100, FALSE)
 			if(istype(oldLoc, type) && (get_dir(src, oldLoc) != SOUTH))
-				water_overlay.layer = ABOVE_MOB_LAYER
-				water_overlay.plane = GAME_PLANE_HIGHEST
+				set_water_raised(TRUE) // 自定义修改：连续涉水时立即切换到人物上方的水面外观
 			else
 				addtimer(CALLBACK(src, PROC_REF(raise_water_overlay), AM), 6)
 
@@ -390,6 +386,7 @@
 	return TRUE
 
 /turf/open/water/Destroy()
+	clear_water_surface() // 自定义修改：换地格前只清理本格的水面和岸线，不销毁共享外观
 	. = ..()
 	if(water_overlay)
 		QDEL_NULL(water_overlay)

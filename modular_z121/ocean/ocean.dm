@@ -1,6 +1,6 @@
 // 参考 Bubber TheBeach 的分层方式。海面和岸线均为独立绘制的循环动画。
-#define OCEAN_SURFACE_ICON 'modular_z121/ocean/ocean.dmi'
 #define OCEAN_COAST_ICON 'modular_z121/ocean/coast.dmi'
+#define OCEAN_SAND_ICON 'modular_z121/ocean/coast_sand.dmi'
 
 // 温泉也继承自深海。地图指定的染色和血咒等事件沿用原水体外观。
 /turf/open/water/ocean/proc/uses_ocean_sprites()
@@ -30,56 +30,22 @@
 	return "pool"
 
 /turf/open/water/ocean/update_icon()
-	if(!water_overlay || !water_top_overlay)
-		return ..()
 	if(!uses_ocean_sprites())
-		if(water_top_overlay.icon == OCEAN_SURFACE_ICON)
-			water_overlay.icon = initial(water_overlay.icon)
-			if(water_overlay.plane == FLOOR_PLANE)
-				water_overlay.plane = initial(water_overlay.plane)
-				water_overlay.layer = initial(water_overlay.layer)
-			water_top_overlay.icon = initial(water_top_overlay.icon)
-			water_top_overlay.plane = initial(water_top_overlay.plane)
-			water_top_overlay.layer = initial(water_top_overlay.layer)
-			water_top_overlay.cut_overlays()
-			queue_smooth(src)
 		return ..()
 
-	if(water_top_overlay.icon != OCEAN_SURFACE_ICON)
-		queue_smooth(src)
 	// DMI 从上往下分块，地图的 y 轴指向北。按坐标选帧组使相邻水格共用波峰。
 	var/environment = ocean_environment()
 	var/span = 5
+	var/sheet = 'modular_z121/ocean/ocean.dmi'
 	if(environment == "cave")
 		span = 3
+		sheet = 'modular_z121/ocean/ocean_cave.dmi'
 	else if(environment == "pool")
 		span = 2
+		sheet = 'modular_z121/ocean/ocean_pool.dmi'
 	var/tile = ((span - (y % span)) % span) * span + (x % span)
 	var/state = "[environment][initial(water_level)]-[tile]"
-	water_overlay.icon = OCEAN_SURFACE_ICON
-	water_overlay.icon_state = "[state]-bottom"
-	water_overlay.color = null
-	water_top_overlay.icon = OCEAN_SURFACE_ICON
-	water_top_overlay.icon_state = "[state]-top"
-	water_top_overlay.color = null
-	// 岸线附在固定层，人物涉水时只有下半层随原有逻辑升降。
-	water_top_overlay.plane = FLOOR_PLANE
-	water_top_overlay.layer = ABOVE_OPEN_TURF_LAYER
-	settle_ocean_overlay()
-
-// 原有涉水逻辑有立即和延时两种退水路径。未升起的水面应始终在格栅和物品下方。
-/turf/open/water/ocean/proc/settle_ocean_overlay()
-	if(water_overlay?.layer == BELOW_MOB_LAYER && water_overlay.icon == OCEAN_SURFACE_ICON)
-		water_overlay.plane = FLOOR_PLANE
-		water_overlay.layer = HIGH_TURF_LAYER
-
-/turf/open/water/ocean/Exited(atom/movable/AM, atom/newloc)
-	. = ..()
-	settle_ocean_overlay()
-
-/turf/open/water/ocean/lower_water_overlay()
-	. = ..()
-	settle_ocean_overlay()
+	set_water_surface(sheet, state)
 
 /turf/open/water/ocean/proc/coast_material(turf/neighbor, environment)
 	if(environment == "pool")
@@ -112,7 +78,7 @@
 				state += "-end"
 	var/key = "[state]-[direction]-[subdued]"
 	if(!cache[key])
-		var/image/edge = image(icon = OCEAN_COAST_ICON, icon_state = state, dir = direction)
+		var/image/edge = image(icon = style == "sand" ? OCEAN_SAND_ICON : OCEAN_COAST_ICON, icon_state = state, dir = direction)
 		if(style == "sand" && !corner)
 			// 贴图的前八像素覆盖沙面，退潮后保留湿沙。
 			edge.pixel_x = direction == EAST ? 8 : (direction == WEST ? -8 : 0)
@@ -125,11 +91,10 @@
 /turf/open/water/ocean/roguesmooth(adjacencies)
 	if(!uses_ocean_sprites())
 		return ..()
-	if(!water_top_overlay)
+	if(!water_surface)
 		return
 	if(neighborlay_list)
 		..(0)
-	water_top_overlay.cut_overlays()
 	var/environment = ocean_environment()
 	var/list/transitions
 	var/list/shores
@@ -166,10 +131,7 @@
 		for(var/direction in GLOB.cardinals)
 			if(sand_edges & direction)
 				LAZYADD(shores, coast_appearance("sand", direction, environment == "cave", sand_edges))
-	if(transitions)
-		water_top_overlay.add_overlay(transitions)
-	if(shores)
-		water_top_overlay.add_overlay(shores)
+	compose_water_top(transitions, shores)
 
+#undef OCEAN_SAND_ICON
 #undef OCEAN_COAST_ICON
-#undef OCEAN_SURFACE_ICON

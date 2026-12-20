@@ -52,14 +52,9 @@
 /proc/inland_tile_index(atom/source)
 	return ((3 - (source.y % 3)) % 3) * 3 + (source.x % 3)
 
-/turf/open/water/proc/reset_water_layer()
-	if(!water_overlay)
-		return
-	water_overlay.layer = inland_surface ? HIGH_TURF_LAYER : BELOW_MOB_LAYER
-	water_overlay.plane = inland_surface ? FLOOR_PLANE : GAME_PLANE
-
 /turf/open/water/proc/render_inland_water()
-	if(!inland_profile || !water_overlay || !water_top_overlay)
+	if(!inland_profile)
+		restore_legacy_water()
 		return FALSE
 	var/is_river = istype(src, /turf/open/water/river)
 	var/previous = inland_surface
@@ -74,7 +69,27 @@
 		inland_surface = "bluepond"
 
 	var/state = "[inland_surface]-[inland_tile_index(src)]"
-	var/sheet = is_river ? 'modular_z121/inland/river.dmi' : 'modular_z121/inland/still.dmi'
+	// 按水质分包，首次看见清河时无需一并下载急流、泥水和血咒动画。
+	var/sheet
+	switch(inland_surface)
+		if("river")
+			sheet = 'modular_z121/inland/river.dmi'
+		if("rapids")
+			sheet = 'modular_z121/inland/river_rapids.dmi'
+		if("muddy")
+			sheet = 'modular_z121/inland/river_muddy.dmi'
+		if("murk")
+			sheet = 'modular_z121/inland/river_murk.dmi'
+		if("curse")
+			sheet = 'modular_z121/inland/river_curse.dmi'
+		if("swamp", "bog", "redbog")
+			sheet = 'modular_z121/inland/still_swamp.dmi'
+		if("blood1", "blood", "blood3")
+			sheet = 'modular_z121/inland/still_blood.dmi'
+		if("bath", "dyed", "healing", "waste", "well")
+			sheet = 'modular_z121/inland/still_utility.dmi'
+		else
+			sheet = 'modular_z121/inland/still.dmi'
 	var/tint
 	if(inland_surface == "waste")
 		switch(water_color)
@@ -82,21 +97,8 @@
 				tint = "#d1edc9"
 			if("#6C6543")
 				tint = "#f3edc8"
-	water_overlay.icon = sheet
-	water_overlay.icon_state = "[state]-bottom"
-	water_overlay.color = tint
-	water_top_overlay.icon = sheet
-	water_top_overlay.icon_state = "[state]-top"
-	water_top_overlay.color = tint
-	if(is_river)
-		water_overlay.dir = dir
-		water_top_overlay.dir = dir
-	water_top_overlay.plane = FLOOR_PLANE
-	water_top_overlay.layer = ABOVE_OPEN_TURF_LAYER
-	if(water_overlay.layer != ABOVE_MOB_LAYER)
-		reset_water_layer()
+	set_water_surface(sheet, state, is_river ? dir : SOUTH, tint)
 	if(previous && previous != inland_surface)
-		queue_smooth(src)
 		queue_smooth_neighbors(src)
 	return TRUE
 
@@ -167,15 +169,20 @@
 		tint = style == "estuary" ? "#c5d0cc" : "#aeb6ae"
 	var/key = "[state]-[direction]-[tint]"
 	if(!cache[key])
-		var/image/edge = image(icon = 'modular_z121/inland/banks.dmi', icon_state = state, dir = direction)
+		var/sheet = 'modular_z121/inland/banks.dmi'
+		switch(style)
+			if("fen", "pads", "grass")
+				sheet = 'modular_z121/inland/banks_nature.dmi'
+			if("brick", "soap", "blood", "oil")
+				sheet = 'modular_z121/inland/banks_utility.dmi'
+		var/image/edge = image(icon = sheet, icon_state = state, dir = direction)
 		edge.color = tint
 		cache[key] = edge.appearance
 	return cache[key]
 
 /turf/open/water/proc/smooth_inland_water(adjacencies)
-	if(!water_top_overlay)
+	if(!water_surface)
 		return
-	water_top_overlay.cut_overlays()
 	var/list/joins
 	var/list/banks
 	var/occupied = 0
@@ -219,7 +226,4 @@
 			LAZYADD(banks, inland_edge(inland_bank(neighbor), direction))
 		if(!corner)
 			occupied |= direction
-	if(joins)
-		water_top_overlay.add_overlay(joins)
-	if(banks)
-		water_top_overlay.add_overlay(banks)
+	compose_water_top(joins, banks)
