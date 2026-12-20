@@ -1,5 +1,5 @@
+import { useAtomValue } from 'jotai';
 import { useMemo } from 'react';
-import { useDispatch, useSelector } from 'tgui/backend';
 import {
   Box,
   Button,
@@ -12,21 +12,17 @@ import {
   TextArea,
 } from 'tgui-core/components';
 
-import { rebuildChat } from '../chat/actions';
+import { chatRenderer } from '../chat/renderer';
 import {
   addHighlightSetting,
   removeHighlightSetting,
   updateHighlightSetting,
 } from './actions';
+import { settingsAtom } from './atoms';
 import { WARN_AFTER_HIGHLIGHT_AMT } from './constants';
-import {
-  selectHighlightSettingById,
-  selectHighlightSettings,
-} from './selectors';
 
 export function TextHighlightSettings(props) {
-  const highlightSettings = useSelector(selectHighlightSettings);
-  const dispatch = useDispatch();
+  const { highlightSettings } = useAtomValue(settingsAtom);
 
   return (
     <Section fill scrollable height="250px">
@@ -43,17 +39,15 @@ export function TextHighlightSettings(props) {
             <Button
               color="transparent"
               icon="plus"
-              onClick={() => {
-                dispatch(addHighlightSetting());
-              }}
+              onClick={addHighlightSetting}
             >
               添加高亮规则
             </Button>
             {highlightSettings.length >= WARN_AFTER_HIGHLIGHT_AMT && (
               <Box inline fontSize="0.9em" ml={1} color="red">
                 <Icon mr={1} name="triangle-exclamation" />
-                高亮规则过多可能导致性能
-                问题！
+                高亮规则过多，
+                可能导致聊天卡顿！
               </Box>
             )}
           </Box>
@@ -61,7 +55,7 @@ export function TextHighlightSettings(props) {
       </Stack>
       <Divider />
       <Box>
-        <Button icon="check" onClick={() => dispatch(rebuildChat())}>
+        <Button icon="check" onClick={() => chatRenderer.rebuildChat()}>
           立即应用
         </Button>
         <Box inline fontSize="0.9em" ml={1} color="label">
@@ -90,8 +84,7 @@ function extractRegex(highlight: string): string | null {
 
 function TextHighlightSetting(props) {
   const { id, ...rest } = props;
-  const highlightSettingById = useSelector(selectHighlightSettingById);
-  const dispatch = useDispatch();
+  const { highlightSettingById } = useAtomValue(settingsAtom);
   const {
     highlightColor,
     highlightText,
@@ -122,13 +115,7 @@ function TextHighlightSetting(props) {
           <Button
             color="transparent"
             icon="times"
-            onClick={() =>
-              dispatch(
-                removeHighlightSetting({
-                  id: id,
-                }),
-              )
-            }
+            onClick={() => removeHighlightSetting(id)}
           >
             删除
           </Button>
@@ -138,12 +125,10 @@ function TextHighlightSetting(props) {
             checked={highlightWholeMessage}
             tooltip="启用后，整条消息都会以黄色高亮显示。"
             onClick={() =>
-              dispatch(
-                updateHighlightSetting({
-                  id: id,
-                  highlightWholeMessage: !highlightWholeMessage,
-                }),
-              )
+              updateHighlightSetting({
+                id: id,
+                highlightWholeMessage: !highlightWholeMessage,
+              })
             }
           >
             整条消息
@@ -156,12 +141,10 @@ function TextHighlightSetting(props) {
             tooltip="仅在匹配完整词语时高亮。使用正则表达式时，此选项不生效。"
             disabled={!!highlightRegex}
             onClick={() =>
-              dispatch(
-                updateHighlightSetting({
-                  id: id,
-                  matchWord: !matchWord,
-                }),
-              )
+              updateHighlightSetting({
+                id: id,
+                matchWord: !matchWord,
+              })
             }
           >
             完整词语
@@ -172,12 +155,10 @@ function TextHighlightSetting(props) {
             tooltip="启用后，高亮匹配将区分大小写。"
             checked={matchCase}
             onClick={() =>
-              dispatch(
-                updateHighlightSetting({
-                  id: id,
-                  matchCase: !matchCase,
-                }),
-              )
+              updateHighlightSetting({
+                id: id,
+                matchCase: !matchCase,
+              })
             }
           >
             区分大小写
@@ -191,12 +172,10 @@ function TextHighlightSetting(props) {
             placeholder="#ffffff"
             value={highlightColor}
             onBlur={(value) =>
-              dispatch(
-                updateHighlightSetting({
-                  id: id,
-                  highlightColor: value,
-                }),
-              )
+              updateHighlightSetting({
+                id: id,
+                highlightColor: value,
+              })
             }
           />
         </Stack.Item>
@@ -208,12 +187,10 @@ function TextHighlightSetting(props) {
         placeholder="在此输入需高亮的词语，以英文逗号分隔，例如：词语1, 词语2, 词语3"
         style={{ border: isRegexValid ? '' : '1px solid red' }}
         onBlur={(value) =>
-          dispatch(
-            updateHighlightSetting({
-              id: id,
-              highlightText: value,
-            }),
-          )
+          updateHighlightSetting({
+            id: id,
+            highlightText: value,
+          })
         }
       />
     </Stack.Item>

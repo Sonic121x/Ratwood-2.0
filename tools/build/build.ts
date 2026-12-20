@@ -107,8 +107,7 @@ export const DmTarget = new Juke.Target({
     "modular_rmh/**",
     "modular_stonehedge/**",
     "modular_twilight_axis/**",
-    "modular_z121/**/*.dm", //鼠木编辑修改 - 指南
-    "modular_z121/fonts/*.+(ttf|woff2|css|txt)", // 自定义修改：字体、样式或授权信息变化时重新打包游戏资源
+    "modular_z121/**/*.+(dm|dmi|ogg|ttf|woff2|css|txt)", // 自定义修改：本地代码、图标、音效或字体资源更新时重新打包游戏
     `${DME_NAME}.dme`,
     NamedVersionFile,
   ],
@@ -208,13 +207,7 @@ export const TguiTarget = new Juke.Target({
     "tgui/rspack.config.ts", //鼠木编辑修改 - 指南 .mjs → .ts
     "tgui/**/package.json",
     "tgui/packages/**/*.+(js|cjs|ts|tsx|jsx|scss)",
-    "modular_z121/fonts/pterra.ttf", // 自定义修改：正文替换时同步重建 TGUI 字体资源
-    "modular_z121/guide_browser/**/*.tsx", //鼠木编辑修改 - 指南
-    "modular_z121/noc_eye/**/*.+(tsx|scss|svg)", // 自定义修改：诺克之眼手稿、样式或纹饰变更时重建前端资源
-    "modular_z121/admin/**/*.tsx", // 自定义修改：AI 对练、怪物巢穴等 MOD 管理面板改动时重建前端资源
-    "modular_z121/combat/**/*.tsx", // 自定义修改：战斗人偶面板改动时重建前端资源
-    "modular_z121/items/**/*.+(tsx|scss)", // 自定义修改：虚空魔方界面或样式变更时重建前端资源
-    "modular_z121/qingyun/**/*.+(tsx|scss)", // 自定义修改：青云剑界面和样式变动时重新构建 TGUI
+    "modular_z121/**/*.+(ts|tsx|scss|svg|ttf)", // 自定义修改：本地界面、显示映射、设置迁移或相关资源更新时重建 TGUI
   ],
   outputs: [
     "tgui/public/tgui.bundle.css",

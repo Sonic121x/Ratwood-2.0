@@ -6,15 +6,15 @@ import {
   Modal,
   Stack,
 } from 'tgui-core/components';
-
-import { SubsystemData } from './types';
+import { getSubsystemName } from '../../../../../modular_z121/Translation/interface/controller_overview_display';
+import type { SubsystemData } from './types';
 
 type Props = {
   subsystem: SubsystemData;
   onClose: () => void;
 };
 
-export const SubsystemDialog = (props: Props) => {
+export function SubsystemDialog(props: Props) {
   const { subsystem, onClose } = props;
   const {
     cost_ms,
@@ -32,7 +32,7 @@ export const SubsystemDialog = (props: Props) => {
     <Modal width="85%" ml={7}>
       <Stack fill>
         <Stack.Item grow fontSize="22px">
-          {name}
+          <span title={name}>{getSubsystemName(name)}</span>
         </Stack.Item>
         <Stack.Item>
           <Button color="bad" icon="times" onClick={onClose} />
@@ -73,4 +73,4 @@ export const SubsystemDialog = (props: Props) => {
       </Stack>
     </Modal>
   );
-};
+}

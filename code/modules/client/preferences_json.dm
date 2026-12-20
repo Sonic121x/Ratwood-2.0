@@ -21,7 +21,10 @@
 			if(issaved(entry.vars[name]) && entry.vars[name] != initial(entry.vars[name]))
 				saved_vars[name] = preferences_json_encode(entry.vars[name])
 		return list(PREFERENCES_JSON_DATUM = "[entry.type]", PREFERENCES_JSON_VARS = saved_vars)
-	stack_trace("偏好设置无法保存该值：[value]")
+	if(istype(value, /datum))
+		var/datum/stored = value
+		return list(PREFERENCES_JSON_PATH = "[stored.type]")
+	log_world("偏好设置无法保存该值：[value]")
 	return null
 
 /proc/preferences_json_encode_list(list/value)

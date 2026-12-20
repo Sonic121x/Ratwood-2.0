@@ -1,19 +1,18 @@
+import { type Dispatch, useEffect, useState } from 'react';
 import { Button, Stack, Table } from 'tgui-core/components'; import { Section } from '../../components/Localized';
-
-import { useBackend, useLocalState } from '../../backend';
+import { getSubsystemName } from '../../../../../modular_z121/Translation/interface/controller_overview_display';
+import { useBackend } from '../../backend';
 import { SORTING_TYPES } from './contants';
-import { FilterState } from './filters';
+import type { FilterState } from './filters';
 import { SubsystemRow } from './SubsystemRow';
-import { ControllerData, SubsystemData } from './types';
+import type { ControllerData, SubsystemData } from './types';
 
 type Props = {
   filterOpts: FilterState;
-  setSelected: (newSelected: SubsystemData | undefined) => void;
+  setSelected: Dispatch<SubsystemData | undefined>;
 };
 
-let lastInDeciseconds: boolean | undefined;
-
-export const SubsystemViews = (props: Props) => {
+export function SubsystemViews(props: Props) {
   const { data } = useBackend<ControllerData>();
   const { subsystems } = data;
 
@@ -21,14 +20,14 @@ export const SubsystemViews = (props: Props) => {
   const { ascending, inactive, query, smallValues, sortType } = filterOpts;
   const { propName, inDeciseconds } = SORTING_TYPES[sortType];
 
-  const [bars, setBars] = useLocalState('bars', inDeciseconds);
+  const [bars, setBars] = useState(inDeciseconds);
 
   const sorted = subsystems
     .filter((subsystem) => {
       // Matches search
-      const nameMatchesQuery = subsystem.name
-        .toLowerCase()
-        .includes(query?.toLowerCase());
+      const nameMatchesQuery = [subsystem.name, getSubsystemName(subsystem.name)].some(
+        (name) => name.toLowerCase().includes(query?.toLowerCase()),
+      ); // 自定义修改：允许用子系统原名或中文显示名搜索
 
       // Filters out based on inactive
       if (inactive && (!!subsystem.doesnt_fire || !subsystem.can_fire)) {
@@ -55,7 +54,7 @@ export const SubsystemViews = (props: Props) => {
   let currentMax = 0;
   if (inDeciseconds) {
     for (let i = 0; i < sorted.length; i++) {
-      let value = sorted[i][propName];
+      const value = sorted[i][propName];
       if (typeof value !== 'number') {
         continue;
       }
@@ -67,14 +66,13 @@ export const SubsystemViews = (props: Props) => {
   }
 
   // Toggles default bar view for valid cases
-  if (inDeciseconds !== lastInDeciseconds) {
-    lastInDeciseconds = inDeciseconds;
+  useEffect(() => {
     if (inDeciseconds && !bars) {
       setBars(true);
     } else if (!inDeciseconds && bars) {
       setBars(false);
     }
-  }
+  }, [inDeciseconds]);
 
   return (
     <Section
@@ -113,4 +111,4 @@ export const SubsystemViews = (props: Props) => {
       </Table>
     </Section>
   );
-};
+}

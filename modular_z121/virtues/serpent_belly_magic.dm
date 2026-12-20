@@ -52,11 +52,26 @@
 /datum/action/cooldown/spell/projectile/fetch
 	z121_serpent_offensive = FALSE
 
+// 施法者正被蛇腹所容时返回腹部容器；攻击类法术由此改为打击宿主。
+/datum/action/cooldown/spell/proc/z121_serpent_inside()
+	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
+	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+		return null
+	return stomach
+
+// 变形、兽化会把本体挪出腹部，甚至借着兽形走出容器，因此在腹中一律禁止。
+/obj/effect/proc_holder/spell/perform(list/targets, recharge = TRUE, mob/user = usr)
+	if(istype(user?.loc, /obj/effect/z121_serpent_stomach) && (istype(src, /obj/effect/proc_holder/spell/targeted/shapeshift) || istype(src, /obj/effect/proc_holder/spell/self/wildshape)))
+		to_chat(user, span_warning("狭窄的血肉把我箍得死死的，我变不了形。"))
+		revert_cast(user)
+		return FALSE
+	return ..()
+
 /datum/action/cooldown/spell/PreActivate(atom/target)
 	if(z121_sling_blocks_ability(owner))
 		return FALSE
-	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
-	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		. = ..()
 		// 异步选单中断时，原生 Activate 的失败分支可能再次登记鼠标按下信号。
 		if(!. && !QDELETED(src) && owner?.client && z121_sling_blocks_ability(owner, FALSE))
@@ -133,9 +148,9 @@
 
 
 // 腹内点按法术按钮即可锁定宿主，使用原生施法链统一结算。
-/datum/action/cooldown/spell/Trigger(trigger_flags)
-	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
-	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+/datum/action/cooldown/spell/Trigger(trigger_flags, atom/target)
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		return ..()
 	if(!IsAvailable() || currently_charging || !can_cast_spell(TRUE))
 		return FALSE
@@ -167,8 +182,8 @@
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
 	if(z121_casting_blocked(owner, src, feedback) || z121_xray_blocks_casting(owner, feedback))
 		return FALSE
-	var/obj/effect/z121_serpent_stomach/stomach = owner?.loc
-	if(!z121_serpent_offensive || !istype(stomach) || stomach.captive != owner)
+	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
+	if(!stomach)
 		return ..()
 	if(!isliving(owner) || !stomach.host || stomach.host.stat == DEAD)
 		return FALSE
@@ -184,6 +199,9 @@
 		if(!isnull(tier) && tier > CLERIC_T1)
 			return FALSE
 	if(!(spell_requirements & SPELL_CASTABLE_WHILE_MOUNTED) && caster.client && isliving(caster.buckled))
+		return FALSE
+	// 与上游一致：骑扫帚时不能施法，扫帚自带的上下楼按钮除外。
+	if(is_riding_flying_broom(caster) && !istype(src, /datum/action/cooldown/spell/fly_up) && !istype(src, /datum/action/cooldown/spell/fly_down))
 		return FALSE
 	if((spell_requirements & SPELL_REQUIRES_CMODE) && !caster.cmode)
 		return FALSE

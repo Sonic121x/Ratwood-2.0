@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Dialog } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
-
+import { getFilterLabel, getQuestTypeLabel } from '../../../../modular_z121/Translation/interface/contract_ledger_display';
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { InnkeeperRumorPanel } from './ContractLedgerInnkeeper';
@@ -51,6 +51,8 @@ type ContractLedgerData = ThreatRegionData & {
   active_max_base: number;
   active_fellowship_bonus: number;
   take_cooldown_remaining: number;
+  townie_gate_remaining: number;
+  townie_contract_gate_exempt_jobs: string[];
   user_fellowship_size: number;
   pool: Contract[];
   active: ActiveContract[];
@@ -71,29 +73,6 @@ const ALL_DIFFICULTIES = 'All';
 const STANDING_FILTER = 'Standing';
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
 const FILTER_BUTTONS = [ALL_DIFFICULTIES, STANDING_FILTER, ...DIFFICULTIES];
-
-const FILTER_LABELS: Record<string, string> = {
-  All: '全部',
-  Standing: '常设',
-  Easy: '简单',
-  Medium: '中等',
-  Hard: '困难',
-  Notorious: '恶名昭著',
-};
-const QUEST_TYPE_LABELS: Record<string, string> = {
-  Retrieval: '寻回',
-  Courier: '递送',
-  Kill: '击杀',
-  'Clear Out': '清剿',
-  Raid: '突袭',
-  Bounty: '悬赏',
-  Recovery: '追回',
-  'Blockade Defense': '封锁防御',
-  'Hoard Recovery': '寻宝',
-  'Smith Caravan': '铁匠商队',
-  'Ore Vein': '矿脉',
-  'Notorious Bounty': '恶名悬赏',
-};
 
 type LedgerMode = { kind: 'contracts' } | { kind: 'dynamic'; role: string };
 
@@ -143,8 +122,7 @@ export const ContractLedger = () => {
         ? [data.dynamic_role]
         : [];
   const showingDynamic = mode.kind === 'dynamic';
-  const activeDynamicRole =
-    mode.kind === 'dynamic' ? mode.role : null;
+  const activeDynamicRole = mode.kind === 'dynamic' ? mode.role : null;
 
   const matchesRegion = (c: Contract) =>
     activeRegion === ALL_REGIONS || c.region === activeRegion;
@@ -179,7 +157,9 @@ export const ContractLedger = () => {
                 <span
                   className={
                     'ContractLedger__HeaderMode' +
-                    (!showingDynamic ? ' ContractLedger__HeaderMode--active' : '')
+                    (!showingDynamic
+                      ? ' ContractLedger__HeaderMode--active'
+                      : '')
                   }
                   onClick={() => setMode({ kind: 'contracts' })}
                 >
@@ -225,7 +205,7 @@ export const ContractLedger = () => {
                     }
                     onClick={() => setActiveRegion(region)}
                   >
-                    {region === ALL_REGIONS ? FILTER_LABELS.All : getThreatRegionName(data, region)} ({count})
+                    {region === ALL_REGIONS ? getFilterLabel(region) : getThreatRegionName(data, region)} ({count})
                   </div>
                 );
               })}
@@ -248,7 +228,7 @@ export const ContractLedger = () => {
                     selected={isActive}
                     onClick={() => setActiveDifficulty(diff)}
                   >
-                    {FILTER_LABELS[diff] || diff} ({count})
+                    {getFilterLabel(diff)} ({count})
                   </Button>
                 );
               })}
@@ -260,8 +240,8 @@ export const ContractLedger = () => {
               renderDynamicPanel(activeDynamicRole)
             ) : filtered.length === 0 ? (
               <div className="ContractLedger__Empty">
-                没有契约符合此筛选. 请放宽条件,
-                或稍后再来.
+                没有符合筛选条件的契约。请放宽条件，
+                或稍后再来。
               </div>
             ) : (
               <div className="ContractLedger__Grid">
@@ -287,6 +267,7 @@ const ContractCard = (props: { contract: Contract }) => {
   const { act, data } = useBackend<ContractLedgerData>();
   const c = props.contract;
   const noAccount = !data.has_account;
+  const gateRemaining = data.townie_gate_remaining || 0;
   const takeCooldown = data.take_cooldown_remaining || 0;
   const atCap = data.active_count >= data.active_max;
   const cantAfford = data.balance < c.deposit;
@@ -295,25 +276,30 @@ const ContractCard = (props: { contract: Contract }) => {
     (data.user_fellowship_size || 0) < c.required_fellowship_size;
   const disabled =
     noAccount ||
+    gateRemaining > 0 ||
     takeCooldown > 0 ||
     atCap ||
     cantAfford ||
     fellowshipShort;
   const title = noAccount
-    ? '没有银行账户. 请先在神经锁上注册.'
-    : takeCooldown > 0
-      ? `行会冷却中, 再签署一份前请等待 ${takeCooldown}s.`
-      : atCap
-        ? `你已持有 ${data.active_max} 份契约.`
-        : cantAfford
-          ? `需要账户中有 ${c.deposit} 玛门.`
-          : fellowshipShort
-            ? `需要一支 ${c.required_fellowship_size} 人的冒险团, 你目前有 ${data.user_fellowship_size || 0} 人.`
-            : undefined;
+    ? '你还没有银行账户。请先在神经锁上开户。'
+    : gateRemaining > 0
+      ? `契约暂时只对佣兵等职业开放。镇民还需等待 ${Math.ceil(gateRemaining / 60)} 分钟才能签署。`
+      : takeCooldown > 0
+        ? `行会规定，需再等 ${takeCooldown} 秒才能签署下一份契约。`
+        : atCap
+          ? `你已持有 ${data.active_max} 份契约。`
+          : cantAfford
+            ? `你的账户中至少要有 ${c.deposit} 枚玛门币。`
+            : fellowshipShort
+              ? `需要一支至少 ${c.required_fellowship_size} 人的冒险团，你的冒险团目前有 ${data.user_fellowship_size || 0} 人。`
+              : undefined;
   const stamps: { label: string; modifier: string }[] = [];
-  if (c.is_rumor) stamps.push({ label: '传言!', modifier: 'rumor' });
-  if (c.is_defense) stamps.push({ label: '已受命', modifier: 'commissioned' });
-  if (c.levy_exempt) stamps.push({ label: '免征关税', modifier: 'exempt' });
+  if (c.is_rumor) stamps.push({ label: '流言！', modifier: 'rumor' });
+  if (c.is_defense) {
+    stamps.push({ label: '已受命', modifier: 'commissioned' });
+  }
+  if (c.levy_exempt) stamps.push({ label: '免征契约税', modifier: 'exempt' });
   const contentTopPad = stamps.length > 0 ? 8 + stamps.length * 16 : 0;
   return (
     <div className="ContractLedger__Card">
@@ -341,15 +327,11 @@ const ContractCard = (props: { contract: Contract }) => {
       </div>
       <div className="ContractLedger__CardRow">
         <span className="ContractLedger__CardLabel">类型</span>
-        <span className="ContractLedger__CardValue">
-          {QUEST_TYPE_LABELS[c.type] || c.type}
-        </span>
+        <span className="ContractLedger__CardValue">{getQuestTypeLabel(c.type)}</span>
       </div>
       <div className="ContractLedger__CardRow">
         <span className="ContractLedger__CardLabel">难度</span>
-        <span className="ContractLedger__CardValue">
-          {FILTER_LABELS[c.difficulty] || c.difficulty}
-        </span>
+        <span className="ContractLedger__CardValue">{getFilterLabel(c.difficulty)}</span>
       </div>
       {c.required_fellowship_size > 0 && (
         <div className="ContractLedger__CardRow">
@@ -372,7 +354,8 @@ const ContractCard = (props: { contract: Contract }) => {
       </div>
       {(() => {
         const levyRate = c.levy_exempt ? 0 : data.tax_rate;
-        const guildRate = c.is_defense || c.guild_cut_exempt ? 0 : data.guild_cut_rate || 0;
+        const guildRate =
+          c.is_defense || c.guild_cut_exempt ? 0 : data.guild_cut_rate || 0;
         const levy = Math.round(c.reward * levyRate);
         const guild = Math.round(c.reward * guildRate);
         const purse = c.reward - levy - guild;
@@ -381,9 +364,12 @@ const ContractCard = (props: { contract: Contract }) => {
             {!c.levy_exempt && data.tax_rate > 0 && (
               <div className="ContractLedger__CardRow">
                 <span className="ContractLedger__CardLabel">
-                  王室关税 ({Math.round(data.tax_rate * 100)}%)
+                  王室契约税 ({Math.round(data.tax_rate * 100)}%)
                 </span>
-                <span className="ContractLedger__CardValue" style={{ color: '#c44' }}>
+                <span
+                  className="ContractLedger__CardValue"
+                  style={{ color: '#c44' }}
+                >
                   -{levy}
                 </span>
               </div>
@@ -393,7 +379,10 @@ const ContractCard = (props: { contract: Contract }) => {
                 <span className="ContractLedger__CardLabel">
                   行会抽成 ({Math.round(guildRate * 100)}%)
                 </span>
-                <span className="ContractLedger__CardValue" style={{ color: '#c44' }}>
+                <span
+                  className="ContractLedger__CardValue"
+                  style={{ color: '#c44' }}
+                >
                   -{guild}
                 </span>
               </div>
@@ -401,7 +390,10 @@ const ContractCard = (props: { contract: Contract }) => {
             {(levy > 0 || guild > 0) && (
               <div className="ContractLedger__CardRow">
                 <span className="ContractLedger__CardLabel">实得</span>
-                <span className="ContractLedger__CardValue" style={{ fontWeight: 'bold' }}>
+                <span
+                  className="ContractLedger__CardValue"
+                  style={{ fontWeight: 'bold' }}
+                >
                   {purse}
                 </span>
               </div>
@@ -414,16 +406,16 @@ const ContractCard = (props: { contract: Contract }) => {
         <span className="ContractLedger__CardValue">{c.deposit}</span>
       </div>
       <div className="ContractLedger__CardRow">
-        <span className="ContractLedger__CardLabel">失效</span>
+        <span className="ContractLedger__CardLabel">距失效</span>
         <span className="ContractLedger__CardValue">
-          {c.lapse_minutes > 0 ? `~${c.lapse_minutes}分钟` : '<1分钟'}
+          {c.lapse_minutes > 0 ? `约 ${c.lapse_minutes} 分钟` : '不足 1 分钟'}
         </span>
       </div>
       {c.threat_bands > 0 && (
         <div className="ContractLedger__CardRow">
           <span className="ContractLedger__CardLabel">清除</span>
           <span className="ContractLedger__CardValue">
-            {c.threat_bands} 波威胁
+            {c.threat_bands} 股威胁
           </span>
         </div>
       )}
@@ -452,18 +444,21 @@ const ActiveStrip = (props: {
 }) => {
   const { act, data } = useBackend<ContractLedgerData>();
   const [showFellowshipHelp, setShowFellowshipHelp] = useState(false);
+  const [showSigningHelp, setShowSigningHelp] = useState(false);
   const gateRemaining = data.townie_gate_remaining || 0;
   const takeCooldown = data.take_cooldown_remaining || 0;
   const blockReason = !data.has_account
-    ? '你没有银行账户. 签署任何契约前, 请先在神经锁上注册.'
-    : takeCooldown > 0
-      ? `行会冷却中, 再签署一份契约前请等待 ${takeCooldown}秒.`
-      : null;
+    ? '你还没有银行账户。签署契约前，请先在神经锁上开户。'
+    : gateRemaining > 0
+      ? `接下来的 ${Math.ceil(gateRemaining / 60)} 分钟内，只有部分职业可以签署契约。`
+      : takeCooldown > 0
+        ? `行会规定，需再等 ${takeCooldown} 秒才能签署下一份契约。`
+        : null;
   const fellowshipBonus = data.active_fellowship_bonus || 0;
   const fellowshipNote =
     fellowshipBonus > 0
-      ? `+${fellowshipBonus} 来自你领导的冒险团`
-      : '组建一支冒险团以获得更多契约名额.';
+      ? `领导冒险团，契约名额 +${fellowshipBonus}`
+      : '组建冒险团可获得更多契约名额。';
   return (
     <div className="ContractLedger__ActiveStrip">
       <div className="ContractLedger__ActiveStripHeader">
@@ -488,7 +483,7 @@ const ActiveStrip = (props: {
             onClick={() => setShowFellowshipHelp(true)}
           />
         </span>
-        <span>神经锁余额: {props.balance} 玛门</span>
+        <span>神经锁余额：{props.balance} 枚玛门币</span>
       </div>
       {!!data.can_proxy_turnin && (
         <div
@@ -499,8 +494,8 @@ const ActiveStrip = (props: {
             marginBottom: '4px',
           }}
         >
-          你可以在此代契约持有人交付任何已完成的契约, 奖赏会记入
-          持有人名下, 你不会抽取任何分成.
+          你可以在此代持有人交付任何已完成的契约。
+          奖赏将存入持有人的账户，你不参与分成。
         </div>
       )}
       {showFellowshipHelp && (
@@ -511,17 +506,30 @@ const ActiveStrip = (props: {
         >
           <div style={{ padding: '10px 14px', fontSize: '0.95em' }}>
             <div style={{ marginBottom: '6px' }}>
-              打开 IC 标签页以组建冒险团, 并邀请附近的人.
+              打开 IC 标签页即可组建冒险团，邀请附近的人加入。
             </div>
             <div style={{ marginBottom: '6px' }}>
-              带领一支 2 人及以上的冒险团可获得更多契约名额 (+1 于 2 人时,
-              +2 于 3 人及以上).
+              冒险团团长可获得更多契约名额。全团共 2 人时增加 1 个名额，
+              达到 3 人时增加 2 个名额。
             </div>
             <div>
-              冒险团成员可以互相代为交付彼此的契约.
-              奖赏会记入实际交付者的名下,
-              并适用其免税状态 (若有).
+              冒险团成员可以代同伴交付契约。
+              奖赏归实际交付者所有，
+              是否免税也取决于交付者的资格。
             </div>
+          </div>
+        </Dialog>
+      )}
+      {showSigningHelp && gateRemaining > 0 && (
+        <Dialog
+          title="哪些职业可以签署契约？"
+          width="420px"
+          onClose={() => setShowSigningHelp(false)}
+        >
+          <div style={{ padding: '10px 14px', fontSize: '0.95em' }}>
+            目前可签署契约的职业包括
+            {(data.townie_contract_gate_exempt_jobs || []).join('、')}。
+            其他人还需等待 {Math.ceil(gateRemaining / 60)} 分钟。
           </div>
         </Dialog>
       )}
@@ -531,12 +539,22 @@ const ActiveStrip = (props: {
           style={{ color: '#c44', fontWeight: 'bold' }}
         >
           {blockReason}
+          {!!data.has_account && gateRemaining > 0 && (
+            <Button
+              compact
+              ml={0.5}
+              icon="question-circle"
+              selected={showSigningHelp}
+              tooltip="哪些职业可以签署契约？"
+              onClick={() => setShowSigningHelp(true)}
+            />
+          )}
         </div>
       )}
       {props.active.length === 0 ? (
         <div className="ContractLedger__ActiveRow">
           <span className="ContractLedger__ActiveRow__Meta">
-            你没有任何生效中的契约.
+            你目前没有生效中的契约。
           </span>
         </div>
       ) : (
@@ -544,8 +562,7 @@ const ActiveStrip = (props: {
           <div key={a.ref} className="ContractLedger__ActiveRow">
             <span className="ContractLedger__ActiveRow__Title">{a.title}</span>
             <span className="ContractLedger__ActiveRow__Meta">
-              {QUEST_TYPE_LABELS[a.type] || a.type} &middot;{' '}
-              {FILTER_LABELS[a.difficulty] || a.difficulty} &middot;{' '}
+              {getQuestTypeLabel(a.type)} &middot; {getFilterLabel(a.difficulty)} &middot;{' '}
               {getThreatRegionName(data, a.region || a.area) || '未知'}
               {a.progress_required > 1 &&
                 ` - ${a.progress_current}/${a.progress_required}`}
@@ -555,7 +572,7 @@ const ActiveStrip = (props: {
               <Button
                 icon="times"
                 color="bad"
-                tooltip="没收押金并作废该契约."
+                tooltip="放弃后，契约作废，押金将被没收。"
                 onClick={() => act('abandon', { ref: a.ref })}
               >
                 放弃

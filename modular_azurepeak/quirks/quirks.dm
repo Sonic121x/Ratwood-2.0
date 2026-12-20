@@ -203,7 +203,7 @@
 	name = "骨架宽大"
 	desc = "我天生就比大多数人长得高大。不过我的力量与耐力，却配不上这副身板。"
 	custom_text = "该特质会增大你的角色贴图尺寸。与巨人美德不兼容。"
-	point_cost = 3
+	point_cost = 0
 	incompatible_virtues = list(/datum/virtue/size/giant)
 
 /datum/quirk/largeframe/apply_to_human(mob/living/carbon/human/recipient)

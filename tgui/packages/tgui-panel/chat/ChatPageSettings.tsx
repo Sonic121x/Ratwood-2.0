@@ -4,29 +4,27 @@
  * @license MIT
  */
 
-import { useDispatch, useSelector } from 'tgui/backend';
+import { useAtomValue } from 'jotai';
 import {
   Button,
+  Collapsible,
   Divider,
   Input,
+  Section,
   Stack,
 } from 'tgui-core/components';
-import { Collapsible, Section } from 'tgui/components/Localized';
-
 
 import {
-  moveChatPageLeft,
-  moveChatPageRight,
+  moveChatPage,
   removeChatPage,
   toggleAcceptedType,
   updateChatPage,
 } from './actions';
+import { currentPageAtom } from './atoms';
 import { MESSAGE_TYPES } from './constants';
-import { selectCurrentChatPage } from './selectors';
 
 export function ChatPageSettings(props) {
-  const page = useSelector(selectCurrentChatPage);
-  const dispatch = useDispatch();
+  const page = useAtomValue(currentPageAtom);
 
   return (
     <Section>
@@ -37,13 +35,7 @@ export function ChatPageSettings(props) {
               color="blue"
               icon="angles-left"
               tooltip="将标签页左移"
-              onClick={() =>
-                dispatch(
-                  moveChatPageLeft({
-                    pageId: page.id,
-                  }),
-                )
-              }
+              onClick={() => moveChatPage(page.id, -1)}
             />
           </Stack.Item>
         )}
@@ -51,14 +43,7 @@ export function ChatPageSettings(props) {
           <Input
             fluid
             value={page.name}
-            onBlur={(value) =>
-              dispatch(
-                updateChatPage({
-                  pageId: page.id,
-                  name: value,
-                }),
-              )
-            }
+            onBlur={(value) => updateChatPage(page.id, { name: value })}
           />
         </Stack.Item>
         {!page.isMain && (
@@ -67,13 +52,7 @@ export function ChatPageSettings(props) {
               color="blue"
               icon="angles-right"
               tooltip="将标签页右移"
-              onClick={() =>
-                dispatch(
-                  moveChatPageRight({
-                    pageId: page.id,
-                  }),
-                )
-              }
+              onClick={() => moveChatPage(page.id, 1)}
             />
           </Stack.Item>
         )}
@@ -83,15 +62,12 @@ export function ChatPageSettings(props) {
             icon={page.hideUnreadCount ? 'bell-slash' : 'bell'}
             tooltip="关闭未读消息计数"
             onClick={() =>
-              dispatch(
-                updateChatPage({
-                  pageId: page.id,
-                  hideUnreadCount: !page.hideUnreadCount,
-                }),
-              )
+              updateChatPage(page.id, {
+                hideUnreadCount: !page.hideUnreadCount,
+              })
             }
           >
-            静音
+            隐藏未读数
           </Button.Checkbox>
         </Stack.Item>
         {!page.isMain && (
@@ -99,13 +75,7 @@ export function ChatPageSettings(props) {
             <Button
               color="red"
               icon="times"
-              onClick={() =>
-                dispatch(
-                  removeChatPage({
-                    pageId: page.id,
-                  }),
-                )
-              }
+              onClick={() => removeChatPage(page.id)}
             >
               移除
             </Button>
@@ -113,40 +83,26 @@ export function ChatPageSettings(props) {
         )}
       </Stack>
       <Divider />
-      <Section title="Messages to display" display_title="显示的消息类型">
+      <Section title="显示的消息类型">
         {MESSAGE_TYPES.filter(
           (typeDef) => !typeDef.important && !typeDef.admin,
         ).map((typeDef) => (
           <Button.Checkbox
             key={typeDef.type}
             checked={page.acceptedTypes[typeDef.type]}
-            onClick={() =>
-              dispatch(
-                toggleAcceptedType({
-                  pageId: page.id,
-                  type: typeDef.type,
-                }),
-              )
-            }
+            onClick={() => toggleAcceptedType(page.id, typeDef.type)}
           >
             {typeDef.name}
           </Button.Checkbox>
         ))}
-        <Collapsible mt={1} color="transparent" title="Admin stuff" display_title="管理相关">
+        <Collapsible mt={1} color="transparent" title="管理相关">
           {MESSAGE_TYPES.filter(
             (typeDef) => !typeDef.important && typeDef.admin,
           ).map((typeDef) => (
             <Button.Checkbox
               key={typeDef.type}
               checked={page.acceptedTypes[typeDef.type]}
-              onClick={() =>
-                dispatch(
-                  toggleAcceptedType({
-                    pageId: page.id,
-                    type: typeDef.type,
-                  }),
-                )
-              }
+              onClick={() => toggleAcceptedType(page.id, typeDef.type)}
             >
               {typeDef.name}
             </Button.Checkbox>
