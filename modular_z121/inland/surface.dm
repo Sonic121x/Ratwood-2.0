@@ -44,13 +44,23 @@
 	compose_water_top()
 	queue_smooth(src)
 
+// 放置、移入或关闭平台均经过这里，保留原先每个结构的一次计数。
+/turf/proc/add_platform()
+	platform_atom_count++
+
+/turf/open/water/add_platform()
+	. = ..()
+	if(water_surface)
+		set_water_raised(FALSE)
+
 /turf/open/water/proc/set_water_raised(is_raised)
 	if(!water_surface)
 		if(water_overlay)
 			water_overlay.layer = is_raised ? ABOVE_MOB_LAYER : BELOW_MOB_LAYER
 			water_overlay.plane = is_raised ? GAME_PLANE_HIGHEST : GAME_PLANE
 		return
-	var/next = is_raised ? water_surface.raised : water_surface.lowered
+	// 进入水格后可能尚有延迟回调，不能在活门关闭后重新盖住它。
+	var/next = is_raised && platform_atom_count <= 0 ? water_surface.raised : water_surface.lowered
 	if(water_bottom_appearance == next && (next in overlays))
 		return
 	if(water_bottom_appearance)

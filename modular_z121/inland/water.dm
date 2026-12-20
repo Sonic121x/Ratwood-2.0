@@ -121,7 +121,8 @@
 		return type == /turf/open/water/ocean/deep ? "#19405c" : "#286269"
 	return type == /turf/open/water/ocean/deep ? "#1a3247" : "#294751"
 
-/turf/open/water/proc/inland_bank(turf/neighbor)
+// 只在对应的水质上叠加浮叶或细沫，基础岸线由邻格材质决定。
+/turf/open/water/proc/bank_detail(material)
 	switch(inland_surface)
 		if("bath", "dyed")
 			return "soap"
@@ -129,18 +130,7 @@
 			return "blood"
 		if("waste")
 			return "oil"
-		if("healing")
-			return "brick"
-		if("well")
-			return "silt"
-	// 浮叶只靠自然岸边生长，避免遮盖码头、人工池壁或台阶。
-	var/static/list/soft_banks = typecacheof(list(
-		/turf/open/floor/rogue/dirt, /turf/open/floor/rogue/grass, /turf/open/floor/rogue/grasscold,
-		/turf/open/floor/rogue/grassred, /turf/open/floor/rogue/grasspurple, /turf/open/floor/rogue/grassyel,
-		/turf/open/floor/rogue/grassgrey,
-		/turf/open/floor/rogue/sand, /turf/open/floor/rogue/AzureSand, /turf/open/floor/rogue/dunes,
-	))
-	if(is_type_in_typecache(neighbor, soft_banks))
+	if(material == "grass" || material == "mud" || material == "sand")
 		switch(inland_surface)
 			if("swamp", "bog", "redbog")
 				return "fen"
@@ -148,11 +138,6 @@
 				return "pads"
 			if("clear", "deep")
 				return "grass"
-	else if(!istype(neighbor, /turf/closed/mineral) && !istype(neighbor, /turf/open/floor/rogue/naturalstone) && !istype(neighbor, /turf/closed/wall/mineral/rogue/stone))
-		return "brick"
-	if(inland_surface == "muddy" || inland_surface == "murk" || istype(src, /turf/open/water/swamp))
-		return "silt"
-	return "brook"
 
 // 岸线、转角和交界共用固定数量的外观，不为每一格创建动态对象。
 /turf/open/water/proc/inland_edge(style, direction, tint)
@@ -164,66 +149,22 @@
 	else if(!tint)
 		var/segment = (direction & (NORTH | SOUTH)) ? (x % 3) : ((3 - (y % 3)) % 3)
 		state += "-[segment]"
-	// 先按原规则选好岸线分段，再压低河岸反光。河口保留更多浪光，水体接缝仍用邻格色。
+	// 先确定分段，再压低河岸反光，水体接缝仍用邻格色。
 	if(!tint && istype(src, /turf/open/water/river) && inland_surface != "curse")
-		tint = style == "estuary" ? "#c5d0cc" : "#aeb6ae"
+		tint = "#aeb6ae"
 	var/key = "[state]-[direction]-[tint]"
 	if(!cache[key])
 		var/sheet = 'modular_z121/inland/banks.dmi'
 		switch(style)
+			if("mouth")
+				sheet = 'modular_z121/inland/confluence.dmi'
+			if("line", "mix", "turn")
+				sheet = 'modular_z121/inland/crossflow.dmi'
 			if("fen", "pads", "grass")
 				sheet = 'modular_z121/inland/banks_nature.dmi'
-			if("brick", "soap", "blood", "oil")
+			if("soap", "blood", "oil")
 				sheet = 'modular_z121/inland/banks_utility.dmi'
 		var/image/edge = image(icon = sheet, icon_state = state, dir = direction)
 		edge.color = tint
 		cache[key] = edge.appearance
 	return cache[key]
-
-/turf/open/water/proc/smooth_inland_water(adjacencies)
-	if(!water_surface)
-		return
-	var/list/joins
-	var/list/banks
-	var/occupied = 0
-	// alldirs 先列四边，再列四角。直边已覆盖的角不重复叠加。
-	for(var/direction in GLOB.alldirs)
-		var/corner = ISDIAGONALDIR(direction)
-		if(corner && (occupied & direction))
-			continue
-		var/turf/neighbor = get_step(src, direction)
-		if(!neighbor)
-			continue
-		if(istype(neighbor, /turf/open/water))
-			var/turf/open/water/other = neighbor
-			var/style
-			if(other.inland_surface == inland_surface)
-				if(!istype(src, /turf/open/water/river) || other.dir == dir)
-					continue
-				style = "turn"
-			else if(!other.inland_profile)
-				style = "mouth"
-			else
-				style = other.water_reagent == water_reagent ? "mix" : "line"
-			var/join_tint = other.inland_tone()
-			var/tidal = FALSE
-			// 只在露天河口的内陆一侧延续海浪，避免在地下或染色海面上叠加亮纹。
-			if(style == "mouth" && istype(other, /turf/open/water/ocean))
-				var/turf/open/water/ocean/sea = other
-				tidal = sea.uses_ocean_sprites() && sea.ocean_environment() == "sea"
-				// 河口遮罩会透出约两成暗河底色。补偿后，最外一行与相邻海面的平均亮度相近。
-				if(tidal && istype(src, /turf/open/water/river) && inland_surface != "curse")
-					join_tint = sea.type == /turf/open/water/ocean/deep ? "#1b4f71" : "#34858e"
-			LAZYADD(joins, inland_edge(style, direction, join_tint))
-			if(tidal)
-				LAZYADD(joins, inland_edge("estuary", direction))
-		else
-			if(corner)
-				if(!is_type_in_list(neighbor, canSmoothWith))
-					continue
-			else if(!(adjacencies & (1 << direction)))
-				continue
-			LAZYADD(banks, inland_edge(inland_bank(neighbor), direction))
-		if(!corner)
-			occupied |= direction
-	compose_water_top(joins, banks)

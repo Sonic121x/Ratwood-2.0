@@ -188,8 +188,8 @@
 
 
 /turf/open/water/cardinal_smooth(adjacencies)
-	if(inland_surface) // 自定义修改：内陆水域单独拼接岸线和水质交界，避免重复绘制旧岸线
-		return smooth_inland_water(adjacencies)
+	if(water_surface) // 自定义修改：海水和内陆水共用按材质、落差及水质划分的接缝
+		return smooth_water_edges() // 自定义修改：重绘水域自行处理转角，旧式染色水体保留原岸线
 	roguesmooth(adjacencies)
 
 /turf/open/water/roguesmooth(adjacencies)

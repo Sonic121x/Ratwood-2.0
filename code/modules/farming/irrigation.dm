@@ -122,6 +122,7 @@
 
 /obj/structure/irrigation_channel/Destroy()
 	var/turf/old_turf = get_turf(src)
+	set_channel_banks(FALSE) // 自定义修改：填渠前只撤掉这条沟在相邻农田上的渗水痕迹
 	var/datum/irrigation_network/old_network = network
 	old_network?.channels -= src
 	network = null
@@ -163,6 +164,7 @@
 	icon_state = new_state ? new_state : "trench_base"
 	cut_overlays()
 	if(!network?.wet)
+		set_channel_banks(FALSE) // 自定义修改：断水时同步清除农田边缘的湿痕
 		return
 	var/mutable_appearance/water_overlay = mutable_appearance('modular_z121/inland/fixtures_channel.dmi', "channel-[icon_state]-[inland_tile_index(src)]") // 自定义修改：沟渠单独加载水纹，保留原有走向、染色与遮罩
 	water_overlay.blend_mode = BLEND_INSET_OVERLAY
@@ -170,6 +172,7 @@
 	if(water_color)
 		water_overlay.color = water_color
 	add_overlay(water_overlay)
+	set_channel_banks(TRUE) // 自定义修改：在水纹遮罩之外绘制湿土，通水时更新直邻农田
 
 /// Returns TRUE if this channel's network currently has water
 /obj/structure/irrigation_channel/proc/is_wet()

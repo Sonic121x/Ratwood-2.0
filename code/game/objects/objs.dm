@@ -117,7 +117,7 @@
 	var/turf/our_turf = get_turf(src)
 	// if the turf is uninitialized it'll just call Entered on us
 	if(our_turf && (our_turf.flags_1 & INITIALIZED_1) && (obj_flags & BLOCK_Z_OUT_DOWN))
-		our_turf.platform_atom_count++
+		our_turf.add_platform() // 自定义修改：新建平台同步将涉水遮罩收回桥面下方
 	// Object creation does not call Entered(), so register new openings and notify nearby listeners
 	// here
 	if(sound_door && isturf(loc))
@@ -317,7 +317,7 @@
 	var/turf/our_turf = get_turf(src)
 	obj_flags ^= BLOCK_Z_OUT_DOWN
 	if(new_platform_status)
-		our_turf.platform_atom_count++
+		our_turf.add_platform() // 自定义修改：关闭格栅和活门时同步收回水面遮罩
 	else
 		our_turf.platform_atom_count--
 

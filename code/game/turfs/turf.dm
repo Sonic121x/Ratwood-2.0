@@ -449,7 +449,7 @@
 		if(entered_structure.density && entered_structure.climbable)
 			climbable_atom_count += 1
 		if(entered_structure.obj_flags & BLOCK_Z_OUT_DOWN)
-			platform_atom_count += 1
+			add_platform() // 自定义修改：移动平台覆盖水格后让水纹留在结构下方
 
 /turf/Exited(atom/movable/gone, atom/newloc)
 	if(!istype(gone))
