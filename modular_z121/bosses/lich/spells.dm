@@ -159,6 +159,9 @@
 	if(cast.major)
 		next_major_spell = world.time + attack_delay(major_interval)
 		if(released && cast.wave == cast.waves)
+			// 审判末轮结算后立即放行下一次强攻，保留本招冷却与其它行动优先级。
+			if(istype(cast, /datum/z121_lich_cast/judgment))
+				next_major_spell = world.time
 			complete_major(cast)
 	if(cast.wave < cast.waves)
 		cast.wave++
@@ -204,7 +207,6 @@
 	var/turf/aim
 	var/label
 	var/warning
-	var/tint = GLOW_COLOR_ZIZO
 	var/charge_sound = 'sound/magic/charging.ogg'
 	var/impact_sound = 'sound/magic/repulse.ogg'
 	var/major = TRUE
@@ -247,6 +249,7 @@
 	return reachable(tile)
 
 /datum/z121_lich_cast/proc/warn(delay)
+	red = controller.raging
 	tiles.Cut()
 	var/new_pattern = length(pattern_names) && (wave == 1 || !continuous_pattern)
 	if(new_pattern)
@@ -265,11 +268,8 @@
 		var/obj/effect/z121_lich_warning/marker = new(tile)
 		marker.z121_lich_cast_ref = cast_ref
 		marker.name = label
-		marker.color = tint
 		dress_marker(marker, delay)
 		markers += marker
-		if(!room_spell)
-			show_warning(tile, delay)
 	if(new_pattern)
 		record_pattern()
 	if(warning)
@@ -326,7 +326,7 @@
 			var/factor = damage_factor(victim)
 			if(factor <= 0 || victim.z121_has_spatial_barrier() || victim.anti_magic_check() || victim.guard_deflect_spell(label, FALSE, controller.boss, FALSE))
 				continue
-			remember_effect(new /obj/effect/temp_visual/spell_impact(tile, tint))
+			controller.lich_fx(tile, "hit_[wave_art()]", 32, 4, red)
 			victim.z121_combat_ai?.confirmed_spell_contact(z121_recap_wave)
 			hit(victim, factor)
 			if(QDELETED(src))
@@ -354,7 +354,6 @@
 
 /datum/z121_lich_cast/bolt
 	label = "炼狱火球"
-	tint = GLOW_COLOR_FIRE
 	impact_sound = 'sound/magic/fireball.ogg'
 	major = FALSE
 	windup = 0.5 SECONDS
@@ -385,7 +384,7 @@
 	if(!controller.can_see_unit(victim) || !reachable(aim))
 		return
 	for(var/offset in angles)
-		controller.launch_bolt(aim, offset, struck)
+		controller.launch_bolt(aim, offset, struck, controller.boss, red, length(angles) > 1)
 		if(QDELETED(src))
 			return
 	return TRUE
@@ -403,7 +402,6 @@
 /datum/z121_lich_cast/lightning
 	label = "亡灵雷阵"
 	warning = "亡灵雷阵！快离开交错的雷印！"
-	tint = GLOW_COLOR_LIGHTNING
 	impact_sound = 'sound/magic/lightning.ogg'
 	room_spell = TRUE
 	windup = 1.6 SECONDS
@@ -440,7 +438,7 @@
 
 /datum/z121_lich_cast/lightning/verdict
 	label = "冥雷裁决"
-	warning = "冥雷裁决！红色雷印处将落下致命的雷柱！"
+	warning = "冥雷裁决！红色双框雷印处将落下致命的雷柱！"
 	windup = 2 SECONDS
 	cooldown = 18 SECONDS
 	damage = 100
@@ -451,7 +449,6 @@
 /datum/z121_lich_cast/rain
 	label = "毁灭火雨"
 	warning = "毁灭火雨！避开燃烧的印记！"
-	tint = GLOW_COLOR_FIRE
 	impact_sound = 'sound/magic/fireball.ogg'
 	room_spell = TRUE
 	windup = 1.8 SECONDS
@@ -492,7 +489,6 @@
 	struck.Cut()
 	var/static/list/damages = list(75, 80, 85)
 	damage = damages[wave]
-	tint = wave == 2 ? GLOW_COLOR_LIGHTNING : (wave == 3 ? "#ff4040" : GLOW_COLOR_ZIZO)
 	impact_sound = wave == 2 ? 'sound/magic/lightning.ogg' : 'sound/magic/cosmic_expansion.ogg'
 	warning = "永夜审判，第[wave]轮！避开亮起的印记！"
 	return ..()

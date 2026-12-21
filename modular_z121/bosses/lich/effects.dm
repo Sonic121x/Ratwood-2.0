@@ -1,17 +1,22 @@
 // 由施法记录统一移除，不给每个预警格单独创建光源和倒计时。
 /obj/effect/z121_lich_warning
 	name = "巫妖法印"
-	icon = 'icons/effects/telegraph.dmi'
-	icon_state = "warning"
+	icon = 'modular_z121/bosses/lich/icons/runes.dmi'
+	icon_state = "mark_bones"
 	layer = HUD_LAYER
 	plane = ABOVE_LIGHTING_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	anchored = TRUE
 	density = FALSE
 
+// 地面印记只由对应施法撤销，爆炸不能提前抹去仍有效的预警。
+/obj/effect/z121_lich_warning/ex_act(severity, target)
+	return
+
 /datum/z121_lich_controller
 	var/list/projectiles = list()
 	var/list/active_effects = list()
+	var/list/afterglows = list()
 
 // 预警由施法记录拥有，已释放的短动画由遭遇持有，确保正常施法结束后仍能播完。
 /datum/z121_lich_controller/proc/track_effect(obj/effect/effect)
@@ -25,155 +30,49 @@
 	active_effects -= effect
 
 /datum/z121_lich_controller/proc/clear_effects()
+	for(var/datum/z121_lich_afterglow/glow as anything in afterglows.Copy())
+		qdel(glow)
 	for(var/obj/effect/effect as anything in active_effects.Copy())
 		qdel(effect)
 	active_effects.Cut()
 
 /datum/z121_lich_controller/proc/show_transition()
-	var/turf/tile = get_turf(boss)
-	track_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/wide(tile, transition_delay, phase == 3 ? "#ff4040" : GLOW_COLOR_ZIZO))
-	switch(phase)
-		if(2)
-			track_effect(new /obj/effect/temp_visual/small_smoke(tile))
-		if(3)
-			track_effect(new /obj/effect/temp_visual/zizo_ring(tile))
-		if(4)
-			track_effect(new /obj/effect/temp_visual/zizo_crack/z121_lich(tile))
-			track_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/inner(tile, transition_delay, "#ff4040"))
-
-/datum/z121_lich_cast/proc/remember_effect(obj/effect/effect)
-	controller.track_effect(effect)
-
-// 复用原生施法者附着动画，单波仅生成一次粒子，不启动玩家蓄力循环定时器。
-/datum/z121_lich_cast/proc/show_charge()
-	var/mob/living/caster = controller.boss
-	var/obj/effect/spell_rune_under/rune = new(null, caster, tint)
-	var/obj/effect/temp_visual/particle_up/particles = new(null, caster, rune)
-	particles.color = tint
-	caster.vis_contents += rune
-	caster.vis_contents += particles
-	// 原版 particle_up 会在关联法阵删除时一同清理。
-	markers += rune
+	if(raging)
+		lich_fx(get_turf(boss), "rebirth", 160, transition_delay)
+	else
+		lich_fx(get_turf(boss), "phase[phase]", 96, transition_delay)
 
 /datum/z121_lich_cast/proc/finish_warning()
-	telegraph_clear(markers)
-	var/mob/living/caster = controller.boss
-	var/obj/effect/temp_visual/wave_up/burst = new(null, caster)
-	burst.color = tint
-	caster.vis_contents += burst
-	remember_effect(burst)
+	if(!harmless && !istype(src, /datum/z121_lich_cast/bolt))
+		var/datum/z121_lich_afterglow/glow = new(controller)
+		var/flash = z121_lich_state("flash_[wave_art()]", red)
+		for(var/obj/effect/effect as anything in markers)
+			if(QDELETED(effect))
+				continue
+			if(!istype(effect, /obj/effect/z121_lich_warning))
+				qdel(effect)
+				continue
+			var/obj/effect/z121_lich_warning/mark = effect
+			mark.z121_lich_cast_ref = null
+			mark.icon_state = flash
+			mark.layer = HUD_LAYER - 1
+			glow.runes += mark
+		markers.Cut()
+	else
+		telegraph_clear(markers)
 	if(impact_sound)
 		playsound(origin, impact_sound, 75, TRUE)
 
-/datum/z121_lich_cast/proc/show_warning(turf/tile, delay)
-	return
-
-/datum/z121_lich_cast/proc/show_impact(turf/tile)
-	return
-
-// 直接取原版预警图案。整片区域共用调度器的 due，避免每格各自计时、重复照明和登记危险。
-/datum/z121_lich_cast
-	var/warning_style
-
-/datum/z121_lich_cast/proc/dress_marker(obj/effect/z121_lich_warning/marker, delay)
-	if(warning_style)
-		var/obj/effect/temp_visual/template = warning_style
-		marker.icon = initial(template.icon)
-		marker.icon_state = initial(template.icon_state)
-		marker.dir = initial(template.dir)
-	if(warning_style == /obj/effect/temp_visual/telegraph/pillar/fadein)
-		marker.alpha = 90
-		animate(marker, alpha = 255, time = delay)
-
-/datum/z121_lich_cast/wither
-	warning_style = /obj/effect/temp_visual/telegraph/wither_line
-
-/datum/z121_lich_cast/wither/show_impact(turf/tile)
-	remember_effect(new /obj/effect/temp_visual/wither_strike/z121_lich(tile))
-
-/datum/z121_lich_cast/pressure
-	warning_style = /obj/effect/temp_visual/gravity_trap
-
-/datum/z121_lich_cast/pressure/show_impact(turf/tile)
-	remember_effect(new /obj/effect/temp_visual/gravity(tile))
-
-/datum/z121_lich_cast/breach/show_warning(turf/tile, delay)
-	var/obj/effect/temp_visual/zizo_crack/crack = new(tile)
-	crack.color = GLOW_COLOR_ZIZO
-	crack.alpha = 160
-	markers += crack
-
-/datum/z121_lich_cast/lightning
-	warning_style = /obj/effect/temp_visual/telegraph/thunderstrike
-
-/datum/z121_lich_cast/lightning/show_impact(turf/tile)
-	if(tile in centers)
-		remember_effect(new /obj/effect/temp_visual/thunderstrike_actual(tile))
-	else
-		remember_effect(new /obj/effect/temp_visual/thunderstrike_actual/z121_lich(tile))
-
-/datum/z121_lich_cast/lightning/verdict
-	warning_style = /obj/effect/temp_visual/telegraph/pillar/fadein
-
-/datum/z121_lich_cast/lightning/verdict/dress_marker(obj/effect/z121_lich_warning/marker, delay)
-	..()
-	if(marker.loc in centers)
-		marker.color = "#ff4040"
-
-/datum/z121_lich_cast/mist
-	warning_style = /obj/effect/temp_visual/frozen_mist_tile
-
-/datum/z121_lich_cast/mist/show_impact(turf/tile)
-	var/obj/effect/temp_visual/small_smoke/halfsecond/smoke = new(tile)
-	smoke.color = tint
-	remember_effect(smoke)
-
-/datum/z121_lich_cast/rain
-	warning_style = /obj/effect/temp_visual/telegraph/pillar/fadein
-
-/datum/z121_lich_cast/rain/show_impact(turf/tile)
-	if(tile in centers)
-		remember_effect(new /obj/effect/temp_visual/fire_pillar(tile))
-	else
-		remember_effect(new /obj/effect/temp_visual/dragonfire/z121_lich(tile))
-
-/datum/z121_lich_cast/ring/release()
-	remember_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(origin))
-	return ..()
-
-/datum/z121_lich_cast/ring/show_impact(turf/tile)
-	remember_effect(new /obj/effect/temp_visual/zizorite(tile))
-
-/datum/z121_lich_cast/judgment/show_impact(turf/tile)
-	switch(wave)
-		if(1)
-			remember_effect(new /obj/effect/temp_visual/zizo_crack/z121_lich(tile))
-		if(2)
-			remember_effect(new /obj/effect/temp_visual/thunderstrike_actual/z121_lich(tile))
-		if(3)
-			remember_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/center(tile, 0.6 SECONDS, tint))
-
-// 铺满区域的副本不带独立光源。仅中心柱、施法者和实际命中处发光。
-/obj/effect/temp_visual/dragonfire/z121_lich
-	light_outer_range = 0
-
-/obj/effect/temp_visual/thunderstrike_actual/z121_lich
-	light_outer_range = 0
-
-/obj/effect/temp_visual/wither_strike/z121_lich
-	light_outer_range = 0
-
-/obj/effect/temp_visual/zizo_crack/z121_lich
-	duration = 0.8 SECONDS
-	color = GLOW_COLOR_ZIZO
-
-/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss)
+/datum/z121_lich_controller/proc/launch_bolt(turf/aim, offset, list/struck, mob/living/caster = src.boss, red = null, fan = FALSE)
 	if(!active() || QDELETED(caster) || caster.stat != CONSCIOUS || !in_arena(caster) || !in_arena(aim))
 		return
 	var/obj/projectile/magic/arcane_barrage/z121_lich/bolt = new(get_turf(caster))
 	projectiles += bolt
 	bolt.controller = src
 	bolt.struck = struck
+	bolt.red = isnull(red) ? raging : red
+	bolt.shape = caster != boss ? "echo_bolt" : (fan ? "fan" : "bolt")
+	bolt.icon_state = z121_lich_state(bolt.shape, bolt.red)
 	bolt.firer = caster
 	bolt.fired_from = caster
 	if(caster != boss)
@@ -190,10 +89,13 @@
 	for(var/obj/projectile/bolt as anything in projectiles.Copy())
 		qdel(bolt)
 
-// 保留王座弹体的路径和原生直击链。只借用火球外观，不调用会点燃地面、损坏建筑的原生爆炸。
+// 保留王座弹体的路径和原生直击链。不调用会点燃地面、损坏建筑的原生爆炸。
 /obj/projectile/magic/arcane_barrage/z121_lich
 	name = "炼狱火球"
-	icon_state = "fireball"
+	icon = 'modular_z121/bosses/lich/icons/runes.dmi'
+	icon_state = "bolt"
+	var/red
+	var/shape
 	damage = 60
 	spell_impact_color = GLOW_COLOR_FIRE
 	ricochets_max = 0
@@ -301,7 +203,7 @@
 /obj/projectile/magic/arcane_barrage/z121_lich/proc/burst(turf/center)
 	if(!controller?.active() || !controller.in_arena(center))
 		return
-	controller.track_effect(new /obj/effect/temp_visual/explosion(center))
+	controller.lich_fx(center, "[shape]_burst", 96, 5, red)
 	playsound(center, pick(explode_sound), 75, TRUE)
 	for(var/turf/tile in range(1, center))
 		if(!controller.area_clear(center, tile))

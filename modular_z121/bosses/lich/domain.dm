@@ -1,6 +1,5 @@
 /datum/z121_lich_cast/domain
 	label = "永寂法域"
-	tint = "#8137ba"
 	room_spell = TRUE
 	major = FALSE
 	harmless = TRUE
@@ -16,17 +15,12 @@
 
 /datum/z121_lich_cast/domain/show_charge()
 	..()
-	markers += new /obj/effect/temp_visual/cult/rune_spawn/rune7/wide(origin, windup, tint)
-	markers += new /obj/effect/temp_visual/cult/rune_spawn/rune7/inner(origin, windup, "#311047")
 	for(var/mob/living/listener in SSmobs.clients_by_zlevel[origin.z])
 		if(controller.in_arena(listener))
 			listener.playsound_local(null, 'sound/magic/antimagic.ogg', 60, FALSE)
 
 /datum/z121_lich_cast/domain/release()
-	remember_effect(new /obj/effect/temp_visual/kinetic_blast(origin))
-	remember_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(origin))
-	remember_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/center(origin, 0.6 SECONDS, tint))
-	controller.domain = new(controller)
+	controller.domain = new(controller, origin, red)
 	return TRUE
 
 /datum/z121_lich_controller
@@ -50,18 +44,23 @@
 /atom/movable/screen/alert/z121_lich_domain
 	name = "永寂法域"
 	desc = "王座大厅内无法主动施展魔法和神术。仍可战斗、包扎和使用物品。"
-	icon = 'icons/mob/screen_alert_combat.dmi'
-	icon_state = "castdisrupted"
+	icon = 'modular_z121/bosses/lich/icons/runes.dmi'
+	icon_state = "mark_domain"
 
 /datum/z121_lich_domain
 	var/datum/z121_lich_controller/controller
 	var/area/rogue/under/cave/licharena/bossroom/room
 	var/expires
+	var/obj/effect/z121_lich_fx/seal
+	var/red
 	// 入口走廊与王座共用区域，区域内移动也要检查。值记录上次是否已中断施法。
 	var/list/watched = list()
 
-/datum/z121_lich_domain/New(datum/z121_lich_controller/fight)
+/datum/z121_lich_domain/New(datum/z121_lich_controller/fight, turf/center, enraged)
 	..()
+	red = enraged
+	seal = new(center, "domain", 96, red)
+	seal.layer = BELOW_MOB_LAYER
 	controller = fight
 	room = fight.arena
 	expires = world.time + 6 SECONDS
@@ -105,7 +104,9 @@
 	watched[player] = blocked
 	if(blocked)
 		z121_interrupt_blocked_magic(player)
-		player.throw_alert("z121_lich_domain", /atom/movable/screen/alert/z121_lich_domain)
+		var/atom/movable/screen/alert/sign = player.throw_alert("z121_lich_domain", /atom/movable/screen/alert/z121_lich_domain)
+		if(istype(sign))
+			sign.icon_state = z121_lich_state("mark_domain", red)
 		player.update_mob_action_buttons(UPDATE_BUTTON_STATUS)
 	else
 		release_player(player)
@@ -131,6 +132,9 @@
 	watched -= player
 
 /datum/z121_lich_domain/Destroy()
+	if(world.time >= expires && controller.active() && !QDELETED(seal))
+		controller.lich_fx(get_turf(seal), "unseal", 96, 6, red)
+	QDEL_NULL(seal)
 	UnregisterSignal(room, COMSIG_AREA_ENTERED)
 	LAZYREMOVE(room.z121_lich_domains, src)
 	for(var/mob/living/player in watched.Copy())

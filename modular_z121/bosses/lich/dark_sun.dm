@@ -1,7 +1,7 @@
 /datum/z121_lich_cast/dark_sun
 	label = "暗日"
+	var/obj/effect/z121_lich_fx/countdown
 	warning = "暗日！黑太阳正在吞噬王座大厅！十秒后暗日坍缩，越近伤势越重，快与它拉开至少九格距离！"
-	tint = "#c695ff"
 	charge_sound = 'sound/magic/cosmic_expansion.ogg'
 	impact_sound = 'modular_z121/spells/arcane/star_creation/sound/collapse.ogg'
 	room_spell = TRUE
@@ -43,26 +43,23 @@
 // 每一圈最外沿加亮，与最终按格数结算的三档范围一致。
 /datum/z121_lich_cast/dark_sun/dress_marker(obj/effect/z121_lich_warning/marker, delay)
 	var/distance = get_dist(marker, origin)
-	if(distance <= 2)
-		marker.color = "#ff385d"
-	else if(distance <= 5)
-		marker.color = "#e754c7"
-	marker.alpha = (distance == 2 || distance == 5 || distance == 8) ? 240 : 115
+	var/band = distance <= 2 ? 1 : (distance <= 5 ? 2 : 3)
+	var/edge = distance == 2 || distance == 5 || distance == 8
+	marker.icon_state = z121_lich_state(edge ? "sun_edge[band]" : "sun_zone[band]", red)
+	marker.alpha = edge ? 245 : 125
 
 /datum/z121_lich_cast/dark_sun/show_charge()
 	..()
-	var/obj/effect/star_plate/ring = new(origin)
-	ring.icon_state = "vortex"
-	ring.color = tint
-	ring.spin(1.2, 1, 0, 7, TRUE)
-	markers += ring
-	var/obj/effect/temp_visual/star_fx/sun = new(origin, "darkstar", windup, "#12091c", 3)
+	var/obj/effect/z121_lich_fx/sun = new(origin, "sun", 160, red)
 	sun.layer = BELOW_MOB_LAYER
-	animate(sun, transform = matrix().Scale(5), time = windup, easing = QUAD_EASING | EASE_IN)
 	markers += sun
-	// 同一批星火循环向心运动。预警解除或施法中断时，星火、日轮和地面法印一起消失。
+	countdown = new(origin, "sun10", 160, red)
+	// 只有日冕外围的计时符文盖过地格预警，日核仍位于角色身后。
+	countdown.plane = ABOVE_LIGHTING_PLANE
+	countdown.layer = HUD_LAYER + 0.01
+	markers += countdown
 	for(var/i in 1 to 12)
-		var/obj/effect/temp_visual/star_fx/spark = new(origin, "spark", windup, tint)
+		var/obj/effect/z121_lich_fx/spark = new(origin, "gravity", 32, red)
 		var/start_x = round(245 * cos(i * 30))
 		var/start_y = round(245 * sin(i * 30))
 		spark.pixel_x = start_x
@@ -78,6 +75,9 @@
 		return
 	if(!controller?.is_casting(src) || controller.phase != controller.announced_phase || !controller.active() || controller.boss.loc != caster_tile)
 		return
+	if(!final_pull && !QDELETED(countdown))
+		var/remaining = clamp(CEILING((due - world.time) / (1 SECONDS), 1), 1, 10)
+		countdown.icon_state = z121_lich_state("sun[remaining]", red)
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[origin.z])
 		if(!controller.living_player(player) || player.loc == origin)
 			continue
@@ -91,7 +91,7 @@
 /datum/z121_lich_cast/dark_sun/release()
 	if(!draw_in(TRUE))
 		return FALSE
-	remember_effect(new /obj/effect/temp_visual/star_fx(origin, "burst", 12, tint, 8))
+	controller.lich_fx(origin, "collapse", 160, 8, red)
 	return ..()
 
 /datum/z121_lich_cast/dark_sun/damage_factor(mob/living/victim)

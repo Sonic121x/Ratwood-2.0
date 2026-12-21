@@ -2,7 +2,6 @@
 	label = "猩红血刃"
 	pattern_names = list("斜斩", "双刃交叉", "回旋刀弧", "折返锯齿", "扇形刀阵")
 	warning = "猩红血刃！大巫妖低语道：“让你们的鲜血，重新浸透这座王座。”"
-	tint = "#ff2547"
 	room_spell = TRUE
 	windup = 2 SECONDS
 	cooldown = 22 SECONDS
@@ -29,11 +28,7 @@
 			return min(15, 4 * abs(abs(dx) - spread) + (row + (dx < 0 ? 0 : 2)) % 4)
 
 /datum/z121_lich_cast/bloodblade/show_impact(turf/tile)
-	var/obj/effect/temp_visual/zizo_crack/z121_lich/crack = new(tile)
-	crack.color = tint
-	remember_effect(crack)
-	var/obj/effect/temp_visual/blade_cut/blade = new(tile)
-	blade.color = tint
+	var/obj/effect/z121_lich_fx/blade = controller.lich_fx(tile, "blade", 64, 6, red)
 	var/east = (tile.x + shift_x) % 8 >= 4
 	var/north = (tile.y + shift_y) % 8 >= 4
 	switch(pattern_index)
@@ -47,10 +42,6 @@
 			blade.dir = north ? NORTHWEST : NORTHEAST
 		if(5)
 			blade.dir = east ? NORTHEAST : NORTHWEST
-	remember_effect(blade)
-	var/obj/effect/temp_visual/cult/sparks/sparks = new(tile)
-	sparks.color = "#a41328"
-	remember_effect(sparks)
 
 /datum/z121_lich_cast/bloodblade/hit(mob/living/victim, factor)
 	var/blocked = victim.run_armor_check(BODY_ZONE_CHEST, "slash", armor_penetration = PEN_HEAVY, damage = damage, blade_dulling = BCLASS_CUT, intdamfactor = 1, no_debuff = TRUE)
@@ -71,6 +62,7 @@
 	if(QDELETED(wound))
 		return
 	QDEL_IN(wound, 16 SECONDS)
+	controller?.lich_fx(get_turf(victim), "bleed", 32, 5, red)
 	to_chat(victim, span_userdanger("血色利刃撕开了我的胸膛，我正在流血！"))
 
 /datum/wound/slash/z121_lich_bloodblade

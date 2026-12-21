@@ -107,5 +107,5 @@
 	var/obj/structure/forcefield_weak/wall = marked_wall?.resolve()
 	if(!wall || wall.loc != aim || controller.first_barrier(origin, aim, TRUE) != wall)
 		return
-	remember_effect(new /obj/effect/temp_visual/zizo_crack(aim))
+	controller.lich_fx(aim, "breach", 3264, 6, red)
 	wall.take_damage(200, BRUTE)

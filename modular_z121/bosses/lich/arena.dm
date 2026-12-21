@@ -169,8 +169,7 @@
 	if(enabled)
 		if(ward)
 			return
-		ward = mutable_appearance('icons/effects/effects.dmi', "m_shield")
-		ward.color = "#bd91ff"
+		ward = z121_lich_overlay("ward", raging)
 		boss.add_overlay(ward)
 	else if(ward)
 		boss.cut_overlay(ward)
@@ -226,6 +225,8 @@
 	if(!ward && started && isnull(empty_since))
 		return
 	empty_since = null
+	if(ward)
+		lich_fx(get_turf(boss), "ward_open", 64, 4)
 	set_ward(FALSE)
 	refresh_contact()
 	next_evaluation = 0
@@ -234,6 +235,7 @@
 		announce(span_danger("王座的护盾消散了，大巫妖再次迎战！"))
 		return
 	started = TRUE
+	lich_fx(get_turf(boss), "awakening", 64, opening_delay)
 	encounter_start = world.time
 	collect_room_tiles()
 	opening_at = world.time + opening_delay
@@ -249,13 +251,17 @@
 		set_ward(TRUE)
 		var/remaining = empty_since + reset_delay - world.time
 		if(remaining > 0)
-			announce(span_warning("紫色护盾重新笼罩大巫妖。[DisplayTimeText(remaining, chinese = TRUE)]内无人应战，它便会恢复全部力量。"))
+			lich_fx(get_turf(boss), "ward_close", 64, 4)
+			announce(span_warning("王座护盾重新笼罩大巫妖。[DisplayTimeText(remaining, chinese = TRUE)]内无人应战，它便会恢复全部力量。"))
 	if(world.time >= empty_since + reset_delay)
 		reset_encounter()
 
 /datum/z121_lich_controller/proc/reset_encounter()
 	started = FALSE
 	reset_enrage()
+	if(ward)
+		set_ward(FALSE)
+		set_ward(TRUE)
 	empty_since = null
 	all_down_since = null
 	reset_defenses()
@@ -284,4 +290,5 @@
 		if(debuff.duration != -1)
 			qdel(debuff)
 	boss.adjustHealth(-boss.maxHealth, TRUE, TRUE)
+	clear_challenge_supplies()
 	announce(span_notice("大巫妖已在王座上恢复力量。"))

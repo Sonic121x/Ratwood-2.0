@@ -299,10 +299,9 @@
 	blink_due = world.time + 0.6 SECONDS
 	addtimer(CALLBACK(src, PROC_REF(wake_blink), blink_due), 0.6 SECONDS, TIMER_DELETE_ME)
 	blink_restore_shot = restore_shot
-	blink_mark = new(chosen)
+	blink_mark = lich_marker(chosen, "blink_mark", 0.6 SECONDS)
 	blink_mark.name = "大巫妖的闪现落点"
-	blink_mark.color = GLOW_COLOR_ZIZO
-	boss.visible_message(span_warning("大巫妖的身影逐渐淡去，紫色的雾气在远处凝聚！"))
+	boss.visible_message(span_warning(raging ? "大巫妖的身影逐渐淡去，远处裂开一道猩红的缝隙！" : "大巫妖的身影逐渐淡去，紫色的雾气在远处凝聚！"))
 	return TRUE
 
 /datum/z121_lich_controller/proc/wake_blink(expected_due)
@@ -328,8 +327,8 @@
 		return
 	if(pending?.allows_blink() && pending.caster_tile == origin)
 		pending.caster_tile = destination
-	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(origin))
-	track_effect(new /obj/effect/temp_visual/small_smoke/halfsecond(destination))
+	lich_fx(origin, "blink_out", 64)
+	lich_fx(destination, "blink_in", 64)
 	playsound(destination, 'sound/magic/blink.ogg', 65, TRUE)
 	last_blink_at = world.time
 	blink_retry_at = 0

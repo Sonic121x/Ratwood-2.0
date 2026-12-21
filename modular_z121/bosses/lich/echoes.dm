@@ -26,6 +26,7 @@
 	var/next_step_at = 0
 	var/next_heal_at
 	var/datum/beam/heal_link
+	var/obj/effect/z121_lich_fx/soul_flame
 	var/next_fireball = 0
 	var/next_wither = 0
 	var/turf/cast_origin
@@ -33,6 +34,7 @@
 	var/datum/z121_lich_cast/echo_warning
 	var/cast_due
 	var/casting_wither = FALSE
+	var/cast_red = FALSE
 
 /mob/living/simple_animal/z121_lich_echo/Initialize(mapload, datum/z121_lich_controller/encounter)
 	. = ..()
@@ -40,11 +42,14 @@
 		return INITIALIZE_HINT_QDEL
 	lich_ref = WEAKREF(encounter)
 	mark_contract_spawned(dust_corpse = FALSE)
+	soul_flame = new(null, "echo_aura", 32, encounter.raging)
+	vis_contents += soul_flame
 	next_heal_at = world.time + 10 SECONDS
 
 /mob/living/simple_animal/z121_lich_echo/Destroy()
 	cancel_echo_cast()
 	QDEL_NULL(heal_link)
+	QDEL_NULL(soul_flame)
 	var/datum/z121_lich_controller/encounter = lich_ref?.resolve()
 	if(encounter)
 		if(encounter.swap_echo == src)
@@ -79,6 +84,12 @@
 	var/turf/swap_destination
 	var/list/swap_marks = list()
 
+// 转场只替换持续魂焰。已经亮起的预警与后续弹体共用起手时的形态。
+/datum/z121_lich_controller/proc/enrage_echoes()
+	for(var/mob/living/simple_animal/z121_lich_echo/echo as anything in echoes)
+		if(!QDELETED(echo.soul_flame))
+			echo.soul_flame.icon_state = z121_lich_state("echo_aura", raging)
+
 // 每次转阶段只拍一次缺额。跨越多个阈值也不会把尚未落地的名额重复累加。
 /datum/z121_lich_controller/proc/queue_echo_phase(n)
 	if(n <= echo_phase)
@@ -109,11 +120,9 @@
 		echo_requests--
 		if(length(echoes) == 1)
 			next_echo_swap = world.time + rand(12, 18) SECONDS
-		track_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/wide(tile, 1 SECONDS, GLOW_COLOR_ZIZO))
-		track_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/inner(tile, 1 SECONDS, "#e7c7ff"))
-		track_effect(new /obj/effect/temp_visual/guardian/phase(tile))
+		lich_fx(tile, "echo_spawn", 64, 1 SECONDS)
 		playsound(tile, 'sound/magic/shadowstep_destination.ogg', 55, TRUE)
-		announce(span_warning("大巫妖的分身从紫雾中现形，开始为本体分担伤害！"))
+		announce(span_warning("大巫妖的分身从[raging ? "破碎的镜面" : "紫雾"]中现形，开始为本体分担伤害！"))
 
 // 两份伤害各自以同一笔穿透骨盾的数值计算。直接扣分身生命，不再经过护甲或本体的承伤入口。
 /datum/z121_lich_controller/proc/share_damage(amount)
@@ -129,8 +138,10 @@
 		// 玩家对分身的多段攻击可能尚未调用 updatehealth，按实时损失量截断。
 		var/remaining = echo.maxHealth - echo.bruteloss - echo.getOxyLoss() - echo.getFireLoss() - echo.getToxLoss() - echo.getCloneLoss()
 		var/loss = min(portion, remaining)
+		var/turf/tile = echo.loc
 		if(loss > 0 && echo.adjustHealth(loss))
 			amount -= loss
+			lich_fx(tile, "echo_share", 64, 3)
 	return max(0, amount)
 
 /datum/z121_lich_controller/proc/pause_echoes()
@@ -183,9 +194,9 @@
 			echo.next_heal_at = world.time + 10 SECONDS
 			if(boss.health < boss.maxHealth && boss.invisibility <= echo.see_invisible && sight_clear(echo.loc, boss.loc))
 				boss.adjustHealth(-min(60, boss.maxHealth - boss.health))
-				echo.heal_link = echo.Beam(boss, "purple_lightning", time = 0.6 SECONDS)
-				track_effect(new /obj/effect/temp_visual/heal(boss.loc, GLOW_COLOR_ZIZO))
-				track_effect(new /obj/effect/temp_visual/zizo_ring(echo.loc))
+				echo.heal_link = echo.Beam(boss, z121_lich_state("echo_link", raging), z121_lich_icon(32), time = 0.6 SECONDS)
+				lich_fx(boss.loc, "echo_heal", 48, 4)
+				lich_fx(echo.loc, "echo_heal", 48, 4)
 		if(echo != swap_echo)
 			echo.act(src)
 
@@ -250,9 +261,9 @@
 		return
 	cast_origin = loc
 	face_atom(victim)
-	cast_mark = new(victim.loc)
+	cast_red = encounter.raging
+	cast_mark = encounter.lich_marker(victim.loc, casting_wither ? "echo_mark" : "echo_bolt_mark", cast_due - world.time, cast_red)
 	cast_mark.name = casting_wither ? "分身的枯萎诅咒" : "分身的火球"
-	cast_mark.color = casting_wither ? GLOW_COLOR_HEX : GLOW_COLOR_FIRE
 	// 分身独立施法，不占用本体的 pending。地面诅咒和实际飞行的火球分别提供规避凭据。
 	if(casting_wither)
 		echo_warning = new
@@ -281,7 +292,7 @@
 	if(!wither)
 		cancel_echo_cast()
 		if(encounter.bolt_clear(loc, aim, src))
-			encounter.launch_bolt(aim, 0, list(), src)
+			encounter.launch_bolt(aim, 0, list(), src, cast_red)
 		return
 	release_echo_wither(encounter, victim, aim)
 	echo_warning?.z121_recap_wave?.z121_finish_impact()
@@ -291,13 +302,14 @@
 	// 固定地格可以躲避。沿用本体的唯一状态，既不叠加也不延长已有诅咒。
 	if(!encounter.ground_clear(loc, aim))
 		return
-	encounter.track_effect(new /obj/effect/temp_visual/wither_strike/z121_lich(aim))
 	playsound(aim, 'sound/magic/shadowstep_destination.ogg', 50, TRUE)
 	if(victim.loc != aim || victim.has_status_effect(/datum/status_effect/debuff/z121_lich_wither))
 		return
 	if(!victim.z121_has_spatial_barrier() && !victim.anti_magic_check() && !victim.guard_deflect_spell("枯萎诅咒", FALSE, src, FALSE))
 		victim.z121_combat_ai?.confirmed_spell_contact(echo_warning?.z121_recap_wave)
 		encounter.apply_wither(victim)
+		if(!QDELETED(victim) && victim.has_status_effect(/datum/status_effect/debuff/z121_lich_wither))
+			encounter.lich_fx(aim, "echo_wither", 32, 5, cast_red)
 
 // 有目标时争取四至七格的通射角度。失去视野后只向本体靠拢，不追踪隐身玩家。
 /mob/living/simple_animal/z121_lich_echo/proc/echo_step(datum/z121_lich_controller/encounter, mob/living/victim)
@@ -377,12 +389,12 @@
 	next_echo_swap = world.time + rand(12, 18) SECONDS
 	echo_swap_due = world.time + 0.8 SECONDS
 	for(var/turf/tile as anything in list(swap_origin, swap_destination))
-		var/obj/effect/z121_lich_warning/mark = new(tile)
+		var/obj/effect/z121_lich_warning/mark = lich_marker(tile, "swap_mark", 0.8 SECONDS)
 		mark.name = "移形换影"
-		mark.color = GLOW_COLOR_ZIZO
+		if(tile == swap_destination)
+			mark.transform = matrix().Scale(-1, 1)
 		swap_marks += mark
-		swap_marks += new /obj/effect/temp_visual/cult/rune_spawn/rune7(tile, 0.8 SECONDS, GLOW_COLOR_ZIZO)
-	announce(span_warning("两道紫色法阵同时亮起，大巫妖即将与分身交换位置！"))
+	announce(span_warning("两道镜像法印同时亮起，大巫妖即将与分身交换位置！"))
 
 /datum/z121_lich_controller/proc/cancel_echo_swap()
 	telegraph_clear(swap_marks)
@@ -424,5 +436,6 @@
 	stuck_since = null
 	patrol_path.Cut()
 	playsound(destination, 'sound/magic/swap.ogg', 80, TRUE)
-	track_effect(new /obj/effect/temp_visual/guardian/phase/out(origin))
-	track_effect(new /obj/effect/temp_visual/guardian/phase(destination))
+	lich_fx(origin, "swap", 64, 6)
+	var/obj/effect/z121_lich_fx/reflection = lich_fx(destination, "swap", 64, 6)
+	reflection.transform = matrix().Scale(-1, 1)

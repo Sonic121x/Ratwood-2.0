@@ -15,8 +15,7 @@
 
 /datum/z121_lich_cast/souls
 	label = "索魂魔咒"
-	warning = "索魂魔咒！紫印将引来穿墙追踪的亡魂，准备偏转或施展空间屏障！"
-	tint = GLOW_COLOR_ZIZO
+	warning = "索魂魔咒！幽青面印将引来穿墙追踪的亡魂，准备偏转或施展空间屏障！"
 	charge_sound = 'sound/magic/mark_max.ogg'
 	impact_sound = 'sound/magic/vlightning.ogg'
 	major = FALSE
@@ -50,13 +49,16 @@
 		if(!chosen)
 			break
 		candidates -= chosen
-		charging += new /obj/effect/z121_lich_soul(null, controller, chosen, damage, armor_bypass)
+		charging += new /obj/effect/z121_lich_soul(null, controller, chosen, damage, armor_bypass, red)
 	if(length(charging))
 		tiles += origin
 
 /datum/z121_lich_cast/souls/release()
 	for(var/obj/effect/z121_lich_soul/orb as anything in charging)
 		if(!QDELETED(orb))
+			var/mob/living/player = orb.prey?.resolve()
+			if(player)
+				orb.transform = matrix().Turn(Get_Angle(controller.boss, player))
 			orb.forceMove(origin)
 	charging.Cut()
 
@@ -70,9 +72,6 @@
 
 /obj/effect/z121_lich_soul
 	name = "索魂魔咒"
-	icon = 'icons/obj/magic_projectiles.dmi'
-	icon_state = "seeker_orb"
-	color = GLOW_COLOR_ZIZO
 	layer = ABOVE_MOB_LAYER
 	plane = GAME_PLANE_UPPER
 	anchored = TRUE
@@ -80,12 +79,13 @@
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	var/datum/z121_lich_controller/controller
 	var/datum/weakref/prey
-	var/obj/effect/spell_rune_under/mark
+	var/obj/effect/z121_lich_fx/mark
 	var/next_step = 0
 	var/power
 	var/armor_bypass
+	var/red
 
-/obj/effect/z121_lich_soul/Initialize(mapload, datum/z121_lich_controller/encounter, mob/living/player, amount, bypass)
+/obj/effect/z121_lich_soul/Initialize(mapload, datum/z121_lich_controller/encounter, mob/living/player, amount, bypass, enraged)
 	. = ..()
 	if(!encounter || !player)
 		return INITIALIZE_HINT_QDEL
@@ -94,11 +94,15 @@
 	prey = WEAKREF(player)
 	power = amount
 	armor_bypass = bypass
-	mark = new(null, player, color)
+	red = enraged
+	icon = z121_lich_icon(32)
+	icon_state = z121_lich_state("soul", red)
+	mark = new(null, "soul_mark", 32, red)
+	mark.plane = GAME_PLANE_UPPER
 	player.vis_contents += mark
 	RegisterSignal(player, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT), PROC_REF(lose_prey))
 	RegisterSignal(player, COMSIG_MOVABLE_MOVED, PROC_REF(check_boundary))
-	to_chat(player, span_userdanger("大巫妖锁定了我的灵魂！墙壁与隐身都无法摆脱紫色光球！"))
+	to_chat(player, span_userdanger("大巫妖锁定了我的灵魂！墙壁与隐身都无法摆脱幽青的亡魂！"))
 
 /obj/effect/z121_lich_soul/Destroy()
 	if(controller)
@@ -131,13 +135,17 @@
 		return
 	next_step = world.time + 0.2 SECONDS
 	if(!can_cross(loc))
+		controller.lich_fx(loc, "soul_break", 32, 5, red)
 		qdel(src)
 		return
 	for(var/i in 1 to 2)
 		if(loc == player.loc)
 			break
-		var/turf/destination = get_step(src, get_dir(src, player))
+		var/direction = get_dir(src, player)
+		transform = matrix().Turn(dir2angle(direction))
+		var/turf/destination = get_step(src, direction)
 		if(!can_cross(destination) || (destination.x != x && destination.y != y && !can_cross(locate(x, destination.y, z)) && !can_cross(locate(destination.x, y, z))))
+			controller.lich_fx(loc, "soul_break", 32, 5, red)
 			qdel(src)
 			return
 		forceMove(destination)
@@ -146,18 +154,18 @@
 	if(loc != player.loc)
 		return
 	if(!player.z121_has_spatial_barrier() && !player.anti_magic_check() && !player.guard_deflect_spell(name, FALSE, controller.boss, FALSE))
-		controller.track_effect(new /obj/effect/temp_visual/spell_impact(loc, color))
+		controller.lich_fx(loc, "soul_hit", 32, 5, red)
 		playsound(loc, 'sound/magic/mark_det.ogg', 65, TRUE)
 		var/blocked = player.run_armor_check(BODY_ZONE_CHEST, "blunt", damage = power, blade_dulling = BCLASS_BLUNT, intdamfactor = BLUNT_DEFAULT_INT_DAMAGEFACTOR, no_debuff = TRUE)
 		player.apply_damage(power, BRUTE, BODY_ZONE_CHEST, z121_lich_armor_block(blocked, power, armor_bypass), spread_damage = TRUE)
+	else if(!QDELETED(src))
+		controller.lich_fx(loc, "soul_break", 32, 5, red)
 	qdel(src)
 
 /datum/z121_lich_cast/sweep
 	label = "冥刃横扫"
 	warning = "冥刃横扫！快向两侧避开紫色刀光！"
-	tint = GLOW_COLOR_ZIZO
 	impact_sound = 'sound/magic/soulshot.ogg'
-	warning_style = /obj/effect/temp_visual/telegraph/telomancy
 	windup = 1.4 SECONDS
 	cooldown = 10 SECONDS
 	damage = 70
@@ -187,14 +195,8 @@
 				tiles += tile
 
 /datum/z121_lich_cast/sweep/show_impact(turf/tile)
-	var/obj/effect/temp_visual/void_beam/z121_lich/segment = new(tile)
+	var/obj/effect/z121_lich_fx/segment = controller.lich_fx(tile, "sweep", 32, 5, red)
 	segment.setDir(beam_dir)
-	remember_effect(segment)
-
-/obj/effect/temp_visual/void_beam/z121_lich
-	name = "冥刃横扫"
-	color = GLOW_COLOR_ZIZO
-	light_outer_range = 0
 
 /datum/z121_lich_cast/sweep/hit(mob/living/victim, factor)
 	var/blocked = victim.run_armor_check(BODY_ZONE_CHEST, "slash", damage = damage, blade_dulling = BCLASS_CUT, intdamfactor = 1, no_debuff = TRUE)
@@ -203,8 +205,6 @@
 /datum/z121_lich_cast/repulse
 	label = "亡者斥退"
 	warning = "亡者斥退！大巫妖周围的魔力即将爆发！"
-	tint = GLOW_COLOR_ZIZO
-	warning_style = /obj/effect/temp_visual/telegraph/kinesis
 	major = FALSE
 	windup = 0.8 SECONDS
 	cooldown = 12 SECONDS
@@ -227,8 +227,7 @@
 			tiles += tile
 
 /datum/z121_lich_cast/repulse/release()
-	remember_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(origin))
-	remember_effect(new /obj/effect/temp_visual/kinetic_blast(origin))
+	controller.lich_fx(origin, "repulse", 96, 6, red)
 	return ..()
 
 /datum/z121_lich_cast/repulse/hit(mob/living/victim, factor)

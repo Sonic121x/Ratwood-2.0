@@ -52,7 +52,6 @@
 	pattern_names = list("棋盘斑块", "分裂毒斑", "腐蚀环", "网状裂隙", "蔓生毒枝")
 	warning = "腐骨瘴阵！大巫妖低语道：“让腐败从你们的血肉深处绽放！”快离开绿色瘴印！"
 	second_warning = "腐骨瘴阵，第二轮！瘴气移位了，快避开新的绿色瘴印！"
-	tint = "#74ed4a"
 	impact_sound = 'sound/magic/slimesquish.ogg'
 	windup = 1.8 SECONDS
 	cooldown = 18 SECONDS
@@ -79,20 +78,11 @@
 			var/fork = row % 4 - 1
 			return min(15, 4 * min(trunk, abs(trunk - fork)) + (row + trunk) % 4)
 
-/datum/z121_lich_cast/affliction/miasma/show_impact(turf/tile)
-	var/obj/effect/temp_visual/zizo_crack/z121_lich/crack = new(tile)
-	crack.color = tint
-	remember_effect(crack)
-	var/obj/effect/temp_visual/small_smoke/halfsecond/smoke = new(tile)
-	smoke.color = tint
-	remember_effect(smoke)
-
 /datum/z121_lich_cast/affliction/drowning
 	label = "冥河溺息"
 	pattern_names = list("平行潮线", "双向对冲", "人字浪", "漩涡", "扇形回流")
 	warning = "冥河溺息！大巫妖怒喝道：“沉入冥河，交出你们最后一口气息！”避开蓝色潮纹！"
 	second_warning = "冥河溺息，第二轮！潮水转向了，避开新的蓝色潮纹！"
-	tint = "#397dff"
 	impact_sound = 'sound/magic/abyssor_splash.ogg'
 	windup = 2 SECONDS
 	cooldown = 20 SECONDS
@@ -118,9 +108,3 @@
 		if(5)
 			var/depth = row % 8
 			return band_rank(round(sqrt(dx * dx + depth * depth)), column)
-
-/datum/z121_lich_cast/affliction/drowning/show_impact(turf/tile)
-	var/obj/effect/temp_visual/zizo_ring/z121_lich/ripple = new(tile)
-	ripple.color = tint
-	remember_effect(ripple)
-	remember_effect(new /obj/effect/temp_visual/cult/rune_spawn/rune7/center(tile, 0.6 SECONDS, tint))

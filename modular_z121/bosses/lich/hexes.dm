@@ -1,8 +1,7 @@
-// 只保留原版法术的施法形状和视觉。受击、抗魔、偏转、阵营和波次由王座控制器统一结算。
+// 沿用原版的施法形状。受击、抗魔、偏转、阵营和波次由王座控制器统一结算。
 /datum/z121_lich_cast/wither
 	label = "枯萎诅咒"
 	warning = "枯萎诅咒！避开连成一线的咒印！"
-	tint = GLOW_COLOR_HEX
 	impact_sound = 'sound/magic/shadowstep_destination.ogg'
 	major = FALSE
 	counter = TRUE
@@ -35,7 +34,6 @@
 /datum/z121_lich_cast/pressure
 	label = "冥界重压"
 	warning = "冥界重压！快离开脚下的方阵！"
-	tint = GLOW_COLOR_KINESIS
 	impact_sound = 'sound/magic/gravity.ogg'
 	major = FALSE
 	counter = TRUE
@@ -62,7 +60,6 @@
 
 /datum/z121_lich_cast/mist
 	label = "坟墓寒雾"
-	tint = GLOW_COLOR_ICE
 	impact_sound = 'sound/spellbooks/crystal.ogg'
 	room_spell = TRUE
 	windup = 1.5 SECONDS

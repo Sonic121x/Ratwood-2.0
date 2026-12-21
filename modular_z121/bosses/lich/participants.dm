@@ -2,6 +2,8 @@
 /datum/z121_lich_controller
 	var/list/participants = list()
 	var/list/down_targets = list()
+	// 脱离参战名单后仍能认出本轮遗体。复活尝试可能失败，重置时还要核对死亡时刻。
+	var/list/fallen_challengers = list()
 
 /datum/z121_lich_controller/proc/all_down_expired()
 	return !isnull(all_down_since) && world.time >= all_down_since + reset_delay
@@ -14,10 +16,14 @@
 
 /datum/z121_lich_controller/proc/register_participant(mob/living/player)
 	if(!participants[player])
+		if(player.weak_reference)
+			fallen_challengers -= player.weak_reference
 		participants[player] = new /datum/z121_lich_participant(src, player)
 
 /datum/z121_lich_controller/proc/forget_participant(mob/living/player)
 	var/datum/z121_lich_participant/entry = participants[player]
+	if(entry && !QDELETED(player) && player.stat == DEAD && in_arena(player))
+		fallen_challengers[WEAKREF(player)] = player.timeofdeath
 	participants -= player
 	down_targets -= player
 	qdel(entry)

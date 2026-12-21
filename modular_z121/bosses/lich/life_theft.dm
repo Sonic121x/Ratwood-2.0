@@ -46,7 +46,6 @@
 /datum/z121_lich_cast/life_theft
 	label = "窃命"
 	warning = "窃命！黑爪将追猎你们十秒，被抓住超过两秒便会失去灵辉！"
-	tint = "#652077"
 	charge_sound = 'sound/magic/mark_max.ogg'
 	major = FALSE
 	harmless = TRUE
@@ -79,14 +78,11 @@
 				choices.Cut()
 			choices += tile
 		if(length(choices))
-			new /obj/effect/z121_lich_claw(pick(choices), controller, player)
+			new /obj/effect/z121_lich_claw(pick(choices), controller, player, red)
 	return TRUE
 
 /obj/effect/z121_lich_claw
 	name = "窃命魔爪"
-	icon = 'icons/obj/projectiles.dmi'
-	icon_state = "cursehand0"
-	color = "#100717"
 	layer = ABOVE_MOB_LAYER
 	plane = GAME_PLANE_UPPER
 	anchored = TRUE
@@ -97,8 +93,9 @@
 	var/expires
 	var/next_step
 	var/contact_since
+	var/red
 
-/obj/effect/z121_lich_claw/Initialize(mapload, datum/z121_lich_controller/encounter, mob/living/player)
+/obj/effect/z121_lich_claw/Initialize(mapload, datum/z121_lich_controller/encounter, mob/living/player, enraged)
 	. = ..()
 	if(!encounter || !player)
 		return INITIALIZE_HINT_QDEL
@@ -107,7 +104,9 @@
 	prey = WEAKREF(player)
 	expires = world.time + 10 SECONDS
 	next_step = world.time + 0.4 SECONDS
-	filters += filter(type = "outline", size = 1, color = "#bf72ef")
+	red = enraged
+	icon = z121_lich_icon(32)
+	icon_state = z121_lich_state("claw", red)
 	RegisterSignal(player, list(COMSIG_QDELETING, COMSIG_LIVING_DEATH, COMSIG_MOB_LOGOUT), PROC_REF(lose_prey))
 	RegisterSignal(player, COMSIG_MOVABLE_MOVED, PROC_REF(check_contact))
 	RegisterSignal(src, COMSIG_MOVABLE_MOVED, PROC_REF(check_contact))
@@ -136,11 +135,17 @@
 	if(player.loc != loc)
 		if(!isnull(contact_since))
 			contact_since = null
-			color = initial(color)
+			icon = z121_lich_icon(32)
+			icon_state = z121_lich_state("claw", red)
+			pixel_x = 0
+			pixel_y = 0
 			to_chat(player, span_notice("我挣脱了窃命魔爪！"))
 	else if(isnull(contact_since))
 		contact_since = world.time
-		color = "#b21b62"
+		icon = z121_lich_icon(48)
+		icon_state = z121_lich_state("grip1", red)
+		pixel_x = -8
+		pixel_y = -8
 		to_chat(player, span_userdanger("魔爪扣住了我的灵辉！快离开脚下的地格！"))
 		// 在两秒后的第一个世界刻复核，避免等到下一轮常规处理才判定。
 		addtimer(CALLBACK(src, PROC_REF(check_grip), contact_since), 2 SECONDS + world.tick_lag, TIMER_DELETE_ME)
@@ -154,18 +159,30 @@
 
 /obj/effect/z121_lich_claw/proc/advance()
 	var/mob/living/player = prey?.resolve()
-	if(world.time >= expires || !controller.can_steal_lux(player) || !can_cross(loc))
+	if(world.time >= expires || !controller.can_steal_lux(player))
+		qdel(src)
+		return
+	if(!can_cross(loc))
+		controller.lich_fx(loc, "claw_break", 48, 5, red)
 		qdel(src)
 		return
 	if(loc == player.loc)
-		if(!isnull(contact_since) && world.time > contact_since + 2 SECONDS)
+		if(isnull(contact_since))
+			return
+		// 只从这一次接触起点计算姿态。第八姿态仍允许挣脱，严格超过两秒才结算。
+		var/elapsed = world.time - contact_since
+		if(elapsed > 2 SECONDS)
 			steal_lux(player)
+		else
+			var/pose = min(8, 1 + round(8 * elapsed / (2 SECONDS)))
+			icon_state = z121_lich_state("grip[pose]", red)
 		return
 	if(world.time < next_step)
 		return
 	next_step = world.time + 0.4 SECONDS
 	var/turf/destination = get_step(src, get_dir(src, player))
 	if(!can_cross(destination) || (destination.x != x && destination.y != y && !can_cross(locate(x, destination.y, z)) && !can_cross(locate(destination.x, y, z))))
+		controller.lich_fx(loc, "claw_break", 48, 5, red)
 		qdel(src)
 		return
 	forceMove(destination)
@@ -173,8 +190,11 @@
 /obj/effect/z121_lich_claw/proc/steal_lux(mob/living/player)
 	var/datum/z121_lich_controller/fight = controller
 	var/turf/start = loc
+	var/enraged = red
 	qdel(src)
 	if(player.z121_has_spatial_barrier() || player.anti_magic_check() || player.guard_deflect_spell("窃命", FALSE, fight.boss, FALSE))
+		if(!QDELETED(fight) && fight.battle_open())
+			fight.lich_fx(start, "claw_break", 48, 5, enraged)
 		return
 	if(QDELETED(fight) || !fight.battle_open() || fight.locked() || fight.first_judgment_due || !fight.can_steal_lux(player) || player.loc != start)
 		return
@@ -185,19 +205,33 @@
 	fight.heal_stolen_lux()
 	player.visible_message(span_danger("漆黑的魔爪从[player]胸口掏出一缕灵辉，献给了大巫妖！"), span_userdanger("魔爪从我胸口掏走了灵辉！大巫妖正用它愈合伤口！"))
 	playsound(start, 'sound/magic/mark_det.ogg', 65, TRUE)
-	fight.track_effect(new /obj/effect/temp_visual/z121_stolen_lux(start, get_turf(fight.boss)))
-	fight.track_effect(new /obj/effect/temp_visual/heal(get_turf(fight.boss), "#ffe5a0"))
+	fight.lich_fx(start, "lux_pull", 48, 5, enraged)
+	fight.track_effect(new /obj/effect/temp_visual/z121_stolen_lux(null, fight, start, enraged))
 
 /obj/effect/temp_visual/z121_stolen_lux
 	name = "被夺走的灵辉"
-	icon = 'icons/obj/magic_projectiles.dmi'
-	icon_state = "seeker_orb"
-	color = "#ffe5a0"
+	appearance_flags = RESET_COLOR
 	plane = GAME_PLANE_UPPER
 	duration = 0.7 SECONDS
 	randomdir = FALSE
+	var/datum/weakref/lich_ref
+	var/red
 
-/obj/effect/temp_visual/z121_stolen_lux/Initialize(mapload, turf/destination)
+/obj/effect/temp_visual/z121_stolen_lux/Initialize(mapload, datum/z121_lich_controller/fight, turf/start, enraged)
 	. = ..()
-	filters += filter(type = "outline", size = 1, color = color)
-	animate(src, pixel_x = (destination.x - x) * world.icon_size, pixel_y = (destination.y - y) * world.icon_size, time = duration, easing = QUAD_EASING | EASE_IN)
+	lich_ref = WEAKREF(fight)
+	red = enraged
+	icon = z121_lich_icon(32)
+	icon_state = z121_lich_state("lux", red)
+	// 回流附在巫妖身上，途中本体走动也能收到光点。治疗已在窃取成功时结算。
+	pixel_x = (start.x - fight.boss.x) * world.icon_size
+	pixel_y = (start.y - fight.boss.y) * world.icon_size
+	transform = matrix().Turn(delta_to_angle(-pixel_x, -pixel_y))
+	fight.boss.vis_contents += src
+	animate(src, pixel_x = 0, pixel_y = 0, time = duration, easing = QUAD_EASING | EASE_IN)
+
+/obj/effect/temp_visual/z121_stolen_lux/timed_out()
+	var/datum/z121_lich_controller/fight = lich_ref?.resolve()
+	if(!QDELETED(src) && fight?.battle_open())
+		fight.lich_fx(get_turf(fight.boss), "lux_absorb", 48, 5, red)
+	return ..()

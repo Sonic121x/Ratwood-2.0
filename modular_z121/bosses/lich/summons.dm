@@ -1,4 +1,4 @@
-// 前三波沿用原生骷髅攻击，末波的人形禁卫交由点化 AI 作战。
+// 旧式骷髅沿用原生近战。王座厅的四波援军统一召唤点化禁卫。
 /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich
 	faction = list("lich")
 	loot = list()
