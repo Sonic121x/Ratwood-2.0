@@ -63,7 +63,7 @@
 	if(!cache[key])
 		var/image/edge = image(icon = sheet, icon_state = state, dir = direction)
 		if(on_pool)
-			edge.plane = FLOOR_PLANE
+			edge.plane = FLOAT_PLANE
 			edge.layer = sheet == 'modular_z121/molten/contact.dmi' ? ABOVE_OPEN_TURF_LAYER + 0.001 : HIGH_TURF_LAYER
 		edge.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 		edge.pixel_x = direction == EAST ? reach : (direction == WEST ? -reach : 0)

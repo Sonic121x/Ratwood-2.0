@@ -46,7 +46,8 @@
 		var/impact_style = in_pool ? "pool" : "stone"
 		var/mutable_appearance/impact = mutable_appearance('modular_z121/inland/fall_impact.dmi', "[impact_style]-[x % 3]")
 		impact.pixel_y = -16
-		impact.plane = GAME_PLANE_LOWER
+		// 保持落点在水柱下方，俯视时不让独立水花越过空域的阴影。
+		impact.plane = FLOAT_PLANE + (GAME_PLANE_LOWER - GAME_PLANE)
 		impact.layer = ABOVE_OPEN_TURF_LAYER
 		impact.appearance_flags = RESET_COLOR
 		impact.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -92,7 +93,7 @@
 		seep.pixel_x = direction == EAST ? 10 : (direction == WEST ? -10 : 0)
 		seep.pixel_y = direction == NORTH ? 10 : (direction == SOUTH ? -10 : 0)
 		seep.layer = ABOVE_OPEN_TURF_LAYER
-		seep.plane = GAME_PLANE_LOWER
+		seep.plane = FLOAT_PLANE
 		seep.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 		edges[key] = seep.appearance
 	var/edge = edges[key]
