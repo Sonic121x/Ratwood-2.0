@@ -49,8 +49,19 @@ GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service
 	if(!QDELETED(src) && was_in_combat != cmode)
 		readiness?.announce_state_change(cmode)
 
+// 界面和快捷键都走这里。只有实际离开收力时，才补发本次战斗的开启提示。
+/mob/living/swap_rmb_intent(type, num)
+	var/was_weak = istype(rmb_intent, /datum/rmb_intent/weak)
+	. = ..()
+	if(!was_weak || !cmode || !client || !rmb_intent || istype(rmb_intent, /datum/rmb_intent/weak))
+		return
+	var/datum/component/z121_combat_readiness/readiness = GetComponent(/datum/component/z121_combat_readiness)
+	if(readiness?.entry_pending)
+		readiness.announce_state_change(TRUE)
+
 /datum/component/z121_combat_readiness
 	dupe_mode = COMPONENT_DUPE_UNIQUE_PASSARGS
+	var/entry_pending = FALSE
 	var/next_sound_at = 0
 	var/image/state_text
 	var/list/state_text_clients
@@ -73,6 +84,7 @@ GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service
 
 /datum/component/z121_combat_readiness/proc/on_unavailable()
 	SIGNAL_HANDLER
+	entry_pending = FALSE
 	clear_state_text()
 
 /datum/component/z121_combat_readiness/proc/announce_state_change(in_combat)
@@ -81,15 +93,24 @@ GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service
 	var/mob/living/player = parent
 	if(!player.client || player.stat == DEAD)
 		return
-	if(in_combat && world.time >= next_sound_at)
-		next_sound_at = world.time + Z121_COMBAT_READY_SOUND_COOLDOWN
-		play_entry_sound()
+	if(in_combat)
+		entry_pending = istype(player.rmb_intent, /datum/rmb_intent/weak)
+		if(entry_pending)
+			clear_state_text()
+			return
+		if(world.time >= next_sound_at)
+			next_sound_at = world.time + Z121_COMBAT_READY_SOUND_COOLDOWN
+			play_entry_sound()
+	else if(entry_pending)
+		// 全程收力时退出也保持静默；已经补发过的战斗照常显示退出浮字。
+		entry_pending = FALSE
+		return
 	show_state_text(in_combat)
 
 /datum/component/z121_combat_readiness/proc/play_entry_sound()
 	playsound(parent, 'modular_z121/sound/combat_ready.mp3', 80, FALSE, ignore_walls = FALSE)
 
-// 仅由成功的战斗模式切换调用；不让生命更新、登录或复活补播文字。
+// 仅在战斗模式切换或首次离开收力补发时显示，不让生命更新、登录或复活补播文字。
 /datum/component/z121_combat_readiness/proc/show_state_text(in_combat)
 	clear_state_text()
 	var/mob/living/player = parent
