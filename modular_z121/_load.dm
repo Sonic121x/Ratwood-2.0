@@ -277,6 +277,7 @@
 #include "items/philosophers_stone.dm"
 #include "items/void_cube.dm"
 #include "items/mahjong/mahjong.dm"
+#include "items/board_games/board_games.dm"
 #include "crafting/void_cube_recipe.dm"
 // 飞天扫帚：手持右键起飞/落地，骑乘贴图与物品图标见 modular_z121/icon/。
 #include "items/flying_broom.dm"
