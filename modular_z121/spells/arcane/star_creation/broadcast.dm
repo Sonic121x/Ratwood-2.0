@@ -148,6 +148,8 @@
 
 /datum/star_broadcast/proc/collapse()
 	failed = TRUE
+	// 仪式失败后会立即清空 show，计时器须持有广播本身，直到星陨字幕和配乐清理完毕。
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(qdel), src), 6 SECONDS)
 	headline = "造星大仪　星陨"
 	var/words = "那道几乎触及天穹的光，终究坠回了大地。"
 	refresh_caption(words)
@@ -157,7 +159,6 @@
 	if(sun)
 		animate(sun, transform = matrix().Scale(0.01), alpha = 0, time = 12, flags = ANIMATION_END_NOW)
 	sync(0)
-	QDEL_IN(src, 6 SECONDS)
 
 /datum/star_broadcast/Destroy()
 	for(var/client/listener as anything in GLOB.clients)
