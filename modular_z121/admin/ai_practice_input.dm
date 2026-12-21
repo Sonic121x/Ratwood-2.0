@@ -108,7 +108,7 @@
 		if(button == MIDDLE_CLICK)
 			return player.handle_middle_click(target, "middle=1", list(MIDDLE_CLICK = TRUE))
 		return player.handle_left_click(target, get_turf(target), SKIN_MAPWINDOW_MAP, "left=1", list(LEFT_CLICK = TRUE))
-	if(!has_control() || !hand_ready() || !pressed_intent)
+	if(!(curtain_strike ? curtain_strike_ready(target) : has_control()) || !hand_ready() || !pressed_intent)
 		return
 	fighter.face_atom(target)
 	fighter.atkswinging = button

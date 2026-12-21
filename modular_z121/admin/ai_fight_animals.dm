@@ -152,7 +152,11 @@
 	// 骸骨壁垒按白银来源加倍消耗，效果仅适用于穿过装备之后的那部分威胁。
 	if(weight && ward && !npc)
 		weight *= species_attack_factor(weapon, kind, null)
-	return (weight || wear * 0.1) * armor_feedback_weight(strike, null, pen, rating)
+	var/value = (weight || wear * 0.1) * armor_feedback_weight(strike, null, pen, rating)
+	if(targeting_disabled())
+		aim["zone"] = z121_downed_undead(enemy) ? BODY_ZONE_PRECISE_SKULL : BODY_ZONE_CHEST
+		value *= finisher_penalty(weapon, strike.type, aim["zone"])
+	return value
 
 /datum/z121_ai_fight/proc/animal_metrics()
 	return list("目击前摇" = animal_windups, "主动规避步数" = animal_steps, "结算时已脱距" = animal_outside, "观察到反击空档" = animal_windows, "长兵控距" = animal_spacing_steps)

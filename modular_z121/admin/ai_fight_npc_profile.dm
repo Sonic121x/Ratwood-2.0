@@ -143,9 +143,10 @@
 	return min(1, chance) * (neck && !istype(body.dna?.species, /datum/species/dullahan) ? 3 : 0.8) * (resists_crit ? 0.25 : 1)
 
 // 满伤部位仍可能重创，不能再算稳定实伤。临界和致命收益不等于预测结算成功。
-/datum/z121_npc_matchup/proc/secondary_value(zone, blade, power, through, obj/item/weapon, mode, special, blessed)
+/datum/z121_npc_matchup/proc/secondary_value(zone, blade, power, through, obj/item/weapon, mode, special, blessed, list/finisher_profile)
 	var/obj/item/bodypart/part = parts[zone]
-	if(immune || !part?.max_damage || !blade || power <= 0 || ispath(mode, /datum/rmb_intent/weak))
+	// 原生完全吸收会在断肢判定前返回，旧伤不能让这一次被挡的攻击产生斩首收益。
+	if(!through || immune || !part?.max_damage || !blade || power <= 0 || ispath(mode, /datum/rmb_intent/weak))
 		return 0
 	var/damage_type = special ? BRUTE : (weapon?.damtype || BRUTE)
 	if(ward_remaining && power * through * (damage_type == BURN ? burn_scale : brute_scale) <= ward_remaining)
@@ -153,11 +154,13 @@
 	var/damage = direct_damage(part, damage_type, power * through)
 	var/projected = (part.get_damage() + damage) / part.max_damage
 	var/value = 0
+	var/mob/living/carbon/human/body = target
 	if(!special && (part.brute_dam || (damage && damage_type == BRUTE)))
 		value = cut_value(part, zone, blade, power, weapon, projected, mode)
-	if(!through || (needs_threshold && projected <= CRIT_DISMEMBER_DAMAGE_THRESHOLD))
+		if(value > 0 && finisher_profile && zone == BODY_ZONE_PRECISE_NECK && !istype(body.dna?.species, /datum/species/dullahan))
+			finisher_profile["neck_cut"] = TRUE
+	if(needs_threshold && projected <= CRIT_DISMEMBER_DAMAGE_THRESHOLD)
 		return value
-	var/mob/living/carbon/human/body = target
 	var/armor_type
 	switch(blade)
 		if(BCLASS_BLUNT, BCLASS_SMASH, BCLASS_TWIST, BCLASS_PUNCH)
@@ -212,6 +215,7 @@
 	var/power = strike_power(intent, mode)
 	var/second = paired ? strike_power(paired, mode) : 0
 	var/best = -1
+	var/finisher = targeting_disabled()
 	for(var/obj/item/bodypart/part as anything in body.bodyparts)
 		if(QDELETED(part) || !part.max_damage || part.owner != body)
 			continue
@@ -225,9 +229,14 @@
 		if(follow && channel == other_channel)
 			var/remaining = part.max_damage - (channel == BURN ? part.burn_dam : part.brute_dam)
 			follow = min(follow, max(0, remaining - direct))
-		if(direct + follow <= best)
+		var/value = direct + follow
+		if(finisher)
+			value = direct * finisher_penalty(intent.masteritem, intent.type, zone)
+			if(follow)
+				value += follow * finisher_penalty(paired.masteritem, paired.type, zone)
+		if(value <= best)
 			continue
-		best = direct + follow
+		best = value
 		aim["zone"] = zone
 		aim["first_chance"] = direct ? (intent.masteritem ? 100 : 80) : 0
 		aim["second_chance"] = follow ? 100 : 0

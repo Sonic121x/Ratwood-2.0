@@ -182,7 +182,11 @@
 		recap_aim[parse_zone(attacker.zone_selected)]++
 	var/datum/z121_melee_attempt/attempt = new
 	attempt.disabled_target = targeting_disabled()
-	committed_attack(attempt.disabled_target)
+	if(enemy.stat == DEAD)
+		attempt.after_death = TRUE
+		finisher_event(curtain_strike ? "帷幕补斩出手" : "普通死亡后新增出手")
+	else
+		committed_attack(attempt.disabled_target)
 	attempt.side_hand = fighter.active_hand_index != original_hand
 	if(attacker.dualwield_processing && length(recent_attack_intents))
 		// 双持追加击沿用首击的窗口，即使首击已被挡下或原窗口在前摇期间结束。
@@ -193,7 +197,7 @@
 		attempt.strike_kind = first.follow_kind
 		attempt.choice_row = first.choice_row
 		attempt.counter_window = first.counter_window
-	else
+	else if(!attempt.after_death)
 		record_defense_response("普攻·[attacker.used_intent.name]（[attacker.rmb_intent?.name || "无姿态"]）")
 		attempt.after_parries = !!frequent_defense_intent("parry")
 		attempt.strike_kind = planned_strike_kind
@@ -213,6 +217,7 @@
 		var/datum/z121_fight_watch/watch = feedback_watch()
 		attempt.strike_sequence = watch?.show_strike(strike_label(attacker.used_intent.name, attempt.aimed_zone, attacker.rmb_intent?.name))
 	record_intent_attempt(attempt, attacker.used_intent)
+	observe_finisher_strike(attempt, attacker.used_intent)
 	if(focus_helmet())
 		note_helmet_attempt(attempt)
 	recent_attack_intents += attempt
@@ -449,6 +454,7 @@
 
 /datum/z121_ai_fight/proc/attack_feedback_weight(datum/intent/intent, zone, distance, rating)
 	var/datum/weakref/weapon_ref = intent.masteritem ? WEAKREF(intent.masteritem) : null
+	var/repeats = 0
 	for(var/i = length(recent_attack_intents), i >= 1, i--)
 		var/datum/z121_melee_attempt/attempt = recent_attack_intents[i]
 		if(attempt.weapon_ref != weapon_ref || attempt.distance != distance || world.time >= attempt.started_at + 8 SECONDS)
@@ -456,9 +462,15 @@
 		if(attempt.intent_type != intent.type || attempt.result == "parry" || attempt.result == "dodge")
 			continue
 		if(!isnull(attempt.damage_confirmed_at) && attempt.zone == zone && attempt.rating == rating)
-			return 1.15
+			// 连续打伤同一处四肢但对手仍然存活时，改比头颈及其他致命弱点。
+			// 实伤并非无效命中，没有更好选项时仍允许继续。
+			if(!attempt.disabled_target || !targeting_disabled() || check_zone(zone) == BODY_ZONE_HEAD || check_zone(zone) == BODY_ZONE_CHEST)
+				return 1.15
+			if(++repeats >= 3)
+				return 0.5
+			continue
 		break
-	return 1
+	return repeats ? 1.15 : 1
 
 // 只把普通姿态偏离后切入精准算作校准，已是精准的连击不能重复认领同一次偏移。
 /datum/z121_ai_fight/proc/missed_aim_zone(datum/intent/intent, distance)
@@ -595,6 +607,9 @@
 	return bonus
 
 /datum/z121_ai_fight/proc/aim_hit_chance(zone, bonus, datum/intent/intent, datum/special_intent/special)
+	// resolve_aimed_zone 对昏迷者只复核木栅。被拦截的概率不分摊给头部或胸部。
+	if(!special && enemy.stat >= UNCONSCIOUS && targeting_disabled())
+		return 100 - enemy.get_palisade_melee_hit_penalty(zone, fighter)
 	if(zone == BODY_ZONE_CHEST)
 		return 100
 	var/major_zone = check_zone(zone) == zone
@@ -785,9 +800,10 @@
 		precision += 0.65
 	// 各姿态共用部位和护甲估值，精度和重创收益在各自评分时计算。
 	var/can_cut = FALSE
-	if(construct_policy && !special && weapon && (blade_class == BCLASS_CUT || blade_class == BCLASS_CHOP) && !ispath(mode, /datum/rmb_intent/weak))
+	var/finisher = !special && targeting_disabled()
+	if((construct_policy || finisher) && !special && weapon && (blade_class == BCLASS_CUT || blade_class == BCLASS_CHOP) && !ispath(mode, /datum/rmb_intent/weak))
 		can_cut = species_can_cut(weapon, blade_class, strike_power(intent, mode))
-	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]|[can_cut]"
+	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]|[can_cut]|[finisher]"
 	if(npc)
 		profile_key += "|npc|[mode]"
 	var/list/profile = cache[profile_key]
@@ -818,6 +834,8 @@
 	var/list/wear = list()
 	var/list/progress = list()
 	var/list/priority = list()
+	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "progress" = progress, "focus" = priority, "offsets" = cache["offsets_[REF(intent)]"])
+	profile["fixed_zone"] = finisher && enemy.stat >= UNCONSCIOUS
 	for(var/zone in ratings)
 		var/rating = ratings[zone]
 		var/value = 1
@@ -871,7 +889,7 @@
 				body[zone] *= 1.25
 			if(npc.weak_guard && !windup)
 				body[zone] *= 1.08
-			effects[zone] = npc.secondary_value(impact, blade_class, power, passed, weapon, mode, !!special, blessed)
+			effects[zone] = npc.secondary_value(impact, blade_class, power, passed, weapon, mode, !!special, blessed, finisher ? profile : null)
 			if(construct_policy)
 				generic_body[zone] = body[zone]
 		else if(construct_policy)
@@ -885,10 +903,22 @@
 					body[zone] *= 1 + precise_gain * precision_weight
 		else
 			body[zone] *= 1 + precise_gain
+		if(finisher && body[zone])
+			var/bonus_weight = finisher_body_weight(zone, blade_class, can_cut, !rating || blade_class == BCLASS_PICK)
+			body[zone] *= bonus_weight
+			if(generic_body)
+				generic_body[zone] *= bonus_weight
 		// 全吸收只降低本体伤害预期。仍能消耗同件护甲时，连续攻击不会自我降权。
 		wear[zone] = integrity
 		var/usable_pen = !dull && (damage_type in ARMOR_DBLOCK_TYPES) ? penetration : PEN_NONE
 		var/gain = integrity * breakthrough_weight(barriers[zone], usable_pen, wear_seen, !!npc)
+		if(finisher && gain && primary_foe.worn_layers)
+			// 同一件装备覆盖多个选区。改瞄另一个位置不会消除这件防具的受击记忆。
+			for(var/obj/item/clothing/layer as anything in barriers[zone])
+				var/hits = layer.weak_reference ? primary_foe.worn_layers[layer.weak_reference] : 0
+				if(hits >= 2)
+					gain /= min(4, hits)
+					break
 		if(npc && (!gain || npc.immune))
 			wear[zone] = 0
 			gain = 0
@@ -897,7 +927,6 @@
 		if(weigh_helmet && gain > 0 && check_zone(zone) == BODY_ZONE_HEAD)
 			var/weight = helmet_pressure_weight(zone, barriers[zone])
 			helmet_bonus[zone] = (weight - 1) * (progress[zone] + 0.25 * priority[zone])
-	profile = list("bonus" = bonus, "body" = body, "wear" = wear, "progress" = progress, "focus" = priority, "offsets" = cache["offsets_[REF(intent)]"])
 	if(npc)
 		profile["effects"] = effects
 		if(ward_values)
@@ -914,9 +943,9 @@
 /datum/z121_ai_fight/proc/score_aim_zone(list/profile, datum/intent/intent, datum/special_intent/special, zone, parent, avoid_chest, scale, list/result, wound_weight, hobble, generic_weight)
 	var/chance = aim_hit_chance(zone, profile["bonus"], special ? null : intent, special)
 	var/parent_chance = 0
-	if(!istype(special, /datum/special_intent/side_sweep) && (zone == parent || fighter.STAPER >= 11))
+	if(!profile["fixed_zone"] && !istype(special, /datum/special_intent/side_sweep) && (zone == parent || fighter.STAPER >= 11))
 		parent_chance = (100 - chance) * clamp(chance + fighter.STAPER - 10, 0, 100) / 100
-	var/chest = avoid_chest ? 0 : 100 - chance - parent_chance
+	var/chest = (avoid_chest || profile["fixed_zone"]) ? 0 : 100 - chance - parent_chance
 	if(avoid_chest)
 		result["safe"] *= (chance + parent_chance) / 100
 	var/list/body = profile["body"]
@@ -931,11 +960,11 @@
 	var/list/focus = profile["focus"]
 	// 精准已经计入 chance。实战偏移只修正预期收益，不篡改原生选区概率。
 	var/list/offsets = profile["offsets"]
-	if(!special && offsets?[zone] >= 2)
+	if(!special && !profile["fixed_zone"] && offsets?[zone] >= 2)
 		wound_weight *= 0.75
 		generic_weight *= 0.75
 	var/list/wear_offsets = profile["wear_offsets"]
-	var/planned_weight = wear_offsets?[zone] >= 2 ? chance * 0.75 : chance
+	var/planned_weight = !profile["fixed_zone"] && wear_offsets?[zone] >= 2 ? chance * 0.75 : chance
 	if(construct_policy)
 		var/list/raw = profile["generic_body"]
 		result["generic_body"] += scale * generic_weight * (chance * raw[zone] + parent_chance * raw[parent] + chest * raw[BODY_ZONE_CHEST])
@@ -1038,9 +1067,7 @@
 	var/list/ties = special ? null : armor_by_type["ties_[REF(intent)]"]
 	var/list/result = list()
 	aim.Cut()
-	var/stalled_zone
-	if(primary_foe?.stalled_hits >= 3 && targeting_disabled() && (special ? special.type : intent.type) == primary_foe.last_stalled_intent)
-		stalled_zone = primary_foe.last_stalled_zone
+	var/finisher = !special && targeting_disabled()
 	for(var/zone in first["body"])
 		var/parent = check_zone(zone)
 		if(!special && world.time < rejection_until && action_rejected(intent.masteritem, intent.type, mode, zone))
@@ -1048,6 +1075,9 @@
 		if(parent == guarded_zone || (leg_strike && !(zone in leg_strike.target_parts)) || (shield_daze && !(zone in shield_daze.target_parts)))
 			continue
 		if(!special && (!posture_allows_zone(zone, intent.masteritem) || (paired && !posture_allows_zone(zone, paired.masteritem))))
+			continue
+		var/penalty = finisher ? finisher_penalty(intent.masteritem, intent.type, zone) : 1
+		if(!penalty)
 			continue
 		result["safe"] = 1
 		result["body"] = 0
@@ -1079,7 +1109,9 @@
 				head_through = TRUE
 				head_weak = chance > 0 && chance < 50
 		var/competes = head_weak && construct_policy == /datum/species/construct/metal
-		if(reliable && chance < 50 && !competes)
+		// 满伤头部仍可触发原生断肢。只允许有独立收益的真实机会参与比较，不伪造实伤概率。
+		var/terminal = finisher && profiled && zone == BODY_ZONE_PRECISE_NECK && first["neck_cut"] && result["npc_effect"] > 0
+		if(reliable && chance < 50 && !competes && !terminal)
 			continue
 		var/control = result["hobble_chance"] * control_weight
 		var/common = control + result["npc_effect"] + result["npc_ward"]
@@ -1087,8 +1119,7 @@
 			// 集中损耗只在收益相近时鼓励延续，不能让已碰过的胸甲永久获得三倍分。
 			common += (result["progress"] + 0.25 * result["focus"]) * 0.15
 		var/discount = zone == BODY_ZONE_CHEST ? 1 : 1 - bait_risk
-		if(zone == stalled_zone)
-			discount *= 0.35
+		discount *= penalty
 		var/score = (result["body"] + common) * discount
 		var/raw_score
 		if(construct_policy)
@@ -1098,7 +1129,7 @@
 			if((chance >= 50 && !reliable) || ((!reliable || chance >= 50) && (raw_score > generic_best || (raw_score == generic_best && prefer_aim_tie(ties, generic_zone, zone, chance)))))
 				generic_best = raw_score
 				generic_zone = zone
-		var/wins = (chance >= 50 && !reliable) || ((!reliable || chance >= 50) && (score > best_score || (score == best_score && prefer_aim_tie(ties, aim["zone"], zone, chance))))
+		var/wins = (chance >= 50 && !reliable && !aim["terminal"]) || ((!reliable || chance >= 50 || terminal) && (score > best_score || (score == best_score && prefer_aim_tie(ties, aim["zone"], zone, chance))))
 		var/save_head = competes && (score > weak_score || (score == weak_score && prefer_aim_tie(ties, weak_head?["zone"], zone, chance)))
 		if(!wins && !save_head)
 			continue
@@ -1107,6 +1138,8 @@
 			reliable = chance >= 50
 			best_score = score
 		pick_aim["zone"] = zone
+		if(finisher)
+			pick_aim["terminal"] = terminal
 		if(profiled)
 			pick_aim["npc_effect"] = result["npc_effect"] > result["body"] * 0.25
 			pick_aim["npc_ward"] = !chance && result["npc_ward"] > 0
@@ -1169,6 +1202,9 @@
 	if(targeted && !ishuman(enemy))
 		return null
 	if(!iscarbon(enemy))
+		if(targeting_disabled())
+			var/animal_zone = z121_downed_undead(enemy) ? BODY_ZONE_PRECISE_SKULL : BODY_ZONE_CHEST
+			return finisher_penalty(weapon, intent.type, animal_zone) ? animal_zone : null
 		return BODY_ZONE_CHEST
 	var/mob/living/carbon/opponent = enemy
 	var/attacker_standing = fighter.mobility_flags & MOBILITY_STAND
@@ -1179,7 +1215,7 @@
 	var/guarded_zone = visible_shield_zone()
 	zone = zone || BODY_ZONE_CHEST
 	var/releasing_charge = pressed_intent && (!is_charging() || charge_percent() >= 100)
-	if(!targeted && !changed && !releasing_charge && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)) && !can_profile_npc())
+	if(!targeted && !changed && !releasing_charge && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)) && !can_profile_npc() && !targeting_disabled())
 		return zone
 	if(!ishuman(opponent))
 		if(can_profile_npc())

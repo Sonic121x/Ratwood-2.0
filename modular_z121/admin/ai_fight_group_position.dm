@@ -5,6 +5,10 @@
 	if(!has_control(require_awake = FALSE))
 		finish("当前身体或控制权已失效。")
 		return FALSE
+	if(curtain_strike)
+		return FALSE
+	if(!isnull(primary_foe.curtain_death_at) && try_curtain_strike())
+		return FALSE
 	if(duel && (primary_foe.retired || QDELETED(enemy)))
 		finish("目标已离场或死亡。")
 		return FALSE
@@ -364,7 +368,10 @@
 				var/mob/living/carbon/human/person = other
 				if(isnull(ratings[kind]))
 					var/least = INFINITY
-					for(var/zone in list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG))
+					var/list/regions = list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)
+					if(immediate && entry.disabled(other))
+						regions += list(BODY_ZONE_PRECISE_NECK, BODY_ZONE_PRECISE_SKULL)
+					for(var/zone in regions)
 						if(person.get_bodypart(zone))
 							least = min(least, armor_rating(person, zone, kind))
 					ratings[kind] = least
@@ -484,3 +491,201 @@
 		group_moves++
 		next_footwork = world.time + SSfastprocess.wait
 	return TRUE
+
+// 每层帷幕只触发一次。共用一份弱引用，避免多个点化单位对同一次死亡分别补刀。
+/datum/status_effect/buff/necra_death_curtain
+	var/datum/weakref/z121_struck_by
+
+/datum/z121_ai_fight
+	var/datum/intent/curtain_strike
+	var/curtain_hand
+	var/curtain_item_entered = FALSE
+	var/curtain_decap_seen = FALSE
+
+// 一次决策，只允许当前手能立刻发动的普通单体招。失去机会不挂计时器、不拦正常清场。
+/datum/z121_ai_fight/proc/try_curtain_strike()
+	var/reason
+	if(busy || releasing || attack_unresolved() || last_combat_turn_at == world.time || !hand_ready() || world.time < special_recovery_until)
+		reason = "当前动作或冷却未结束"
+	else if(!curtain_scene_safe())
+		reason = "失去目击或现场不安全"
+	else
+		var/obj/item/rogueweapon/weapon = fighter.get_active_held_item()
+		if(istype(weapon) && !dual_finisher_due(weapon, FALSE))
+			for(var/datum/intent/option as anything in fighter.possible_a_intents)
+				if(!curtain_can_cut(option, weapon))
+					continue
+				if(!can_spend_stamina(attack_cost(option, weapon, /datum/rmb_intent/feint), defense_reserve(0)))
+					continue
+				curtain_strike = option
+				if(option == fighter.a_intent || option.blade_class == BCLASS_CHOP)
+					break
+		if(!curtain_strike)
+			reason = "无可立即断头的单体招式"
+	if(reason)
+		primary_foe.clear_curtain_window()
+		finisher_event("帷幕补斩跳过", reason)
+		return FALSE
+	busy = TRUE
+	curtain_hand = fighter.active_hand_index
+	turn_control_revision = control_revision
+	cancel_extra_turn()
+	INVOKE_ASYNC(src, PROC_REF(run_curtain_strike))
+	return TRUE
+
+/datum/z121_ai_fight/proc/curtain_scene_safe()
+	if(!pilot_can_act() || !has_control(require_awake = FALSE) || duel || changing_focus || is_searching() || !primary_foe?.retired)
+		return FALSE
+	if(isnull(primary_foe.curtain_death_at) || control_revision != primary_foe.curtain_revision || primary_foe.body.resolve() != enemy || QDELETED(enemy))
+		return FALSE
+	if(enemy.stat != DEAD || enemy.timeofdeath != primary_foe.curtain_death_at || enemy.loc != primary_foe.curtain_tile || fighter.loc != primary_foe.curtain_origin)
+		return FALSE
+	var/datum/status_effect/buff/necra_death_curtain/veil = primary_foe.seen_curtain?.resolve()
+	// 与 necra_death_curtain 的五秒复活时限对应。保留一拍余量，不在复活回调同拍提交。
+	if(!veil?.triggered || veil.owner != enemy || enemy.has_status_effect(/datum/status_effect/buff/necra_death_curtain) != veil || world.time + world.tick_lag >= enemy.timeofdeath + 5 SECONDS)
+		return FALSE
+	if(veil.z121_struck_by && (!releasing || veil.z121_struck_by.resolve() != src))
+		return FALSE
+	if(opponent_count() || length(player?.z121_fight_watch?.enemies) || (npc_pilot && !npc_still_hostile(enemy)))
+		return FALSE
+	if(fighter.stat != CONSCIOUS || !fighter.cmode || knockout_pending() || own_condition?.defeat_reason(fighter) || fighter.incapacitated() || fighter.restrained() || fighter.notransform)
+		return FALSE
+	if(moving || evading || level_in_flight || level_landing_timer || weapon_switch || special_pending() || recovering_stamina || recovering_from_clash())
+		return FALSE
+	if(fighter.buckled || fighter.pulling || fighter.pulledby || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || enemy.buckled || enemy.pulledby)
+		return FALSE
+	if(fighter.doing || fighter.in_throw_mode || fighter.z121_dash || fighter.channeling_spell || fighter.click_intercept || player?.click_intercept || fighter.dualwield_processing)
+		return FALSE
+	if(!fighter.has_hand_for_held_index(fighter.active_hand_index, TRUE) || fighter.check_arm_grabbed(fighter.active_hand_index))
+		return FALSE
+	if(HAS_TRAIT(fighter, TRAIT_PACIFISM) || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || HAS_TRAIT(fighter, TRAIT_GNARLYDIGITS) || HAS_TRAIT(fighter, TRAIT_WEAPONLESS))
+		return FALSE
+	if(fighter.has_status_effect(/datum/status_effect/buff/clash) || enemy.has_status_effect(/datum/status_effect/buff/clash) || warned_turfs[fighter.loc] || fire_at_step(fighter.loc) || other_trap_on(fighter.loc))
+		return FALSE
+	var/list/visible = view(combat_view(), fighter)
+	if(!can_observe_enemy(visible))
+		return FALSE
+	for(var/mob/living/other in visible)
+		if(other == enemy || !group_can_see(other, visible))
+			continue
+		if(get_dist(fighter, other) <= 1 || get_dist(enemy, other) <= 1)
+			return FALSE
+		if(z121_fight_enemy_awake(other) && (other.cmode || other.is_swinging() || (npc_pilot && fighter.should_target(other))))
+			return FALSE
+	return TRUE
+
+// 死后仅作否决检查，不用隐藏伤值给活人评分，不试掷判定或调用会消耗保护的 try_resist_critical。
+/datum/z121_ai_fight/proc/curtain_can_cut(datum/intent/option, obj/item/rogueweapon/weapon)
+	if(QDELETED(option) || !istype(weapon) || QDELETED(weapon) || weapon.obj_broken || weapon.damtype != BRUTE)
+		return FALSE
+	if(option.cleave || attack_windup(option) || option.item_d_type != "slash" || istype(option, /datum/intent/effect) || !usable_attack_intent(option, weapon))
+		return FALSE
+	if(!species_can_cut(weapon, option.blade_class, strike_power(option, /datum/rmb_intent/feint)) || range_penalty(option, get_dist(fighter, enemy)))
+		return FALSE
+	if(!posture_allows_zone(BODY_ZONE_PRECISE_NECK, weapon) || (fighter.loc != enemy.loc && !attack_lane_clear(fighter.loc, enemy.loc, option)))
+		return FALSE
+	var/mob/living/carbon/human/body = enemy
+	var/obj/item/bodypart/head/head = primary_foe.curtain_head?.resolve()
+	if(!head || head.owner != body || body.get_bodypart(BODY_ZONE_HEAD) != head || !head.max_damage || !head.can_dismember(weapon))
+		return FALSE
+	if(head.rotted || head.skeletonized || head.brainkill || body.has_foreign_brain() || istype(head, /obj/item/bodypart/head/dullahan) || body.z121_dummy_safety || body.physiology.damage_resistance >= 100)
+		return FALSE
+	if((body.status_flags & GODMODE) || (body.mobility_flags & MOBILITY_STAND) || HAS_TRAIT(body, TRAIT_NODISMEMBER) || HAS_TRAIT(body, TRAIT_CRITICAL_RESISTANCE))
+		return FALSE
+	if(head.two_stage_death && body.client && !weapon.vorpal && !head.grievously_wounded)
+		return FALSE
+	if(body.z121_has_spatial_barrier() || body.has_status_effect(/datum/status_effect/buff/harmless_dismemberment) || istype(body, /mob/living/carbon/human/species/human/northern/deranged_knight))
+		return FALSE
+	if(armor_rating(body, BODY_ZONE_PRECISE_NECK, option.item_d_type) > option.penfactor)
+		return FALSE
+	// 下方原生概率查询依赖当前 used_intent。预先排除 get_complex_damage 会随机提示的力量不足、钝刃分支。
+	if(weapon.minstr > fighter.STASTR * (weapon.wielded ? 2 : 1) || (weapon.max_blade_int && weapon.blade_int < weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD))
+		return FALSE
+	return TRUE
+
+/datum/z121_ai_fight/proc/curtain_strike_ready(atom/target)
+	if(target != enemy || !curtain_scene_safe() || QDELETED(curtain_strike) || pressed_intent != curtain_strike)
+		return FALSE
+	if(fighter.active_hand_index != curtain_hand || fighter.a_intent != curtain_strike || fighter.used_intent != curtain_strike || fighter.zone_selected != BODY_ZONE_PRECISE_NECK)
+		return FALSE
+	// 民兵等原生 NPC 没有右键姿态，沿用自身普通左击，不给它们添加姿态。
+	if(!istype(fighter.rmb_intent, /datum/rmb_intent/feint) && !(npc_pilot && !fighter.rmb_intent && !length(fighter.possible_rmb_intents)))
+		return FALSE
+	var/obj/item/rogueweapon/weapon = fighter.get_active_held_item()
+	if(!curtain_can_cut(curtain_strike, weapon))
+		return FALSE
+	// ClickOn 与 attackby 已经支付冷却，后续回执不能再拿支付前的手位、耐力预算阻拦本次攻击。
+	if(!releasing && (!hand_ready() || dual_finisher_due(weapon, FALSE)))
+		return FALSE
+	return weapon.get_dismemberment_chance(primary_foe.curtain_head.resolve(), fighter, BODY_ZONE_PRECISE_NECK) > 0
+
+// 单次 ClickOn 中也只放行一次武器入口，阻止连击或重入。触及和结算回执只复核这次入口。
+/datum/z121_ai_fight/proc/admit_curtain_item(atom/target)
+	if(curtain_item_entered || !curtain_strike_ready(target))
+		return FALSE
+	curtain_item_entered = TRUE
+	return TRUE
+
+/datum/z121_ai_fight/proc/run_curtain_strike()
+	if(QDELETED(src) || !curtain_strike || !busy || releasing)
+		return
+	world.PushUsr(fighter, CALLBACK(src, PROC_REF(release_curtain_strike)))
+	if(QDELETED(src))
+		return
+	primary_foe.clear_curtain_window()
+	curtain_strike = null
+	curtain_hand = null
+	busy = FALSE
+	if(!opponent_count() && !length(player?.z121_fight_watch?.enemies))
+		finish(npc_pilot ? npc_exit_reason() : "目标已死亡。")
+
+/datum/z121_ai_fight/proc/release_curtain_strike()
+	if(QDELETED(src) || !curtain_strike || !busy || releasing || usr != fighter)
+		return
+	var/mode = npc_pilot && !fighter.rmb_intent && !length(fighter.possible_rmb_intents) ? null : /datum/rmb_intent/feint
+	if(!curtain_scene_safe() || !apply_attack_intent(list("index" = fighter.possible_a_intents.Find(curtain_strike), "intent" = curtain_strike)) || !apply_attack_mode(mode))
+		finisher_event("帷幕补斩跳过", "操作条件变化")
+		return
+	aim_at_zone(BODY_ZONE_PRECISE_NECK)
+	pressed_intent = curtain_strike
+	// can_afford_attack 可能触发回气和走跑切换，只能在提交阶段调用，不能从物品攻击信号调用。
+	if(!curtain_strike_ready(enemy) || !can_afford_attack() || !fighter.CanReach(enemy, curtain_strike.masteritem))
+		pressed_intent = null
+		finisher_event("帷幕补斩跳过", "原生断头条件或触及检查未通过")
+		return
+	press_attack(enemy)
+	if(QDELETED(src))
+		return
+	if(fighter.atkswinging != LEFT_CLICK || !curtain_strike_ready(enemy) || !can_afford_attack())
+		cancel_press()
+		finisher_event("帷幕补斩跳过", "按键失败或条件变化")
+		return
+	var/datum/status_effect/buff/necra_death_curtain/veil = primary_foe.seen_curtain.resolve()
+	veil.z121_struck_by = WEAKREF(src)
+	finisher_event("帷幕补斩尝试", "确认死亡后原地单体斩颈")
+	swing_interrupted = FALSE
+	releasing = TRUE
+	curtain_item_entered = FALSE
+	curtain_decap_seen = FALSE
+	RegisterSignal(enemy, COMSIG_MOB_DECAPPED, PROC_REF(curtain_decap_signal))
+	watch_attack_entry()
+	fighter.ClickOn(enemy, "left=1")
+	if(QDELETED(src))
+		return
+	if(!QDELETED(enemy))
+		UnregisterSignal(enemy, COMSIG_MOB_DECAPPED)
+	unwatch_attack_entry()
+	if(curtain_decap_seen && !QDELETED(enemy) && !enemy.get_bodypart(BODY_ZONE_HEAD))
+		finisher_event("帷幕补斩断头", "补斩结算后确认头部已脱离")
+	finish_attack_outcome()
+	releasing = FALSE
+	cancel_press()
+
+// 这个信号也在第一阶段颈伤前发出。必须在 ClickOn 返回后再确认原身体确已失头。
+/datum/z121_ai_fight/proc/curtain_decap_signal(mob/living/body)
+	SIGNAL_HANDLER
+	if(!releasing || swing_interrupted || usr != fighter || body != enemy || strike_control_revision != control_revision || !length(recent_attack_intents))
+		return
+	var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
+	if(fighter.used_intent == curtain_strike && attempt.recorded_enemy == primary_foe.body && attempt.weapon_ref?.resolve() == curtain_strike.masteritem && attempt.zone == BODY_ZONE_PRECISE_NECK)
+		curtain_decap_seen = TRUE

@@ -88,15 +88,17 @@
 
 // 按原生出手时的意图归类。双持追加击和延迟返回的伤害回执都沿用各自的出手记录。
 /datum/z121_ai_fight/proc/record_intent_attempt(datum/z121_melee_attempt/attempt, datum/intent/intent)
+	var/basis = attempt.after_death ? (curtain_strike ? "帷幕补斩" : "死亡后普通攻击") : (profile_strike_reason || "常规判断")
 	if(pilot_choices)
-		record_pilot_choice(profile_strike_reason || "常规判断")
+		record_pilot_choice(basis)
 	attempt.recorded_enemy = WEAKREF(enemy)
-	if(primary_foe?.awaiting_followup)
+	if(!attempt.after_death && primary_foe?.awaiting_followup)
 		attempt.after_switch = TRUE
 		primary_foe.awaiting_followup = FALSE
-	record_species_strike(attempt)
-	record_strike_context(attempt, intent)
-	record_stationary_strike(attempt, intent)
+	if(!attempt.after_death)
+		record_species_strike(attempt)
+		record_strike_context(attempt, intent)
+		record_stationary_strike(attempt, intent)
 	var/datum/z121_intent_recap/stats = recap_by_intent[attempt.intent_type]
 	if(!stats)
 		stats = new
@@ -109,7 +111,7 @@
 		var/datum/z121_melee_attempt/first = recent_attack_intents[length(recent_attack_intents)]
 		attempt.after_dodges = first.after_dodges
 	else
-		attempt.after_dodges = !!frequent_defense_intent("dodge")
+		attempt.after_dodges = !attempt.after_death && !!frequent_defense_intent("dodge")
 		if(attempt.after_dodges && attempt.mode_type)
 			var/failed_mode = failed_dodge_mode(intent)
 			if(failed_mode && failed_mode != attempt.mode_type)
@@ -132,8 +134,8 @@
 		last_strike_mode = mode.type
 	dummy_record?.strike(attempt, intent, fighter.dualwield_processing && length(recent_attack_intents))
 	if(attempt.dummy_strike)
-		if(pilot_choices)
-			attempt.dummy_strike["战术依据"] = profile_strike_reason || "常规判断"
+		if(attempt.after_death || pilot_choices)
+			attempt.dummy_strike["战术依据"] = basis
 		stationary_decision_fields(attempt.dummy_strike)
 		if((normal_steps.replies in attempt.strike_context) || (recovery_steps.replies in attempt.strike_context))
 			attempt.dummy_strike["避击后首击"] = "是"
@@ -181,7 +183,8 @@
 		recap_side_damage++
 	else
 		recap_main_damage++
-	record_guard_followup(attempt.started_at)
+	if(!attempt.after_death)
+		record_guard_followup(attempt.started_at)
 
 /datum/z121_ai_fight/proc/clear_pressure_plan()
 	profile_strike_reason = null
@@ -488,9 +491,10 @@
 			dodge_mode_changes.results["hit"]++
 		if(attempt.paired_first_hit)
 			recap_double_hits++
-		record_counter_hit(attempt.counter_window)
-		record_feint_followup()
-		record_guard_followup(attempt.started_at, FALSE)
+		if(!attempt.after_death)
+			record_counter_hit(attempt.counter_window)
+			record_feint_followup()
+			record_guard_followup(attempt.started_at, FALSE)
 		if(zone && ishuman(enemy))
 			recap_hits[parse_zone(zone)]++
 
@@ -533,6 +537,10 @@
 		"普攻结果：[format_recap_counts(results)]",
 		"普攻确认造成伤害 [recap_damaging_attacks] 次，按开战时的手位统计，主手 [recap_main_damage] 次，副手 [recap_side_damage] 次。",
 	)
+	if(length(finisher_counts))
+		lines += "失能终结　[format_recap_counts(finisher_counts)]"
+		if(finisher_deaths)
+			lines += "确认死亡前的可见失能平均时长 [pursuit_metrics["失能至死亡平均秒"]] 秒，击杀归属按原生伤害回执另计。"
 	for(var/mode in recap_attack_modes)
 		var/datum/z121_intent_recap/stance = recap_attack_modes[mode]
 		lines += "姿态·[html_encode(stance.label)]　出手 [stance.attempts]，命中 [stance.results["hit"] || 0]，实伤 [stance.damaging_hits]，被闪避 [stance.results["dodge"] || 0]，被招架 [stance.results["parry"] || 0]。"

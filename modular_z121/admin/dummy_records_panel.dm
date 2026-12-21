@@ -121,6 +121,11 @@
 		var/list/item = weapons[id]
 		result["[id] [item["名称"]]"] = summary_fields(item, list("普攻", "普攻命中", "普攻实伤", "进攻战技", "成功招架"))
 	result["普攻"] = summary_fields(strikes, list("出手", "命中", "确认实伤", "被招架", "被闪避"))
+	var/list/pursuit = data["持续进攻"]
+	var/list/finishers = pursuit?["终结统计"]
+	if(length(finishers))
+		result["失能终结"] = summary_fields(finishers, list("失能追击出手", "锐器斩颈", "重击颅骨", "实际断头", "颈部重创后死亡未断头", "仅损耗护甲", "命中未见损耗", "终结换装完成", "普通死亡后新增出手", "帷幕补斩出手", "帷幕补斩断头"))
+		result["终结结果"] = summary_fields(pursuit, list("确认死亡", "确认由AI击杀", "失能至死亡平均秒"))
 	var/list/intents = strikes?["招式"]
 	for(var/label in intents)
 		result["招式·[label]"] = summary_fields(intents[label], list("出手", "命中", "确认实伤", "被招架", "确认磨甲"))

@@ -191,6 +191,8 @@
 	clear_guard_entry()
 	if(swing_interrupted || is_searching() || !can_observe_enemy())
 		return TRUE
+	if(curtain_strike)
+		return !admit_curtain_item(target)
 	if(sustained_combat() && (!can_engage_enemy() || (npc_pilot && !npc_can_engage(primary_foe, enemy))))
 		return TRUE
 	if(fighter.dualwield_processing && !late_guard_weight(fighter.used_intent, fighter.used_intent.swingdelay, TRUE))

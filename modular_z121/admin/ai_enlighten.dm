@@ -17,7 +17,7 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 
 // 部分原生 NPC 的初次索敌只排除重危者。避免在点化会话启动前由原生索敌攻击睡眠或短暂昏迷的路人。
 /mob/living/carbon/human/should_target(mob/living/L)
-	if(z121_npc_pilot && !rts_order && !z121_npc_pilot.rts_attacking && (!z121_fight_enemy_awake(L) || L.looks_dead() || z121_fight_wound_paralysis(L)))
+	if(z121_npc_pilot && !rts_order && !z121_npc_pilot.rts_attacking && (!z121_fight_enemy_awake(L) || L.looks_dead() || z121_fight_wound_paralysis(L) || z121_downed_undead(L)))
 		return FALSE
 	return ..()
 

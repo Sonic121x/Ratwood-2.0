@@ -602,6 +602,13 @@
 
 // 先找能伤及本体的招式。两手收益接近时不为抢几拍反复换手；同手内仍按速度、耐力决胜。
 /datum/z121_ai_fight/proc/pressure_choice(list/plans)
+	// 失能追击已单独筛过安全性。满伤头部的合法斩首仍可胜过打四肢的普通实伤。
+	if(targeting_disabled())
+		var/list/effective = list()
+		for(var/list/plan as anything in plans)
+			if(plan["score"] > 0 && !plan["gap"] && !plan["uncertain"] && (plan["terminal"] || plan["body_chance"] >= 50))
+				effective += list(plan)
+		return best_attack_plan(length(effective) ? effective : plans)
 	if(stationary_active)
 		var/list/cast = stationary_cast(plans)
 		if(cast)
@@ -822,7 +829,7 @@
 	if(!weapon_switch && (dummy_level || length(pickup_grips)) && !resting && try_wield_weapon())
 		return
 	fighter.face_atom(enemy)
-	if(!resting && state.disabled && (followup_delayed() || (dummy_level?.basic && known_enemy_guard())))
+	if(!resting && state.disabled && !weapon_switch && !has_secondary_threat() && (followup_delayed() || (dummy_level?.basic && known_enemy_guard())))
 		cancel_press()
 		stop_short_chase()
 		if(!QDELETED(src) && !group_visible_count)

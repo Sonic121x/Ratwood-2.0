@@ -98,7 +98,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	sustained = fight.sustained_combat()
 	// 离线、换身或人偶被删除时，结算阶段可能已失去控制权。按开场资格保留本场统计。
 	track_rest_footwork = fight.uses_rest_footwork()
-	report = list("版本" = 14, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 15, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -323,7 +323,12 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		row = event("普攻", initial(intent.name))
 		choice(row, attempt.choice_row)
 	if(sustained)
-		row["交战阶段"] = attempt.disabled_target ? "失能追击" : "正常交锋"
+		if(attempt.after_death)
+			row["交战阶段"] = "死亡后出手"
+			if(!phase_totals["死亡后出手"])
+				phase_totals["死亡后出手"] = empty_phase()
+		else
+			row["交战阶段"] = attempt.disabled_target ? "失能追击" : "正常交锋"
 	record_swing(row, attempt.weapon_ref?.resolve(), paired)
 	var/datum/rmb_intent/mode = attempt.mode_type
 	if(mode)

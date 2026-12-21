@@ -88,27 +88,69 @@
 	// 大师、管理员代打及点化 NPC 均为空，使用完整决策。
 	var/datum/z121_dummy_difficulty/dummy_level
 
+// 真实厮杀的基础档只比较当前手的普通攻击和已尝试过的组合，不读取护甲或对手伤量。
+/datum/z121_ai_fight/proc/dummy_finisher_aim(obj/item/weapon, datum/intent/option, distance, list/choice)
+	var/static/list/priorities = list(
+		BODY_ZONE_PRECISE_NECK = 4, BODY_ZONE_PRECISE_SKULL = 3.5, BODY_ZONE_HEAD = 2, BODY_ZONE_CHEST = 1.5,
+		BODY_ZONE_L_ARM = 1, BODY_ZONE_R_ARM = 1, BODY_ZONE_L_LEG = 1, BODY_ZONE_R_LEG = 1,
+	)
+	var/gap = max(0, distance - option.reach)
+	if(choice["intent"] && gap > choice["gap"])
+		return
+	var/mode = (/datum/rmb_intent/feint in fighter.possible_rmb_intents) ? /datum/rmb_intent/feint : fighter.rmb_intent?.type
+	var/blunt = option.blade_class == BCLASS_BLUNT || option.blade_class == BCLASS_SMASH || option.blade_class == BCLASS_PUNCH
+	var/dull = weapon?.sharpness && weapon.max_blade_int && weapon.blade_int <= weapon.max_blade_int * SHARPNESS_TIER2_THRESHOLD && !(option.item_d_type in ARMOR_DR_TYPES)
+	var/range_factor = range_penalty(option, distance) ? 0.5 : 1
+	for(var/zone in priorities)
+		if(zone == BODY_ZONE_PRECISE_SKULL && !blunt)
+			continue
+		var/obj/item/bodypart/part = enemy.get_bodypart(zone)
+		if(!part || (zone != part.body_zone && !(zone in part.subtargets)) || !posture_allows_zone(zone, weapon))
+			continue
+		if(zone == BODY_ZONE_PRECISE_NECK)
+			if(!weapon || dull || ispath(mode, /datum/rmb_intent/weak))
+				continue
+			if(!species_can_cut(weapon, option.blade_class, strike_power(option, mode) * range_factor))
+				continue
+		if(world.time < rejection_until && action_rejected(weapon, option.type, rejected_mode, zone))
+			continue
+		var/weight = finisher_penalty(weapon, option.type, zone)
+		if(!weight)
+			continue
+		var/score = (blunt && zone == BODY_ZONE_HEAD ? 3 : priorities[zone]) * weight * range_factor
+		if(dull)
+			score *= 0.25
+		if(choice["intent"] && gap == choice["gap"] && score <= choice["score"])
+			continue
+		choice["intent"] = option
+		choice["gap"] = gap
+		choice["zone"] = zone
+		choice["score"] = score
+
 // 普通档每次实际出手后交替瞄准躯干及四肢。不能打到的部位按顺序跳过，不读护甲评分。
 /datum/z121_ai_fight/proc/dummy_aim(obj/item/weapon)
+	// 按下和松开都用此刻的意图复核，醒来或换招后不沿用之前的终结瞄点。
+	if(targeting_disabled())
+		var/datum/intent/option = fighter.a_intent
+		if(weapon != fighter.get_active_held_item() || !(option in fighter.possible_a_intents) || istype(option, /datum/intent/effect) || !usable_attack_intent(option, weapon))
+			return null
+		var/list/choice = list()
+		dummy_finisher_aim(weapon, option, get_dist(fighter, enemy), choice)
+		return choice["zone"]
 	var/static/list/zones = list(BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_CHEST, BODY_ZONE_R_ARM, BODY_ZONE_CHEST, BODY_ZONE_L_LEG, BODY_ZONE_CHEST, BODY_ZONE_R_LEG)
 	var/start = dummy_level.beginner ? 0 : dummy_level.strike_count
-	var/avoid = primary_foe?.stalled_hits >= 3 && targeting_disabled() ? primary_foe.last_stalled_zone : null
-	var/fallback
 	for(var/i = 0; i < length(zones); i++)
 		var/zone = zones[1 + ((start + i) % length(zones))]
 		if(enemy.get_bodypart(zone) && posture_allows_zone(zone, weapon))
 			if(rejected_zone && world.time < rejection_until && action_rejected(weapon, fighter.a_intent?.type, rejected_mode, zone))
 				continue
-			if(zone != avoid)
-				return zone
-			fallback = zone
-	return fallback
+			return zone
 
 // 用普通近战招式练习，不根据敌人破绽选择控制技、切换副手抢攻或强行出招。
 /datum/z121_ai_fight/proc/dummy_basic_intent(distance, immediate)
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/datum/intent/best
-	var/avoid = primary_foe?.stalled_hits >= 3 && targeting_disabled() ? primary_foe.last_stalled_intent : null
+	var/list/choice = targeting_disabled() ? list() : null
 	for(var/datum/intent/option as anything in fighter.possible_a_intents)
 		if(!usable_attack_intent(option, weapon) || istype(option, /datum/intent/effect))
 			continue
@@ -116,11 +158,14 @@
 			continue
 		if(immediate && attack_windup(option))
 			continue
+		if(choice)
+			dummy_finisher_aim(weapon, option, distance, choice)
+			continue
 		if(!best || (best.reach < distance && option.reach > best.reach))
 			best = option
-		if(option.reach >= distance && option.type != avoid)
+		if(option.reach >= distance)
 			return option
-	return best
+	return choice ? choice["intent"] : best
 
 /datum/z121_ai_fight/proc/dummy_basic_step(stationary = FALSE, ground_reply = FALSE, blade_reply = FALSE)
 	if(world.time < dummy_level.open_until)

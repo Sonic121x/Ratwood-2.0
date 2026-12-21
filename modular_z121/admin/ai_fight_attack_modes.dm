@@ -253,24 +253,28 @@
 	if(!weapon)
 		return intent.damfactor * max(1, fighter.get_punch_dmg()) * (strong && ishuman(enemy) ? 1 + STRONG_STANCE_DMG_BONUS : 1)
 	var/hand = weapon == fighter.get_active_held_item() ? fighter.active_hand_index : fighter.get_inactive_hand_index()
+	return weapon_strike_power(weapon, hand, weapon.force_dynamic, weapon.wielded, intent.damfactor, intent.min_intent_damage, intent.max_intent_damage, mode)
+
+// 腰背预选和实际手持使用同一套估值，不为预选临时装备物品或改变握法。
+/datum/z121_ai_fight/proc/weapon_strike_power(obj/item/weapon, hand, force, wielded, factor, minimum, maximum, mode)
 	var/strength = fighter.get_str_arms(hand) - (ispath(mode, /datum/rmb_intent/weak) ? 1 : 0)
 	var/sharpness = weapon.sharpness && weapon.max_blade_int ? weapon.blade_int / weapon.max_blade_int : 1
 	var/edge = clamp((sharpness - SHARPNESS_TIER1_FLOOR) / (SHARPNESS_TIER1_THRESHOLD - SHARPNESS_TIER1_FLOOR), 0, 1)
 	var/strength_bonus = (strength - 10) * STRENGTH_MULT
 	if(strength > STRENGTH_SOFTCAP && !HAS_TRAIT(fighter, TRAIT_STRENGTH_UNCAPPED))
 		strength_bonus -= (strength - STRENGTH_SOFTCAP) * (STRENGTH_MULT - STRENGTH_CAPPEDMULT)
-	var/power = weapon.force_dynamic * (1 + (strength_bonus > 0 ? strength_bonus * edge : strength_bonus))
-	var/required_strength = weapon.wielded ? weapon.minstr / 2 : weapon.minstr
+	var/power = force * (1 + (strength_bonus > 0 ? strength_bonus * edge : strength_bonus))
+	var/required_strength = wielded ? weapon.minstr / 2 : weapon.minstr
 	if(required_strength > fighter.STASTR)
 		power = max(power * 0.3, 1)
-	power += weapon.force_dynamic * (intent.damfactor - 1) * (intent.damfactor > 1 ? edge : 1)
+	power += force * (factor - 1) * (factor > 1 ? edge : 1)
 	if(!(fighter.mobility_flags & MOBILITY_STAND))
 		power *= 0.5
 	if(sharpness && sharpness < SHARPNESS_TIER2_THRESHOLD)
 		power *= sharpness * 2
-	if(strong)
-		power += weapon.force_dynamic * STRONG_STANCE_DMG_BONUS
-	return clamp(max(power, 1), intent.min_intent_damage, intent.max_intent_damage)
+	if(ispath(mode, /datum/rmb_intent/strong))
+		power += force * STRONG_STANCE_DMG_BONUS
+	return clamp(max(power, 1), minimum, maximum)
 
 // 只在亲眼见到同盾连续招架时估算再次被挡的收益。盾牌护位另在瞄准阶段排除。
 /datum/z121_ai_fight/proc/shield_wear(datum/intent/intent, obj/item/rogueweapon/shield/shield, power, mode)
@@ -514,6 +518,8 @@
 	return plans
 
 /datum/z121_ai_fight/proc/apply_attack_aim(list/plan, list/aim)
+	if(aim["terminal"] || plan["terminal"])
+		plan["terminal"] = aim["terminal"]
 	if(aim["npc_effect"] || aim["npc_ward"] || plan["npc_effect"] || plan["npc_ward"])
 		plan["npc_effect"] = aim["npc_effect"]
 		plan["npc_ward"] = aim["npc_ward"]
