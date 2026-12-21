@@ -13,15 +13,6 @@
 	melee_damage_upper = 50
 	armor_reduction = 0.15
 
-/mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/royal
-	name = "王座禁卫"
-	color = "#ffda91"
-	maxHealth = 750
-	health = 750
-	melee_damage_lower = 45
-	melee_damage_upper = 65
-	armor_reduction = 0.25
-
 // 近战和投掷都在实际伤害前将武器交给查甲。只在这里认领银制命中，不跨越攻击前摇。
 /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/run_armor_check(def_zone = null, attack_flag = "blunt", absorb_text = null, soften_text = null, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon = null, pen_info, no_debuff = FALSE)
 	. = ..()

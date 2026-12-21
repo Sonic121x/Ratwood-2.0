@@ -1,10 +1,10 @@
-// 主法术、火球和索魂各自拥有一份预警和后摇。军团、幻身和已离手的亡魂独立推进。
+// 主法术、火系和追踪各自持有一份预警和后摇。离手的弹体和魔爪不占用施法名额。
 /datum/z121_lich_controller
 	var/datum/z121_lich_cast/pending
 	var/datum/z121_lich_cast/bolt/pending_bolt
-	var/datum/z121_lich_cast/souls/pending_souls
+	var/datum/z121_lich_cast/pending_tracking
 	var/bolt_recover_until = 0
-	var/soul_recover_until = 0
+	var/tracking_recover_until = 0
 	var/auxiliary_pause_until = 0
 	var/list/spell_cooldowns = list()
 	var/list/pattern_history = list()
@@ -43,6 +43,8 @@
 			return TRUE
 		if(try_affliction())
 			return TRUE
+		if(phase >= 2 && !locked() && !first_judgment_due && begin_spell(/datum/z121_lich_cast/dark_sun))
+			return TRUE
 		// 在本阶段可用的强攻之间循环。没有合法预警格的技能不扣冷却。
 		var/static/list/first = list(/datum/z121_lich_cast/bones)
 		var/static/list/second = list(/datum/z121_lich_cast/lightning, /datum/z121_lich_cast/bloodblade, /datum/z121_lich_cast/mist, /datum/z121_lich_cast/bones)
@@ -70,36 +72,46 @@
 	if(!pending)
 		return FALSE
 	if(pending.major)
-		next_major_spell = world.time + major_interval
+		next_major_spell = world.time + attack_delay(major_interval)
 	return TRUE
 
 /datum/z121_lich_controller/proc/casting_auxiliary()
-	return pending_bolt || pending_souls
+	return pending_bolt || pending_tracking
 
 /datum/z121_lich_controller/proc/is_casting(datum/z121_lich_cast/cast)
-	return cast && (pending == cast || pending_bolt == cast || pending_souls == cast)
+	return cast && (pending == cast || pending_bolt == cast || pending_tracking == cast)
 
 /datum/z121_lich_controller/proc/try_auxiliary()
 	if(world.time < opening_at || world.time < auxiliary_pause_until || blink_destination || echo_swap_due || boss.swinging)
 		return
 	if(!pending_bolt && world.time >= bolt_recover_until && focus && can_see_unit(focus))
-		// 普通火球只填弹幕间隙。让下一轮弹幕准时获得起手机会。
+		// 狂暴时弹幕间隙短于一发火球的蓄力与后摇，允许火球补位后再起手下一轮弹幕。
 		var/fan_ready = spell_cooldowns[/datum/z121_lich_cast/bolt/fan]
 		var/datum/z121_lich_cast/bolt/single = /datum/z121_lich_cast/bolt
 		if(world.time >= fan_ready)
 			pending_bolt = prepare_cast(/datum/z121_lich_cast/bolt/fan, auxiliary = TRUE)
-		else if(world.time + initial(single.windup) + initial(single.recovery) <= fan_ready)
+		else if(raging || world.time + initial(single.windup) + initial(single.recovery) <= fan_ready)
 			pending_bolt = prepare_cast(single, auxiliary = TRUE)
-	if(phase >= 2 && !pending_souls && world.time >= soul_recover_until && (focus || length(visible_players) || length(down_targets)))
-		pending_souls = prepare_cast(/datum/z121_lich_cast/souls, get_turf(boss), auxiliary = TRUE)
+	if(phase >= 2 && !pending_tracking && world.time >= tracking_recover_until)
+		if(phase >= 3 && !locked() && !first_judgment_due)
+			pending_tracking = prepare_cast(/datum/z121_lich_cast/life_theft, get_turf(boss), auxiliary = TRUE)
+		if(!pending_tracking && (focus || length(visible_players) || length(down_targets)))
+			pending_tracking = prepare_cast(/datum/z121_lich_cast/souls, get_turf(boss), auxiliary = TRUE)
 
 // 只有主法术需要为首次审判留出时间。另两路可跨越审判的起手和末轮。
 /datum/z121_lich_controller/proc/prepare_cast(spell_type, turf/aim_override, auxiliary = FALSE)
 	if(world.time < spell_cooldowns[spell_type])
 		return
 	var/datum/z121_lich_cast/cast = new spell_type
+	cast.cooldown = attack_delay(cast.cooldown)
+	cast.recovery = attack_delay(cast.recovery)
+	// 暗日的预警就是牵引本身。索魂和窃命不在地面预警结束时直接造成伤害。
+	if(raging && (cast.room_spell || !cast.harmless) && !istype(cast, /datum/z121_lich_cast/dark_sun))
+		cast.windup *= 0.75
+		if(cast.waves > 1)
+			cast.interval *= 0.75
 	var/duration = cast.windup + (cast.waves - 1) * cast.interval
-	if(!auxiliary && first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? major_interval : cast.recovery)))
+	if(!auxiliary && first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? attack_delay(major_interval) : cast.recovery)))
 		qdel(cast)
 		return
 	cast.controller = src
@@ -140,12 +152,12 @@
 		bolt_recover_until = world.time + cast.recovery
 		QDEL_NULL(pending_bolt)
 		return
-	if(cast == pending_souls)
-		soul_recover_until = world.time + cast.recovery
-		QDEL_NULL(pending_souls)
+	if(cast == pending_tracking)
+		tracking_recover_until = world.time + cast.recovery
+		QDEL_NULL(pending_tracking)
 		return
 	if(cast.major)
-		next_major_spell = world.time + major_interval
+		next_major_spell = world.time + attack_delay(major_interval)
 		if(released && cast.wave == cast.waves)
 			complete_major(cast)
 	if(cast.wave < cast.waves)
@@ -153,7 +165,7 @@
 		if(cast.warn(cast.interval))
 			return
 	if(cast.counter)
-		next_counter = world.time + 3 SECONDS
+		next_counter = world.time + attack_delay(3 SECONDS)
 	recover_until = max(recover_until, world.time + cast.recovery)
 	QDEL_NULL(pending)
 
@@ -163,10 +175,11 @@
 		spell_cooldowns -= /datum/z121_lich_cast/judgment
 	QDEL_NULL(pending)
 	QDEL_NULL(pending_bolt)
-	QDEL_NULL(pending_souls)
+	QDEL_NULL(pending_tracking)
 
 /datum/z121_lich_controller/proc/reset_spells()
 	cancel_spell()
+	clear_claws(TRUE)
 	QDEL_NULL(domain)
 	clear_projectiles()
 	clear_effects()
@@ -174,7 +187,7 @@
 	reset_barrier()
 	spell_cooldowns.Cut()
 	bolt_recover_until = 0
-	soul_recover_until = 0
+	tracking_recover_until = 0
 	auxiliary_pause_until = 0
 	pattern_history.Cut()
 	major_index = 1

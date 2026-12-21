@@ -233,19 +233,33 @@
 
 /datum/z121_lich_cast/repulse/hit(mob/living/victim, factor)
 	..()
-	if(QDELETED(src) || !controller?.can_receive_attack(victim) || victim.loc == origin || victim.buckled || victim.anchored || length(victim.buckled_mobs))
+	if(!QDELETED(src))
+		controller?.push_away(victim, origin)
+
+// 亡者斥退和拒近只共用逐格位移，各自结算目标、伤害和冷却。
+/datum/z121_lich_controller/proc/push_away(mob/living/victim, turf/origin)
+	if(!can_receive_attack(victim) || victim.loc == origin)
 		return
 	var/direction = get_dir(origin, victim)
 	for(var/i in 1 to 2)
-		var/turf/from = victim.loc
-		var/turf/destination = get_step(from, direction)
-		if(!controller.vacant(destination) || !destination.can_traverse_safely(victim))
+		if(!forced_step(victim, direction) || !can_receive_attack(victim))
 			return
-		// 原生斜移会拆成两步，不允许借道撞人、越过拐角或短暂进入厅外。
-		if(from.x != destination.x && from.y != destination.y)
-			if(!controller.vacant(locate(from.x, destination.y, from.z)) || !controller.vacant(locate(destination.x, from.y, from.z)))
-				return
-		if(victim.pulling)
-			victim.stop_pulling()
-		if(!victim.Move(destination, direction) || QDELETED(src) || !controller?.can_receive_attack(victim) || victim.loc != destination)
-			return
+
+// 震退和暗日都走原生 Move。斜移会拆成两步，两条路径都不能撞人、拐出大厅或从楼梯换层。
+/datum/z121_lich_controller/proc/forced_step(mob/living/victim, direction)
+	if(victim.buckled || victim.anchored || length(victim.buckled_mobs))
+		return FALSE
+	var/turf/from = victim.loc
+	var/turf/destination = get_step(from, direction)
+	if(!vacant(destination) || !destination.can_traverse_safely(victim) || (transfer_edges(from, TRUE) & direction) != direction)
+		return FALSE
+	if(from.x != destination.x && from.y != destination.y)
+		var/turf/vertical = locate(from.x, destination.y, from.z)
+		var/turf/horizontal = locate(destination.x, from.y, from.z)
+		if(!vacant(vertical) || !vacant(horizontal) || !vertical.can_traverse_safely(victim) || !horizontal.can_traverse_safely(victim))
+			return FALSE
+		if(!(transfer_edges(vertical, TRUE) & get_dir(vertical, destination)) || !(transfer_edges(horizontal, TRUE) & get_dir(horizontal, destination)))
+			return FALSE
+	if(victim.pulling)
+		victim.stop_pulling()
+	return victim.Move(destination, direction) && !QDELETED(src) && !QDELETED(victim) && victim.loc == destination

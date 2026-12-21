@@ -1,4 +1,4 @@
-// 四种仆从沿用原生攻击意图和死亡流程。战斗结束时只清理本次召来的实例。
+// 前三波沿用原生骷髅攻击，末波的人形禁卫交由点化 AI 作战。
 /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich
 	faction = list("lich")
 	loot = list()
@@ -20,12 +20,16 @@
 	melee_damage_upper = 40
 	ai_controller = /datum/ai_controller/simple_skeleton/z121_lich/elite
 
-// 保留原生寻路和近战行为，取消自行索敌、反击、拆障碍及闲逛。
-/datum/ai_controller/simple_skeleton/z121_lich
-	var/datum/weakref/lich_ref
+// 两种战斗控制器共用分区巡逻路线和每轮寻路预算。
+/datum/z121_lich_guard_patrol
 	var/patrol_zone = 0
 	var/list/patrol_route = list()
 	var/next_patrol_plan = 0
+
+// 保留原生寻路和近战行为，取消自行索敌、反击、拆障碍及闲逛。
+/datum/ai_controller/simple_skeleton/z121_lich
+	var/datum/weakref/lich_ref
+	var/datum/z121_lich_guard_patrol/patrol = new
 	blackboard = list(BB_TARGETTING_DATUM = new /datum/targetting_datum/basic/z121_lich())
 	planning_subtrees = list(/datum/ai_planning_subtree/basic_melee_attack_subtree)
 	idle_behavior = null
@@ -73,7 +77,7 @@
 	var/mob/living/simple_animal/hostile/rogue/skeleton/guard = pawn
 	guard.LoseTarget()
 	if(enemy)
-		patrol_route.Cut()
+		patrol.patrol_route.Cut()
 		set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, enemy)
 		wake_for_combat()
 
@@ -102,22 +106,28 @@
 	var/guard_cursor = 0
 
 /datum/z121_lich_controller/proc/spawn_guard(turf/tile, guard_type)
-	var/mob/living/simple_animal/hostile/rogue/skeleton/guard = new guard_type(tile)
+	var/mob/living/guard = new guard_type(tile)
 	if(QDELETED(guard))
 		return FALSE
+	var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = guard
 	var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
-	if(!istype(guard_ai) || guard.loc != tile || guard.stat == DEAD || !battle_open())
+	if((!istype(royal) && !istype(guard_ai)) || guard.loc != tile || guard.stat == DEAD || !battle_open())
 		qdel(guard)
 		return FALSE
-	guard_ai.lich_ref = WEAKREF(src)
-	guard_ai.patrol_zone = guard_zone_by_tile[tile] || 1
 	guard.mark_contract_spawned(dust_corpse = FALSE)
 	guard_refs += WEAKREF(guard)
 	RegisterSignal(guard, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(check_guard_step))
+	if(istype(royal))
+		royal.lich_ref = WEAKREF(src)
+		royal.patrol.patrol_zone = guard_zone_by_tile[tile] || 1
+		return TRUE
+	guard_ai.lich_ref = WEAKREF(src)
+	guard_ai.patrol.patrol_zone = guard_zone_by_tile[tile] || 1
 	RegisterSignal(guard, COMSIG_HOSTILE_PRE_ATTACKINGTARGET, PROC_REF(check_guard_attack))
 	if(istype(guard_ai, /datum/ai_controller/simple_skeleton/z121_lich/elite))
 		// 原生 AI 用横纵距离之和取消追击。斜向九格可达 18，实际追击范围仍由 valid_order 限制。
-		guard_ai.max_target_distance = 2 * guard.aggro_vision_range
+		var/mob/living/simple_animal/hostile/rogue/skeleton/skeleton = guard
+		guard_ai.max_target_distance = 2 * skeleton.aggro_vision_range
 		RegisterSignal(guard, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(on_elite_damage))
 	// 刚出现就能接战。潜行侦测仍只在每秒的常规索敌时进行。
 	if(active() && guard_ai.can_fight())
@@ -138,22 +148,32 @@
 /datum/z121_lich_controller/proc/guards_engaged()
 	for(var/datum/weakref/guard_ref as anything in guard_refs)
 		var/mob/living/guard = guard_ref.resolve()
+		var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = guard
+		if(istype(royal) && royal.z121_npc_pilot?.fight && royal.should_target(royal.z121_npc_pilot.fight.enemy))
+			return TRUE
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard?.ai_controller
 		if(istype(guard_ai) && guard_ai.valid_order(guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET]))
 			return TRUE
 	return FALSE
 
 // 普通骷髅就近追击，精英拦截最接近大巫妖的敌人。只有原目标可以续追到九格。
-/datum/z121_lich_controller/proc/choose_guard_target(mob/living/simple_animal/hostile/rogue/skeleton/guard, mob/living/current, detect_sneak)
-	var/mob/living/defended = istype(guard, /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich) ? boss : guard
+/datum/z121_lich_controller/proc/choose_guard_target(mob/living/guard, mob/living/current, detect_sneak)
+	var/mob/living/simple_animal/hostile/rogue/skeleton/skeleton = guard
+	var/vision = istype(skeleton) ? initial(skeleton.vision_range) : 7
+	var/pursuit = istype(skeleton) ? skeleton.aggro_vision_range : vision
+	var/mob/living/defended = istype(guard, /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich) ? guard : boss
 	var/mob/living/chosen
 	var/chosen_player = FALSE
 	var/closest = INFINITY
-	for(var/mob/living/enemy in hearers(guard.aggro_vision_range, guard))
-		if(enemy != current && get_dist(guard, enemy) > initial(guard.vision_range))
+	for(var/mob/living/enemy in hearers(pursuit, guard))
+		if(enemy != current && get_dist(guard, enemy) > vision)
 			continue
 		if(guard.faction_check_mob(enemy) || !can_see_from(guard, enemy, detect_sneak))
 			continue
+		if(ishuman(guard))
+			var/mob/living/carbon/human/royal = guard
+			if(!royal.should_target(enemy) || !z121_visible_in_view(royal, enemy, world.view))
+				continue
 		var/is_player = enemy.client && !is_summon(enemy)
 		if(chosen_player && !is_player)
 			continue
@@ -165,8 +185,8 @@
 	return chosen
 
 /datum/ai_controller/simple_skeleton/z121_lich/proc/stand_down()
-	patrol_route.Cut()
-	next_patrol_plan = 0
+	patrol.patrol_route.Cut()
+	patrol.next_patrol_plan = 0
 	order_attack(null)
 
 /datum/ai_controller/simple_skeleton/z121_lich/elite/stand_down()
@@ -176,6 +196,10 @@
 /datum/z121_lich_controller/proc/stop_guards()
 	for(var/datum/weakref/guard_ref as anything in guard_refs)
 		var/mob/living/guard = guard_ref.resolve()
+		var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = guard
+		if(istype(royal) && !royal.client)
+			royal.stand_down()
+			continue
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard?.ai_controller
 		if(istype(guard_ai) && !guard.client)
 			guard_ai.stand_down()
@@ -192,31 +216,40 @@
 	guard_cursor = (guard_cursor % count) + 1
 	for(var/i in 1 to count)
 		var/datum/weakref/guard_ref = guard_refs[((guard_cursor + i - 2) % count) + 1]
-		var/mob/living/simple_animal/hostile/rogue/skeleton/guard = guard_ref.resolve()
+		var/mob/living/guard = guard_ref.resolve()
 		if(!guard || guard.stat == DEAD || guard.client)
 			continue
+		var/datum/z121_lich_guard_patrol/patrol
+		var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = guard
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard.ai_controller
-		if(!istype(guard_ai))
+		if(istype(royal))
+			if(!royal.ready_to_patrol(src))
+				continue
+			patrol = royal.patrol
+		else if(istype(guard_ai))
+			if(!guard_ai.can_fight() || !in_arena(guard))
+				guard_ai.stand_down()
+				continue
+			var/mob/living/chosen = choose_guard_target(guard, guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET], TRUE)
+			guard_ai.order_attack(chosen)
+			var/datum/ai_controller/simple_skeleton/z121_lich/elite/elite_ai = guard_ai
+			var/mob/living/simple_animal/skeleton = guard
+			if(chosen || (istype(elite_ai) && elite_ai.search_until > world.time) || skeleton.swinging || !COOLDOWN_FINISHED(guard_ai, movement_cooldown))
+				continue
+			patrol = guard_ai.patrol
+		else
 			continue
-		if(!guard_ai.can_fight() || !in_arena(guard))
-			guard_ai.stand_down()
+		if(guard.anchored || guard.buckled || guard.pulledby || !(guard.mobility_flags & MOBILITY_MOVE))
 			continue
-		var/mob/living/chosen = choose_guard_target(guard, guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET], TRUE)
-		guard_ai.order_attack(chosen)
-		var/datum/ai_controller/simple_skeleton/z121_lich/elite/elite_ai = guard_ai
-		if(chosen || (istype(elite_ai) && elite_ai.search_until > world.time))
-			continue
-		if(guard.anchored || guard.buckled || guard.pulledby || guard.swinging || !(guard.mobility_flags & MOBILITY_MOVE) || !COOLDOWN_FINISHED(guard_ai, movement_cooldown))
-			continue
-		if(!length(guard_ai.patrol_route))
-			if(!plans_left || !length(guard_zones) || world.time < guard_ai.next_patrol_plan)
+		if(!length(patrol.patrol_route))
+			if(!plans_left || !length(guard_zones) || world.time < patrol.next_patrol_plan)
 				continue
 			plans_left--
-			plan_guard_patrol(guard, guard_ai)
-		guard_patrol_step(guard, guard_ai)
+			plan_guard_patrol(guard, patrol)
+		guard_patrol_step(guard, patrol, guard_ai)
 
-/datum/z121_lich_controller/proc/guard_patrol_step(mob/living/guard, datum/ai_controller/simple_skeleton/z121_lich/guard_ai)
-	var/list/route = guard_ai.patrol_route
+/datum/z121_lich_controller/proc/guard_patrol_step(mob/living/guard, datum/z121_lich_guard_patrol/patrol, datum/ai_controller/simple_skeleton/z121_lich/guard_ai)
+	var/list/route = patrol.patrol_route
 	if(!length(route))
 		return
 	var/turf/origin = guard.loc
@@ -224,21 +257,22 @@
 	if(!tile || get_dist(origin, tile) != 1 || !(get_dir(origin, tile) in GLOB.cardinals) || !vacant(tile) || (locate(/obj/effect/curtain_fire) in tile) || !origin.reachableTurftest(guard, tile))
 		route.Cut()
 		return
-	COOLDOWN_START(guard_ai, movement_cooldown, guard_ai.movement_delay)
+	if(istype(guard_ai))
+		COOLDOWN_START(guard_ai, movement_cooldown, guard_ai.movement_delay)
 	route.len--
 	guard.Move(tile, get_dir(origin, tile))
 	if(!QDELETED(guard) && guard.loc != tile)
 		route.Cut()
 
 // 从各自出生的分区出发循环巡查。只读取地形，下一步才检查角色，避免借寻路追踪潜行者。
-/datum/z121_lich_controller/proc/plan_guard_patrol(mob/living/guard, datum/ai_controller/simple_skeleton/z121_lich/guard_ai)
-	guard_ai.next_patrol_plan = world.time + 2 SECONDS
+/datum/z121_lich_controller/proc/plan_guard_patrol(mob/living/guard, datum/z121_lich_guard_patrol/patrol)
+	patrol.next_patrol_plan = world.time + 2 SECONDS
 	var/turf/origin = guard.loc
-	if(guard_zone_by_tile[origin] == guard_ai.patrol_zone)
-		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
-	var/list/sector = guard_zones[guard_ai.patrol_zone]
+	if(guard_zone_by_tile[origin] == patrol.patrol_zone)
+		patrol.patrol_zone = patrol.patrol_zone % length(guard_zones) + 1
+	var/list/sector = guard_zones[patrol.patrol_zone]
 	if(!length(sector))
-		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
+		patrol.patrol_zone = patrol.patrol_zone % length(guard_zones) + 1
 		return
 	var/turf/goal = pick(sector)
 	var/list/queue = list(origin)
@@ -257,7 +291,7 @@
 				continue
 			parent[tile] = current
 			queue += tile
-			if(guard_zone_by_tile[tile] != guard_ai.patrol_zone)
+			if(guard_zone_by_tile[tile] != patrol.patrol_zone)
 				continue
 			var/distance = get_dist(tile, goal)
 			if(distance < best_distance)
@@ -265,10 +299,10 @@
 				best = tile
 	if(!best)
 		// 整片区域被封锁时先巡查下一区，下一轮仍可回访。
-		guard_ai.patrol_zone = guard_ai.patrol_zone % length(guard_zones) + 1
+		patrol.patrol_zone = patrol.patrol_zone % length(guard_zones) + 1
 		return
 	while(best != origin)
-		guard_ai.patrol_route += best
+		patrol.patrol_route += best
 		best = parent[best]
 
 /datum/z121_lich_controller/proc/clear_guards()

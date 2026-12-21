@@ -1,6 +1,5 @@
 /datum/z121_lich_cast/domain
 	label = "永寂法域"
-	warning = "永寂法域！大巫妖宣告：“在我的王座之前，奥术当归于沉寂，诸神亦不得回应！”两秒后全厅将禁止施法！"
 	tint = "#8137ba"
 	room_spell = TRUE
 	major = FALSE
@@ -12,6 +11,7 @@
 
 // 法域没有可躲避的地板伤害，只在原点显示无伤害法印。
 /datum/z121_lich_cast/domain/select_tiles()
+	warning = "永寂法域！大巫妖宣告：“在我的王座之前，奥术当归于沉寂，诸神亦不得回应！”[windup / (1 SECONDS)] 秒后全厅将禁止施法！"
 	tiles += origin
 
 /datum/z121_lich_cast/domain/show_charge()

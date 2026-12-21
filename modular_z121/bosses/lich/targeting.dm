@@ -74,7 +74,7 @@
 	return can_see_from(boss, unit)
 
 // 只在每秒索敌时主动侦测。受击、移动和挥击复核不额外掷潜行侦测。
-/datum/z121_lich_controller/proc/can_see_from(mob/living/simple_animal/observer, mob/living/unit, detect_sneak = FALSE)
+/datum/z121_lich_controller/proc/can_see_from(mob/living/observer, mob/living/unit, detect_sneak = FALSE)
 	if(QDELETED(observer) || !isturf(observer.loc) || !can_hit(unit, observer == boss) || unit.invisibility > observer.see_invisible)
 		return FALSE
 	var/hidden = !unit.alpha && unit.rogue_sneaking
@@ -82,7 +82,10 @@
 		return FALSE
 	if(!sight_clear(observer.loc, unit.loc))
 		return FALSE
-	return !hidden || observer.npc_detect_sneak(unit, observer.simple_detect_bonus)
+	if(!hidden)
+		return TRUE
+	var/mob/living/simple_animal/animal = observer
+	return observer.npc_detect_sneak(unit, istype(animal) ? animal.simple_detect_bonus : 0)
 
 /datum/z121_lich_controller/proc/searching()
 	return world.time < search_until

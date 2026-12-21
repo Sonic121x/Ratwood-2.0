@@ -6,11 +6,32 @@
 	var/mutable_appearance/immortal_ward
 	var/obj/effect/spell_rune_under/immortal_rune
 	var/mutable_appearance/bone_ward
-	var/bone_capacity = 0
+	var/bone_layers = 0
 	var/bone_until = 0
 	var/next_bone_ward = 0
 	var/list/incoming_hits = list()
 	var/silver_source = FALSE
+
+// 参战记录在离场、断线、死亡和重置时销毁，拒近不会遗留玩家引用。
+/datum/z121_lich_participant
+	var/next_rejection = 0
+
+/datum/z121_lich_controller/proc/accelerate_defenses()
+	next_bone_ward = accelerate_deadline(next_bone_ward)
+	for(var/mob/living/player as anything in participants)
+		var/datum/z121_lich_participant/entry = participants[player]
+		entry.next_rejection = accelerate_deadline(entry.next_rejection)
+
+/datum/z121_lich_controller/proc/react_to_melee(mob/living/player)
+	if(!battle_open() || !valid_player(player))
+		return
+	note_melee_hit(player)
+	var/datum/z121_lich_participant/entry = participants[player]
+	if(!entry || world.time < entry.next_rejection)
+		return
+	entry.next_rejection = world.time + attack_delay(3 SECONDS)
+	to_chat(player, span_warning("拒近！一股无形的力量从大巫妖身上迸发，猛地向我推来！"))
+	push_away(player, get_turf(boss))
 
 /datum/z121_lich_controller/proc/locked()
 	return world.time < lock_until
@@ -22,6 +43,7 @@
 	if(lock_until)
 		return
 	phase = 4
+	record_final_phase()
 	lock_until = world.time + immortal_duration
 	first_judgment_due = lock_until - judgment_duration
 	incoming_hits.Cut()
@@ -72,7 +94,7 @@
 	incoming_hits.Cut()
 
 /datum/z121_lich_controller/proc/remove_bone_ward(shatter)
-	bone_capacity = 0
+	bone_layers = 0
 	bone_until = 0
 	if(!bone_ward)
 		return
@@ -83,14 +105,13 @@
 		boss.visible_message(span_warning("大巫妖周身的骸骨壁垒碎裂了！"))
 
 /datum/z121_lich_controller/proc/absorb_bones(amount)
-	if(!bone_ward || world.time >= bone_until)
+	if(amount <= 0 || !bone_ward || world.time >= bone_until)
 		return amount
-	var/cost = silver_source ? 2 : 1
-	var/absorbed = min(amount, bone_capacity / cost)
-	bone_capacity -= absorbed * cost
-	if(bone_capacity <= 0)
+	// 每笔正伤独立消耗层数。即使仅剩一层，白银攻击也会被完整吸收。
+	bone_layers -= silver_source ? 2 : 1
+	if(bone_layers <= 0)
 		remove_bone_ward(TRUE)
-	return amount - absorbed
+	return 0
 
 // 按受击时刻合并同拍的多段伤害。使用防御结算后、分身分摊前的来袭量，触发的这一击不被吸收。
 /datum/z121_lich_controller/proc/charge_bones(amount)
@@ -107,14 +128,14 @@
 	if(total < 240)
 		return
 	incoming_hits.Cut()
-	bone_capacity = 350
+	bone_layers = 6
 	bone_until = world.time + 6 SECONDS
-	next_bone_ward = world.time + 22 SECONDS
+	next_bone_ward = world.time + attack_delay(20 SECONDS)
 	bone_ward = mutable_appearance('icons/effects/effects.dmi', "m_shield")
 	bone_ward.color = "#eae1cb"
 	boss.add_overlay(bone_ward)
 	track_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(get_turf(boss)))
-	announce(span_warning("骸骨壁垒！白银能更快击碎大巫妖的骨盾！"))
+	announce(span_warning("骸骨壁垒！六层骨盾护住了大巫妖，白银一击能击碎两层！"))
 
 // 银弹有独立弹型。可回收投射物优先使用实际弹药，其次读取弹药类型的初始材质。
 /proc/z121_lich_silver_projectile(obj/projectile/shot)

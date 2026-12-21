@@ -39,8 +39,10 @@
 
 /obj/effect/decal/cleanable/roguerune/arcyne/star_creation/Initialize(mapload, set_keyword)
 	. = ..()
-	if(GLOB.created_star_name || !valid_site())
-		visible_message(span_warning(GLOB.created_star_name ? "天穹已有一颗凡人之星，阵纹不再回应。" : "造星需要七格见方的露天空地，阵纹不能与建筑或其他法阵重叠。"))
+	if(GLOB.created_star_name)
+		visible_message(span_warning("天穹已有一颗凡人之星，阵纹不再回应。"))
+		return INITIALIZE_HINT_QDEL
+	if(!valid_site())
 		return INITIALIZE_HINT_QDEL
 	plate = new(loc)
 	for(var/i in 1 to 3)
@@ -48,21 +50,59 @@
 		seals += seal
 	visible_message(span_notice("七重星环刻入大地。查看印记可知造星所需的材料和阵位。"))
 
-/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/valid_site()
-	if(!isturf(loc) || x <= 3 || y <= 3 || x > world.maxx - 3 || y > world.maxy - 3)
-		return FALSE
+/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/valid_site(mob/user)
+	var/problem = site_problem()
+	if(!problem)
+		return TRUE
+	var/message = span_warning("造星需要七格见方的露天空地。[problem]")
+	if(user)
+		to_chat(user, message)
+	else
+		visible_message(message)
+	return FALSE
+
+/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/site_position(atom/target)
+	var/dx = target.x - x
+	var/dy = target.y - y
+	var/position = "阵心"
+	if(dx)
+		position += "往[dx > 0 ? "东" : "西"][abs(dx)]格"
+	if(dy)
+		position += "[dx ? "再" : ""]往[dy > 0 ? "北" : "南"][abs(dy)]格"
+	return position
+
+/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/obstacle_problem(obj/obstacle)
+	// 不让绘阵暴露隐藏物或陷阱的位置。
+	if(!obstacle.icon || obstacle.invisibility || obstacle.alpha < 255 || istype(obstacle, /obj/structure/trap) || !(obstacle in view(6, src)))
+		return "阵地受阻，请另选一片空地。"
+	if(istype(obstacle, /obj/effect/decal/cleanable/roguerune) || istype(obstacle, /obj/structure/ritualcircle))
+		return "[site_position(obstacle)]的法阵与阵纹重叠。"
+	var/label = obstacle.building_label_display("name", obstacle.name) || "障碍物"
+	return "[site_position(obstacle)]有「[html_encode(label)]」挡住了阵纹。"
+
+/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/site_problem()
+	if(!isturf(loc))
+		return "请将阵心刻在地面上。"
+	if(x <= 3 || y <= 3 || x > world.maxx - 3 || y > world.maxy - 3)
+		return "阵心离地图边缘太近。"
 	for(var/turf/tile in range(3, src))
-		if(!isfloorturf(tile) || tile.density || !tile.can_see_sky() || tile.is_transition_turf() || islava(tile))
-			return FALSE
+		if(islava(tile))
+			return "[site_position(tile)]有熔岩。"
+		if(!isfloorturf(tile) || tile.density)
+			return "[site_position(tile)]的地形无法刻画阵纹。"
+		if(!tile.can_see_sky())
+			return "[site_position(tile)]看不见天空。"
+		if(tile.is_transition_turf())
+			return "[site_position(tile)]位于地图交界处。"
 		for(var/obj/obstacle in tile)
 			if(obstacle.density || istype(obstacle, /obj/structure))
-				return FALSE
+				return obstacle_problem(obstacle)
 	for(var/obj/effect/decal/cleanable/roguerune/other in range(6, src))
 		if(other != src && !QDELETED(other) && get_dist(other, src) <= runesize + other.runesize)
-			return FALSE
+			return obstacle_problem(other)
 	for(var/obj/structure/ritualcircle/other in range(4, src))
-		return FALSE
-	return TRUE
+		return obstacle_problem(other)
+	return null
 
 /obj/effect/decal/cleanable/roguerune/arcyne/star_creation/Destroy()
 	if(rite)
@@ -128,6 +168,18 @@
 	touch(user, 2)
 	return TRUE
 
+/obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/can_start_rite(mob/user)
+	if(GLOB.created_star_name)
+		to_chat(user, span_warning("凡人之星已经诞生。"))
+		return FALSE
+	if(GLOB.star_rite)
+		to_chat(user, span_warning("远处已有法师在造星。"))
+		return FALSE
+	if(GLOB.star_retry_time > world.time)
+		to_chat(user, span_warning("星海尚未平息，仍需等待[CEILING((GLOB.star_retry_time - world.time) / 10, 1)]秒。"))
+		return FALSE
+	return TRUE
+
 /obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/touch(mob/living/carbon/human/user, slot)
 	if(!eligible(user, slot) || user.get_active_held_item())
 		to_chat(user, span_warning("请站到印记正南一格的星位上，空出手并保持施法能力。[roles[slot]]需要至少[slot == 2 ? 6 : 3]级奥术。"))
@@ -135,8 +187,7 @@
 	if(rite)
 		rite.respond(user, slot)
 		return
-	if(GLOB.created_star_name || GLOB.star_rite || GLOB.star_retry_time > world.time)
-		to_chat(user, span_warning(GLOB.created_star_name ? "凡人之星已经诞生。" : (GLOB.star_rite ? "远处已有法师在造星。" : "星海尚未平息，仍需等待[CEILING((GLOB.star_retry_time - world.time) / 10, 1)]秒。")))
+	if(!can_start_rite(user))
 		return
 	if(casters[slot] != user)
 		if(casters[slot])
@@ -170,14 +221,16 @@
 	rite.begin(src, trim(star_name), chapters)
 
 /obj/effect/decal/cleanable/roguerune/arcyne/star_creation/proc/ready(mob/user)
-	if(rite || GLOB.created_star_name || GLOB.star_rite || GLOB.star_retry_time > world.time)
+	if(rite || !can_start_rite(user))
 		return FALSE
 	for(var/i in 1 to 3)
 		if(!eligible(casters[i], i))
 			to_chat(user, span_warning("[roles[i]]尚未就位，或暂时不能施法。"))
 			return FALSE
-	if(!valid_site() || !inventory())
-		to_chat(user, span_warning("露天阵地受阻或祭品不全。查看印记可核对每一处祭位。"))
+	if(!valid_site(user))
+		return FALSE
+	if(!inventory())
+		to_chat(user, span_warning("祭品不全。查看印记可核对每一处祭位。"))
 		return FALSE
 	return TRUE
 

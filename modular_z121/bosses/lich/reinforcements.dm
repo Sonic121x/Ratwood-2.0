@@ -135,8 +135,8 @@
 
 /datum/z121_lich_cast/summon/elite/royal
 	label = "召来王座禁卫"
-	warning = "金色法阵亮起，王座禁卫即将现身！"
-	guard_type = /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/royal
+	warning = "金色法阵亮起，身披重甲、手持剑盾的骷髅禁卫即将现身！"
+	guard_type = /mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal
 	posts = list(3, 5)
 	tint = "#ffd16e"
 

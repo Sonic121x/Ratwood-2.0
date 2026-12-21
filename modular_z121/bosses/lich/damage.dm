@@ -19,6 +19,8 @@
 
 /datum/z121_lich_controller
 	var/mob/living/damage_source
+	// 比较命中前后的实扣次数，避免狂暴回满血时漏掉触发转阶段的近战。
+	var/body_hits = 0
 	var/unclaimed_damage = 0
 	var/damage_time = -1
 	var/datum/weakref/pillar_caster
@@ -26,6 +28,7 @@
 
 /datum/z121_lich_controller/proc/clear_damage_source()
 	damage_source = null
+	body_hits = 0
 	unclaimed_damage = 0
 	damage_time = -1
 	pillar_caster = null
@@ -62,17 +65,26 @@
 	amount = fight.cap_body_loss(amount)
 	if(fight.locked())
 		updating_health = TRUE
+	var/was_raging = fight.raging
+	var/old_max = maxHealth
 	. = ..(amount, updating_health, forced)
-	if(QDELETED(fight) || bruteloss <= before)
+	if(QDELETED(fight))
 		return
+	var/loss = bruteloss - before
+	// 父级在扣血后立即 update_stat，狂暴会在返回前清除损失。沿用原生截断和舍入。
+	if(!was_raging && fight.raging)
+		loss = round(min(old_max, before + amount), DAMAGE_PRECISION) - before
+	if(loss <= 0)
+		return
+	fight.body_hits++
 	fight.charge_bones(incoming)
 	if(!fight.focus)
 		fight.begin_search()
 	if(fight.damage_source)
-		fight.credit_damage(fight.damage_source, bruteloss - before)
+		fight.credit_damage(fight.damage_source, loss)
 	else
 		fight.damage_time = world.time
-		fight.unclaimed_damage = bruteloss - before
+		fight.unclaimed_damage = loss
 
 // 所有损失分量共用一个剩余额度，父级更新生命之前就要把溢出部分舍去。
 /datum/z121_lich_controller/proc/cap_body_loss(amount)
@@ -88,10 +100,13 @@
 /datum/z121_lich_controller/proc/direct_loss(amount, old_loss)
 	if(amount <= old_loss || !automatic())
 		return amount
+	unclaimed_damage = 0
 	if((boss.status_flags & GODMODE) || boss.z121_in_star_ward() || !admit_attack(damage_source))
 		return old_loss
 	refresh_contact()
 	var/incoming = absorb_bones(amount - old_loss)
+	if(incoming <= 0)
+		return old_loss
 	var/loss = cap_body_loss(share_damage(incoming))
 	charge_bones(incoming)
 	return old_loss + loss
@@ -130,6 +145,8 @@
 		if(fight.locked())
 			health = floor_health
 		else if(fight.automatic())
+			if(health <= 0 && fight.try_enrage())
+				return
 			fight.phase = max(fight.phase, fight.health_phase())
 	return ..()
 
@@ -143,14 +160,19 @@
 		return 0
 	if(!forced && damage > 0 && !fight.admit_attack(fight.damage_source))
 		return 0
+	var/warded = fight.bone_ward && world.time < fight.bone_until && fight.automatic()
+	var/hits_before = fight.body_hits
 	// 火柱检查防御、结算直伤、叠层引爆在同一调用链。第四层仅在引爆时短暂存在。
 	if(!fight.damage_source && fight.pillar_time == world.time && fight.pillar_caster && damagetype == BURN && has_status_effect(/datum/status_effect/debuff/scorched4))
 		fight.damage_source = fight.pillar_caster.resolve()
 		fight.pillar_caster = null
 		. = ..()
 		fight.damage_source = null
-		return
-	return ..()
+	else
+		. = ..()
+	// 原生 apply_damage 即使 adjustHealth 完全吸收也返回成功。
+	if(warded && !QDELETED(fight) && hits_before == fight.body_hits)
+		return 0
 
 /mob/living/simple_animal/hostile/boss/lich/bullet_act(obj/projectile/P, def_zone = BODY_ZONE_CHEST)
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -162,7 +184,14 @@
 	var/previous_silver = fight.silver_source
 	fight.silver_source = z121_lich_silver_projectile(P)
 	fight.damage_source = isliving(P.firer) ? P.firer : null
+	// on_hit 在查甲后才应用无心智倍率。仅本体这次命中按原伤结算，不改变后续穿透目标。
+	var/previous_multiplier = P.npc_simple_damage_mult
+	P.npc_simple_damage_mult = 1
 	. = ..()
+	if(!QDELETED(P))
+		P.npc_simple_damage_mult = previous_multiplier
+	if(QDELETED(fight))
+		return
 	fight.damage_source = previous
 	fight.silver_source = previous_silver
 
@@ -176,12 +205,14 @@
 	var/previous_silver = fight.silver_source
 	fight.silver_source = I.is_silver
 	fight.damage_source = user
-	var/before = bruteloss
+	var/hits_before = fight.body_hits
 	. = ..()
+	if(QDELETED(fight))
+		return
 	fight.damage_source = previous
 	fight.silver_source = previous_silver
-	if(!QDELETED(fight) && bruteloss > before)
-		fight.note_melee_hit(user)
+	if(fight.body_hits > hits_before)
+		fight.react_to_melee(user)
 
 /mob/living/simple_animal/hostile/boss/lich/attack_hand(mob/living/carbon/human/user)
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -191,27 +222,29 @@
 		return TRUE
 	var/mob/living/previous = fight.damage_source
 	fight.damage_source = user
-	var/before = bruteloss
+	var/hits_before = fight.body_hits
 	. = ..()
+	if(QDELETED(fight))
+		return
 	fight.damage_source = previous
-	if(!QDELETED(fight) && bruteloss > before)
-		fight.note_melee_hit(user)
+	if(fight.body_hits > hits_before)
+		fight.react_to_melee(user)
 
-// 尸鬼啃咬直接进入简单动物的 onbite。先拦下无主尸鬼，玩家操控的啃咬按实伤记仇恨。
+// 狼人和尸鬼等啃咬直接进入简单动物的 onbite。无主尸鬼仍须先经过敌我判断。
 /mob/living/simple_animal/hostile/boss/lich/onbite(mob/living/carbon/human/user)
 	var/datum/z121_lich_controller/fight = z121_lich
-	if(!fight || !user?.is_risen_deadite())
+	if(!fight || (!user?.client && !user?.is_risen_deadite()))
 		return ..()
 	if(!fight.admit_attack(user))
 		return
 	var/mob/living/previous = fight.damage_source
 	fight.damage_source = user
-	var/before = bruteloss
+	var/hits_before = fight.body_hits
 	. = ..()
 	if(!QDELETED(fight))
 		fight.damage_source = previous
-		if(bruteloss > before)
-			fight.note_melee_hit(user)
+		if(fight.body_hits > hits_before)
+			fight.react_to_melee(user)
 
 /mob/living/simple_animal/hostile/boss/lich/hitby(atom/movable/AM, skipcatch, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum, damage_flag = "blunt")
 	var/datum/z121_lich_controller/fight = z121_lich
@@ -249,6 +282,7 @@
 	if(. && !QDELETED(fight) && fight.damage_time == world.time && fight.unclaimed_damage > 0)
 		fight.credit_damage(attacker, fight.unclaimed_damage)
 		fight.unclaimed_damage = 0
+		fight.react_to_melee(attacker)
 
 /mob/living/simple_animal/hostile/boss/lich/guard_deflect_spell(spell_name = "法术", no_message = FALSE, mob/living/attacker, punish_caster = TRUE)
 	if(!z121_lich || !z121_lich.automatic())

@@ -65,6 +65,7 @@
 
 /datum/z121_lich_controller/proc/interrupt_combat()
 	cancel_spell()
+	clear_claws()
 	QDEL_NULL(domain)
 	cancel_blink()
 	melee_since.Cut()
@@ -98,7 +99,7 @@
 		return
 	update_defenses()
 	if(!automatic())
-		if(started && (pending || casting_auxiliary() || domain || blink_destination || focus || next_evaluation || search_until || length(projectiles) || length(soul_flights)))
+		if(started && (pending || casting_auxiliary() || domain || blink_destination || focus || next_evaluation || search_until || length(projectiles) || length(soul_flights) || length(claws)))
 			interrupt_combat()
 		set_ward(FALSE)
 		return
@@ -131,8 +132,12 @@
 			stand_down()
 			return
 		cancel_spell()
+		clear_claws()
 		cancel_blink()
 		melee_since.Cut()
+		return
+	update_claws()
+	if(QDELETED(src) || !active())
 		return
 	if(world.time >= next_evaluation)
 		evaluate_threat()
@@ -159,8 +164,8 @@
 		advance_spell(pending)
 	if(!QDELETED(src) && pending_bolt)
 		advance_spell(pending_bolt)
-	if(!QDELETED(src) && pending_souls)
-		advance_spell(pending_souls)
+	if(!QDELETED(src) && pending_tracking)
+		advance_spell(pending_tracking)
 	if(!QDELETED(src) && !length(participants))
 		stand_down()
 		return
@@ -173,7 +178,7 @@
 		return
 	if(!pending && first_judgment_due && world.time >= first_judgment_due)
 		begin_spell(/datum/z121_lich_cast/judgment, get_turf(boss))
-	// 贴身时让已起手的火球和索魂先射出，不用下一次蓄力挤掉闪现机会。
+	// 贴身时让已起手的次法术先完成，不用下一次蓄力挤掉闪现机会。
 	if(pressured && blink_ready() && fits_before_judgment(1 SECONDS) && (!pending || pending.allows_blink()))
 		if(casting_auxiliary() || world.time < recover_until || escape_melee())
 			return
@@ -196,7 +201,7 @@
 		return
 	if(focus && can_see_unit(focus))
 		boss.face_atom(focus)
-	// 全厅法阵只看地形。不能在火球或索魂蓄力途中自行走掉，导致三路一起中断。
+	// 全厅法阵只看地形。不能在次法术蓄力途中自行走掉，导致三路一起中断。
 	if(try_spell() || casting_auxiliary())
 		return
 	if(!focus)
@@ -211,13 +216,14 @@
 /datum/z121_lich_controller/proc/try_melee()
 	if(!boss.melee_damage_upper || !boss.Adjacent(focus) || world.time < next_melee || !fits_before_judgment(1 SECONDS))
 		return FALSE
-	next_melee = world.time + 2 SECONDS
-	recover_until = world.time + 1 SECONDS
+	next_melee = world.time + attack_delay(2 SECONDS)
+	recover_until = world.time + attack_delay(1 SECONDS)
 	INVOKE_ASYNC(boss, TYPE_PROC_REF(/mob/living/simple_animal/hostile, AttackingTarget))
 	return TRUE
 
 /datum/z121_lich_controller/proc/begin_phase()
 	cancel_spell()
+	clear_claws()
 	cancel_blink()
 	cancel_echo_swap()
 	walk(boss, 0)
@@ -231,6 +237,12 @@
 	major_index = 1
 	show_transition()
 	playsound(boss, 'sound/magic/antimagic.ogg', 70, TRUE)
+	if(raging)
+		track_effect(new /obj/effect/temp_visual/zizo_ring/z121_lich(get_turf(boss)))
+		playsound(boss, 'sound/magic/cosmic_expansion.ogg', 90, FALSE)
+		announce(span_boldannounce("大巫妖怒吼道：“我竟会败给你们这群凡人？不！我不承认这是我的结局！”"))
+		announce(span_boldwarning("魂火重燃！大巫妖的生命已完全恢复，法阵间的生路正急剧收窄！"))
+		return
 	switch(phase)
 		if(2)
 			announce(span_boldwarning("亡者军团！大巫妖高呼：“从坟墓中醒来，护卫你们永恒的主人！”"))

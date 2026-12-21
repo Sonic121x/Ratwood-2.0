@@ -58,8 +58,8 @@
 		return surface.density || surface.climbable
 	return surface.climbable || istype(surface, /obj/structure/table) || istype(surface, /obj/structure/bed) || istype(surface, /obj/structure/chair)
 
-// 已通过 room_floor_kind 的地格只检查平走能借道的边。相邻两格须同时放行，不试撞或查询角色。
-/datum/z121_lich_controller/proc/transfer_edges(turf/tile)
+// 安全格寻路避开火焰与临时墙。强制位移另查落点和原生通行，此处只拦截换层及有方向的障碍。
+/datum/z121_lich_controller/proc/transfer_edges(turf/tile, forced_exit = FALSE)
 	var/edges = ALL_CARDINALS
 	for(var/obj/obstacle in tile)
 		if(istype(obstacle, /obj/structure/fluff/railing))
@@ -67,7 +67,7 @@
 			if(!ISDIAGONALDIR(obstacle.dir) || obstacle.icon_state == "woodrailing")
 				edges &= ~obstacle.dir
 			continue
-		if(obstacle.density || istype(obstacle, /obj/effect/curtain_fire) || istype(obstacle, /obj/effect/hotspot) || istype(obstacle, /obj/structure/forcefield_weak))
+		if(!forced_exit && (obstacle.density || istype(obstacle, /obj/effect/curtain_fire) || istype(obstacle, /obj/effect/hotspot) || istype(obstacle, /obj/structure/forcefield_weak)))
 			return 0
 		if(!isstructure(obstacle) || ISDIAGONALDIR(obstacle.dir))
 			continue
@@ -234,6 +234,7 @@
 		announce(span_danger("王座的护盾消散了，大巫妖再次迎战！"))
 		return
 	started = TRUE
+	encounter_start = world.time
 	collect_room_tiles()
 	opening_at = world.time + opening_delay
 	recover_until = opening_at
@@ -254,6 +255,7 @@
 
 /datum/z121_lich_controller/proc/reset_encounter()
 	started = FALSE
+	reset_enrage()
 	empty_since = null
 	all_down_since = null
 	reset_defenses()

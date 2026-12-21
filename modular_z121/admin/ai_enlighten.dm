@@ -37,17 +37,23 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 
 /datum/z121_npc_pilot/New(mob/living/carbon/human/body, client/admin)
 	..()
-	if(!admin || !check_rights_for(admin, R_ADMIN) || QDELETED(body) || !body.z121_can_enlighten())
+	if(QDELETED(body) || !assign_pilot(body, admin))
 		qdel(src)
 		return
 	fighter = body
-	assigned_by = admin.ckey
 	fighter.z121_npc_pilot = src
-	GLOB.z121_npc_pilots += src
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO, COMSIG_QDELETING), PROC_REF(control_lost))
 	RegisterSignal(fighter, COMSIG_MOB_DEATH, PROC_REF(unit_died))
 	if(fighter.mode == NPC_AI_HUNT)
 		fighter.handle_ai()
+
+// 剧情单位可自行绑定战斗控制器，管理员名单只管理手动点化的 NPC。
+/datum/z121_npc_pilot/proc/assign_pilot(mob/living/carbon/human/body, client/admin)
+	if(!admin || !check_rights_for(admin, R_ADMIN) || !body.z121_can_enlighten())
+		return FALSE
+	assigned_by = admin.ckey
+	GLOB.z121_npc_pilots += src
+	return TRUE
 
 /datum/z121_npc_pilot/proc/control_lost()
 	SIGNAL_HANDLER
@@ -212,7 +218,7 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 			if(start == finish && isliving(clicked) && clicked != candidate)
 				continue
 			var/mob/living/carbon/human/unit = candidate
-			if(istype(unit) && (removing ? !!unit.z121_npc_pilot : unit.z121_can_enlighten()))
+			if(istype(unit) && (removing ? (unit.z121_npc_pilot in GLOB.z121_npc_pilots) : unit.z121_can_enlighten()))
 				units += unit
 			else
 				excluded++
@@ -237,7 +243,7 @@ GLOBAL_LIST_EMPTY(z121_npc_pilots)
 		if(QDELETED(unit))
 			continue
 		if(removing)
-			if(!unit.z121_npc_pilot)
+			if(!(unit.z121_npc_pilot in GLOB.z121_npc_pilots))
 				continue
 			holder.z121_remove_enlightenment(unit.z121_npc_pilot)
 		else

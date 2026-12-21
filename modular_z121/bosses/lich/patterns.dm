@@ -146,7 +146,7 @@
 
 /datum/z121_lich_cast/proc/draw_pattern()
 	var/static/list/percent_by_phase = list(25, 18, 12, 6)
-	var/percent = percent_by_phase[controller.phase]
+	var/percent = controller.raging ? 1 : percent_by_phase[controller.phase]
 	var/list/floors = list()
 	var/list/sizes = list()
 	var/list/sectors = list()

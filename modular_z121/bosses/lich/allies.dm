@@ -1,6 +1,6 @@
-// 两类召唤物在初始化时就有独立类型，即使尚未登记主人也不能被误认为挑战者。
+// 召唤物在初始化时就有独立类型，即使尚未登记主人也不能被误认为挑战者。
 /proc/z121_is_lich_minion(mob/living/unit)
-	return istype(unit, /mob/living/simple_animal/z121_lich_echo) || istype(unit.ai_controller, /datum/ai_controller/simple_skeleton/z121_lich)
+	return istype(unit, /mob/living/simple_animal/z121_lich_echo) || istype(unit.ai_controller, /datum/ai_controller/simple_skeleton/z121_lich) || istype(unit, /mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal)
 
 // 由玩家接管的替身、魔宠和契约召唤物也不能单独解除护盾。
 /datum/z121_lich_controller/proc/is_summon(mob/living/unit)
@@ -86,10 +86,13 @@
 // 只在双方同处本次王座厅时保护大巫妖与其亲自召来的护卫、分身。
 // 不改写地图守卫的阵营、敌人列表或其他房间的战斗规则。
 /proc/z121_lich_skeleton_truce(mob/living/sentry, mob/living/other)
-	if(!issimple(other) || other.client || sentry.client)
+	var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = other
+	if((!issimple(other) && !istype(royal)) || other.client || sentry.client)
 		return FALSE
 	var/datum/z121_lich_controller/encounter
-	if(istype(other, /mob/living/simple_animal/hostile/boss/lich))
+	if(istype(royal))
+		encounter = royal.lich_ref?.resolve()
+	else if(istype(other, /mob/living/simple_animal/hostile/boss/lich))
 		var/mob/living/simple_animal/hostile/boss/lich/lich = other
 		encounter = lich.z121_lich
 	else if(istype(other, /mob/living/simple_animal/z121_lich_echo))
