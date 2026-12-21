@@ -304,11 +304,7 @@
 		visible_message("<span class='danger'>[src]掷出了[thrown_thing]。</span>", \
 						"<span class='danger'>我掷出了[thrown_thing]。</span>")
 		log_message("投掷了 [thrown_thing]", LOG_ATTACK)
-		if(istype(thrown_thing, /mob/living/carbon/human/species/z121_practice/combat_dummy)) // 自定义修改：人偶抓投仅在确认实投后判罚
-			var/mob/living/carbon/human/species/z121_practice/combat_dummy/dummy = thrown_thing // 自定义修改：限定本次被投掷的人偶
-			dummy.throw_from_grab(target, thrown_range, thrown_speed, src, move_force) // 自定义修改：在首步碰撞前核对挑战者
-		else // 自定义修改：其余投掷维持原生处理
-			thrown_thing.safe_throw_at(target, thrown_range, thrown_speed, src, null, null, null, move_force) // 自定义修改：保留普通投掷参数
+		thrown_thing.z121_throw_from_grab(target, thrown_range, thrown_speed, src, move_force) // 自定义修改：由训练人偶监听实投判罚，其余对象沿用原生投掷。
 		changeNext_move(CLICK_CD_MELEE)
 		if(!used_sound)
 			used_sound = pick(PUNCHWOOSH)
@@ -356,10 +352,6 @@
 		dat += "<BR><A href='?src=[REF(src)];item=[SLOT_HANDCUFFED]'>手部束缚</A>"
 	if(legcuffed)
 		dat += "<BR><A href='?src=[REF(src)];item=[SLOT_LEGCUFFED]'>腿部束缚</A>"
-
-	var/datum/status_effect/bugged/effect = has_status_effect(/datum/status_effect/bugged)
-	if(effect && HAS_TRAIT(user, TRAIT_INQUISITION))
-		dat += "<BR><A href='?src=[REF(src)];item=[effect.device]'>被窃听</A>"
 
 	dat += {"
 	<BR>

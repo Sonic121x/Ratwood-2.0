@@ -200,13 +200,7 @@ And it also helps for the character set panel
 	if(hierarchy_root)
 		return
 
-	// Create the root leadership position
-	hierarchy_root = new /datum/clan_hierarchy_node("氏族领袖", "氏族的最高领袖", 0)
-	hierarchy_root.position_color = "#gold"
-	hierarchy_root.can_assign_positions = TRUE
-	hierarchy_root.max_subordinates = 10
-	all_positions += hierarchy_root
-
+	apply_hierarchy_layout(vampire_clan_public_layout(leader_title))
 
 /datum/clan/proc/create_position(position_name, position_desc, datum/clan_hierarchy_node/superior_position, rank_level)
 	if(!superior_position || !superior_position.can_assign_positions)
@@ -406,7 +400,7 @@ And it also helps for the character set panel
 			if(member in non_vampire_members)
 				continue
 			member.give_coven(new_coven)
-			to_chat(member, "<span class='notice'>你的氏族已能加入[new_coven.name]结社！</span>")
+			to_chat(member, "<span class='notice'>你的氏族已能加入[new_coven.name]盟会！</span>")
 
 	return TRUE
 
@@ -480,7 +474,7 @@ And it also helps for the character set panel
 
 /datum/clan/proc/open_clan_menu(mob/living/carbon/human/user)
 	if(!user.covens || !length(user.covens))
-		to_chat(user, "<span class='warning'>你没有可管理的结社！</span>")
+		to_chat(user, "<span class='warning'>你没有可管理的盟会！</span>")
 		return
 
 	user.open_clan_menu()

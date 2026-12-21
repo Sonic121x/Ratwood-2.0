@@ -1,0 +1,7 @@
+author: "wikimody"
+delete-after: True
+changes:
+  - rscadd: "执政之手现在配有午夜珍珠，可通过专属的王冠石窃听。"
+  - rscadd: "执政之手默认获得“伪弱藏锋”特质。"
+  - rscadd: "谍务总管获得“酒饮行家”特质，可辨识试剂。"
+  - code_imp: "移除了将窃听器直接装到他人身上的闲置代码。"

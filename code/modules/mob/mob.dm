@@ -1148,9 +1148,7 @@ GLOBAL_VAR_INIT(mobids, 1)
 	log_played_names(ckey,newname)
 
 	real_name = newname
-	name = newname
-	if(isliving(src))
-		SStreasury.rename_account(src, newname) // 自定义修改：同步当前户名，旧流水保留交易时的姓名
+	name = newname; if(isliving(src)) SStreasury.rename_account(src, newname) // 自定义修改：同步当前户名，旧流水保留交易时的姓名。
 	if(mind)
 		mind.name = newname
 		if(mind.key)
@@ -1308,6 +1306,28 @@ GLOBAL_VAR_INIT(mobids, 1)
 
 	var/datum/language_holder/H = get_language_holder()
 	H.open_language_menu(usr)
+
+///Show the sleep level up screen if available
+/mob/living/verb/open_sleep_adv_menu()
+	set name = "打开梦境菜单"
+	set category = "IC"
+	set hidden = FALSE
+
+	if(!mind || !mind.sleep_adv)
+		to_chat(src, span_warning("你没有可供回味的梦境。"))
+		return
+
+	if(!IsSleeping())
+		to_chat(src, span_warning("你得先睡着才能进入梦境。"))
+		return
+
+	var/datum/sleep_adv/SA = mind.sleep_adv
+
+	if(SA.sleep_adv_points <= 0)
+		to_chat(src, span_warning("你还缺少回味梦境的灵感。好好睡上一觉吧。"))
+		return
+
+	SA.show_ui(src)
 
 ///Adjust the nutrition of a mob
 /mob/proc/adjust_nutrition(change) //Honestly FUCK the oldcoders for putting nutrition on /mob someone else can move it up because holy hell I'd have to fix SO many typechecks

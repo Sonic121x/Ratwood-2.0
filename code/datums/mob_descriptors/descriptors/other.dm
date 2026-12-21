@@ -310,6 +310,48 @@
 		return "[adjective]胸肌[branded]"
 	return "[adjective]乳房[branded]"
 
+/datum/mob_descriptor/butt
+	name = "臀部"
+	slot = MOB_DESCRIPTOR_SLOT_BUTT
+	verbage = "%HAVE%"
+	show_obscured = TRUE
+	descriptor_color = "#ff66cc"
+	// aroused_descriptor_color = "#ff5555"
+
+/datum/mob_descriptor/butt/can_describe(mob/living/described)
+	if(!ishuman(described))
+		return FALSE
+	var/mob/living/carbon/human/H = described
+	var/obj/item/organ/butt/butt = H.getorganslot(ORGAN_SLOT_BUTT)
+	if(!butt)
+		return FALSE
+	if(H.sexcon && H.sexcon.bottom_exposed == TRUE)
+		return TRUE
+	if(H.underwear && H.underwear.covers_rear)
+		return FALSE
+	if(!get_location_accessible(H, BODY_ZONE_PRECISE_GROIN))
+		return FALSE
+	return TRUE
+
+/datum/mob_descriptor/butt/get_description(mob/living/described)
+	var/mob/living/carbon/human/H = described
+	var/obj/item/organ/butt/butt = H.getorganslot(ORGAN_SLOT_BUTT)
+	var/adjective
+	switch(butt.butt_size)
+		if(0)
+			adjective = "平坦的"
+		if(1)
+			adjective = "小巧的"
+		if(2)
+			adjective = "大小适中的"
+		if(3)
+			adjective = "宽大的"
+		if(4)
+			adjective = "硕大的"
+		else
+			adjective = ""
+	return "[adjective]臀部"
+
 /datum/mob_descriptor/pubes
 	name = "阴毛"
 	slot = MOB_DESCRIPTOR_SLOT_PUBES

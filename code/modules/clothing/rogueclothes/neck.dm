@@ -656,6 +656,13 @@
 	salvage_result = /obj/item/pearl/blue
 	salvage_amount = 1
 
+/obj/item/clothing/neck/roguetown/psicross/abyssor/g
+	name = "黄金阿比索尔护符"
+	desc = "好运眷顾勇者。"
+	icon_state = "abyssor_g"
+	item_state = "abyssor_g"
+	resistance_flags = FIRE_PROOF
+
 /obj/item/clothing/neck/roguetown/psicross/dendor
 	name = "登多尔护符"
 	desc = "如果你非要崇拜什么，那就崇拜生命吧，连最细微、最蠕动的一点都别落下。"

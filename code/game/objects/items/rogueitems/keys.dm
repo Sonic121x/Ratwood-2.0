@@ -471,6 +471,24 @@
 	icon_state = "brownkey"
 	lockid = "church"
 
+/obj/item/roguekey/painter
+	name = "绘梦师钥匙"
+	desc = "这把钥匙能打开绘梦师海湾里几乎所有的门。"
+	icon_state = "brownkey"
+	lockid = "painter"
+
+/obj/item/roguekey/paintervault
+	name = "绘梦师宝库钥匙"
+	desc = "这把钥匙能打开绘梦师的宝库。"
+	icon_state = "brownkey"
+	lockid = "paintervault"
+
+/obj/item/roguekey/painterleader
+	name = "绘梦师首领钥匙"
+	desc = "这把钥匙能打开绘梦师的房间。"
+	icon_state = "cheesekey"
+	lockid = "painterleader"
+
 /obj/item/roguekey/priest
 	name = "主教钥匙"
 	desc = "这是教堂的总钥匙。"

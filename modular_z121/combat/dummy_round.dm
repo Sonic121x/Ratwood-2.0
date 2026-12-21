@@ -72,11 +72,14 @@
 	duel.finish("违规中止，挑战者使用了[action]。")
 	return TRUE
 
+/atom/movable/proc/z121_throw_from_grab(atom/destination, distance, speed, mob/living/user, force)
+	return safe_throw_at(destination, distance, speed, user, null, null, null, force)
+
 // safe_throw_at 可因抗力、信号或动量取消。仅在抓人投掷的同步调用中监听实投，
 // 此时原生已完成所有检查，尚未执行首步，先暂停以免人偶撞伤旁人。
-/mob/living/carbon/human/species/z121_practice/combat_dummy/proc/throw_from_grab(atom/destination, distance, speed, mob/living/user, force)
+/mob/living/carbon/human/species/z121_practice/combat_dummy/z121_throw_from_grab(atom/destination, distance, speed, mob/living/user, force)
 	RegisterSignal(src, COMSIG_MOVABLE_POST_THROW, PROC_REF(confirm_grab_throw))
-	safe_throw_at(destination, distance, speed, user, null, null, null, force)
+	. = ..()
 	UnregisterSignal(src, COMSIG_MOVABLE_POST_THROW)
 	if(training?.wrestling_violation && throwing?.paused)
 		QDEL_NULL(throwing)

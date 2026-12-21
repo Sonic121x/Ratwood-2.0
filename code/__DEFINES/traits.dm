@@ -22,6 +22,8 @@
 #define TRAIT_ASSASSIN_TARGET "死亡标记"
 #define TRAIT_GNOLL_HUNTED "豺狼人追猎"
 #define TRAIT_EMPATH "共情者"
+/// Royal Taster councillor and Seneschal. Tasting anything that holds a poison gives a warning.
+#define TRAIT_DISCERNING_PALATE "Discerning Palate"
 #define TRAIT_EXPLOSIVE_SUPPLY "爆炸物补给"
 #define TRAIT_DRUG_SUPPLY "药品补给"
 #define TRAIT_BOMBER_EXPERT "爆炸物专家"
@@ -205,6 +207,11 @@
 #define TRAIT_CIVILIZEDBARBARIAN "拳斗专家"
 #define TRAIT_COMICSANS "惹人生厌的脸"
 #define TRAIT_WATERBREATHING "水下呼吸"
+#define TRAIT_INK_AFFINITY "Paint Affinity"
+#define TRAIT_BLEED_PAINT "Paint Blood"
+#define TRAIT_DREAM_FRAGMENTS "Dream Fragments"
+#define TRAIT_INFUSION "Pylon Infusion"
+#define TRAIT_POSSESSED "Possessed"
 //Undivided
 #define TRAIT_UNDIVIDED "The Ten Undivided"
 
@@ -508,6 +515,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_ASSASSIN_TARGET = span_warning("我过去所做的某件事让我成了靶子。我总是提心吊胆，时时回头张望。"),
 	TRAIT_GNOLL_HUNTED = span_cultsmall("格拉加尔的勇士们渴望猎杀我。无论走到哪里，我都能听见他们的狞笑。"),
 	TRAIT_EMPATH = span_info("我能察觉出他人何时正身陷痛苦。"),
+	TRAIT_DISCERNING_PALATE = span_info("我曾为公爵试膳，舌头尝得出食物和饮品里是否下了毒。"),
 	TRAIT_BREADY = span_info("即使摆好架势与人对峙，我也不会白白耗费精力，还能趁交手的空隙慢慢缓过劲来。"),
 	TRAIT_ARMOUR_LIKED = span_greentext("我正穿着与自己风格更相称的护甲。"),
 	TRAIT_ARMOUR_DISLIKED = span_warning("我正穿着令我感到累赘的护甲。"),
@@ -578,6 +586,11 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_COMICSANS = span_sans("我被诅咒般地拥有了一副古怪嗓音。"),
 	TRAIT_SQUIRE_REPAIR = span_info("我曾在师傅身旁受训，因此只要给我时间，我便能修复各种器械，还能把它们打磨得焕然如新。"),
 	TRAIT_WATERBREATHING = span_info("我在水中不会溺亡。"),
+	TRAIT_INK_AFFINITY = span_info("我能安然踏过阿比索尔的圣颜料，还能从中获益。"),
+	TRAIT_BLEED_PAINT = span_info("只要我还能流血，受伤时就会流出阿比索尔的圣颜料。"),
+	TRAIT_DREAM_FRAGMENTS = span_info("我能收到阿比索尔赐予的梦境碎片。"),
+	TRAIT_INFUSION = span_info("阿比索尔的梦境晶柱维系着我的生命。"),
+	TRAIT_POSSESSED = span_warning("我被外来的灵体附身了。"),
 	TRAIT_NUDE_SLEEPER = span_warning("若不赤身躺在床上，我便无法入睡。"),
 	TRAIT_MONSTROUS = span_warning("我的身体从根本上便是异民之躯。这一点无从遮掩。"),
 	TRAIT_LOOSE_STRAPS = span_warning("我的护甲绑带十分脆弱，容易断裂。若承受过多伤害，护甲很可能会被直接甩脱。"),

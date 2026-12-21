@@ -263,7 +263,7 @@
 		to_chat(H.mind, span_smallnotice("公会给我留了东西。我应该去赫尔墨斯查看我的包裹。"))
 
 	if(H.islatejoin && announce_latejoin)
-		var/used_title = display_title || title
+		var/used_title = display_title || get_job_title_display(title)
 		if((H.pronouns == SHE_HER || H.pronouns == THEY_THEM_F) && f_title)
 			used_title = f_title
 		scom_announce("[H.real_name]，[used_title]，从新王田抵达。")
@@ -273,10 +273,8 @@
 			SStreasury.create_bank_account(H, give_bank_account)
 		else
 			SStreasury.create_bank_account(H)
-		if(noble_income && SStreasury.has_account(H))
-			var/already_has_income = (H in SStreasury.noble_incomes)
-			SStreasury.noble_incomes[H] = noble_income
-			if(!already_has_income) // 自定义修改：有效账户首次登记贵族收入时才发放初始款项
+		if(noble_income && SStreasury.has_account(H)) // 自定义修改：仅为有效账户记录贵族收入
+			if(SStreasury.z121_register_noble_income(H, noble_income)) // 自定义修改：登记收入，首次登记才发放初始款项
 				SStreasury.grant_estate_income(H, noble_income, TRUE)
 
 	if(show_in_credits)
@@ -309,7 +307,7 @@
 	if(islist(advclass_cat_rolls))
 		hugboxify_for_class_selection(H)
 
-	log_admin("[department] >> [H.key]/([H.real_name]) 以 [H.mind.assigned_role] 的身份加入。")
+	log_admin("[get_job_department_display(department)] >> [H.key]/([H.real_name]) 以 [get_job_title_display(H.mind.assigned_role)] 的身份加入。")
 
 /datum/job/proc/announce(mob/living/carbon/human/H)
 
@@ -528,7 +526,7 @@
 						show_job_traits = FALSE
 						dat += "<font color ='#7a4d0a'><b>职业</b>特性：</font> "
 					for(var/trait in traitlist)
-						dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
+						dat += "<details><summary><i><font color ='#ccbb82'>[get_rogue_trait_display(trait)]</font></i></summary>"
 						dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 					dat += "</font>"
 					dat += "<br>"
@@ -579,7 +577,7 @@
 		if(length(job_traits) && (show_job_traits || sclass_count > 1))
 			dat += "<b>职业</b></font> 特性："
 			for(var/trait in job_traits)
-				dat += "<details><summary><i><font color ='#ccbb82'>[trait]</font></i></summary>"
+				dat += "<details><summary><i><font color ='#ccbb82'>[get_rogue_trait_display(trait)]</font></i></summary>"
 				dat += "<i><font color = '#a3ffe0'>[GLOB.roguetraits[trait]]</font></i></details>"
 			dat += "</font>"
 		dat += "<br><i>以上信息并不涵盖全部内容。许多职业还有其他独特机制与技能来定义其玩法。</i>"

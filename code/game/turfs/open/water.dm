@@ -48,16 +48,20 @@
 /turf/open/water/proc/lower_water_overlay()
 	if(locate(/mob/living) in src)
 		return
-	set_water_raised(FALSE) // 自定义修改：延时退水时复用格栅和物品下方的水面外观
+	set_water_raised(FALSE)
+	// 自定义修改：延时退水时复用格栅和物品下方的水面外观。
 
 /turf/open/water/proc/raise_water_overlay(atom/movable/AM)
 	if(AM.loc != src)
 		return
-	set_water_raised(TRUE) // 自定义修改：延时涉水时切换遮挡外观，保留原有水位与时机
+	set_water_raised(TRUE)
+	// 自定义修改：延时涉水时切换遮挡外观，保留原有水位与时机。
 
 /turf/open/water/Initialize(mapload)
 	.  = ..()
-	update_icon() // 自定义修改：重绘水面共用地格外观，只有旧式染色水面需要独立对象
+	// 自定义修改：重绘水面共用地格外观，避免每格都创建两层独立对象。
+	// 自定义修改：旧式染色水体由 restore_legacy_water 按需补齐两层对象。
+	update_icon()
 
 /turf/open/water/attack_hand(mob/user)
 	. = ..()
@@ -84,8 +88,6 @@
 		return
 
 /turf/open/water/update_icon()
-	if(render_inland_water()) // 自定义修改：内陆水域使用独立的分层动画，其他水体沿用原着色
-		return
 	if(water_overlay)
 		water_overlay.color = water_color
 		water_overlay.icon_state = "bottom[water_level]"
@@ -108,7 +110,8 @@
 	if(!(living_user.movement_type & FLYING) && !HAS_TRAIT(living_user, TRAIT_ON_BOAT))
 		if(water_surface || water_overlay) // 自定义修改：地格水面也执行原有的退水计时
 			if((get_dir(src, newloc) == SOUTH))
-				set_water_raised(FALSE) // 自定义修改：向南离开水面时与延时退水使用相同图层
+				set_water_raised(FALSE)
+				// 自定义修改：向南离开水面时与延时退水使用相同图层。
 			else
 				addtimer(CALLBACK(src, PROC_REF(lower_water_overlay)), 6)
 		var/drained = get_stamina_drain(living_user, get_dir(src, newloc))
@@ -188,8 +191,6 @@
 
 
 /turf/open/water/cardinal_smooth(adjacencies)
-	if(water_surface) // 自定义修改：海水和内陆水共用按材质、落差及水质划分的接缝
-		return smooth_water_edges() // 自定义修改：重绘水域自行处理转角，旧式染色水体保留原岸线
 	roguesmooth(adjacencies)
 
 /turf/open/water/roguesmooth(adjacencies)
@@ -242,7 +243,8 @@
 			else
 				playsound(AM, pick('sound/foley/watermove (1).ogg','sound/foley/watermove (2).ogg'), 100, FALSE)
 			if(istype(oldLoc, type) && (get_dir(src, oldLoc) != SOUTH))
-				set_water_raised(TRUE) // 自定义修改：连续涉水时立即切换到人物上方的水面外观
+				set_water_raised(TRUE)
+				// 自定义修改：连续涉水时立即切换到人物上方的水面外观。
 			else
 				addtimer(CALLBACK(src, PROC_REF(raise_water_overlay), AM), 6)
 
@@ -386,7 +388,6 @@
 	return TRUE
 
 /turf/open/water/Destroy()
-	clear_water_surface() // 自定义修改：换地格前只清理本格的水面和岸线，不销毁共享外观
 	. = ..()
 	if(water_overlay)
 		QDEL_NULL(water_overlay)
@@ -489,8 +490,6 @@
 /turf/open/water/swamp/Initialize(mapload)
 	icon_state = "dirt"
 	dir = pick(GLOB.cardinals)
-	if(water_color == "#8f1717") // 自定义修改：在初始化重置水色前保留地图暗红沼泽的显示样式
-		inland_profile = "redbog"
 	water_color = pick("#705a43")
 	.  = ..()
 
@@ -622,9 +621,26 @@
 /turf/open/water/river/flow/north
 	dir = 1
 
+/turf/open/water/river/ocean
+	water_color = "#3e7459"
+	water_reagent = /datum/reagent/water/salty
+	icon_state = "rockwd"
+	name = "咸水河"
+	desc = "清澈的河水带着咸味，急切地奔向大海。"
+
+/turf/open/water/river/ocean/flow
+	icon_state = "rockwd"
+
+/turf/open/water/river/ocean/flow/west
+	dir = 8
+
+/turf/open/water/river/ocean/flow/east
+	dir = 4
+
+/turf/open/water/river/ocean/flow/north
+	dir = 1
+
 /turf/open/water/river/update_icon()
-	if(render_inland_water()) // 自定义修改：河流按实际流向使用清河、浑泥河及事件水纹
-		return
 	if(water_overlay)
 		water_overlay.color = water_color
 		water_overlay.icon_state = "riverbot"

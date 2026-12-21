@@ -1,14 +1,41 @@
-/datum/objective/bandit
-	name = "匪徒"
-	explanation_text = "向神像献上财物。"
+/// One tier of the band-wide hoard. Completed once the whole band has offered target_amount to the idol.
+/datum/objective/bandit_hoard
+	name = "自由民的共同宝藏"
+	martyr_compatible = TRUE
+	/// Shown in the objective, the briefing bar and the round-end summary
+	var/tier_name
 
-/datum/objective/bandit/check_completion()
-	if(SSmapping.retainer.bandit_contribute >= SSmapping.retainer.bandit_goal)
-		return TRUE
+/datum/objective/bandit_hoard/New(text, datum/mind/owner)
+	. = ..()
+	update_explanation_text()
 
-/datum/objective/bandit/update_explanation_text()
-	..()
-	explanation_text = "向贪婪神像献上 [SSmapping.retainer.bandit_goal] 枚玛门币。"
+/datum/objective/bandit_hoard/check_completion()
+	return SSmapping.retainer.bandit_contribute >= target_amount
+
+/datum/objective/bandit_hoard/update_explanation_text()
+	explanation_text = "[tier_name]：向马西奥斯神像献上价值 [target_amount] 枚玛门币的硬币。"
+
+/datum/objective/bandit_hoard/small
+	tier_name = "小有收获"
+	target_amount = BANDIT_HOARD_SMALL
+	triumph_count = BANDIT_HOARD_TRIUMPHS_SMALL
+
+/datum/objective/bandit_hoard/decent
+	tier_name = "积蓄颇丰"
+	target_amount = BANDIT_HOARD_DECENT
+	triumph_count = BANDIT_HOARD_TRIUMPHS_DECENT
+
+/datum/objective/bandit_hoard/massive
+	tier_name = "富可敌国"
+	target_amount = BANDIT_HOARD_MASSIVE
+	triumph_count = BANDIT_HOARD_TRIUMPHS_MASSIVE
+
+/// Every hoard tier, lowest first. Adding a tier means adding a subtype above and listing it here.
+GLOBAL_LIST_INIT(bandit_hoard_tiers, list(
+	/datum/objective/bandit_hoard/small,
+	/datum/objective/bandit_hoard/decent,
+	/datum/objective/bandit_hoard/massive,
+))
 
 
 /datum/objective/delf

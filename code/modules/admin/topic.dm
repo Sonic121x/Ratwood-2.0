@@ -19,11 +19,7 @@
 		log_admin("[key_name(usr)] tried to use the admin panel without authorization.")
 		return
 
-	if(!CheckAdminHref(href, href_list))
-		return
-
-	if(href_list["z121_job_whitelist"]) // 自定义修改：通过已验证的玩家面板链接打开指定账号的职业白名单
-		owner.z121_open_job_whitelist(ckey(href_list["z121_job_whitelist"]))
+	if(!CheckAdminHref(href, href_list) || z121_handle_job_whitelist_topic(href_list)) // 自定义修改：仅在玩家面板链接通过验证后处理职业白名单请求
 		return
 
 	if(href_list["mass_direct"])
@@ -1419,12 +1415,11 @@
 			return
 		return DuplicateObject(marked_datum, perfectcopy=1, newloc=get_turf(usr))
 
-	/* 自定义修改：因管理员游戏面板更新，注释保留原创建表单的生成逻辑。
 	else if(href_list["object_list"])			//this is the laggiest thing ever
 		if(!check_rights(R_SPAWN))
 			return
-
-		var/atom/loc = usr.loc
+		return z121_legacy_game_spawn(usr, href_list) // 自定义修改：旧创建表单和游戏面板共用生成校验、品质处理与日志。
+		/* var/atom/loc = usr.loc
 
 		var/dirty_paths
 		if (istext(href_list["object_list"]))
@@ -1554,12 +1549,7 @@
 		else
 			log_admin("[key_name(usr)] created [number]ea [english_list(paths)]")
 			spawn_message_admins("[key_name_admin(usr)] 生成了各 [number] 个 [english_list(paths)]")
-		return
-	*/
-	else if(href_list["object_list"])
-		if(!check_rights(R_SPAWN))
-			return
-		return z121_legacy_game_spawn(usr, href_list) // 自定义修改：旧创建表单和游戏面板共用生成校验、品质处理与日志。
+		return */
 
 	else if(href_list["secrets"])
 		Secrets_topic(href_list["secrets"],href_list)
@@ -1568,6 +1558,11 @@
 		if(!check_rights(R_BAN))
 			return
 		usr.client.check_antagonists()
+
+	else if(href_list["brigand_goal"])
+		if(!check_rights(R_ADMIN))
+			return
+		GLOB.bandit_goal_view.ui_interact(usr)
 
 	else if(href_list["check_hunted_targets"])
 		if(!check_rights(R_BAN))

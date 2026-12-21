@@ -1,6 +1,11 @@
 /mob/living/carbon/human
 	var/obj/item/clothing/suit/roguetown/armor/skin_armor/harpy_skin/harpy_foot_skin
 
+/datum/species/harpy/proc/remove_harpy_foot_skin_on_species_loss(mob/living/carbon/C, datum/species/new_species)
+	if(ishuman(C) && !istype(new_species, /datum/species/harpy))
+		var/mob/living/carbon/human/H = C
+		H.set_harpy_foot_skin(FALSE)
+
 /mob/living/carbon/human/proc/set_harpy_foot_skin(present)
 	if(present)
 		if(!QDELETED(harpy_foot_skin))

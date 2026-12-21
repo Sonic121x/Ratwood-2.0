@@ -106,12 +106,12 @@
 	affected?.owner?.z121_dummy_safety?.before_wound(src, affected)
 	return ..()
 
-/obj/item/bodypart/add_embedded_object(obj/item/embedder, silent = FALSE, crit_message = FALSE)
+/obj/item/bodypart/add_embedded_object(obj/item/embedder, silent = FALSE, crit_message = FALSE, entry_side = EMBED_ENTRY_FRONT)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
 	if(embedder && owner?.z121_dummy_safety?.before_injury())
 		owner.z121_dummy_safety.embedded[embedder] = src
-	return ..()
+	return ..(embedder, silent, crit_message, entry_side)
 
 /obj/item/bodypart/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
 	if(owner?.z121_has_spatial_barrier())

@@ -1,6 +1,6 @@
 /datum/book_entry/brewing
 	name = "如何酿造"
-	category = "说明"
+	category = ENCYCLOPEDIA_CAT_INSTRUCTIONS
 
 /datum/book_entry/brewing/inner_book_html(mob/user)
 	return {"

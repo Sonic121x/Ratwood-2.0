@@ -15,7 +15,7 @@
 
 /obj/effect/proc_holder/spell/targeted/shapeshift/vampire/bat
 	name = "蝙蝠形态"
-	desc = ""
+	desc = "化身蝙蝠，能够飞行，移动速度也会加快。"
 	recharge_time = 50
 	cooldown_min = 50
 	die_with_shapeshifted_form =  FALSE
@@ -27,7 +27,7 @@
 
 /obj/effect/proc_holder/spell/targeted/shapeshift/gaseousform
 	name = "雾形"
-	desc = ""
+	desc = "化作一团迷雾，飘浮在地面上方。"
 	recharge_time = 50
 	cooldown_min = 50
 	die_with_shapeshifted_form =  FALSE
@@ -49,12 +49,12 @@
 	shifted_speed_increase = 1.25
 	show_true_name = FALSE
 	convert_damage = FALSE
-	invocations = list("Zad，赐我此形！")
+	invocations = list("扎德鸟，赐我此形！")
 	invocation_type = "shout"
 
 /obj/effect/proc_holder/spell/targeted/shapeshift/rat
 	name = "鼠形"
-	desc = ""
+	desc = "化身老鼠，身形小巧，能从桌底和人群中穿过。"
 	recharge_time = 5 SECONDS
 	cooldown_min = 5 SECONDS
 	die_with_shapeshifted_form = FALSE
@@ -62,8 +62,8 @@
 	shapeshift_type = /mob/living/simple_animal/hostile/retaliate/smallrat
 
 /obj/effect/proc_holder/spell/targeted/shapeshift/cabbit
-	name = "兔蟹形态"
-	desc = ""
+	name = "猫兔形态"
+	desc = "化身猫兔。"
 	recharge_time = 5 SECONDS
 	cooldown_min = 5 SECONDS
 	die_with_shapeshifted_form = FALSE

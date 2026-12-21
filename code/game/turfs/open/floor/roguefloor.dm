@@ -1247,6 +1247,37 @@
 /turf/open/floor/rogue/churchrough/Initialize(mapload)
 	. = ..()
 	dir = pick(GLOB.cardinals)
+
+// Faint purple church floors. The damaged states hold four different damage layouts as their four dirs,
+// so the parents' random dir also picks the layout.
+
+/turf/open/floor/rogue/church/purple
+	icon_state = "church_purple"
+
+/turf/open/floor/rogue/church/purple/damaged
+	icon_state = "church_purple_damaged"
+	desc = "残破的釉面地砖。好几块砖被整块撬走，露出了下面的泥土。"
+
+/turf/open/floor/rogue/churchmarble/purple
+	icon_state = "church_marble_purple"
+
+/turf/open/floor/rogue/churchmarble/purple/damaged
+	icon_state = "church_marble_purple_damaged"
+	desc = "大理石地砖开裂残缺。看来有人觉得完好的那些值得拿走。"
+
+/turf/open/floor/rogue/churchbrick/purple
+	icon_state = "church_brick_purple"
+
+/turf/open/floor/rogue/churchbrick/purple/damaged
+	icon_state = "church_brick_purple_damaged"
+	desc = "地砖开裂，缺了几块，露出底下的泥土。"
+
+/turf/open/floor/rogue/churchrough/purple
+	icon_state = "church_rough_purple"
+
+/turf/open/floor/rogue/churchrough/purple/damaged
+	icon_state = "church_rough_purple_damaged"
+	desc = "砖面磨损，几块砖不翼而飞，露出了底下的泥土。"
 //
 /turf/open/floor/rogue/herringbone
 	icon_state = "herringbone"
@@ -1748,6 +1779,27 @@
 /turf/open/floor/rogue/carpet/lord/corner_inner
 	icon = 'icons/turf/lordcarpet_corners.dmi'
 	icon_state = "carpet_cornerin"
+
+/// The lord carpet's layout in fixed purple and gold, worn through in places. Not a lord carpet, so the ducal colours never touch it.
+/turf/open/floor/rogue/carpet/ruined
+	name = "破旧地毯"
+	desc = "曾是领主的长毯，如今污迹斑斑，磨得连石地都露了出来。只有金边还依稀透着昔日的气派。"
+	icon_state = "ruined_carpet_c"
+
+/turf/open/floor/rogue/carpet/ruined/center
+	icon_state = "ruined_carpet_c"
+
+/// Three states of four dirs each give twelve worn variants, so a long runner does not repeat.
+/turf/open/floor/rogue/carpet/ruined/center/Initialize(mapload)
+	icon_state = pick("ruined_carpet_c", "ruined_carpet_c2", "ruined_carpet_c3")
+	dir = pick(GLOB.cardinals)
+	. = ..()
+
+/turf/open/floor/rogue/carpet/ruined/left
+	icon_state = "ruined_carpet_l"
+
+/turf/open/floor/rogue/carpet/ruined/right
+	icon_state = "ruined_carpet_r"
 
 /turf/open/floor/rogue/shroud
 	name = "树冠"

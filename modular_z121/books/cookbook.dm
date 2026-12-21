@@ -6,13 +6,28 @@
 	base_icon_state = "book2"
 	can_spawn = TRUE
 	var/static/datum/z121_cookbook_catalog/catalog
+	var/mob/current_reader
+	var/list/categories
+	var/current_category = "全部"
+	var/datum/z121_cookbook_entry/current_recipe
+	var/search_query = ""
 
-/obj/item/recipe_book/z121_cookbook/generate_categories()
+// 食典使用独立的条目目录，不走通用配方书的百科章节。
+/obj/item/recipe_book/z121_cookbook/attack_self(mob/user)
 	if(!catalog)
 		catalog = new
-	categories = list("全部") + catalog.sections
+	if(!categories)
+		categories = list("全部") + catalog.sections
+	current_reader = user
+	user << browse(generate_html(user), "window=recipe;size=1000x810")
 
-/obj/item/recipe_book/z121_cookbook/generate_html(mob/user)
+/obj/item/recipe_book/z121_cookbook/dropped(mob/user, silent)
+	. = ..()
+	if(current_reader)
+		current_reader << browse(null, "window=recipe")
+		current_reader = null
+
+/obj/item/recipe_book/z121_cookbook/proc/generate_html(mob/user)
 	user << browse_rsc('html/book.png')
 	var/html = {"
 		<!DOCTYPE html>

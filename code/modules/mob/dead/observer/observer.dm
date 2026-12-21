@@ -449,7 +449,7 @@ Works together with spawning an observer, noted above.
 				return
 	return ..()
 
-/mob/proc/scry_ghost()
+/mob/proc/scry_ghost(eye_type = /mob/dead/observer/screye)
 	if(key)
 		stop_sound_channel(CHANNEL_HEARTBEAT) //Stop heartbeat sounds because You Are A Ghost Now
 //		stop_all_loops()
@@ -457,7 +457,7 @@ Works together with spawning an observer, noted above.
 			SSdroning.kill_rain(client)
 			SSdroning.kill_loop(client)
 			SSdroning.kill_droning(client)
-		var/mob/dead/observer/screye/ghost = new(src)	// Transfer safety to observer spawning proc.
+		var/mob/dead/observer/ghost = new eye_type(src)	// Transfer safety to observer spawning proc.
 		ghost.ghostize_time = world.time
 		SStgui.on_transfer(src, ghost) // Transfer NanoUIs.
 		ghost.can_reenter_corpse = TRUE
@@ -1342,7 +1342,6 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	var/mob/dead/observer/owner
 	var/list/cached_orbit_data
 	var/cached_orbit_data_user_ref
-	var/cached_orbit_includes_ckeys = FALSE // 自定义修改：记录缓存生成时的账号搜索权限
 	var/cached_orbit_data_time = 0
 	var/orbit_cache_ttl_ds = 10
 
@@ -1429,17 +1428,15 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 /datum/orbit_menu/proc/get_orbit_data_snapshot(mob/user)
 	if(!istype(user))
 		return build_orbit_data(user)
-
-	var/user_ref = REF(user)
 	var/include_ckeys = !!user?.client?.holder // 自定义修改：仅管理员观察者可以搜索玩家账号
-	if(cached_orbit_data && cached_orbit_data_user_ref == user_ref && cached_orbit_includes_ckeys == include_ckeys && (world.time - cached_orbit_data_time) <= orbit_cache_ttl_ds) // 自定义修改：权限变化后重新生成列表
+	var/user_ref = "[REF(user)]|[include_ckeys]" // 自定义修改：缓存键包含账号搜索权限，权限变化时重新生成跟随列表
+	if(cached_orbit_data && cached_orbit_data_user_ref == user_ref && (world.time - cached_orbit_data_time) <= orbit_cache_ttl_ds)
 		return cached_orbit_data
 
 	var/list/data = build_orbit_data(user, include_ckeys) // 自定义修改：按查看者权限生成跟随目标数据
 
 	cached_orbit_data = data
 	cached_orbit_data_user_ref = user_ref
-	cached_orbit_includes_ckeys = include_ckeys // 自定义修改：缓存与当前账号搜索权限对应
 	cached_orbit_data_time = world.time
 	return data
 
@@ -1662,10 +1659,10 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 /datum/orbit_menu/proc/serialize_atom(atom/movable/target, list/namecounts, list/role_color_cache, include_ckeys) // 自定义修改：支持管理员跟随列表的账号字段
 	if(!istype(target))
 		return null
-
+	var/mob/M // 自定义修改：复用已确认类型的目标，按管理员权限附加账号
 	var/display_name
 	if(ismob(target))
-		var/mob/M = target
+		M = target
 		display_name = avoid_assoc_duplicate_keys(M.real_name || M.name, namecounts)
 		if(M.real_name && M.real_name != M.name)
 			display_name += " \[[M.name]\]"
@@ -1682,10 +1679,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		"orbiters" = orbiter_count,
 	)
 
-	if(ismob(target))
-		var/mob/M = target
-		if(include_ckeys && M.ckey)
-			entry["ckey"] = M.ckey // 自定义修改：仅向管理员发送目标当前的账号供搜索
+	if(M)
+		if(include_ckeys && M.ckey) entry["ckey"] = M.ckey // 自定义修改：仅向管理员发送目标当前的账号供搜索
 		if(M.stat != DEAD && !isobserver(M))
 			var/list/antag_info = get_orbit_antag_info(M)
 			if(antag_info)

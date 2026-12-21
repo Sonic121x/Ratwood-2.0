@@ -18,6 +18,12 @@
 	rank_level = level
 	..()
 
+/datum/clan_hierarchy_node/Destroy(force)
+	remove_member()
+	superior = null
+	subordinates.Cut()
+	return ..()
+
 /datum/clan_hierarchy_node/proc/assign_member(mob/living/carbon/human/member)
 	if(!member || !member.clan)
 		return FALSE
@@ -166,17 +172,13 @@
 		return
 
 	var/mob/living/carbon/human/target = input(user, "选择要命令的下属：", "命令下属") as null|anything in valid_targets
-	if(z121_sling_blocks_ability(user)) // 自定义修改：选取下属期间被束带固定则取消命令
-		return // 自定义修改：不再打开命令输入框
-
+	if(z121_sling_blocks_ability(user)) return // 自定义修改：选取下属期间被束带固定则取消命令，不再打开命令输入框
 	if(!target || !target.clan_position || !user.clan_position.is_superior_to(target.clan_position))
 		to_chat(user, "<span class='warning'>目标无效！</span>")
 		return
 
 	var/command = sanitize(input(user, "你的命令是什么？", "命令") as text|null)
-	if(z121_sling_blocks_ability(user)) // 自定义修改：命令输入期间被束带固定则取消下令
-		return // 自定义修改：不触发命令冷却
-
+	if(z121_sling_blocks_ability(user)) return // 自定义修改：输入命令期间被束带固定则取消下令，不触发冷却
 	if(!command || length(command) > 200)
 		to_chat(user, "<span class='warning'>命令无效！</span>")
 		return
@@ -245,9 +247,7 @@
 		return
 
 	var/mob/living/carbon/human/target = input(user, "选择要召来的下属：", "召来下属") as null|anything in valid_targets
-	if(z121_sling_blocks_ability(user)) // 自定义修改：选取下属期间被束带固定则取消召唤
-		return // 自定义修改：不触发召唤冷却
-
+	if(z121_sling_blocks_ability(user)) return // 自定义修改：选取下属期间被束带固定则取消召唤，不触发冷却
 	if(!target || !target.clan_position || !user.clan_position.is_superior_to(target.clan_position))
 		to_chat(user, "<span class='warning'>目标无效！</span>")
 		return
@@ -316,9 +316,7 @@
 		return
 
 	var/command = sanitize(input(user, "你要向所有下属下达什么命令？", "集体号令") as text|null)
-	if(z121_sling_blocks_ability(user)) // 自定义修改：输入集体号令期间被束带固定则取消下令
-		return // 自定义修改：不触发号令冷却
-
+	if(z121_sling_blocks_ability(user)) return // 自定义修改：输入集体号令期间被束带固定则取消下令，不触发冷却
 	if(!command || length(command) > 300)
 		to_chat(user, "<span class='warning'>命令无效！</span>")
 		return
@@ -365,7 +363,7 @@
 			var/turf/target_turf = get_turf(target)
 			if(is_in_zweb(user.z, target_turf.z))
 				var/dist = get_dist_3d(user, target_turf)
-				location_info += "[target.real_name] ([sub.name]) [(dist > 20 ? "远处" : "附近")])"
+				location_info += "[target.real_name]（[sub.name]）[(dist > 20 ? "远处" : "附近")]"
 
 	if(!length(location_info))
 		to_chat(user, "<span class='warning'>你没有可供感知的下属！</span>")

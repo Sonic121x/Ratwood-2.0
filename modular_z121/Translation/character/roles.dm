@@ -28,6 +28,7 @@
 	else if(role == "ASSASSIN")
 		role = ROLE_ASSASSIN
 	var/static/list/names = list(
+		ROLE_BANDIT = "自由民", "强盗" = "自由民",
 		ROLE_VAMPIRE = "吸血鬼", ROLE_NBEAST = "吸血鬼领主",
 		"Thinblood" = "薄血吸血鬼", "Licker - Neonate" = "低阶吸血鬼",
 		"Fledgling" = "初生吸血鬼", "Thin Blood" = "薄血吸血鬼", "Neonate" = "低阶吸血鬼",
@@ -47,6 +48,8 @@
 
 /proc/get_antag_category_display(category)
 	switch(category)
+		if("Vampires")
+			return "吸血鬼"
 		if(ROLE_WEREWOLF, "Werewolves")
 			return "狼人"
 		if("Gnolls")
@@ -62,6 +65,19 @@
 	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
 
 /proc/get_rogue_trait_display(id)
+	switch(id)
+		if(TRAIT_DISCERNING_PALATE)
+			return "敏锐味觉"
+		if(TRAIT_INK_AFFINITY)
+			return "颜料亲和"
+		if(TRAIT_BLEED_PAINT)
+			return "以彩为血"
+		if(TRAIT_DREAM_FRAGMENTS)
+			return "梦境碎片"
+		if(TRAIT_INFUSION)
+			return "晶柱灌注"
+		if(TRAIT_POSSESSED)
+			return "灵体附身"
 	if(id == TRAIT_Z121_LIMIT_BREAK)
 		return "突破极限"
 	if(id == TRAIT_WEAK_HEART)
@@ -95,6 +111,18 @@
 			label = avoid_assoc_duplicate_keys(base, counts)
 		options[label] = id
 	return options
+
+/proc/get_butt_size_display(size_key)
+	var/static/list/labels = list("Flat" = "平坦", "Small" = "小", "Medium" = "中等", "Large" = "大", "Extra-large" = "特大")
+	return labels[size_key] || size_key
+
+/proc/input_butt_size(mob/user, current_size)
+	var/list/options = list()
+	var/list/counts = list()
+	for(var/size_key in GLOB.named_butt_sizes)
+		options[avoid_assoc_duplicate_keys(get_butt_size_display(size_key), counts)] = size_key
+	var/selection = input(user, "选择臀部大小。", "角色偏好", get_butt_size_display(find_key_by_value(GLOB.named_butt_sizes, current_size))) as anything in options
+	return selection ? options[selection] : null
 
 /proc/select_admin_traits(mob/user, datum/target, list/ids, list/owned, list/descriptions)
 	// 单独加入角色的 VV 菜单，避免全局特性表被其他玩法收录。

@@ -48,6 +48,10 @@
 	var/list/granted_spells
 	///suppress granting miracles updating from devotion level up
 	var/suppress_grants = FALSE
+	/// Whether or not we can progress devotion spells
+	var/able_to_progress = TRUE
+	/// Whether the prompt is active
+	var/path_choice_prompt = FALSE
 
 /datum/devotion/New(mob/living/carbon/human/holder, datum/patron/patron)
 	. = ..()
@@ -95,6 +99,8 @@
 	if((devotion >= max_devotion) && !silent)
 		to_chat(holder, span_warning("我的虔诚已达到上限……"))
 	if(!prog_amt) // no point in the rest if it's just an expenditure
+		return TRUE
+	if(!able_to_progress)
 		return TRUE
 	progression = clamp(progression + prog_amt, 0, max_progression)
 	switch(level)
@@ -157,29 +163,84 @@
 		return FALSE
 	if(suppress_grants)
 		return FALSE
-	if(patron)
-		if(length(patron.miracles))
-			for(var/spell_type in patron.miracles)
-				var/required_tier = patron.miracles[spell_type]
-				if(required_tier <= level)
-					if(holder.mind.has_spell(spell_type))
-						continue
+	if(istype(patron, /datum/patron/divine/abyssor) && level >= CLERIC_T1)
+		if(HAS_TRAIT(holder, TRAIT_INK_AFFINITY))
+			grant_paint_miracles(patron, silent)
+			able_to_progress = FALSE
+		else if(!path_choice_prompt)
+			path_choice_prompt = TRUE
+			handle_abyssor_paths(silent)
+	else
+		allocate_standard_miracles(silent)
 
-					var/obj/effect/proc_holder/spell/newspell = new spell_type
-					if(istype(patron, /datum/patron/divine/xylix) && istype(newspell, /obj/effect/proc_holder/spell) && newspell.miracle)
-						newspell.mute_allowed = TRUE
-					if(!silent)
-						to_chat(holder, span_boldnotice("我解锁了新的法术：[newspell]"))
-					holder.mind.AddSpell(newspell, holder)
-					LAZYADD(granted_spells, newspell)
+	if(length(patron?.traits_tier)) // 自定义修改：保留无信仰角色的空值保护。
+		for(var/trait in patron.traits_tier)
+			var/required_tier = patron.traits_tier[trait]
+			if(required_tier <= level)
+				if(!silent)
+					to_chat(holder, span_boldnotice("我解锁了新的特质：[get_rogue_trait_display(trait)]"))
+				ADD_TRAIT(holder, trait, TRAIT_MIRACLE)
 
-		if(length(patron.traits_tier))
-			for(var/trait in patron.traits_tier)
-				var/required_tier = patron.traits_tier[trait]
-				if(required_tier <= level)
-					if(!silent)
-						to_chat(holder, span_boldnotice("我解锁了新的特质：[trait]"))
-					ADD_TRAIT(holder, trait, TRAIT_MIRACLE)
+/datum/devotion/proc/allocate_standard_miracles(silent = FALSE)
+	if(!patron || !holder?.mind)
+		return
+	for(var/spell_type in patron.miracles)
+		var/required_tier = patron.miracles[spell_type]
+		if(required_tier > level || holder.mind.has_spell(spell_type))
+			continue
+
+		var/datum/newspell = new spell_type
+		if(!newspell)
+			continue
+		if(istype(patron, /datum/patron/divine/xylix) && istype(newspell, /obj/effect/proc_holder/spell))
+			var/obj/effect/proc_holder/spell/old_spell = newspell
+			if(old_spell.miracle)
+				old_spell.mute_allowed = TRUE
+		if(!silent)
+			to_chat(holder, span_boldnotice("我解锁了新的法术：[newspell]"))
+		holder.mind.AddSpell(newspell, holder)
+		LAZYADD(granted_spells, newspell)
+
+/datum/devotion/proc/handle_abyssor_paths(silent = FALSE)
+	if(!holder || !holder.mind || !patron)
+		return
+
+	var/choice
+	if(HAS_TRAIT(holder, TRAIT_INK_AFFINITY))
+		choice = "Path of the Painter (support)"
+		if(!silent)
+			to_chat(holder, span_boldnotice("天生的颜料亲和引你踏上了绘梦之道。"))
+	else
+		choice = input_translation_choice(holder, "选择你在深海之父座下的修行之道。", "深海的呼唤", list("Path of the Dreamer (offense)", "Path of the Painter (support)"))
+		if(!choice)
+			choice = "Path of the Dreamer (offense)"
+
+	switch(choice)
+		if("Path of the Painter (support)")
+			grant_paint_miracles(patron, silent)
+			able_to_progress = FALSE
+			ADD_TRAIT(holder, TRAIT_INK_AFFINITY, ROUNDSTART_TRAIT)
+		if("Path of the Dreamer (offense)")
+			if(!silent)
+				to_chat(holder, span_boldnotice("你选择了梦者之道。你的心神沉入波涛之下。"))
+			if(!HAS_TRAIT(holder, TRAIT_HERESIARCH))
+				ADD_TRAIT(holder, TRAIT_INK_AFFINITY, ROUNDSTART_TRAIT)
+			allocate_standard_miracles(silent)
+			able_to_progress = FALSE
+
+/datum/devotion/proc/grant_paint_miracles(datum/patron/divine/abyssor/abyssor, silent = FALSE)
+	if(!abyssor || !holder?.mind)
+		return
+	for(var/spell_type in abyssor.paint_miracles)
+		var/required_tier = abyssor.paint_miracles[spell_type]
+		if(required_tier > level || holder.mind.has_spell(spell_type))
+			continue
+
+		var/datum/new_spell = new spell_type
+		if(!silent)
+			to_chat(holder, span_boldnotice("你解锁了绘梦奇迹：[new_spell]"))
+		holder.mind.AddSpell(new_spell, holder)
+		LAZYADD(granted_spells, new_spell)
 
 
 //The main proc that distributes all the needed devotion tweaks to the given class.
@@ -288,6 +349,8 @@
 		D.passive_progression_gain = 0
 		D.granted_spells = null
 		D.suppress_grants = FALSE
+		D.able_to_progress = TRUE
+		D.path_choice_prompt = FALSE
 	else
 		D = new /datum/devotion(src, patron)
 	D.grant_miracles(src, cleric_tier = cleric_tier, passive_gain = passive_gain, devotion_limit = devotion_limit, start_maxed = start_maxed)

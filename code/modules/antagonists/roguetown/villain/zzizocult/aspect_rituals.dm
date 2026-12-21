@@ -303,7 +303,9 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	if(!final)
 		return
 	priority_announce("诸神垂泪。飞升将至。", title = "凶兆", sound = 'sound/villain/dreamer_warning.ogg')
-	SSParticleWeather.run_weather(/datum/particle_weather/blood_rain_gentle, TRUE) // 自定义修改：开门血雨经统一天气入口遵守城堡终祭锁。
+	SSParticleWeather.run_weather(
+		/datum/particle_weather/blood_rain_gentle, TRUE
+	) // 自定义修改：开门血雨经统一天气入口遵守城堡终祭锁。
 
 /obj/structure/reality_rend
 	name = "现实裂隙"
@@ -554,6 +556,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 	new /obj/effect/temp_visual/dir_setting/cult/phase(get_turf(L), L.dir)
 	if(grabbed)
 		do_teleport(grabbed, get_turf(L), 1, asoundin = 'sound/magic/blink.ogg')
+		L.start_pulling(grabbed, supress_message = TRUE)
 
 #undef ZIZO_GATE_PULL_RANGE
 
@@ -2672,9 +2675,7 @@ GLOBAL_LIST_EMPTY(zizo_bestow_areas)
 		to_chat(user, span_warning("你必须先以强力抓握控制[target]，才能开始擒拿！"))
 		revert_cast()
 		return FALSE
-
-	if(z121_dummy_wrestling(user, target, "暗焰擒拿")) // 自定义修改：通过强力抓取检查后判定人偶违规
-		return TRUE // 自定义修改：招式已发动，终止后续擒拿和伤害
+	if(z121_dummy_wrestling(user, target, "暗焰擒拿")) return TRUE // 自定义修改：通过强力抓取检查后判定人偶违规，终止后续擒拿和伤害。
 	var/datum/component/wrestle_combat_tracker/tracker = user.GetComponent(/datum/component/wrestle_combat_tracker)
 	if(!tracker)
 		tracker = user.AddComponent(/datum/component/wrestle_combat_tracker)

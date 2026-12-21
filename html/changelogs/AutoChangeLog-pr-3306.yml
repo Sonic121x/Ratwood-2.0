@@ -1,0 +1,13 @@
+author: "trueroguan"
+delete-after: True
+changes:
+  - rscadd: "氏族选择、猩红熔炉和裂隙之门改用 TGUI 窗口。"
+  - rscadd: "猩红熔炉新增储存命髓的血杯，凡人也能向其中献血。"
+  - rscadd: "猩红熔炉新增“尘世之锚”仪式，可制作传送门护符。"
+  - rscadd: "新增氏族架构库，可保存和载入氏族的职位架构。"
+  - balance: "裂隙可双向通行，持续 2 分钟。返回时须佩戴传送门护符（3 次充能），可背负一人同行。"
+  - balance: "只有吸血鬼能使用裂隙之门。"
+  - bugfix: "每回合只能触发一次“窃取太阳”。"
+  - bugfix: "召唤仆从的仪式不再同时进行。"
+  - bugfix: "通过管理员面板创建的吸血鬼也会看到氏族选择窗口。"
+  - code_imp: "吸血鬼相关宏定义已移至 code/__DEFINES/vampires.dm。"

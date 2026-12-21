@@ -8,7 +8,8 @@
 	clothes_id = "dwarf"
 	desc = "<b>矮人</b><br>\
 	一个骄傲而强壮的矮个子山地种族，\
-	矮人以对武力的自豪感和坚守古老传统的坚韧闻名。\
+	矮人以对武力的自豪感\
+	和坚守古老传统的坚韧闻名。\
 	矮人就像他们用以凿建堡垒的岩石一样，\
 	顽固而古老，他们的种族是哭泣之神所有造物中寿命最长的。\
 	他们也如石头一般，鲜少改变，\
@@ -40,6 +41,7 @@
 	soundpack_f = /datum/voicepack/female/dwarf
 	custom_clothes = TRUE
 	offset_features = list(
+		OFFSET_BUTT = list(0,-4),\
 		OFFSET_ID = list(0,0), OFFSET_GLOVES = list(0,0), OFFSET_WRISTS = list(0,0),\
 		OFFSET_CLOAK = list(0,0), OFFSET_FACEMASK = list(0,-4), OFFSET_HEAD = list(0,-4), \
 		OFFSET_FACE = list(0,-4), OFFSET_BELT = list(0,-5), OFFSET_BACK = list(0,-4), \
@@ -67,6 +69,7 @@
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/human,
 		/datum/customizer/bodypart_feature/pubes/braids,
 		/datum/customizer/bodypart_feature/pits/braids,

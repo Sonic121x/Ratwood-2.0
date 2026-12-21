@@ -3,6 +3,7 @@
 #include "interface/admin_panels.dm"
 #include "interface/ban_panel.dm"
 #include "interface/choices.dm"
+#include "interface/vampire_display.dm"
 #include "interface/combat_logs.dm"
 #include "interface/gallery.dm"
 #include "interface/reagent_search.dm"
@@ -26,6 +27,7 @@
 #include "items/tabletop_games.dm"
 #include "items/weapon_names.dm"
 #include "magic/zizo.dm"
+#include "magic/abyssor_display.dm"
 
 #include "world/announcements.dm"
 #include "world/events.dm"

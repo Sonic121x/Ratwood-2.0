@@ -1,5 +1,11 @@
 /client/var/datum/z121_job_whitelist_panel/z121_job_panel
 
+/datum/admins/proc/z121_handle_job_whitelist_topic(list/href_list)
+	if(!href_list["z121_job_whitelist"])
+		return FALSE
+	owner.z121_open_job_whitelist(ckey(href_list["z121_job_whitelist"]))
+	return TRUE
+
 /client/proc/z121_manage_job_whitelist()
 	set name = "职业白名单管理"
 	set category = "MOD"

@@ -1,3 +1,4 @@
+// Foods this file makes by hand are listed for the Encyclopedia in code/modules/crafting/recipe_books/encyclopedia_hand_made.dm: keep that table in step.
 // Dough, and variants thereof for usage in making various baked food items.
 // Doesn't include raw variants of bread and others
 /*	.................   Dough   ................... */
@@ -556,7 +557,8 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能填进水果！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/grown/berries/rogue))
+	// Poison jackberries are jackberries too, but make their own bread below.
+	if(istype(I, /obj/item/reagent_containers/food/snacks/grown/berries/rogue) && !istype(I, /obj/item/reagent_containers/food/snacks/grown/berries/rogue/poison))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 40, TRUE, -1)
 			to_chat(user, span_notice("把杰克莓揉进黄油面团里，塑成果味面包坯……"))
@@ -811,7 +813,7 @@
 	else if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/meat/crab))
 		prepare_handpie(I, user, /obj/item/reagent_containers/food/snacks/rogue/foodbase/handpieraw/crab)
 	else if(istype(I, /obj/item/reagent_containers/food/snacks/grown/berries/rogue/poison))
-		prepare_handpie(I, user, /obj/item/reagent_containers/food/snacks/rogue/foodbase/handpieraw/berry)
+		prepare_handpie(I, user, /obj/item/reagent_containers/food/snacks/rogue/foodbase/handpieraw/poison)
 	else if(istype(I, /obj/item/reagent_containers/food/snacks/grown/berries/rogue))
 		prepare_handpie(I, user, /obj/item/reagent_containers/food/snacks/rogue/foodbase/handpieraw/berry)
 	else if(istype(I, /obj/item/reagent_containers/food/snacks/grown/apple))
@@ -957,7 +959,8 @@
 				return TRUE
 		else
 			to_chat(user, span_warning("你得先把[src]放到桌上才能压实馅料！"))
-	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced))
+	// Golden apple slices are apple slices too, but make their own tart below.
+	if(istype(I, /obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced) && !istype(I, /obj/item/reagent_containers/food/snacks/rogue/fruit/apple_sliced/gold))
 		if(isturf(loc)&& (found_table))
 			playsound(get_turf(user), 'sound/foley/dropsound/food_drop.ogg', 50, TRUE, -1)
 			to_chat(user, span_notice("往凹窝挞面团里填入苹果片……"))

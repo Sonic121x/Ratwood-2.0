@@ -441,10 +441,6 @@
 	if(legcuffed)
 		. += "<A href='?src=[REF(src)];item=[SLOT_LEGCUFFED]'><span class='warning'>[m2]腿上捆着[legcuffed]！</span></A>"
 
-	var/datum/status_effect/bugged/effect = has_status_effect(/datum/status_effect/bugged)
-	if(effect && HAS_TRAIT(user, TRAIT_INQUISITION))
-		. += "<A href='?src=[REF(src)];item=[effect.device]'><span class='warning'>[m1]体内被植入了[effect.device]。</span></A>"
-
 	//Gets encapsulated with a warning span
 	var/list/msg = list()
 
@@ -1216,7 +1212,7 @@
 		if(HAS_TRAIT(user, TRAIT_JUSTICARSIGHT) && !HAS_TRAIT(src, TRAIT_GUARD_RAISED))
 			for(var/datum/bounty/b in GLOB.head_bounties) //I hate this.
 				if(b.target == real_name)
-					. += span_syndradio("[m1]被[b.employer]以[b.amount]玛门悬赏，罪名是[b.reason]。")
+					. += span_syndradio("[m1]被[b.employer_display()]以[b.amount]玛门悬赏，罪名是[b.reason]。")
 					break
 
 		if(HAS_TRAIT(src, TRAIT_OWNED_SLAVE))

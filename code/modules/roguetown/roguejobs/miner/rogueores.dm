@@ -235,7 +235,7 @@
 	desc = "这块钢锭曾受 玛勒姆 触碰。即使不在熔炉中，它也在持续散发热量。"
 	icon_state = "ingotsteelholy"
 	smeltresult = /obj/item/ingot/steel //Smelting it removes the blessing
-	sellprice = 20
+	sellprice = 40 //Twice of steel, needs an actual malum ritualist to even make
 
 /obj/item/ingot/silverblessed/
 	name = "祝圣银锭"
@@ -342,3 +342,4 @@
 	desc = "一个巨大的剑柄，由行刑长剑的双手握柄组装而成。其独特的月牙状护手似乎有一道插槽，唯有相应巨大的剑刃剑茎才能嵌入。"
 	icon_state = "component_berserkhandle"
 	smeltresult = /obj/item/ingot/iron
+

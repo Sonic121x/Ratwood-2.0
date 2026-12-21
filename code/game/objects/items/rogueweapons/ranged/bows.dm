@@ -1,9 +1,25 @@
 //intent datums ฅ^•ﻌ•^ฅ
 
+/// Seconds at full draw before holding starts to drain stamina.
+#define BOW_HOLD_GRACE (1 SECONDS)
+/// Fraction of the hold drain removed per bow skill level.
+#define BOW_HOLD_DRAIN_SKILL_REDUCTION 0.1
+
+/// Shared hold drain for bow intents: free for a moment after reaching full draw, then reduced by bow skill.
+/proc/bow_hold_drain(datum/intent/bow_intent, held_for)
+	if(held_for < BOW_HOLD_GRACE)
+		return 0
+	var/skill = bow_intent.mastermob ? bow_intent.mastermob.get_skill_level(/datum/skill/combat/bows) : 0
+	return max(0, bow_intent.chargedrain * (1 - (BOW_HOLD_DRAIN_SKILL_REDUCTION * skill)))
+
 /datum/intent/shoot/bow
 	chargetime = 1 //used for edge cases only, /datum/intent/shoot/bow/get_chargetime handles the actual number
 	chargedrain = 2
 	charging_slowdown = 3
+	ease_off_on_exhaust = TRUE
+
+/datum/intent/shoot/bow/get_chargedrain(held_for = 0)
+	return bow_hold_drain(src, held_for)
 
 /datum/intent/shoot/bow/can_charge(atom/clicked_object)
 	if(mastermob?.get_num_arms(FALSE) < 2 || mastermob.get_inactive_held_item())
@@ -42,6 +58,10 @@
 	chargetime = 1
 	chargedrain = 2
 	charging_slowdown = 3
+	ease_off_on_exhaust = TRUE
+
+/datum/intent/arc/bow/get_chargedrain(held_for = 0)
+	return bow_hold_drain(src, held_for)
 
 /datum/intent/arc/bow/can_charge(atom/clicked_object)
 	if(mastermob?.get_num_arms(FALSE) < 2 || mastermob.get_inactive_held_item())
@@ -198,6 +218,14 @@
 					)
 
 
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/get_mechanics_examine(mob/user)
+	. = ..()
+	. += span_info("弓箭伤害随<b>[get_stat_display_name(STATKEY_PER)]</b>提高，超过 [RANGED_STAT_SOFTCAP] 后收益递减。\
+	弓术越高，拉弓越快，维持满弓的时间也越长。")
+	. += span_info("维持满弓会消耗耐力。耐力耗尽时，我会缓缓松弦，收回这一箭。")
+	if(penfactor > 0)
+		. += span_info("拉满这把弓能让箭矢的穿甲能力<b>提高 [penfactor] 级</b>。")
+
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/shoot_with_empty_chamber()
 	return
 
@@ -217,23 +245,25 @@
 	if(user.get_inactive_held_item() || user.get_num_arms(FALSE) < 2)
 		to_chat(user, span_warning("我需要一只空着的手才能用[src]射击！"))
 		return FALSE
-	var/draw_fraction = user.client ? clamp(user.client.chargedprog / 100, 0, 1) : 1 // 自定义修改：统一按实际拉弦进度结算，无客户端的射手沿用满弓瞄准。
-	spread = 150 * (1 - draw_fraction) // 自定义修改：让散布与伤害使用同一次松弦的进度。
+	// Clientless shooters count as fully drawn.
+	var/draw_progress = user.client ? clamp(user.client.chargedprog, 0, 100) : 100 // 自定义修改：保留本地拉弦进度限幅，穿甲、散布和伤害共用松弦时的进度。
+	var/full_draw = draw_progress >= 100
+	if(full_draw)
+		spread = 0
+	else
+		spread = 150 - (150 * (draw_progress / 100))
 	for(var/obj/item/ammo_casing/CB in get_ammo_list(FALSE, TRUE))
 		var/obj/projectile/BB = CB.BB
 		BB.accuracy += accfactor * (user.STAPER - 9) * 4 // 9+ PER gives +4 per level. Exponential.
 		BB.bonus_accuracy += (user.STAPER - 8) * 3 // 8+ PER gives +3 per level. Does not decrease over range.
 		BB.bonus_accuracy += (user.get_skill_level(/datum/skill/combat/bows) * 5) // +5 per Bow level.
 
-		if(draw_fraction < 1) // 自定义修改：只对未拉满的箭施加提前松弦惩罚。
-			BB.damage *= draw_fraction // 自定义修改：所有弓的箭伤随拉弦进度增加，满弓保留完整伤害。
+		if(full_draw)
+			BB.armor_penetration = clamp(BB.armor_penetration + penfactor, PEN_NONE, PEN_BSTEEL)
+		else
+			BB.damage *= (draw_progress / 100) // A partial draw hits for that share of full damage.
 			BB.embedchance /= 2
 			BB.accuracy -= 15
-		var/perception_modifier = user.STAPER
-		if(perception_modifier > 15) // Bow damage hardcapped at 15 PER
-			perception_modifier = 15
-		if(perception_modifier < 10)
-			perception_modifier = 10
 		var/per_scaling = 1 + (min(user.STAPER, RANGED_STAT_SOFTCAP) * RANGED_STAT_MULT) + (max(0, user.STAPER - RANGED_STAT_SOFTCAP) * RANGED_STAT_CAPPEDMULT)
 		BB.damage *= damfactor * per_scaling
 	return ..()
@@ -260,6 +290,102 @@
 	caliber = "arrow"
 	max_ammo = 1
 	start_empty = TRUE
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short
+	name = "短弓"
+	icon_state = "bow"
+	item_state = "bow"
+	possible_item_intents = list(
+		/datum/intent/shoot/bow,
+		/datum/intent/arc/bow,
+		INTENT_GENERIC
+	)
+	randomspread = 1
+	spread = 1
+	force = 9
+	damfactor = 0.9
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint
+	name = "绘梦弓"
+	desc = "一张由颜料绘成的奇弓，形态不稳，随时可能化作一摊颜料。"
+	icon_state = "paintbow"
+	item_state = "paintbow"
+	color = "#b04cff"
+	item_flags = DROPDEL
+	var/dust_timer_id
+	mag_type = /obj/item/ammo_box/magazine/internal/shot/bow/paint
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/coat
+	mag_type = /obj/item/ammo_box/magazine/internal/shot/bow/paint/coat
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/grasp
+	mag_type = /obj/item/ammo_box/magazine/internal/shot/bow/paint/grasp
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/Initialize(mapload)
+	. = ..()
+	start_dust_timer(30 SECONDS)
+	if(magazine)
+		chamber_round()
+	update_icon()
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/Destroy()
+	if(dust_timer_id)
+		deltimer(dust_timer_id)
+	return ..()
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/proc/start_dust_timer(duration)
+	if(dust_timer_id)
+		deltimer(dust_timer_id)
+	dust_timer_id = addtimer(CALLBACK(src, PROC_REF(check_and_dust)), duration, TIMER_STOPPABLE)
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/proc/check_and_dust()
+	dust_timer_id = null
+	if(ismob(loc))
+		var/mob/living/L = loc
+		if(L.get_active_held_item() == src)
+			start_dust_timer(5 SECONDS)
+			return
+	visible_message(span_warning("[src]化作点点闪烁的颜料粉尘，消失了！"))
+	qdel(src)
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/process_fire(atom/target, mob/living/user, message = TRUE, params = null, zone_override = "", bonus_spread = 0)
+	var/obj/item/ammo_casing/C = chambered
+	if(istype(C, /obj/item/ammo_casing/caseless/rogue/arrow/iron/paint) && C.BB)
+		var/obj/projectile/bullet/reusable/arrow/iron/paint/paint_arrow = C.BB
+		paint_arrow.primed = TRUE
+	. = ..()
+	if(.)
+		var/turf/T = get_turf(src)
+		if(T)
+			T.visible_message(span_danger("发箭的力道震碎了[src]，只留下些颜料粉尘！"))
+		qdel(src)
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/attack_hand(mob/user)
+	if(loc == user && user.is_holding(src))
+		to_chat(user, span_warning("魔法颜料把[src]的箭紧紧粘在了弦上！"))
+		return FALSE
+	return ..()
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/attack_self(mob/living/user)
+	to_chat(user, span_warning("[src]的箭已和弓身融为一体！"))
+	return FALSE
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/short/paint/attackby(obj/item/A, mob/user, params)
+	if(istype(A, /obj/item/ammo_box/magazine) || istype(A, /obj/item/ammo_casing) || istype(A, /obj/item/ammo_box))
+		to_chat(user, span_warning("[src]装不了其他弹药！"))
+		return FALSE
+	return ..()
+
+/obj/item/ammo_box/magazine/internal/shot/bow/paint
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/arrow/iron/paint
+	start_empty = FALSE
+	max_ammo = 1
+
+/obj/item/ammo_box/magazine/internal/shot/bow/paint/coat
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/arrow/iron/paint/coat
+
+/obj/item/ammo_box/magazine/internal/shot/bow/paint/grasp
+	ammo_type = /obj/item/ammo_casing/caseless/rogue/arrow/iron/paint/grasp
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve
 	name = "反曲弓"
@@ -382,6 +508,7 @@
 	force = 12
 	damfactor = 1.3
 	accfactor = 0.9
+	penfactor = 1
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/getonmobprop(tag)
 	. = ..()
@@ -537,3 +664,6 @@
 		/datum/intent/arc/bow/short,
 		INTENT_GENERIC,
 		)
+
+#undef BOW_HOLD_GRACE
+#undef BOW_HOLD_DRAIN_SKILL_REDUCTION

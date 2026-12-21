@@ -642,3 +642,40 @@
 	)
 	debuff_type = /datum/status_effect/debuff/noc_revival
 	sound = 'sound/magic/owlhoot.ogg'
+
+/obj/effect/proc_holder/spell/invoked/resurrect/dream
+	name = "梦境复生仪式"
+	desc = "让选定的目标死而复生。\
+	将所用材料随机转化为更高阶的材料。\
+	复生者会与梦境中的存在相连，必须召来并杀死那只魔物才能解咒。\
+	附近必须有海水。"
+	sound = 'sound/magic/chime.ogg'
+
+	required_items = list(
+		/obj/item/dream_material/dream_spike = 1,
+		/obj/item/dream_material/parchment_raw = 1,
+		/obj/item/dream_material/dream_ring = 1
+	)
+	alt_required_items = list(
+		/obj/item/dream_material/dream_seed = 1
+	)
+
+	debuff_type = /datum/status_effect/debuff/dreamfiend_curse
+	required_structure = /turf/open/water/ocean
+	action_icon = 'icons/mob/actions/abyssormiracles.dmi'
+	overlay_icon = 'icons/mob/actions/abyssormiracles.dmi'
+	overlay_state = "paint_revive"
+
+/obj/effect/proc_holder/spell/invoked/resurrect/dream/cast(list/targets, mob/living/user)
+	. = ..()
+	if(.)
+		var/turf/T = get_turf(user)
+		if(T)
+			var/static/list/t2_items = list(
+				/obj/item/dream_material/dream_effigy,
+				/obj/item/dream_material/dream_fishes,
+				/obj/item/dream_material/dream_blade
+			)
+			for(var/i in 1 to 3)
+				var/chosen_type = pick(t2_items)
+				new chosen_type(T)

@@ -194,7 +194,9 @@
 
 /mob/living/simple_animal/hostile/rogue/mirespider_lurker/mushroom
 	icon = 'icons/mob/mirespider_shroom.dmi'
-	desc = "虽然仍能辨认出这是泥沼伏蛛，但这个个体的后半身明显被巨大的真菌增生所覆盖。它散发着浓烈霉味，焦油般的分泌物正从螯肢间滴落。这里有某种极其可怖的异变。"
+	desc = "虽然仍能辨认出这是泥沼伏蛛，但这个个体的后半身明显被巨大的真菌增生所覆盖。\
+	它散发着浓烈霉味，焦油般的分泌物正从螯肢间滴落。\
+	这里有某种极其可怖的异变。"
 	name = "泥沼伏蛛？"
 	icon_state = "mushroom"
 	icon_living = "mushroom"
@@ -324,10 +326,10 @@
 	qdel(src)
 
 /mob/living/simple_animal/hostile/retaliate/rogue/mirespider/angry
-	faction = list("mad", "zombie")
+	faction = list("mad", "zombie", "spiders")
 
 /mob/living/simple_animal/hostile/rogue/mirespider_paralytic/angry
-	faction = list("mad", "zombie")
+	faction = list("mad", "zombie", "spiders")
 
 /mob/living/simple_animal/hostile/rogue/mirespider_lurker/angry
-	faction = list("mad", "zombie")
+	faction = list("mad", "zombie", "spiders")

@@ -34,6 +34,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	register_z121_ooc_examine()
 	// 玩家切换战斗模式时的音效与头顶浮字提示。
 	register_z121_combat_readiness()
+	GLOB.dream_omens_handler.register_death_omens()
 	// 将美德和缩小术共用的娇小特性加入玩家自检列表。
 	register_z121_petite_trait()
 	GLOB.z121_stat_limits.register()

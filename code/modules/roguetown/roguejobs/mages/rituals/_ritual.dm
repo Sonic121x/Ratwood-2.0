@@ -140,50 +140,6 @@ GLOBAL_LIST_INIT(t4enchantmentrunerituallist,generate_t4enchantment_rituallist()
 	var/blacklisted = FALSE
 	var/tier = 0				/// Tier var is used for 'tier' of ritual, if the ritual has tiers. EX: Summoning rituals. If it doesn't have tiers, set tier to 0.
 
-/datum/runeritual/proc/show_menu(mob/user)
-	user << browse(generate_html(user),"window=recipe;size=500x810")
-
-/datum/runeritual/proc/generate_html(mob/user)
-	var/client/client = user
-	var/tool = tier >= 2 ? "奥术银匕首" : "奥术粉笔"
-	if(!istype(client))
-		client = user.client
-	user << browse_rsc('html/book.png')
-	var/html = {"
-		<!DOCTYPE html>
-		<html lang="en">
-		<meta charset='UTF-8'>
-		<meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'/>
-		<meta http-equiv='Content-Type' content='text/html; charset=UTF-8'/>
-		<body>
-		  <div>
-		    <h1>[name]</h1>
-		    <div>
-			  <h2>Complexity Tier: [tier] </h2>
-			  <br>
-			  <h2>Requirements</h2>
-			  <br>
-		"}
-	if(length(required_atoms))
-		html += "<strong>所需物品</strong><br>"
-		for(var/atom/path as anything in required_atoms)
-			var/count = required_atoms[path]
-			if(ispath(path, /datum/reagent))
-				var/datum/reagent/R = path
-				html += "- [FLOOR(count, 1)] [UNIT_FORM_STRING(FLOOR(count, 1))] of [get_stat_display_name(initial(R.name))]<br>"
-			else
-				html += "- [count] 个[initial(path.name)]<br>"
-
-	html += "<h1>步骤</h1>"
-	html += "开始任意仪式时，请先用[tool]绘制所需符文，再备齐上述物品。"
-	html += {"
-		</div>
-		</div>
-	</body>
-	</html>
-	"}
-	return html
-
 /datum/runeritual/proc/on_finished_recipe(mob/living/user, list/selected_atoms, turf/loc)
 	if(!length(result_atoms))
 		return FALSE
@@ -198,7 +154,7 @@ GLOBAL_LIST_INIT(t4enchantmentrunerituallist,generate_t4enchantment_rituallist()
 		return "尸体[number_of_things > 1 ? "（多具）" : ""]"
 	if(ispath(item_path, /mob/living))
 		return "任意种类的尸体[number_of_things > 1 ? "（多具）" : ""]"
-	return "[initial(item_path.name)]\s"
+	return path_display_name(item_path)
 
 /**
  * Called after on_finished_recipe returns TRUE

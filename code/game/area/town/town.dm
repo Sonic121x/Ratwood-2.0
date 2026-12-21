@@ -445,3 +445,17 @@
 	droning_sound_night = 'sound/music/area/sleeping.ogg'
 	deathsight_message = "A shop with fine fabrics and sewn garments."
 	first_time_text = "谷地裁缝铺"
+
+/area/rogue/indoors/dreamer
+	name = "绘梦圣所"
+	icon_state = "island"
+	first_time_text = "绘梦圣所"
+	river_ambience = TRUE
+	ambientsounds = AMB_CAVEWATER
+	ambientnight = AMB_CAVEWATER
+	spookysounds = SPOOKY_CAVE
+	spookynight = SPOOKY_CAVE
+	droning_sound = 'sound/music/area/abyssal.ogg'
+	droning_sound_dusk = null
+	droning_sound_night = null
+	deathsight_message = "一座梦境与大海交汇的石窟神殿"

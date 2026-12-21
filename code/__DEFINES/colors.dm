@@ -85,7 +85,7 @@
 #define CLOTHING_COLOR_NAMES	list("红色","紫色","黑色","棕色","绿色","蓝色","黄色","青绿色","白色","橙色","品红色")
 
 // Patron colors
-#define COLOR_PATRON_ABYSSOR "#0077BE"
+#define COLOR_PATRON_ABYSSOR "#4a6193"
 #define COLOR_PATRON_ASTRATA "#FFDF22"
 #define COLOR_PATRON_DENDOR "#A4835B"
 #define COLOR_PATRON_EORA "#C154C1"

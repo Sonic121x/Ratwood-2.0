@@ -65,6 +65,15 @@
 
 /proc/get_recipe_category_display_name(category)
 	var/static/list/labels = list(
+		LIBRARY_SECTION_GUIDES = "指南", LIBRARY_SECTION_CRAFTING = "制作配方",
+		ENCYCLOPEDIA_CAT_INSTRUCTIONS = "说明", ENCYCLOPEDIA_CAT_OTHER = "其他",
+		FOOD_CAT_COMBINATION = "组合料理", FOOD_CAT_CAKES = "蛋糕", FOOD_CAT_BAKED = "烘焙食品",
+		FOOD_CAT_RICE = "米饭料理", FOOD_CAT_SANDWICH = "三明治", FOOD_CAT_EGGS = "蛋类料理",
+		FOOD_CAT_SEAFOOD = "海鲜", FOOD_CAT_DRYING = "晾晒架", FOOD_CAT_STEW = "炖菜与茶饮",
+		FOOD_CAT_OVEN = "烤炉", FOOD_CAT_PAN = "煎锅", FOOD_CAT_DEEP_FRIED = "油炸",
+		FOOD_CAT_BOILED = "水煮", FOOD_CAT_SMOKER = "熏炉", FOOD_CAT_SLICING = "切片",
+		FOOD_CAT_HAND_MADE = "手工制作", FOOD_CAT_MILLING = "磨石", CODEX_CAT_CRAFTING = "制作菜单",
+		CODEX_CAT_BREWING = "酿造", "Steel" = "钢制",
 		"All" = "全部", "Transmutation" = "转化", "Rotational" = "传动",
 		"Ranged" = "远程", "Explosives" = "爆炸物", "Clothes" = "服装",
 		"Boots" = "靴类", "Misc" = "杂项", "Table" = "台面", "Tools" = "其他工具",
@@ -74,8 +83,77 @@
 	)
 	return labels[category] || category
 
+// 旧配方中「传动」和 Rotational 等键并存。筛选仍须回传原键，仅给重名标签编号。
+/datum/encyclopedia/proc/category_display_labels()
+	var/list/labels = list()
+	var/list/counts = list("全部" = 1)
+	var/list/used = list("全部" = TRUE)
+	for(var/datum/encyclopedia_chapter/chapter as anything in chapters)
+		for(var/category in chapter.categories)
+			if(category in labels)
+				continue
+			var/base = get_recipe_category_display_name(category)
+			var/label = avoid_assoc_duplicate_keys(base, counts)
+			while(label in used)
+				label = avoid_assoc_duplicate_keys(base, counts)
+			labels[category] = label
+			used[label] = TRUE
+	return labels
+
+// 上游结构化页面以半角句末符号分隔说明。仅保留需要还原中文标点的原文，界面不改写共享缓存。
+/datum/encyclopedia/var/list/localized_recipe_notes = list()
+
+/datum/encyclopedia/proc/prepare_recipe_page(key, list/page)
+	if(!islist(page) || !length(page["notes"]))
+		return page
+	var/static/list/endings = list("。" = ".", "！" = "!", "？" = "?", "…" = "...")
+	var/list/notes = page["notes"]
+	var/list/normalized
+	for(var/index in 1 to length(notes))
+		var/note = notes[index]
+		if(!istext(note) || !length(note))
+			continue
+		var/ending = endings[copytext_char(note, -1)]
+		if(!ending)
+			continue
+		if(!normalized)
+			normalized = notes.Copy()
+		normalized[index] = "[copytext_char(note, 1, -1)][ending]"
+	if(normalized)
+		localized_recipe_notes[key] = notes
+		page["notes"] = normalized
+	return page
+
+/datum/encyclopedia/proc/get_recipe_page_display(key, mob/user)
+	var/list/page = get_page(key, user)
+	if(!page || !localized_recipe_notes[key])
+		return page
+	var/list/display_page = page.Copy()
+	display_page["notes"] = localized_recipe_notes[key]
+	return display_page
+
+// 没有专属提示图标的食用效果会继承通用占位名称，百科按效果标识显示。
+/proc/get_encyclopedia_food_effect_display(effect_id)
+	var/static/list/labels = list(
+		"uncookedfood" = "生食反胃",
+		"badmeal" = "难吃的饭菜",
+		"burnedfood" = "焦糊的食物",
+		"rotfood" = "腐烂的食物",
+		"knockout" = "昏厥"
+	)
+	return labels[effect_id] || effect_id
+
 /proc/get_update_choice_display(value)
 	var/static/list/weapons = list(
+		"Yes" = "是", "No" = "否",
+		"Small Game" = "小角色", "Highwayman" = "拦路匪", "Realm Boogeyman" = "国度梦魇",
+		"Path of the Dreamer (offense)" = "梦者之道（进攻）", "Path of the Painter (support)" = "绘梦之道（辅助）",
+		"Naginata" = "薙刀", "Hwando" = "环刀", "Kanabo" = "铁包棒",
+		"Tanto" = "钢短刀", "Kodachi" = "钢小太刀", "Oni" = "鬼面具", "Kitsune" = "狐面具",
+		"Discipline - Unarmed" = "徒手修行", "Knuckledusters" = "指虎", "Sylveric Trident" = "西尔维里克三叉戟",
+		"Offensive Brush" = "攻伐画笔", "Healing Brush" = "疗愈画笔", "Paintbrush" = "画笔",
+		"Vow of the Tide | +2SPD, Dodge Expert" = "潮汐之誓（速度 +2，闪避专家）",
+		"Vow of the Depths | +2STR, Blood Resistance" = "深海之誓（力量 +2，血稠）",
 		"The Land. (Thick Blood, Enchanted Inks)" = "大地（浓血、附魔刺青）",
 		"The Forest. (Thick Blood, Ceremonial Robes)" = "森林（浓血、仪礼长袍）",
 		"The River. (Dodge Expert, Ceremonial Robes)" = "河流（闪避专家、仪礼长袍）",
@@ -102,7 +180,7 @@
 		"Mace + Shield" = "钢钉头锤加鸢盾", "Flail + Shield" = "钢连枷加鸢盾",
 		"Longsword + Shield" = "长剑加鸢盾", "Battle Axe + Shield" = "战斧加鸢盾",
 		"Lance + Kite Shield" = "骑枪加鸢盾", "Shashka + Shield" = "恰西克弯刀加鸢盾",
-		"Lucerne" = "卢塞恩锤", "Shamshir" = "沙姆希尔弯刀", "Ssangsudo" = "双刃长刀",
+		"Lucerne" = "卢塞恩锤", "Shamshir" = "沙姆希尔弯刀", "Ssangsudo" = "双手刀",
 		"Nodachi" = "野太刀", "Steel Flameberge" = "钢制焰形剑",
 		"Warhammer & Shield" = "战锤与盾", "Sabre & Shield" = "军刀与盾", "Axe & Shield" = "斧与盾",
 		"Shortsword & Shield" = "短剑与盾", "Longsword & Shield" = "长剑与盾",
@@ -164,6 +242,23 @@
 	var/static/list/labels = list("None" = "无", "Elvish Saber" = "精灵军刀", "Elvish Dagger" = "精灵匕首", "Holy See" = "格伦泽尔霍夫特教廷", "Orthodoxy" = "奥塔瓦正教会", "Misdeed" = "轻罪")
 	return labels[value] || value
 
+/proc/get_bandit_poster_display(value)
+	if(value == "The Justiciary of [SSmapping.map_adjustment.realm_name]")
+		return "[SSmapping.map_adjustment.realm_name]司法庭"
+	if(value == "The Grenzelhoftian Holy See")
+		return "格伦泽尔霍夫特神圣教廷"
+	return value
+
+/proc/input_bandit_bounty_poster(mob/user)
+	var/list/posters = list("The Justiciary of [SSmapping.map_adjustment.realm_name]", "The Grenzelhoftian Holy See")
+	var/list/labels = list()
+	for(var/poster in posters)
+		labels[poster] = get_bandit_poster_display(poster)
+	return input_translation_choice(user, "是谁悬赏缉拿你？", "悬赏发布者", posters, labels, TRUE)
+
+/datum/bounty/proc/employer_display()
+	return bandit ? get_bandit_poster_display(employer) : employer
+
 /proc/get_item_choice_labels(list/item_options)
 	var/list/labels = list()
 	for(var/key in item_options)
@@ -171,6 +266,12 @@
 		if(ispath(product, /obj/item))
 			labels[key] = initial(product.name)
 	return labels
+
+/proc/eastern_weapon_choice(mob/user, list/values)
+	var/list/labels = list()
+	for(var/value in values)
+		labels[value] = value == "Quarterstaff" ? "钢制四分杖" : get_update_choice_display(value)
+	return input_translation_choice(user, "选择你的武器。", "执兵而起", values, labels, TRUE)
 
 /proc/input_translation_choice(mob/user, prompt, title, list/values, list/display_names, required = FALSE, timeout = 0)
 	var/list/options = list()
@@ -186,11 +287,11 @@
 		choice = tgui_input_list(user, prompt, title, options, timeout = timeout)
 	return choice ? options[choice] : null
 
-/proc/translation_button_alert(mob/user, prompt, title, list/values_by_label)
+/proc/translation_button_alert(mob/user, prompt, title, list/values_by_label, timeout = 0)
 	var/list/buttons = list()
 	for(var/label in values_by_label)
 		buttons += label
-	var/choice = tgui_alert(user, prompt, title, buttons)
+	var/choice = tgui_alert(user, prompt, title, buttons, timeout = timeout)
 	return choice ? values_by_label[choice] : null
 
 /datum/antag_setup/proc/skill_labels(list/keys)

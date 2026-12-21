@@ -29,6 +29,7 @@
 	ventcrawler = VENTCRAWLER_ALWAYS
 	mob_size = MOB_SIZE_TINY
 	movement_type = FLYING
+	flying = TRUE
 	speak_emote = list("吱吱叫")
 	base_intents = list(/datum/intent/bite)
 	sight = SEE_SELF

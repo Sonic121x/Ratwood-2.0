@@ -392,12 +392,8 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 			return "[get_job_title_display(jobtitle)]当前可选。"
 		if(JOB_UNAVAILABLE_GENERIC)
 			return "[get_job_title_display(jobtitle)]当前不可选。"
-		if(JOB_UNAVAILABLE_BANNED)
-			return "你目前被禁止扮演[get_job_title_display(jobtitle)]。"
-		if(JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：提示玩家如何申请指定职业的资格
-			if(GLOB.z121_job_whitelist.read_only)
-				return "职业白名单暂时无法读取，请联系管理员。"
-			return "「[get_job_title_display(jobtitle)]」需要职业白名单。你尚未获得该职业的游玩资格，请联系管理员申请。"
+		if(JOB_UNAVAILABLE_BANNED, JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：区分职业封禁和未获白名单资格
+			return z121_job_access_message(retval, jobtitle)
 		if(JOB_UNAVAILABLE_PLAYTIME)
 			return "你的游戏时长不足，尚未解锁[get_job_title_display(jobtitle)]。"
 		if(JOB_UNAVAILABLE_ACCOUNTAGE)
@@ -555,15 +551,13 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		arrivals_docked = SSshuttle.arrivals.mode != SHUTTLE_CALL
 */
 
-	testing("basedtest 1")
-	if(!SSjob.AssignRole(src, rank, TRUE)) // 自定义修改：分配失败时不创建角色，也不移出加入队列
+	testing("basedtest 1") // 自定义修改：晚加入时先尝试分配职业
+	if(!SSjob.AssignRole(src, rank, TRUE)) // 自定义修改：分配失败时保留排队位置
 		if(client)
-			var/reason = z121_job_whitelist_allows(ckey, rank) ? JOB_UNAVAILABLE_GENERIC : JOB_UNAVAILABLE_Z121_WHITELIST
-			to_chat(src, span_warning(get_job_unavailable_error_message(reason, rank)))
+			z121_notify_latejoin_failure(rank)
 		return FALSE
-	//Remove the player from the join queue if he was in one and reset the timer
-	SSticker.queued_players -= src
-	SSticker.queue_delay = 4
+	SSticker.queued_players -= src // 自定义修改：仅在分配成功后移出队列
+	SSticker.queue_delay = 4 // 自定义修改：分配失败不重置队列计时
 	testing("basedtest 2")
 	var/mob/living/character = create_character(TRUE)	//creates the human and transfers vars and mind
 	testing("basedtest 3")
@@ -580,9 +574,8 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 	if(job && !job.override_latejoin_spawn(character))
 		testing("basedtest 6")
 		SSjob.SendToLateJoin(character)
-		character.remember_teleport_stone_spawn(TRUE) // 自定义修改：炉石记录晚加入落点，供没有专属出生标记的职业使用
 		testing("basedtest 7")
-//		if(!arrivals_docked)
+		character.remember_teleport_stone_spawn(TRUE) // 自定义修改：炉石记录晚加入落点，供没有专属出生标记的职业使用
 		var/atom/movable/screen/splash/Spl = new(character.client, TRUE)
 		Spl.Fade(TRUE)
 //			character.playsound_local(get_turf(character), 'sound/blank.ogg', 25)
@@ -668,6 +661,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 	omegalist += list(GLOB.courtier_positions)
 	omegalist += list(GLOB.garrison_positions)
 	omegalist += list(GLOB.church_positions)
+	omegalist += list(GLOB.dreamer_positions)
 	omegalist += list(GLOB.inquisition_positions)
 	omegalist += list(GLOB.yeoman_positions)
 	omegalist += list(GLOB.peasant_positions)
@@ -714,6 +708,8 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 					cat_name = "漫游者"
 				if (INQUISITION)
 					cat_name = "宗教审判所"
+				if (DREAMERS)
+					cat_name = "梦者"
 				if (TRIBAL)
 					cat_name = "部族"
 
@@ -741,12 +737,9 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 				var/do_elaborate = job_datum.has_limited_subclasses()
 				var/incompatible_href = length(job_datum.get_blocked_subclasses(client)) ? "<a href='?src=[REF(job_datum)];jobadvincomp=1'><b><font color = '#df1919'>(!!)</font></b></a>" : ""
 				if(job_datum)
-					var/command_bold = FALSE
-					if(job in GLOB.noble_positions)
-						command_bold = TRUE
+					var/command_bold = !!(job in GLOB.noble_positions) // 自定义修改：保留贵族职业加粗显示，未授权时改用提示
 					var/used_name = get_job_title_display(job_datum.title)
-					if(client.prefs.pronouns == SHE_HER && job_datum.f_title)
-						used_name = job_datum.f_title
+					if(client.prefs.pronouns == SHE_HER && job_datum.f_title) used_name = job_datum.f_title
 					if(available_jobs[job] == JOB_UNAVAILABLE_Z121_WHITELIST) // 自定义修改：未授权的晚加入职业显示提示，不提供加入链接
 						dat += "<font color='#a36c63'>[used_name]（[z121_job_whitelist_label(job_datum.title)]）</font><br>"
 						continue
@@ -871,16 +864,10 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		return FALSE //Not sure how this would get run without the mob having a client, but let's just be safe.
 	if(client.prefs.joblessrole != RETURNTOLOBBY)
 		return TRUE
-	if(client.prefs.z121_all_job_preferences_locked()) // 自定义修改：旧志愿全部失去授权时提示改选，不误报为滥用反派抽选
-		if(!ineligible_for_roles)
-			to_chat(src, span_warning("你选择的职业都需要职业白名单，请改选其他职业或联系管理员申请。"))
-		ineligible_for_roles = TRUE
-		ready = PLAYER_NOT_READY
-		return FALSE
 	// If they have antags enabled, they're potentially doing this on purpose instead of by accident. Notify admins if so.
-	var/has_antags = FALSE
-	if(client.prefs.be_special.len > 0)
-		has_antags = TRUE
+	if(client.prefs.z121_all_job_preferences_locked()) // 自定义修改：旧志愿全部失去授权时提示改选，不误报为滥用反派抽选
+		return z121_reject_locked_preferences()
+	var/has_antags = client.prefs.be_special.len > 0 // 自定义修改：排除未获授权的志愿后判断是否参与反派抽选
 	if(client.prefs.job_preferences.len == 0)
 		if(!ineligible_for_roles)
 			to_chat(src, span_danger("我需要选择一个职业来加入。"))

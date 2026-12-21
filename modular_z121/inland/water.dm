@@ -48,6 +48,29 @@
 /turf/open/water/river/flow/murk/deep
 	inland_profile = "murk"
 
+/turf/open/water/update_icon()
+	if(!render_inland_water())
+		return ..()
+
+/turf/open/water/river/update_icon()
+	if(!render_inland_water())
+		return ..()
+
+/turf/open/water/cardinal_smooth(adjacencies)
+	if(water_surface)
+		return smooth_water_edges()
+	return ..()
+
+/turf/open/water/Destroy()
+	clear_water_surface()
+	return ..()
+
+/turf/open/water/swamp/Initialize(mapload)
+	// 在初始化重置水色之前记录地图指定的暗红沼泽。
+	if(water_color == "#8f1717")
+		inland_profile = "redbog"
+	return ..()
+
 // 96 像素水面拆成九格，贴图行号和地图 Y 坐标方向相反。
 /proc/inland_tile_index(atom/source)
 	return ((3 - (source.y % 3)) % 3) * 3 + (source.x % 3)

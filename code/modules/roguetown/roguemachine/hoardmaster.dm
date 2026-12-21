@@ -10,7 +10,10 @@
 	anchored = TRUE
 	layer = ABOVE_MOB_LAYER
 	var/upgrade_flags
-	var/current_cat = "1"
+	/// ckey -> the category that player has open ("1" is the category menu). Per player, so one bandit's browsing never resets another's.
+	var/list/current_cats = list()
+	/// ckey -> world.time before which that player's refused purchases are logged but not alerted to admins
+	var/list/refusal_alert_cooldowns = list()
 
 
 /obj/structure/roguemachine/Hoardmaster/Initialize(mapload)
@@ -48,14 +51,20 @@
 		return
 	if(!ishuman(usr))
 		return
+	var/datum/antagonist/bandit/B = usr.mind?.has_antag_datum(/datum/antagonist/bandit)
+	if(!B) // Matthios's other faithful share the trait, but only the band holds favor
+		return
 	if(href_list["buy"])
 		var/mob/M = usr
-		var/datum/antagonist/bandit/B = M.mind.has_antag_datum(/datum/antagonist/bandit)
 		var/path = text2path(href_list["buy"])
-		if(!ispath(path, /datum/supply_pack))
-			message_admins("[usr.key] 正试图通过藏宝主宰购买非法物品路径 [path]！")
+		var/datum/supply_pack/PA = ispath(path, /datum/supply_pack) ? SSmerchant.supply_packs[path] : null
+		// Only packs listed under a category this bandit has unlocked: the link can be edited to name any pack
+		if(!PA || !(get_hoard_category_key(PA.group) in unlocked_categories(M))) // 自定义修改：按统一货包键核对本地货包的购买权限。
+			log_admin("[key_name(usr)] 试图从藏宝主宰购买未解锁类别中的 [path]。")
+			if(world.time >= refusal_alert_cooldowns[usr.ckey]) // edited links can be clicked endlessly; alert admins once a minute per player
+				refusal_alert_cooldowns[usr.ckey] = world.time + 1 MINUTES
+				message_admins("[ADMIN_LOOKUPFLW(usr)] 试图从藏宝主宰购买未解锁类别中的 [path]。")
 			return
-		var/datum/supply_pack/PA = SSmerchant.supply_packs[path]
 		var/cost = PA.cost
 		if(B.favor >= cost)
 			B.favor -= cost
@@ -77,13 +86,37 @@
 				if(newitem.salvage_result)
 					newitem.salvage_result = /obj/item/ash
 	if(href_list["changecat"])
-		current_cat = href_list["changecat"]
+		current_cats[usr.ckey] = href_list["changecat"]
 	return attack_hand(usr)
+
+/// The Hoardmaster categories user may browse and buy from: the shared three, plus their own bandit class's
+/obj/structure/roguemachine/Hoardmaster/proc/unlocked_categories(mob/user)
+	. = list("Supplies", "Medicaments", "Clothing")
+	switch(get_hoard_category_key(user.advjob)) // 自定义修改：兼容本地职业名称与原始职业键。
+		if("Brigand")
+			. += "Brigand"
+		if("Sellsword")
+			. += "Sellsword"
+		if("Sawbones")
+			. += "Sawbones"
+		if("Knight") // 自定义修改：匹配骑士货包键。
+			. += "Knight"
+		if("Mage") // 自定义修改：匹配法师货包键。
+			. += "Mage"
+		if("Knave")
+			. += "Knave"
+		if("Iconoclast")
+			. += "Iconoclast"
+		if("Pioneer")
+			. += "Pioneer"
 
 /obj/structure/roguemachine/Hoardmaster/attack_hand(mob/living/user)
 	if(!HAS_TRAIT(user, TRAIT_COMMIE))
 		return
-	var/datum/antagonist/bandit/B = usr.mind.has_antag_datum(/datum/antagonist/bandit)
+	var/datum/antagonist/bandit/B = user.mind?.has_antag_datum(/datum/antagonist/bandit)
+	if(!B) // Matthios's other faithful share the trait, but only the band trades here
+		to_chat(user, span_warning("藏宝主宰的目光从我身上掠过。它只与自由民交易。"))
+		return
 	. = ..()
 	if(.)
 		return
@@ -94,28 +127,12 @@
 	contents = "<center>自由民的愿望<BR>"
 	contents += "<a href='?src=[REF(src)];change=1'>你的恩惠：</a> [B.favor]<BR>"
 
+	var/list/unlocked_cats = unlocked_categories(user)
 
-	var/list/unlocked_cats = list("Supplies", "Medicaments", "Clothing")
-	switch(get_hoard_category_display(usr.advjob))
-		if("悍匪")
-			unlocked_cats+="Brigand"
-		if("佣兵剑客")
-			unlocked_cats+="Sellsword"
-		if("锯骨郎中")
-			unlocked_cats+="Sawbones"
-		if("落魄骑士")
-			unlocked_cats+="Knight"
-		if("野法师")
-			unlocked_cats+="Mage"
-		if("无赖")
-			unlocked_cats+="Knave"
-		if("破像者")
-			unlocked_cats+="Iconoclast"
-		if("拓荒工兵")
-			unlocked_cats+="Pioneer"
-
+	var/current_cat = current_cats[user.ckey] || "1"
 	if(!(current_cat in unlocked_cats))
 		current_cat = "1"
+		current_cats[user.ckey] = current_cat
 
 	if(current_cat == "1")
 		contents += "<center>"
@@ -128,7 +145,7 @@
 		var/list/pax = list()
 		for(var/pack in SSmerchant.supply_packs)
 			var/datum/supply_pack/PA = SSmerchant.supply_packs[pack]
-			if(get_hoard_category_display(PA.group) == get_hoard_category_display(current_cat))
+			if(get_hoard_category_key(PA.group) == current_cat) // 自定义修改：浏览与购买共用同一类别判定。
 				pax += PA
 		for(var/datum/supply_pack/PA in sortList(pax))
 			contents += "[PA.name] [PA.contains.len > 1?"x[PA.contains.len]":""] - ([PA.cost])<a href='?src=[REF(src)];buy=[PA.type]'>购买</a><BR>"

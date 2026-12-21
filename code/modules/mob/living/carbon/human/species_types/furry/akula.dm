@@ -12,7 +12,8 @@
 	(+1 体质, +1 意志, 水下呼吸, 海水饮用特质)"
 	expanded_desc =	"阿克西安人是骄傲的鲨形民族，其传承根植于海上贸易、逃税与海盗行当。他们以精神坚韧、\
 	崇尚繁荣的商业活动闻名，却也因对贵族和税收深恶痛绝而声名狼藉，这使他们成为歧视与猜疑的目标。\
-	他们常常成为犯罪的替罪羊，任何异议迹象都会归咎于他们，在地区内出现叛乱活动时，往往最先被追捕。\
+	他们常常成为犯罪的替罪羊，任何异议迹象都会归咎于他们，\
+	在地区内出现叛乱活动时，往往最先被追捕。\
 	此外，他们常被指控为马西奥斯信徒，其资产时常被投机取巧的阴谋家强行没收。\
 	<br><br> \
 	由于他们热衷于贸易、旅行以及被各王国驱逐，他们的足迹遍布世界各地，\
@@ -90,6 +91,7 @@
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/human_anthro,
 		/datum/customizer/bodypart_feature/pubes,
 		/datum/customizer/bodypart_feature/pits,

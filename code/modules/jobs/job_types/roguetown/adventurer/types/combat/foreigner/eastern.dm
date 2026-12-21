@@ -3,7 +3,7 @@
 /datum/advclass/foreigner
 	townie_contract_gate_exempt = TRUE
 	name = "东方武者"
-	tutorial = "你是一名来自遥远 风郡 国度的武者，渡海而来，自东海彼岸踏上这片土地。"
+	tutorial = "你是来自遥远风郡的武者，从东海彼岸渡海而来，踏上了这片土地。"
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = NON_DWARVEN_RACE_TYPES // Clothing has no dwarf sprites.
 	outfit = /datum/outfit/job/roguetown/adventurer/kazengun
@@ -43,32 +43,43 @@
 		)
 	H.set_blindness(0)
 	if(H.mind)
-		var/weapons = list("薙刀","钢制四分杖","环刀","野太刀")
-		var/weapon_choice = input(H, "选择你的武器。", "执兵而起") as anything in weapons
+		var/weapons = list("Naginata","Quarterstaff","Hwando","Nodachi","Ssangsudo","Kanabo")
+		var/weapon_choice = eastern_weapon_choice(H, weapons)
 		switch(weapon_choice)
-			if("薙刀")
+			if("Naginata")
 				r_hand = /obj/item/rogueweapon/spear/naginata
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				armor = /obj/item/clothing/suit/roguetown/armor/basiceast/mentorsuit
-			if("钢制四分杖")
+			if("Quarterstaff")
 				backr = /obj/item/rogueweapon/woodstaff/quarterstaff/steel
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				armor = /obj/item/clothing/suit/roguetown/armor/basiceast/mentorsuit
-			if("环刀")
+			if("Hwando")
 				beltl = /obj/item/rogueweapon/sword/sabre/mulyeog
 				beltr = /obj/item/rogueweapon/scabbard/sword/kazengun
 				armor = /obj/item/clothing/suit/roguetown/armor/basiceast
 				H.adjust_skillrank_up_to(/datum/skill/combat/shields, 3, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
-			if("野太刀")
+			if("Nodachi")
 				r_hand = /obj/item/rogueweapon/greatsword/nodachi
 				backr = /obj/item/rogueweapon/scabbard/gwstrap/nodachi
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				armor = /obj/item/clothing/suit/roguetown/armor/basiceast
+			if("Ssangsudo")
+				beltl = /obj/item/rogueweapon/sword/long/kriegmesser/ssangsudo
+				beltr = /obj/item/rogueweapon/scabbard/sword/kazengun/noparry
+				armor = /obj/item/clothing/suit/roguetown/armor/basiceast
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
+			if("Kanabo")
+				r_hand = /obj/item/rogueweapon/mace/goden/kanabo
+				backr = /obj/item/rogueweapon/scabbard/gwstrap
+				H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
+				armor = /obj/item/clothing/suit/roguetown/armor/basiceast
 /datum/advclass/foreigner/yoruku
 	name = "东方刺客"
-	tutorial = "Yoruku 是 风郡 所培养出的特务，专精暗杀、破坏与非常规战斗。你配备的是匕首或短剑，最适合在城堡逼仄的走廊与后巷狭窄的阴影里出手。"
+	tutorial = "风郡密探专精暗杀、破坏与非常规战斗。你配备的匕首或短剑，\
+	最适合在城堡逼仄的走廊和狭窄的后巷里出手。"
 	allowed_races = NON_DWARVEN_RACE_TYPES //Clothing has no dwarf sprites.
 	outfit = /datum/outfit/job/roguetown/adventurer/yoruku
 	subclass_languages = list(/datum/language/kazengunese)
@@ -92,7 +103,8 @@
 
 /datum/outfit/job/roguetown/adventurer/yoruku/pre_equip(mob/living/carbon/human/H)
 	..()
-	to_chat(H, span_warning("Yoruku 是 风郡 所培养出的特务，专精暗杀、破坏与非常规战斗。你配备的是匕首或短剑，最适合在城堡逼仄的走廊与后巷狭窄的阴影里出手。"))
+	to_chat(H, span_warning("风郡密探专精暗杀、破坏与非常规战斗。你配备的匕首或短剑，\
+	最适合在城堡逼仄的走廊和狭窄的后巷里出手。"))
 	head = /obj/item/clothing/head/roguetown/roguehood/shalal/hijab/yoruku
 	backr = /obj/item/storage/backpack/rogue/satchel
 	backpack_contents = list(
@@ -107,21 +119,21 @@
 	shoes = /obj/item/clothing/shoes/roguetown/boots
 	H.set_blindness(0)
 	if(H.mind)
-		var/weapons = list("钢短刀","钢小太刀")
-		var/weapon_choice = input(H, "选择你的武器。", "执兵而起") as anything in weapons
+		var/weapons = list("Tanto","Kodachi")
+		var/weapon_choice = eastern_weapon_choice(H, weapons)
 		switch(weapon_choice)
-			if("钢短刀")
+			if("Tanto")
 				beltr = /obj/item/rogueweapon/huntingknife/idagger/steel/kazengun
 				beltl = /obj/item/rogueweapon/scabbard/sheath/kazengun
 				H.adjust_skillrank_up_to(/datum/skill/combat/knives, 4, TRUE)
-			if("钢小太刀")
+			if("Kodachi")
 				beltr = /obj/item/rogueweapon/sword/short/kazengun
 				beltl = /obj/item/rogueweapon/scabbard/sword/kazengun/kodachi
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
-		var/masks = list("鬼面具","狐面具")
-		var/mask_choice = input(H, "选择你的面具。", "藏起真容") as anything in masks
+		var/masks = list("Oni","Kitsune")
+		var/mask_choice = input_translation_choice(H, "选择你的面具。", "藏起真容", masks, null, TRUE)
 		switch(mask_choice)
-			if("鬼面具")
+			if("Oni")
 				mask = /obj/item/clothing/mask/rogue/facemask/yoruku_oni
-			if("狐面具")
+			if("Kitsune")
 				mask = /obj/item/clothing/mask/rogue/facemask/yoruku_kitsune

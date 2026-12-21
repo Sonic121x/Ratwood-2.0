@@ -145,7 +145,8 @@
 	dat += "<a href='?_src_=holder;[HrefToken()];ctf_toggle=1'>启用/禁用夺旗模式</a><br>"
 	dat += "<a href='?_src_=holder;[HrefToken()];rebootworld=1'>重启世界</a><br>"
 	dat += "<a href='?_src_=holder;[HrefToken()];check_teams=1'>查看团队</a><br>"
-	dat += "<a href='?_src_=holder;[HrefToken()];check_hunted_targets=1'>豺狼人信息</a>"
+	dat += "<a href='?_src_=holder;[HrefToken()];check_hunted_targets=1'>豺狼人信息</a><br>"
+	dat += "<a href='?_src_=holder;[HrefToken()];brigand_goal=1'>自由民献金目标</a>"
 	var/connected_players = GLOB.clients.len
 	var/lobby_players = 0
 	var/observers = 0

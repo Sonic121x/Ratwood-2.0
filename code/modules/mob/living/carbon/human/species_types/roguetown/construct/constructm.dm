@@ -75,6 +75,7 @@
 		/datum/customizer/bodypart_feature/legwear,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/human_anthro,
 		/datum/customizer/organ/ears/demihuman,
 		/datum/customizer/organ/horns/demihuman,
@@ -84,6 +85,7 @@
 		/datum/customizer/organ/wings/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/human_anthro,
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/bodypart_feature/pubes,
@@ -220,8 +222,10 @@
 		return
 	for(var/skill_type in SSskills.all_skills)
 		var/datum/skill/skill = GetSkillRef(skill_type)
-		if((skill in M.skills?.known_skills) && advancement.enough_sleep_xp_to_advance(skill_type, 1))
-			learnable_skills += skill // 自定义修改：直接保存可升级的技能对象，供目标选择
+		if(skill in M.skills?.known_skills)
+			if(advancement.enough_sleep_xp_to_advance(skill_type, 1))
+				learnable_skills += skill
+				// 自定义修改：直接保存可升级的技能对象，供目标选择并按所选技能结算。
 
 	if(!length(learnable_skills))//don't waste the core if we can't use it
 		to_chat(user, span_warning("[M]没有可以提升的技能。"))
@@ -260,11 +264,6 @@
 		M.adjust_triumphs(1)
 	M.allmig_reward++
 	qdel(src)
-
-/obj/item/construct_skill_core/proc/can_continue_installation(mob/living/user, mob/living/carbon/human/target) // 自定义修改：安装者须仍能操作手中的拓展器并触及构装体，兼容自行安装
-	if(QDELETED(user) || QDELETED(target) || !target.construct || user.incapacitated() || user.get_active_held_item() != src)
-		return FALSE
-	return user == target || user.CanReach(target)
 
 /obj/item/construct_skill_core/proc/disable() //reset it to inactive mode to be paired later on
 	in_use = FALSE

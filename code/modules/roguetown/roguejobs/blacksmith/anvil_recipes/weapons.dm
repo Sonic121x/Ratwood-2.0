@@ -1717,6 +1717,100 @@
 
 // HOLY STEEL
 
+/datum/anvil_recipe/weapons/holysteel/astrata_greatsword
+	name = "阿斯特拉塔行刑剑，另需2块圣钢锭、1块金锭"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/ingot/gold)
+	created_item = /obj/item/rogueweapon/sword/long/exe/astrata
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/astrata_sword
+	name = "阿斯特拉塔长剑，另需1块圣钢锭"
+	additional_items = list(/obj/item/ingot/steelholy)
+	created_item = /obj/item/rogueweapon/sword/long/holysee_lesser
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/ravox_claymore
+	name = "拉沃克斯大剑，另需2块圣钢锭"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy)
+	created_item = /obj/item/rogueweapon/greatsword/grenz/flamberge/ravox
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/noc_saber
+	name = "诺克弯剑，另需1份结晶化魔力"
+	additional_items = list(/obj/item/magic/manacrystal)
+	created_item = /obj/item/rogueweapon/sword/sabre/nockhopesh
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/necra_greataxe
+	name = "内克拉巨斧，另需2块圣钢锭、1枚「代价」"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/thetoll)
+	created_item = /obj/item/rogueweapon/greataxe/steel/necran
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/holysteel/necra_flail
+	name = "内克拉连枷，另需1块圣钢锭、3根骨头"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/natural/bone, /obj/item/natural/bone, /obj/item/natural/bone)
+	created_item = /obj/item/rogueweapon/flail/sflail/necraflail
+	display_category = ITEM_CAT_WEAPONS_FLAILS
+
+/datum/anvil_recipe/weapons/holysteel/malum_maul
+	name = "玛勒姆巨槌，另需2块圣钢锭、1块巨石"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/natural/rock)
+	created_item = /obj/item/rogueweapon/mace/maul/grand/malum
+	display_category = ITEM_CAT_WEAPONS_MACES
+
+/datum/anvil_recipe/weapons/holysteel/malum_claymore
+	name = "玛勒姆炉魔焰形剑，另需3块圣钢锭、1颗钢铁之谜"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/riddleofsteel)
+	created_item = /obj/item/rogueweapon/greatsword/grenz/flamberge/malum
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/dendor_scythe
+	name = "登多尔镰戟，另需1块圣钢锭、1份木材精华"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/grown/log/tree/small/essence)
+	created_item = /obj/item/rogueweapon/halberd/bardiche/scythe
+	display_category = ITEM_CAT_WEAPONS_POLEARMS
+
+/datum/anvil_recipe/weapons/holysteel/abyssor_axe
+	name = "阿比索尔战斧，另需1块圣钢锭、1条鮟鱇鱼"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/reagent_containers/food/snacks/fish/angler)
+	created_item = /obj/item/rogueweapon/stoneaxe/battle/abyssoraxe
+	display_category = ITEM_CAT_WEAPONS_AXES
+
+/datum/anvil_recipe/weapons/holysteel/abyssor_katar
+	name = "阿比索尔拳刃，另需1只螃蟹"
+	additional_items = list(/obj/item/reagent_containers/food/snacks/fish/crab)
+	created_item = /obj/item/rogueweapon/katar/abyssor
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/xylix_whip
+	name = "赛利克斯长鞭，另需3张鞣制皮革"
+	additional_items = list(/obj/item/natural/hide/cured, /obj/item/natural/hide/cured, /obj/item/natural/hide/cured)
+	created_item = /obj/item/rogueweapon/whip/xylix
+	display_category = ITEM_CAT_WEAPONS_FLAILS
+
+/datum/anvil_recipe/weapons/holysteel/eora_rapier
+	name = "伊欧拉刺剑，另需1块圣钢锭、1朵伊欧拉花苞"
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/clothing/head/peaceflower)
+	created_item = /obj/item/rogueweapon/sword/rapier/eora
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/holysteel/eora_knuckles
+	name = "伊欧拉指虎，另需1朵伊欧拉花苞"
+	additional_items = list(/obj/item/clothing/head/peaceflower)
+	created_item = /obj/item/clothing/gloves/roguetown/knuckles/eora
+	display_category = ITEM_CAT_WEAPONS_MACES
+
+/datum/anvil_recipe/weapons/holysteel/eora_longbow
+	name = "伊欧拉长竖琴弓，另需1根纤维弓弦、1朵伊欧拉花苞"
+	additional_items = list(/obj/item/natural/bowstring, /obj/item/clothing/head/peaceflower)
+	created_item = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/eora
+
+/datum/anvil_recipe/weapons/holysteel/eora_recurvebow
+	name = "伊欧拉短竖琴弓，另需1根纤维弓弦、1朵伊欧拉花苞"
+	additional_items = list(/obj/item/natural/bowstring, /obj/item/clothing/head/peaceflower)
+	created_item = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve/eora
+
 /datum/anvil_recipe/weapons/holysteel/church_longsword
 	name = "圣座长剑"
 	created_item = /obj/item/rogueweapon/sword/long/church

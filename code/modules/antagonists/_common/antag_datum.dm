@@ -30,11 +30,24 @@ GLOBAL_LIST_EMPTY(antagonists)
 	///flags used by storytellers
 	var/antag_flags = NONE
 
+	//Briefing popup. An antag opts in by setting briefing_title; goals come from objectives.
+	/// Banner shown at the top of the briefing window. No title means no briefing.
+	var/briefing_title
+	/// Lore paragraph under the banner
+	var/briefing_flavour
+	/// How-to-play paragraph
+	var/briefing_explanation
+	/// If TRUE the briefing ticks off objectives as they are completed during the round
+	var/briefing_live_goals = FALSE
+	/// The briefing window handler, made on first open
+	var/datum/antag_briefing/briefing
+
 /datum/antagonist/New()
 	GLOB.antagonists += src
 	typecache_datum_blacklist = typecacheof(typecache_datum_blacklist)
 
 /datum/antagonist/Destroy()
+	QDEL_NULL(briefing)
 	GLOB.antagonists -= src
 	if(owner)
 		LAZYREMOVE(owner.antag_datums, src)
@@ -70,6 +83,8 @@ GLOBAL_LIST_EMPTY(antagonists)
 /datum/antagonist/proc/on_body_transfer(mob/living/old_body, mob/living/new_body)
 	remove_innate_effects(old_body)
 	apply_innate_effects(new_body)
+	old_body?.update_antagonist_briefing_verb() // its mind is already cleared, so this takes the verb away
+	new_body?.update_antagonist_briefing_verb()
 
 //This handles the application of antag huds/special abilities
 /datum/antagonist/proc/apply_innate_effects(mob/living/mob_override)
@@ -107,15 +122,16 @@ GLOBAL_LIST_EMPTY(antagonists)
 	set waitfor = FALSE
 	if(owner && owner.current)
 		if(requires_confirmation && !silent && owner.current.client)
-			var/response = tgui_alert(owner.current, "你被选为了[name]。你接受这个身份吗？", "反派确认", list("接受", "拒绝"), timeout = 30 SECONDS)
-			if(response != "接受")
+			var/response = translation_button_alert(owner.current, "你被选为了[get_panel_display_name()]。你接受这个身份吗？", "反派确认", list("接受" = "Accept", "拒绝" = "Decline"), timeout = 30 SECONDS)
+			if(response != "Accept")
 				log_admin("[key_name(owner)] declined the [name] antagonist role.")
-				message_admins("[key_name_admin(owner)] 拒绝了 [name] 反派身份。")
+				message_admins("[key_name_admin(owner)] 拒绝了 [get_panel_display_name()] 反派身份。")
 				on_removal()
 				return
 //		if(!silent)
 //			greet()
 		apply_innate_effects()
+		owner.current.update_antagonist_briefing_verb()
 		if(is_banned(owner.current) && replace_banned)
 			replace_banned_player()
 		else if(owner.current.client?.holder && (CONFIG_GET(flag/auto_deadmin_antagonists) || owner.current.client.prefs?.toggles & DEADMIN_ANTAGONIST))
@@ -132,7 +148,7 @@ GLOBAL_LIST_EMPTY(antagonists)
 /datum/antagonist/proc/replace_banned_player()
 	set waitfor = FALSE
 
-	var/list/mob/dead/observer/candidates = pollCandidatesForMob("你想扮演[name]吗？", "[name]", null, job_rank, 50, owner.current)
+	var/list/mob/dead/observer/candidates = pollCandidatesForMob("你想扮演[get_panel_display_name()]吗？", "[name]", null, job_rank, 50, owner.current)
 	if(LAZYLEN(candidates))
 		var/mob/dead/observer/C = pick(candidates)
 		to_chat(owner, "你的角色已被幽灵接管！如果你以后想避免这种情况，请申诉你的岗位封禁！")
@@ -144,6 +160,7 @@ GLOBAL_LIST_EMPTY(antagonists)
 	remove_innate_effects()
 	if(owner)
 		LAZYREMOVE(owner.antag_datums, src)
+		owner.current?.update_antagonist_briefing_verb()
 		if(!silent && owner.current)
 			farewell()
 	var/datum/team/team = get_team()
@@ -180,36 +197,49 @@ GLOBAL_LIST_EMPTY(antagonists)
 				break
 
 	if(objectives.len == 0 || objectives_complete)
-		report += span_greentextbig("[name]成功了！")
+		report += span_greentextbig("[get_panel_display_name()]成功了！")
 	else
 		testing("redtext")
-		report += span_redtextbig("[name]失败了！")
+		report += span_redtextbig("[get_panel_display_name()]失败了！")
 	report += "<br>"
 
 	return report.Join("<br>")
 
 //Displayed at the start of roundend_category section, default to roundend_category header
 /datum/antagonist/proc/roundend_report_header()
-	return 	"<span class='header'>以下是[roundend_category]：</span><br>"
+	return 	"<span class='header'>以下是[get_antag_category_display(roundend_category)]：</span><br>"
 
 //Displayed at the end of roundend_category section
 /datum/antagonist/proc/roundend_report_footer()
 	return
+
+/// This antag's own result, one line of HTML shown under its objectives in the round-end panel, or null
+/datum/antagonist/proc/roundend_panel_result_line()
+	return
+
+/// The whole category's result, one line of HTML shown once under its title in the round-end panel, or null
+/datum/antagonist/proc/roundend_panel_category_line()
+	return
+
+/// Order within a round-end category: higher numbers are listed later
+/datum/antagonist/proc/roundend_sort_order()
+	return 0
 
 
 //ADMIN TOOLS
 
 //Called when using admin tools to give antag status
 /datum/antagonist/proc/admin_add(datum/mind/new_owner,mob/admin)
-	message_admins("[key_name_admin(admin)] 将 [key_name_admin(new_owner)] 设为 [name]。")
+	message_admins("[key_name_admin(admin)] 将 [key_name_admin(new_owner)] 设为 [get_panel_display_name()]。")
 	log_admin("[key_name(admin)] made [key_name(new_owner)] into [name].")
 	new_owner.add_antag_datum(datum_type_or_instance = src, team = null, admin_panel = TRUE)
+	show_briefing()
 
 //Called when removing antagonist using admin tools
 /datum/antagonist/proc/admin_remove(mob/user)
 	if(!user)
 		return
-	message_admins("[key_name_admin(user)] 移除了 [key_name_admin(owner)] 的 [name] 反派身份。")
+	message_admins("[key_name_admin(user)] 移除了 [key_name_admin(owner)] 的 [get_panel_display_name()] 反派身份。")
 	log_admin("[key_name(user)] has removed [name] antagonist status from [key_name(owner)].")
 	on_removal()
 

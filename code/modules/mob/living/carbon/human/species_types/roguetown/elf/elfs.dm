@@ -6,7 +6,8 @@
 	id = "elfw"
 	race_groups = list("Elf")
 	desc = "<b>精灵</b><br>\
-	\"精灵\"是一个泛称，指那些可将血脉追溯至古老神秘的雪精灵的高个子尖耳人形生物。\
+	\"精灵\"是一个泛称，指那些可将血脉追溯至\
+	古老神秘的雪精灵的高个子尖耳人形生物。\
 	这个特定的精灵亚种是大多数人在听到这个词时首先想到的形象，\
 	在古老种族中也被称为\"木精灵\"。考虑到他们多元的历史，\
 	其他凡俗种族极难理解精灵社会中的种种精妙之处，\
@@ -80,6 +81,7 @@
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/human_anthro,
 		/datum/customizer/bodypart_feature/pubes,
 		/datum/customizer/bodypart_feature/pits,

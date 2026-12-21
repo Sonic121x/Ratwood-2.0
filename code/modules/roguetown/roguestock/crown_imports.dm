@@ -298,20 +298,17 @@
 	new /obj/item/roguebin(src)
 	new /obj/item/reagent_containers/glass/bucket(src)
 
-/datum/roguestock/import/houndstonegem
-	name = "猎犬石宝石箱"
-	desc = "制作猎犬石所需的宝石。"
-	item_type = /obj/structure/closet/crate/chest/steward/houndstonegem
-	export_price = 100
-	importexport_amt = 1
+/datum/crown_import/houndstones
+	name = "猎犬石箱"
+	desc = "装有三枚猎犬石。"
+	item_type = /obj/structure/closet/crate/chest/steward/houndstones
+	base_cost = 200
+	import_amt = 1
 
-/obj/structure/closet/crate/chest/steward/houndstonegem/Initialize(mapload)
+/obj/structure/closet/crate/chest/steward/houndstones/Initialize(mapload)
 	. = ..()
-	new /obj/item/roguegem/houndgem(src)
-	new /obj/item/roguegem/houndgem(src)
-	new /obj/item/roguegem/houndgem(src)
-	new /obj/item/roguegem/houndgem(src)
-	new /obj/item/roguegem/houndgem(src)
+	for(var/i = 1 to 3)
+		new /obj/item/scomstone/bad/garrison(src)
 
 /datum/crown_import/craftsman
 	name = "工匠箱"

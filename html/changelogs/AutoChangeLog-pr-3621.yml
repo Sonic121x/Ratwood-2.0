@@ -1,0 +1,4 @@
+author: "SirSwagmeyer"
+delete-after: True
+changes:
+  - bugfix: "修复了普赛顿异端密探选择“正统派”配装时拿不到专属诺克遮光面具的问题。"

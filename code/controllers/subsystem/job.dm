@@ -61,10 +61,10 @@ SUBSYSTEM_DEF(job)
 		SSmapping.map_adjustment.job_change()
 	return 1
 
+
 /datum/controller/subsystem/job/proc/GetJob(rank)
-	RETURN_TYPE(/datum/job)
-	if(!occupations.len)
-		SetupOccupations()
+	RETURN_TYPE(/datum/job) // 自定义修改：为职业显示映射保留静态返回类型
+	if(!occupations.len) SetupOccupations()
 	return name_occupations[rank]
 
 /datum/controller/subsystem/job/proc/GetJobType(jobtype)
@@ -82,9 +82,7 @@ SUBSYSTEM_DEF(job)
 			return FALSE
 		if(!job.player_old_enough(player.client))
 			return FALSE
-		if(job.required_playtime_remaining(player.client))
-			return FALSE
-		if(!z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：在更换职业和占用名额前复核职业白名单
+		if(job.required_playtime_remaining(player.client) || !z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：在更换职业和占用名额前复核职业白名单
 			return FALSE
 		var/position_limit = job.total_positions
 		if(!latejoin)
@@ -201,9 +199,7 @@ SUBSYSTEM_DEF(job)
 		if(!job.can_random)
 			JobDebug("GRJ can't random into this job, Job: [job.title], Player: [player]")
 			continue
-		if(!z121_job_whitelist_allows(player.ckey, job.title)) // 自定义修改：随机分配跳过未获授权的职业
-			continue
-
+		if(!z121_job_whitelist_allows(player.ckey, job.title)) continue // 自定义修改：随机分配跳过未获授权的职业
 		if(!job.player_old_enough(player.client))
 			JobDebug("GRJ player not old enough, Player: [player]")
 			continue
@@ -314,6 +310,8 @@ SUBSYSTEM_DEF(job)
 			key = "Sidefolk"
 		if(WANDERERS)
 			key = "Wanderers"
+		if(DREAMERS)
+			key = "Dreamers"
 		if(TRIBAL)
 			key = "Tribe"
 		else
@@ -570,8 +568,9 @@ SUBSYSTEM_DEF(job)
 					// If the job isn't filled
 					if((job.current_positions < job.spawn_positions) || job.spawn_positions == -1)
 						testing("DO pass, Player: [player], Level:[level], Job:[job.title]")
-						if(AssignRole(player, job.title)) // 自定义修改：分配失败时保留候选资格，继续尝试其他志愿
-							break
+						if(!AssignRole(player, job.title)) // 自定义修改：分配失败时保留候选资格，继续尝试其他志愿
+							continue
+						break
 
 
 	JobDebug("DO, Handling unassigned.")
@@ -658,7 +657,9 @@ SUBSYSTEM_DEF(job)
 					continue
 
 				// We only need 1 person for the required job, the rest can use the normal system
-				if(job.current_positions < 1 && AssignRole(player, job.title)) // 自定义修改：仅在必需职业分配成功后计数
+				if((job.current_positions < 1))
+					if(!AssignRole(player, job.title)) // 自定义修改：仅在必需职业分配成功后计数
+						continue
 					amt_picked++
 	return amt_picked
 

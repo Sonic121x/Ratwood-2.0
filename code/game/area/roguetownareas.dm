@@ -83,6 +83,14 @@ GLOBAL_LIST_INIT(roguetown_areas_typecache, typecacheof(list(/area/rogue/indoors
 	deathsight_message = "一处充满贪欲与放纵之地"
 	hoardmaster_protected = TRUE
 
+/// Where the idol of Matthios sends offerings, to be seen but never touched. Anyone who gets in is dusted.
+/area/rogue/indoors/banditcamp/hoard
+	name = "自由民宝库"
+	icon_state = "rogue"
+	first_time_text = "误入禁地"
+	deathsight_message = "一处充斥着贪婪与奢靡的地方"
+	hoardmaster_protected = TRUE
+
 /area/rogue/indoors/vampire_manor
 	name = "吸血鬼庄园"
 	first_time_text = "血之家"

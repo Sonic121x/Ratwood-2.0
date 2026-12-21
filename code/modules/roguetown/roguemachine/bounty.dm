@@ -307,13 +307,13 @@
 		if(1)
 			new_bounty.banner += "现对[new_bounty.target]发布严酷悬赏，缘由如下：'[new_bounty.reason]'。<BR>"
 			new_bounty.banner += "此人为[new_bounty.target_race]族裔[target_epithet]，外貌如下：身高[new_bounty.target_height]，体格[new_bounty.target_body_type]，身形[new_bounty.target_body_prefix]。其嗓音[new_bounty.target_voice_prefix]。<BR>" // KUKU
-			new_bounty.banner += "委托人[new_bounty.employer]愿为此事支付[new_bounty.amount]玛门。<BR>"
+			new_bounty.banner += "委托人[new_bounty.employer_display()]愿为此事支付[new_bounty.amount]玛门。<BR>"
 		if(2)
 			new_bounty.banner += "现悬赏缉拿[new_bounty.target]，罪名为：'[new_bounty.reason]'。<BR>"
 			new_bounty.banner += "此人为[new_bounty.target_race]族的[target_epithet]，外貌如下：身高[new_bounty.target_height]，体格[new_bounty.target_body_type]，身形[new_bounty.target_body_prefix]。其嗓音[new_bounty.target_voice_prefix]。<BR>" // KUKU
-			new_bounty.banner += "雇主[new_bounty.employer]愿为此事支付[new_bounty.amount]玛门。<BR>"
+			new_bounty.banner += "雇主[new_bounty.employer_display()]愿为此事支付[new_bounty.amount]玛门。<BR>"
 		if(3)
-			new_bounty.banner += "[new_bounty.employer]愿支付[new_bounty.amount]玛门，以缉拿[new_bounty.target]。<BR>"
+			new_bounty.banner += "[new_bounty.employer_display()]愿支付[new_bounty.amount]玛门，以缉拿[new_bounty.target]。<BR>"
 			new_bounty.banner += "缘由如下：'[new_bounty.reason]'。<BR>"
 			new_bounty.banner += "此人为[new_bounty.target_race]族的[target_epithet]，外貌如下：身高[new_bounty.target_height]，体格[new_bounty.target_body_type]，身形[new_bounty.target_body_prefix]。其嗓音[new_bounty.target_voice_prefix]。<BR>" // KUKU
 	new_bounty.banner += "--------------<BR>"
@@ -322,12 +322,12 @@
 	switch(rand(1, 3))
 		if(1)
 			new_bounty_noface.banner += "现对一名[new_bounty_noface.target_race]族裔的[target_epithet]发布严酷悬赏。其外貌如下：身高[new_bounty_noface.target_height]，体格[new_bounty_noface.target_body_type]，身形[new_bounty_noface.target_body_prefix]。其嗓音[new_bounty_noface.target_voice_prefix]。其罪名为：'[new_bounty_noface.reason]'。<BR>" // KUKU
-			new_bounty_noface.banner += "委托人[new_bounty_noface.employer]愿为此事支付[new_bounty_noface.amount]玛门。<BR>"
+			new_bounty_noface.banner += "委托人[new_bounty_noface.employer_display()]愿为此事支付[new_bounty_noface.amount]玛门。<BR>"
 		if(2)
-			new_bounty_noface.banner += "现缉拿一名[new_bounty_noface.target_race]血统的[target_epithet]。此悬赏由[new_bounty_noface.employer]授权，缘由为：'[new_bounty_noface.reason]'。其外貌如下：身高[new_bounty_noface.target_height]，体格[new_bounty_noface.target_body_type]，身形[new_bounty_noface.target_body_prefix]，其嗓音[new_bounty_noface.target_voice_prefix]。<BR>" // KUKU
-			new_bounty_noface.banner += "雇主[new_bounty_noface.employer]愿支付[new_bounty_noface.amount]玛门，无论死活。<BR>"
+			new_bounty_noface.banner += "现缉拿一名[new_bounty_noface.target_race]血统的[target_epithet]。此悬赏由[new_bounty_noface.employer_display()]授权，缘由为：'[new_bounty_noface.reason]'。其外貌如下：身高[new_bounty_noface.target_height]，体格[new_bounty_noface.target_body_type]，身形[new_bounty_noface.target_body_prefix]，其嗓音[new_bounty_noface.target_voice_prefix]。<BR>" // KUKU
+			new_bounty_noface.banner += "雇主[new_bounty_noface.employer_display()]愿支付[new_bounty_noface.amount]玛门，无论死活。<BR>"
 		if(3)
-			new_bounty_noface.banner += "[new_bounty_noface.employer]愿支付[new_bounty_noface.amount]玛门，以缉拿一名[new_bounty_noface.target_race]血统的[target_epithet]。其外貌描述为：身高[new_bounty_noface.target_height]，身形[new_bounty_noface.target_body_prefix]，体格[new_bounty_noface.target_body_type]。其声音为[new_bounty_noface.target_voice]。<BR>" // KUKU
+			new_bounty_noface.banner += "[new_bounty_noface.employer_display()]愿支付[new_bounty_noface.amount]玛门，以缉拿一名[new_bounty_noface.target_race]血统的[target_epithet]。其外貌描述为：身高[new_bounty_noface.target_height]，身形[new_bounty_noface.target_body_prefix]，体格[new_bounty_noface.target_body_type]。其声音为[new_bounty_noface.target_voice]。<BR>" // KUKU
 			new_bounty_noface.banner += "缘由如下：'[new_bounty_noface.reason]'。<BR>"
 	new_bounty_noface.banner += "--------------<BR>"
 
@@ -335,12 +335,12 @@
 	switch(rand(1, 3))
 		if(1)
 			new_bounty_obscure.banner += "现对一名[new_bounty_obscure.target_race]族裔的[target_epithet]发布严酷悬赏。其外貌如下：身高[new_bounty_obscure.target_height]，体格[new_bounty_obscure.target_body_type]，身形[new_bounty_obscure.target_body_prefix]。其罪名为：'[new_bounty_obscure.reason]'。<BR>" // KUKU
-			new_bounty_obscure.banner += "委托人[new_bounty_obscure.employer]愿为此事支付[new_bounty_obscure.amount]玛门。<BR>"
+			new_bounty_obscure.banner += "委托人[new_bounty_obscure.employer_display()]愿为此事支付[new_bounty_obscure.amount]玛门。<BR>"
 		if(2)
-			new_bounty_obscure.banner += "现缉拿一名[new_bounty_obscure.target_race]血统的[target_epithet]。此悬赏由[new_bounty_obscure.employer]授权，缘由为：'[new_bounty_obscure.reason]'。其外貌如下：身高[new_bounty_obscure.target_height]，体格[new_bounty_obscure.target_body_type]，身形[new_bounty_obscure.target_body_prefix]。<BR>" // KUKU
-			new_bounty_obscure.banner += "雇主[new_bounty_obscure.employer]愿支付[new_bounty_obscure.amount]玛门，无论死活。<BR>"
+			new_bounty_obscure.banner += "现缉拿一名[new_bounty_obscure.target_race]血统的[target_epithet]。此悬赏由[new_bounty_obscure.employer_display()]授权，缘由为：'[new_bounty_obscure.reason]'。其外貌如下：身高[new_bounty_obscure.target_height]，体格[new_bounty_obscure.target_body_type]，身形[new_bounty_obscure.target_body_prefix]。<BR>" // KUKU
+			new_bounty_obscure.banner += "雇主[new_bounty_obscure.employer_display()]愿支付[new_bounty_obscure.amount]玛门，无论死活。<BR>"
 		if(3)
-			new_bounty_obscure.banner += "[new_bounty_obscure.employer]愿支付[new_bounty_obscure.amount]玛门，以缉拿一名[new_bounty_obscure.target_race]血统的[target_epithet]。其外貌描述为：身高[new_bounty_obscure.target_height]，身形[new_bounty_obscure.target_body_prefix]，体格[new_bounty_obscure.target_body_type]。<BR>" // KUKU
+			new_bounty_obscure.banner += "[new_bounty_obscure.employer_display()]愿支付[new_bounty_obscure.amount]玛门，以缉拿一名[new_bounty_obscure.target_race]血统的[target_epithet]。其外貌描述为：身高[new_bounty_obscure.target_height]，身形[new_bounty_obscure.target_body_prefix]，体格[new_bounty_obscure.target_body_type]。<BR>" // KUKU
 			new_bounty_obscure.banner += "缘由如下：'[new_bounty_obscure.reason]'。<BR>"
 	new_bounty_obscure.banner += "--------------<BR>"
 

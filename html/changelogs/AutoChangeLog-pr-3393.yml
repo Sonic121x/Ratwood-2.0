@@ -1,0 +1,6 @@
+author: "ThatReformedEngineer"
+delete-after: True
+changes:
+  - rscadd: "新增用圣钢锭打造圣殿骑士武器的配方。"
+  - balance: "圣钢锭的价值从 20 提高至 40。"
+  - balance: "新开放制作的玛勒姆炉魔焰形剑耐久度提高至 777。"

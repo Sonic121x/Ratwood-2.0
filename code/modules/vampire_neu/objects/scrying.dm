@@ -150,3 +150,109 @@
 	eye.ghostize_time = world.time
 	eye.key = key
 	return eye
+
+/mob/dead/observer/eye/arcane
+	icon_state = "arcaneeye"
+	see_in_dark = 2
+	hud_type = /datum/hud/eye
+	var/limited_scry = FALSE
+	var/turf/scry_center_turf
+	var/scry_range = 2
+	var/list/scry_verbs = list(/mob/dead/observer/eye/arcane/proc/cancel_scry)
+
+/mob/dead/observer/eye/arcane/Initialize(mapload)
+	. = ..()
+	if(length(scry_verbs))
+		add_verb(src, scry_verbs)
+	name = "奥术之眼"
+
+/mob/dead/observer/eye/arcane/Move(NewLoc, direct)
+	if(scry_center_turf && limited_scry)
+		var/turf/destination = NewLoc ? get_turf(NewLoc) : get_step(src, direct)
+		if(destination && get_dist(destination, scry_center_turf) > scry_range)
+			to_chat(src, span_warning("异象的力量将你束缚在这片区域！"))
+			return FALSE
+	return ..()
+
+/mob/dead/observer/eye/arcane/proc/cancel_scry()
+	set category = "RoleUnique.Arcane Eye"
+	set name = "结束窥视"
+	set desc = "返回躯体"
+
+	if(reenter_corpse())
+		qdel(src)
+
+/mob/dead/observer/eye/arcane/abyssor
+	limited_scry = TRUE
+
+/mob/dead/observer/eye/arcane/beach
+	name = "深渊洪潮之眼"
+	var/obj/structure/roguemachine/dream_pool/source_pool
+	scry_verbs = list(/mob/dead/observer/eye/arcane/proc/cancel_scry)
+
+/mob/dead/observer/eye/arcane/beach/Initialize(mapload)
+	. = ..()
+	add_verb(src, list(/mob/dead/observer/eye/arcane/beach/proc/unleash_inundation))
+
+/mob/dead/observer/eye/arcane/beach/Move(NewLoc, direct)
+	var/turf/destination = NewLoc ? get_turf(NewLoc) : get_step(src, direct)
+	if(destination)
+		var/area/current_area = get_area(destination)
+		if(!istype(destination, /turf/open/water/ocean) && (!current_area || !istype(current_area, /area/rogue/outdoors/beach)))
+			to_chat(src, span_warning("深渊梦泉将你的视野限制在海滩一带！"))
+			return FALSE
+	return ..()
+
+/mob/dead/observer/eye/arcane/beach/proc/unleash_inundation()
+	set category = "RoleUnique.Arcane Eye"
+	set name = "掀起巨浪"
+	set desc = "让巨浪拍向你当前注视的水域地格。"
+	set hidden = 0
+
+	if(!isobserver(usr))
+		to_chat(usr, span_warning("你并非奥术之眼！"))
+		return
+
+	var/turf/target_turf = get_turf(src)
+	if(!istype(target_turf, /turf/open/water/ocean))
+		to_chat(src, span_warning("你必须在水面上掀起巨浪！"))
+		return
+
+	var/non_water_count = 0
+	var/list/landing_spots = list()
+	for(var/turf/T in range(5, target_turf))
+		if(!istype(T, /turf/open/water/ocean))
+			non_water_count++
+			if(!T.density)
+				landing_spots += T
+
+	if(non_water_count < 5)
+		to_chat(src, span_warning("这附近没有足够的海岸陆地！"))
+		return
+
+	if(!length(landing_spots))
+		landing_spots += target_turf
+
+	if(!source_pool || QDELETED(source_pool))
+		cancel_scry()
+		return
+
+	var/list/mob/living/travelers = list()
+	for(var/mob/living/M in range(2, source_pool))
+		if(M.stat != DEAD)
+			travelers += M
+
+	for(var/mob/living/M in travelers)
+		var/turf/landing_turf = pick(landing_spots)
+		if(do_teleport(M, landing_turf))
+			M.setDir(pick(NORTH, SOUTH, EAST, WEST, NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST))
+			M.Knockdown(40)
+			if(ishuman(M))
+				M.apply_status_effect(/datum/status_effect/debuff/waterlogged)
+			to_chat(M, span_purple("一股骇人的黑色巨浪将你卷入泉中的漩涡，又狠狠地把你摔到岸上！"))
+
+	var/wave_count = 3
+	var/spawns_per_wave = 6 + round(length(travelers) * 1)
+	for(var/wave in 0 to (wave_count - 1))
+		addtimer(CALLBACK(source_pool, TYPE_PROC_REF(/obj/structure/roguemachine/dream_pool, spawn_deep_one_wave), spawns_per_wave, landing_spots), 4 SECONDS + (wave * 2 MINUTES))
+	cancel_scry()

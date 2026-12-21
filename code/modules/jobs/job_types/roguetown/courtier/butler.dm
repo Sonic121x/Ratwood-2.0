@@ -1,6 +1,5 @@
 /datum/job/roguetown/butler // really need to re-name all these when the codebase isn't a fork and search will update for the peasants...
-	title = "Seneschal"
-	display_title = "首席管家"
+	title = "Seneschal"; display_title = "首席管家"
 	flag = BUTLER
 	department_flag = COURTIERS
 	faction = "Station"
@@ -26,7 +25,7 @@
 	spells = list(/obj/effect/proc_holder/spell/invoked/takeapprentice)
 
 /datum/advclass/seneschal
-	traits_applied = list(TRAIT_CICERONE, TRAIT_KEENEARS, TRAIT_SLEUTH, TRAIT_HOMESTEAD_EXPERT, TRAIT_SEWING_EXPERT, TRAIT_ROYALSERVANT, TRAIT_ROYAL_SUBSIDY) // They have Expert Sewing
+	traits_applied = list(TRAIT_CICERONE, TRAIT_KEENEARS, TRAIT_SLEUTH, TRAIT_HOMESTEAD_EXPERT, TRAIT_SEWING_EXPERT, TRAIT_ROYALSERVANT, TRAIT_ROYAL_SUBSIDY, TRAIT_DISCERNING_PALATE) // They have Expert Sewing
 	category_tags = list(CTAG_SENESCHAL)
 
 /datum/advclass/seneschal/seneschal

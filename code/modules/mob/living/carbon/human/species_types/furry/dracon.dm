@@ -22,14 +22,12 @@
 	他们对时间毫无概念、拒绝妥协或通婚，\
 	并排斥任何威胁其至高地位的新技术，这使他们树敌无数，从阿克西安人到矮人。\
 	例如，他们认为任何拥有龙类特征或血统的兽裔都是天生的劣等存在。\
-	不过，并非所有龙裔都是如此，有些龙裔认为帮助低等种族是他们的天职，\
-	尽管许多人仍然觉得这些龙裔同样令人难以忍受。\
+	不过，并非所有龙裔都是如此，有些龙裔认为帮助低等种族是他们的天职，尽管许多人仍然觉得这些龙裔同样令人难以忍受。\
 	<br><br> \
 	在过去，龙裔在天下诸国都身居高位、享有威望。\
 	许多人试图以骑士哲学家的风格来掩饰其野蛮的本性。\
 	但实际上，大多数龙裔都以血腥征服者著称。\
-	然而，人类的崛起使他们的野心破灭，迫使他们与其他种族合作，\
-	尤其是在大西塞亚起义的高潮时期。\
+	然而，人类的崛起使他们的野心破灭，迫使他们与其他种族合作，尤其是在大西塞亚起义的高潮时期。\
 	此外，日渐稀少的数量使龙裔逐渐抛弃旧习，被迫适应更现代的生活方式。"
 	species_traits = list(EYECOLOR,LIPS,STUBBLE,MUTCOLORS)
 	possible_ages = ALL_AGES_LIST
@@ -100,6 +98,7 @@
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/animal,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/anthro,
 		/datum/customizer/bodypart_feature/pubes/feathered,
 		/datum/customizer/bodypart_feature/pits/feathered,

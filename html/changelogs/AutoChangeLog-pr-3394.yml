@@ -1,0 +1,5 @@
+author: "SirSwagmeyer"
+delete-after: True
+changes:
+  - balance: "徒手用臂甲招架时，武器防御值从 8 提高至 10。"
+  - balance: "「血稠」特性带来的出血量减免从 50% 提高至 80%。"

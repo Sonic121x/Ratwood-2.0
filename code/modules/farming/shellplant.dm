@@ -1,3 +1,4 @@
+// Foods this file makes by hand are listed for the Encyclopedia in code/modules/crafting/recipe_books/encyclopedia_hand_made.dm: keep that table in step.
 /obj/item/natural/shellplant
 	name = "硬壳植物"
 	desc = "你本不该看到这个。"

@@ -21,7 +21,7 @@
 	cmode_music = 'sound/music/cmode/nobility/combat_spymaster.ogg'
 	social_rank = SOCIAL_RANK_NOBLE
 	quirk_restrictions = list(/datum/quirk/hunted, /datum/quirk/noble)
-	job_traits = list(TRAIT_NOBLE, TRAIT_EXPERT_HUNTER)
+	job_traits = list(TRAIT_NOBLE, TRAIT_EXPERT_HUNTER, TRAIT_DECEIVING_MEEKNESS)
 	job_subclasses = list(
 		/datum/advclass/hand/blademaster,
 		/datum/advclass/hand/spymaster,
@@ -33,7 +33,7 @@
 	backr = /obj/item/storage/backpack/rogue/satchel/short
 	shoes = /obj/item/clothing/shoes/roguetown/boots/nobleboot
 	belt = /obj/item/storage/belt/rogue/leather/steel
-	id = /obj/item/scomstone/garrison
+	id = /obj/item/scomstone/garrison/hand
 	job_bitflag = BITFLAG_ROYALTY
 
 /datum/outfit/job/roguetown/hand/pre_equip(mob/living/carbon/human/H)
@@ -97,6 +97,7 @@
 		/obj/item/rogueweapon/huntingknife/idagger/dtace = 1,//You don't get killer's ice for this because you're the gross swordsmaster and I HATE YOU!!!!
 		/obj/item/rogueweapon/scabbard/sheath/royal = 1,
 		/obj/item/storage/keyring/hand = 1,
+		/obj/item/listeningdevice_hand = 2
 	)
 	if(H.age == AGE_OLD)
 		H.adjust_skillrank_up_to(/datum/skill/combat/swords, 5, TRUE)
@@ -106,13 +107,12 @@
 //Spymaster start
 /datum/advclass/hand/spymaster
 	name = "谍务总管"
-	tutorial = "你长期担任主家的谍务总管与亲信知己，已成了一座装满阴谋诡计的宝库，并以此贯彻自己的强硬意志。别让任何人忘记，你究竟是在谁的耳边低语。死在你这张嘴下的人，比任何剑术宗师能声称斩杀的都更多。"
-	extra_context = "该分支会免费获得“完美追踪者”与“敏锐听觉”。"
+	tutorial = "你长期担任主家的谍务总管与心腹，深谙权谋，也深信手中的秘密足以贯彻自己的意志。别让任何人忘记，你究竟在谁的耳边低语。死在你这张嘴下的人，比任何剑术宗师能声称斩杀的都更多。"
 	outfit = /datum/outfit/job/roguetown/hand/spymaster
 
 	category_tags = list(CTAG_HAND)
 	subclass_languages = list(/datum/language/thievescant)
-	traits_applied = list(TRAIT_KEENEARS, TRAIT_DODGEEXPERT, TRAIT_PERFECT_TRACKER)//Spy not a royal champion
+	traits_applied = list(TRAIT_KEENEARS, TRAIT_DODGEEXPERT, TRAIT_PERFECT_TRACKER, TRAIT_CICERONE)//Spy not a royal champion
 	subclass_stats = list(
 		STATKEY_SPD = 3,
 		STATKEY_PER = 2,
@@ -145,6 +145,7 @@
 		/obj/item/storage/keyring/hand = 1,
 		/obj/item/lockpickring/mundane = 1,
 		/obj/item/reagent_containers/glass/bottle/rogue/poison = 1,//Just like the wizard, since he can dip the blade.
+		/obj/item/listeningdevice_hand = 6
 	)
 	if(H.dna.species.type in NON_DWARVEN_RACE_TYPES)
 		shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/shadowrobe
@@ -210,6 +211,7 @@
 		/obj/item/lockpickring/mundane = 1,
 		/obj/item/reagent_containers/glass/bottle/rogue/poison = 1,//starts with a vial of poison, like all wizened evil advisors do!
 		/obj/item/rogueweapon/spellbook = 1,
+		/obj/item/listeningdevice_hand = 4
 	)
 
 ////////////////////

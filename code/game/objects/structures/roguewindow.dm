@@ -127,6 +127,12 @@
 	icon_state = "stained-zizo"
 	base_state = "stained-zizo"
 
+/obj/structure/roguewindow/stained/matthios
+	name = "马西奥斯彩窗"
+	desc = "淡紫色的玻璃用铅条镶在自由民的镀金徽记周围。每一片都是从某位领主的礼拜堂撬下来的，一分钱也没花。"
+	icon_state = "stained-matthios"
+	base_state = "stained-matthios"
+
 /obj/structure/roguewindow/openclose
 	icon_state = "woodwindowdir"
 	base_state = "woodwindow"

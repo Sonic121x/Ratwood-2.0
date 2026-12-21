@@ -1,8 +1,5 @@
 #define MIN_STEW_TEMPERATURE 374 // For cooking
-#define VOLUME_PER_STEW_COOK 29 // Volume to cook per ingredient
-#define VOLUME_PER_STEW_COOK_AFTER 1 // Volume to deduct after the sleep is over
 #define DEEP_FRY_TIME 5 SECONDS // Default deep fry time
-#define OIL_CONSUMED 5 // Amount of oil consumed per deep fry (1 fat = 4 fry)
 
 /obj/machinery/light/rogue/firebowl
 	name = "火盆"
@@ -211,6 +208,16 @@
 	desc = "一团奇特的、清冷的火焰在神秘发光的余烬上翩翩起舞。"
 	icon = 'icons/roguetown/misc/wallfireblue.dmi'
 	bulb_colour = "#6e90ff"
+
+/// A fireplace two tiles wide. Map it on the left of the two wall tiles; the sprite covers the tile to its east.
+/obj/machinery/light/rogue/campfire/fireplace/wide
+	name = "大壁炉"
+	desc = "宽敞的石砌炉膛足以烤下一整头野猪。暖融融的火苗在余烬上跳动。"
+	icon = 'icons/roguetown/misc/fireplace64.dmi'
+	icon_state = "fireplace1"
+	base_state = "fireplace"
+	light_outer_range = 5
+	healing_range = 3
 
 /obj/machinery/light/rogue/candle
 	name = "蜡烛"
@@ -634,8 +641,8 @@
 						pot.reagents.add_reagent(/datum/reagent/consumable/oil/tallow, snack.fat_yield)
 						return
 				if(pot.reagents.has_reagent(/datum/reagent/consumable/oil/tallow) && snack.deep_fried_type)
-					if(!pot.reagents.has_reagent(/datum/reagent/consumable/oil/tallow, OIL_CONSUMED))
-						to_chat(user, span_notice("油不够。"))
+					if(!pot.reagents.has_reagent(/datum/reagent/consumable/oil/tallow, TALLOW_PER_DEEP_FRY))
+						to_chat(user, span_notice("板油不够。"))
 						return
 					if(pot.reagents.has_reagent(/datum/reagent/water))
 						to_chat(user, span_warning("你不能在有水的锅里油炸！"))
@@ -645,7 +652,7 @@
 						add_sleep_experience(user, /datum/skill/craft/cooking, user.STAINT)
 						new snack.deep_fried_type(src.loc)
 						qdel(snack)
-						pot.reagents.remove_reagent(/datum/reagent/consumable/oil/tallow, OIL_CONSUMED)
+						pot.reagents.remove_reagent(/datum/reagent/consumable/oil/tallow, TALLOW_PER_DEEP_FRY)
 						return
 				if(snack.boiled_type)
 					if(!pot.reagents.has_reagent(/datum/reagent/water, VOLUME_PER_BOIL))
@@ -1045,8 +1052,6 @@
 	fueluse = 180 MINUTES
 
 #undef MIN_STEW_TEMPERATURE
-#undef VOLUME_PER_STEW_COOK
-#undef VOLUME_PER_STEW_COOK_AFTER
 
 //Prestidigitation wisps are fun to decorate with!
 

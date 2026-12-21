@@ -330,6 +330,7 @@
 		"Garrison" = "驻军",
 		"Church" = "教会",
 		"Inquisition" = "宗教审判所",
+		"Dreamers" = "梦者",
 		"Yeomen" = "自耕民",
 		"Guildsmen" = "行会成员",
 		"Peasants" = "农民",

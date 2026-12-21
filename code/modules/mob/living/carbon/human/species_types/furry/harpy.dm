@@ -93,6 +93,7 @@
 		/datum/customizer/organ/testicles/anthro,
 		/datum/customizer/organ/penis/anthro,
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/anthro,
 		/datum/customizer/bodypart_feature/pubes/feathered,
 		/datum/customizer/bodypart_feature/pits/feathered,
@@ -156,10 +157,7 @@
 /datum/species/harpy/on_species_loss(mob/living/carbon/C, datum/species/new_species) // 自定义修改：区分重新应用哈比种族与真正更换种族。
 	. = ..()
 	UnregisterSignal(C, COMSIG_MOB_SAY)
-	if(ishuman(C) && !istype(new_species, /datum/species/harpy))
-		var/mob/living/carbon/human/H = C
-		H.set_harpy_foot_skin(FALSE) // 自定义修改：更换种族时移除足部表皮并更新结界覆盖。
-
+	remove_harpy_foot_skin_on_species_loss(C, new_species) // 自定义修改：更换种族时移除足部表皮并更新结界覆盖。
 /datum/species/harpy/get_random_features()
 	var/list/returned = MANDATORY_FEATURE_LIST
 	var/main_color

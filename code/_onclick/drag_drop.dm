@@ -82,6 +82,8 @@
 	var/goal
 	var/progress
 	var/doneset
+	/// world.time at which the current charge reached full.
+	var/full_charge_time = 0
 	var/aghost_toggle
 	var/show_lobby_ooc = TRUE // Admin preference: see lobby OOC even when not in lobby
 	var/charge_start_time = 0
@@ -93,12 +95,8 @@
 	var/blockscharging = FALSE
 
 /client/MouseDown(object, location, control, params)
-	var/list/modifiers = params2list(params)
-	if(handle_mouse_side_binding(modifiers, TRUE))
-		return // 自定义修改：侧键优先触发快捷动作，避免开始或打断鼠标蓄力。
-	if(rts_mouse_down(object, control, modifiers))
-		return // 自定义修改：指挥手势先于角色蓄力与幽灵操作处理。
 	charge_was_blocked_by_cooldown = FALSE
+	var/list/modifiers = params2list(params)
 
 	if(mob.incapacitated())
 		return
@@ -224,11 +222,6 @@
 	return TRUE
 
 /client/MouseUp(object, location, control, params)
-	var/list/modifiers = params2list(params)
-	if(handle_mouse_side_binding(modifiers, FALSE))
-		return // 自定义修改：侧键松开只结束对应的快捷动作。
-	if(rts_mouse_up(object, control, modifiers))
-		return // 自定义修改：仅接收从指挥模式开始的手势，让普通 HUD 正常结束拖动或蓄力。
 	if(SEND_SIGNAL(src, COMSIG_CLIENT_MOUSEUP, object, location, control, params) & COMPONENT_CLIENT_MOUSEUP_INTERCEPT)
 		click_intercept_time = world.time
 
@@ -259,6 +252,7 @@
 	if(!mob.atkswinging)
 		return
 
+	var/list/modifiers = params2list(params)
 	if(modifiers["left"])
 		if(mob.atkswinging != "left")
 			mob.atkswinging = null
@@ -315,6 +309,7 @@
 		lastplayed = 0
 		doneset = 0
 		chargedprog = 0
+		full_charge_time = 0
 		START_PROCESSING(SSmousecharge, src)
 
 /client/Destroy()
@@ -347,6 +342,7 @@
 		else //Fully charged spell
 			if(!doneset)
 				doneset = 1
+				full_charge_time = world.time
 				chargedprog = 100
 				if(!(mob.used_intent.charge_pointer & mob.used_intent.charged_pointer))
 					mouse_pointer_icon = 'icons/effects/mousemice/charge/default/100.dmi'
@@ -363,7 +359,11 @@
 				if(mouse_pointer_icon != new_icon)
 					mouse_pointer_icon = new_icon
 			else
-				if(!L.stamina_add(L.used_intent.chargedrain))
+				var/drain = L.used_intent.get_chargedrain(world.time - full_charge_time)
+				if(L.used_intent.ease_off_on_exhaust && L.would_exhaust(drain))
+					to_chat(L, span_warning("我的双臂直打颤，趁还没倒下赶紧松了劲。"))
+					L.stop_attack()
+				else if(!L.stamina_add(drain))
 					L.stop_attack()
 		return TRUE
 	else
@@ -411,15 +411,11 @@
 	. = 1
 
 /client/MouseDrag(src_object,atom/over_object,src_location,over_location,src_control,over_control,params)
-	if(is_rts_button(src_object) || rts_session?.mouse_drag(src_object, over_object, src_control, over_control, params))
-		return // 自定义修改：指挥框选只更新预览，跳过普通拖动。
 
 	if(mob.incapacitated())
 		return
 
 	var/list/L = params2list(params)
-	if(mouse_side_key(L))
-		return // 自定义修改：按住侧键时移动鼠标不会开始游戏内拖动。
 	if (L["middle"])
 		if (src_object && src_location != over_location)
 			middragtime = world.time
@@ -445,10 +441,6 @@
 	return
 
 /client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
-	if(is_rts_button(src_object) || rts_session?.captures_map(src_object, src_control))
-		return // 自定义修改：只屏蔽从指挥按钮或指挥地图开始的拖放，保留从普通 HUD 拖出的操作。
-	if(mouse_side_key(params2list(params)))
-		return // 自定义修改：侧键拖动结束时不移动物件。
 	if (middragatom == src_object)
 		middragtime = 0
 		middragatom = null

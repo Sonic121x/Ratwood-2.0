@@ -32,22 +32,27 @@
 /mob/dead/new_player/proc/VillainChoices()
 	var/list/dat = list()
 
+	// Greater villains are hidden from players like their round modifiers; queueable (lesser) villains show their slots
+	var/is_admin = !!client?.holder
 	if(!SSgamemode.modifiers_rolled)
 		dat += "请稍候。"
 	else
 		dat += "<b>倾国之患：</b><br>"
-		if(!length(SSgamemode.rolled_villain_events) && !length(SSgamemode.latejoin_antags))
-			dat += "无。<br>"
-		for(var/datum/round_event_control/antagonist/solo/event as anything in SSgamemode.latejoin_antags)
-			dat += "<b>[event.get_display_name()]</b>（[SSgamemode.latejoin_antags[event]] 个名额）<br>"
-		for(var/datum/round_event_control/antagonist/event in SSgamemode.rolled_villain_events)
-			var/slots = 1
-			if(istype(event, /datum/round_event_control/antagonist/solo))
-				var/datum/round_event_control/antagonist/solo/solo_event = event
-				slots = solo_event.get_antag_amount()
-			dat += "<b>[event.get_display_name()]</b>（[slots] 个名额）<br>"
-		if(length(SSgamemode.rolled_villain_events))
-			dat += "<i>这些将在回合开始时根据你的反派偏好抽取。</i><br>"
+		if(!is_admin)
+			dat += "<i>回合开始时，你有机会按反派偏好被选为倾国之患。</i><br>"
+		else
+			if(!length(SSgamemode.rolled_villain_events) && !length(SSgamemode.latejoin_antags))
+				dat += "无。<br>"
+			for(var/datum/round_event_control/antagonist/solo/event as anything in SSgamemode.latejoin_antags)
+				dat += "<b>[event.get_display_name()]</b>（[SSgamemode.latejoin_antags[event]] 个名额）<br>"
+			for(var/datum/round_event_control/antagonist/event in SSgamemode.rolled_villain_events)
+				var/slots = 1
+				if(istype(event, /datum/round_event_control/antagonist/solo))
+					var/datum/round_event_control/antagonist/solo/solo_event = event
+					slots = solo_event.get_antag_amount()
+				dat += "<b>[event.get_display_name()]</b>（[slots] 个名额）<br>"
+			if(length(SSgamemode.rolled_villain_events))
+				dat += "<i>回合开始时按反派偏好抽取。（管理员视图，玩家看不到此列表。）</i><br>"
 
 		dat += "<br><b>宵小之辈：</b><br>"
 		var/found = FALSE

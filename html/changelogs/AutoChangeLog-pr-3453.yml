@@ -1,0 +1,7 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - rscadd: "自由民新增目标系统和反派简报面板，按表现获得凯旋点。"
+  - balance: "自由民现在只能献上钱币，抢来的货物得先销赃换钱。"
+  - bugfix: "修复了自由民的若干问题，包括有人购物时其他人的藏宝主宰菜单也会跟着切换。"
+  - map: "新增自由民废弃要塞地图，感谢 Kyogon 提供。"

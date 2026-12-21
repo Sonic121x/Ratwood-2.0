@@ -1,5 +1,6 @@
 // Deleted the flavorful desc from Vanderlin until I can think of a better desc.
 /obj/item/recipe_book/leatherworking
+	chapter_name = "制革"
 	name = "鞣革秘典：皮革与工艺精通"
 	icon_state = "book8_0"
 	base_icon_state = "book8"
@@ -10,6 +11,7 @@
 	)
 
 /obj/item/recipe_book/sewing
+	chapter_name = "缝纫"
 	name = "命运丝线：裁缝法典"
 	icon_state = "book7_0"
 	base_icon_state = "book7"
@@ -20,6 +22,7 @@
 		)
 
 /obj/item/recipe_book/blacksmithing
+	chapter_name = "锻造"
 	name = "铁匠传承"
 	icon_state = "book3_0"
 	base_icon_state = "book3"
@@ -27,6 +30,7 @@
 	types = list(/datum/anvil_recipe)
 
 /obj/item/recipe_book/engineering
+	chapter_name = "工程"
 	name = "工匠手册"
 	icon_state = "book4_0"
 	base_icon_state = "book4"
@@ -38,6 +42,7 @@
 // Both are under structures so I will just make them one and add categories
 // Later
 /obj/item/recipe_book/builder
+	chapter_name = "建造"
 	name = "建造者手册：木匠与石匠篇"
 	icon_state = "book5_0"
 	base_icon_state = "book5"
@@ -92,6 +97,7 @@
 		)
 
 /obj/item/recipe_book/ceramics
+	chapter_name = "制陶"
 	name = "陶匠手册"
 	icon_state = "book5_0"
 	base_icon_state = "book5"
@@ -103,6 +109,7 @@
 
 // This book should be widely given to everyone
 /obj/item/recipe_book/survival
+	chapter_name = "生存"
 	name = "生存手册"
 	desc = "一本写满野外生存配方与技巧的书。紧急时也可当作燃料使用。"
 	icon_state = "book6_0"
@@ -115,6 +122,7 @@
 
 // TBD - Cauldron Recipes
 /obj/item/recipe_book/alchemy
+	chapter_name = "炼金"
 	name = "炼金秘要"
 	icon_state = "book3_0"
 	base_icon_state = "book3"
@@ -130,17 +138,23 @@
 		)
 
 /obj/item/recipe_book/cooking
+	chapter_name = "烹饪"
 	name = "烹饪法典"
-	desc = "一本写满烹饪配方与技巧的书。这一版看起来还很不完整，目前只包含酿造配方。也许以后会补完？"
+	desc = "一本详述烹饪与酿造配方和诀窍的书，收录了领地各家厨房的菜肴、炖品、酒酿与备料方法。"
 	icon_state = "book2_0"
 	base_icon_state = "book2"
+	cross_links = TRUE
 
 	types = list(
+		/datum/food_recipe,
+		/datum/stew_recipe,
 		/datum/brewing_recipe,
-		/datum/book_entry/brewing
+		/datum/book_entry/brewing,
+		/datum/crafting_recipe/roguetown/cooking,
 	)
 
 /obj/item/recipe_book/magic
+	chapter_name = "魔法"
 	name = "大法师魔典"
 	icon_state = "book4_0"
 	base_icon_state = "book4"
@@ -151,3 +165,20 @@
 		/datum/crafting_recipe/roguetown/arcana,
 		/datum/runeritual,
 	)
+
+/// The Treasury chapters, which the merchant machines' help buttons open. Never spawns as an item.
+/obj/item/recipe_book/economy
+	chapter_name = "经济"
+	library_section = LIBRARY_SECTION_GUIDES
+	name = "经济全指南"
+	icon_state = "book6_0"
+	base_icon_state = "book6"
+	can_spawn = FALSE
+	encyclopedia_only = TRUE
+
+	types = list(
+		/datum/book_entry/treasury_general,
+		/datum/book_entry/treasury_realm,
+		/datum/book_entry/treasury_merchant,
+		/datum/book_entry/treasury_underground,
+		)

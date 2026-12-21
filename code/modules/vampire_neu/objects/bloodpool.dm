@@ -1,29 +1,19 @@
-#define VAMPCOST_ONE 8000
-#define VAMPCOST_TWO 10000
-#define VAMPCOST_THREE 12000
-#define VAMPCOST_FOUR 14000
-#define ARMOR_COST 5000
-#define SUN_STEAL_COST 10000
-#define SERVANT_COST 800
-#define SERVANT_T2_COST 2500
-#define SERVANT_T3_COST 4000
-
-#define INITIATE_LORDE 1
-#define INITIATE_ANYONE 2
-
 /obj/structure/vampire/bloodpool
 	name = "猩红熔炉"
 	icon_state = "vat"
 	var/current = 0
+	var/ascensions = 0
+	var/summoning_role
 	var/datum/clan/owner_clan
 
 	var/list/active_projects = list()
 	var/list/available_project_types = list(
-		/datum/vampire_project/power_growth,
-		/datum/vampire_project/armor_crafting,
 		/datum/vampire_project/servant/servant_t1,
 		/datum/vampire_project/servant/servant_t2,
 		/datum/vampire_project/servant/servant_t3,
+		/datum/vampire_project/armor_crafting,
+		/datum/vampire_project/gate_amulet,
+		/datum/vampire_project/power_growth,
 		/datum/vampire_project/sunsteal,
 	)
 	var/sunstolen = FALSE
@@ -34,7 +24,7 @@
 
 /obj/structure/vampire/bloodpool/examine(mob/user)
 	. = ..()
-	to_chat(user, span_boldnotice("血液存量：[current]"))
+	to_chat(user, span_boldnotice("血杯存量：[current] / [get_cup_capacity()]"))
 
 	// Show active projects
 	if(active_projects.len)
@@ -42,65 +32,243 @@
 		for(var/project_key in active_projects)
 			var/datum/vampire_project/project = active_projects[project_key]
 			var/progress_percent = round((project.paid_amount / project.total_cost) * 100, 1)
-			to_chat(user, span_notice("- [project.display_name]: [project.paid_amount]/[project.total_cost] ([progress_percent]%)"))
+			to_chat(user, span_notice("- [project.get_project_display_name()]：[project.paid_amount]/[project.total_cost] ([progress_percent]%)"))
 
 /obj/structure/vampire/bloodpool/attack_hand(mob/living/user)
-	var/datum/antagonist/vampire/vampire = user.mind?.has_antag_datum(/datum/antagonist/vampire)
-	if(!vampire)
+	if(!user.is_kindred() && !can_offer_blood(user))
+		return
+	ui_interact(user)
+
+/obj/structure/vampire/bloodpool/ui_state(mob/user)
+	return GLOB.human_adjacent_state
+
+/obj/structure/vampire/bloodpool/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "CrimsonCrucible", name)
+		ui.open()
+
+/obj/structure/vampire/bloodpool/ui_static_data(mob/user)
+	var/list/data = list()
+	var/list/projects = list()
+	for(var/project_type in subtypesof(/datum/vampire_project))
+		var/datum/vampire_project/project = get_project_prototype(project_type)
+		if(!project.category)
+			continue
+		projects += list(list(
+			"type" = "[project_type]",
+			"name" = project.get_project_display_name(),
+			"description" = project.description,
+			"category" = project.category,
+			"cost" = project.total_cost,
+		))
+	data["projects"] = projects
+	data["vitaeReserve"] = CRUCIBLE_VITAE_RESERVE
+	data["capacityPerAscension"] = CRUCIBLE_CAPACITY_PER_ASCENSION
+	data["minDonation"] = CRUCIBLE_MIN_DONATION
+	data["donationVitae"] = CRUCIBLE_DONATION_VITAE
+	data["donationBlood"] = CRUCIBLE_DONATION_BLOOD
+	data["bloodNormal"] = BLOOD_VOLUME_NORMAL
+	return data
+
+/obj/structure/vampire/bloodpool/ui_data(mob/user)
+	var/list/data = list()
+	var/mob/living/living_user = user
+	if(!istype(living_user))
+		return data
+
+	data["cup"] = current
+	data["cupCapacity"] = get_cup_capacity()
+	data["isVampire"] = living_user.is_kindred()
+	if(!data["isVampire"])
+		data["blood"] = living_user.get_blood_volume()
+		data["vitae"] = living_user.get_bloodpool() * CLIENT_VITAE_MULTIPLIER
+		data["maxVitae"] = living_user.get_maxbloodpool() * CLIENT_VITAE_MULTIPLIER
+		data["maxGive"] = get_max_blood_gift(living_user)
+		return data
+
+	var/is_lord = is_crucible_lord(living_user)
+	var/list/active_project_data = list()
+	for(var/project_type in active_projects)
+		var/datum/vampire_project/project = active_projects[project_type]
+		var/list/contributor_data = list()
+		for(var/mob/living/contributor in project.contributors)
+			contributor_data += list(list(
+				"name" = contributor.real_name,
+				"amount" = project.contributors[contributor],
+			))
+		active_project_data += list(list(
+			"type" = "[project_type]",
+			"paid" = project.paid_amount,
+			"fromCup" = project.cup_paid_amount,
+			"maxContribution" = max(project.get_max_contribution(living_user), 0),
+			"lockedReason" = project.get_contribution_lock_reason(),
+			"waitsForSummon" = project.waits_for_summon(src),
+			"contributors" = contributor_data,
+		))
+
+	var/list/available_project_data = list()
+	if(is_lord)
+		for(var/project_type in available_project_types)
+			if(active_projects[project_type])
+				continue
+			var/datum/vampire_project/project = get_project_prototype(project_type)
+			available_project_data += list(list(
+				"type" = "[project_type]",
+				"lockedReason" = project.get_start_lock_reason(living_user, src),
+				"waitsForSummon" = project.waits_for_summon(src),
+			))
+
+	data["isLord"] = is_lord
+	data["vitae"] = living_user.get_bloodpool()
+	data["maxVitae"] = living_user.get_maxbloodpool()
+	data["maxPour"] = get_max_pour(living_user)
+	data["summoning"] = get_job_title_display(summoning_role)
+	data["ascensions"] = ascensions
+	data["sunStolen"] = SSticker.sunstolen
+	data["sunRiteDone"] = sunstolen
+	data["activeProjects"] = active_project_data
+	data["availableProjects"] = available_project_data
+	return data
+
+/obj/structure/vampire/bloodpool/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
 
-	var/lord = FALSE
-	if(user.clan?.clan_leader == user)
-		lord = TRUE
-
-	var/list/available_options_lord = list()
-	var/list/available_options_contributor = list()
-
-	// Add available project types that aren't already active
-	for(var/project_type in available_project_types)
-		var/datum/vampire_project/temp_project = new project_type()
-		if(temp_project.can_start(user, src, TRUE) && !(project_type in active_projects))
-			available_options_lord[temp_project.display_name] = project_type
-		qdel(temp_project)
-
-	// Add option to contribute to existing projects
-	if(active_projects.len)
-		available_options_lord["为项目献血"] = "contribute"
-		available_options_contributor["为项目献血"] = "contribute"
-	// Add option to view/cancel projects
-	if(active_projects.len)
-		available_options_lord["管理项目"] = "manage"
-
-	var/choice = input(user, "要做什么？", "血族") as null|anything in available_options_lord
-	if(!choice)
+	var/mob/living/user = ui.user
+	if(!istype(user))
 		return
 
-	var/action_lord = available_options_lord[choice]
-	var/action_contributor = available_options_contributor[choice]
+	if(!user.is_kindred())
+		if(action == "give_blood" && can_offer_blood(user))
+			return give_blood(user)
+		return
 
-	if(lord)
-		switch(action_lord)
-			if("contribute")
-				handle_project_contribution(user)
-			if("manage")
-				handle_project_management(user)
-			else
-				// It's a project type
-				start_new_project(action_lord, user)
-	else
-		switch(action_contributor)
-			if("contribute")
-				handle_project_contribution(user)
+	switch(action)
+		if("start_project")
+			var/project_type = text2path(params["type"])
+			if(!is_crucible_lord(user) || !(project_type in available_project_types) || active_projects[project_type])
+				return
+			return start_new_project(project_type, user)
+		if("contribute")
+			var/datum/vampire_project/project = get_active_project(params["type"])
+			if(!project)
+				return
+			return project.handle_contribution(user)
+		if("pour_vitae")
+			return pour_vitae(user)
+		if("cancel_project")
+			var/datum/vampire_project/project = get_active_project(params["type"])
+			if(!project || !is_crucible_lord(user))
+				return
+			if(translation_button_alert(user, "要取消“[project.get_project_display_name()]”吗？所有投入的命髓都会退还。", "取消项目", list("是" = "Yes", "否" = "No")) != "Yes")
+				return
+			if(QDELETED(src) || get_active_project(params["type"]) != project || !is_crucible_lord(user))
+				return
+			cancel_project(project.type)
+			return TRUE
+
+/obj/structure/vampire/bloodpool/proc/is_crucible_lord(mob/living/user)
+	return !!user.clan && user.clan.clan_leader == user
+
+/obj/structure/vampire/bloodpool/proc/get_cup_capacity()
+	return CRUCIBLE_BASE_CAPACITY + ascensions * CRUCIBLE_CAPACITY_PER_ASCENSION
+
+/obj/structure/vampire/bloodpool/proc/get_max_pour(mob/living/user)
+	return max(min(user.get_bloodpool() - CRUCIBLE_VITAE_RESERVE, get_cup_capacity() - current), 0)
+
+/obj/structure/vampire/bloodpool/proc/pour_vitae(mob/living/user)
+	var/max_pour = get_max_pour(user)
+	if(max_pour <= 0)
+		if(current >= get_cup_capacity())
+			to_chat(user, span_warning("血杯已经满了。"))
+		else
+			to_chat(user, span_warning("我至少得保留[CRUCIBLE_VITAE_RESERVE]点命髓。"))
+		return
+
+	var/amount = tgui_input_number(user, "向血杯注入多少命髓？（最多[max_pour]点）", "血杯", max_pour, max_pour, 0)
+	if(!amount || amount <= 0)
+		return
+
+	if(QDELETED(src) || get_dist(user, src) > 1)
+		to_chat(user, span_warning("我得站在熔炉旁边。"))
+		return
+
+	max_pour = get_max_pour(user)
+	if(max_pour <= 0)
+		to_chat(user, span_warning("我无法再向血杯注入命髓了。"))
+		return
+
+	amount = clamp(round(amount), 1, max_pour)
+	user.adjust_bloodpool(-amount)
+	current += amount
+	to_chat(user, span_greentext("已向血杯注入[amount]点命髓。（[current]/[get_cup_capacity()]）"))
+	return TRUE
+
+/obj/structure/vampire/bloodpool/proc/can_offer_blood(mob/living/user)
+	if(!ishuman(user) || user.is_kindred())
+		return FALSE
+	var/mob/living/carbon/human/donor = user
+	return !(NOBLOOD in donor.dna?.species?.species_traits)
+
+/obj/structure/vampire/bloodpool/proc/get_max_blood_gift(mob/living/user)
+	var/vitae_in_blood = FLOOR((user.get_blood_volume() - CRUCIBLE_MIN_DONOR_BLOOD) * CRUCIBLE_DONATION_VITAE / CRUCIBLE_DONATION_BLOOD, 1)
+	var/gift = min(user.get_bloodpool() * CLIENT_VITAE_MULTIPLIER, vitae_in_blood, get_cup_capacity() - current)
+	if(gift < CRUCIBLE_MIN_DONATION)
+		return 0
+	return gift
+
+/obj/structure/vampire/bloodpool/proc/give_blood(mob/living/user)
+	var/max_gift = get_max_blood_gift(user)
+	if(max_gift <= 0)
+		if(current >= get_cup_capacity())
+			to_chat(user, span_warning("血杯已经满了。"))
+		else
+			to_chat(user, span_warning("我的血量不足。献血至少要献出[CRUCIBLE_MIN_DONATION]点命髓。"))
+		return
+
+	var/amount = tgui_input_number(user, "要献出多少命髓？每献出[CRUCIBLE_DONATION_VITAE]点命髓，需消耗[CRUCIBLE_DONATION_BLOOD]点血液。（最多[max_gift]点命髓）", "血杯", max_gift, max_gift, CRUCIBLE_MIN_DONATION)
+	if(!amount || amount < CRUCIBLE_MIN_DONATION)
+		return
+
+	if(QDELETED(src) || get_dist(user, src) > 1)
+		to_chat(user, span_warning("我得站在熔炉旁边。"))
+		return
+
+	max_gift = get_max_blood_gift(user)
+	if(max_gift <= 0)
+		to_chat(user, span_warning("我无法再献血了。"))
+		return
+
+	amount = clamp(round(amount), CRUCIBLE_MIN_DONATION, max_gift)
+	user.adjust_bloodpool(-CEILING(amount / CLIENT_VITAE_MULTIPLIER, 1))
+	user.set_blood_volume(max(user.get_blood_volume() - CEILING(amount * CRUCIBLE_DONATION_BLOOD / CRUCIBLE_DONATION_VITAE, 1), CRUCIBLE_MIN_DONOR_BLOOD))
+	current += amount
+	to_chat(user, span_userdanger("我感到一阵虚弱。"))
+	to_chat(user, span_notice("已向血杯献出[amount]点命髓。（[current]/[get_cup_capacity()]）"))
+	return TRUE
+
+/obj/structure/vampire/bloodpool/proc/get_active_project(project_type_text)
+	var/project_type = text2path(project_type_text)
+	if(!project_type)
+		return null
+	return active_projects[project_type]
+
+/obj/structure/vampire/bloodpool/proc/get_project_prototype(project_type)
+	var/static/list/prototypes = list()
+	var/datum/vampire_project/prototype = prototypes[project_type]
+	if(!prototype)
+		prototype = new project_type()
+		prototypes[project_type] = prototype
+	return prototype
 
 /obj/structure/vampire/bloodpool/proc/start_new_project(project_type, mob/living/user)
 	var/datum/vampire_project/project = new project_type()
 
-	if(!project.can_start(user, src))
-		to_chat(user, span_warning(project.start_failure_message))
-		qdel(project)
-		return
-
-	if(!project.confirm_start(user))
+	var/lock_reason = project.get_start_lock_reason(user, src)
+	if(lock_reason)
+		to_chat(user, span_warning(lock_reason))
 		qdel(project)
 		return
 
@@ -111,54 +279,8 @@
 
 	active_projects[project_type] = project
 
-	to_chat(user, span_greentext("项目已启动：[project.display_name]。献出命髓以推进项目。"))
-
-/obj/structure/vampire/bloodpool/proc/handle_project_contribution(mob/living/user)
-	if(!active_projects.len)
-		to_chat(user, span_warning("没有可供献血的进行中项目。"))
-		return
-
-	var/list/project_choices = list()
-	for(var/project_type in active_projects)
-		var/datum/vampire_project/project = active_projects[project_type]
-		var/remaining = project.total_cost - project.paid_amount
-		project_choices["[project.display_name]（剩余：[remaining]）"] = project_type
-
-	var/choice = input(user, "选择要献血的项目：", "献血") as null|anything in project_choices
-	if(!choice)
-		return
-
-	var/project_type = project_choices[choice]
-	var/datum/vampire_project/project = active_projects[project_type]
-
-	project.handle_contribution(user)
-
-/obj/structure/vampire/bloodpool/proc/handle_project_management(mob/living/user)
-	if(!active_projects.len)
-		to_chat(user, span_warning("没有可管理的进行中项目。"))
-		return
-
-	var/list/project_options = list()
-	for(var/project_type in active_projects)
-		var/datum/vampire_project/project = active_projects[project_type]
-		var/progress_percent = round((project.paid_amount / project.total_cost) * 100, 1)
-		project_options["[project.display_name] ([progress_percent]%)"] = project_type
-
-	var/choice = input(user, "选择要管理的项目：", "项目管理") as null|anything in project_options
-	if(!choice)
-		return
-
-	var/project_type = project_options[choice]
-	var/datum/vampire_project/project = active_projects[project_type]
-
-	var/action = input(user, "你想做什么？", "管理") as null|anything in list("查看详情", "取消项目")
-
-	switch(action)
-		if("查看详情")
-			project.show_details(user)
-		if("取消项目")
-			if(alert(user, "取消[project.display_name]？<BR>所有已投入的命髓都会退还。", "取消项目", "是", "否") == "是")
-				cancel_project(project_type)
+	to_chat(user, span_greentext("项目已启动：[project.get_project_display_name()]。献出命髓以推进项目。"))
+	return TRUE
 
 /obj/structure/vampire/bloodpool/proc/complete_project(project_type)
 	var/datum/vampire_project/project = active_projects[project_type]
@@ -169,12 +291,24 @@
 	active_projects.Remove(project_type)
 
 	// Notify all contributors
+	var/list/witnesses = list()
 	for(var/mob/living/contributor in project.contributors)
-		to_chat(contributor, span_boldannounce("[project.display_name]已经完成！"))
-		contributor.playsound_local(get_turf(src), project.completion_sound, 100, FALSE, pressure_affected = FALSE)
+		witnesses |= contributor
+	if(!QDELETED(project.initiator))
+		witnesses |= project.initiator
+	var/turf/crucible_turf = get_turf(src)
 
 	// Execute project completion
 	project.on_complete(src)
+
+	for(var/mob/living/witness as anything in witnesses)
+		if(QDELETED(witness))
+			continue
+		if(project.failed)
+			to_chat(witness, span_warning("“[project.get_project_display_name()]”失败了。投入的命髓已退还。"))
+			continue
+		to_chat(witness, span_boldannounce("“[project.get_project_display_name()]”已完成！"))
+		witness.playsound_local(crucible_turf, project.completion_sound, 100, FALSE, pressure_affected = FALSE)
 
 	qdel(project)
 
@@ -192,8 +326,11 @@
 /datum/vampire_project
 	var/display_name = "未知项目"
 	var/description = "一项神秘的事业。"
+	var/category
 	var/total_cost = 1000
 	var/paid_amount = 0
+	var/cup_paid_amount = 0
+	var/failed = FALSE
 	/// Assoc list of contributor mob -> vitae they personally paid in, so refunds can't mint blood
 	var/list/contributors = list()
 	var/obj/structure/vampire/bloodpool/bloodpool
@@ -201,76 +338,102 @@
 	var/datum/clan/initiator_clan
 	var/start_failure_message = "无法启动此项目。"
 	var/completion_sound = 'sound/misc/batsound.ogg'
-	var/can_be_initiated_by = INITIATE_LORDE
+	var/can_be_initiated_by = VAMPIRE_PROJECT_INITIATE_LORDE
 
-/datum/vampire_project/proc/can_start(mob/living/carbon/human/user, obj/structure/vampire/bloodpool/pool, silent = FALSE)
+/datum/vampire_project/proc/get_start_lock_reason(mob/living/carbon/human/user, obj/structure/vampire/bloodpool/pool)
 	if(!istype(user) || !istype(pool))
-		return FALSE
+		return start_failure_message
+	if(can_be_initiated_by == VAMPIRE_PROJECT_INITIATE_LORDE && user.clan?.clan_leader != user)
+		return "只有你的领主才能启动此项目。"
+	return null
 
-	if(can_be_initiated_by == INITIATE_ANYONE)
-		return TRUE
-	else if(can_be_initiated_by == INITIATE_LORDE)
-		if(user.clan.clan_leader == user)
-			return TRUE
-		else
-			if(!silent)
-				to_chat(user, span_warning("只有你的领主才能启动此项目。"))
-			return FALSE
+/datum/vampire_project/proc/get_contribution_lock_reason()
+	return null
 
-	return TRUE
-
-/datum/vampire_project/proc/confirm_start(mob/living/user)
-	return alert(user, "启动[display_name]？[description] 总消耗：[total_cost]。你可以分次献出命髓。", "启动项目", "启动", "取消") == "启动"
+/datum/vampire_project/proc/waits_for_summon(obj/structure/vampire/bloodpool/pool)
+	return FALSE
 
 /datum/vampire_project/proc/on_start(mob/living/user)
 	return
 
+/datum/vampire_project/proc/get_cup_share(mob/living/user)
+	if(QDELETED(bloodpool) || !bloodpool.is_crucible_lord(user))
+		return 0
+	return bloodpool.current
+
 /datum/vampire_project/proc/get_max_contribution(mob/living/user)
 	var/datum/antagonist/vampire/lord/lord = user.mind?.has_antag_datum(/datum/antagonist/vampire/lord)
 	var/headroom = total_cost - paid_amount
-	if(!lord && (display_name != "邪铸板甲") && (display_name != "World Anchor"))
+	if(!lord && (display_name != "Wicked Plate") && (display_name != "World Anchor"))
 		headroom -= 100
-	return min(user.get_bloodpool(), headroom)
+	return min(user.get_bloodpool() + get_cup_share(user), headroom)
 
 /datum/vampire_project/proc/handle_contribution(mob/living/user)
-	var/max_contribution = get_max_contribution(user)
-	if(max_contribution <= 0)
-		to_chat(user, span_warning("我已无法再为[display_name]献出命髓。"))
+	var/lock_reason = get_contribution_lock_reason()
+	if(lock_reason)
+		to_chat(user, span_warning(lock_reason))
 		return
 
-	var/contribution = input(user, "献出多少命髓？（最多：[max_contribution]）", "献血") as num|null
+	var/max_contribution = get_max_contribution(user)
+	if(max_contribution <= 0)
+		to_chat(user, span_warning("我已无法再为“[get_project_display_name()]”献出命髓。"))
+		return
+
+	var/contribution = tgui_input_number(user, "要献出多少命髓？（最多[max_contribution]点）", "献出命髓", max_contribution, max_contribution, 0)
 
 	if(!contribution || contribution <= 0)
 		return
 
 	// Revalidate after the blocking prompt - the project may have finished, been cancelled, or been paid down further
 	if(QDELETED(src) || !bloodpool || !(bloodpool.active_projects[type] == src))
-		to_chat(user, span_warning("[display_name]已不再进行。"))
+		to_chat(user, span_warning("“[get_project_display_name()]”已不再进行。"))
 		return
 
-	if(user.get_bloodpool() < contribution)
-		to_chat(user, span_warning("我的命髓不足。"))
+	if(get_dist(user, bloodpool) > 1)
+		to_chat(user, span_warning("我得站在熔炉旁边。"))
+		return
+
+	lock_reason = get_contribution_lock_reason()
+	if(lock_reason)
+		to_chat(user, span_warning(lock_reason))
+		return
+
+	max_contribution = get_max_contribution(user)
+	if(max_contribution <= 0)
+		to_chat(user, span_warning("我已无法再为“[get_project_display_name()]”献出命髓。"))
 		return
 
 	contribution = clamp(round(contribution), 1, max_contribution)
 
-	user.adjust_bloodpool(-contribution)
-	paid_amount += contribution
-	contributors[user] += contribution
+	var/cup_part = min(get_cup_share(user), contribution)
+	var/personal_part = contribution - cup_part
+	if(user.get_bloodpool() < personal_part)
+		to_chat(user, span_warning("我的命髓不足。"))
+		return
 
-	to_chat(user, span_greentext("已为[display_name]献出[contribution]命髓。（[paid_amount]/[total_cost]）"))
+	if(cup_part > 0)
+		bloodpool.current -= cup_part
+		cup_paid_amount += cup_part
+	if(personal_part > 0)
+		user.adjust_bloodpool(-personal_part)
+		contributors[user] += personal_part
+	paid_amount += contribution
+
+	if(cup_part > 0)
+		to_chat(user, span_greentext("已为“[get_project_display_name()]”献出[contribution]点命髓，其中[cup_part]点来自血杯。（[paid_amount]/[total_cost]）"))
+	else
+		to_chat(user, span_greentext("已为“[get_project_display_name()]”献出[contribution]点命髓。（[paid_amount]/[total_cost]）"))
 
 	if(paid_amount >= total_cost)
 		bloodpool.complete_project(type)
-
-/datum/vampire_project/proc/show_details(mob/living/user)
-	to_chat(user, span_notice("项目：[display_name]"))
-	to_chat(user, span_notice("描述：[description]"))
-	to_chat(user, span_notice("进度：[paid_amount]/[total_cost]"))
-	to_chat(user, span_notice("献血者：[english_list(contributors)]"))
+	return TRUE
 
 /datum/vampire_project/proc/on_complete()
 	return
+
+/datum/vampire_project/proc/fail()
+	failed = TRUE
+	on_cancel()
 
 /datum/vampire_project/proc/on_cancel()
 	// Refund each contributor exactly what they paid in, then zero the ledger so it can't be paid out twice
@@ -279,21 +442,28 @@
 		if(refund_amount <= 0)
 			continue
 		contributor.adjust_bloodpool(refund_amount)
-		to_chat(contributor, span_notice("项目[display_name]已取消，退还了[refund_amount]命髓。"))
+		to_chat(contributor, span_notice("项目“[get_project_display_name()]”已取消，你收到了退还的[refund_amount]点命髓。"))
 
 	contributors.Cut()
+	if(cup_paid_amount > 0 && !QDELETED(bloodpool))
+		bloodpool.current = min(bloodpool.current + cup_paid_amount, bloodpool.get_cup_capacity())
+	cup_paid_amount = 0
 	paid_amount = 0
 
 // Specific project types
 /datum/vampire_project/power_growth
 	display_name = "复苏之仪"
 	description = "古老之血再度涌动，被遗忘的低语回荡在大地骨髓之中。"
+	category = CRUCIBLE_CATEGORY_ASCENSION
 	total_cost = VAMPCOST_ONE
 	completion_sound = 'sound/misc/batsound.ogg'
+	start_failure_message = "只有血族始祖才能启动此仪式。"
 
-/datum/vampire_project/power_growth/can_start(mob/living/user, obj/structure/vampire/bloodpool/pool)
-	var/datum/antagonist/vampire/lord/lord = user.mind?.has_antag_datum(/datum/antagonist/vampire/lord)
-	return lord && !lord.ascended
+/datum/vampire_project/power_growth/get_start_lock_reason(mob/living/carbon/human/user, obj/structure/vampire/bloodpool/pool)
+	var/datum/antagonist/vampire/lord/lord = user?.mind?.has_antag_datum(/datum/antagonist/vampire/lord)
+	if(!lord || lord.ascended)
+		return start_failure_message
+	return ..()
 
 /datum/vampire_project/power_growth/on_complete()
 	// Find nearby vampire lords who can level up
@@ -305,6 +475,7 @@
 			for(var/S in MOBSTATS)
 				lord_body.change_stat(S, 2)
 			lord_body.adjust_maxbloodpool(1000)
+			bloodpool.ascensions++
 			bloodpool.available_project_types -= /datum/vampire_project/power_growth
 			bloodpool.available_project_types += /datum/vampire_project/power_growth_2
 			break
@@ -312,6 +483,7 @@
 /datum/vampire_project/power_growth_2
 	display_name = "归还之仪"
 	description = "封存已久的力量重新归来。泥土、岩石与暗影再次臣服于它们真正的主人。"
+	category = CRUCIBLE_CATEGORY_ASCENSION
 	total_cost = VAMPCOST_TWO
 	completion_sound = 'sound/misc/batsound.ogg'
 
@@ -325,6 +497,7 @@
 			for(var/S in MOBSTATS)
 				lord_body.change_stat(S, 2)
 			lord_body.adjust_maxbloodpool(1000)
+			bloodpool.ascensions++
 			bloodpool.available_project_types -= /datum/vampire_project/power_growth_2
 			bloodpool.available_project_types += /datum/vampire_project/power_growth_3
 			break
@@ -332,6 +505,7 @@
 /datum/vampire_project/power_growth_3
 	display_name = "统御之仪"
 	description = "时间的帷幕被撕裂。长老的意志倾泻而出，将闯入者禁锢于大地的掌握之中。"
+	category = CRUCIBLE_CATEGORY_ASCENSION
 	total_cost = VAMPCOST_THREE
 	completion_sound = 'sound/misc/batsound.ogg'
 
@@ -345,6 +519,7 @@
 			for(var/S in MOBSTATS)
 				lord_body.change_stat(S, 2)
 			lord_body.adjust_maxbloodpool(1000)
+			bloodpool.ascensions++
 			bloodpool.available_project_types -= /datum/vampire_project/power_growth_3
 			bloodpool.available_project_types += /datum/vampire_project/power_growth_4
 			break
@@ -352,6 +527,7 @@
 /datum/vampire_project/power_growth_4
 	display_name = "君临之仪"
 	description = "领主已重归完整。古老的力量浸透每块岩石与每条血脉，大地与其主人本为一体。"
+	category = CRUCIBLE_CATEGORY_ASCENSION
 	total_cost = VAMPCOST_FOUR
 	completion_sound = 'sound/misc/batsound.ogg'
 
@@ -372,13 +548,15 @@
 				for(var/S in MOBSTATS)
 					subordinate_body.change_stat(S, 2)
 
+			bloodpool.ascensions++
 			bloodpool.available_project_types -= /datum/vampire_project/power_growth_4
 			break
 
 /datum/vampire_project/armor_crafting
-	display_name = "邪铸板甲"
+	display_name = "Wicked Plate"
 	description = "用结晶之血打造一整套血族盔甲。"
-	total_cost = 5000
+	category = CRUCIBLE_CATEGORY_SUMMONING
+	total_cost = VAMPCOST_ARMOR
 	completion_sound = 'sound/misc/vcraft.ogg'
 
 /datum/vampire_project/armor_crafting/on_complete(atom/movable/creation_point)
@@ -390,35 +568,92 @@
 	new /obj/item/clothing/gloves/roguetown/chain/vampire (bloodpool.loc)
 	creation_point.visible_message(span_notice("一整套盔甲从猩红熔炉中凝现。"))
 
+/datum/vampire_project/gate_amulet
+	display_name = "World Anchor"
+	description = "制作一枚传送门护符。戴上它，就能穿过裂隙之门开启的裂隙返回。"
+	category = CRUCIBLE_CATEGORY_SUMMONING
+	total_cost = VAMPCOST_GATE_AMULET
+	completion_sound = 'sound/misc/vcraft.ogg'
+
+/datum/vampire_project/gate_amulet/on_complete(atom/movable/creation_point)
+	new /obj/item/clothing/neck/portalamulet(bloodpool.loc)
+	creation_point.visible_message(span_notice("一枚传送门护符在熔炉中凝成。"))
+
 /datum/vampire_project/sunsteal
 	display_name = "窃取太阳"
 	description = "太阳暴君灼热的目光将不再阻挠我们的计划。只有你的领主才能启动此项目。"
-	total_cost = SUN_STEAL_COST
+	category = CRUCIBLE_CATEGORY_SUN
+	total_cost = VAMPCOST_SUNSTEAL
 	completion_sound = 'sound/misc/vcraft.ogg'
-	can_be_initiated_by = INITIATE_LORDE
+	can_be_initiated_by = VAMPIRE_PROJECT_INITIATE_LORDE
+
+/datum/vampire_project/sunsteal/get_start_lock_reason(mob/living/carbon/human/user, obj/structure/vampire/bloodpool/pool)
+	. = ..()
+	if(.)
+		return
+	if(pool.sunstolen || SSticker.sunstolen)
+		return "太阳已被窃走。"
+
+/datum/vampire_project/sunsteal/get_contribution_lock_reason()
+	if(SSticker.sunstolen)
+		return "太阳已被窃走。"
+	return ..()
 
 /datum/vampire_project/sunsteal/on_complete(atom/movable/creation_point)
-	var/obj/structure/vampire/bloodpool/bloodpool = creation_point
-	if(!istype(bloodpool))
+	var/mob/living/sunstealer = initiator_clan?.clan_leader
+	if(QDELETED(sunstealer))
+		sunstealer = initiator
+	if(QDELETED(sunstealer) || !SSticker.sunsteal(sunstealer))
+		fail()
 		return
+	bloodpool.sunstolen = TRUE
+	bloodpool.available_project_types -= type
 
-	SSticker.sunsteal(initiator_clan?.clan_leader)
+/datum/vampire_project/servant/get_start_lock_reason(mob/living/carbon/human/user, obj/structure/vampire/bloodpool/pool)
+	var/summon_lock = get_summon_lock_reason(pool)
+	if(summon_lock)
+		return summon_lock
+	return ..()
+
+/datum/vampire_project/servant/get_contribution_lock_reason()
+	return get_summon_lock_reason(bloodpool)
+
+/datum/vampire_project/servant/waits_for_summon(obj/structure/vampire/bloodpool/pool)
+	return !!pool?.summoning_role
+
+/datum/vampire_project/servant/proc/get_summon_lock_reason(obj/structure/vampire/bloodpool/pool)
+	if(waits_for_summon(pool))
+		return "正在召唤[get_job_title_display(pool.summoning_role)]，请等待召唤结束。"
+	return null
+
+/datum/vampire_project/servant/proc/pick_summon_candidate(list/candidates)
+	for(var/mob/dead/candidate in shuffle(candidates))
+		if(QDELETED(candidate) || !candidate.client || !candidate.key || istype(candidate, /mob/dead/observer/rogue/arcaneeye))
+			continue
+		if(isnewplayer(candidate))
+			var/mob/dead/new_player/lobby_player = candidate
+			if(lobby_player.spawning)
+				continue
+		return candidate
+	return null
 
 /datum/vampire_project/servant/proc/summon(type, atom/feedback_atom)
 	feedback_atom.visible_message("熔炉开始翻涌，从异界召唤一名仆从……")
-	var/list/candidates = pollGhostCandidates("你想扮演血族的[type == "Vampire Servant" ? "仆从" : type == "Vampire Guard" ? "卫士" : "骑士子嗣"]吗？", ROLE_VAMPIRE_SUMMON, null, null, 10 SECONDS, POLL_IGNORE_VL_SERVANT)
-	if(!LAZYLEN(candidates))
-		feedback_atom.visible_message("然而，深处空无一物……")
+	bloodpool.summoning_role = type
+	SStgui.update_uis(bloodpool)
+	var/list/candidates = pollGhostCandidates("你想扮演[get_job_title_display(type)]吗？", ROLE_VAMPIRE_SUMMON, null, null, 10 SECONDS, POLL_IGNORE_VL_SERVANT)
+	bloodpool.summoning_role = null
+	if(QDELETED(feedback_atom))
 		return FALSE
 
-	var/mob/C = pick(candidates)
-	if(!C || !istype(C, /mob/dead))
+	var/mob/dead/C = pick_summon_candidate(candidates)
+	if(!C)
 		feedback_atom.visible_message("然而，深处空无一物……")
 		return FALSE
 
 	. = TRUE
 
-	if(istype(C, /mob/dead/new_player))
+	if(isnewplayer(C))
 		var/mob/dead/new_player/N = C
 		N.close_spawn_windows()
 
@@ -444,39 +679,32 @@
 /datum/vampire_project/servant/servant_t1
 	display_name = "召唤仆从"
 	description = "一名听命于你的忠诚仆从。"
-	total_cost = SERVANT_COST
+	category = CRUCIBLE_CATEGORY_SUMMONING
+	total_cost = VAMPCOST_SERVANT_T1
 	completion_sound = 'sound/misc/vcraft.ogg'
 
 /datum/vampire_project/servant/servant_t1/on_complete(obj/structure/vampire/bloodpool/creation_point)
 	if(!summon("Vampire Servant", creation_point))
-		on_cancel()
+		fail()
 
 /datum/vampire_project/servant/servant_t2
-	display_name = "召唤卫士"
-	description = "一名听命于你的忠诚仆从。"
-	total_cost = SERVANT_T2_COST
+	display_name = "召唤卫兵"
+	description = "一名听命于你的忠诚卫兵。"
+	category = CRUCIBLE_CATEGORY_SUMMONING
+	total_cost = VAMPCOST_SERVANT_T2
 	completion_sound = 'sound/misc/vcraft.ogg'
 
 /datum/vampire_project/servant/servant_t2/on_complete(obj/structure/vampire/bloodpool/creation_point)
 	if(!summon("Vampire Guard", creation_point))
-		on_cancel()
+		fail()
 
 /datum/vampire_project/servant/servant_t3
-	display_name = "召唤骑士子嗣"
-	description = "一名听命于你的忠诚仆从。"
-	total_cost = SERVANT_T3_COST
+	display_name = "召唤骑士衍体"
+	description = "一名听命于你的忠诚骑士衍体。"
+	category = CRUCIBLE_CATEGORY_SUMMONING
+	total_cost = VAMPCOST_SERVANT_T3
 	completion_sound = 'sound/misc/vcraft.ogg'
 
 /datum/vampire_project/servant/servant_t3/on_complete(obj/structure/vampire/bloodpool/creation_point)
 	if(!summon("Vampire Spawn", creation_point))
-		on_cancel()
-
-#undef VAMPCOST_ONE
-#undef VAMPCOST_TWO
-#undef VAMPCOST_THREE
-#undef VAMPCOST_FOUR
-#undef ARMOR_COST
-#undef SUN_STEAL_COST
-#undef SERVANT_COST
-#undef SERVANT_T2_COST
-#undef SERVANT_T3_COST
+		fail()

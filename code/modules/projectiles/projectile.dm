@@ -134,6 +134,14 @@
 	var/guard_deflectable = FALSE
 	/// Multiplier for integrity damage dealt to armor. 1 is default. Higher = harder on armor.
 	var/intdamfactor = 1
+	/// Share of damage dealt to piercing armor's integrity when this gets through it (ties or beats the tier). Null uses the passthrough share.
+	var/pen_integrity_factor
+	/// Share of damage dealt to piercing armor's integrity when the armor stops this outright. Null deals full damage.
+	var/blocked_integrity_factor
+	/// If TRUE, this projectile only embeds when its pen beats the struck zone's piercing armor tier (or the zone is unarmored).
+	var/embed_needs_full_pen = FALSE
+	/// Armor tier the last armor check against this projectile used, recorded before the hit damaged that armor.
+	var/struck_armor_tier = 0
 	/// On ricochet, if ricochet_auto_aim_range is nonzero, we'll consider any mobs within this range of the normal angle of incidence to home in on, higher = more auto aim
 	var/ricochet_auto_aim_angle = 30
 	/// On ricochet, if nonzero, we consider all mobs within this range of our projectile at the time of ricochet to home in on like Revolver Ocelot, as governed by ricochet_auto_aim_angle
@@ -299,11 +307,6 @@
 
 	return BULLET_ACT_HIT
 
-//鼠木修改 弹丸命中声音
-/obj/projectile/proc/play_living_hitsound(atom/source)
-	playsound(source, pick(hitsound), vol_by_damage(), TRUE, -1)
-//鼠木修改 弹丸命中声音结束
-
 /obj/projectile/proc/vol_by_damage()
 	if(src.damage)
 		return CLAMP((src.damage) * 0.67, 30, 100)// Multiply projectile damage by 0.67, then CLAMP the value between 30 and 100
@@ -466,10 +469,6 @@
 	for(var/i in 1 to required_moves)
 		pixel_move(1, FALSE)
 
-/obj/projectile/proc/resolve_impact(atom/target, pointblank = FALSE) // 自定义修改：共用飞行与同格命中入口，普通弹丸同格命中后照常结束。
-	var/result = target.bullet_act(src, def_zone)
-	return pointblank ? BULLET_ACT_HIT : result
-
 /obj/projectile/proc/fire(angle, atom/direct_target)
 	if(QDELETED(src))
 		return
@@ -487,11 +486,9 @@
 		log_combat(firer, original, "开火射向了", src, "来自 [get_area_name(src, TRUE)]")
 	if(direct_target)
 		if(prehit(direct_target))
-			if(resolve_impact(direct_target, TRUE) != BULLET_ACT_FORCE_PIERCE) // 自定义修改：同格穿魂箭继续沿射手朝向飞行。
-				qdel(src)
+			if(!continue_after_direct_hit(direct_target)) // 自定义修改：由命中结果决定同格弹丸是否结束。
 				return
-			permutated |= direct_target
-			angle = dir2angle(firer.dir)
+			angle = dir2angle(firer.dir) // 自定义修改：同格穿魂箭继续沿射手朝向飞行。
 	if(isnum(angle))
 		setAngle(angle)
 	if(spread)

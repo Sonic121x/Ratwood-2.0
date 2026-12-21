@@ -1,5 +1,15 @@
 /proc/get_update_map_display(value)
 	var/static/list/labels = list(
+		"Painter Common Bedroom" = "绘梦师集体寝室", "Painter Bedroom" = "绘梦师寝室",
+		"Painter Kitchen" = "绘梦师厨房", "Painter Vault" = "绘梦师宝库", "Painter Temple" = "绘梦师神殿",
+		"Voice's Chambers" = "沧海之声寝室", "Ritual Room" = "仪式室", "Sail Home" = "扬帆返航",
+		"Bandit Woods" = "自由民林地", "Old Dungeon" = "旧地牢", "Old Gatehouse" = "旧门楼",
+		"Correction Room" = "惩戒室", "Iconoclast's Quarters" = "破像者住处", "Wall of Greed" = "贪婪之墙",
+		"A wall of pure arcyne force. Powerful covetous magic protects the dragon's hoard." = "一面由纯粹奥术之力构成的墙。强大的贪欲魔法守护着巨龙的宝藏。",
+		"Engineer's Storage" = "工程师库房", "Infirmary" = "医务室", "Garden" = "花园", "Herb Garden" = "药圃",
+		"Reanimation Chamber" = "复生室", "Love Nest" = "爱巢", "Harbor Entrance" = "港口入口",
+		"Throneroom Rear Patrol Tunnel" = "王座厅后方巡逻通道",
+		"This key should open anything within the wizard's tower." = "这把钥匙应该能打开法师塔内的所有锁。",
 		"Why is it smiling like that? Wait ... wait- NO!" = "它为什么那样笑？等等……等等——不！",
 		"ducal greatsword" = "公爵大剑", "royal elvish dagger" = "王室精灵匕首", "Kenneth" = "肯尼斯",
 		"Inn Backdoor" = "旅店后门", "Seneschal's Quarters" = "总管住所", "Seneschal's Chambers" = "总管寝室", "Slave Auctions" = "奴隶拍卖场", "sergeant's bedroom" = "军士卧室", "sergeant's office" = "军士办公室", "reinforced roofing" = "加固屋顶", "reinforced window" = "加固窗户",

@@ -180,7 +180,7 @@
 	name = "炉魔焰形剑"
 	desc = "这把剑的诞生本身就是一道谜。为了铸成一柄品质完美的利刃，有人付出了巨大的牺牲。"
 	icon_state = "malumflamberge"
-	max_integrity = 200
+	max_integrity = 777//Costs a riddle to make, so being comically durable is fair while not gamebreaking.
 	max_blade_int = 200
 
 /obj/item/rogueweapon/greatsword/grenz/flamberge/ravox

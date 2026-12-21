@@ -186,6 +186,11 @@
 	if(account)
 		account.registered_role_title = get_role_title_override()
 
+/datum/controller/subsystem/treasury/proc/z121_register_noble_income(mob/living/recipient, amount)
+	var/already_has_income = (recipient in noble_incomes)
+	noble_incomes[recipient] = amount
+	return !already_has_income
+
 /obj/structure/roguemachine/steward/proc/get_bank_role_title(mob/living/carbon/human/owner, compact)
 	var/datum/fund/account = SStreasury.get_account(owner)
 	return html_encode(account?.registered_role_title || job_filter(owner.advjob, owner.job, compact))

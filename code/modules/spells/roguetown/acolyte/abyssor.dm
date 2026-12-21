@@ -391,8 +391,8 @@
 	F.ai_controller.set_blackboard_key(BB_BASIC_MOB_CURRENT_TARGET, target)
 	F.ai_controller.set_blackboard_key(BB_MAIN_TARGET, target)
 	
-	F.visible_message(span_notice("[F] 紧随着 [target] 显现而出……无数獠牙凶狠毕露！"))
-	return TRUE
+	F.visible_message(span_notice("[F]紧随着[target]显现而出……无数獠牙凶狠毕露！"))
+	return F
 
 // No chargetime given this can be cast well in advance.
 /obj/effect/proc_holder/spell/invoked/abyssal_infusion

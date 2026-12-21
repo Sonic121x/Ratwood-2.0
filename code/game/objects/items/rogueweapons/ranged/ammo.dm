@@ -1,9 +1,5 @@
-#define ARROW_DAMAGE		50
-#define BOLT_DAMAGE			70
-#define BULLET_DAMAGE		80
-#define ARROW_PENETRATION	40
-#define BOLT_PENETRATION	50
-#define BULLET_PENETRATION	100
+/// Embedding for a lodged arrow: it stays until pulled out, which takes time and hurts. Heads differ in bleed and tearing.
+#define ARROW_EMBEDDING(bloodloss, removal_pain) list("embedded_fall_chance" = 0, "embedded_unsafe_removal_time" = 15, "embedded_bloodloss" = bloodloss, "embedded_unsafe_removal_pain_multiplier" = removal_pain)
 
 //parent of all bolts and arrows ฅ^•ﻌ•^ฅ
 /obj/item/ammo_casing/caseless/rogue
@@ -167,6 +163,18 @@
 	dropshrink = 0.6
 	possible_item_intents = list(/datum/intent/dagger/cut, /datum/intent/dagger/thrust)
 	max_integrity = 10
+	embedding = ARROW_EMBEDDING(1, 10)
+
+/// Working an arrow out of yourself takes a moment. Someone else can pull it straight out.
+/obj/item/ammo_casing/caseless/rogue/arrow/get_embed_removal_time(mob/user, mob/living/target)
+	if(user != target)
+		return 0
+	return ..()
+
+/// Lodged arrows are drawn from their projectile's sprite.
+/obj/item/ammo_casing/caseless/rogue/arrow/get_embedded_overlay_state()
+	var/obj/projectile/arrow_type = projectile_type
+	return arrow_type ? initial(arrow_type.icon_state) : null
 
 /obj/item/ammo_casing/caseless/rogue/arrow/blunt
 	name = "钝头箭"
@@ -198,6 +206,8 @@
 	另一端装着铁制箭头。系上尾羽后，它 \
 	就会忠实地飞向射手意志所指之处。"
 	projectile_type = /obj/projectile/bullet/reusable/arrow/iron
+	// Barbed: bleeds more and tears coming out.
+	embedding = ARROW_EMBEDDING(1.5, 15)
 
 /obj/item/ammo_casing/caseless/rogue/arrow/iron/decrepit
 	name = "破旧阔头箭"
@@ -212,6 +222,8 @@
 	desc = "一根经蒸汽矫直的箭杆，一端开槽，另一端装着钢制 \
 	箭头。它正是为了对付那些准备更充分的目标而造。"
 	projectile_type = /obj/projectile/bullet/reusable/arrow/steel
+	// Narrow point: a cleaner wound.
+	embedding = ARROW_EMBEDDING(0.75, 8)
 
 /obj/item/ammo_casing/caseless/rogue/arrow/steel/ancient
 	name = "远古锥头箭"
@@ -234,6 +246,11 @@
 	woundclass = BCLASS_PIERCE
 	flag = "piercing"
 	speed = 0.4
+	// Bow damage scales hard with PER, so arrows wear armor at a fraction of it: roughly a sword cut when they glance off,
+	// between a sword and a mace when they get through.
+	pen_integrity_factor = 0.5
+	blocked_integrity_factor = 0.25
+	embed_needs_full_pen = TRUE
 
 /obj/projectile/bullet/reusable/arrow/on_hit(atom/target)
 	..()
@@ -271,8 +288,107 @@
 
 	damage = 40
 	armor_penetration = PEN_LIGHT
-	embedchance = 30
+	embedchance = 60
 	npc_simple_damage_mult = 2
+
+/obj/projectile/bullet/reusable/arrow/iron/paint
+	name = "绘梦箭"
+	ammo_type = null
+	icon_state = "paint_arrow"
+	damage = 10
+	armor_penetration = PEN_LIGHT
+	flag = "piercing"
+	/// Track if this projectile was primed by the paint bow when shot
+	var/primed = FALSE
+	embedchance = 0
+
+/obj/item/ammo_casing/caseless/rogue/arrow/iron/paint
+	name = "梦境碎片"
+	icon_state = "paint_arrow"
+	desc = "一支画出来的箭。若非它泛着虹彩，几乎让人怀疑它是否真的存在。"
+	projectile_type = /obj/projectile/bullet/reusable/arrow/iron/paint/shard
+	item_flags = DROPDEL
+
+/obj/item/ammo_casing/caseless/rogue/arrow/iron/paint/coat
+	name = "护身颜料"
+	desc = "一股无形的力量把颜料聚成一团，能紧紧附着在皮肉上。"
+	projectile_type = /obj/projectile/bullet/reusable/arrow/iron/paint/coat
+
+/obj/item/ammo_casing/caseless/rogue/arrow/iron/paint/grasp
+	name = "深渊触须"
+	desc = "从深海探来攫取猎物的触须，在光下闪烁摇曳。"
+	projectile_type = /obj/projectile/bullet/reusable/arrow/iron/paint/grasp
+
+/obj/projectile/bullet/reusable/arrow/iron/paint/shard/on_hit(atom/target, blocked = 0, piercing_hit = FALSE)
+	// If not primed, or if it didn't hit a living mob, act like a standard arrow
+	if(!primed || !isliving(target))
+		return ..()
+
+	var/mob/living/living_target = target
+	var/mob/living/caster = firer
+
+	living_target.adjustBruteLoss(10)
+	living_target.apply_status_effect(/datum/status_effect/debuff/ink_leak, caster)
+	return ..()
+
+/obj/projectile/bullet/reusable/arrow/iron/paint/coat
+	name = "护身颜料"
+	nodamage = TRUE
+	embedchance = 0
+
+/obj/projectile/bullet/reusable/arrow/iron/paint/coat/on_hit(atom/target, blocked = 0, piercing_hit = FALSE)
+	var/mob/living/carbon/human/H = target
+	// If not primed, or if it didn't hit a living mob, or they have skin armor/ward already, act like a standard arrow
+	if(!primed || !ishuman(target) || H.skin_armor)
+		return ..()
+
+	var/obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint/ward = new /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint(H)
+	H.skin_armor = ward
+	ward.setup_ward(H)
+	ward.set_duration(15 SECONDS) // shouldn't be impossible to wait out but mostly you just want to whack them
+
+	H.visible_message(span_notice("[H]身上覆了一层能护身却易碎的墨汁！"))
+
+/obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint
+	name = "彩绘护盾"
+	desc = "厚厚一层护身颜料。看似能抵挡攻击，却很容易破碎。"
+	break_sound = 'sound/magic/slimesquish.ogg'	// it's paint
+	armor = ARMOR_INDESTRUCTIBLE				// nearly total protection from everything...
+	max_integrity = 1							// but only blocks 1 attack
+	ward_color = "#5c0099"
+
+/obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint/obj_break(damage_flag)
+	if(obj_broken)
+		return
+	obj_broken = TRUE
+	if(ward_owner)
+		ward_owner.visible_message(span_yellow("<i>[ward_owner]身上的颜料褪去了！</i>"))
+	if(break_sound)
+		playsound(get_turf(src), break_sound, 120, TRUE)
+	addtimer(CALLBACK(src, PROC_REF(shatter_delete)), 0)
+
+/obj/projectile/bullet/reusable/arrow/iron/paint/grasp
+	name = "深渊触须"
+	nodamage = TRUE
+	embedchance = 0
+
+/obj/projectile/bullet/reusable/arrow/iron/paint/grasp/on_hit(atom/target, blocked = 0, piercing_hit = FALSE)
+	// If not primed, or if it didn't hit a living mob, or they don't have paint affinity, act like a standard arrow
+	if(!primed || !isliving(target) || !HAS_TRAIT(target, TRAIT_INK_AFFINITY))
+		return ..()
+
+	var/mob/living/living_target = target
+	var/mob/living/caster = firer
+
+	var/target_turf = get_step(caster, get_dir(caster, target))
+	if(!istype(target_turf, /turf/open) || living_target.can_zFall(target_turf))
+		target_turf = get_turf(caster) // fallback: don't put people in walls, or throw them off cliffs
+		living_target.set_resting(TRUE, TRUE)
+	playsound(get_turf(living_target), 'sound/foley/footsteps/FTWAT_1.ogg', 100)
+	playsound(target_turf, 'sound/foley/footsteps/FTWAT_1.ogg', 100)
+	living_target.visible_message(span_warning("一根闪光的触须把[living_target]拽向了[caster]！"), span_warning("一根闪光的触须缠住了我！")) // do this before move so the yanking isn't silent for those near the original location. also out the caster in case they're trying to be sneaky about this
+	living_target.forceMove(target_turf)
+	return ..()
 
 /obj/projectile/bullet/reusable/arrow/iron/decrepit
 	name = "破旧阔头箭"
@@ -287,9 +403,11 @@
 	accuracy = 75
 	damage = 25
 	armor_penetration = PEN_HEAVY
-	embedchance = 80
+	embedchance = 50
 	speed = 0.6
 	npc_simple_damage_mult = 3
+	// Bodkins beat most armor, so they wear it less per hit than blunt weapons do.
+	pen_integrity_factor = 0.35
 
 /obj/projectile/bullet/reusable/arrow/steel/ancient
 	name = "远古锥头箭"
@@ -311,14 +429,15 @@
 	desc = "一支精工锻造的黑钢箭。它撕裂血肉、贯穿铠甲， 并且永 \
 	远落在射手瞄定之处；完美无瑕，唯独造价高昂得令人却步。"
 	projectile_type = /obj/projectile/bullet/reusable/arrow/blacksteel
+	embedding = ARROW_EMBEDDING(0.75, 8)
 
 /obj/projectile/bullet/reusable/arrow/blacksteel
 	name = "黑钢箭"
 	ammo_type = /obj/item/ammo_casing/caseless/rogue/arrow/blacksteel
 	damage = 50
-	armor_penetration = PEN_HEAVY
+	armor_penetration = PEN_BSTEEL
 	icon_state = "blacksteelarrow_proj"
-	embedchance = 80
+	embedchance = 50
 	npc_simple_damage_mult = 7 //..or 350 damage against a mindless mob.
 	accuracy = 100
 
@@ -1202,9 +1321,4 @@
 	poisontype = /datum/reagent/water/blessed
 	poisonamount = 4 //Deals 70 BRUTE and 40 BURN, on top of some mild afterburn.
 
-#undef ARROW_DAMAGE
-#undef BOLT_DAMAGE
-#undef BULLET_DAMAGE
-#undef ARROW_PENETRATION
-#undef BOLT_PENETRATION
-#undef BULLET_PENETRATION
+#undef ARROW_EMBEDDING

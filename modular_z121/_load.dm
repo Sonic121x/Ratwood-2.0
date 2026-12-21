@@ -8,7 +8,10 @@
 #include "stat_helpers.dm"
 #include "fonts/chat_fonts.dm"
 #include "mouse_side_keybindings.dm"
+#include "species/construct_skill_core.dm"
+#include "weapons/projectile_impact.dm"
 #include "spells/patron_symbols.dm"
+#include "spells/dream_omens.dm"
 #include "spells/upstream_type_bridges.dm"
 
 // 庖厨食典：成品饮食配方、肉类来源、基础食材及获得渠道。
@@ -577,6 +580,7 @@
 // 鼠木修改：自定义职业名称
 #include "admin/custom_role_title.dm"
 // 鼠木修改：自定义职业名称结束
+#include "steward_fiscal.dm"
 // 王座大巫妖：原实体接入、战场、受击与仇恨、战斗技能和护卫。
 #include "bosses/lich/config.dm"
 #include "bosses/lich/lich.dm"

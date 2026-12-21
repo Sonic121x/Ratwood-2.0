@@ -1,6 +1,6 @@
 /datum/book_entry/magic1
 	name = "第一章：收集材料"
-	category = "说明"
+	category = ENCYCLOPEDIA_CAT_INSTRUCTIONS
 
 /datum/book_entry/magic1/inner_book_html(mob/user)
 	return {"
@@ -25,7 +25,7 @@
 
 /datum/book_entry/magic2
 	name = "第二章：束缚生物"
-	category = "说明"
+	category = ENCYCLOPEDIA_CAT_INSTRUCTIONS
 
 /datum/book_entry/magic2/inner_book_html(mob/user)
 	return {"

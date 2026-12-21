@@ -12,25 +12,6 @@
 	if(!name && output)
 		name = initial(output.name)
 
-/datum/stew_recipe/proc/generate_html(mob/user)
-	var/html = "<h2>[name]</h2>"
-
-	var/datum/reagent/R = output
-	if(R)
-		html += "<p>烧开一锅热水，然后加入以下任意一种材料。每种材料都能产出 <b>[initial(R.name)]</b>：</p>"
-		if(initial(R.description))
-			html += "<p class='recipe-desc'>[initial(R.description)]</p>"
-
-	if(length(inputs))
-		html += "<ul>"
-		for(var/path in inputs)
-			var/atom/A = path
-			html += "<li>[icon2html(new A, user)] [initial(A.name)]</li>"
-		html += "</ul>"
-
-	html += "<p>每份食材约需炖煮 [cooktime / 10] 秒，消耗 30 打兰水。</p>"
-	return html
-
 // DO NOT SORT the list unless you know what you're doing (refactor it) - I ordered specific recipe before generic one for a reason!!
 
 /datum/stew_recipe/porridge

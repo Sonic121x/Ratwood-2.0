@@ -182,6 +182,10 @@
 	new /obj/effect/decal/cleanable/dreamfiend_ichor/huge(loc)
 	qdel(src)
 
+/mob/living/simple_animal/hostile/rogue/dreamfiend/ancient/summoned/death()
+	new /obj/effect/decal/cleanable/dreamfiend_ichor/huge(loc)
+	qdel(src)
+
 /obj/effect/decal/cleanable/dreamfiend_ichor
 	name = "污秽黑血"
 	desc = "这团漆黑涌动的液体看起来深不见底"

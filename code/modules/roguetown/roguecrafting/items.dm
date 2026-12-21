@@ -564,5 +564,39 @@
 	tools = list(/obj/item/needle)
 	skillcraft = /datum/skill/craft/sewing
 	craftdiff = 2
-	verbage_simple = "sew"
-	verbage = "sews"
+	verbage_simple = "缝制"
+	verbage = "缝制"
+
+/datum/crafting_recipe/roguetown/survival/grenzelchain_legs
+	name = "将格伦泽尔霍夫特绗缝裤与钢制锁甲腿铠叠穿"
+	result = /obj/item/clothing/under/roguetown/chainlegs/grenzelhoft
+	reqs = list(/obj/item/clothing/under/roguetown/chainlegs = 1,
+				/obj/item/clothing/under/roguetown/heavy_leather_pants/grenzelpants = 1)
+	craftdiff = 0
+	req_table = TRUE
+	skip_quality = TRUE
+
+/datum/crafting_recipe/roguetown/survival/grenzelchain_legs/off
+	name = "将格伦泽尔霍夫特绗缝裤与钢制锁甲腿铠拆开"
+	result = list(/obj/item/clothing/under/roguetown/chainlegs = 1, /obj/item/clothing/under/roguetown/heavy_leather_pants/grenzelpants = 1)
+	reqs = list(/obj/item/clothing/under/roguetown/chainlegs/grenzelhoft = 1)
+	craftdiff = 0
+	req_table = TRUE
+	skip_quality = TRUE
+
+/datum/crafting_recipe/roguetown/survival/grenzelhauberk
+	name = "将格伦泽尔霍夫特长摆衬衣与锁子甲叠穿"
+	result = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/grenzelhoft
+	reqs = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1,
+				/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/grenzelhoft = 1)
+	craftdiff = 0
+	req_table = TRUE
+	skip_quality = TRUE
+
+/datum/crafting_recipe/roguetown/survival/grenzelhauberk/off
+	name = "将格伦泽尔霍夫特长摆衬衣与锁子甲拆开"
+	result = list(/obj/item/clothing/suit/roguetown/armor/gambeson/heavy/grenzelhoft = 1, /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk = 1)
+	reqs = list(/obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/grenzelhoft = 1)
+	craftdiff = 0
+	req_table = TRUE
+	skip_quality = TRUE

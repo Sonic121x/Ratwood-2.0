@@ -1,5 +1,8 @@
 /proc/get_scom_tag_display(tag)
 	var/static/list/labels = list(
+		"Painter's Sanctum - Entrance" = "绘梦圣所 - 入口",
+		"Painter's Sanctum - Mess Hall" = "绘梦圣所 - 餐厅",
+		"Painter's Sanctum - Ritual Chamber" = "绘梦圣所 - 仪式厅",
 		"Academy - Desk" = "学院 - 前台",
 		"Academy - Laboratory" = "学院 - 实验室",
 		"Academy - Library" = "学院 - 图书馆",

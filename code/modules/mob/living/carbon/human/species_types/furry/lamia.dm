@@ -15,11 +15,9 @@
 	<br><br> \
 	拉弥亚广泛分布于南海岸地区，她们的部落在万古之前便已在此定居，其大量文字和口述史中\
 	满是关于对沿海地区发动大规模劫掠的记述，因为她们一直在恐吓任何敢于在水域附近定居的种族。\
-	为此，她们遭到其他种族的普遍排斥，唯有阿克西安人和一些沿海西塞亚人是例外，因他们共享着天然的家园。\
-	许多水手都葬身于拉弥亚的爪下。\
+	为此，她们遭到其他种族的普遍排斥，唯有阿克西安人和一些沿海西塞亚人是例外，因他们共享着天然的家园。许多水手都葬身于拉弥亚的爪下。\
 	<br><br> \
-	然而……并非所有拉弥亚都留在了深渊之底，因为有些氏族已远离沿海地区，在沼泽、森林甚至沙漠中定居，\
-	在万古之前便已遍布世界各方。"
+	然而……并非所有拉弥亚都留在了深渊之底，因为有些氏族已远离沿海地区，在沼泽、森林甚至沙漠中定居，在万古之前便已遍布世界各方。"
 
 	skin_tone_wording = "族群"
 
@@ -92,6 +90,7 @@
 		/datum/customizer/organ/horns/lamia,
 		/datum/customizer/organ/penis/lamia, // only tapered or hemi tapered or tentacle
 		/datum/customizer/organ/breasts/human,
+		/datum/customizer/organ/butt/humanoid,
 		/datum/customizer/organ/vagina/anthro,
 		/datum/customizer/bodypart_feature/pubes/feathered,
 		/datum/customizer/bodypart_feature/pits/feathered,

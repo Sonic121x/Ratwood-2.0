@@ -327,3 +327,32 @@
 	icon = 'icons/roguetown/clothing/special/captain.dmi'
 	mob_overlay_icon = 'icons/roguetown/clothing/special/onmob/captain.dmi'
 	dropshrink = 0.8
+
+/obj/item/clothing/under/roguetown/chainlegs/grenzelhoft
+	name = "格伦泽尔霍夫特绗缝裤（叠穿钢制锁甲腿铠）"
+	desc = "鲜艳的格伦泽尔霍夫特绗缝裤外套着一副锁甲腿铠，由一枚枚钢环相扣而成。"
+	icon_state = "grenzelchain_legs"
+	item_state = "grenzelchain_legs"
+	icon = 'icons/roguetown/clothing/pants.dmi'
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/pants.dmi'
+	detail_tag = "_detail"
+	altdetail_tag = "_detailalt"
+	detail_color = "#1d1d22"
+	altdetail_color = "#FFFFFF"
+	max_integrity = ARMOR_INT_LEG_STEEL_CHAIN + 10
+
+/obj/item/clothing/under/roguetown/chainlegs/grenzelhoft/update_icon_state()
+	cut_overlays()
+	if(get_detail_tag())
+		var/mutable_appearance/pic = mutable_appearance(icon(icon, "[icon_state][detail_tag]"))
+		pic.appearance_flags = RESET_COLOR
+		if(get_detail_color())
+			pic.color = get_detail_color()
+		add_overlay(pic)
+
+	if(get_altdetail_tag())
+		var/mutable_appearance/pic2 = mutable_appearance(icon(icon, "[icon_state][altdetail_tag]"))
+		pic2.appearance_flags = RESET_COLOR
+		if(get_altdetail_color())
+			pic2.color = get_altdetail_color()
+		add_overlay(pic2)
