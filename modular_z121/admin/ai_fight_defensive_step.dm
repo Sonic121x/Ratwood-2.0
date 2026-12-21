@@ -79,8 +79,10 @@
 			exit_result = contact ? "移后仍中" : "移后防住"
 			last_exit.counts[exit_result]++
 			dummy_record?.event("避击结果", "第[round_id]轮，[result]")
-	if(recovering_stamina && rest_shifted && round_id > rest_shift_round && is_admin_pilot())
+	// 换角与断线各按实际落地时记下的来招编号判断。起手、追上和同轮追加都不补发。
+	if(recovering_stamina && rest_shifted && round_id > rest_shift_round && uses_rest_footwork())
 		rest_shifted = FALSE
+		recovery_steps.counts["再次获得换角"]++
 	if(isnull(defensive_cutoff) || round_id <= defensive_cutoff)
 		return
 	defensive_cutoff = null

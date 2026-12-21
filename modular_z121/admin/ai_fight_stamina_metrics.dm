@@ -35,11 +35,16 @@
 
 /mob/living/carbon/human/do_unarmed_parry(parrydrain, mob/living/attacker)
 	var/datum/z121_ai_fight/observer = z121_combat_ai
+	var/balance_before = max_stamina - stamina
+	var/fatigue_before = last_fatigued
 	var/previous_pool = observer?.mark_stamina("招架")
 	. = ..()
 	observer?.mark_stamina(previous_pool)
-	if(. && observer && z121_combat_ai == observer)
-		observer.confirm_incoming_round(attacker, "招架")
+	if(observer && z121_combat_ai == observer)
+		// 与持械招架一样只补记实际延后的等待，实付金额由 stamina_add 回执统计。
+		observer.paid_parry(balance_before, fatigue_before)
+		if(.)
+			observer.confirm_incoming_round(attacker, "招架")
 
 /datum/z121_ai_fight/proc/record_stamina_change(previous, added)
 	if(QDELETED(fighter))

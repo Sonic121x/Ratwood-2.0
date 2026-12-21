@@ -389,7 +389,7 @@
 	var/ordinary_retreat = !urgent && purpose && !rest_cut && purpose != "拾回武器" && !is_searching() && to_range > from_range
 	// 落地时一次性记账。普通断线包含绕障后格距不变的情形。回气断线即使走到掩体后
 	// 刚好失去视野也保留编号，下一轮真实交锋才会重新放行。
-	if(!dummy_level?.basic && !urgent && (ishuman(enemy) || (rest_cut && is_admin_pilot())) && (ordinary_retreat || rest_cut || (purpose == "预防下一击" && !is_searching())))
+	if(!dummy_level?.basic && !urgent && (ishuman(enemy) || (rest_cut && uses_rest_footwork())) && (ordinary_retreat || rest_cut || (purpose == "预防下一击" && !is_searching())))
 		defensive_cutoff = incoming_sequence
 	if(dummy_level?.basic && recovering_stamina && !urgent && to_range > from_range && purpose && purpose != "拾回武器")
 		rest_step_used = TRUE

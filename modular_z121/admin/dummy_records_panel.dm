@@ -138,8 +138,20 @@
 		result["反击"] = summary_fields(counters, list("识别机会", "可行", "出手", "命中", "普攻确认实伤"))
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
+	var/list/escapes = movement?["连续避击"] || totals?["代打决策"]?["连续避击"]
+	if(escapes)
+		result["连续避击"] = summary_fields(escapes, list("启动次数", "实际步数", "成功断线", "中途失效", "首步未完成", "部分位移", "无路可走"))
+		if(escapes["启动次数"])
+			result["路线启动"] = summary_fields(escapes, list("启动1步路线", "启动2步路线", "启动3步路线", "剩余步数改道"))
+			result["实际脱困"] = summary_fields(escapes, list("一步脱困", "两步脱困", "三步脱困"))
+		if(escapes["回看盲区"] || escapes["避免重复回看"])
+			result["回看退路"] = summary_fields(escapes, list("回看盲区", "发现背后出口", "回看后移动", "回看后放弃", "回看后失联", "避免重复回看"))
+	if(tempo?["回气可移动时留步秒数"])
+		result["回气留步"] = "[tempo["回气可移动时留步秒数"]] 秒"
+		var/list/holds = tempo["留步原因及秒数"]
+		result["留步原因（秒）"] = summary_fields(holds, holds)
 	for(var/phase in list("正常交锋", "交锋回气"))
-		result["近战避击·[phase]"] = summary_fields(footwork?[phase], list("可行动轮次", "有安全出口", "实际避击步", "确认挥空", "移后仍中", "移后防住", "结果不明"))
+		result["近战避击·[phase]"] = summary_fields(footwork?[phase], list("可行动轮次", "有安全出口", "实际避击步", "确认挥空", "移后仍中", "移后防住", "结果不明", "再次获得防守步", "再次获得换角"))
 	if(movement?["正常交锋"])
 		result["交锋走位"] = summary_fields(movement["正常交锋"], list("双方射程交锋秒数", "可移动但原地互攻秒数", "原地交锋次数", "完成两步换角", "冷却脱距", "冷却回切", "举架中走位"))
 		result["诱空反击"] = summary_fields(pace?["预判攻防"], list("一步诱空", "两步诱空", "诱步期间确认挥空", "挥空后回切"))
@@ -173,7 +185,6 @@
 		var/list/pilot = totals?["代打决策"]
 		result["代打选招"] = summary_fields(pilot?["战术依据"], pilot?["战术依据"])
 		result["代打战果"] = summary_fields(pilot, list("普攻确认重创伤口", "余量告急", "最近告急时余额"))
-		result["连续避击"] = summary_fields(pilot?["连续避击"], list("启动次数", "实际步数", "成功断线", "中途失效", "无路可走"))
 		result["防守复核"] = summary_fields(footwork?["来招"], list("进入防御", "定身未判定", "防御受限", "护甲吸收", "确认实伤", "无客户端命中复核", "结果未知"))
 		result["无心智交缠"] = summary_fields(totals?["武器交缠"], list("大部位证据", "大部位预判"))
 	var/list/endurance = totals?["耐力管理"]

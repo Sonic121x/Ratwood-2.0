@@ -176,6 +176,8 @@
 	var/rest_duration = 0
 	var/rest_walks = 0
 	var/rest_idle_reason
+	var/rest_hold_reason
+	var/rest_hold_at
 	var/tempo_sample_at
 	var/turf/tempo_sample_tile
 	var/attack_delay_reason
@@ -228,6 +230,8 @@
 	if(elapsed > 0)
 		if(rest_idle_reason && fighter?.loc == tempo_sample_tile)
 			rest_idle_times[rest_idle_reason] += elapsed
+			if(dummy_record?.track_rest_footwork)
+				dummy_record.rest_hold_sample(rest_idle_reason, tempo_sample_at)
 		if(attack_delay_reason)
 			attack_delay_times[attack_delay_reason] += elapsed
 	tempo_sample_at = null
@@ -235,12 +239,19 @@
 	rest_idle_reason = null
 	attack_delay_reason = null
 
+// 路线判断可能发生在最近一轮来招的统计窗口外，仅供本拍结束时的可移动留步采样使用。
+/datum/z121_ai_fight/proc/note_rest_hold(reason)
+	rest_hold_at = world.time
+	rest_hold_reason = reason
+
 /datum/z121_ai_fight/proc/note_turn_delay()
 	note_recovery_clock()
 	sample_attack_clock()
 	if(is_searching() || last_commit_at == world.time)
 		return
 	var/idle = recovering_stamina && movement_ready_at() <= world.time && can_walk_for_combat() && !fighter.doing && !fighter.pulledby && !fighter.incapacitated() && (fighter.mobility_flags & MOBILITY_STAND)
+	if(idle && uses_rest_footwork() && (moving || opening_door || fighter.pulling || world.time < special_recovery_until || attack_unresolved()))
+		idle = FALSE
 	var/ready = tempo_ready_at <= world.time && hand_ready()
 	if(!idle && !ready)
 		return
@@ -269,7 +280,9 @@
 		reason = recovering_stamina ? "贴身回气" : "等待出手机会"
 	if(idle)
 		rest_idle_reason = reason
-		if(!dummy_level?.basic && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending())
+		if(rest_hold_at == world.time && rest_hold_reason && !evading && !warned_turfs[fighter.loc])
+			rest_idle_reason = rest_hold_reason
+		else if(!dummy_level?.basic && !evading && !warned_turfs[fighter.loc] && !enemy_attack_pending())
 			if(defense_hold_at == world.time)
 				rest_idle_reason = "主动防守或等回耐"
 			else if(defensive_sample_at == world.time && defensive_hold)
@@ -345,6 +358,18 @@
 		cached_ratings = list()
 	return cached_ratings
 
+/datum/z121_ai_fight/proc/rest_footwork_recap_lines(subject = "")
+	var/list/lines = list()
+	if(!dummy_record?.track_rest_footwork && !uses_rest_footwork() && !pilot_choices)
+		return lines
+	close_tempo_sample()
+	var/summary = pace_detail_text(rest_escape_metrics())
+	if(summary)
+		lines += "[subject]连续避击　[summary]。"
+	if(length(rest_idle_times))
+		lines += "[subject]回气时可移动但留步（秒）　[pace_detail_text(tempo_seconds(rest_idle_times))]。"
+	return lines
+
 /datum/z121_ai_fight/proc/timing_recap_lines()
 	var/turns = regular_turns + extra_turns + reaction_turns
 	var/average = turns > 1 ? "[round((last_combat_turn_at - first_turn_at) / (turns - 1) / (1 SECONDS), 0.001)] 秒" : "样本不足"
@@ -355,6 +380,7 @@
 	)
 	if(!dummy_level?.basic)
 		lines += pacing_recap_lines()
+		lines += rest_footwork_recap_lines()
 		lines += angle_recap()
 		lines += "走位　[format_recap_counts(movement_phases)]。候选检查 [step_checks] 次，同轮复用 [step_reuses] 次。排除原因　[format_recap_counts(step_rejections)]。接敌寻路 [path_searches] 次，连续同起终点 [repeated_searches] 次，复用受阻结论 [blocked_search_skips] 次。"
 	var/charge_summary = charge_avoidance_recap()

@@ -197,6 +197,7 @@
 		dummy_record?.event("发现威胁", "对手[entry.number]")
 	if(!entry.departed_body && (z121_fight_enemy_awake(target) || player?.z121_fight_watch?.has_enemy(target)))
 		if(entry.retired)
+			entry.incoming_round = null
 			entry.observed_state = null
 			entry.reset_stall()
 			entry.seen_at = null
@@ -257,21 +258,25 @@
 		client?.z121_fight_watch?.animal_attack(M)
 		if(!session)
 			session = z121_combat_ai
-		if(session && !session.dummy_level)
+		if(session && !session.dummy_level && session.melee_observer_active())
 			seen = session.observe_hostility(M, M.used_intent)
 			if(seen)
 				session.animal_strike_started(seen)
-				if(session.is_admin_pilot() && M.used_intent)
+				if(!session.duel && session.uses_rest_footwork() && M.used_intent)
 					animal_round = session.observe_melee_round(seen, M, src, M.used_intent)
 	. = ..()
-	if(!QDELETED(session) && session == z121_combat_ai)
-		if(.)
-			session.group_received(M, TRUE)
-		if(!QDELETED(seen) && !QDELETED(M))
-			// 兽击会等待前摇，且可能转给坐骑。只承认本体进入防御并收到的同一击。
-			if(. && animal_round && seen.incoming_round == animal_round && animal_round.defense_checked && session.pilot_can_act())
-				session.confirm_incoming_round(M, "命中")
-			session.animal_strike_ended(seen, M)
+	if(QDELETED(session) || session != z121_combat_ai || QDELETED(M) || !session.melee_observer_active())
+		return .
+	if(animal_round && (QDELETED(seen) || seen.incoming_round != animal_round || !animal_round.current_for(session)))
+		return .
+	// 坐骑转移也会返回 TRUE，脱距和失准则在 checkdefense 前退出。只有本体实际接招才刷新。
+	if(. && (!animal_round || animal_round.defense_checked))
+		session.group_received(M, TRUE)
+	if(animal_round?.defense_checked && !animal_round.confirmed)
+		// 进入防御后仍可能被盾拦下或完全吸收。两者均有交锋，不能据此推断实伤。
+		session.confirm_incoming_round(M, . ? "命中" : "兽击被拦或吸收")
+	if(!QDELETED(seen))
+		session.animal_strike_ended(seen, M)
 
 /datum/z121_ai_fight/proc/group_projectile(mob/living/source, obj/projectile/projectile)
 	SIGNAL_HANDLER

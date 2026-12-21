@@ -105,19 +105,21 @@
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
 	// 余额不足时先走出攻击线。没有出口才允许在真实破绽中原地自救。
-	if(pilot_avoid_depletion() && rest_route_step(escape_only = TRUE))
+	var/needs_exit = rest_escape_priority()
+	if(needs_exit && rest_route_step(escape_only = TRUE))
 		return TRUE
 	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
 	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
 		var/reason = rest_reply_window(distance)
 		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason))
 			return TRUE
-		if(!QDELETED(src) && !pilot_avoid_depletion() && wait_for_rest_feint(distance, reserve))
+		if(!QDELETED(src) && !needs_exit && wait_for_rest_feint(distance, reserve))
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
 	if(conserve_by_binding() && prefer_bind_now())
 		defense_hold_at = world.time
+		note_rest_hold("省耐争取交缠")
 		defensive_observation("省耐争取交缠")
 		return TRUE
 	if(pending_counter())

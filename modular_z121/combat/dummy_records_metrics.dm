@@ -196,8 +196,10 @@
 		),
 		"走位" = movement, "避险" = hazards, "异常与恢复" = recovery, "决策性能" = timing,
 	)
+	if(dummy_record.track_rest_footwork)
+		movement["连续避击"] = rest_escape_metrics()
 	if(pilot_choices)
-		metrics["代打决策"] = pilot_metrics()
+		metrics["代打决策"] = pilot_metrics(movement["连续避击"])
 	if(vision_report)
 		metrics["视野与感知"] = vision_metrics()
 	if(length(observed_species_tactics))

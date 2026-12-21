@@ -3,6 +3,7 @@
 /datum/z121_incoming_round
 	var/id
 	var/revision
+	var/control_revision
 	var/impact
 	var/datum/weakref/intent
 	var/chain_hand
@@ -13,6 +14,15 @@
 	var/whiff = FALSE
 	var/defense_checked = FALSE
 	var/armor_checked = FALSE
+
+/datum/z121_incoming_round/New(datum/z121_ai_fight/session)
+	..()
+	revision = session.vision_revision
+	control_revision = session.control_revision
+
+// 兽击和持械前摇都可能跨过换敌、失联或手动接管。恢复控制后不能补领旧攻击的防守步。
+/datum/z121_incoming_round/proc/current_for(datum/z121_ai_fight/session)
+	return revision == session.vision_revision && control_revision == session.control_revision
 
 /datum/z121_fight_foe
 	var/datum/z121_incoming_round/incoming_round
@@ -42,12 +52,15 @@
 
 /datum/z121_ai_fight/proc/incoming_round_id()
 	var/datum/z121_incoming_round/incoming = primary_foe?.incoming_round
-	return incoming && incoming.revision == vision_revision ? incoming.id : 0
+	return incoming?.current_for(src) ? incoming.id : 0
+
+/datum/z121_ai_fight/proc/melee_observer_active()
+	return !changing_focus && pilot_can_act() && has_control(require_awake = FALSE)
 
 /datum/z121_ai_fight/proc/melee_contact_id(mob/living/attacker)
 	var/datum/z121_fight_foe/entry = foe_entry(attacker)
 	var/datum/z121_incoming_round/incoming = entry?.incoming_round
-	if(!incoming || entry.retired || incoming.revision != vision_revision || abs(world.time - incoming.impact) > world.tick_lag)
+	if(!incoming?.current_for(src) || entry.retired || abs(world.time - incoming.impact) > world.tick_lag)
 		return
 	if(attacker.used_intent && incoming.intent?.resolve() == attacker.used_intent)
 		return incoming.id
@@ -77,7 +90,7 @@
 		dummy_record?.event("双重打击", "对手[entry.number]，来招第[incoming.id]轮，已见副手[incoming.paired_risk ? "，预测相符" : ""]")
 
 /datum/z121_ai_fight/proc/observe_melee_round(datum/z121_fight_foe/entry, mob/living/attacker, atom/victim, datum/intent/intent, obj/item/weapon)
-	if(dummy_level?.basic || !entry || entry.retired || finishing || changing_focus || fighter?.z121_combat_ai != src)
+	if(dummy_level?.basic || !entry || entry.retired || !melee_observer_active())
 		return
 	var/primary = entry == primary_foe
 	if(victim != fighter || (weapon && !visible_melee_weapon(attacker, weapon)))
@@ -93,7 +106,7 @@
 	var/impact_at = world.time + (isanimal(attacker) || (weapon && has_swing_delay(intent)) ? intent.swingdelay : 0)
 	// 仅在实际出手或拦截信号内辨认已经发出的副手。首击有前摇时，追加在首击落下的那拍开始。
 	if(attacker.dualwield_twoswing)
-		if(!incoming || incoming.revision != vision_revision || incoming.extra || abs(world.time - incoming.impact) > world.tick_lag)
+		if(!incoming?.current_for(src) || incoming.extra || abs(world.time - incoming.impact) > world.tick_lag)
 			if(primary)
 				forget_paired_sequence()
 			return
@@ -101,9 +114,8 @@
 	else
 		if(primary && incoming?.chain_hand && !incoming.confirmed)
 			forget_paired_sequence()
-		incoming = new
+		incoming = new(src)
 		incoming.id = ++incoming_sequence
-		incoming.revision = vision_revision
 		entry.incoming_round = incoming
 		entry.incoming_totals["独立来招"]++
 		if(pair && !isnull(pair.following_rounds))
@@ -130,7 +142,7 @@
 // 盾护可能在首击信号前缴掉来袭武器，连同原意图一起销毁。只在进入原生拦截前
 // 核实出手和可见性；拦截失败不计轮次，不读取反制后的新意图。
 /datum/z121_ai_fight/proc/intercept_snapshot(mob/living/attacker, obj/item/weapon)
-	if(dummy_level?.basic || !ishuman(attacker) || !group_can_see(attacker) || !melee_intent(attacker.used_intent, weapon) || attacker.used_intent.noaa)
+	if(dummy_level?.basic || !ishuman(attacker) || !melee_observer_active() || !group_can_see(attacker) || !melee_intent(attacker.used_intent, weapon) || attacker.used_intent.noaa)
 		return
 	if(weapon && (weapon.cleave_sharpness_mult != 1 || !visible_melee_weapon(attacker, weapon)))
 		return
@@ -138,24 +150,23 @@
 	if(!entry || entry.retired)
 		return
 	var/datum/z121_incoming_round/current = entry.incoming_round
-	if(current && current.revision == vision_revision && abs(world.time - current.impact) <= world.tick_lag)
+	if(current?.current_for(src) && abs(world.time - current.impact) <= world.tick_lag)
 		if(attacker.dualwield_twoswing || (!current.confirmed && current.intent?.resolve() == attacker.used_intent))
 			return current
 	if(attacker.dualwield_twoswing)
 		return
-	var/datum/z121_incoming_round/pending = new
-	pending.revision = vision_revision
+	var/datum/z121_incoming_round/pending = new(src)
 	pending.impact = world.time
 	return pending
 
 // 普通伤害、失准、主动攻击和其他攻击者的旧回执均不能刷新防守资格。
 /datum/z121_ai_fight/proc/confirm_incoming_round(mob/living/attacker, result, datum/z121_incoming_round/intercept, dodge_round = 0)
 	var/datum/z121_fight_foe/entry = foe_entry(attacker)
-	if(!entry || entry.retired || finishing || changing_focus || fighter?.z121_combat_ai != src)
+	if(!entry || entry.retired || !melee_observer_active())
 		return
 	var/datum/z121_incoming_round/incoming = entry.incoming_round
 	if(intercept)
-		if(intercept.revision != vision_revision || abs(world.time - intercept.impact) > world.tick_lag)
+		if(!intercept.current_for(src) || abs(world.time - intercept.impact) > world.tick_lag)
 			return
 		if(!intercept.id)
 			incoming = intercept
@@ -175,7 +186,7 @@
 			return
 	else if(!incoming || !group_can_see(attacker) || !attacker.used_intent || incoming.intent?.resolve() != attacker.used_intent)
 		return
-	if(incoming.revision != vision_revision || incoming.whiff || abs(world.time - incoming.impact) > world.tick_lag)
+	if(!incoming.current_for(src) || incoming.whiff || abs(world.time - incoming.impact) > world.tick_lag)
 		return
 	var/contact = result == "命中" || result == "护甲吸收"
 	if(incoming.confirmed && !(contact && incoming.extra && !incoming.contact))
@@ -198,7 +209,7 @@
 
 /datum/z121_ai_fight/proc/confirm_incoming_whiff(datum/intent/intent)
 	var/datum/z121_incoming_round/incoming = primary_foe?.incoming_round
-	if(!incoming || incoming.revision != vision_revision || incoming.confirmed || incoming.whiff || incoming.intent?.resolve() != intent)
+	if(!incoming?.current_for(src) || incoming.confirmed || incoming.whiff || incoming.intent?.resolve() != intent)
 		return
 	incoming.whiff = TRUE
 	primary_foe.incoming_totals["脱距断线挥空"]++

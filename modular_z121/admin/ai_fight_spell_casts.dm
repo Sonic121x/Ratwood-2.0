@@ -81,10 +81,11 @@
 	seen_phalanxes = null
 
 // 附着法印的 loc 可为空。只采样视野内角色实际显示的图层，不读 channeling_spell。
-/datum/z121_ai_fight/proc/observe_spell_casters(list/visible)
+/datum/z121_ai_fight/proc/observe_spell_casters(list/visible, rear_check = FALSE)
 	var/list/current = list()
 	var/list/phalanxes
-	phalanx_front.Cut()
+	if(!rear_check)
+		phalanx_front.Cut()
 	for(var/mob/living/caster in visible)
 		var/running = caster != enemy && caster.m_intent == MOVE_INTENT_RUN && get_dist(fighter, caster) <= 5
 		var/check_marks = length(caster.vis_contents) || caster == volley_caster
@@ -93,6 +94,13 @@
 		if(running)
 			sample_other_runner(caster)
 		if(!check_marks)
+			continue
+		// 回看只补查长矛覆盖。保留正面正在引导的同一法印及首次目击时间。
+		if(rear_check)
+			for(var/obj/effect/gate_phalanx_spear/spear in caster.vis_contents)
+				if(!QDELETED(spear) && spear.alpha && spear.invisibility <= fighter.see_invisible)
+					mark_phalanx_front(caster)
+					break
 			continue
 		var/atom/sign
 		var/obj/effect/spell_rune/rune
@@ -133,8 +141,9 @@
 			seen_cast_names[cue.label]++
 			dummy_record?.event("目击施法", "[cue.label]·[volley ? "悬浮兵器" : (rune ? "头顶法印" : "脚下符文")]")
 		current[caster] = cue
-	visible_casts = current
-	seen_phalanxes = phalanxes
+	if(!rear_check)
+		visible_casts = current
+		seen_phalanxes = phalanxes
 
 /datum/z121_ai_fight/proc/mark_phalanx_front(mob/living/caster)
 	var/turf/front = get_step(caster, caster.dir)

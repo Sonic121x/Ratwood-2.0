@@ -152,7 +152,8 @@
 	if(observed)
 		session.observed_defense_pending = FALSE
 	var/datum/z121_fight_foe/receipt
-	if(session.is_admin_pilot() && session.pilot_can_act() && attacker?.used_intent == intenty && session.melee_contact_id(attacker) && session.group_can_see(attacker))
+	var/track_contact = session.is_admin_pilot() || (!session.duel && isanimal(attacker) && session.uses_rest_footwork())
+	if(track_contact && attacker?.used_intent == intenty && session.melee_contact_id(attacker) && session.melee_observer_active() && session.group_can_see(attacker))
 		receipt = session.foe_entry(attacker)
 		if(receipt.incoming_round.defense_checked)
 			receipt = null

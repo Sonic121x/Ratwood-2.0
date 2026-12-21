@@ -188,6 +188,7 @@
 	SIGNAL_HANDLER
 	if(warning_tile == source.loc)
 		return
+	rest_rear_failure = null
 	if(recovering_stamina && !dummy_level?.basic)
 		// 断线后仅在原落点等待。新断线在实际落地后登记，位移不返还额度。
 		rest_retreat_target = null
@@ -286,6 +287,10 @@
 		return FALSE
 	var/resuming = under_warning
 	refresh_warnings(special, markers)
+	return respond_to_warnings(resuming)
+
+// 回看可能在背后目击来弹。沿用这一拍已见的轨迹，不能先在正面重扫并丢掉它。
+/datum/z121_ai_fight/proc/respond_to_warnings(resuming)
 	if(!under_warning && warned_turfs[fighter.loc])
 		recap_warning_entries++
 		bench_warning_reported = FALSE
@@ -303,6 +308,8 @@
 		// 常规轮次、反击唤醒和副手蓄力循环都经过此处，陷阱不会走下方的强制中断流程。
 		return prioritize_trap_exit()
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
+	if(length(rest_escape_path))
+		reset_rest_escape("预警打断")
 	cancel_extra_turn()
 	clear_turn_cache()
 	reset_angle_plan()
@@ -341,12 +348,14 @@
 			INVOKE_ASYNC(src, PROC_REF(evade_warning))
 	return TRUE
 
-/datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers, observe_only = FALSE)
-	warned_turfs.Cut()
-	warning_impacts.Cut()
-	fire_warnings.Cut()
-	other_unknown_warnings.Cut()
-	waves_here.Cut()
+/datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers, observe_only = FALSE, rear_check = FALSE)
+	// 同一拍的额外观察只补充危险，身后突然出现威胁时仍须避开刚看清的正面落点。
+	if(!rear_check)
+		warned_turfs.Cut()
+		warning_impacts.Cut()
+		fire_warnings.Cut()
+		other_unknown_warnings.Cut()
+		waves_here.Cut()
 	var/pawn_vision = uses_pawn_vision()
 	var/blind = is_blind(fighter)
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
@@ -411,9 +420,10 @@
 	observe_ground_traps(visible, traps)
 	observe_spell_zones(visible, zones)
 	observe_spell_artifacts(visible, artifacts)
-	observe_spell_casters(visible)
+	observe_spell_casters(visible, rear_check)
 	observe_spell_projectiles(visible, projectiles)
-	sample_ranged_rest(visible)
+	if(!rear_check)
+		sample_ranged_rest(visible)
 	// 月光洪流会在同一格连续造成伤害，光束消失前不能把它当作撤离或绕身的落点。
 	for(var/obj/effect/moonlight_wave_segment/beam as anything in beams)
 		if(beam.creator_ref?.resolve() != fighter && spell_visible(beam, visible) && !(fighter.status_flags & GODMODE) && !HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))

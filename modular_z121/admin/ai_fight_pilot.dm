@@ -212,9 +212,10 @@
 		if(world.time >= movement_ready_at() && !moving && !fighter.doing && !fighter.pulledby && can_walk_for_combat())
 			mark_pilot_fatigue("首次可走")
 
-/datum/z121_ai_fight/proc/pilot_metrics()
+/datum/z121_ai_fight/proc/pilot_metrics(list/escapes)
+	// 继续提供版本 13 的字段，复用走位记录的同一份快照。
 	return list(
-		"战术依据" = pilot_choices.Copy(), "连续避击" = rest_escape_metrics(),
+		"战术依据" = pilot_choices.Copy(), "连续避击" = escapes,
 		"普攻确认重创伤口" = pilot_critical_hits,
 		"余量告急" = pilot_risks, "最近告急时余额" = isnull(pilot_risk_balance) ? "无" : pilot_risk_balance,
 		"最近力竭（开战后秒数）" = pilot_exhaustions || list(),
@@ -225,7 +226,7 @@
 	var/list/lines = list(
 		"代打选招　[pace_detail_text(pilot_choices) || "无"]。普攻确认重创伤口 [pilot_critical_hits] 次。",
 		"来招　进入防御 [incoming["进入防御"]]，定身未判定 [incoming["定身未判定"]]，防御受限 [incoming["防御受限"]]，护甲吸收 [incoming["护甲吸收"]]，确认实伤 [incoming["确认实伤"]]，结果未知 [incoming["结果未知"]] 轮。",
-		"防守余量告急 [pilot_risks] 次。连续避击　[pace_detail_text(rest_escape_totals) || "无"]。"
+		"防守余量告急 [pilot_risks] 次。"
 	)
 	for(var/list/entry as anything in pilot_exhaustions)
 		var/list/stages = list()

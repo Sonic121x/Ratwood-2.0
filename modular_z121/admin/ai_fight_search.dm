@@ -36,6 +36,7 @@
 		vision_contact(TRUE)
 	if(last_seen_tile != enemy.loc)
 		last_seen_direction = null
+		rest_rear_failure = null
 	last_seen_tile = enemy.loc
 	last_seen_at = world.time
 	recognize_enemy_species()
@@ -44,6 +45,8 @@
 
 /datum/z121_ai_fight/proc/level_changed(mob/living/source, old_z, new_z)
 	SIGNAL_HANDLER
+	if(source == fighter || !is_searching())
+		reset_rest_route()
 	if(source == fighter && weapon_switch)
 		cancel_weapon_switch()
 	if(uses_pawn_vision())
@@ -94,6 +97,7 @@
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
 	mark_pilot_fatigue(switching ? "切换敌人" : "失联")
+	rest_rear_failure = null
 	clear_pilot_focus()
 	if(weapon_switch)
 		cancel_weapon_switch()

@@ -859,8 +859,8 @@
 	if(restore_combat_loadout(state.opening))
 		return
 	// 回气时不另起换装。已收起旧件时允许在安全空档完成取物，不能一直空手等复攻。
-	var/rearming = weapon_switch && !weapon_switch.stowing && !pilot_avoid_depletion()
-	if((weapon_switch || !state.threatened) && (!resting || !is_admin_pilot() || rearming) && try_weapon_switch(state.opening))
+	var/rearming = weapon_switch && !weapon_switch.stowing && !rest_escape_priority()
+	if((weapon_switch || !state.threatened) && (!resting || !uses_rest_footwork() || rearming) && try_weapon_switch(state.opening))
 		return
 	if(resting)
 		recover_in_motion(state.distance, state.reserve, state.give_ground)
@@ -1437,8 +1437,9 @@
 			other = max(1, visible_enemy_reach())
 	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
-	if(short_escape)
-		if(!rest_escape_matches(origin, destination, contact) || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
+	var/planned_exit = resting_step && uses_rest_footwork()
+	if(short_escape || planned_exit)
+		if(!rest_escape_matches(origin, destination, contact) || !has_control() || !can_observe_enemy() || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
 			return FALSE
 		var/reach = max(1, visible_enemy_reach())
 		var/datum/intent/longest = rest_longest_intent(reach)
@@ -1502,7 +1503,7 @@
 			note_strike_escape(origin, destination)
 		if(contact)
 			note_spacing_move(origin, destination, contact, purpose, urgent, own, other, ran)
-			if(!urgent && !dummy_level?.basic && ((resting_step && (!short_escape || length(rest_escape_path) == 1)) || purpose == "预防下一击"))
+			if(!urgent && !dummy_level?.basic && ((resting_step && !planned_exit) || purpose == "预防下一击"))
 				note_defensive_landing(origin, destination, contact, purpose, step_revision)
 		if(ran)
 			ran_steps++

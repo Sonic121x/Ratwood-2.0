@@ -240,6 +240,7 @@
 		var/rest = fight.pace_detail_text(fight.rest_route_metrics())
 		if(rest)
 			lines += "人偶交锋回气　[rest]。"
+		lines += fight.rest_footwork_recap_lines("人偶")
 		if(fight.rest_replies.attempts)
 			lines += "人偶回气快攻　[fight.rest_replies.attack_summary()]。"
 	return lines

@@ -41,6 +41,9 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	var/dodge_failures = 0
 	var/list/cast_event
 	var/list/incoming_event
+	var/track_rest_footwork = FALSE
+	var/list/rest_hold_event
+	var/rest_hold_end
 
 // 统计的异常不能阻止 AI 启动或安全对练归还生命状态。
 /datum/z121_practice_round/combat_dummy/proc/start_challenge_record()
@@ -93,7 +96,9 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	account = fight.npc_pilot ? fight.npc_pilot.assigned_by : participant.ckey
 	character_name = participant.real_name
 	sustained = fight.sustained_combat()
-	report = list("版本" = 13, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	// 离线、换身或人偶被删除时，结算阶段可能已失去控制权。按开场资格保留本场统计。
+	track_rest_footwork = fight.uses_rest_footwork()
+	report = list("版本" = 14, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -276,6 +281,14 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 			vitals["回气次数"]++
 		event("体力管理", current ? "开始回气" : "结束回气")
 
+// 只合并前后连续、原因相同且确实未移动的样本，避免每拍新增一条留步事件。
+/datum/z121_dummy_record/proc/rest_hold_sample(reason, sample_start)
+	if(!rest_hold_event || rest_hold_end != sample_start || rest_hold_event["说明"] != reason)
+		rest_hold_event = event("回气留步", reason)
+		rest_hold_event["开始秒"] = z121_dummy_record_seconds(sample_start - started)
+	rest_hold_end = world.time
+	rest_hold_event["留步秒数"] = round((world.time - started) / (1 SECONDS) - rest_hold_event["开始秒"], 0.01)
+
 /datum/z121_dummy_record/proc/step_taken(turf/origin, turf/destination, turf/contact, running, evading, purpose, ready_before, ready_after)
 	if(!contact || contact.z != origin.z)
 		return
@@ -287,6 +300,10 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	row["移动前距离"] = before
 	row["移动后距离"] = after
 	row["移动目的"] = purpose
+	if(purpose == "一步断线" || purpose == "连续断线")
+		var/datum/z121_ai_fight/session = session_ref?.resolve()
+		if(length(session?.rest_escape_path))
+			row["剩余步数"] = max(0, length(session.rest_escape_path) - 1)
 	row["移动前可主动后退"] = ready_before ? "是" : "否"
 	row["移动后可主动后退"] = ready_after ? "是" : "否"
 

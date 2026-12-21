@@ -189,11 +189,16 @@
 
 // 只许沿记忆迈出自身相邻的一步，不从这个未知格展开下一层搜索。
 /datum/z121_ai_fight/proc/pawn_memory_edge(turf/from, turf/tile)
-	if(from != fighter.loc || !tile || isnull(pawn_ground?[tile]) || world.time > pawn_ground[tile] + 2 SECONDS)
+	if(from != fighter.loc || !tile)
 		return FALSE
 	if(tile.z != fighter.z || get_dist(from, tile) != 1 || ISDIAGONALDIR(get_dir(from, tile)))
 		return FALSE
-	return !known_trap_on(tile) && !burning_tiles[tile] && !warned_turfs[tile] && !stasis_tiles[tile]
+	if(pawn_ground_danger(tile))
+		return FALSE
+	if(!isnull(pawn_ground?[tile]) && world.time <= pawn_ground[tile] + 2 SECONDS)
+		return TRUE
+	// 第二、三格不写入通用记忆。只有到达上一落点后，才能按原观察时间迈出下一步。
+	return !isnull(rest_escape_seen_at) && world.time <= rest_escape_seen_at + 2 SECONDS && rest_escape_matches(from, tile, last_seen_tile)
 
 /datum/z121_ai_fight/proc/pawn_return_known(turf/from, turf/tile)
 	return pawn_ground && from && !warned_turfs[from] && !known_trap_on(from) && !burning_tiles[from] && pawn_memory_edge(from, tile) && !pawn_floor_seen(tile)
@@ -233,7 +238,7 @@
 	refresh_warnings(observe_only = TRUE)
 	return TRUE
 
-// 回气或确实需要拉开距离、可见退路又不合用时才回头。转身后走原失联清理，不能带着旧招继续打。
+// 普通控距沿用原有观察流程。回气短路单独在 inspect_rest_rear 中采样并复核。
 /datum/z121_ai_fight/proc/check_rear_ground(purpose)
 	if(!uses_pawn_vision() || is_searching() || !last_seen_tile || pawn_rear_check_at > world.time || world.time < movement_ready_at())
 		return FALSE
