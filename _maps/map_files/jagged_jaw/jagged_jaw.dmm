@@ -115,10 +115,42 @@
 /obj/item/chair/stool/bar/rogue,
 /turf/open/floor/rogue/ruinedwood,
 /area/rogue/indoors/town/grim)
+"aao" = (
+/obj/structure/roguemachine/contractledger{
+	layer = 3
+	},
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/indoors/town/tavern/grim)
+"aap" = (
+/obj/effect/decal/edge{
+	color = "#3f3f3f";
+	dir = 8
+	},
+/obj/structure/standingbell{
+	dir = 1;
+	name = "clinic service bell"
+	},
+/turf/open/floor/rogue/cobblerock/no_smooth,
+/area/rogue/outdoors/town/grim)
 "aaq" = (
 /obj/item/roguebin/water,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/inq)
+"aar" = (
+/obj/structure/broadcast_horn/paid{
+	broadcaster_tag = "Public Broadcaster";
+	pixel_y = 8
+	},
+/turf/closed/wall/mineral/rogue/stone,
+/area/rogue/outdoors/town/grim)
+"aas" = (
+/obj/structure/table/wood/long_table{
+	dir = 1
+	},
+/obj/structure/bars/shop,
+/obj/structure/bell_common,
+/turf/open/floor/rogue/concrete,
+/area/rogue/indoors/town/physician)
 "aat" = (
 /obj/structure/flora/roguegrass/water/reeds,
 /turf/open/floor/rogue/naturalstone,
@@ -127,6 +159,15 @@
 /obj/structure/fluff/railing/fence,
 /turf/open/floor/rogue/twig,
 /area/rogue/outdoors/woods/grim/southeast)
+"aav" = (
+/obj/structure/bars/shop,
+/obj/structure/table/wood/poor,
+/obj/structure/bars/passage/shutter/open{
+	redstone_id = "stewardshutter"
+	},
+/obj/structure/bell_common,
+/turf/open/floor/rogue/cobble,
+/area/rogue/indoors/town/steward/grim)
 "aaw" = (
 /obj/effect/landmark/quest_spawner/generic,
 /turf/open/floor/rogue/dirt/road,
@@ -150,6 +191,37 @@
 /obj/effect/turf_decal/weather/dirt,
 /turf/open/floor/rogue/grasscold,
 /area/rogue/outdoors/town/roofs/grim)
+"aaz" = (
+/obj/structure/table/wood/long_table{
+	dir = 1
+	},
+/obj/structure/bars/shop,
+/obj/structure/bars/passage/shutter{
+	redstone_id = "trader_shutter"
+	},
+/obj/structure/bell_common,
+/turf/open/floor/rogue/concrete,
+/area/rogue/indoors/town/shop)
+"aaA" = (
+/obj/structure/stationary_bell{
+	name = "Keep Bell";
+	pixel_x = -32;
+	pixel_y = -20
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/outdoors/town/roofs/keep/grim)
+"aaB" = (
+/obj/item/rogueweapon/mace/church,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/outdoors/town/roofs/keep/grim)
+"aaC" = (
+/obj/structure/table/wood/large_table{
+	dir = 4
+	},
+/obj/structure/bars/shop,
+/obj/structure/bell_common,
+/turf/open/floor/rogue/concrete,
+/area/rogue/indoors/town/tavern/grim)
 "aaF" = (
 /turf/open/floor/rogue/rooftop/green/corner1,
 /area/rogue/outdoors/town/roofs/grim)
@@ -10316,6 +10388,9 @@
 	color = "#3f3f3f";
 	dir = 4
 	},
+/obj/structure/standingbell{
+	name = "guild service bell"
+	},
 /turf/open/floor/rogue/herringbone,
 /area/rogue/indoors/town/dwarfin/grim)
 "bkB" = (
@@ -18399,6 +18474,7 @@
 /obj/structure/bars/passage/shutter{
 	redstone_id = "weaponsmith_shutter"
 	},
+/obj/structure/bell_common,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/dwarfin/grim)
 "cjQ" = (
@@ -36361,10 +36437,10 @@
 	color = "#3f3f3f";
 	dir = 4
 	},
-/obj/structure/fluff/alch,
 /obj/structure/curtain/brown{
 	pixel_x = 32
 	},
+/obj/structure/fluff/alch/folding,
 /turf/open/floor/rogue/hexstone,
 /area/rogue/indoors/town/grim)
 "erV" = (
@@ -94857,9 +94933,7 @@
 /obj/structure/roguemachine/talkstatue/mercenary{
 	pixel_y = -32
 	},
-/obj/structure/roguemachine/contractledger{
-	layer = 3
-	},
+/obj/structure/roguemachine/talkstatue/mercenary,
 /turf/open/floor/rogue/ruinedwood/spiral,
 /area/rogue/indoors/town/tavern/grim)
 "lsJ" = (
@@ -110818,11 +110892,11 @@
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/outdoors/beach/grim)
 "nqA" = (
-/obj/structure/fluff/alch,
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
 	dir = 4
 	},
+/obj/structure/fluff/alch/folding,
 /turf/open/floor/rogue/herringbone,
 /area/rogue/indoors/town/grim)
 "nqC" = (
@@ -133466,6 +133540,7 @@
 /obj/structure/table/wood/large_table,
 /obj/machinery/light/rogue/torchholder/r,
 /obj/structure/bars/shop,
+/obj/structure/bell_common,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/tavern/grim)
 "qaw" = (
@@ -180296,6 +180371,7 @@
 /obj/structure/bars/passage/shutter{
 	redstone_id = "tailor_shutter"
 	},
+/obj/structure/bell_common,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/dwarfin/grim)
 "vBa" = (
@@ -182669,6 +182745,7 @@
 /obj/structure/bars/passage/shutter{
 	redstone_id = "armourer_shutter"
 	},
+/obj/structure/bell_common,
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/dwarfin/grim)
 "vOy" = (
@@ -503212,7 +503289,7 @@ psY
 bsK
 bKl
 vdB
-cjv
+aaC
 cjv
 wKb
 pVS
@@ -505088,7 +505165,7 @@ bKv
 pOJ
 iPM
 ipE
-ksj
+aas
 uZs
 tcQ
 tcQ
@@ -505848,7 +505925,7 @@ wwl
 cVw
 oQD
 vCm
-laL
+aap
 smN
 aqv
 vnF
@@ -507012,7 +507089,7 @@ woF
 nGb
 vrZ
 vrZ
-vrZ
+aaz
 mzK
 uFN
 tdF
@@ -507796,7 +507873,7 @@ vYi
 bsK
 bsK
 lsI
-pVS
+aao
 tID
 lZI
 eQm
@@ -513157,7 +513234,7 @@ kCX
 kCX
 rgt
 rgt
-rgt
+aav
 kCX
 kCX
 oqW
@@ -518876,7 +518953,7 @@ bWe
 bWe
 bWe
 bWe
-dFL
+aar
 bxZ
 dFL
 nhD
@@ -519258,7 +519335,7 @@ gRB
 gRB
 gRB
 gRB
-taK
+aDp
 aDp
 aDp
 aDp
@@ -766372,8 +766449,8 @@ aAV
 jAA
 viL
 viL
-viL
-viL
+aaA
+aaB
 viL
 fIq
 pzr
