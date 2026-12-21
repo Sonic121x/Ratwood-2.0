@@ -83,7 +83,7 @@ GLOBAL_DATUM(encyclopedia, /datum/encyclopedia)
 	var/static/list/section_order = list(LIBRARY_SECTION_GUIDES, LIBRARY_SECTION_CRAFTING)
 	for(var/obj/item/recipe_book/book_type as anything in subtypesof(/obj/item/recipe_book))
 		var/obj/item/recipe_book/book = new book_type()
-		if(length(book.types) && (book.can_spawn || book.encyclopedia_only))
+		if(book.encyclopedia_only || (book.can_spawn && length(book.types))) // 自定义修改：允许百科专用章节仅由动态条目组成
 			var/datum/encyclopedia_chapter/chapter = build_chapter(book)
 			chapters += chapter
 			chapters_by_key[chapter.chapter_key()] = chapter
@@ -157,12 +157,12 @@ GLOBAL_DATUM(encyclopedia, /datum/encyclopedia)
 			"name" = name,
 			"key" = key,
 			"category" = kind.category(path) || ENCYCLOPEDIA_CAT_OTHER,
-			"terms" = entry_search_terms(key),
+			"terms" = kind.z121_search_terms(path) || entry_search_terms(key), // 自定义修改：允许文字指南按操作名和小标题检索
 		))
-	// Generated entries come with Step Recipes.
-	if(/datum/food_recipe in book.types)
-		for(var/datum/encyclopedia_kind/kind as anything in generated_kinds)
-			var/list/generated = kind.generated_entries()
+
+	for(var/datum/encyclopedia_kind/kind as anything in generated_kinds) // 自定义修改：按章节收录动态生成的指南和烹饪配方
+		var/list/generated = kind.z121_chapter_entries(book) // 自定义修改：只取当前配方书对应的条目
+		if(length(generated)) // 自定义修改：跳过不属于本章的条目类型
 			for(var/key in generated)
 				var/datum/entry = generated[key]
 				var/name = kind.generated_name(entry)
@@ -172,7 +172,7 @@ GLOBAL_DATUM(encyclopedia, /datum/encyclopedia)
 						"name" = name,
 						"key" = key,
 						"category" = category,
-						"terms" = entry_search_terms(key),
+						"terms" = kind.z121_search_terms(entry) || entry_search_terms(key), // 自定义修改：支持用气息、成品别名或职业名检索指南
 					))
 	chapter.entries = sortTim(entries, GLOBAL_PROC_REF(cmp_encyclopedia_entries))
 	var/list/categories = list()

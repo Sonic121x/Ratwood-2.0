@@ -628,3 +628,12 @@
 #include "inland/water.dm"
 #include "inland/fixtures.dm"
 #include "molten/pools.dm"
+
+// OOC 百科读取已经注册的烹饪、炼金、工艺和角色资料。
+#include "encyclopedia/index.dm"
+#include "food/cuisine_encyclopedia.dm"
+#include "encyclopedia/alchemy.dm"
+#include "encyclopedia/artificer.dm"
+#include "encyclopedia/characters.dm"
+#include "encyclopedia/customization.dm"
+#include "encyclopedia/medical.dm"
