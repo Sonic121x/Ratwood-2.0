@@ -222,32 +222,9 @@
 	stock_new(list(/obj/item/book/rogue/bookofpriests, /obj/item/clothing/neck/roguetown/psicross), 20)
 	update_icon()
 
-// AP-specific services use the local mail, fountain and druid systems.
+// AP-specific services use the local mail and druid systems.
 /obj/structure/roguemachine/mail/pilgrim
 	mailtag = "浴场内室"
-
-/obj/structure/well/fountain/mana/pilgrim
-	name = "梦泉"
-	desc = "沉寂时，泉水和清水无异。拉动附近的机关，便能唤醒泉中的魔力。"
-	redstone_structure = TRUE
-	icon_state = "fountain"
-	var/awakened = FALSE
-
-/obj/structure/well/fountain/mana/pilgrim/redstone_triggered(mob/user)
-	awakened = !awakened
-	icon_state = awakened ? "manafountain" : "fountain"
-	visible_message(span_notice(awakened ? "梦泉泛起了幽蓝的光。" : "梦泉的光芒消退了。"))
-
-/obj/structure/well/fountain/mana/pilgrim/onbite(mob/user)
-	if(!awakened)
-		to_chat(user, span_notice("泉中的魔力还在沉睡。"))
-		return
-	return ..()
-
-/obj/structure/well/fountain/mana/pilgrim/drink_mana(mob/user, mob/living/L)
-	if(!awakened)
-		return TRUE
-	return ..()
 
 /obj/structure/fluff/divine/shrine/pilgrim
 	parent_type = /obj/structure/flora/roguetree/wise

@@ -581,6 +581,8 @@
 	droning_sound = 'sound/music/area/peace.ogg'
 
 /area/rogue/under/cave/abyssor/inner/grim
+	// 圣所内沿用梦者的室内环境，外层石窟仍保留洞穴伏击。
+	parent_type = /area/rogue/indoors/dreamer
 	name = "深渊圣所"
 	first_time_text = "深渊圣所"
 

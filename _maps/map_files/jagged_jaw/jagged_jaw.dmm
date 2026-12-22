@@ -1856,7 +1856,7 @@
 /area/rogue/outdoors/beach/forest/north/grim)
 "akN" = (
 /obj/structure/table/church/end,
-/obj/effect/spawner/lootdrop/potion_ingredient/herb,
+/obj/effect/spawner/lootdrop/roguetown/dream_material/tier1,
 /obj/machinery/light/rogue/candle/blue,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
@@ -6833,7 +6833,7 @@
 	color = "#3f3f3f";
 	dir = 10
 	},
-/obj/effect/spawner/lootdrop/potion_ingredient,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "aOl" = (
@@ -20079,7 +20079,7 @@
 /turf/open/floor/carpet/royalblack,
 /area/rogue/indoors/shelter/bog/skeletonfort/grim)
 "cvA" = (
-/obj/structure/well/fountain/mana/pilgrim{
+/obj/structure/roguemachine/dream_pool{
 	redstone_id = "dreampool"
 	},
 /turf/open/rebound,
@@ -20648,6 +20648,10 @@
 	},
 /turf/open/floor/rogue/ruinedwood,
 /area/rogue/indoors/town/grim)
+"cyX" = (
+/obj/effect/landmark/start/painter/pilgrim,
+/turf/open/floor/rogue/tile/bluebrick,
+/area/rogue/under/cave/abyssor/inner/grim)
 "czb" = (
 /obj/structure/flora/roguetree/stump{
 	pixel_x = -10;
@@ -37887,7 +37891,9 @@
 /turf/open/floor/rogue/concrete,
 /area/rogue/outdoors/town/grim)
 "eAh" = (
-/obj/structure/closet/crate/chest/neu,
+/obj/structure/closet/crate/chest/neu{
+	lockid = "painterleader"
+	},
 /obj/item/canvas,
 /obj/item/canvas,
 /obj/item/canvas,
@@ -41246,6 +41252,16 @@
 	},
 /turf/open/floor/rogue/naturalstone,
 /area/rogue/outdoors/bog/north/grim)
+"eUJ" = (
+/obj/effect/decal/edge{
+	color = "#3f3f3f";
+	dir = 4
+	},
+/obj/effect/landmark/start/dreamer_herald/pilgrim{
+	dir = 4
+	},
+/turf/open/floor/rogue/tile/bluebrick,
+/area/rogue/under/cave/abyssor/inner/grim)
 "eUL" = (
 /obj/effect/decal/edge{
 	color = "#3f3f3f";
@@ -45967,7 +45983,7 @@
 /obj/structure/mineral_door/wood/donjon/stone/tough{
 	name = "Sewer Access";
 	locked = 1;
-	lockid = "church"
+	lockid = "painter"
 	},
 /turf/open/floor/rogue/concrete,
 /area/rogue/under/cave/abyssor/inner/grim)
@@ -52663,6 +52679,7 @@
 /obj/effect/decal/edge{
 	color = "#3f3f3f"
 	},
+/obj/effect/landmark/start/dreamer_maris/pilgrim,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "gpA" = (
@@ -56034,7 +56051,7 @@
 	color = "#3f3f3f";
 	dir = 4
 	},
-/obj/structure/ritualcircle/abyssor,
+/obj/structure/roguemachine/ritual_rune,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "gLe" = (
@@ -56705,6 +56722,7 @@
 /obj/effect/decal/edge{
 	color = "#3f3f3f"
 	},
+/obj/effect/landmark/start/dreamer_maris/pilgrim,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "gPv" = (
@@ -59833,7 +59851,7 @@
 	color = "#3f3f3f";
 	dir = 5
 	},
-/obj/effect/spawner/lootdrop/potion_ingredient,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "hjN" = (
@@ -59912,7 +59930,7 @@
 /area/rogue/indoors/town/magician/grim)
 "hkk" = (
 /obj/structure/mineral_door/bars{
-	lockid = "church";
+	lockid = "painter";
 	locked = 1
 	},
 /turf/open/floor/rogue/concrete,
@@ -74739,6 +74757,16 @@
 /obj/item/book/rogue/beardling,
 /turf/open/floor/rogue/blocks,
 /area/rogue/under/cave/mazedungeon)
+"iVy" = (
+/obj/effect/decal/edge{
+	color = "#3f3f3f";
+	dir = 1
+	},
+/obj/effect/landmark/start/dreamer_herald/pilgrim{
+	dir = 1
+	},
+/turf/open/floor/rogue/tile/bluebrick,
+/area/rogue/under/cave/abyssor/inner/grim)
 "iVA" = (
 /obj/structure/closet/crate/chest/wicker{
 	opened = 1
@@ -87779,6 +87807,16 @@
 /obj/structure/fluff/railing/corner/north_east,
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/indoors/town/grim)
+"kyM" = (
+/obj/effect/decal/edge{
+	color = "#3f3f3f";
+	dir = 8
+	},
+/obj/effect/landmark/start/dreamer_herald/pilgrim{
+	dir = 8
+	},
+/turf/open/floor/rogue/tile/bluebrick,
+/area/rogue/under/cave/abyssor/inner/grim)
 "kyN" = (
 /obj/structure/fluff/walldeco/church/line{
 	dir = 1
@@ -93047,7 +93085,8 @@
 /turf/open/floor/rogue/dirt/road,
 /area/rogue/outdoors/mountains/decap/grim)
 "lfK" = (
-/turf/open/water/ocean,
+/obj/item/dream_material/dream_seed,
+/turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "lfO" = (
 /turf/open/floor/rogue/cobblerock,
@@ -127352,6 +127391,7 @@
 	pixel_x = -3;
 	pixel_y = 3
 	},
+/obj/effect/spawner/lootdrop/roguetown/dream_material/geyser,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
 "ppr" = (
@@ -143716,10 +143756,11 @@
 	pixel_x = 1;
 	pixel_y = 17
 	},
-/obj/item/alch/seeddust{
+/obj/item/dream_material/dream_seed{
 	pixel_x = -5;
 	pixel_y = 0
 	},
+/obj/effect/spawner/lootdrop/roguetown/dream_material/seeds,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
 "rmN" = (
@@ -144228,7 +144269,7 @@
 	color = "#3f3f3f";
 	dir = 6
 	},
-/obj/effect/spawner/lootdrop/potion_ingredient,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "rqd" = (
@@ -145294,6 +145335,7 @@
 	pixel_x = 9;
 	pixel_y = -2
 	},
+/obj/effect/spawner/lootdrop/roguetown/dream_material/geyser,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
 "rwU" = (
@@ -145690,10 +145732,10 @@
 /area/rogue/indoors/town/bath/grim)
 "ryT" = (
 /obj/structure/closet/crate/roguecloset/inn,
-/obj/item/clothing/head/roguetown/roguehood/abyssor,
-/obj/item/clothing/head/roguetown/roguehood/abyssor,
-/obj/item/clothing/head/roguetown/roguehood/abyssor,
-/obj/item/clothing/head/roguetown/roguehood/abyssor,
+/obj/item/clothing/head/roguetown/roguehood/abyssor_painter,
+/obj/item/clothing/head/roguetown/roguehood/abyssor_painter,
+/obj/item/clothing/head/roguetown/roguehood/abyssor_painter,
+/obj/item/clothing/head/roguetown/roguehood/abyssor_painter,
 /obj/item/clothing/suit/roguetown/shirt/robe/abyssor_painter,
 /obj/item/clothing/suit/roguetown/shirt/robe/abyssor_painter,
 /obj/item/clothing/suit/roguetown/shirt/robe/abyssor_painter,
@@ -147888,7 +147930,7 @@
 /area/rogue/indoors/town/physician)
 "rNA" = (
 /obj/structure/table/church,
-/obj/effect/spawner/lootdrop/potion_ingredient/herb,
+/obj/effect/spawner/lootdrop/roguetown/dream_material/tier1,
 /obj/machinery/light/rogue/candle/blue,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
@@ -158136,8 +158178,17 @@
 /turf/open/floor/rogue/concrete/bronze,
 /area/rogue/under/cave/grimspyre/depths/ancientforge)
 "sWa" = (
-/obj/structure/closet/crate/chest/wicker,
-/obj/item/paper,
+/obj/structure/closet/crate/chest/wicker{
+	lockid = "paintervault";
+	locked = 1
+	},
+/obj/item/dream_material/parchment_raw,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
+/obj/effect/spawner/lootdrop/roguetown/dream_material/tier1,
+/obj/effect/spawner/lootdrop/roguetown/dream_material/tier1,
 /turf/open/floor/rogue/churchrough,
 /area/rogue/under/cave/abyssor/inner/grim)
 "sWc" = (
@@ -176628,6 +176679,14 @@
 /obj/structure/flora/roguegrass/bush/wall,
 /turf/open/floor/rogue/grass,
 /area/rogue/outdoors/mountains/grim)
+"veo" = (
+/obj/structure/mineral_door/wood/donjon/stone{
+	locked = 1;
+	lockid = "painter";
+	name = "Abyssal Sanctum"
+	},
+/turf/open/floor/rogue/concrete,
+/area/rogue/indoors/town/church/chapel/grim)
 "veq" = (
 /obj/structure/vine,
 /turf/closed/wall/mineral/rogue/stone/unbreakable,
@@ -177528,7 +177587,7 @@
 /area/rogue/under/town/basement/grim)
 "vjO" = (
 /obj/structure/mineral_door/wood/fancywood{
-	lockid = "church";
+	lockid = "painter";
 	name = "Abyssal Sanctum";
 	locked = 1
 	},
@@ -186699,7 +186758,7 @@
 	color = "#3f3f3f";
 	dir = 9
 	},
-/obj/effect/spawner/lootdrop/potion_ingredient,
+/obj/effect/spawner/lootdrop/roguetown/dream_material,
 /turf/open/floor/rogue/tile/bluebrick,
 /area/rogue/under/cave/abyssor/inner/grim)
 "wmP" = (
@@ -195160,7 +195219,8 @@
 /area/rogue/under/cave/grim/hamlet)
 "xmR" = (
 /obj/structure/table/church/m,
-/obj/item/rogueweapon/woodstaff,
+/obj/effect/spawner/lootdrop/roguetown/random_paint_staff,
+/obj/effect/spawner/lootdrop/roguetown/random_paint_staff,
 /obj/structure/lever/wall{
 	pixel_y = 30;
 	redstone_id = "dreampool"
@@ -391418,7 +391478,7 @@ rpZ
 niI
 niI
 ozi
-niI
+eUJ
 cTq
 hjM
 wRh
@@ -391797,12 +391857,12 @@ rRB
 jHR
 one
 gPq
-lfK
+ewc
 lfK
 efW
 lfK
-lfK
-mLg
+ewc
+iVy
 aJy
 jHR
 uhK
@@ -392179,11 +392239,11 @@ jJT
 jHR
 rNA
 wDA
-lfK
+ewc
 ePX
 qCn
 ffQ
-lfK
+ewc
 mLg
 rRB
 jHR
@@ -392560,7 +392620,7 @@ hkk
 jHR
 jHR
 xmR
-ewc
+cyX
 gLb
 lyh
 cvA
@@ -392943,11 +393003,11 @@ mcE
 jHR
 akN
 wDA
-lfK
+ewc
 raG
 yjZ
 vFU
-lfK
+ewc
 mLg
 rRB
 jHR
@@ -393325,12 +393385,12 @@ mcE
 lpl
 vUh
 gpz
-lfK
-lfK
+ewc
+ewc
 bVz
-lfK
-lfK
-mLg
+ewc
+ewc
+iVy
 iOT
 jHR
 wuI
@@ -393710,7 +393770,7 @@ aOk
 xqM
 ahu
 ila
-ahu
+kyM
 ahu
 wmO
 rxa
@@ -513662,7 +513722,7 @@ qvC
 cdS
 uRw
 hiA
-hiA
+veo
 uRw
 hiA
 aod

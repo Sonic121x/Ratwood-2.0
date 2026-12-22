@@ -60,6 +60,35 @@
 	jobspawn_override = list(name)
 	LAZYADDASSOCLIST(GLOB.jobspawn_overrides, name, src)
 
+// 梦者沿用各自的职业名和出生覆盖，迟到时仍从深渊圣所进入。
+/obj/effect/landmark/start/painter/pilgrim
+	delete_after_roundstart = FALSE
+
+/obj/effect/landmark/start/dreamer_herald/pilgrim
+	delete_after_roundstart = FALSE
+
+/obj/effect/landmark/start/dreamer_maris/pilgrim
+	delete_after_roundstart = FALSE
+
+// 开局和迟到都会随机选取覆盖地标。多人岗位抽到有人站的格子时，优先用同职业的空位。
+/obj/effect/landmark/start/proc/try_other_dreamer_start(mob/M, buckle)
+	if(!(locate(/mob/living) in loc))
+		return FALSE
+	for(var/obj/effect/landmark/start/spot in GLOB.jobspawn_overrides[name])
+		if(locate(/mob/living) in spot.loc)
+			continue
+		spot.JoinPlayerHere(M, buckle)
+		return TRUE
+	return FALSE
+
+/obj/effect/landmark/start/dreamer_herald/pilgrim/JoinPlayerHere(mob/M, buckle)
+	if(!try_other_dreamer_start(M, buckle))
+		return ..()
+
+/obj/effect/landmark/start/dreamer_maris/pilgrim/JoinPlayerHere(mob/M, buckle)
+	if(!try_other_dreamer_start(M, buckle))
+		return ..()
+
 // 镇民和居民共用大厅的座位。满座时只沿同层通道找空地，避免把后来的人都叠在第一张椅子上。
 /obj/effect/landmark/start/villager/JoinPlayerHere(mob/M, buckle)
 	if(SSmapping?.current_map?.map_name != "Pilgrim" || !(locate(/mob/living) in loc))
