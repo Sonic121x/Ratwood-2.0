@@ -61,8 +61,6 @@
 			ids |= list(TRAIT_ANCIENT_EXISTENCE, TRAIT_SMITHING_EXPERT, TRAIT_HOMESTEAD_EXPERT, TRAIT_SEWING_EXPERT, TRAIT_SURVIVAL_EXPERT, TRAIT_ALCHEMY_EXPERT)
 		if(/datum/virtue/succubus/bloodline)
 			ids |= list(TRAIT_SUCCUBUS_BLOODLINE, TRAIT_BEAUTIFUL, TRAIT_GOODLOVER)
-		if(/datum/virtue/utility/serpent_belly)
-			ids |= "蛇腹者"
 	return ids
 
 /datum/z121_character_catalog/proc/write_choices(datum/z121_guide_index/index)
