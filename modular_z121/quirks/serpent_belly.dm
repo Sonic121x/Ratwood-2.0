@@ -595,7 +595,7 @@
 			qdel(belly)
 		return
 	to_chat(host, span_warning("胃袋被摘去了，腹中的分量再也留不住……"))
-	host.vomit()
+	INVOKE_ASYNC(host, TYPE_PROC_REF(/mob/living/carbon, vomit))
 
 // apply_damage 的第一行就会发出该信号，带伤害数值、类型与实际部位。
 /datum/component/z121_serpent_belly/proc/on_damage_applied(datum/source, damage, damagetype, def_zone)
