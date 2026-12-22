@@ -63,13 +63,20 @@
 /obj/effect/proc_holder/spell/perform(list/targets, recharge = TRUE, mob/user = usr)
 	if(istype(user?.loc, /obj/effect/z121_serpent_stomach) && (istype(src, /obj/effect/proc_holder/spell/targeted/shapeshift) || istype(src, /obj/effect/proc_holder/spell/self/wildshape)))
 		to_chat(user, span_warning("狭窄的血肉把我箍得死死的，我变不了形。"))
+		revert_cast(user)
 		return FALSE
 	return ..()
 
 /datum/action/cooldown/spell/PreActivate(atom/target)
+	if(z121_sling_blocks_ability(owner))
+		return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
 	if(!stomach)
-		return ..()
+		. = ..()
+		// 异步选单中断时，原生 Activate 的失败分支可能再次登记鼠标按下信号。
+		if(!. && !QDELETED(src) && owner?.client && z121_sling_blocks_ability(owner, FALSE))
+			UnregisterSignal(owner.client, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEUP))
+		return
 	if(z121_serpent_cast)
 		return FALSE
 	z121_serpent_cast = new(stomach, owner, src)
@@ -152,7 +159,7 @@
 
 // 上游鼠标蓄力只接受地面施法；腹内通过同一套蓄力效果与中断检查完成引导。
 /datum/action/cooldown/spell/before_cast(atom/cast_on)
-	if(z121_xray_blocks_casting(owner, TRUE))
+	if(z121_casting_blocked(owner, src) || z121_xray_blocks_casting(owner, TRUE))
 		return SPELL_CANCEL_CAST
 	if(z121_serpent_cast && charge_required && click_to_activate)
 		var/mob/living/caster = owner
@@ -166,12 +173,14 @@
 		on_end_charge(completed)
 		if(!completed || !z121_serpent_cast?.host() || z121_serpent_cast.blocks(cast_on))
 			return SPELL_CANCEL_CAST
-	return ..()
+	. = ..()
+	if(!(. & SPELL_CANCEL_CAST) && z121_casting_blocked(owner, src))
+		. |= SPELL_CANCEL_CAST
 
 // 仅为蛇腹容器放宽地面限制，其余上游施法资格仍逐项检查。
 // 不临时搬动施法者，避免触发移动、吞吐与心智转移回调。
 /datum/action/cooldown/spell/can_cast_spell(feedback = TRUE)
-	if(z121_xray_blocks_casting(owner, feedback))
+	if(z121_casting_blocked(owner, src, feedback) || z121_xray_blocks_casting(owner, feedback))
 		return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
 	if(!stomach)
