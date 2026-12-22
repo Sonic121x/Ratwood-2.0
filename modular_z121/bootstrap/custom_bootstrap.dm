@@ -10,7 +10,6 @@ SUBSYSTEM_DEF(custom_bootstrap)
 		/client/proc/bless,
 		/client/proc/grandcaster,
 		/client/proc/z121_awaken_stand,
-		/client/proc/z121_summon_hawks,
 		/client/proc/god,
 		/client/proc/z121_integrated_commands,
 		/client/proc/z121_ai_fight,

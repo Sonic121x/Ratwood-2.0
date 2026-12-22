@@ -15,40 +15,35 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	var/datum/hawk_siege/siege
 	var/datum/stressevent/hawk_omen/omen = new
 
+// 仅供原版「强制生成移民批次」调用。
 /client/proc/z121_summon_hawks()
-	set category = "MOD"
-	set name = "召集鹰之团"
-	if(!check_rights(R_ADMIN) || !SSticker.IsRoundInProgress())
+	if(!check_rights(R_ADMIN))
 		return
-	var/turf/site = GLOB.hawk_band?.rally
-	if(!GLOB.hawk_band)
-		site = get_turf(mob)
-		if(!hawk_rally_open(site))
-			to_chat(src, span_warning("请移至可通行的集结点。"))
-			return
-		if(tgui_alert(mob, "在[get_building_area_display(site)]（[site.x], [site.y], [site.z]）召集鹰之团？", "集结点", list("召集", "取消")) != "召集")
-			return
-		if(!check_rights(R_ADMIN) || GLOB.hawk_band || !hawk_rally_open(site) || !SSticker.IsRoundInProgress())
-			return
-	var/problem = start_hawk_recruitment(site)
+	var/problem = start_hawk_recruitment()
 	if(problem)
 		to_chat(src, span_warning(problem))
 	else
-		log_admin("[key_name(src)] 在 [AREACOORD(site)] 发起鹰之团征召。")
+		log_admin("[key_name(src)] 在 [AREACOORD(GLOB.hawk_band.rally)] 发起鹰之团征召。")
 
-// 手动召集和原生事件都在开始报名之前占用同一个征召名额。
-/proc/start_hawk_recruitment(turf/site)
+/proc/pick_hawk_rally()
+	for(var/obj/effect/landmark/start/arrival in shuffle(GLOB.jobspawn_overrides[/datum/migrant_wave/hawk::spawn_landmark]))
+		for(var/turf/tile in SSmigrants.get_safe_turfs_around_location(arrival))
+			if(hawk_rally_open(tile))
+				return tile
+
+// 事件和强制移民共用征召流程，每批（包括补招）只抽取一次出生点。
+/proc/start_hawk_recruitment()
 	if(!SSticker.IsRoundInProgress())
-		return "只能在回合进行中召集鹰之团。"
+		return "只能在回合进行中开启鹰之团征召。"
 	var/datum/hawk_band/band = GLOB.hawk_band
-	if(!band)
-		if(!hawk_rally_open(site))
-			return "鹰之团没有可通行的集结点。"
-		band = new
-		band.rally = site
-		GLOB.hawk_band = band
-	if(band.recruiting || !length(band.open_seats()))
+	if(band && (band.recruiting || !length(band.open_seats())))
 		return "鹰之团正在征召，或本局已无可招募的席位。"
+	var/turf/site = pick_hawk_rally()
+	if(!site)
+		return "未找到可供鹰之团安全入场的移民出生点。"
+	if(!band)
+		band = new
+		GLOB.hawk_band = band
 	band.recruiting = TRUE
 	var/problem = band.begin_migrant_wave()
 	if(problem)
@@ -56,7 +51,9 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		if(!length(band.accounts))
 			GLOB.hawk_band = null
 			qdel(band)
-	return problem
+		return problem
+	band.rally = site
+	message_admins("鹰之团已在 [AREACOORD(site)] 开始征召。大厅玩家可通过移民面板报名。")
 
 /datum/hawk_band/proc/open_seats()
 	if(leader_dead)
@@ -67,12 +64,12 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	recruiting = FALSE
 	if(!length(accounts))
 		GLOB.hawk_band = null
-		message_admins("无人接任格里菲斯，可重新选择集结点。")
+		message_admins("无人接任格里菲斯，可使用「强制生成移民批次」重新征召鹰之团。")
 		qdel(src)
 	else if(leader_dead)
 		message_admins("格里菲斯已经战死，鹰之团停止征召。")
 	else if(!leader)
-		message_admins("格里菲斯席位仍空缺，可在原集结点继续补招。")
+		message_admins("格里菲斯席位仍空缺，可使用「强制生成移民批次」补招。")
 	else
 		message_admins("鹰之团已有 [length(filled)]/5 个核心席位获分配。")
 
@@ -191,7 +188,7 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 		return
 	member.remove_antag_datum(/datum/antagonist/hawk)
 	if(!leader_dead && seat != /datum/antagonist/hawk/recruit)
-		message_admins("鹰之团的[initial(seat.name)]已远行，可使用「召集鹰之团」补招。")
+		message_admins("鹰之团的[initial(seat.name)]已远行，可使用「强制生成移民批次」补招。")
 
 /datum/hawk_band/proc/release_seat(datum/mind/member)
 	if(!(member in members))
@@ -300,7 +297,7 @@ GLOBAL_DATUM(hawk_band, /datum/hawk_band)
 	return !!band.leader
 
 /datum/antagonist/hawk/admin_add(datum/mind/new_owner, mob/admin)
-	to_chat(admin, span_warning("核心兵职请使用「召集鹰之团」开启大厅移民报名，普通团员由格里菲斯当面招募。"))
+	to_chat(admin, span_warning("核心兵职请使用「触发事件」或「强制生成移民批次」开启大厅移民报名，普通团员由格里菲斯当面招募。"))
 
 /datum/antagonist/hawk/on_gain()
 	var/mob/living/carbon/human/body = owner.current
