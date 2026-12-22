@@ -595,6 +595,15 @@
 			qdel(belly)
 		return
 	to_chat(host, span_warning("胃袋被摘去了，腹中的分量再也留不住……"))
+	// 先自己清空：宿主若带毒素之爱，vomit 会在发出 PRE_VOMIT 前就返回，猎物会被困住。
+	var/first = TRUE
+	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
+		if(QDELETED(belly))
+			continue
+		belly.quiet_release = !first
+		first = FALSE
+		qdel(belly)
+	// 呕吐只作表现，允许它自己睡眠，所以异步。
 	INVOKE_ASYNC(host, TYPE_PROC_REF(/mob/living/carbon, vomit))
 
 // apply_damage 的第一行就会发出该信号，带伤害数值、类型与实际部位。
@@ -1168,7 +1177,11 @@
 // 腹中如同裹着床单与被褥：恢复强于普通床铺（sleepy = 3），略逊于奥罗拉圣床（4），入睡也更快。
 /obj/effect/z121_serpent_stomach/proc/on_captive_sleep()
 	SIGNAL_HANDLER
-	if(QDELETED(captive) || captive.stat == DEAD)
+	// 恢复流程里的 energy_add 在体力见底时会触发表情等阻塞调用，交给异步线程，处理器立即返回。
+	INVOKE_ASYNC(src, PROC_REF(apply_sleep_recovery))
+
+/obj/effect/z121_serpent_stomach/proc/apply_sleep_recovery()
+	if(QDELETED(src) || QDELETED(captive) || captive.stat == DEAD)
 		return
 	var/mob/living/carbon/body = captive
 	if(!istype(body))
