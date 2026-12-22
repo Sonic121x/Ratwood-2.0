@@ -1117,6 +1117,7 @@
 /area/rogue/indoors/town/physician)
 "agp" = (
 /obj/machinery/light/rogue/torchholder/r,
+/obj/structure/roguemachine/contractledger,
 /turf/open/floor/rogue/hexstone,
 /area/rogue/indoors/town/steward/grim)
 "agv" = (
