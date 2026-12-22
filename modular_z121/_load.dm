@@ -440,9 +440,9 @@
 #include "datum/decree_year.dm"
 #include "vices/grayscale.dm"
 // 腹内法术适配须先于蛇腹者的施法拦截加载。
-#include "virtues/serpent_belly_spell_adapters.dm"
+#include "quirks/serpent_belly_spell_adapters.dm"
 // 蛇腹者美德及专属吞入、吐出能力。
-#include "virtues/serpent_belly.dm"
+#include "quirks/serpent_belly.dm"
 // 管理员通过 VV 调整角色冷却倍率与物品属性加成。
 #include "admin/custom_spell_cooldown.dm"
 #include "admin/antagonist/config.dm"
