@@ -1117,7 +1117,6 @@
 /area/rogue/indoors/town/physician)
 "agp" = (
 /obj/machinery/light/rogue/torchholder/r,
-/obj/structure/roguemachine/contractledger,
 /turf/open/floor/rogue/hexstone,
 /area/rogue/indoors/town/steward/grim)
 "agv" = (
@@ -161511,6 +161510,8 @@
 /obj/item/clothing/neck/roguetown/coif/heavypadding,
 /obj/item/clothing/neck/roguetown/chaincoif/iron/full,
 /obj/item/clothing/neck/roguetown/chaincoif/iron/full,
+/obj/item/clothing/neck/roguetown/chaincoif/chainmantle,
+/obj/item/clothing/neck/roguetown/chaincoif/chainmantle,
 /turf/open/floor/rogue/blocks,
 /area/rogue/indoors/town/garrison/grim)
 "trT" = (
