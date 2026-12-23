@@ -221,7 +221,7 @@
 		process()
 
 // 首击可以发生在下一次待机轮询之前。归属检查和轮询使用相同的开战条件。
-/datum/z121_lich_controller/proc/engage()
+/datum/z121_lich_controller/proc/engage(mob/living/opener)
 	if(!ward && started && isnull(empty_since))
 		return
 	empty_since = null
@@ -234,9 +234,12 @@
 	if(started)
 		announce(span_danger("王座的护盾消散了，大巫妖再次迎战！"))
 		return
+	// 首击有明确归属时优先采用。轮询同时发现多人时，登记顺序不能代表先手。
+	if(!opener || !participants[opener])
+		opener = length(participants) == 1 ? participants[1] : null
+	hard_start = is_hard_challenger(opener)
 	started = TRUE
 	lich_fx(get_turf(boss), "awakening", 64, opening_delay)
-	encounter_start = world.time
 	collect_room_tiles()
 	opening_at = world.time + opening_delay
 	recover_until = opening_at

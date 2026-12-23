@@ -90,6 +90,10 @@
 		if(!QDELETED(echo.soul_flame))
 			echo.soul_flame.icon_state = z121_lich_state("echo_aura", raging)
 
+// 只按开战难度计算二、三阶段的名额。直跳第四阶段时，升档也不追补分身。
+/datum/z121_lich_controller/proc/echo_limit()
+	return hard_start ? 2 : 1
+
 // 每次转阶段只拍一次缺额。跨越多个阈值也不会把尚未落地的名额重复累加。
 /datum/z121_lich_controller/proc/queue_echo_phase(n)
 	if(n <= echo_phase)
@@ -97,7 +101,7 @@
 	echo_phase = n
 	cancel_echo_swap()
 	if(n == 2 || n == 3)
-		echo_requests = max(0, 2 - length(echoes))
+		echo_requests = max(0, echo_limit() - length(echoes))
 		next_echo_spawn = 0
 
 /datum/z121_lich_controller/proc/spawn_echoes()
@@ -108,7 +112,7 @@
 			continue
 		if(clear_path(boss.loc, tile))
 			choices += tile
-	while(echo_requests > 0 && length(echoes) < 2 && length(choices))
+	while(echo_requests > 0 && length(echoes) < echo_limit() && length(choices))
 		var/turf/tile = pick_n_take(choices)
 		var/mob/living/simple_animal/z121_lich_echo/echo = new(tile, src)
 		if(QDELETED(echo))
@@ -124,7 +128,7 @@
 		playsound(tile, 'sound/magic/shadowstep_destination.ogg', 55, TRUE)
 		announce(span_warning("大巫妖的分身从[raging ? "破碎的镜面" : "紫雾"]中现形，开始为本体分担伤害！"))
 
-// 两份伤害各自以同一笔穿透骨盾的数值计算。直接扣分身生命，不再经过护甲或本体的承伤入口。
+// 每具分身以同一笔穿透骨盾的数值计算分摊量。直接扣分身生命，不再经过护甲或本体的承伤入口。
 /datum/z121_lich_controller/proc/share_damage(amount)
 	if(amount <= 0 || !length(echoes) || locked())
 		return amount

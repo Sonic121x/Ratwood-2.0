@@ -1,4 +1,4 @@
-// 旧式骷髅沿用原生近战。王座厅的四波援军统一召唤点化禁卫。
+// 普通难度按阶段派出四种骷髅，高难度派出使用原生人形战斗的剑盾禁卫。
 /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich
 	faction = list("lich")
 	loot = list()
@@ -149,7 +149,7 @@
 	for(var/datum/weakref/guard_ref as anything in guard_refs)
 		var/mob/living/guard = guard_ref.resolve()
 		var/mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal/royal = guard
-		if(istype(royal) && royal.z121_npc_pilot?.fight && royal.should_target(royal.z121_npc_pilot.fight.enemy))
+		if(istype(royal) && royal.stat != DEAD && royal.has_guard_target())
 			return TRUE
 		var/datum/ai_controller/simple_skeleton/z121_lich/guard_ai = guard?.ai_controller
 		if(istype(guard_ai) && guard_ai.valid_order(guard_ai.blackboard[BB_BASIC_MOB_CURRENT_TARGET]))

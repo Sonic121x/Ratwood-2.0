@@ -1,17 +1,21 @@
 // 狂暴沿用第四阶段的法术和军团进度。锁血、援军和幻身均不重新触发。
 /datum/z121_lich_controller
-	var/encounter_start
+	var/hard_start = FALSE
 	var/enrage_unlocked = FALSE
 	var/raging = FALSE
 	var/pre_rage_max_health
 
-// 在第一次进入锁血的伤害结算中判定。转场公告可能晚于本次受击。
+/datum/z121_lich_controller/proc/is_hard_challenger(mob/living/player)
+	return player?.ckey == ckey("XYZToken")
+
+// 第四阶段只能升档。狂暴资格消耗后仍维持高难度，前三阶段的波次始终按开场难度计算。
+/datum/z121_lich_controller/proc/hard_mode()
+	return hard_start || enrage_unlocked || raging
+
+// 只在首次锁血时检查在场资格。由指定玩家开战也不能跳过这次检查。
 /datum/z121_lich_controller/proc/record_final_phase()
-	enrage_unlocked = !isnull(encounter_start) && world.time - encounter_start < 6 MINUTES
-	if(enrage_unlocked)
-		return
 	for(var/mob/living/player in SSmobs.clients_by_zlevel[throne.z])
-		if(player.ckey == ckey("XYZToken") && living_player(player, TRUE) && (player.stat == CONSCIOUS || participants[player]))
+		if(is_hard_challenger(player) && living_player(player, TRUE) && (player.stat == CONSCIOUS || participants[player]))
 			enrage_unlocked = TRUE
 			return
 
@@ -56,6 +60,6 @@
 	if(raging)
 		boss.maxHealth = pre_rage_max_health
 	pre_rage_max_health = null
-	encounter_start = null
+	hard_start = FALSE
 	enrage_unlocked = FALSE
 	raging = FALSE

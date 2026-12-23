@@ -5,6 +5,7 @@
 	var/datum/z121_lich_cast/pending_tracking
 	var/bolt_recover_until = 0
 	var/tracking_recover_until = 0
+	var/tracking_next = FALSE
 	var/auxiliary_pause_until = 0
 	var/list/spell_cooldowns = list()
 	var/list/pattern_history = list()
@@ -65,6 +66,9 @@
 			break
 	return begin_spell(/datum/z121_lich_cast/wither) || begin_spell(/datum/z121_lich_cast/pressure)
 
+/datum/z121_lich_controller/proc/major_delay()
+	return hard_mode() ? attack_delay(major_interval) : 5 SECONDS
+
 /datum/z121_lich_controller/proc/begin_spell(spell_type, turf/aim_override)
 	if(pending || blink_destination || !active() || world.time < recover_until)
 		return FALSE
@@ -72,7 +76,7 @@
 	if(!pending)
 		return FALSE
 	if(pending.major)
-		next_major_spell = world.time + attack_delay(major_interval)
+		next_major_spell = world.time + major_delay()
 	return TRUE
 
 /datum/z121_lich_controller/proc/casting_auxiliary()
@@ -84,6 +88,23 @@
 /datum/z121_lich_controller/proc/try_auxiliary()
 	if(world.time < opening_at || world.time < auxiliary_pause_until || blink_destination || echo_swap_due || boss.swinging)
 		return
+	if(hard_mode())
+		try_bolt()
+		try_tracking()
+		return
+	// 普通难度两路共用施法窗口。第一阶段只放火系，解锁追踪后按成功起手的顺序轮换。
+	if(casting_auxiliary() || world.time < max(bolt_recover_until, tracking_recover_until))
+		return
+	if(phase >= 2 && tracking_next)
+		try_tracking()
+		if(pending_tracking)
+			tracking_next = FALSE
+		return
+	try_bolt()
+	if(pending_bolt)
+		tracking_next = TRUE
+
+/datum/z121_lich_controller/proc/try_bolt()
 	if(!pending_bolt && world.time >= bolt_recover_until && focus && can_see_unit(focus))
 		// 狂暴时弹幕间隙短于一发火球的蓄力与后摇，允许火球补位后再起手下一轮弹幕。
 		var/fan_ready = spell_cooldowns[/datum/z121_lich_cast/bolt/fan]
@@ -92,6 +113,8 @@
 			pending_bolt = prepare_cast(/datum/z121_lich_cast/bolt/fan, auxiliary = TRUE)
 		else if(raging || world.time + initial(single.windup) + initial(single.recovery) <= fan_ready)
 			pending_bolt = prepare_cast(single, auxiliary = TRUE)
+
+/datum/z121_lich_controller/proc/try_tracking()
 	if(phase >= 2 && !pending_tracking && world.time >= tracking_recover_until)
 		if(phase >= 3 && !locked() && !first_judgment_due)
 			pending_tracking = prepare_cast(/datum/z121_lich_cast/life_theft, get_turf(boss), auxiliary = TRUE)
@@ -111,7 +134,7 @@
 		if(cast.waves > 1)
 			cast.interval *= 0.75
 	var/duration = cast.windup + (cast.waves - 1) * cast.interval
-	if(!auxiliary && first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? attack_delay(major_interval) : cast.recovery)))
+	if(!auxiliary && first_judgment_due && spell_type != /datum/z121_lich_cast/judgment && !fits_before_judgment(duration + (cast.major ? major_delay() : cast.recovery)))
 		qdel(cast)
 		return
 	cast.controller = src
@@ -157,7 +180,7 @@
 		QDEL_NULL(pending_tracking)
 		return
 	if(cast.major)
-		next_major_spell = world.time + attack_delay(major_interval)
+		next_major_spell = world.time + major_delay()
 		if(released && cast.wave == cast.waves)
 			// 审判末轮结算后立即放行下一次强攻，保留本招冷却与其它行动优先级。
 			if(istype(cast, /datum/z121_lich_cast/judgment))
@@ -191,6 +214,7 @@
 	spell_cooldowns.Cut()
 	bolt_recover_until = 0
 	tracking_recover_until = 0
+	tracking_next = FALSE
 	auxiliary_pause_until = 0
 	pattern_history.Cut()
 	major_index = 1

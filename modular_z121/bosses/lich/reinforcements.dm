@@ -4,8 +4,8 @@
 	var/list/guard_zone_by_tile = list()
 	var/list/guard_waves = list()
 	var/next_guard_update = 0
-	var/const/guard_limit = 12
-	var/const/early_guard_count = 3
+	var/const/normal_guard_limit = 8
+	var/const/hard_guard_limit = 12
 	var/final_guard_count
 
 /datum/z121_lich_controller/proc/prepare_guard_zones()
@@ -40,28 +40,44 @@
 		sector += tile
 		guard_zone_by_tile[tile] = zone
 
+// 即使一次伤害直接触发第四阶段，前三波的名额仍按开战难度计算。
+/datum/z121_lich_controller/proc/early_guard_count(n)
+	return (hard_start || n == 1) ? 3 : 2
+
 // 锁血时就确定最后一波，不能等到转场结束才计算。预警中的岗位仍在 posts 中。
 /datum/z121_lich_controller/proc/lock_final_reinforcements()
 	if(!isnull(final_guard_count))
 		return
-	var/slots = guard_limit - living_guard_count()
+	if(!hard_mode())
+		// 普通难度固定两名。若场上已有七名，第二名等空位出现再预警。
+		final_guard_count = 2
+		return
+	var/slots = hard_guard_limit - living_guard_count()
 	for(var/n in 1 to 3)
 		var/datum/z121_lich_cast/summon/prior = guard_waves["[n]"]
 		// 一击跨过前面几个阶段时，那几波还没登记。
-		slots -= prior ? length(prior.posts) : early_guard_count
+		slots -= prior ? length(prior.posts) : early_guard_count(n)
 	final_guard_count = max(0, slots)
 
 // 每阶段只登记一次。已完成的波次留到整场重置，跨阶段及短暂离场都不会重新发兵。
 /datum/z121_lich_controller/proc/queue_guard_phase(n)
 	var/static/list/formations = list(list(1, 3, 5), list(2, 4, 3), list(5, 1, 2), list(3, 5, 2, 4, 1))
+	var/static/list/normal_waves = list(
+		/datum/z121_lich_cast/summon/skeleton,
+		/datum/z121_lich_cast/summon/guard,
+		/datum/z121_lich_cast/summon/armored,
+		/datum/z121_lich_cast/summon/royal,
+	)
 	if(n < 1 || n > length(formations) || guard_waves["[n]"])
 		return
-	var/datum/z121_lich_cast/summon/request = new
+	// 兵种和预警一并固定，第四阶段升至高难度只影响末波。
+	var/request_type = (hard_start || (n == 4 && hard_mode())) ? /datum/z121_lich_cast/summon : normal_waves[n]
+	var/datum/z121_lich_cast/summon/request = new request_type
 	request.controller = src
 	request.spawn_phase = n
 	request.art = "summon[n]"
 	var/list/zones = formations[n]
-	var/needed = n == 4 ? final_guard_count : early_guard_count
+	var/needed = n == 4 ? final_guard_count : early_guard_count(n)
 	// 同区可有多名禁卫。按岗位编号消耗名额，避免首名落地时一并核销同区后备。
 	for(var/i in 1 to needed)
 		request.posts["[i]"] = zones[((i - 1) % length(zones)) + 1]
@@ -77,7 +93,7 @@
 	return count
 
 /datum/z121_lich_controller/proc/free_guard_slots()
-	var/slots = guard_limit - living_guard_count()
+	var/slots = (hard_mode() ? hard_guard_limit : normal_guard_limit) - living_guard_count()
 	for(var/key in guard_waves)
 		var/datum/z121_lich_cast/summon/request = guard_waves[key]
 		slots -= length(request.tiles)
@@ -129,10 +145,32 @@
 	harmless = TRUE
 	major = FALSE
 	windup = 1.5 SECONDS
+	var/guard_type = /mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal
 	var/spawn_phase
 	var/list/posts = list()
 	var/next_attempt = 0
 	var/failed_post = FALSE
+
+/datum/z121_lich_cast/summon/skeleton
+	label = "唤醒骷髅"
+	warning = "大厅地面浮现死灵符文，骷髅即将破土而出！"
+	impact_sound = 'sound/magic/magnet.ogg'
+	guard_type = /mob/living/simple_animal/hostile/rogue/skeleton/z121_lich
+
+/datum/z121_lich_cast/summon/guard
+	label = "召来骷髅守卫"
+	warning = "重重法阵旋转交叠，骷髅守卫即将破土而出！"
+	guard_type = /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich
+
+/datum/z121_lich_cast/summon/armored
+	label = "召来重甲骷髅"
+	warning = "法阵中传来沉重的铠甲碰撞声，重甲骷髅即将现身！"
+	guard_type = /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/armored
+
+/datum/z121_lich_cast/summon/royal
+	label = "召来王座禁卫"
+	warning = "金色法阵亮起，王座禁卫即将现身！"
+	guard_type = /mob/living/simple_animal/hostile/rogue/skeleton/guard/z121_lich/royal
 
 /datum/z121_lich_cast/summon/proc/can_spawn_at(turf/tile)
 	if(!istype(tile, /turf/open/floor) || tile == controller.throne || !controller.vacant(tile) || !tile.can_traverse_safely(controller.boss))
@@ -202,7 +240,7 @@
 /datum/z121_lich_cast/summon/release()
 	// 只能结算原先预警的格。无效落点保留对应的岗位，不在同次结算中偷换地格。
 	for(var/turf/tile as anything in tiles)
-		if(!can_spawn_at(tile) || !controller.spawn_guard(tile, /mob/living/carbon/human/species/skeleton/npc/dungeon/lich/z121_royal))
+		if(!can_spawn_at(tile) || !controller.spawn_guard(tile, guard_type))
 			failed_post = TRUE
 			continue
 		posts -= tiles[tile]

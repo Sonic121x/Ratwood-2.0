@@ -396,9 +396,7 @@
 	var/mob/living/victim = isliving(target) ? target : null
 	while(ishuman(victim) && ishuman(victim.buckled) && HAS_TRAIT(victim.buckled, TRAIT_PONYGIRL_RIDEABLE))
 		victim = victim.buckled
-	var/mob/living/simple_animal/hostile/boss/lich/lich = victim
-	var/warded = istype(lich) && lich.z121_lich?.automatic()
-	damage = victim && !victim.mind && !warded ? shot.mindless_damage() : shot.damage
+	damage = victim && !victim.mind ? shot.mindless_damage() : shot.damage
 	return ..()
 
 /obj/projectile/z121_alpha/on_hit(atom/target, blocked = FALSE)

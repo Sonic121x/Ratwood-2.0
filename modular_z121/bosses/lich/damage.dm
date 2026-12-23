@@ -2,6 +2,7 @@
 /datum/z121_lich_controller/proc/admit_attack(atom/attacker)
 	if(!automatic())
 		return TRUE
+	var/mob/living/opener
 	if(attacker && attacker != boss)
 		if(!in_arena(attacker))
 			return FALSE
@@ -11,10 +12,11 @@
 			var/mob/living/master = player_owner(attacker)
 			if(master && !in_arena(master))
 				return FALSE
+			opener = master ? master : attacker
 	if(!continue_battle())
 		set_ward(TRUE)
 		return FALSE
-	engage()
+	engage(opener)
 	return !QDELETED(src) && !QDELETED(boss)
 
 /datum/z121_lich_controller
@@ -184,9 +186,13 @@
 	var/previous_silver = fight.silver_source
 	fight.silver_source = z121_lich_silver_projectile(P)
 	fight.damage_source = isliving(P.firer) ? P.firer : null
-	// on_hit 在查甲后才应用无心智倍率。仅本体这次命中按原伤结算，不改变后续穿透目标。
+	// 首击也要先确定难度。普通弹丸在 on_hit 乘算，魔导枪在 prehit 已加成，高难度须在查甲前还原光束伤害。
 	var/previous_multiplier = P.npc_simple_damage_mult
-	P.npc_simple_damage_mult = 1
+	if(fight.hard_mode())
+		P.npc_simple_damage_mult = 1
+		var/obj/projectile/z121_alpha/beam = P
+		if(istype(beam) && beam.shot)
+			beam.damage = beam.shot.damage
 	. = ..()
 	if(!QDELETED(P))
 		P.npc_simple_damage_mult = previous_multiplier
