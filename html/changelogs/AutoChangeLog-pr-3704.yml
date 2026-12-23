@@ -1,0 +1,4 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - map: "修正腐木谷的神经锁位置标签，补上浴场的可疑通道。"

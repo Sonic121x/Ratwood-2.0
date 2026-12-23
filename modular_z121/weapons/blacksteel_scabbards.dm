@@ -22,9 +22,49 @@
 			return hol_comp.update_icon(user)
 	return ..()
 
+// 物品图使用带鞘护腕，穿戴图和左右袖则按 bracers 读取性别、种族和断肢变体。
+/obj/item/clothing/wrists/roguetown/artificedbracers
+	icon = 'icons/roguetown/clothing/special/hand.dmi'
+	item_state = "bracers"
+
+/obj/item/clothing/wrists/roguetown/artificedbracers/Initialize(mapload)
+	. = ..()
+	z121_set_bracer_icon()
+
+/obj/item/clothing/wrists/roguetown/bracers/sheathed/Initialize(mapload)
+	. = ..()
+	z121_set_bracer_icon()
+
+/obj/item/clothing/wrists/roguetown/proc/z121_set_bracer_icon(obj/item/rogueweapon/blade)
+	var/state = initial(icon_state)
+	if(blade)
+		state = "[state]_[blade.sheathe_icon]"
+		if(!icon_exists(initial(icon), state))
+			state = "bracersheath_combatknife"
+	// 每种刀柄仅缓存一张物品图，入鞘和拔刀时都保持穿戴图态不变。
+	var/static/list/bracer_icons = list()
+	if(!bracer_icons[state])
+		var/icon/bracer_icon = new()
+		bracer_icon.Insert(icon(initial(icon), state), "bracers")
+		bracer_icons[state] = bracer_icon
+	icon = bracer_icons[state]
+	icon_state = "bracers"
+
+// 破损蒙版从初始物品图集取样，使用其中的空鞘轮廓。
+/obj/item/clothing/wrists/roguetown/update_damaged_state()
+	if(!obj_broken || initial(icon_state) != "bracersheath" || icon_state != "bracers")
+		return ..()
+	var/worn_state = icon_state
+	icon_state = initial(icon_state)
+	. = ..()
+	icon_state = worn_state
+
 /datum/component/holster/update_icon(atom/source, mob/living/user)
 	if(!use_icons)
 		return ..()
+	if(istype(parent, /obj/item/clothing/wrists/roguetown/bracers/sheathed) || istype(parent, /obj/item/clothing/wrists/roguetown/artificedbracers))
+		var/obj/item/clothing/wrists/roguetown/wrist_guard = parent
+		return wrist_guard.z121_set_bracer_icon(sheathed)
 	// 黑钢护腕也能收纳短刀，护腕图集只有现成的战斗刀柄。
 	if(istype(parent, /obj/item/clothing/wrists/roguetown/bracers/arbiter) && istype(sheathed, /obj/item/rogueweapon/huntingknife/combat/messer/blacksteel))
 		var/obj/item/bracers = parent

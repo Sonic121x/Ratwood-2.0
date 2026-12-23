@@ -356,34 +356,6 @@
 	D.grant_miracles(src, cleric_tier = cleric_tier, passive_gain = passive_gain, devotion_limit = devotion_limit, start_maxed = start_maxed)
 	return TRUE
 
-/mob/living/carbon/human/proc/changevoice()
-	set name = "更改第二种声音（仅限一次！）"
-	set category = "IC"
-
-	var/newcolor = input(src, "选择角色第二种声音的颜色：", "美德","#a0a0a0") as color|null
-	if(newcolor)
-		second_voice = sanitize_hexcolor(newcolor)
-		remove_verb(src, /mob/living/carbon/human/proc/changevoice)
-		return TRUE
-	else
-		return FALSE
-
-/mob/living/carbon/human/proc/swapvoice()
-	set name = "切换声音"
-	set category = "IC"
-
-	if(!second_voice)
-		to_chat(src, span_info("我还没有选定第二种声音。"))
-		return FALSE
-	if(voice_color != second_voice)
-		original_voice = voice_color
-		voice_color = second_voice
-		to_chat(src, span_info("我切换到了第二种声音。"))
-	else
-		voice_color = original_voice
-		to_chat(src, span_info("我恢复了原本的声音。"))
-	return TRUE
-
 /mob/living/carbon/human/proc/toggleblindness()
 	set name = "切换色盲视觉"
 	set category = "IC"

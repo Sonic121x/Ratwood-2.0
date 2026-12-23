@@ -267,7 +267,7 @@
 	icon = 'icons/obj/alcohol.dmi'
 	icon_state = "red_wine"
 	list_reagents = list(/datum/reagent/consumable/ethanol/hammerholdmead = 50)
-	desc = "一只带有盾少女酒坊瓶塞的酒瓶。里面是深红色的蜜酒，以格隆高地特产的红莓精制而成。"
+	desc = "一只用盾少女酒坊的软木塞封口的酒瓶。瓶中是用铁锤堡高地特产的红莓精制而成的深红色蜜酒。"
 
 /obj/item/reagent_containers/glass/bottle/rogue/beer/avarmead
 	name = "黄金蜜酒瓶"
@@ -373,7 +373,7 @@
 
 /obj/item/reagent_containers/glass/bottle/claybottle/hammerholdmead
 	list_reagents = list(/datum/reagent/consumable/ethanol/hammerholdmead = 75)
-	desc = "一只带有盾少女酒坊瓶塞的陶瓶。里面是深红色蜜酒，以格隆高地特产的红莓精制而成。"
+	desc = "一只用盾少女酒坊的软木塞封口的陶瓶。瓶中是用铁锤堡高地特产的红莓精制而成的深红色蜜酒。"
 
 /obj/item/reagent_containers/glass/bottle/claybottle/whitewine
 	list_reagents = list(/datum/reagent/consumable/ethanol/whitewine = 75)

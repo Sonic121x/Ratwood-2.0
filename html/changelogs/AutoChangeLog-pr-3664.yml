@@ -1,4 +1,0 @@
-author: "IronDragoon"
-delete-after: True
-changes:
-  - rscadd: "移植并适配了 AP 的百科全书。通过 OOC 菜单中的“百科全书”即可查阅各类制作和烹饪配方。"

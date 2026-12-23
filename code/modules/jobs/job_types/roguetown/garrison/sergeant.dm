@@ -84,10 +84,11 @@
 /datum/outfit/job/roguetown/sergeant/sergeant/pre_equip(mob/living/carbon/human/H)
 	..()
 	var/visages = list(
-		"标准款"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored,
-		"长吻款"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
+		"Standard"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored,
+		"Snouted"	= /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
+		"Volf-Face" = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
 	)
-	var/visage_choice = input(H, "选择头盔的面罩样式。", "戴上头盔") as anything in visages
+	var/visage_choice = input_armor_loadout_display(H, visages, "选择头盔的面罩样式。", "戴上头盔")
 	head = visages[visage_choice]
 
 	if(H.mind)

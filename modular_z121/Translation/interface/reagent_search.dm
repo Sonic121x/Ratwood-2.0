@@ -281,3 +281,11 @@
 		/datum/reagent/consumable/soup/stew/bean = "bean stew",
 	)
 	return aliases[path]
+
+/proc/get_powder_description_display(colorname)
+	var/static/list/colors = list(
+		"red" = "红色", "orange" = "橙色", "yellow" = "黄色", "green" = "绿色",
+		"blue" = "蓝色", "purple" = "紫色", "black" = "黑色", "white" = "白色",
+	)
+	var/display_colorname = colors[colorname] || colorname
+	return "一种[display_colorname]粉末，可用于把东西染成[display_colorname]。"

@@ -112,18 +112,6 @@
 		options[label] = id
 	return options
 
-/proc/get_butt_size_display(size_key)
-	var/static/list/labels = list("Flat" = "平坦", "Small" = "小", "Medium" = "中等", "Large" = "大", "Extra-large" = "特大")
-	return labels[size_key] || size_key
-
-/proc/input_butt_size(mob/user, current_size)
-	var/list/options = list()
-	var/list/counts = list()
-	for(var/size_key in GLOB.named_butt_sizes)
-		options[avoid_assoc_duplicate_keys(get_butt_size_display(size_key), counts)] = size_key
-	var/selection = input(user, "选择臀部大小。", "角色偏好", get_butt_size_display(find_key_by_value(GLOB.named_butt_sizes, current_size))) as anything in options
-	return selection ? options[selection] : null
-
 /proc/select_admin_traits(mob/user, datum/target, list/ids, list/owned, list/descriptions)
 	// 单独加入角色的 VV 菜单，避免全局特性表被其他玩法收录。
 	if(isliving(target))

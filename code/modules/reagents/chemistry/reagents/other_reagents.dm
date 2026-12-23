@@ -192,17 +192,24 @@
 	required_temp = 375
 
 /datum/chemical_reaction/holywaterboil //boiling holy water mundanifies it
-	name = "holy water mundanification"
+	name = "圣水还原为清水"
 	id = /datum/reagent/water
 	results = list(/datum/reagent/water = 1)
 	required_reagents = list(/datum/reagent/water/blessed = 1)
 	required_temp = 375
 
 /datum/chemical_reaction/cursedwaterboil //boiling cursed water mundanifies it
-	name = "cursed water mundanification"
+	name = "诅咒之水还原为清水"
 	id = /datum/reagent/water
 	results = list(/datum/reagent/water = 1)
 	required_reagents = list(/datum/reagent/water/cursed = 1)
+	required_temp = 375
+
+/datum/chemical_reaction/bathwaterboil
+	name = "洗澡水净化"
+	id = /datum/reagent/water
+	results = list(/datum/reagent/water = 1)
+	required_reagents = list(/datum/reagent/water/bathwater = 1)
 	required_temp = 375
 
 /datum/reagent/water/bathwater
@@ -1108,25 +1115,7 @@
 	else if(colorname == "invisible")
 		description = "一种隐形粉末。很遗憾，正因为它看不见，也看不出它能把什么染上色……"
 	else
-		var/display_colorname = colorname
-		switch(colorname)
-			if("red")
-				display_colorname = "红色"
-			if("orange")
-				display_colorname = "橙色"
-			if("yellow")
-				display_colorname = "黄色"
-			if("green")
-				display_colorname = "绿色"
-			if("blue")
-				display_colorname = "蓝色"
-			if("purple")
-				display_colorname = "紫色"
-			if("black")
-				display_colorname = "黑色"
-			if("white")
-				display_colorname = "白色"
-		description = "一种[display_colorname]粉末，可用于把东西染成[display_colorname]。"
+		description = get_powder_description_display(colorname)
 
 /datum/reagent/colorful_reagent/powder/red
 	name = "红色粉末"

@@ -609,16 +609,28 @@
 	. = ..()
 	AddComponent(/datum/component/holster, /obj/item/rogueweapon/huntingknife, null, list(/obj/item/rogueweapon/huntingknife/idagger/stake, /obj/item/rogueweapon/huntingknife/idagger/silver/stake))
 
+/obj/item/clothing/wrists/roguetown/bracers/sheathed
+	name = "棱纹护腕"
+	desc = "一副棱纹护腕，沿前臂外侧锻出精巧的刀鞘。仿照裁决官藏在修道袍袖下的护腕制成，做工稍逊一筹。"
+	color = null
+	armor = ARMOR_MAILLE
+	icon = 'icons/roguetown/clothing/special/hand.dmi'
+	icon_state = "bracersheath"
+
+/obj/item/clothing/wrists/roguetown/bracers/sheathed/ComponentInitialize()
+	. = ..()
+	AddComponent(/datum/component/holster, /obj/item/rogueweapon/huntingknife, null, list(/obj/item/rogueweapon/huntingknife/idagger/stake, /obj/item/rogueweapon/huntingknife/idagger/silver/stake))
+
 /obj/item/clothing/wrists/roguetown/artificedbracers
 	name = "护腕"
-	desc = "保护手臂的钢护腕。"
+	desc = "这副钢护腕经过发黑处理，能保护双臂。前臂外侧巧妙地嵌入了刀鞘，这种别致的设计让护腕的耐用性略有下降。"
 	body_parts_covered = ARMS
-	icon_state = "artibracers"
-	item_state = "bracers"
+	icon_state = "bracersheath"
+	item_state = "bracersheath"
 	armor = ARMOR_PLATE
 	blocksound = PLATEHIT
 	resistance_flags = FIRE_PROOF
-	max_integrity = ARMOR_INT_SIDE_STEEL
+	max_integrity = ARMOR_INT_SIDE_IRON
 	pickup_sound = 'sound/foley/equip/equip_armor_plate.ogg'
 	equip_sound = 'sound/foley/equip/equip_armor_plate.ogg'
 	anvilrepair = /datum/skill/craft/armorsmithing
@@ -626,55 +638,5 @@
 	smeltresult = /obj/item/ingot/steel
 
 /obj/item/clothing/wrists/roguetown/artificedbracers/ComponentInitialize()
-	AddComponent(/datum/component/hidden_blades, 'sound/misc/grapple_attach.ogg', 'sound/misc/grapple_reel.ogg', "里面的机关卡住了！", "[src]里响起了机械转动声！")
-
-/obj/item/clothing/wrists/roguetown/artificedbracers/attackby(obj/item/storing_item, mob/living/carbon/user, params)
-	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
-	if(hidden_blades && hidden_blades.stow(storing_item, user))
-		return TRUE
-	return ..()
-
-/obj/item/clothing/wrists/roguetown/artificedbracers/attack_right(mob/user)
-	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
-	if(hidden_blades)
-		return hidden_blades.deploy(user)
-	return ..()
-
-/obj/item/clothing/wrists/roguetown/sheathebracers
-	name = "皮护腕"
-	desc = "普通的皮护腕，能给手臂提供些许保护。"
-	body_parts_covered = ARMS
-	icon_state = "hiddenbracers"
-	item_state = "lbracers"
-	max_integrity = ARMOR_INT_SIDE_LEATHER
-	armor = ARMOR_LEATHER
-	blocksound = SOFTHIT
-	blade_dulling = DULLING_BASHCHOP
-	equip_sound = 'sound/foley/equip/rummaging-01.ogg'
-	break_sound = 'sound/foley/cloth_rip.ogg'
-	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
-	anvilrepair = null
-	smeltresult = null
-	sewrepair = TRUE
-	smeltresult = null
-	dropshrink = null
-	salvage_amount = 0 // sry
-	salvage_result = /obj/item/natural/hide/cured
-	color = "#684338"
-	cold_protection = ARM_LEFT | ARM_RIGHT
-	min_cold_protection_temperature = BODYTEMP_COLD_LEVEL_ONE_MAX
-
-/obj/item/clothing/wrists/roguetown/sheathebracers/ComponentInitialize()
-	AddComponent(/datum/component/hidden_blades, 'sound/foley/equip/scabbard_holster.ogg', 'sound/foley/equip/swordsmall1.ogg', "刀鞘卡住了！", "[src]里传出利刃出鞘的声音！")
-
-/obj/item/clothing/wrists/roguetown/sheathebracers/attackby(obj/item/storing_item, mob/living/carbon/user, params)
-	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
-	if(hidden_blades && hidden_blades.stow(storing_item, user))
-		return TRUE
-	return ..()
-
-/obj/item/clothing/wrists/roguetown/sheathebracers/attack_right(mob/user)
-	var/datum/component/hidden_blades/hidden_blades = GetComponent(/datum/component/hidden_blades)
-	if(hidden_blades)
-		return hidden_blades.deploy(user)
-	return ..()
+	. = ..()
+	AddComponent(/datum/component/holster, /obj/item/rogueweapon/huntingknife, null, list(/obj/item/rogueweapon/huntingknife/idagger/stake, /obj/item/rogueweapon/huntingknife/idagger/silver/stake))

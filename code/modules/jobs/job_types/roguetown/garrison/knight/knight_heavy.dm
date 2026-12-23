@@ -102,6 +102,7 @@
 			"Great Barbute" = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/great,
 			"Aventailed Bascinet" = /obj/item/clothing/head/roguetown/helmet/bascinet/aventail,
 			"Aventailed Hounskull" = /obj/item/clothing/head/roguetown/helmet/heavy/aventail,
+			"Volf-Face" = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
 			"None"
 		)
 		var/helmchoice = input_armor_loadout_display(H, helmets, "选择你的头盔。", "整备头盔")

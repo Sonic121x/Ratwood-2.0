@@ -210,6 +210,7 @@
 		"Psydonic Shortsword" = "普赛顿短剑",
 		"Psydonic Tomahawk" = "普赛顿手斧",
 		"Psydonic Cudgel" = "普赛顿手锤",
+		"Psydonic Dagger" = /obj/item/rogueweapon/huntingknife/idagger/silver/psydagger::name,
 		"Blessed Psydonic Handmace" = "受祝福的普赛顿手锤",
 		"Blessed Psydonic Shortsword" = "受祝福的普赛顿短剑",
 		"Blessed Abboteer Gloves" = "受祝福的武僧手套",

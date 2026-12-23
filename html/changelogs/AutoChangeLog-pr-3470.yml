@@ -1,5 +1,0 @@
-author: "ronfino"
-delete-after: True
-changes:
-  - rscadd: "现在可以越过木栅攻击敌人。试试刺击、啄刺，或是挥动鞭子和链枷。"
-  - rscadd: "从木栅另一侧也能用刺击、啄刺、鞭子和链枷还击，但命中率会降低，记得瞄高些！"

@@ -619,8 +619,9 @@
 
 /obj/item/rogueweapon/greataxe/steel/necran
 	name = "喘息"
-	desc = "一把涂抹过香炉灰、又以麻布缠裹的斧头。它是刽子手的工具，却承载着远比 \
-	单纯服役更重大的使命。 斧刃锋利，斧柄平衡得当。其上承载着安息的祝福。"
+	desc = "这柄行刑斧涂着香炉灰，缠着麻布。它虽是刽子手的工具，却肩负着远比听命行事更重大的使命。\
+	斧刃锋利，斧柄平衡得当，斧上还带着安息的祝福。"
+	icon = 'icons/roguetown/weapons/64.dmi'
 	icon_state = "necroberd"
 	force = 18//+3, typical of Templar weapons.
 	force_wielded = 33//As above. No peel, unlike Tidecleaver.

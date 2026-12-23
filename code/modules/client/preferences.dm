@@ -1723,8 +1723,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						to_chat(user, "<b>我没有将任何职业设为高！</b>")
 					if(length(highest_pref.job_subclasses))
 						for(var/adv in highest_pref.job_subclasses)
-							var/datum/advclass/advpath = adv
-							var/datum/advclass/advref = SSrole_class_handler.get_advclass_by_name(initial(advpath.name))
+							var/datum/advclass/advref = SSrole_class_handler.classes_by_type[adv]
 							choices[advclass_option_label(advref.class_selection_name(), choices, advref)] = advref
 					if(length(choices))
 						var/new_choice = input(user, "选择装备预览：", "装备预览")  as anything in choices|null

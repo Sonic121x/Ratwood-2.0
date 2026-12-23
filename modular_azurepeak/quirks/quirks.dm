@@ -581,12 +581,62 @@
 /datum/quirk/secondvoice
 	name = "第二副嗓音"
 	desc = "无论是出自表演、行骗，还是出于某种想以诡异方式改变自己的需求，你获得了第二副完美的嗓音。你可以随时在两者之间切换。"
-	custom_text = "解锁新的「记忆」页签，其中会有设置与更换嗓音的选项。"
+	custom_text = "可在「IC」页签中设置第二副嗓音的语音颜色。颜色只能选一次，之后可随时切换两副嗓音。"
 	incompatible_vices = list(/datum/charflaw/mute, /datum/charflaw/unintelligible)
+	incompatible_quirks = list(/datum/quirk/multivoice)
 
 /datum/quirk/secondvoice/apply_to_human(mob/living/carbon/human/recipient)
-	add_verb(recipient, /mob/living/carbon/human/proc/changevoice)
-	add_verb(recipient, /mob/living/carbon/human/proc/swapvoice)
+	add_verb(recipient, /mob/living/carbon/human/proc/second_voice)
+	add_verb(recipient, /mob/living/carbon/human/proc/swap_voice)
+
+/mob/living/carbon/human/proc/second_voice()
+	set name = "设置第二副嗓音（仅限一次）"
+	set category = "IC"
+
+	var/newcolor = input(src, "选择角色第二副嗓音的语音颜色：", "第二副嗓音","#a0a0a0") as color|null
+	if(newcolor)
+		second_voice = sanitize_hexcolor(newcolor)
+		remove_verb(src, /mob/living/carbon/human/proc/second_voice)
+		return TRUE
+	else
+		return FALSE
+
+/mob/living/carbon/human/proc/swap_voice()
+	set name = "切换嗓音"
+	set category = "IC"
+
+	if(!second_voice)
+		to_chat(src, span_info("我还没选好第二副嗓音。"))
+		return FALSE
+	if(voice_color != second_voice)
+		original_voice = voice_color
+		voice_color = second_voice
+		to_chat(src, span_info("我换上了第二副嗓音。"))
+	else
+		voice_color = original_voice
+		to_chat(src, span_info("我恢复了原本的嗓音。"))
+	return TRUE
+
+/datum/quirk/multivoice
+	name = "千变嗓音"
+	desc = "或许是奥术的作用，或许是神明的赐福，又或许另有奇遇，你拥有许多副嗓音，随时都能换上一副。"
+	custom_text = "在「IC」页签中新增「更改嗓音」指令，可随时重新选择语音颜色。"
+	point_cost = 2
+	incompatible_vices = list(/datum/charflaw/mute, /datum/charflaw/unintelligible)
+	incompatible_quirks = list(/datum/quirk/secondvoice)
+
+/datum/quirk/multivoice/apply_to_human(mob/living/carbon/human/recipient)
+	add_verb(recipient, /mob/living/carbon/human/proc/change_voice)
+
+/mob/living/carbon/human/proc/change_voice()
+	set name = "更改嗓音"
+	set category = "IC"
+
+	var/newcolor = input(src, "选择角色的语音颜色：", "语音颜色","#a0a0a0") as color|null
+	if(!newcolor)
+		return FALSE
+	voice_color = sanitize_hexcolor(newcolor)
+	return TRUE
 
 /datum/quirk/tolerant
 	name = "宽容"

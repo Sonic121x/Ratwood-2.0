@@ -1,0 +1,4 @@
+author: "ophaq"
+delete-after: True
+changes:
+  - balance: "提高铁头长杖、钢制四分杖和黑钢长杖的防御值与耐久度，银头长杖的耐久度也有所提高。"
