@@ -147,14 +147,24 @@
 	for(var/decision in list("未诱招原因", "未佯攻原因"))
 		if(length(tactics?[decision]))
 			result[decision] = summary_fields(tactics[decision], tactics[decision])
-	if(totals?["武器交缠"])
-		result["武器交缠"] = summary_fields(totals["武器交缠"], list("有效选区证据", "可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
+	var/list/binds = totals?["武器交缠"]
+	if(binds)
+		result["武器交缠"] = summary_fields(binds, list("有效选区证据", "可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
+		result["第三击交缠"] = summary_fields(binds, list("第三击提前预选", "提前预选成功"))
+		for(var/reason_key in list("提前预选放弃原因", "未准备原因", "未进入防御原因"))
+			if(length(binds[reason_key]))
+				result["交缠·[reason_key]"] = summary_fields(binds[reason_key], binds[reason_key])
 	if(tactics?["损耗护甲"] || tactics?["集中破甲"])
 		result["破甲"] = summary_fields(tactics, list("集中破甲", "损耗护甲", "击坏护甲", "破甲后实伤"))
 	if(counters?["识别机会"])
 		result["反击"] = summary_fields(counters, list("识别机会", "可行", "出手", "命中", "普攻确认实伤"))
 	result["距离"] = summary_fields(movement, list("贴身秒数", "贴身次数"))
 	result["节奏"] = summary_fields(tempo, list("一格交战占比（%）", "回气秒数", "平均就绪至出手秒数"))
+	var/list/rest_decisions = movement?["回气决策"]
+	result["回气距离"] = summary_fields(rest_decisions, list("可判定秒数", "近战暴露秒数", "近战暴露率（%）", "主动重返射程"))
+	var/list/causes = rest_decisions?["决策原因"]
+	for(var/action in causes)
+		result["回气决策·[action]"] = summary_fields(causes[action], causes[action])
 	var/list/escapes = movement?["连续避击"] || totals?["代打决策"]?["连续避击"]
 	if(escapes)
 		result["连续避击"] = summary_fields(escapes, list("启动次数", "实际步数", "成功断线", "中途失效", "首步未完成", "部分位移", "无路可走"))

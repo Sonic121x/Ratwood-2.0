@@ -1,4 +1,4 @@
-// 回气只走到能断线的第一格，不另寻远处休息点。实招与地形紧急撤离另行判断。
+// 回气先走到最近的安全格。只有追击或付费招架持续施压，才在脱险后另争取一格。
 /datum/z121_ai_fight
 	var/list/rest_obstacles = list()
 	var/list/rest_obstacle_totals = list()
@@ -20,6 +20,8 @@
 	var/rest_escape_rejected
 	var/rest_escape_seen_at
 	var/rest_escape_reason
+	var/rest_route_recheck = FALSE
+	var/turf/rest_buffer_tile
 	var/rest_rear_failure
 	var/rest_rear_suppressed = FALSE
 	var/list/rest_escape_totals = list(
@@ -35,7 +37,7 @@
 	var/protected_fatigue
 	var/protected_gains = 0
 
-// 大师没有 dummy_level。不要放宽代打的资料读取权限，也不接管自主禁卫。
+// 大师没有 dummy_level。不要放宽代打的资料读取权限。
 /datum/z121_ai_fight/proc/uses_rest_footwork()
 	return !dummy_level?.basic && (uses_pawn_vision() || is_admin_pilot() || npc_pilot?.type == /datum/z121_npc_pilot)
 
@@ -53,6 +55,8 @@
 // 失联、换敌和撞停不能刷新本轮断线或低耐力还击额度。
 /datum/z121_ai_fight/proc/reset_rest_route()
 	reset_rest_escape()
+	clear_rest_pressure()
+	rest_buffer_tile = null
 	critical_holding = FALSE
 	critical_hold_fatigue = null
 	rest_last_retreat = null
@@ -68,6 +72,15 @@
 	rest_escape_from = null
 	rest_escape_target = null
 	rest_escape_blocked = null
+	rest_route_recheck = FALSE
+
+// 已取得的退步只在真实接招后刷新。再次被追进攻击线时允许按新位置另找一次出口。
+/datum/z121_ai_fight/proc/rest_exit_ready()
+	if(rest_cut_ready())
+		return TRUE
+	if(!recovering_stamina || !uses_rest_footwork() || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+		return FALSE
+	return !rest_step_used || (rest_chased_since_step && world.time <= rest_closing_at + 2 SECONDS)
 
 /datum/z121_ai_fight/proc/rest_escape_metrics()
 	return rest_escape_totals.Copy()
@@ -81,6 +94,11 @@
 	finish_blocked_wait()
 	if(length(rest_escape_path) && (urgent || (purpose != "一步断线" && purpose != "连续断线")))
 		reset_rest_escape(urgent ? "紧急规避" : "改变移动目的")
+	if(purpose == "回气加退" && landing == rest_buffer_tile && !urgent)
+		rest_last_retreat = null
+		rest_chased_since_step = FALSE
+		rest_retreat_target = is_searching() ? null : contact
+		return
 	// 以实际格距复核所有主动步行，避免只统计已经通过一次性校验的断线指令。
 	if(!urgent && contact && purpose != "拾回武器" && purpose != "争夺增益" && purpose != "连续断线" && get_dist(landing, contact) > get_dist(from, contact))
 		if(rest_last_retreat == contact)
@@ -95,6 +113,7 @@
 		if(purpose == "一步断线")
 			rest_break_steps++
 		rest_step_used = TRUE
+		rest_chased_since_step = FALSE
 		rest_retreat_target = is_searching() ? null : contact
 	else if(purpose == "回气换角")
 		rest_shifted = TRUE
@@ -169,7 +188,7 @@
 	if(!recovering_stamina && fighter.max_stamina - fighter.stamina > recent_defense_cost(pilot_payment(BASE_PARRY_STAMINA_DRAIN + 5)))
 		return FALSE
 	var/critical = preserve_last_defense()
-	if(!critical && !awaiting_defense_gain())
+	if(!recovering_stamina && !critical && !awaiting_defense_gain())
 		return FALSE
 	if(fighter.m_intent == MOVE_INTENT_RUN)
 		switch_to_walk()
@@ -179,12 +198,16 @@
 	var/reach = max(1, visible_enemy_reach())
 	var/datum/intent/longest = rest_longest_intent(reach)
 	var/safe = rest_clearance(origin, reach, longest)
-	if(worsens_rest_exposure(origin, destination, safe, reach, longest))
-		return hold_defense_line(critical)
+	var/blocked = worsens_rest_exposure(origin, destination, safe, reach, longest)
 	if(origin.x != destination.x && origin.y != destination.y)
 		if(worsens_rest_exposure(origin, locate(origin.x, destination.y, origin.z), safe, reach, longest) || worsens_rest_exposure(origin, locate(destination.x, origin.y, origin.z), safe, reach, longest))
-			return hold_defense_line(critical)
-	return FALSE
+			blocked = TRUE
+	if(!blocked)
+		return FALSE
+	if(critical || awaiting_defense_gain())
+		return hold_defense_line(critical)
+	note_rest_hold("回气中不主动进入攻击线")
+	return TRUE
 
 /datum/z121_ai_fight/proc/worsens_rest_exposure(turf/origin, turf/step, safe, reach, datum/intent/longest)
 	if(!step)
@@ -240,7 +263,7 @@
 		return FALSE
 	if(origin != rest_escape_from || target != rest_escape_target || tile != rest_escape_path[1] || vision_revision != rest_escape_revision || world.time > rest_escape_until)
 		return FALSE
-	return length(rest_escape_path) == rest_escape_length ? rest_cut_ready() : rest_step_used
+	return length(rest_escape_path) == rest_escape_length ? rest_exit_ready() : rest_step_used
 
 // 已经挥出的攻击有硬期限。最后一步必须早于结算至少一拍，连走途中仍要复核。
 /datum/z121_ai_fight/proc/rest_escape_deadline()
@@ -260,17 +283,17 @@
 		return FALSE
 	return TRUE
 
-// 逐层展开，最短的安全出口优先。同层比较到达时间与回击机会，节奏预测不代替实际出手期限。
-/datum/z121_ai_fight/proc/plan_rest_escape(turf/origin, turf/target, reach, datum/intent/longest, datum/intent/ours, list/shooters, list/visible, shots, risk, walk_only, remaining, taken, deadline, looking = FALSE)
+// 先比较实际脱险时间。同一时间能脱离时，优先首步就拉开距离的短路，不为保留回击机会贴身。
+/datum/z121_ai_fight/proc/plan_rest_escape(turf/origin, turf/target, reach, datum/intent/longest, list/shooters, list/visible, shots, risk, walk_only, remaining, taken, deadline, looking = FALSE)
 	var/list/routes = list()
 	var/list/delays = list()
 	routes[origin] = list()
 	delays[origin] = 0
 	var/list/best
-	var/best_score = -INFINITY
+	var/best_time = INFINITY
+	var/best_first_distance = -1
 	var/turf/side
-	var/angle = looking ? 0 : parry_angle(get_dir(target, origin))
-	var/can_cut = taken || rest_cut_ready()
+	var/can_cut = taken || rest_exit_ready()
 	var/list/directions = looking ? GLOB.cardinals : GLOB.alldirs
 	var/distance = get_dist(origin, target)
 	var/slow = world.time > deadline
@@ -279,8 +302,10 @@
 	for(var/index = 1, index <= length(routes) && world.time <= deadline, index++)
 		var/turf/from = routes[index]
 		var/list/path_here = routes[from]
-		if((best && length(path_here) >= length(best)) || (index > 1 && TICK_CHECK))
+		if(index > 1 && TICK_CHECK)
 			break
+		if(delays[from] > best_time)
+			continue
 		for(var/direction in directions)
 			var/turf/tile = get_step(from, direction)
 			if(!tile || tile == origin || tile == target)
@@ -301,29 +326,25 @@
 			if(clear)
 				if(!can_cut)
 					continue
-				var/score = -delays[from] - get_dist(tile, target)
-				if(rhythm_expected_at > world.time && world.time + delays[from] >= rhythm_expected_at)
-					score -= 100
-				if(!looking && ours && attack_lane_clear(tile, target, ours))
-					score += 4
-				if(score > best_score)
-					best_score = score
+				var/turf/first = length(path_here) ? path_here[1] : tile
+				var/separation = get_dist(first, target)
+				if(delays[from] < best_time || (delays[from] == best_time && separation > best_first_distance))
+					best_time = delays[from]
+					best_first_distance = separation
 					best = path_here + tile
 				continue
 			if(from == origin)
 				short = TRUE
-				if(!looking && deadline == INFINITY && !walk_only && !rest_shifted && get_dist(tile, target) <= distance)
-					var/lane = ours && attack_lane_clear(tile, target, ours)
-					var/new_angle = parry_angle(get_dir(target, tile))
-					if((lane && (new_angle > angle || !attack_lane_clear(origin, target, ours))) || group_exposure(tile) < risk || ranged_exposure(tile, shooters, visible) < shots)
-						side = tile
-						angle = max(angle, new_angle)
-			if(!can_cut || best || length(path_here) + 1 >= remaining || get_dist(tile, target) < distance)
+				if(!looking && deadline == INFINITY && !walk_only && !rest_shifted && get_dist(tile, target) == distance && (group_exposure(tile) < risk || ranged_exposure(tile, shooters, visible) < shots))
+					side = tile
+			if(!can_cut || delays[from] >= best_time || length(path_here) + 1 >= remaining || get_dist(tile, target) < distance)
 				continue
 			var/elapsed = delays[from] + angle_interval(from, tile)
 			// 第一步执行前会恢复正面，不能把回看方向当作步行朝向。
 			if(looking && from == origin && fighter.dir == direction)
 				elapsed += 0.2 SECONDS
+			if(elapsed > best_time)
+				continue
 			if(world.time + elapsed > deadline || (looking && elapsed > 2 SECONDS))
 				slow = TRUE
 				continue
@@ -355,12 +376,12 @@
 	return "[REF(origin)]/[REF(target)]/[reach]/[fighter.dir]/[exits]"
 
 // 一次同步地形采样。转回最后目击方向后才复核接触，不把自己暂时背向敌人视作敌人消失。
-/datum/z121_ai_fight/proc/inspect_rest_rear(turf/origin, turf/target, reach, list/visible)
-	if((!uses_pawn_vision() && !is_admin_pilot()) || !rest_cut_ready() || pawn_rear_check_at > world.time)
+/datum/z121_ai_fight/proc/inspect_rest_rear(turf/origin, turf/target, reach, list/visible, buffer = FALSE)
+	if((!uses_pawn_vision() && !is_admin_pilot()) || (!buffer && !rest_exit_ready()) || pawn_rear_check_at > world.time)
 		return
 	if(is_blind(fighter) || fighter.confused || has_secondary_threat() || enemy_attack_pending() || attack_unresolved() || reactive_guard_ref?.resolve() || !can_turn_to_look())
 		return
-	if((hand_ready() && rest_reply_opening()) || (world.time < rhythm_expected_at && rhythm_expected_at <= world.time + 0.3 SECONDS))
+	if(world.time < rhythm_expected_at && rhythm_expected_at <= world.time + 0.3 SECONDS)
 		return
 	var/turf/behind = get_step(origin, turn(fighter.dir, 180))
 	if(!behind || in_fight_cone(behind) || get_dist(behind, target) <= get_dist(origin, target) || pawn_ground_danger(behind))
@@ -386,7 +407,15 @@
 		return TRUE
 	var/danger = pawn_ground_danger(origin)
 	if(!danger && revision == vision_revision && enemy == opponent && !is_searching())
-		plan_rest_escape(origin, target, reach, null, null, null, null, 0, 0, TRUE, 3, 0, INFINITY, looking = TRUE)
+		if(buffer)
+			// 记忆中的地面只允许正交移动。斜向回看也只选当下确实能看到的一格。
+			for(var/direction in GLOB.cardinals)
+				var/turf/tile = get_step(origin, direction)
+				if(tile && get_dist(tile, target) == reach + 2 && observed_rear_step(origin, tile))
+					rest_buffer_tile = tile
+					break
+		else
+			plan_rest_escape(origin, target, reach, null, null, null, 0, 0, TRUE, 3, 0, INFINITY, looking = TRUE)
 	if(revision == vision_revision && enemy == opponent && !is_searching())
 		face_last_contact()
 	if(QDELETED(src) || QDELETED(fighter))
@@ -406,9 +435,11 @@
 		rest_escape_totals["回看后放弃"]++
 		respond_to_warnings(under_warning)
 		return TRUE
-	if(!length(rest_escape_path) || !has_control() || control_revision != control || fighter.loc != origin || target != last_seen_tile || !rest_cut_ready() || enemy_attack_pending())
+	var/ready = buffer ? !!rest_buffer_tile : (length(rest_escape_path) && rest_exit_ready())
+	if(!ready || !has_control() || control_revision != control || fighter.loc != origin || target != last_seen_tile || enemy_attack_pending())
 		rest_escape_totals["回看后放弃"]++
-		dummy_record?.event("放弃退路", length(rest_escape_path) ? "回看后战况变化" : rest_escape_reason)
+		dummy_record?.event("放弃退路", ready ? "回看后战况变化" : (buffer ? "身后不能加退" : rest_escape_reason))
+		rest_buffer_tile = null
 		reset_rest_escape("回看后战况变化")
 		return
 	rest_escape_totals["发现背后出口"]++
@@ -439,8 +470,8 @@
 	if(!rest_clearance(from, reach, longest))
 		return "终点仍在攻击线内"
 
-/datum/z121_ai_fight/proc/try_rest_escape(turf/origin, turf/target, reach, datum/intent/longest, datum/intent/ours, list/shooters, list/visible, walk_only)
-	// 省耐分支会先试撤离、再看反击。无论拒绝、改道或重置路线，本拍只规划和提交一次。
+/datum/z121_ai_fight/proc/try_rest_escape(turf/origin, turf/target, reach, datum/intent/longest, list/shooters, list/visible, walk_only)
+	// 无论拒绝、改道或重置路线，本拍只提交一次。
 	if(rest_escape_check == world.time)
 		return FALSE
 	rest_escape_check = world.time
@@ -450,19 +481,30 @@
 	var/remaining = 3
 	var/taken = 0
 	var/deadline = rest_escape_deadline()
+	var/recheck = rest_route_recheck
+	var/replan
+	var/chased = rest_step_used && rest_chased_since_step
 	rest_escape_reason = null
 	if(length(rest_escape_path))
 		if(origin != rest_escape_from || vision_revision != rest_escape_revision || world.time > rest_escape_until || !rest_step_used)
+			if(recheck && origin == rest_escape_from && vision_revision == rest_escape_revision)
+				rest_step_used = FALSE
+				replan = "接招后路线过期"
 			reset_rest_escape("离开预定落点或路线过期")
 		else
 			var/problem = rest_route_problem(origin, target, reach, longest, shooters, visible, shots, risk, deadline)
 			if(problem)
+				replan = problem
 				remaining = length(rest_escape_path)
 				taken = rest_escape_length - remaining
 				dummy_record?.event("复核退路", "[problem]，最多改道 [remaining] 步")
-	if(taken || (!length(rest_escape_path) && (rest_cut_ready() || (!walk_only && !rest_shifted))))
-		step = plan_rest_escape(origin, target, reach, longest, ours, shooters, visible, shots, risk, walk_only, remaining, taken, deadline)
-	if(!step && !length(rest_escape_path) && !walk_only && !length(shooters) && !taken && deadline == INFINITY)
+	if(taken || (!length(rest_escape_path) && (rest_exit_ready() || (!walk_only && !rest_shifted))))
+		step = plan_rest_escape(origin, target, reach, longest, shooters, visible, shots, risk, walk_only, remaining, taken, deadline)
+		// 接招后未走完的原路线没有合适的替代终点，下一拍仍能使用这次防守步重新规划。
+		if(taken && recheck && !length(rest_escape_path))
+			rest_step_used = FALSE
+			move_requested = TRUE
+	if(!length(rest_escape_path) && !walk_only && !length(shooters) && !taken && deadline == INFINITY)
 		if(inspect_rest_rear(origin, target, reach, visible))
 			return TRUE
 		if(step_consumed_turn(origin) || !has_control() || last_seen_tile != target || pawn_ground_danger(origin))
@@ -480,13 +522,14 @@
 	if(left)
 		step = rest_escape_path[1]
 	if(!step)
-		var/blocked = taken || rest_cut_ready()
+		var/blocked = taken || rest_exit_ready()
 		var/reason = blocked ? (rest_escape_reason || "无安全出口") : "等待新交锋"
 		note_rest_hold(reason)
 		defensive_observation(reason, TRUE)
 		if(blocked && (isnull(rest_escape_blocked) || rest_escape_blocked != incoming_sequence))
 			rest_escape_blocked = incoming_sequence
 			rest_escape_totals["无路可走"]++
+			note_rest_decision("无出口", reason)
 			rest_obstacle(reason)
 			if(isnull(rest_blocked_at))
 				rest_blocked_at = world.time
@@ -497,6 +540,7 @@
 	var/list/plan = rest_escape_path
 	var/looked = !isnull(rest_escape_seen_at) && left == size
 	var/revision = vision_revision
+	var/control = control_revision
 	var/moved = move_one(step, purpose = purpose)
 	if(QDELETED(src) || QDELETED(fighter))
 		return TRUE
@@ -507,12 +551,16 @@
 			dummy_record?.event("回气避击", "[size]步路线首步未完成")
 		if(looked)
 			rest_escape_totals["回看后放弃"]++
+		// 撞停回执可能提前清掉路线。仍在原位且未失去控制时，保留刚接招所得的一次机会。
+		if(recheck && recovering_stamina && fighter.loc == origin && revision == vision_revision && control == control_revision && !is_searching() && !evading && has_control())
+			rest_step_used = FALSE
 		if(rest_escape_path == plan)
 			reset_rest_escape("移动未完成")
 		// 原生斜移可能只完成一个正交子步。按实际位移扣机会，不把未到达的终点记为脱困。
 		if(fighter.loc != origin && recovering_stamina)
 			if(left)
 				rest_step_used = TRUE
+				rest_chased_since_step = FALSE
 				rest_retreat_target = is_searching() ? null : target
 				defensive_cutoff = incoming_sequence
 				rest_escape_totals["部分位移"]++
@@ -524,6 +572,13 @@
 		return TRUE
 	if(!left)
 		return TRUE
+	if(replan)
+		note_rest_decision("改道", replan)
+	else if(recheck)
+		note_rest_decision("续走", "接招后退路仍安全")
+	else if(left == size)
+		note_rest_decision("撤退", chased ? "被追进攻击范围" : "离开近战攻击范围")
+	rest_route_recheck = FALSE
 	rest_escape_totals["实际步数"]++
 	if(left == size)
 		if(looked)
@@ -539,6 +594,9 @@
 		if(rest_escape_path == plan)
 			reset_rest_escape("移动后失联或控制中断")
 		return TRUE
+	// 移动回调可能伴随对方换武器、改变握法或收起武器。
+	reach = max(1, visible_enemy_reach())
+	longest = rest_longest_intent(reach)
 	if(last_seen_tile == target && rest_clearance(step, reach, longest))
 		var/count = size - left + 1
 		note_defensive_landing(origin, step, target, purpose, revision)
@@ -559,6 +617,73 @@
 		reset_rest_escape("落点仍有威胁")
 	return TRUE
 
+// 加退不占用下一次接招的断线额度，只有刚观察到的连续压力才可从射程外再走一格。
+/datum/z121_ai_fight/proc/rest_buffer_needed(turf/origin, turf/target, reach)
+	if(!rest_buffer_reason() || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+		return FALSE
+	if(!recovering_stamina || !uses_rest_footwork() || is_searching() || targeting_disabled() || enemy_attack_pending())
+		return FALSE
+	return target && target == last_seen_tile && enemy?.loc == target && get_dist(origin, target) == reach + 1
+
+// 只放行本拍实际选中的加退落点。已在攻击线外时，斜移的两个可能中间格也必须安全。
+/datum/z121_ai_fight/proc/rest_buffer_matches(turf/origin, turf/tile, turf/target)
+	if(!tile || tile != rest_buffer_tile || origin != fighter.loc || rest_escape_check != world.time || pawn_ground_danger(tile) || phalanx_front[tile])
+		return FALSE
+	var/reach = max(1, visible_enemy_reach())
+	if(!rest_buffer_needed(origin, target, reach) || get_dist(tile, target) != reach + 2)
+		return FALSE
+	var/datum/intent/longest = rest_longest_intent(reach)
+	return rest_clearance(origin, reach, longest) && rest_clearance(tile, reach, longest)
+
+/datum/z121_ai_fight/proc/try_rest_buffer(turf/origin, turf/target, reach, datum/intent/longest, list/shooters, list/visible)
+	if(rest_escape_check == world.time || !rest_buffer_needed(origin, target, reach))
+		return FALSE
+	rest_escape_check = world.time
+	var/shots = ranged_exposure(origin, shooters, visible)
+	var/risk = group_exposure(origin)
+	var/delay = INFINITY
+	rest_buffer_tile = null
+	for(var/direction in GLOB.alldirs)
+		var/turf/tile = get_step(origin, direction)
+		if(!tile || get_dist(tile, target) != reach + 2 || pawn_ground_danger(tile))
+			continue
+		if(!rest_escape_edge(origin, tile, shooters, visible, shots, risk) || !rest_clearance(tile, reach, longest))
+			continue
+		if(ISDIAGONALDIR(direction) && (!rest_clearance(locate(origin.x, tile.y, origin.z), reach, longest) || !rest_clearance(locate(tile.x, origin.y, origin.z), reach, longest)))
+			continue
+		var/interval = angle_interval(origin, tile)
+		if(interval < delay)
+			delay = interval
+			rest_buffer_tile = tile
+	var/looked = !rest_buffer_tile && !length(shooters)
+	if(looked)
+		if(inspect_rest_rear(origin, target, reach, visible, buffer = TRUE))
+			if(!QDELETED(src))
+				rest_buffer_tile = null
+			return TRUE
+		if(rest_buffer_tile && (enters_charge_lane(origin, rest_buffer_tile) || steps_into_swing(origin, rest_buffer_tile) || group_exposure(rest_buffer_tile) > risk))
+			rest_buffer_tile = null
+	if(!rest_buffer_tile)
+		return FALSE
+	var/reason = rest_buffer_reason()
+	var/turf/destination = rest_buffer_tile
+	var/moved = move_one(destination, purpose = "回气加退")
+	if(QDELETED(src) || QDELETED(fighter))
+		return TRUE
+	rest_buffer_tile = null
+	if(fighter.loc != origin)
+		rest_chase_buffer_at = null
+		rest_parry_buffer_at = null
+		rest_chased_since_step = FALSE
+	if(moved && fighter.loc == destination)
+		if(looked)
+			rest_escape_totals["回看后移动"]++
+		note_rest_decision("加退", reason)
+		return TRUE
+	if(looked)
+		rest_escape_totals["回看后放弃"]++
+	return step_consumed_turn(origin)
+
 /datum/z121_ai_fight/proc/rest_route_step(walk_only = FALSE, escape_only = FALSE)
 	if(!recovering_stamina || !last_seen_tile || is_searching() || evading || warned_turfs[fighter.loc] || !switch_to_walk())
 		return !escape_only
@@ -574,8 +699,6 @@
 		return !escape_only || (length(rest_escape_path) && !committed_threat())
 	var/turf/origin = fighter.loc
 	var/turf/target = last_seen_tile
-	var/datum/intent/ours = rest_contact_intent()
-	var/in_range = ours && attack_lane_clear(origin, target, ours)
 	var/reach = max(1, visible_enemy_reach())
 	var/datum/intent/longest = rest_longest_intent(reach)
 	var/exposed = !rest_clearance(origin, reach, longest)
@@ -585,24 +708,24 @@
 		return TRUE
 	if(uses_rest_footwork())
 		if(exposed)
-			if(try_rest_escape(origin, target, reach, longest, ours, shooters, visible, walk_only))
-				return TRUE
-			// 对方主动退出短兵射程后，找不到出口也要能步行接敌。自己刚退开的距离不能立刻走回去。
-			if(!escape_only && !walk_only && !in_range && ours && rest_retreat_target != target && !enemy_attack_pending() && !has_secondary_threat() && (first_chase_step() || retreating_enemy()))
-				var/critical = preserve_last_defense()
-				if(critical || awaiting_defense_gain())
-					return hold_defense_line(critical)
-				approach(ours)
-			return !escape_only
+			return try_rest_escape(origin, target, reach, longest, shooters, visible, walk_only) || !escape_only
 		if(length(rest_escape_path))
 			reset_rest_escape("已经脱离攻击线")
-	if(escape_only)
-		return FALSE
-	// 在射程外一格守住已争取的恢复窗口。对方真正拉远后仍可步行跟进。
-	if(uses_rest_footwork() && !exposed && !in_range && !targeting_disabled() && get_dist(origin, target) <= reach + 1)
+		if(escape_only)
+			return FALSE
+		finish_blocked_wait()
+		// 持架不阻止步行加退，inspect_rest_rear 仍会拦下需要转身的盲区回看。
+		if(try_rest_buffer(origin, target, reach, longest, shooters, visible))
+			return TRUE
 		var/critical = preserve_last_defense()
 		if(critical || awaiting_defense_gain())
 			return hold_defense_line(critical)
+		note_rest_hold(rest_buffer_needed(origin, target, reach) ? "加退受阻，守住安全格" : "已在攻击线外")
+		return TRUE
+	if(escape_only)
+		return FALSE
+	var/datum/intent/ours = rest_contact_intent()
+	var/in_range = ours && attack_lane_clear(origin, target, ours)
 	if(!in_range && ours && !walk_only && !enemy_attack_pending() && rest_retreat_target != target && !exposed)
 		approach(ours)
 		return TRUE

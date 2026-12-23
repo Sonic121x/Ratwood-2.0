@@ -198,6 +198,9 @@
 	)
 	if(dummy_record.track_rest_footwork)
 		movement["连续避击"] = rest_escape_metrics()
+		var/list/rest = rest_exposure_metrics()
+		rest["决策原因"] = dummy_record.rest_decisions.Copy()
+		movement["回气决策"] = rest
 	if(pilot_choices)
 		var/list/pilot = pilot_metrics(movement["连续避击"])
 		var/wait_reason = feedback_watch()?.recovery_reason

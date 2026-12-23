@@ -85,6 +85,11 @@
 		recovery_steps.counts["再次获得换角"]++
 	if(isnull(defensive_cutoff) || round_id <= defensive_cutoff)
 		return
+	// 接招不等于主动放弃未走完的退路。下一步按最新位置、来招期限和地形复核。
+	if(recovering_stamina && rest_step_used && length(rest_escape_path) && fighter.loc == rest_escape_from && vision_revision == rest_escape_revision && !is_searching() && pilot_can_act())
+		defensive_cutoff = round_id
+		rest_route_recheck = TRUE
+		return
 	defensive_cutoff = null
 	if(recovering_stamina)
 		reset_rest_escape()

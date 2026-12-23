@@ -259,7 +259,7 @@
 			L.changeMaxDodge(-2)
 		return
 	
-	var/effect_to_apply = (L.mind ? /datum/status_effect/debuff/vulnerable : /datum/status_effect/debuff/exposed)
+	var/effect_to_apply = (L.z121_uses_mind_feint() ? /datum/status_effect/debuff/vulnerable : /datum/status_effect/debuff/exposed) // 自定义修改：成功佯攻对战斗 AI 正在接管的目标也施加心智版脆弱
 
 	L.apply_status_effect(effect_to_apply, 7 SECONDS)
 	L.apply_status_effect(/datum/status_effect/debuff/clickcd, max(1.5 SECONDS + skill_factor, 2.5 SECONDS))

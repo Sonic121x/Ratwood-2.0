@@ -1,6 +1,8 @@
 // 防住来招只能说明对方仍在进攻，不能反推这一击瞄准了哪里。
 /datum/z121_shield_hit
 	var/defended_before = 0
+	var/datum/z121_incoming_round/bind_round
+	var/bind_intent_type
 
 /datum/z121_ai_fight
 	var/bait_applied_at
@@ -35,6 +37,12 @@
 	var/bind_vulnerable_predictions = 0
 	var/bind_predictions = 0
 	var/bind_predicted_hits = 0
+	var/datum/z121_shield_hit/early_bind
+	var/early_bind_prepared = FALSE
+	var/early_bind_reason
+	var/early_bind_predictions = 0
+	var/early_bind_hits = 0
+	var/list/early_bind_blocks = list()
 	var/bind_successes = 0
 	var/bind_stamina = 0
 	var/rest_bind_predictions = 0
@@ -56,6 +64,7 @@
 /datum/z121_ai_fight/proc/bind_metrics()
 	return list(
 		"可交缠精确命中" = bind_hit_zones.Copy(), "可用机会" = bind_opportunities, "预判" = bind_predictions, "预判成功" = bind_predicted_hits,
+		"第三击提前预选" = early_bind_predictions, "提前预选成功" = early_bind_hits, "提前预选放弃原因" = early_bind_blocks.Copy(),
 		"有效选区证据" = bind_patterns, "易伤预判" = bind_vulnerable_predictions,
 		"大部位证据" = bind_area_patterns, "大部位预判" = bind_area_predictions,
 		"自然触发" = bind_successes - bind_predicted_hits, "成功" = bind_successes,
@@ -71,6 +80,8 @@
 	var/list/lines = list("武器交缠　可用机会 [bind_opportunities] 次，预判 [bind_predictions] 次，预判成功 [bind_predicted_hits] 次，自然触发 [bind_successes - bind_predicted_hits] 次，实际恢复耐力 [round(bind_stamina, 0.1)] 点。占优期间招架 [bind_parries] 次，反击 [bind_counters] 次，命中 [bind_counter_hits] 次，其中普攻实伤 [bind_counter_wounds] 次。")
 	if(!dummy_level && recap_bait_rounds)
 		lines += "持械来招可交缠精确落点（含护甲吸收）　[format_recap_counts(bind_hit_zones)]。形成有效证据 [bind_patterns] 轮，易伤预判 [bind_vulnerable_predictions] 次。"
+	if(early_bind_predictions || length(early_bind_blocks))
+		lines += "第三击提前预选 [early_bind_predictions] 次，其中成功 [early_bind_hits] 次。提前预选放弃原因　[format_recap_counts(early_bind_blocks)]。"
 	if(bind_area_patterns || bind_area_predictions)
 		lines += "无心智对手交缠　大部位重复命中 [bind_area_patterns] 轮，补充预判 [bind_area_predictions] 次。"
 	if(rest_bind_predictions || rest_bind_refunds || rest_guard_attempts || rest_guard_refunds || rest_shield_choices || rest_shield_refunds)
@@ -168,8 +179,108 @@
 			best = score
 	return level
 
+// 只给连续两次独立首击的相同精确落点一次试探。间隔来自目击的起手，不修改全局节奏。
+/datum/z121_ai_fight/proc/remember_early_bind(datum/z121_shield_hit/hit, datum/z121_shield_hit/latest)
+	var/datum/z121_incoming_round/current = primary_foe?.incoming_round
+	if(!current?.current_for(src) || current.extra || !current.contact || current.impact != hit.at || rhythm_last_at != hit.at)
+		return
+	var/datum/intent/seen = current.intent?.resolve()
+	if(!seen || has_swing_delay(seen) || seen != last_rhythm_intent() || seen.masteritem != hit.weapon_ref.resolve())
+		return
+	hit.bind_round = current
+	hit.bind_intent_type = seen.type
+	var/datum/z121_incoming_round/previous = latest?.bind_round
+	if(!previous?.current_for(src) || previous.extra || previous.id + 1 != current.id || !rhythm_interval || rhythm_expected_at || !isnull(bind_window_at))
+		return
+	if(latest.landed_zone != hit.landed_zone || latest.weapon_ref != hit.weapon_ref || latest.attacker_ref != hit.attacker_ref || latest.part_ref != hit.part_ref || latest.bind_intent_type != seen.type)
+		return
+	early_bind = hit
+	// 只允许预计命中前两刻内首次预选，留一刻宽限接收已预选的回执。
+	bind_window_at = hit.at + rhythm_interval + world.tick_lag
+
+// 借用原有到期清理，不占用 bind_window_zone，避免干预撤离、闪避、举架或下一次出手。
+/datum/z121_ai_fight/proc/finish_early_bind(reason, success = FALSE, restore_posture = TRUE)
+	if(!early_bind)
+		return
+	var/zone = early_bind.landed_zone
+	var/restore = restore_posture && early_bind_prepared && early_bind.bind_round.control_revision == control_revision
+	early_bind = null
+	early_bind_prepared = FALSE
+	early_bind_reason = null
+	bind_window_at = null
+	if(!success)
+		early_bind_blocks[reason]++
+		dummy_record?.event("提前预选放弃", "[parse_zone(zone)]，原因是[reason]")
+	if(restore && !QDELETED(fighter) && fighter.z121_combat_ai == src && pilot_can_act() && fighter.zone_selected == zone && !attack_unresolved())
+		aim_at_zone(BODY_ZONE_CHEST)
+
+/datum/z121_ai_fight/proc/early_bind_obstacle(datum/intent/seen, busy, impact)
+	if(has_secondary_threat() || enemy_attack_pending() || known_enemy_guard())
+		return "另有威胁或举架"
+	if(!enemy.cmode || enemy.incapacitated() || !(enemy.mobility_flags & MOBILITY_STAND) || !(enemy.dir & get_dir(enemy, fighter)) || !attack_lane_clear(enemy.loc, fighter.loc, seen, enemy, fighter))
+		return "来招方向或距离不符"
+	return bind_preparation_block(seen, busy, impact)
+
+// 预选和稳定节奏使用相同的招架姿态。仅在防守资格、冷却和实付预算已通过后调用。
+/datum/z121_ai_fight/proc/prepare_bind_parry()
+	if(fighter.d_intent == INTENT_PARRY || fighter.has_status_effect(/datum/status_effect/debuff/vulnerable))
+		return TRUE
+	fighter.def_intent_change(INTENT_PARRY)
+	defense = fighter.d_intent
+	return defense == INTENT_PARRY
+
+// 仅在常规决策完成后调整空闲选区。冷却等临时限制在窗口内可以重查，已预选则不再抢回选区。
+/datum/z121_ai_fight/proc/try_early_bind(busy)
+	if(world.time > bind_window_at || incoming_round_id() != early_bind.bind_round.id || early_bind.bind_round.extra || early_bind.attacker_ref.resolve() != enemy || is_searching() || !can_observe_enemy())
+		finish_early_bind(early_bind_reason || "窗口过期或目标变化")
+		return FALSE
+	var/datum/intent/seen = last_rhythm_intent()
+	var/obj/item/weapon = early_bind.weapon_ref.resolve()
+	if(!seen || seen.type != early_bind.bind_intent_type || seen.masteritem != weapon || !(seen in enemy.possible_a_intents) || !visible_melee_weapon(enemy, weapon) || weapon.obj_broken || weapon != enemy.get_active_held_item() || has_swing_delay(seen))
+		finish_early_bind("对手换械或变招")
+		return FALSE
+	var/impact = bind_window_at - world.tick_lag
+	if(impact > world.time + 2 * world.tick_lag)
+		return FALSE
+	if(!early_bind_prepared && world.time >= impact)
+		finish_early_bind(early_bind_reason || "错过提前预选时机")
+		return FALSE
+	var/obj/item/bodypart/part = early_bind.part_ref.resolve()
+	if(!part || part != fighter.get_bodypart(early_bind.zone))
+		finish_early_bind("受击部位已失效")
+		return FALSE
+	var/zone = early_bind.landed_zone
+	if(!early_bind_prepared && !early_bind_reason)
+		bind_opportunities++
+	early_bind_reason = early_bind_obstacle(seen, busy, impact)
+	if(!early_bind_reason && !prepare_bind_parry())
+		early_bind_reason = "防守受限"
+	if(early_bind_prepared)
+		if(early_bind_reason || fighter.zone_selected != zone)
+			finish_early_bind(early_bind_reason || "选区已改变")
+			return FALSE
+		return TRUE
+	if(early_bind_reason)
+		return FALSE
+	aim_at_zone(zone)
+	if(fighter.zone_selected != zone)
+		finish_early_bind("无法切换选区")
+		return FALSE
+	early_bind_prepared = TRUE
+	early_bind_predictions++
+	bind_predictions++
+	if(fighter.has_status_effect(/datum/status_effect/debuff/vulnerable))
+		bind_vulnerable_predictions++
+	if((recovering_stamina || fighter.stamina >= fighter.max_stamina * 0.4) && !HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+		rest_bind_predictions++
+	dummy_record?.event("第三击提前预选", "连续两次命中[parse_zone(zone)]，按上次出手间隔预选一次")
+	return TRUE
+
 // 同一预测窗口内可以因冷却结束而转为可用，只在收尾时记一个最终原因。
 /datum/z121_ai_fight/proc/finish_bind_window(success = FALSE)
+	if(early_bind)
+		finish_early_bind(early_bind_reason || (world.time > bind_window_at ? "预选超时" : "来招未形成交缠"), success)
+		return
 	if(bind_window_zone && !QDELETED(src) && !QDELETED(fighter) && fighter.z121_combat_ai == src && pilot_can_act() && fighter.zone_selected == bind_window_zone && !attack_unresolved())
 		aim_at_zone(BODY_ZONE_CHEST)
 	if(!success && (bind_window_zone || bind_window_block))
@@ -179,6 +290,7 @@
 	bind_window_block = null
 
 /datum/z121_ai_fight/proc/reset_bind_evidence()
+	finish_early_bind("目标或控制权变化")
 	finish_bind_window()
 	bind_contacts.Cut()
 	bind_held_at = null
@@ -278,8 +390,11 @@
 	if(preview)
 		return zone && !bind_preparation_block(incoming, busy, impact)
 	if(!zone)
-		finish_bind_window()
+		if(!early_bind)
+			finish_bind_window()
 		return
+	if(early_bind)
+		finish_early_bind("改用已确认的来招或稳定节奏")
 	if(bind_window_at != impact + grace || (bind_window_zone && bind_window_zone != zone))
 		finish_bind_window()
 		bind_window_at = impact + grace
@@ -291,12 +406,9 @@
 	bind_window_block = bind_preparation_block(incoming, busy, impact)
 	if(bind_window_block)
 		return
-	if(fighter.d_intent != INTENT_PARRY && !vulnerable)
-		fighter.def_intent_change(INTENT_PARRY)
-		defense = fighter.d_intent
-		if(defense != INTENT_PARRY)
-			bind_window_block = "防守受限"
-			return
+	if(!prepare_bind_parry())
+		bind_window_block = "防守受限"
+		return
 	if(!bind_window_zone)
 		bind_predictions++
 		if(by_area)
@@ -322,13 +434,16 @@
 	return FALSE
 
 // 诱招在对手右键的瞬间读取双方选区。只在自己的空档收回瞄点，不响应对方的输入。
-/datum/z121_ai_fight/proc/settle_combat_posture()
+/datum/z121_ai_fight/proc/settle_combat_posture(end_of_turn = FALSE)
 	if(QDELETED(fighter) || fighter.z121_combat_ai != src || QDELETED(enemy) || !pilot_can_act())
 		return
 	var/busy = attack_unresolved()
 	if(!busy && pre_attack_mode == /datum/rmb_intent/riposte)
 		restore_attack_mode()
 	var/forecast = predict_bind(busy)
+	// 收回蓄力也会整理姿态。只在本拍移动和进攻都已决策后，才能首次提前预选。
+	if(early_bind && !forecast && (end_of_turn || early_bind_prepared) && try_early_bind(busy))
+		return
 	if(busy)
 		return
 	// 易伤时只使用有效预测。无证据时回到普通防守选区，避免长时间暴露精确瞄点。
@@ -348,6 +463,7 @@
 	if(!dummy_level && hit.weapon_ref)
 		if(hit.precise && check_bind(check_bind_subzone(hit.landed_zone), hit.landed_zone))
 			bind_hit_zones[parse_zone(hit.landed_zone)]++
+			remember_early_bind(hit, latest)
 		bind_contacts += hit
 		if(length(bind_contacts) > 4)
 			bind_contacts.Cut(1, 2)

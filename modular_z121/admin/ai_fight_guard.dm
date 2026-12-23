@@ -545,7 +545,7 @@
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	// 能确定躲开重击时先走，不能把抢攻、打断或交缠的预期收益当成已经防住。
 	var/dangerous = heavy || !guardable || incoming.swingdelay >= 0.8 SECONDS
-	var/needs_exit = rest_escape_priority()
+	var/needs_exit = rest_escape_priority() || (recovering_stamina && uses_rest_footwork())
 	if(!needs_exit && (escape ? !dangerous : rigid))
 		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, equal_combat_reach())
 		if(QDELETED(src) || is_searching())

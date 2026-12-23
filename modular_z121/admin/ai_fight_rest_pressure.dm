@@ -13,6 +13,11 @@
 	var/rest_last_step_closer = FALSE
 	var/rest_interruption_at
 	var/rest_previous_interruption_at
+	var/rest_closing_at
+	var/rest_chased_since_step = FALSE
+	var/rest_paid_parry_at
+	var/rest_chase_buffer_at
+	var/rest_parry_buffer_at
 	var/critical_holding = FALSE
 	var/critical_hold_fatigue
 	var/last_gain_fatigue
@@ -24,9 +29,32 @@
 	rest_approach_at = null
 	rest_approach_pair_at = null
 	rest_last_step_closer = FALSE
+	clear_rest_pressure()
+
+// 变更对手、失联或被强制位移后，旧压力不能让下一次退步越过交锋限制。
+/datum/z121_ai_fight/proc/clear_rest_pressure()
+	rest_closing_at = null
+	rest_chased_since_step = FALSE
+	rest_paid_parry_at = null
+	rest_chase_buffer_at = null
+	rest_parry_buffer_at = null
+
+/datum/z121_ai_fight/proc/rest_buffer_reason()
+	if(!isnull(rest_parry_buffer_at) && world.time <= rest_parry_buffer_at + 2 SECONDS)
+		return "连续招架打断回气"
+	if(!isnull(rest_chase_buffer_at) && world.time <= rest_chase_buffer_at + 2 SECONDS)
+		return "对手持续追近"
+
+// 只由实际付费并推迟了回耐的招架回执调用，不从闪避或对手起手推算。
+/datum/z121_ai_fight/proc/note_rest_parry_pressure()
+	if(!uses_rest_footwork() || is_searching() || rest_paid_parry_at == world.time)
+		return
+	if(!isnull(rest_paid_parry_at) && world.time <= rest_paid_parry_at + 4 SECONDS)
+		rest_parry_buffer_at = world.time
+	rest_paid_parry_at = world.time
 
 // 距离在同一个移动回执中按我方同一位置计算。斜向重复信号已由 observe_enemy_step 排除。
-/datum/z121_ai_fight/proc/observe_rest_approach(mob/living/source, closer)
+/datum/z121_ai_fight/proc/observe_rest_approach(mob/living/source, closer, distance_reduced)
 	if(dummy_level?.basic || source != enemy)
 		return
 	rest_last_retreat = null
@@ -39,7 +67,17 @@
 	finish_blocked_wait()
 	if(!closer || source.force_moving || source.moving_from_pull || source.pulledby || source.throwing || source.inertia_moving || source.zfalling || source.has_status_effect(/datum/status_effect/ice_slide))
 		rest_last_step_closer = FALSE
+		// 普通横移中止追击，但不会抹去已经实付的招架。
+		rest_closing_at = null
+		rest_chased_since_step = FALSE
+		rest_chase_buffer_at = null
 		return
+	// 斜向切入能用于预测出招，但只有实际缩短格距才允许续退。同拍只认一次。
+	if(recovering_stamina && distance_reduced && rest_closing_at != world.time && uses_rest_footwork())
+		if(!isnull(rest_closing_at) && world.time <= rest_closing_at + 1 SECONDS)
+			rest_chase_buffer_at = world.time
+		rest_closing_at = world.time
+		rest_chased_since_step = TRUE
 	if(rest_last_step_closer)
 		rest_approach_pair_at = rest_approach_at
 	rest_last_step_closer = TRUE

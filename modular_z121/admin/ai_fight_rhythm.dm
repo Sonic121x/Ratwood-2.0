@@ -73,6 +73,7 @@
 	clear_rhythm_prediction()
 
 /datum/z121_ai_fight/proc/clear_rhythm_prediction()
+	finish_early_bind("失去连续出手依据")
 	rhythm_intent = null
 	rhythm_npc_weapon = null
 	rhythm_npc_grip = null
@@ -101,6 +102,12 @@
 
 // 只收集实际指向自己的可见出手。双持追加仍参与防御和伤害判定，不单独推进节奏。
 /datum/z121_ai_fight/proc/observe_attack_rhythm(atom/victim, datum/intent/intent)
+	// 瞬发首击起手时只核对之前的预选，绝不在此根据新来招补选。
+	if(early_bind && !enemy.dualwield_twoswing)
+		if(victim != fighter || incoming_round_id() != early_bind.bind_round.id + 1 || intent?.type != early_bind.bind_intent_type || intent.masteritem != early_bind.weapon_ref.resolve() || has_swing_delay(intent))
+			finish_early_bind("对手换招或目标变化")
+		else if(!early_bind_prepared || world.time > bind_window_at)
+			finish_early_bind(early_bind_reason || (world.time > bind_window_at ? "预选超时" : "来招早于预选"))
 	if(victim == fighter)
 		last_direct_swing = world.time
 		recap_incoming_swings++
@@ -433,6 +440,7 @@
 
 // aftermiss 同样会由闪避、失准触发。须确认还在本次诱步落点且同一招式已脱距或断线。
 /datum/z121_ai_fight/proc/observe_rhythm_miss(datum/intent/actual)
+	finish_early_bind("来招挥空")
 	var/datum/z121_rhythm_route/route = rhythm_route
 	if(!route || route.second_pending || !actual || actual != route.attack.resolve() || fighter.loc != route.escape || enemy.loc != rhythm_target || observed_intent || !isnull(rhythm_reply_at) || world.time > route.return_at + 0.3 SECONDS)
 		return

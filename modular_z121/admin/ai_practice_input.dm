@@ -25,6 +25,13 @@
 /datum/z121_ai_fight/proc/enemy_has_controls()
 	return enemy.client || enemy.z121_combat_ai
 
+// 仅为当前由战斗 AI 操作的身体选择佯攻状态，不授予心智或额外防守资格。
+/mob/living/proc/z121_uses_mind_feint()
+	if(mind)
+		return TRUE
+	var/datum/z121_ai_fight/session = z121_combat_ai
+	return session && session.fighter == src && session.pilot_can_act() && session.has_control(require_awake = FALSE)
+
 /datum/z121_ai_fight/proc/combat_view()
 	return player ? player.view : world.view
 

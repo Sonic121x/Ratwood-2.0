@@ -785,8 +785,8 @@
 			damage_type = "blunt"
 			blade_class = BCLASS_BLUNT
 	// 首击可能消耗破绽，追加击不预支第二份精度或多层护甲损耗加成。
-	// 佯攻对有心智的对手只施加易伤。两种状态都提升精度，只有暴露能让钝击逐层全额耗甲。
-	var/exposed = !followup && (enemy.has_status_effect(/datum/status_effect/debuff/exposed) || (feint_setup && !enemy.mind))
+	// 佯攻预估与实际施加使用相同条件，避免把脆弱按破绽大开的钝击耗甲计算。
+	var/exposed = !followup && (enemy.has_status_effect(/datum/status_effect/debuff/exposed) || (feint_setup && !enemy.z121_uses_mind_feint()))
 	var/opened = !followup && (exposed || feint_setup || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable))
 	var/key = exposed && (damage_type in ARMOR_DR_ABSORB_TYPES) ? "[damage_type]_exposed" : damage_type
 	var/list/ratings = cache[key]
@@ -1302,6 +1302,7 @@
 	var/normal_pawn_step = uses_pawn_vision() && last_seen_tile == old_loc && !source.throwing && !source.force_moving && !source.moving_from_pull
 	pawn_course = null
 	remember_contact()
+	sample_rest_observation()
 	if(!dummy_level && (forced || old_loc != source.loc))
 		if(old_loc != source.loc && isturf(old_loc) && sees(old_loc))
 			// 原生闪避和长兵后撤步由角色自行抛移，外力击退、拖拽和传送另记。
@@ -1331,7 +1332,7 @@
 	reset_angle_plan(keep_interval = TRUE)
 	// 对角追击会交替缩短两个轴，单看格距会把每隔一步当成中止追击。
 	var/closing = new_distance < old_distance || (new_distance == old_distance && (step_dir & get_dir(old_loc, fighter)))
-	observe_rest_approach(source, closing)
+	observe_rest_approach(source, closing, new_distance < old_distance)
 	observe_spacing_step(old_distance, new_distance)
 	chase_departure = old_distance == 1 && new_distance > 1
 	// 斜向切入时我方走的轴未必与对手相同，只据实际回头或贴近中止旧追击。

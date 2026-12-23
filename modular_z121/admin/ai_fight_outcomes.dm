@@ -76,6 +76,7 @@
 /datum/z121_ai_fight/proc/bind_no_defense(reason)
 	observed_defense_pending = FALSE
 	bind_defense_skips[reason]++
+	finish_early_bind(reason)
 	finish_bind_window()
 
 /datum/z121_ai_fight/proc/defense_entry_block(datum/intent/incoming, mob/living/attacker = enemy)
@@ -119,7 +120,10 @@
 		note_defense_refund(attacker, "交缠", restored)
 	if(predicted)
 		bind_predicted_hits++
-	dummy_record?.event("武器交缠", "[predicted ? "预判成功" : "自然触发"]，实际恢复 [round(restored, 0.1)] 点耐力")
+		if(early_bind_prepared)
+			early_bind_hits++
+	var/result = predicted ? (early_bind_prepared ? "提前预选成功" : "预判成功") : "自然触发"
+	dummy_record?.event("武器交缠", "[result]，实际恢复 [round(restored, 0.1)] 点耐力")
 	group_defended(attacker)
 	confirm_incoming_round(attacker, "交缠")
 	if(attacker != enemy)
@@ -137,6 +141,14 @@
 	var/datum/z121_practice_round/combat_dummy/practice = duel
 	if(istype(practice))
 		practice.record_miss(attacker, incoming, "bind")
+
+// 提前预选只归属下一轮的同一件武器和同招首击。即使副手或其他对手碰巧交缠，也只能算自然触发。
+/datum/z121_ai_fight/proc/early_bind_matches(datum/intent/incoming)
+	if(!early_bind_prepared || world.time > bind_window_at || !melee_observer_active() || attack_unresolved() || fighter.zone_selected != early_bind.landed_zone)
+		return FALSE
+	if(!early_bind.bind_round.current_for(src) || primary_foe?.incoming_round?.extra || melee_contact_id(enemy) != early_bind.bind_round.id + 1)
+		return FALSE
+	return early_bind.attacker_ref.resolve() == enemy && early_bind.weapon_ref.resolve() == incoming.masteritem && early_bind.bind_intent_type == incoming.type && can_observe_enemy()
 
 // 在原生防御判定把前摇打断的当拍记下结果，避免攻击协程恢复时状态已过期。
 /mob/living/carbon/human/checkdefense(datum/intent/intenty, mob/living/attacker)
@@ -162,6 +174,8 @@
 	var/blocked = (observed || receipt) ? session.defense_entry_block(intenty, attacker) : null
 	var/immobilized = receipt && !(mobility_flags & MOBILITY_MOVE) && has_status_effect(STATUS_EFFECT_IMMOBILIZED)
 	var/predicted = observed && session.bind_window_zone && session.bind_window_zone == zone_selected && !session.bind_window_block && world.time <= session.bind_window_at + world.tick_lag && !session.attack_unresolved()
+	if(observed && session.early_bind)
+		predicted = session.early_bind_matches(intenty)
 	var/had_bind = has_status_effect(/datum/status_effect/buff/weapon_binded)
 	var/previous = stamina
 	. = ..()

@@ -99,6 +99,15 @@
 		due = min(due, max(rhythm_wake_at, dummy_level?.next_decision_at))
 	if(!dummy_level && !is_searching() && length(bind_contacts) >= 2 && rhythm_expected_at > world.time + 0.3 SECONDS)
 		due = min(due, rhythm_expected_at - 0.3 SECONDS)
+	if(early_bind && !is_searching())
+		// 借用现有补拍，在预计起手前两刻复查。不会为预选推迟步行或改变全局节奏。
+		var/prepare_at = bind_window_at - 3 * world.tick_lag
+		if(prepare_at > world.time)
+			due = min(due, prepare_at)
+		else if(!early_bind_prepared && world.time < bind_window_at - world.tick_lag)
+			due = min(due, world.time + world.tick_lag)
+		else
+			due = min(due, bind_window_at + world.tick_lag)
 	if(!isnull(pending_move_at) && pending_move_at <= due)
 		due = pending_move_at
 		reason = "move"
@@ -193,7 +202,9 @@
 /datum/z121_ai_fight/proc/note_recovery_clock()
 	if(recovering_stamina && isnull(rest_started_at))
 		rest_started_at = world.time
+		sample_rest_observation()
 	else if(!recovering_stamina && !isnull(rest_started_at))
+		close_rest_observation()
 		rest_duration += world.time - rest_started_at
 		rest_started_at = null
 
@@ -368,6 +379,11 @@
 		lines += "[subject]连续避击　[summary]。"
 	if(length(rest_idle_times))
 		lines += "[subject]回气时可移动但留步（秒）　[pace_detail_text(tempo_seconds(rest_idle_times))]。"
+	if(length(dummy_record?.rest_decisions))
+		var/list/stats = rest_exposure_metrics()
+		var/rate = stats["近战暴露率（%）"]
+		lines += "[subject]回气期间可判定 [stats["可判定秒数"]] 秒，处于敌方近战攻击范围 [stats["近战暴露秒数"]] 秒，暴露率 [isnum(rate) ? "[rate]%" : rate]，主动重返射程 [rest_followup_entries] 次。"
+		lines += "[subject]回气决策及原因　[pace_detail_text(dummy_record.rest_decisions)]。"
 	return lines
 
 /datum/z121_ai_fight/proc/timing_recap_lines()

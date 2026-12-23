@@ -519,7 +519,7 @@
 		busy = FALSE
 		return
 	if(!is_searching())
-		settle_combat_posture()
+		settle_combat_posture(end_of_turn = TRUE)
 	end_turn()
 	busy = FALSE
 	resume_counter_wake()
@@ -810,13 +810,12 @@
 		// 持架不妨碍步行。先处理侧后方新增的夹击或挥击，无安全出口时保留原生架势。
 		if(handle_flank(state.reserve, guarding = TRUE))
 			return
-		// 对手没有按预计时间出手时，原生架势仍允许普通步行。只在空档换位，不提前撤架。
-		if(forecast_guard && world.time > forecast_attempt_at + 0.3 SECONDS && !state.disabled && !enemy_attack_pending())
-			if(resting)
-				rest_route_step(walk_only = TRUE)
-			else
-				state.distance = get_dist(fighter, enemy)
-				try_angle_step(state, guarding = TRUE)
+		// 回气时持架也要寻找退路，不等预判落空再起步。
+		if(resting && uses_rest_footwork())
+			rest_route_step(walk_only = TRUE)
+		else if(forecast_guard && world.time > forecast_attempt_at + 0.3 SECONDS && !state.disabled && !enemy_attack_pending())
+			state.distance = get_dist(fighter, enemy)
+			try_angle_step(state, guarding = TRUE)
 		return
 	var/review_hand = needs_backup_hand || hand_blocked || (!active && fighter.get_inactive_held_item()) || istype(active, /obj/item/rogueweapon/shield) || !melee_intent(fighter.a_intent, active)
 	// 收起旧武器后，原生换手或双握可能占用为新武器预留的手。
@@ -872,6 +871,9 @@
 	if(!visible_swing && !isnull(windup_seen_at) && state.give_ground && world.time < windup_seen_at + 1 SECONDS)
 		visible_swing = windup_intent?.resolve()
 	if(avoid_incoming(visible_swing, state))
+		return
+	// 手边失械和换装也可能占掉这一拍。先提交能走的退步，无出口时仍允许原地取回武器。
+	if(resting && (weapon_switch || length(weapon_losses)) && uses_rest_footwork() && rest_route_step(escape_only = TRUE))
 		return
 	if(restore_combat_loadout(state.opening))
 		return
@@ -1458,7 +1460,8 @@
 		return FALSE
 	var/turf/contact = !is_searching() ? last_seen_tile : null
 	var/short_escape = purpose == "连续断线"
-	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape)
+	var/buffer_step = purpose == "回气加退"
+	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape || buffer_step)
 	var/picking_up = purpose == "拾回武器" || purpose == "争夺增益"
 	var/own
 	var/other
@@ -1481,13 +1484,19 @@
 	var/planned_exit = resting_step && uses_rest_footwork()
 	if(contact && !urgent && !planned_exit && defer_rest_entry(origin, destination))
 		return FALSE
-	if(short_escape || planned_exit)
-		if(!rest_escape_matches(origin, destination, contact) || !has_control() || !can_observe_enemy() || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
+	if(short_escape || planned_exit || buffer_step)
+		if(!has_control() || !can_observe_enemy() || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
 			return FALSE
-		var/reach = max(1, visible_enemy_reach())
-		var/datum/intent/longest = rest_longest_intent(reach)
-		if(rest_clearance(origin, reach, longest) || (length(rest_escape_path) == 1 && !rest_clearance(destination, reach, longest)))
-			return FALSE
+		if(buffer_step)
+			if(!planned_exit || !rest_buffer_matches(origin, destination, contact))
+				return FALSE
+		else
+			if(!rest_escape_matches(origin, destination, contact))
+				return FALSE
+			var/reach = max(1, visible_enemy_reach())
+			var/datum/intent/longest = rest_longest_intent(reach)
+			if(rest_clearance(origin, reach, longest) || (length(rest_escape_path) == 1 && !rest_clearance(destination, reach, longest)))
+				return FALSE
 	else if(resting_step && (!rest_cut_ready() || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
 		return FALSE
 	if(purpose == "预防下一击" && (!contact || !retreat_ready() || recovering_stamina || enemy_lane_to(destination) || fighter.m_intent == MOVE_INTENT_RUN))
@@ -1539,6 +1548,7 @@
 		var/phase = urgent ? "紧急规避" : (is_searching() ? "失联搜索" : (recovering_stamina ? "交锋回气" : "正常交锋"))
 		movement_phases[phase]++
 		if(recovering_stamina && !dummy_level?.basic)
+			note_rest_followup(urgent, purpose, origin, destination, contact)
 			note_rest_move(urgent, purpose, origin, destination, contact)
 		else if(recovering_stamina && !urgent && !ran && contact && get_dist(destination, contact) < get_dist(origin, contact))
 			rest_walks++

@@ -104,14 +104,15 @@
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
-	// 余额不足时先走出攻击线。没有出口才允许在真实破绽中原地自救。
-	var/needs_exit = rest_escape_priority()
+	// 回气期绝不为了抢攻或等交缠而让出安全退路。无路可走时仍在本拍收尾调整防守选区。
+	var/protect_recovery = uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
+	var/needs_exit = protect_recovery || rest_escape_priority()
 	if(needs_exit && rest_route_step(escape_only = TRUE))
 		return TRUE
 	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
 		return TRUE
-	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
-	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
+	// 无法自然回复耐力时保留原本的应急还击，避免永久停手。
+	if(!protect_recovery && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
 		var/reason = rest_reply_window(distance)
 		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason))
 			return TRUE
@@ -119,7 +120,7 @@
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
-	if(conserve_by_binding() && prefer_bind_now())
+	if(!protect_recovery && conserve_by_binding() && prefer_bind_now())
 		defense_hold_at = world.time
 		note_rest_hold("省耐争取交缠")
 		defensive_observation("省耐争取交缠")
@@ -160,6 +161,7 @@
 		return
 	if(recovering_stamina && fighter.last_fatigued > previous_fatigue)
 		rest_parry_resets++
+		note_rest_parry_pressure()
 		// 只计被打断的实际等待，不把整段未回气时间推定为招架造成。
 		rest_parry_delay += max(0, world.time - max(rest_started_at, previous_fatigue))
 

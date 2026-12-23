@@ -44,6 +44,10 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	var/track_rest_footwork = FALSE
 	var/list/rest_hold_event
 	var/rest_hold_end
+	var/list/rest_decisions = list()
+	var/last_rest_action
+	var/last_rest_reason
+	var/last_rest_action_at
 
 // 统计的异常不能阻止 AI 启动或安全对练归还生命状态。
 /datum/z121_practice_round/combat_dummy/proc/start_challenge_record()
@@ -98,7 +102,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	sustained = fight.sustained_combat()
 	// 离线、换身或人偶被删除时，结算阶段可能已失去控制权。按开场资格保留本场统计。
 	track_rest_footwork = fight.uses_rest_footwork()
-	report = list("版本" = 17, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 18, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -170,6 +174,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		return
 	archived = TRUE
 	var/static/serial = 0
+	fight.close_rest_observation()
+	fight.finish_early_bind("结束时未确认", restore_posture = FALSE)
 	sample(fight.fighter)
 	// 最后一击可能在下一次 AI 轮询前结束场次，补记尚未消费的状态信号。
 	knockout(fight.own_condition?.pending, !sustained && fight.enemy_condition?.pending)
@@ -279,12 +285,44 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	if(previous != current)
 		if(current)
 			vitals["回气次数"]++
-		event("体力管理", current ? "开始回气" : "结束回气")
+		var/list/row = event("体力管理", current ? "开始回气" : "结束回气")
+		if(track_rest_footwork)
+			last_rest_action = null
+			rest_hold_event = null
+			record_rest_action(current ? "开始回气" : "重新接敌", current ? "预留防守耐力" : "已达到复攻门槛", row)
+
+// 事件按时间截断，原因按整场累计。只接受有限的动作、原因名称，不拼入角色名或实时数值。
+/datum/z121_ai_fight/proc/note_rest_decision(action, reason)
+	if(!dummy_record?.track_rest_footwork || dummy_record.archived || !recovering_stamina)
+		return
+	if(action == dummy_record.last_rest_action && reason == dummy_record.last_rest_reason && dummy_record.last_rest_action_at == world.time)
+		return
+	dummy_record.last_rest_action = action
+	dummy_record.last_rest_reason = reason
+	dummy_record.last_rest_action_at = world.time
+	dummy_record.record_rest_action(action, reason, dummy_record.event("回气[action]", reason))
+
+/datum/z121_dummy_record/proc/record_rest_action(action, reason, list/row)
+	var/list/causes = rest_decisions[action]
+	if(!causes)
+		causes = list()
+		rest_decisions[action] = causes
+	causes[reason]++
+	if(row["说明"] != reason)
+		row["决策原因"] = reason
+	var/datum/z121_ai_fight/fight = session_ref?.resolve()
+	if(!fight)
+		return
+	row["复攻门槛"] = round(fight.rest_resume_budget, 0.1)
+	if(!fight.is_searching() && fight.entry_enemy_reach && fight.last_seen_tile && isturf(fight.fighter?.loc) && fight.last_seen_tile.z == fight.fighter.z)
+		row["观测距离"] = get_dist(fight.fighter, fight.last_seen_tile)
+		row["观测射程"] = fight.entry_enemy_reach
 
 // 只合并前后连续、原因相同且确实未移动的样本，避免每拍新增一条留步事件。
 /datum/z121_dummy_record/proc/rest_hold_sample(reason, sample_start)
 	if(!rest_hold_event || rest_hold_end != sample_start || rest_hold_event["说明"] != reason)
 		rest_hold_event = event("回气留步", reason)
+		record_rest_action("守位", reason, rest_hold_event)
 		rest_hold_event["开始秒"] = z121_dummy_record_seconds(sample_start - started)
 	rest_hold_end = world.time
 	rest_hold_event["留步秒数"] = round((world.time - started) / (1 SECONDS) - rest_hold_event["开始秒"], 0.01)

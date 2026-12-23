@@ -26,6 +26,12 @@
 	var/charge_line_clear
 	var/cached_contact_distance
 	var/datum/intent/contact_intent
+	var/datum/weakref/rest_observed_intent
+	var/rest_observed_at
+	var/rest_in_melee = FALSE
+	var/rest_observed_time = 0
+	var/rest_exposed_time = 0
+	var/rest_followup_entries = 0
 
 // 射程决定能不能打。只有在近身会损失威力或穿甲的武器上，才需要比较不同距离的收益。
 /datum/z121_ai_fight/proc/preferred_contact_distance()
@@ -171,6 +177,8 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/reset_contact_pressure()
+	close_rest_observation()
+	rest_observed_intent = null
 	clear_ranged_approach()
 	forget_rest_pursuit()
 	reset_rest_route()
@@ -202,12 +210,25 @@
 /datum/z121_ai_fight/proc/sample_contact(turf/own_step_from)
 	var/other = visible_enemy_reach()
 	var/own = pressure_reach()
+	var/distance = get_dist(fighter, enemy)
 	if(entry_enemy_reach != other || entry_own_reach != own)
+		var/range_expanded = entry_enemy_reach && distance > entry_enemy_reach && distance <= other
 		entry_enemy_reach = other
 		entry_own_reach = own
 		entry_wait_until = null
 		outside_since = null
-	var/distance = get_dist(fighter, enemy)
+		// 对手在原地换成长兵也能重新覆盖安全格。只在确实跨过旧射程且有攻击线时重找出口。
+		if(range_expanded && recovering_stamina && rest_step_used && !length(rest_escape_path) && uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+			if(!targeting_disabled() && read_enemy_reach(require_lane = TRUE) >= distance)
+				rest_step_used = FALSE
+				rest_last_retreat = null
+				note_rest_decision("复核退路", "对手射程增加")
+	if(dummy_record?.track_rest_footwork)
+		// 只在已确认可辨认武器的接敌采样中取最远招式。移动信号不重新查看对手双手。
+		var/datum/intent/longest = rest_longest_intent(other)
+		rest_observed_intent = longest ? WEAKREF(longest) : null
+	if(recovering_stamina)
+		sample_rest_observation()
 	sample_strike_return(distance)
 	sample_exchange(distance, other)
 	if(!dummy_level)
@@ -255,6 +276,56 @@
 	else if(!isnull(exclusive_at))
 		recap_exclusive_time += world.time - exclusive_at
 		exclusive_at = null
+
+// 回气期间只累计有把握判断攻击线的区间。相同时间的多次移动只改变下一段的状态。
+/datum/z121_ai_fight/proc/close_rest_observation()
+	if(isnull(rest_observed_at))
+		return
+	var/elapsed = world.time - rest_observed_at
+	rest_observed_time += elapsed
+	if(rest_in_melee)
+		rest_exposed_time += elapsed
+	rest_observed_at = null
+
+// 由接敌采样、可见脚步和回气开始通知。沿用已观察到的射程，不为复盘单独获取敌人资料。
+/datum/z121_ai_fight/proc/sample_rest_observation()
+	if(!dummy_record?.track_rest_footwork || !recovering_stamina)
+		return
+	close_rest_observation()
+	if(!entry_enemy_reach || is_searching() || !pilot_can_act() || !isturf(fighter?.loc) || !last_seen_tile || last_seen_tile != enemy?.loc || last_seen_tile.z != fighter.z)
+		return
+	var/datum/intent/longest = rest_observed_intent?.resolve()
+	if(entry_enemy_reach > 1 && longest?.reach != entry_enemy_reach)
+		return
+	// rest_clearance 同时检查可见的其他威胁，多个敌人覆盖一格仍只计一次。
+	rest_in_melee = !rest_clearance(fighter.loc, entry_enemy_reach, longest)
+	rest_observed_at = world.time
+
+// 仅在普通追击实际落地后，用同一敌人位置重算移动前后的攻击线。对手追近和非主动位移不属于跟进。
+/datum/z121_ai_fight/proc/note_rest_followup(urgent, purpose, turf/origin, turf/landing, turf/contact)
+	if(!dummy_record?.track_rest_footwork || urgent || (purpose && purpose != "回气跟进" && purpose != "冷却贴近" && purpose != "节奏回切"))
+		return
+	if(!contact || contact != last_seen_tile || contact != enemy?.loc || !entry_enemy_reach || is_searching() || !pilot_can_act() || !can_observe_enemy())
+		return
+	if(origin.z != contact.z || landing.z != contact.z || fighter.pulledby || fighter.moving_from_pull || fighter.force_moving || fighter.throwing)
+		return
+	var/datum/intent/longest = rest_observed_intent?.resolve()
+	if(entry_enemy_reach > 1 && longest?.reach != entry_enemy_reach)
+		return
+	if(rest_clearance(origin, entry_enemy_reach, longest) && !rest_clearance(landing, entry_enemy_reach, longest))
+		rest_followup_entries++
+		note_rest_decision("主动重返射程", purpose || "接近寻路")
+
+/datum/z121_ai_fight/proc/rest_exposure_metrics()
+	var/ongoing = isnull(rest_observed_at) ? 0 : world.time - rest_observed_at
+	var/observed = rest_observed_time + ongoing
+	var/exposed = rest_exposed_time + (rest_in_melee ? ongoing : 0)
+	return list(
+		"可判定秒数" = z121_dummy_record_seconds(observed),
+		"近战暴露秒数" = z121_dummy_record_seconds(exposed),
+		"近战暴露率（%）" = observed ? round(100 * exposed / observed, 0.1) : "无法判断",
+		"主动重返射程" = rest_followup_entries,
+	)
 
 /datum/z121_ai_fight/proc/contact_recap_lines()
 	var/adjacent = recap_contact_time + (isnull(contact_at) ? 0 : world.time - contact_at)

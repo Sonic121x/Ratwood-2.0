@@ -190,6 +190,7 @@
 		return
 	rest_rear_failure = null
 	if(recovering_stamina && !dummy_level?.basic)
+		close_rest_observation()
 		// 断线后仅在原落点等待。新断线在实际落地后登记，位移不返还额度。
 		rest_retreat_target = null
 		if(!moving || forced)
