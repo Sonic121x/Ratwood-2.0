@@ -225,11 +225,14 @@
 	if(value > 0)
 		return list("landing" = landing, "score" = value)
 
-/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing, datum/z121_cast_sighting/channel)
+/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing, datum/z121_cast_sighting/channel, push_out = FALSE)
 	if(dummy_level || !validate() || evading || react_to_warnings() || visible_enemy_guard(/datum/status_effect/buff/clash) != guard || guard_kick_landing(fighter.loc) != landing)
 		return FALSE
 	if(channel && (!can_interrupt_cue(enemy, channel) || landing == enemy.loc))
 		return FALSE
+	if(push_out && !ward_push_safe(landing))
+		return FALSE
+	ward_kick = push_out
 	planned_kick_landing = landing
 	aim_at_zone(BODY_ZONE_CHEST)
 	// try_kick 在前摇后检查意图是否仍存在，因此只传本会话的临时意图，接回或出现预警可立即撤销。
@@ -237,7 +240,7 @@
 	if(channel)
 		kick_channel = channel
 		interrupt_attempt = channel
-	else
+	else if(!push_out)
 		last_kicked_guard = WEAKREF(guard)
 	before_kick_middle = fighter.mmb_intent
 	before_kick_used = fighter.used_intent
@@ -249,14 +252,18 @@
 	var/during_stationary = !!stationary_pressure()
 	if(pilot_can_act() && fighter.atkswinging == MIDDLE_CLICK && fighter.used_intent == guard_kick)
 		RegisterSignal(fighter, COMSIG_MOB_ON_KICK, PROC_REF(guard_kick_started))
+		if(push_out || channel?.staff)
+			RegisterSignal(fighter, COMSIG_MOB_KICKED, PROC_REF(spell_kick_result))
 		fighter.ClickOn(enemy, "middle=1")
 	if(!QDELETED(src) && channel)
 		finish_interrupt_attempt(channel)
 	if(!QDELETED(src) && guard_kick)
 		// 前摇期间自然消失的架势不会通过 checkmiss 前的复核。踢击即使被招架也可能已破架。
-		var/broken = !channel && kick_guard_verified && QDELETED(guard)
+		var/broken = !channel && !push_out && kick_guard_verified && QDELETED(guard)
 		if(broken)
 			record_guard_break(TRUE, null, during_stationary)
+		if(push_out && ward_kick_landed && can_observe_enemy() && enemy.loc == landing && !known_star_ward(landing) && known_star_ward(fighter.loc))
+			spell_event("众生不朽", "踢出保护区", "踢击通过招架判定，确认对手移至保护区外")
 		if(kick_strike_sequence)
 			var/datum/z121_fight_watch/watch = feedback_watch()
 			if(channel?.confirmed)
@@ -274,6 +281,8 @@
 			kick_strike_sequence = watch?.show_strike("踢击·胸部", "结果未确认")
 		if(kick_channel)
 			record_cast_attack(kick_channel)
+		if(ward_kick)
+			spell_event("众生不朽", "尝试击退", "在保护边缘踢击，击退结果待原生结算")
 		reset_parry_step()
 
 /datum/z121_ai_fight/proc/cancel_guard_kick()
@@ -281,6 +290,8 @@
 		return
 	if(!QDELETED(fighter))
 		UnregisterSignal(fighter, COMSIG_MOB_ON_KICK)
+		if(ward_kick || kick_channel?.staff)
+			UnregisterSignal(fighter, COMSIG_MOB_KICKED)
 		if(fighter.mmb_intent == guard_kick)
 			fighter.mmb_intent = QDELETED(before_kick_middle) ? null : before_kick_middle
 		if(fighter.used_intent == guard_kick)
@@ -291,6 +302,8 @@
 	kick_strike_sequence = null
 	kick_guard_verified = FALSE
 	kick_channel = null
+	ward_kick = FALSE
+	ward_kick_landed = FALSE
 	QDEL_NULL(guard_kick)
 
 // checkmiss 是原生踢击在前摇后、通知目标破架前的最后一次检查。
@@ -300,6 +313,8 @@
 	if(kick_channel)
 		kick_guard_verified = can_interrupt_cue(enemy, kick_channel) && !known_enemy_guard() && !warned_turfs[planned_kick_landing]
 		return kick_guard_verified
+	if(ward_kick)
+		return can_observe_enemy() && ward_push_safe(planned_kick_landing)
 	var/datum/status_effect/buff/clash/guard = last_kicked_guard?.resolve()
 	kick_guard_verified = guard && visible_enemy_guard(/datum/status_effect/buff/clash) == guard
 	return kick_guard_verified

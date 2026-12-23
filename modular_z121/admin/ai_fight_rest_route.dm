@@ -80,7 +80,7 @@
 	if(length(rest_escape_path) && (urgent || (purpose != "一步断线" && purpose != "连续断线")))
 		reset_rest_escape(urgent ? "紧急规避" : "改变移动目的")
 	// 以实际格距复核所有主动步行，避免只统计已经通过一次性校验的断线指令。
-	if(!urgent && contact && purpose != "拾回武器" && purpose != "连续断线" && get_dist(landing, contact) > get_dist(from, contact))
+	if(!urgent && contact && purpose != "拾回武器" && purpose != "争夺增益" && purpose != "连续断线" && get_dist(landing, contact) > get_dist(from, contact))
 		if(rest_last_retreat == contact)
 			rest_extra_steps++
 		rest_last_retreat = contact

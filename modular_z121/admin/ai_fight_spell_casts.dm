@@ -1,23 +1,89 @@
 // 法印可以被同一施法者重复使用。只标记显示轮次，不把施法对象、按键或法力传给观察者。
 /obj/effect/spell_rune/var/tmp/z121_display_id = 0
+/obj/effect/spell_rune/var/tmp/z121_cancelled_by_move_at
 
 /datum/action/cooldown/spell/show_cast_effect(mob/caster)
 	var/obj/effect/spell_rune/rune = mob_charge_effect
 	if(istype(rune) && !QDELETED(caster) && !(rune in caster.vis_contents))
 		rune.z121_display_id++
+		rune.z121_cancelled_by_move_at = null
 	return ..()
 
 /datum/z121_cast_sighting
 	var/atom/sign
 	var/display_id
+	var/display_state
+	var/kick_contact_at
 	var/first_seen
 	var/label
 	var/disruptible = FALSE
 	var/volley = FALSE
+	var/staff = FALSE
+	var/support = FALSE
 	var/stepped = FALSE
 	var/attempted = FALSE
 	var/confirmed = FALSE
 	var/result
+
+/datum/z121_cast_sighting/proc/kick_interrupt()
+	return volley || staff
+
+// 同一法印可能对应不同动作。只按实际图案分组，不读敌方法术栏、法力、选点或充能进度。
+/datum/z121_cast_sighting/proc/classify_support(obj/effect/spell_rune/rune)
+	var/static/list/signs
+	var/static/list/disruptible_signs
+	if(!signs)
+		signs = list()
+		disruptible_signs = list()
+		var/list/modern = list(
+			/datum/action/cooldown/spell/z121/invoked/lich_soul,
+			/datum/action/cooldown/spell/conjure_arcyne_ward = "奥术结界召唤或再生",
+			/datum/action/cooldown/spell/conjure_arcyne_ward/dragonhide = "龙鳞或晶肤结界",
+			/datum/action/cooldown/spell/conjure_arcyne_ward/barrier, /datum/action/cooldown/spell/conjure_aegis,
+			/datum/action/cooldown/spell/bestow_ward, /datum/action/cooldown/spell/battle_ward,
+			/datum/action/cooldown/spell/arrow_ward, /datum/action/cooldown/spell/arcyne_fortress,
+			/datum/action/cooldown/spell/bonemend, /datum/action/cooldown/spell/circumdatum,
+			/datum/action/cooldown/spell/ink_blessing, /datum/action/cooldown/spell/paint_attunement,
+			/datum/action/cooldown/spell/dreamwakers_bow, /datum/action/cooldown/spell/ink_presence,
+			/datum/action/cooldown/spell/wake_dreamfiend = "梦魇魔神术",
+			/datum/action/cooldown/spell/oneiric_sanctuary = "深渊治疗或庇护",
+			/datum/action/cooldown/spell/undine_projection = "水精投影或深渊潜行",
+			/datum/action/cooldown/spell/projectile/z121_spatial_slash,
+			/datum/action/cooldown/spell/telegraphed_strike/z121_spatial_fracture,
+			/datum/action/cooldown/spell/z121_spatial_barrier)
+		modern |= subtypesof(/datum/action/cooldown/spell/conjure_summon)
+		for(var/datum/action/cooldown/spell/profile as anything in modern)
+			if(initial(profile.hide_charge_effect) || !initial(profile.button_icon_state))
+				continue
+			var/key = "[initial(profile.button_icon)]/[initial(profile.button_icon_state)]"
+			var/title = modern[profile] || initial(profile.name)
+			signs[key] = signs[key] && signs[key] != title ? "同类施法提示" : title
+			var/mode = initial(profile.charge_swingdelay_type)
+			disruptible_signs[key] = (isnull(disruptible_signs[key]) || disruptible_signs[key]) && (mode == SWINGDELAY_CANCEL || mode == SWINGDELAY_CANCELSLOW)
+		var/datum/action/cooldown/spell/barrier = /datum/action/cooldown/spell/z121_spatial_barrier
+		signs["[initial(barrier.button_icon)]/spatial_barrier_wall"] = "空间屏障·立墙"
+		disruptible_signs["[initial(barrier.button_icon)]/spatial_barrier_wall"] = TRUE
+		var/list/legacy = list(/obj/effect/proc_holder/spell/invoked/lesser_heal, /obj/effect/proc_holder/spell/invoked/heal,
+			/obj/effect/proc_holder/spell/invoked/wound_heal, /obj/effect/proc_holder/spell/invoked/blood_heal,
+			/obj/effect/proc_holder/spell/invoked/pestra_heal, /obj/effect/proc_holder/spell/invoked/revive,
+			/obj/effect/proc_holder/spell/invoked/raise_undead_guard, /obj/effect/proc_holder/spell/invoked/summon_dreamfiend_curse,
+			/obj/effect/proc_holder/spell/invoked/bonemend, /obj/effect/proc_holder/spell/invoked/abyssheal,
+			/obj/effect/proc_holder/spell/invoked/call_dreamfiend)
+		legacy |= typesof(/obj/effect/proc_holder/spell/invoked/resurrect)
+		for(var/obj/effect/proc_holder/spell/old as anything in legacy)
+			if(initial(old.chargetime) <= 0)
+				continue
+			var/key = "[initial(old.action_icon)]/[initial(old.overlay_state)]"
+			signs[key] = signs[key] && signs[key] != initial(old.name) ? "同类施法提示" : initial(old.name)
+	var/sign_key = "[rune.icon]/[rune.icon_state]"
+	var/seen = signs[sign_key]
+	if(!seen)
+		return
+	label = seen
+	staff = rune.icon_state == "lichstaff_soul"
+	support = !staff && rune.icon_state != "spatial_slash" && rune.icon_state != "spatial_fracture"
+	// 后续仍须看到红色可打断标记。旧式引导无此标记时仅尝试有实际命中证据的诱招。
+	disruptible = !!disruptible_signs[sign_key]
 
 /datum/z121_ai_fight
 	var/list/visible_casts = list()
@@ -45,6 +111,7 @@
 			/datum/action/cooldown/spell/projectile/arcyne_volley, /datum/action/cooldown/spell/projectile/greater_arcyne_bolt,
 			/datum/action/cooldown/spell/projectile/azurean_pilum, /datum/action/cooldown/spell/projectile/gravel_blast,
 			/datum/action/cooldown/spell/projectile/stygian_efflorescence, /datum/action/cooldown/spell/projectile/frost_bolt,
+			/datum/action/cooldown/spell/projectile/z121_spatial_slash,
 			/datum/action/cooldown/spell/projectile/rimecast, /datum/action/cooldown/spell/void_beam))
 		var/list/known = typecacheof(list(
 			/datum/action/cooldown/spell/void_beam, /datum/action/cooldown/spell/mass_crush,
@@ -76,6 +143,7 @@
 	return ranged_only ? ranged_icons["[rune.icon]/[rune.icon_state]"] : by_icon["[rune.icon]/[rune.icon_state]"]
 
 /datum/z121_ai_fight/proc/clear_cast_sightings()
+	refresh_soul_watch(null)
 	visible_casts.Cut()
 	phalanx_front.Cut()
 	seen_phalanxes = null
@@ -127,15 +195,20 @@
 		if(!sign)
 			continue
 		var/datum/z121_cast_sighting/cue = visible_casts[caster]
-		if(!cue || cue.sign != sign || cue.display_id != rune?.z121_display_id)
+		if(!cue || cue.sign != sign || cue.display_id != rune?.z121_display_id || cue.display_state != rune?.icon_state)
 			cue = new
 			cue.sign = sign
 			cue.display_id = rune?.z121_display_id
+			cue.display_state = rune?.icon_state
 			cue.first_seen = world.time
 			cue.volley = volley
 			var/datum/action/cooldown/spell/profile = rune ? z121_offensive_rune(rune) : null
 			cue.disruptible = !!profile
 			cue.label = volley ? "万箭齐发" : (profile ? initial(profile.name) : "未辨明施法")
+			if(rune && !volley && !profile)
+				cue.classify_support(rune)
+			if(cue.staff && self_soul_lock())
+				spell_event(cue.label, "目击索魂引导", "自身收到锁定提示")
 			if(volley || (rune && z121_offensive_rune(rune, TRUE)))
 				observe_ranged_cue(caster, "法术", cast = cue)
 			seen_cast_names[cue.label]++
@@ -167,16 +240,24 @@
 		return
 	if(istype(cue.sign, /obj/effect/spell_rune))
 		var/obj/effect/spell_rune/rune = cue.sign
-		if(cue.display_id != rune.z121_display_id)
+		if(cue.display_id != rune.z121_display_id || cue.display_state != rune.icon_state)
 			return
 	return cue
 
 /datum/z121_ai_fight/proc/can_interrupt_cue(mob/living/caster, datum/z121_cast_sighting/cue, step_delay = 0)
 	if(!cue || live_cast_cue(caster) != cue)
 		return FALSE
-	if(cue.volley)
+	if(cue.kick_interrupt())
+		if(!ishuman(caster) || !(INTENT_KICK in fighter.possible_mmb_intents) || HAS_TRAIT(fighter, TRAIT_PACIFISM))
+			return FALSE
+		if(cue.staff && (!self_soul_lock() || HAS_TRAIT(fighter, TRAIT_ANTIMAGIC) || fighter.z121_has_spatial_barrier()))
+			return FALSE
+		if(kick_channel == cue)
+			return TRUE
 		var/datum/intent/kick/kick_type = INTENT_KICK
-		return ishuman(caster) && (kick_channel == cue || world.time + step_delay + initial(kick_type.swingdelay) < cue.first_seen + 2 SECONDS)
+		// 索魂可受地脉加速。给未知的施法修正保留余量，不查询施法者的实际进度。
+		var/window = cue.staff ? (1.5 SECONDS * 0.75) : 2 SECONDS
+		return world.time + step_delay + initial(kick_type.swingdelay) + world.tick_lag < cue.first_seen + window
 	// 护甲会延长蓄力，蓄满后也能继续持法。以同轮可见法印和可打断标记为准。
 	var/atom/disrupt = cue.disruptible ? pursuit_marker(/datum/status_effect/swingdelay/disrupt, caster) : null
 	return disrupt && disrupt.icon_state == "eff_swingdelay_cancel"
@@ -184,8 +265,6 @@
 // 多人粗选不切换 enemy 试算，不把陌生施法者加入敌人列表。
 /datum/z121_ai_fight/proc/cast_interrupt_step(mob/living/caster, datum/z121_cast_sighting/cue, reserve)
 	if(cue.stepped || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.confused || fighter.pulling || fighter.pulledby)
-		return
-	if(cue.volley && !can_interrupt_cue(caster, cue, world.tick_lag))
 		return
 	var/turf/origin = fighter.loc
 	var/turf/best
@@ -196,6 +275,10 @@
 			continue
 		if(!interrupt_in_range(caster, step, cue, reserve) || phalanx_front[step])
 			continue
+		if(cue.kick_interrupt() && !can_interrupt_cue(caster, cue, max(0.1 SECONDS, evasion_step_interval(origin, direction))))
+			continue
+		if(enters_charge_lane(origin, step) || steps_into_swing(origin, step))
+			continue
 		var/list/danger = list()
 		var/risk = group_exposure(step, danger)
 		if(danger["swings"] || danger["flanked"] || risk >= best_risk)
@@ -205,9 +288,10 @@
 	return best
 
 /datum/z121_ai_fight/proc/interrupt_in_range(mob/living/caster, turf/position, datum/z121_cast_sighting/cue, reserve)
-	if(cue.volley)
+	if(cue.kick_interrupt())
 		var/turf/landing = guard_kick_landing(position, caster)
-		return landing && landing != caster.loc && !warned_turfs[landing] && can_spend_stamina(20, reserve)
+		var/datum/intent/kick/kick_type = INTENT_KICK
+		return landing && landing != caster.loc && !warned_turfs[landing] && can_spend_stamina(max(20, initial(kick_type.misscost)), reserve) && !(saving_stamina() && rest_gain_near())
 	var/obj/item/weapon = fighter.get_active_held_item()
 	for(var/datum/intent/intent as anything in fighter.possible_a_intents)
 		if(intent.cleave || !usable_attack_intent(intent, weapon, opponent = caster) || attack_windup(intent) || !attack_lane_clear(position, caster.loc, intent, fighter, caster))
@@ -233,12 +317,22 @@
 	if(dummy_level || pressed_intent || fighter.pulledby || fighter.pulling || fighter.doing || moving || evading || releasing || recovering_stamina || recovering_from_clash() || world.time < special_recovery_until || !hand_ready() || known_enemy_guard() || !usable_melee_index(fighter.active_hand_index))
 		return FALSE
 	var/datum/z121_cast_sighting/cue = visible_casts[enemy]
-	if(!cue || cue.attempted || !can_interrupt_cue(enemy, cue) || !can_observe_enemy())
+	if(!cue || cue.attempted || !can_observe_enemy() || live_cast_cue(enemy) != cue)
 		return FALSE
 	var/list/danger = list()
 	group_exposure(fighter.loc, danger)
 	if(danger["swings"] || danger["flanked"])
 		return FALSE
+	if(!can_interrupt_cue(enemy, cue))
+		if(!cue.support || !fighter.Adjacent(enemy))
+			return FALSE
+		var/before = recap_bait_attempts
+		if(!try_predictive_bait(reserve))
+			return FALSE
+		if(!QDELETED(src) && recap_bait_attempts > before)
+			cue.attempted = TRUE
+			spell_event(cue.label, "施法期间诱招", bait_confirmed ? "确认破绽，打断归属未确认" : "未制造破绽")
+		return TRUE
 	var/turf/origin = fighter.loc
 	if(!interrupt_in_range(enemy, origin, cue, reserve))
 		var/turf/step = cast_interrupt_step(enemy, cue, reserve)
@@ -246,12 +340,13 @@
 			return FALSE
 		if(!validate() || react_to_warnings())
 			return TRUE
-		if(!can_interrupt_cue(enemy, cue) || fighter.loc != origin || !interrupt_in_range(enemy, step, cue, reserve) || !safe_footwork_step(origin, step))
+		if(fighter.loc != origin || !can_interrupt_cue(enemy, cue, max(0.1 SECONDS, evasion_step_interval(origin, get_dir(origin, step)))) || !interrupt_in_range(enemy, step, cue, reserve) || !safe_footwork_step(origin, step))
 			return FALSE
-		stop_short_chase()
+		if(!switch_to_walk() || !pilot_can_act() || fighter.loc != origin || !can_observe_enemy() || live_cast_cue(enemy) != cue)
+			return TRUE
 		if(move_one(step, purpose = "打断补步") && !QDELETED(src))
 			cue.stepped = TRUE
-			spell_tally["打断补步"]++
+			spell_event(cue.label, "打断补步", "已移动一步，重新核对引导和攻击线")
 			path = null
 			schedule_extra_turn(urgent = TRUE)
 		return TRUE
@@ -259,9 +354,9 @@
 		return TRUE
 	if(!can_interrupt_cue(enemy, cue))
 		return FALSE
-	if(cue.volley)
+	if(cue.kick_interrupt())
 		var/turf/landing = guard_kick_landing(origin)
-		if(!landing || landing == enemy.loc || warned_turfs[landing] || !can_spend_stamina(20, reserve))
+		if(!interrupt_in_range(enemy, origin, cue, reserve))
 			return FALSE
 		return try_guard_kick(null, landing, cue)
 	var/list/plan = immediate_reply(get_dist(fighter, enemy), reserve, disrupt_cast = TRUE)
@@ -281,10 +376,15 @@
 	if(!cue || cue.attempted)
 		return
 	cue.attempted = TRUE
-	spell_tally[cue.volley ? "踢击打断尝试" : "快攻打断尝试"]++
-	dummy_record?.event("尝试打断", cue.label)
+	spell_event(cue.label, cue.kick_interrupt() ? "踢击打断尝试" : "快攻打断尝试", "已出手，等待原生回执")
 
+// 原生踢击在目标防御失败后才向施力者发出带目标参数的信号。再核对同拍击退与法印撤销，
+// 避免把挥腿时对方自己走动、他人推开或对方主动取消引导算成成功。
 /datum/z121_ai_fight/proc/finish_interrupt_attempt(datum/z121_cast_sighting/cue)
+	if(cue?.staff && cue.attempted && cue.kick_contact_at == world.time && !QDELETED(enemy) && enemy.loc == planned_kick_landing)
+		var/obj/effect/spell_rune/rune = cue.sign
+		if(istype(rune) && rune.z121_display_id == cue.display_id && rune.z121_cancelled_by_move_at == world.time)
+			confirm_spell_break(enemy, rune)
 	interrupt_attempt = null
 	if(!cue?.attempted || cue.confirmed)
 		return
@@ -294,12 +394,12 @@
 		reason = names[cue.result] || reason
 	else if(live_cast_cue(enemy) != cue)
 		reason = "施法提示消失，归属未确认"
-	else if(cue.volley)
+	else if(cue.kick_interrupt())
 		reason = kick_guard_verified ? "未确认击退" : "踢击未通过结算复核"
 	else if(cue.result == "hit")
 		reason = "命中后未确认中断"
 	interrupt_problems[reason]++
-	dummy_record?.event("打断未确认", reason)
+	spell_event(cue.label, "打断未确认", reason)
 
 /datum/z121_ai_fight/proc/confirm_spell_break(mob/living/caster, atom/sign)
 	var/datum/z121_cast_sighting/cue = interrupt_attempt
@@ -307,16 +407,18 @@
 		return
 	record_cast_attack(cue)
 	cue.confirmed = TRUE
-	spell_tally[cue.volley ? "踢击确认打断" : "快攻确认打断"]++
-	dummy_record?.event("确认打断", cue.label)
+	spell_event(cue.label, cue.kick_interrupt() ? "踢击确认打断" : "快攻确认打断", cue.staff ? "确认击退并中断引导" : "收到对应施法的中断回执")
 
 // 只在原生被攻击信号已经使对应法印消失时记账。主动松手、换手和他人的攻击不算。
 /datum/action/cooldown/spell/signal_cancel()
 	var/mob/living/attacker = length(args) >= 3 ? args[2] : null
 	var/datum/z121_ai_fight/session = istype(attacker) ? attacker.z121_combat_ai : null
 	var/mob/living/caster = owner
-	var/obj/effect/rune = mob_charge_effect
+	var/obj/effect/spell_rune/rune = mob_charge_effect
+	var/moving_soul = istype(src, /datum/action/cooldown/spell/z121/invoked/lich_soul) && length(args) >= 2 && isturf(args[2]) && !QDELETED(caster) && istype(rune) && (rune in caster.vis_contents)
 	var/matched = session?.interrupt_attempt && session.releasing && !QDELETED(caster) && caster == args[1] && rune && (rune in caster.vis_contents)
 	. = ..()
+	if(moving_soul && !QDELETED(caster) && !QDELETED(rune) && !(rune in caster.vis_contents))
+		rune.z121_cancelled_by_move_at = world.time
 	if(matched && !QDELETED(session) && !QDELETED(caster) && !(rune in caster.vis_contents))
 		session.confirm_spell_break(caster, rune)

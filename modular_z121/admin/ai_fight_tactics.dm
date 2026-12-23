@@ -403,16 +403,23 @@
 			coverage *= attack_feedback_weight(candidate, null, distance, rating)
 		var/area_value = 0
 		var/group_weight = 1
+		var/shove = istype(candidate, /datum/intent/mace/smash) && ward_smash_possible(candidate, position || fighter.loc)
 		if(!gap && !duel && opponent_count() > 1)
 			if(candidate.cleave && (!position || position == fighter.loc))
 				var/list/others = list()
 				if(!cleave_safe(candidate.cleave, enemy, candidate.cleave.get_cleave_turfs(fighter, get_turf(enemy)), others))
 					continue
-				area_value = 0.45 * min(length(others), candidate.cleave.max_targets || 3, 3)
+				var/other_targets = 0
+				for(var/mob/living/other as anything in others)
+					if(!spell_direct_protected(other))
+						other_targets++
+				area_value = 0.45 * min(other_targets, candidate.cleave.max_targets || 3, 3)
 			if(windup)
 				group_weight = group_risk(start_after + windup)
 		for(var/list/base as anything in choices)
 			if(!gap && action_rejected(weapon, candidate.type, base["mode"], base["zone"]))
+				continue
+			if(!dummy_level?.basic && !shove && !area_value && !spell_attack_useful(base))
 				continue
 			if(istype(candidate, /datum/intent/effect/hobble) && uncertain)
 				// 预判无法覆盖折返落点时，不能靠赌减速压过可靠快攻。
@@ -426,7 +433,9 @@
 			choice["intent"] = candidate
 			choice["gap"] = gap
 			choice["uncertain"] = uncertain
-			choice["score"] *= coverage * group_weight * (1 + area_value)
+			choice["score"] *= coverage * group_weight * (1 + area_value) * spell_contact_weight(choice)
+			if(shove)
+				choice["ward_push"] = TRUE
 			if(area_value)
 				choice["area_value"] = area_value
 			if(coverage < 1 && choice["dodge_priority"] > 0)
@@ -653,6 +662,8 @@
 	cache["barriers_[key]"] = barriers
 	var/list/visible = visible_armor_items(opponent, cache)
 	var/full_armor = can_profile_npc()
+	var/protected_body = spell_direct_protected(opponent)
+	var/paint_visible = !protected_body && seen_paint_ward && effects_target?.resolve() == opponent
 	var/obj/item/clothing/target = focus_armor()
 	var/layered = (damage_type in ARMOR_DR_ABSORB_TYPES)
 	var/list/coverage = list()
@@ -668,7 +679,9 @@
 					var/list/blockers = layered ? coverage : opponent.get_best_worn_armor_layered(zone, damage_type)
 					var/list/known = list()
 					for(var/obj/item/clothing/armor as anything in blockers)
-						if(visible[armor] || full_armor)
+						if(protected_body && istype(armor, /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward))
+							continue
+						if(visible[armor] || full_armor || (paint_visible && istype(armor, /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint)))
 							var/protection = layered ? armor.armor.getRating(damage_type) : blockers[armor]
 							if(protection > 0)
 								known[armor] = protection
@@ -678,6 +691,9 @@
 				var/depth = 0
 				for(var/obj/item/clothing/layer as anything in coverage)
 					depth++
+					// 空间护体阻止奥术护盾损耗，普通护甲仍在本体伤害前结算。
+					if(protected_body && ((!full_armor && !visible[layer]) || istype(layer, /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward)))
+						continue
 					if(!layer.max_integrity || (layer.resistance_flags & INDESTRUCTIBLE))
 						continue
 					var/share = 1
@@ -800,10 +816,11 @@
 		precision += 0.65
 	// 各姿态共用部位和护甲估值，精度和重创收益在各自评分时计算。
 	var/can_cut = FALSE
-	var/finisher = !special && targeting_disabled()
+	var/protected_body = spell_direct_protected(enemy)
+	var/finisher = !special && targeting_disabled() && !protected_body
 	if((construct_policy || finisher) && !special && weapon && (blade_class == BCLASS_CUT || blade_class == BCLASS_CHOP) && !ispath(mode, /datum/rmb_intent/weak))
 		can_cut = species_can_cut(weapon, blade_class, strike_power(intent, mode))
-	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]|[can_cut]|[finisher]"
+	var/profile_key = "[REF(intent)]|[key]|[penetration]|[precision]|[opened]|[exposed]|[special?.type]|[construct_revision]|[can_cut]|[finisher]|[protected_body]"
 	if(npc)
 		profile_key += "|npc|[mode]"
 	var/list/profile = cache[profile_key]
@@ -878,10 +895,10 @@
 				integrity *= exposed ? EXPOSED_INTEG_MOD : VULN_INTEG_MOD
 		if(!special)
 			value *= armor_feedback_weight(intent, zone, penetration, rating)
-		body[zone] = dull ? 0 : through * value * (feedback?[zone] || 1)
+		body[zone] = (protected_body || dull) ? 0 : through * value * (feedback?[zone] || 1)
 		if(npc)
 			var/impact = special ? check_zone(zone) : zone
-			var/passed = dull ? 0 : through
+			var/passed = (protected_body || dull) ? 0 : through
 			body[zone] *= npc.direct_weight(impact, channel, power * passed)
 			if(ward_values)
 				ward_values[zone] = passed * npc.ward_weight(channel, power * passed)
@@ -919,7 +936,7 @@
 				if(hits >= 2)
 					gain /= min(4, hits)
 					break
-		if(npc && (!gain || npc.immune))
+		if(npc && (!gain || (npc.immune && !protected_body)))
 			wear[zone] = 0
 			gain = 0
 		progress[zone] = gain * (zone2covered(zone, FEET) ? 0.5 : 1)
@@ -1067,7 +1084,9 @@
 	var/list/ties = special ? null : armor_by_type["ties_[REF(intent)]"]
 	var/list/result = list()
 	aim.Cut()
-	var/finisher = !special && targeting_disabled()
+	var/protected_body = spell_direct_protected(enemy)
+	var/finisher = !special && targeting_disabled() && !protected_body
+	var/shove = protected_body && !special && ward_smash_possible(intent, fighter.loc)
 	for(var/zone in first["body"])
 		var/parent = check_zone(zone)
 		if(!special && world.time < rejection_until && action_rejected(intent.masteritem, intent.type, mode, zone))
@@ -1115,6 +1134,8 @@
 			continue
 		var/control = result["hobble_chance"] * control_weight
 		var/common = control + result["npc_effect"] + result["npc_ward"]
+		if(shove)
+			common += 50
 		if(chance < 50)
 			// 集中损耗只在收益相近时鼓励延续，不能让已碰过的胸甲永久获得三倍分。
 			common += (result["progress"] + 0.25 * result["focus"]) * 0.15
@@ -1215,7 +1236,7 @@
 	var/guarded_zone = visible_shield_zone()
 	zone = zone || BODY_ZONE_CHEST
 	var/releasing_charge = pressed_intent && (!is_charging() || charge_percent() >= 100)
-	if(!targeted && !changed && !releasing_charge && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)) && !can_profile_npc() && !targeting_disabled())
+	if(!targeted && !changed && !releasing_charge && !spell_direct_protected(enemy) && guarded_zone != BODY_ZONE_CHEST && check_zone(zone) != guarded_zone && opponent.get_bodypart(zone) && posture_allows_zone(zone, weapon) && (!paired || posture_allows_zone(zone, paired.masteritem)) && !can_profile_npc() && !targeting_disabled())
 		return zone
 	if(!ishuman(opponent))
 		if(can_profile_npc())
@@ -1528,7 +1549,7 @@
 		aim_weight = best_aim_weight(intent, turn_ratings(), PEN_NONE, special.delay, opening, special_aim, special, feint_setup = feint_setup, keep_alternative = TRUE)
 		if(aim_weight <= 0)
 			return
-	var/armor_stops = counter_special_blocked(special, impact, special_aim, weapon, feint_setup)
+	var/armor_stops = spell_direct_protected(enemy) || counter_special_blocked(special, impact, special_aim, weapon, feint_setup)
 	var/shin = istype(special, /datum/special_intent/shin_swipe)
 	var/axe = istype(special, /datum/special_intent/axe_swing)
 	if(axe && !(enemy.mobility_flags & MOBILITY_STAND))
@@ -1601,6 +1622,8 @@
 // 选招只读取装备。确定施放后才调整右键姿态、瞄准、消耗和复盘。
 /datum/z121_ai_fight/proc/try_weapon_special(reserve, opening, list/plan)
 	if(!plan || !validate() || evading || warned_turfs[fighter.loc])
+		return FALSE
+	if(!plan["utility"] && !spell_attack_useful(plan))
 		return FALSE
 	if(targeting_disabled() && (followup_delayed() || plan["utility"] || (!duel && group_visible_count)))
 		return FALSE
@@ -1761,7 +1784,7 @@
 		var/stationary = stationary_attack_window()
 		if(stationary)
 			pressure = list("discount" = stationary_pressure(), "push" = istype(special, /datum/special_intent/greatflail_swing))
-		if(armor_stops && ishuman(enemy) && (stationary || against_parry || ring))
+		if(armor_stops && ishuman(enemy) && (stationary || against_parry || ring || spell_direct_protected(enemy)))
 			wear_share = special_wear_share(special, special_aim, start_after + first_delay)
 
 	var/click_lock = special.z121_click_lock()
@@ -1837,6 +1860,7 @@
 
 /datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve, list/pressure, list/area_preview, wear_share = 0)
 	var/value = 0
+	var/protected_body = spell_direct_protected(enemy)
 	var/wave_number = 0
 	var/list/area_weights = !duel && opponent_count() > 1 ? list() : null
 	var/turf/projected = pressure ? get_turf(enemy) : null
@@ -1898,14 +1922,14 @@
 			var/wear = power * wear_share
 			choice["expected_wear"] += wear * coverage
 			// 环扫确认被甲挡伤时只看耗甲收益。其他战技保留原有折价估值，二者不叠加。
-			power = ring ? wear * 0.35 : max(power, wear * 0.35)
+			power = (ring || protected_body) ? wear * 0.35 : max(power, wear * 0.35)
 			if(extra)
 				choice["ring_extra_wear"] = extra * wear_share * coverage
 				choice["expected_wear"] += choice["ring_extra_wear"]
 				extra *= wear_share * 0.35
-		power += extra
+		power = (protected_body && !wear_share) ? 0 : power + extra
 		var/raw_power = power
-		if(construct_policy || can_profile_npc())
+		if(!protected_body && (construct_policy || can_profile_npc()))
 			power *= fixed_species_weight(special, weapon, time_to_hit, feint_setup, choice, power)
 		var/can_control = (shin || axe) ? !length(expected - tiles) : (length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
 		if(can_control && !choice["control_followup"] && !feint_setup && !targeting_disabled())

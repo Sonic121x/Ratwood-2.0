@@ -136,7 +136,8 @@
 		else
 			through = PEN_PASSTHROUGH_MINIMUM + pen * PEN_PASSTHROUGH_RATIO
 	var/ward = construct_policy == /mob/living/simple_animal/hostile/boss/lich
-	var/weight = through
+	var/protected_body = spell_direct_protected(enemy)
+	var/weight = protected_body ? 0 : through
 	if(npc)
 		weight *= npc.animal_factor(weapon, weapon?.force_dynamic, ward)
 		if(npc.immune || (weapon && !npc.animal_can_hit(weapon, weapon.force_dynamic)))

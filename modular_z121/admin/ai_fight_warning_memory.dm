@@ -108,7 +108,7 @@
 			event.pawn_centers -= tile
 
 /datum/z121_spell_sighting/proc/remember_pawn_spell(turf/tile, deadline, turf/center)
-	if(kind == "剑舞" && !pawn_observed)
+	if((kind == "剑舞" || wave.z121_cover_rule == "immolation") && !pawn_observed)
 		// 重新看见移动中的剑舞中心后，旧位置不再是独立的持续伤害区。
 		tiles.Cut()
 		pawn_expiry = null

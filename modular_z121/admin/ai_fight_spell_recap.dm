@@ -15,6 +15,17 @@
 	var/spell_wave_count = 0
 	var/spell_early_returns = 0
 	var/spell_too_late = 0
+	var/list/spell_actions = list()
+
+// 只接收标准法术名、动作与可公开的结果。无伤害回执的选择单独记录。
+/datum/z121_ai_fight/proc/spell_event(label, action, detail)
+	if(QDELETED(src))
+		return
+	spell_tally[action]++
+	if(length(spell_actions) >= 12)
+		spell_actions.Cut(1, 2)
+	spell_actions += "[wave_recap_time(world.time)] [label]·[action]　[detail]"
+	dummy_record?.event(action, "[label] [detail]")
 
 /datum/z121_ai_fight/proc/log_spell_sighting(datum/z121_spell_sighting/event)
 	// 弓弩、枪械和法术共用预警图。保留法术记录原来的口径，普通来弹单列在远程复盘。
@@ -105,6 +116,8 @@
 				event.action = "已换格"
 		ranged_evasion(event, landing)
 		event.moved = TRUE
+		if(event.wave.z121_cover_rule == "soul" && !staff_soul_cover(event.z121_flight_from, landing, turn_view()))
+			continue
 		if(!isnull(event.tiles[landing]))
 			if(event.field())
 				left_fields = FALSE
@@ -158,6 +171,7 @@
 
 /datum/z121_ai_fight/proc/spell_metrics()
 	return list(
+		"最近应对" = spell_actions.Copy(),
 		"施法提示" = seen_cast_names.Copy(), "法术名称" = spell_by_name.Copy(), "实际威胁法术" = danger_by_name.Copy(),
 		"主动应对" = spell_tally.Copy(), "打断未确认原因" = interrupt_problems.Copy(),
 		"偏转后追击" = deflect_followups.dummy_record_totals(), "规避后首次进攻" = after_spell_dodge.dummy_record_totals(),
@@ -188,6 +202,10 @@
 		lines += "<b>最近 12 次法术危险</b>"
 	for(var/line in spell_event_lines())
 		lines += html_encode(line)
+	if(length(spell_actions))
+		lines += "<b>最近 12 次法术应对</b>"
+		for(var/line in spell_actions)
+			lines += html_encode(line)
 	return lines
 
 /datum/z121_ai_fight

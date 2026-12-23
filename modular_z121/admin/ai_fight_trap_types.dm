@@ -16,9 +16,12 @@
 #define Z121_TRAP_CAMPFIRE (1<<14)
 #define Z121_TRAP_MAGIC_CAMPFIRE (1<<15)
 #define Z121_TRAP_FIRE_FIXTURE (1<<16)
+#define Z121_TRAP_INK_CLOG (1<<17)
+#define Z121_TRAP_INK_SPIKE (1<<18)
+#define Z121_TRAP_INK (Z121_TRAP_INK_CLOG | Z121_TRAP_INK_SPIKE)
 #define Z121_TRAP_CONTACT_FIRE (Z121_TRAP_CAMPFIRE | Z121_TRAP_MAGIC_CAMPFIRE | Z121_TRAP_FIRE_FIXTURE)
 
-// 扫描先查类型表，只有接触火源需要同时核对当前点燃条件。
+// 扫描先查类型表再核对火源。墨迹的效果还与踩入者有关，留给 z121_trap_kind 判断。
 /proc/z121_trap_candidate(obj/hazard)
 	var/static/list/kinds
 	if(!kinds)
@@ -50,6 +53,7 @@
 			/obj/effect/mine/stun = Z121_TRAP_MINE,
 			/obj/effect/mine/kickmine = Z121_TRAP_MINE,
 			/obj/effect/verglas = Z121_TRAP_ICE,
+			/obj/effect/ink_trail = Z121_TRAP_INK,
 			/obj/structure/flora/roguegrass/thorn_bush = Z121_TRAP_THORN,
 			/obj/structure/flora/grass/tangler/real = Z121_TRAP_VINE,
 			/obj/structure/flora/roguegrass/maneater/real = Z121_TRAP_MANEATER)
@@ -115,6 +119,16 @@
 		return 0
 	var/kind = z121_trap_candidate(hazard)
 	switch(kind)
+		if(Z121_TRAP_INK)
+			// 墨之祝福直接改变原物件的外观和效果。每次看见时按当前颜色重判。
+			var/obj/effect/ink_trail/ink = hazard
+			switch(ink.z121_paint_mode())
+				if("尖刺")
+					return Z121_TRAP_INK_SPIKE
+				if("普通")
+					if(!walker || !ink.z121_ink_attuned(walker))
+						return Z121_TRAP_INK_CLOG
+			return 0
 		if(Z121_TRAP_RUNE, Z121_TRAP_BLOOD)
 			var/obj/structure/rune_ward/ward = hazard
 			if(kind == Z121_TRAP_BLOOD)

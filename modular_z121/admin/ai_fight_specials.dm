@@ -128,6 +128,8 @@
 		if(istype(special, /datum/special_intent/greatsword_swing) && wave_number == 3 && ishuman(other))
 			var/datum/special_intent/greatsword_swing/swing = special
 			power += swing.z121_extra_power(fighter, other)
+		if(spell_direct_protected(other))
+			power = 0
 		var/control = 0
 		if(other.mobility_flags & MOBILITY_MOVE)
 			if(controls)

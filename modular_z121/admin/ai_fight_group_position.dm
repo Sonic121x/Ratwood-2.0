@@ -576,6 +576,8 @@
 
 // 死后仅作否决检查，不用隐藏伤值给活人评分，不试掷判定或调用会消耗保护的 try_resist_critical。
 /datum/z121_ai_fight/proc/curtain_can_cut(datum/intent/option, obj/item/rogueweapon/weapon)
+	if(spell_direct_protected(enemy))
+		return FALSE
 	if(QDELETED(option) || !istype(weapon) || QDELETED(weapon) || weapon.obj_broken || weapon.damtype != BRUTE)
 		return FALSE
 	if(option.cleave || attack_windup(option) || option.item_d_type != "slash" || istype(option, /datum/intent/effect) || !usable_attack_intent(option, weapon))

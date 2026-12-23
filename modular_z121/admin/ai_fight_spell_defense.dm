@@ -22,11 +22,13 @@
 	spell_egress_pending = FALSE
 	spell_resume_at = null
 	deflected_opening = null
+	if(kick_channel?.staff && !QDELETED(fighter))
+		UnregisterSignal(fighter, COMSIG_MOB_KICKED)
 	interrupt_attempt = null
 	kick_channel = null
 
 /datum/z121_ai_fight/proc/try_spell_guard()
-	if(!length(spell_threats) || dummy_level?.basic || spell_guard || reactive_guard_ref?.resolve() || recovering_stamina || burning_tiles[fighter.loc] || stasis_tiles[fighter.loc])
+	if(!length(spell_threats) || dummy_level?.basic || spell_guard || reactive_guard_ref?.resolve() || burning_tiles[fighter.loc] || stasis_tiles[fighter.loc])
 		return FALSE
 	if(dummy_level && (world.time < dummy_level.next_decision_at || world.time < dummy_level.open_until))
 		return FALSE
@@ -34,13 +36,19 @@
 		return FALSE
 	var/datum/z121_spell_sighting/first
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
-		if(event.field() || !event.wave.z121_guardable || event.wave.caster?.resolve() == fighter)
+		// 群星坍缩逐个调用 guard_deflect_spell，施法者本人也在命中名单中。
+		if(event.field() || !event.wave.z121_guardable || (event.wave.z121_cover_rule != "collapse" && event.wave.caster?.resolve() == fighter))
 			if(event.kind == "飞行")
 				return FALSE
 			continue
 		if(!first || event.impact_here < first.impact_here)
 			first = event
 	if(!first || first.attempted_guard || first.impact_here < world.time || first.impact_here > world.time + max(0.3 SECONDS, dummy_level?.decision_interval || 0))
+		return FALSE
+	// 高危来招仍要通过 try_raise_guard 的失败成本及完整防御储备检查。
+	if(recovering_stamina && first.wave.z121_cover_rule != "soul" && first.wave.z121_cover_rule != "collapse")
+		return FALSE
+	if(first.wave.z121_cover_rule == "soul" && (!self_soul_lock() || staff_soul_cover(first.z121_flight_from, fighter.loc, turn_view())))
 		return FALSE
 	if(!try_raise_guard(defense_reserve(0), spell = first))
 		if(first.attempted_guard)
@@ -101,6 +109,10 @@
 	. = ..()
 	if(!. || QDELETED(session) || z121_combat_ai != session)
 		return
+	if(!punish_caster && spell_name == "索魂魔咒")
+		session.spell_event(spell_name, "确认偏转索魂", active ? "举架" : "偏转保护")
+	else if(!punish_caster && spell_name == "群星坍缩")
+		session.spell_event(spell_name, "确认偏转坍缩", active ? "举架" : "偏转保护")
 	if(!active)
 		session.spell_tally["偏转保护生效"]++
 	else
@@ -118,6 +130,8 @@
 		return FALSE
 	if(uses_pawn_vision() && !event.pawn_observed)
 		return FALSE
+	if(wave.z121_cover_rule == "soul")
+		return staff_soul_cover(event.z121_flight_from, tile, visible)
 	if(istype(wave, /datum/z121_fight_wave/spell_flight))
 		return spell_flight_cover(wave, tile, visible)
 	var/turf/from = wave.z121_origin

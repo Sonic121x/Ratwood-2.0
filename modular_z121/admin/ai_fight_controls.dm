@@ -184,6 +184,7 @@
 // 让出操作时丢弃计划。已提交的挥击、战技及其回执仍由原生流程结算。
 /datum/z121_ai_fight/proc/interrupt_pilot_actions()
 	mark_pilot_fatigue("操作中断")
+	forget_old_level_warnings()
 	clear_pilot_focus()
 	cancel_extra_turn()
 	cancel_weapon_switch()

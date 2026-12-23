@@ -308,6 +308,8 @@
 		// 常规轮次、反击唤醒和副手蓄力循环都经过此处，陷阱不会走下方的强制中断流程。
 		return prioritize_trap_exit()
 	// 危险解除前由撤离计时器负责移动，不让上一轮的追击唤醒或寻路超时抢先执行。
+	if(field_goal)
+		forget_field_options("预警打断")
 	if(length(rest_escape_path))
 		reset_rest_escape("预警打断")
 	cancel_extra_turn()
@@ -362,6 +364,7 @@
 	var/list/visible = blind ? null : dview(combat_view(), get_turf(fighter), fighter.see_invisible)
 	begin_spell_scan(visible)
 	if(blind)
+		forget_field_options()
 		clear_spell_projectiles()
 		clear_spell_zones()
 		clear_spell_artifacts()
@@ -387,6 +390,9 @@
 	var/list/artifacts
 	var/list/beams
 	var/list/warnings
+	var/list/star_fields
+	var/list/inks
+	var/list/souls
 	for(var/obj/hazard in visible)
 		if(!isturf(hazard.loc) || QDELETED(hazard))
 			continue
@@ -403,7 +409,13 @@
 			traps[hazard.loc] = TRUE
 		if(!istype(hazard, /obj/effect))
 			continue
-		if(istype(hazard, /obj/effect/timestop_field) || istype(hazard, /obj/effect/z121_flying_weapon) || istype(hazard, /obj/effect/z121_arrow_image) || istype(hazard, /obj/effect/z121_void_anchor))
+		if(istype(hazard, /obj/effect/temp_visual/z121_star_field))
+			LAZYADD(star_fields, hazard)
+		else if(istype(hazard, /obj/effect/ink_trail))
+			LAZYADD(inks, hazard)
+		else if(istype(hazard, /obj/effect/z121_staff_soul))
+			LAZYADD(souls, hazard)
+		else if(istype(hazard, /obj/effect/timestop_field) || istype(hazard, /obj/effect/z121_flying_weapon) || istype(hazard, /obj/effect/z121_arrow_image) || istype(hazard, /obj/effect/z121_void_anchor))
 			LAZYADD(artifacts, hazard)
 		else if(istype(hazard, /obj/effect/temp_visual))
 			LAZYADD(warnings, hazard)
@@ -418,9 +430,13 @@
 			LAZYADD(zones, hazard)
 	observe_ground_fire(visible, flames)
 	observe_ground_traps(visible, traps)
+	observe_spell_fields(visible, star_fields, inks, rear_check)
+	observe_holy_flames(visible, rear_check)
 	observe_spell_zones(visible, zones)
 	observe_spell_artifacts(visible, artifacts)
 	observe_spell_casters(visible, rear_check)
+	observe_spell_effects(visible, rear_check)
+	observe_staff_souls(visible, souls, rear_check)
 	observe_spell_projectiles(visible, projectiles)
 	if(!rear_check)
 		sample_ranged_rest(visible)
@@ -673,7 +689,8 @@
 			recap_evasion_step("身体无法移动")
 			recap_fire_difficulty("受控")
 			spell_obstacle("受控")
-			face_ranged_threat()
+			if(!try_spell_guard())
+				face_ranged_threat()
 			return
 		if(only_blade_threat())
 			blade_corner = origin
@@ -1221,6 +1238,8 @@
 		var/turf/covered_step = spell_cover_step()
 		if(covered_step)
 			return covered_step
+		if(only_staff_soul())
+			return null
 	var/const/search_radius = 8
 	var/start_at = max(world.time, movement_ready_at())
 	var/margin = world.tick_lag
@@ -1327,6 +1346,10 @@
 	// 没有完整路线时，仍可先迈向确实有足够余量、能多争取时间的相邻格。
 	if(best_step || later_step)
 		return best_step || later_step
+	if(length(spell_threats) && !burning_tiles[origin])
+		var/turf/outward = escape_collapse(origin)
+		if(outward)
+			return outward
 	// 没有完整退路时，已在火中仍可先离开实火。绝不为这种临时落点穿火。
 	if(burning_tiles[origin])
 		for(var/direction in GLOB.cardinals)

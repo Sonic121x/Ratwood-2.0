@@ -381,6 +381,9 @@
 
 // 清醒敌人即使尚未贴身也会打断终结换装。回取旧件仍由 pickup_window 单独核实安全性。
 /datum/z121_ai_fight/proc/weapon_switch_window(finisher)
+	// 短时免伤不会因换用斩首或种族克制武器而消失。已收起的旧件仍可按原流程取回。
+	if(spell_direct_protected(enemy))
+		return FALSE
 	if(!duel && (has_secondary_threat() || (finisher && group_visible_count)))
 		return FALSE
 	if(finisher != (ishuman(enemy) && targeting_disabled()))

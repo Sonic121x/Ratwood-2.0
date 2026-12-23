@@ -133,3 +133,41 @@
 		if(istype(zone, /obj/effect/blade_dance_zone))
 			RegisterSignal(zone, COMSIG_MOVABLE_MOVED, PROC_REF(spell_zone_changed))
 	observed_spell_zones = current
+
+// 维系者和受术者都有橙色轮廓，只有实际着火的受术者向周围结算。
+// 火源本人的反噬无法靠走位解除。圣焰直接伤害肢体，不经过反魔法判定。
+/datum/component/immolation/partner
+	var/tmp/datum/z121_fight_wave/z121_holy_wave
+
+/datum/z121_ai_fight/proc/observe_holy_flames(list/visible, rear_check)
+	for(var/mob/living/carbon/bearer in visible)
+		if(bearer == fighter || bearer.stat == DEAD || !bearer.overlays_standing?[FIRE_LAYER] || !spell_visible(bearer, visible) || !bearer.get_filter("immolation_glow"))
+			continue
+		var/datum/component/immolation/partner/flames = bearer.GetComponent(/datum/component/immolation/partner)
+		if(!flames || flames.partner != bearer || flames.caster == fighter)
+			continue
+		if(!flames.z121_holy_wave)
+			flames.z121_holy_wave = new("圣焰焚身", null, world.time, 1)
+			flames.z121_holy_wave.z121_cover_rule = "immolation"
+		// 原生使用 view 而非 range。每次复看取当前可见范围，不能透墙追踪。
+		for(var/turf/tile in view(2, bearer))
+			if(tile == fighter.loc || spell_tile_visible(tile, visible))
+				note_spell_hazard(flames.z121_holy_wave, tile, -1, "持续", bearer.loc)
+
+// 圣焰直接调用肢体的 receive_damage，只在原生这一波确有新增蛮力伤害时计入。
+/datum/component/immolation/partner/process()
+	var/datum/z121_fight_wave/wave = z121_holy_wave
+	if(!wave || world.time < next_damage || QDELETED(partner))
+		return ..()
+	var/list/before
+	for(var/mob/living/carbon/human/body in view(2, partner))
+		if(body != partner && body != caster && body.stat != DEAD && body.z121_combat_ai?.spell_sightings?[wave])
+			LAZYSET(before, body, body.getBruteLoss())
+	var/previous = next_damage
+	. = ..()
+	if(QDELETED(src) || next_damage == previous)
+		return
+	wave.z121_settled_hits++
+	for(var/mob/living/carbon/human/body as anything in before)
+		if(!QDELETED(body) && body.getBruteLoss() > before[body])
+			body.z121_combat_ai?.confirmed_spell_contact(wave)

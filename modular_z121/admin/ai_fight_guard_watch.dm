@@ -193,6 +193,11 @@
 		return TRUE
 	if(curtain_strike)
 		return !admit_curtain_item(target)
+	if(!dummy_level?.basic && spell_direct_protected(enemy))
+		if(!spell_attack_useful(press_spell_choice))
+			return TRUE
+		if(fighter.dualwield_processing && !press_spell_choice?["second_wear"])
+			return TRUE
 	if(sustained_combat() && (!can_engage_enemy() || (npc_pilot && !npc_can_engage(primary_foe, enemy))))
 		return TRUE
 	if(fighter.dualwield_processing && !late_guard_weight(fighter.used_intent, fighter.used_intent.swingdelay, TRUE))

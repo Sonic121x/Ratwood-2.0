@@ -31,6 +31,11 @@
 	return max(0, FLOOR((observer.STAPER - 4) / 4, 1))
 
 /proc/z121_trap_risk(mask, mob/living/carbon/human/walker, running)
+	// 尖刺的十秒保护来自角色自身，不能清掉对地面危险的记忆。提交移动时再查。
+	if((mask & Z121_TRAP_INK_SPIKE) && walker)
+		var/datum/status_effect/debuff/ink_spike/spikes = walker.has_status_effect(/datum/status_effect/debuff/ink_spike)
+		if(spikes && spikes.duration > world.time + world.tick_lag)
+			mask &= ~Z121_TRAP_INK_SPIKE
 	// 记忆保留火源本身，免疫按实际行动者实时判断。生成前不借用挑战者的免疫。
 	if((mask & Z121_TRAP_CONTACT_FIRE) && walker && (HAS_TRAIT(walker, TRAIT_NOFIRE) || ("lava" in walker.weather_immunities)))
 		mask &= ~Z121_TRAP_CONTACT_FIRE
@@ -158,6 +163,11 @@
 		trap_sites[tile] = site
 	if((mask & ~Z121_TRAP_CONTACT_FIRE) && !(site.mask & ~Z121_TRAP_CONTACT_FIRE))
 		recap_trap_sites++
+	var/new_ink = mask & ~site.mask & Z121_TRAP_INK
+	if(new_ink & Z121_TRAP_INK_SPIKE)
+		spell_tally["发现尖刺墨汁"]++
+	if(new_ink & Z121_TRAP_INK_CLOG)
+		spell_tally["发现减速墨迹"]++
 	var/new_fires = mask & ~site.mask & Z121_TRAP_CONTACT_FIRE
 	if(new_fires)
 		observe_contact_fire(new_fires)
@@ -223,6 +233,9 @@
 // 展开寻路节点只读位图；即使转身、失明或跨层也保留上次看清的结果。
 /datum/z121_ai_fight/proc/known_trap_on(turf/tile, running = null)
 	var/mask = trap_tiles[tile]
+	// 只有踩入时触发。泼洒或转色落在脚下无需打断战斗，离开后照常禁止回踩。
+	if((mask & Z121_TRAP_INK) && tile == fighter?.loc)
+		mask &= ~Z121_TRAP_INK
 	return mask ? z121_trap_risk(mask, fighter, running) : 0
 
 /datum/z121_ai_fight/proc/contact_fire_on(turf/tile)
@@ -469,3 +482,6 @@
 #undef Z121_TRAP_MAGIC_CAMPFIRE
 #undef Z121_TRAP_FIRE_FIXTURE
 #undef Z121_TRAP_CONTACT_FIRE
+#undef Z121_TRAP_INK
+#undef Z121_TRAP_INK_SPIKE
+#undef Z121_TRAP_INK_CLOG

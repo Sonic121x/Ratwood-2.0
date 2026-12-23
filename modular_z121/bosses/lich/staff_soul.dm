@@ -103,6 +103,8 @@
 	RegisterSignal(victim, COMSIG_MOVABLE_MOVED, PROC_REF(check_target))
 	expires = world.time + 4 SECONDS
 	START_PROCESSING(SSfastprocess, src)
+	// 已经收到锁定提示的角色只检查自身视野，不传递光球位置。
+	victim.z121_combat_ai?.queue_warning_scan()
 
 /obj/effect/z121_staff_soul/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
@@ -199,6 +201,8 @@
 	if(!QDELETED(victim))
 		var/loss = victim.getBruteLoss() - before
 		if(loss > 0)
+			if(z121_soul_wave)
+				victim.z121_combat_ai?.confirmed_spell_contact(z121_soul_wave)
 			SEND_SIGNAL(victim, COMSIG_ATOM_WAS_ATTACKED, caster, loss)
 		else if(victim.lastattacker_weakref == caster_ref)
 			victim.lastattacker = old_attacker

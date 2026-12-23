@@ -106,6 +106,8 @@
 		return FALSE
 	// 余额不足时先走出攻击线。没有出口才允许在真实破绽中原地自救。
 	var/needs_exit = rest_escape_priority()
+	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
+		return TRUE
 	if(needs_exit && rest_route_step(escape_only = TRUE))
 		return TRUE
 	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。

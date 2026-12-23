@@ -139,6 +139,10 @@
 	wave.area_victims = list()
 	if(get_turf(enemy) in turfs)
 		wave.area_victims += WEAKREF(enemy)
+		// 已发动的波次仍可施加控制、损耗普通护甲，不能以当前免伤替代原生结算。
+		if(spell_direct_protected(enemy))
+			spell_tally["战技波次覆盖受保护目标"]++
+			clear_turn_cache()
 	for(var/mob/living/other as anything in others)
 		wave.area_victims += WEAKREF(other)
 	group_wave_coverage(wave)

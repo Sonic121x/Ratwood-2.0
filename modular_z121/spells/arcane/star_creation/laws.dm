@@ -260,6 +260,7 @@ GLOBAL_LIST_EMPTY(z121_star_choruses)
 	color = "#ff8caa"
 	var/obj/effect/z121_star_boundary/core
 	var/obj/effect/temp_visual/star_fx/dark_star
+	var/datum/z121_fight_wave/collapse_wave
 
 /obj/effect/temp_visual/z121_star_field/collapse/Initialize(mapload, mob/living/carbon/human/caster)
 	. = ..()
@@ -268,12 +269,18 @@ GLOBAL_LIST_EMPTY(z121_star_choruses)
 	core = new(loc, 3, "warning", "#ffcf61")
 	dark_star = new(loc, "darkstar", duration, "#c59cff")
 	animate(dark_star, transform = matrix().Scale(5), time = duration, easing = QUAD_EASING | EASE_IN)
+	collapse_wave = new(name, caster, world.time, 1)
+	collapse_wave.z121_guardable = TRUE
+	collapse_wave.z121_blocked_by_antimagic = TRUE
+	collapse_wave.z121_cover_rule = "collapse"
 	for(var/mob/living/target in range(radius, src))
 		if(target.stat != DEAD)
 			to_chat(target, span_userdanger("暗星正在膨胀！五秒后星域将坍缩，快逃出红色星界！"))
+			target.z121_combat_ai?.star_notice(src)
 	draw_in()
 
 /obj/effect/temp_visual/z121_star_field/collapse/Destroy()
+	collapse_wave?.z121_cancel_impact()
 	QDEL_NULL(core)
 	QDEL_NULL(dark_star)
 	return ..()
@@ -302,6 +309,7 @@ GLOBAL_LIST_EMPTY(z121_star_choruses)
 		return ..()
 	var/mob/living/carbon/human/caster = caster_ref?.resolve()
 	new /obj/effect/temp_visual/star_fx(loc, "burst", 12, "#fff3d5", 8)
+	var/list/watched = collapse_wave?.z121_watch_impact(loc, radius)
 	for(var/mob/living/target in range(radius, src))
 		if(QDELETED(target) || target.stat == DEAD || (target.status_flags & GODMODE) || !isturf(target.loc))
 			continue
@@ -318,4 +326,5 @@ GLOBAL_LIST_EMPTY(z121_star_choruses)
 				SEND_SIGNAL(target, COMSIG_ATOM_WAS_ATTACKED, caster, damage)
 		if(!QDELETED(target) && target.stat != DEAD)
 			target.Knockdown(3 SECONDS)
+	collapse_wave?.z121_finish_impact(watched)
 	return ..()

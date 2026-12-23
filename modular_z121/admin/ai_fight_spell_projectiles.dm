@@ -62,10 +62,16 @@
 /obj/projectile/z121_alpha/z121_ranged_kind()
 	return "魔导枪"
 
+/obj/projectile/paint_splat/z121_ranged_kind()
+	return "泼洒墨汁"
+
 /obj/projectile/bullet/z121_ranged_kind()
 	// 只识别实际有害的类型，灭火箭、灭火弩矢和普通手抛物不触发规避。
 	if(istype(src, /obj/projectile/bullet/z121_magic_arrow))
 		return "嗜血魔弓"
+	// 三种箭共用同一外观，不从填装、蓄势或伤害字段猜测隐蔽的附加效果。
+	if(istype(src, /obj/projectile/bullet/reusable/arrow/iron/paint))
+		return "绘梦箭"
 	if(istype(src, /obj/projectile/bullet/reusable/arrow) || istype(src, /obj/projectile/bullet/arrow/pyro))
 		return "弓箭"
 	if(istype(src, /obj/projectile/bullet/reusable/bolt) || istype(src, /obj/projectile/bullet/bolt/pyro))
@@ -107,6 +113,10 @@
 	. = ..()
 	z121_wake_flight_observers()
 
+/obj/projectile/paint_splat/fire(angle, atom/direct_target)
+	. = ..()
+	z121_wake_flight_observers()
+
 // 弹射可能原地转向，没有 MOVED 信号。仅在原生完成弹射后通知附近会话复查。
 /obj/projectile/magic/on_ricochet(atom/obstacle)
 	. = ..()
@@ -124,7 +134,7 @@
 
 // 原生的神术和疫病魔箭不检查普通反魔法。只读本人的确定性免疫，不触发护盾或抗魔判定。
 /datum/z121_ai_fight/proc/spell_flight_harmful(obj/projectile/bolt, antimagic)
-	if(istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha))
+	if(istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha) || istype(bolt, /obj/projectile/paint_splat))
 		return TRUE
 	if(istype(bolt, /obj/projectile/magic/zizo_orb))
 		return !is_zizo(fighter)
@@ -172,7 +182,7 @@
 			current = list()
 		current[bolt] = sighting
 		if(!bolt.z121_flight_wave)
-			var/label = (istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha)) ? bolt.z121_ranged_kind() : initial(bolt.name)
+			var/label = (istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha) || istype(bolt, /obj/projectile/paint_splat)) ? bolt.z121_ranged_kind() : initial(bolt.name)
 			bolt.z121_flight_wave = new(label, null, world.time)
 			bolt.z121_flight_wave.flight_ref = WEAKREF(bolt)
 		forecast_spell_flight(bolt, visible)
@@ -554,3 +564,39 @@
 			session.confirmed_spell_contact(wave)
 	else if(!nodamage && victim.z121_damage_generation == generation + 1)
 		session.confirmed_spell_contact(wave)
+
+// 泼洒的直接碰撞沿用原生飞弹回执，落地生成或刷新墨迹并不对范围内的人立即结算。
+/obj/projectile/paint_splat/resolve_impact(atom/target, pointblank = FALSE)
+	var/datum/z121_fight_wave/spell_flight/wave = z121_flight_wave
+	var/mob/living/carbon/human/victim = ishuman(target) ? target : null
+	var/datum/z121_ai_fight/session = victim?.z121_combat_ai
+	if(!wave || !session?.observed_spell_flights?[src])
+		return ..()
+	var/generation = victim.z121_damage_generation
+	. = ..()
+	if(!QDELETED(session) && !QDELETED(victim) && victim.z121_combat_ai == session && !z121_shield_stopped && . == BULLET_ACT_HIT && victim.z121_damage_generation == generation + 1)
+		session.confirmed_spell_contact(wave)
+
+// 只在效果真实落到本人后记录。原生 on_hit 中的护盾和拖拽不一定进入伤害流程。
+/obj/projectile/bullet/reusable/arrow/iron/paint/resolve_impact(atom/target, pointblank = FALSE)
+	if(!ishuman(target))
+		return ..()
+	var/mob/living/carbon/human/victim = target
+	var/datum/z121_ai_fight/session = victim.z121_combat_ai
+	if(!session)
+		return ..()
+	var/atom/previous = victim.loc
+	var/old_ward = victim.skin_armor
+	var/datum/status_effect/leak = victim.has_status_effect(/datum/status_effect/debuff/ink_leak)
+	var/old_end = leak?.duration
+	. = ..()
+	if(QDELETED(session) || QDELETED(victim) || victim.z121_combat_ai != session)
+		return
+	var/datum/status_effect/remaining = victim.has_status_effect(/datum/status_effect/debuff/ink_leak)
+	if(remaining && (remaining != leak || remaining.duration > old_end))
+		session.ranged_impact(src, "附加·墨汁渗漏")
+	if(!old_ward && istype(victim.skin_armor, /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/bestowed/paint))
+		session.spell_event("绘梦箭", "获得彩绘护盾", "实际生效")
+	if(victim.loc != previous && istype(src, /obj/projectile/bullet/reusable/arrow/iron/paint/grasp) && HAS_TRAIT(victim, TRAIT_INK_AFFINITY))
+		session.ranged_impact(src, "附加·触须位移")
+		session.queue_warning_scan()

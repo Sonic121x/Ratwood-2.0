@@ -69,6 +69,8 @@
 
 /datum/z121_ai_fight/proc/clear_spell_hazards()
 	pawn_markers = null
+	clear_spell_fields()
+	clear_spell_effects()
 	clear_spell_projectiles()
 	clear_spell_zones()
 	clear_spell_artifacts()
@@ -249,7 +251,7 @@
 	if(length(spell_threats) != 1 || burning_tiles[fighter.loc] || warning_impacts[fighter.loc] || fire_warnings[fighter.loc] || other_unknown_warnings[fighter.loc] || other_trap_on(fighter.loc))
 		return FALSE
 	var/datum/z121_spell_sighting/event = spell_threats[1]
-	return event.kind == "剑舞"
+	return event.kind == "剑舞" || event.wave.z121_cover_rule == "immolation"
 
 // 只有本轮找不到出口的剑舞死角可以原地还击。危险格和撤离计时器保持有效。
 /datum/z121_ai_fight/proc/cornered_by_blades()

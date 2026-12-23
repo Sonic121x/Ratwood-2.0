@@ -98,6 +98,8 @@
 	channel_staff_ref = WEAKREF(staff)
 	soul_mark = new(null, victim, spell_color)
 	victim.vis_contents += soul_mark
+	// 与下方私有提示同一时点。只有受术者可据此分辨自己脚下的紫印。
+	soul_mark.z121_soul_notice = TRUE
 	to_chat(victim, span_userdanger("一道冰冷的紫色印记烙在了我的灵魂上！有什么东西正在追寻我！"))
 	playsound(caster, 'sound/magic/mark_max.ogg', 55, TRUE)
 	// 不走按住中键的蓄力入口，单独接入原生中断信号，由 end_charging 解绑。

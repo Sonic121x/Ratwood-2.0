@@ -23,6 +23,7 @@
 			continue
 		echoes += new /datum/z121_star_echo(actor, src)
 		to_chat(actor, span_notice("星光在脚下留下了我的影子。三十秒后，若我还在星域里，新伤便会消退。若归途无阻，我也会回到这里。"))
+		actor.z121_combat_ai?.star_notice(src)
 	if(!length(echoes))
 		to_chat(caster, span_warning("星域中没有可以留下星影的活人。"))
 		return INITIALIZE_HINT_QDEL
@@ -149,7 +150,11 @@
 		return
 	if(actor.stat != DEAD)
 		if(resolve_position(actor) && actor.stat != DEAD)
+			var/before = actor.health
 			rewind_damage(actor)
+			var/datum/z121_ai_fight/session = actor.z121_combat_ai
+			if(session?.pilot_can_act())
+				session.spell_event("昨日重现", "留影结算", actor.health > before ? "确认自身生命恢复" : "已结算，未确认生命增加")
 			if(actor.loc == origin)
 				to_chat(actor, span_notice("鲜血回流，我与那道星影重合了。"))
 			else

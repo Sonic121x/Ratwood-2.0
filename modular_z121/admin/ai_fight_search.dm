@@ -119,6 +119,7 @@
 			search_heading = pawn_course_at + 2 SECONDS >= lost_at ? pawn_course : null
 			predict_pawn_turn()
 	vision_revision++
+	forget_field_options(switching ? "改换目标" : "失去目标视野")
 	search_started = FALSE
 	search_points = list()
 	search_retry_at = 0

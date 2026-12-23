@@ -108,6 +108,8 @@
 	RegisterSignal(fighter, COMSIG_MOVABLE_BUMP, PROC_REF(observe_structure_bump))
 	RegisterSignal(fighter, COMSIG_ATOM_BUMPED, PROC_REF(record_running_bump))
 	RegisterSignal(fighter, COMSIG_CARBON_SWAPHANDS, PROC_REF(clear_turn_cache))
+	RegisterSignal(fighter, COMSIG_MOVABLE_HEAR, PROC_REF(hear_spatial_invocation))
+	RegisterSignal(fighter, COMSIG_LIVING_MIRACLE_SEAR, PROC_REF(miracle_sear_check))
 	RegisterSignal(fighter, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, PROC_REF(check_swing_target))
 	RegisterSignal(fighter, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK), PROC_REF(record_attack_intent))
 	if(!validate())
@@ -364,6 +366,8 @@
 			if(releasing)
 				invalidate_pending_swing()
 		UnregisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH, COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_BUMP, COMSIG_ATOM_BUMPED, COMSIG_CARBON_SWAPHANDS, COMSIG_LIVING_STATUS_IMMOBILIZE, COMSIG_MOB_ITEM_ATTACK_POST_SWINGDELAY, COMSIG_MOB_ITEM_ATTACK, COMSIG_HUMAN_MELEE_UNARMED_ATTACK))
+		UnregisterSignal(fighter, COMSIG_MOVABLE_HEAR)
+		UnregisterSignal(fighter, COMSIG_LIVING_MIRACLE_SEAR)
 		cancel_press()
 		if(!QDELETED(fighter))
 			release_reactive_guard()
@@ -865,14 +869,17 @@
 		return
 	if(restore_combat_loadout(state.opening))
 		return
+	if(!resting && !weapon_switch && !state.disabled && !state.threatened && !pressed_intent)
+		if(!dummy_level && visible_casts[enemy] && try_cast_interrupt(state.reserve))
+			return
+		if(!state.opening && !state.other_hand_ready && (try_ward_push(state.reserve) || try_field_position(state.distance)))
+			return
 	// 回气时不另起换装。已收起旧件时允许在安全空档完成取物，不能一直空手等复攻。
 	var/rearming = weapon_switch && !weapon_switch.stowing && !rest_escape_priority()
 	if((weapon_switch || !state.threatened) && (!resting || !uses_rest_footwork() || rearming) && try_weapon_switch(state.opening))
 		return
 	if(resting)
 		recover_in_motion(state.distance, state.reserve, state.give_ground)
-		return
-	if(!dummy_level && !state.disabled && !state.threatened && visible_casts[enemy] && try_cast_interrupt(state.reserve))
 		return
 	// 有清醒威胁时只允许本手就地立即出招。预选过后位置、装备或防守需要仍可能改变。
 	if(state.disabled && !duel && group_visible_count)
@@ -1241,8 +1248,13 @@
 		return TRUE
 	return best_step && move_one(best_step, purpose = recovering_stamina ? "回气" : "射程控制", urgent = committed_threat())
 
+/datum/z121_ai_fight/var/list/press_spell_choice
+
 /datum/z121_ai_fight/proc/attack(zone, mode, strong_reply = FALSE, list/plan, ground_reply = FALSE, blade_reply = FALSE)
 	if(!pilot_can_act() || !profile_still_allowed())
+		return
+	if(!dummy_level?.basic && !spell_attack_useful(pressed_intent ? press_spell_choice : plan))
+		cancel_press()
 		return
 	if((dummy_level && !dummy_level.attack_ready()) || followup_delayed())
 		cancel_press()
@@ -1280,6 +1292,7 @@
 		cancel_counter_wake()
 		charged_reply = pending_counter()
 		track_pressure_plan(plan)
+		press_spell_choice = plan
 		pressed_intent = fighter.a_intent
 		guard_counter_press = guard_reply_available()
 		press_attack(enemy)
@@ -1317,6 +1330,9 @@
 		if(!QDELETED(src))
 			cancel_press()
 		return
+	if(!dummy_level?.basic && !spell_attack_useful(press_spell_choice))
+		cancel_press()
+		return
 	counter_ready = FALSE
 	swing_interrupted = FALSE
 	releasing = TRUE
@@ -1334,6 +1350,7 @@
 	cancel_press()
 
 /datum/z121_ai_fight/proc/cancel_press(restore_posture = TRUE)
+	press_spell_choice = null
 	QDEL_NULL(npc_charge)
 	clear_pressure_plan()
 	charged_reply = null
@@ -1427,7 +1444,7 @@
 	var/turf/contact = !is_searching() ? last_seen_tile : null
 	var/short_escape = purpose == "连续断线"
 	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape)
-	var/picking_up = purpose == "拾回武器"
+	var/picking_up = purpose == "拾回武器" || purpose == "争夺增益"
 	var/own
 	var/other
 	if(evading || escaping_trap)
@@ -1435,6 +1452,8 @@
 		purpose = escaping_trap ? (contact_fire_on(origin) ? "离开接触火源" : "撤离陷阱") : (on_fire ? "撤离火区" : "范围预警")
 	else if(urgent)
 		purpose = purpose || "规避挥击"
+	else if(contact && !picking_up && !resting_step && keep_ward_side(origin, destination))
+		return FALSE
 	else if(contact && purpose && !picking_up && !push_door && get_dist(destination, contact) > get_dist(origin, contact))
 		if(!can_open_distance(origin, destination, purpose))
 			hold_retreat()

@@ -37,7 +37,9 @@
 	return FALSE
 
 // 猛砸只按可见落点估算，不能把看不清的格子、其他角色或临时堵路当成压墙机会。
-/datum/z121_ai_fight/proc/shield_push_useful(turf/origin, datum/intent/main)
+/datum/z121_ai_fight/proc/shield_push_useful(turf/origin, datum/intent/main, require_ward_exit = FALSE)
+	if(require_ward_exit && (enemy.buckled || enemy.anchored || !known_star_ward(origin) || !known_star_ward(enemy.loc)))
+		return FALSE
 	if(fighter.STASTR < 10 || enemy.throwing || !(enemy.mobility_flags & MOBILITY_STAND) || pursuit_time_left() || retreating_enemy())
 		return FALSE
 	var/reach = visible_enemy_reach()
@@ -62,6 +64,8 @@
 			break
 		landing = tile
 	var/separation = get_dist(origin, landing)
+	if(require_ward_exit)
+		return !known_star_ward(landing) && (separation > reach || shield_followup_reaches(origin, landing, main?.masteritem))
 	if(shield_followup_reaches(origin, landing, main?.masteritem))
 		return TRUE
 	// 无法接招时，绝不帮长兵退回只有对方能打到的位置。
