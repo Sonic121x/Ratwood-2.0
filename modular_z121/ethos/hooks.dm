@@ -41,13 +41,19 @@ GLOBAL_DATUM(z121_ethos_service, /datum/z121_ethos_service)
 	. = ..()
 	R?.sync_effects()
 
-// 只认可已交付并被接受的食物，不追踪价值或物品往返。
+// 原流程会清空递物引用。先核对递出的原件，接收成功后再登记，慈善仍只认食物。
 /mob/living/carbon/human/accept_offered_item(mob/living/offerer, obj/offered_item, stealthy)
+	var/real_offer = ishuman(offerer) && istype(offered_item, /obj/item) && offered_item.loc == offerer && offerer.offered_item_ref?.resolve() == offered_item
 	. = ..()
-	if(!ishuman(offerer) || !istype(offered_item, /obj/item/reagent_containers/food/snacks) || offered_item.loc != src)
+	if(!ishuman(offerer) || QDELETED(offered_item) || offered_item.loc != src)
 		return
 	var/mob/living/carbon/human/giver = offerer
 	if(giver == src || !client || !giver.client || stat == DEAD || giver.stat == DEAD)
+		return
+	if(real_offer && get_active_held_item() == offered_item)
+		var/datum/charflaw/yandere/flaw = get_flaw(/datum/charflaw/yandere)
+		flaw?.remember_keepsake_source(src, giver, offered_item, TRUE)
+	if(!istype(offered_item, /obj/item/reagent_containers/food/snacks))
 		return
 	var/datum/z121_ethos/R = giver.z121_get_ethos()
 	if(R?.virtues["charity"])

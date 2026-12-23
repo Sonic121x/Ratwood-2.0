@@ -376,9 +376,13 @@
 // applies a Willpower -2 debuff; washing the body clean removes the penalties
 #include "vices/neat_freak.dm"
 // 自定义恶习：病娇（入场后 24 分钟内指定眼前玩家，超时随机指定）；选定后习得专属【病娇寻人术】并加入熟人名单；
-// 看见暗恋对象时心情达到顶峰，看不见时心情持续变差，超过 5 分钟看不见则不断嘶喊其名
+// 分离、珍藏与嫉妒影响执念。久别重逢时可能紧抱心上人，嫉妒失控时优先扑向情敌。
 // 专属寻人术只定位最初的爱慕对象，无需同意，且不受其生死或在线状态限制。
 #include "vices/yandere.dm"
+#include "vices/yandere_events.dm"
+#include "vices/yandere_keepsakes.dm"
+#include "vices/yandere_effects.dm"
+#include "vices/yandere_outbursts.dm"
 // 自定义恶习：脸盲症（被动）；授予【面孔失认 TRAIT_PROSOPAGNOSIA】特性，使患者查看任何人时
 // 其姓名都被打码为"陌生人"（看谁都是陌生人）；并周期性清空 mind.known_people（面孔记忆库），
 // 使其无论见过多少次都记不住别人的脸/认不出人。移除恶习时收回该特性。
