@@ -17,20 +17,10 @@
 	is_cdr_exempt = TRUE
 	spell_requirements = SPELL_REQUIRES_NO_ANTIMAGIC | SPELL_REQUIRES_HUMAN | SPELL_REQUIRES_SAME_Z
 	associated_skill = /datum/skill/magic/holy
-	button_icon = 'icons/mob/actions/roguespells.dmi'
-	button_icon_state = "spell0"
+	button_icon = 'modular_z121/icon/custompell.dmi'
+	button_icon_state = "goodberry"
 	var/channeling = FALSE
 	var/mob/living/carbon/human/channeling_user
-
-// 直接叠加现有图集中的完整莓果，卷轴底图沿用模块已有图标，不另存图标文件。
-/datum/action/cooldown/spell/z121/self/goodberry/apply_button_icon(atom/movable/screen/movable/action_button/current_button, force = FALSE)
-	if(!button_icon || !button_icon_state || (!force && current_button.active_overlay_icon_state == button_icon_state))
-		return
-	. = ..()
-	current_button.add_overlay(mutable_appearance('icons/roguetown/items/produce.dmi', "berries", layer = current_button.layer + 0.2))
-	var/mutable_appearance/berry_fruit = mutable_appearance('icons/roguetown/items/produce.dmi', "berriesc5", layer = current_button.layer + 0.3)
-	berry_fruit.color = GLOB.berrycolors["good"] ? GLOB.berrycolors["good"] : "#6a6699"
-	current_button.add_overlay(berry_fruit)
 
 /datum/action/cooldown/spell/z121/self/goodberry/Trigger(trigger_flags)
 	// 冷却或引导中的重复点击不能触发父类的失败返还路径。
