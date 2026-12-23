@@ -135,6 +135,18 @@
 		result["防守"] = summary_fields(defense, list("挑战者普攻出手", "被命中", "招架成功", "闪避成功", "招架资格不足", "招架判定未通过"))
 	if(defense?["盾护发动"])
 		result["盾护"] = summary_fields(defense, list("盾护发动", "盾护生效", "盾护拦截", "盾护反制"))
+	var/list/counterplay = totals?["主动反制"]
+	if(counterplay)
+		result["诱招"] = summary_fields(counterplay, list("诱招机会", "诱招发动", "诱招猜中", "诱招控制"))
+		result["佯攻"] = summary_fields(counterplay, list("佯攻机会", "佯攻发动", "制造破绽", "佯攻后招出手", "破绽内命中"))
+		result["举架"] = summary_fields(counterplay, list("预判举架机会", "近战举架", "架反成功", "自然到期", "被破架", "举架未确认"))
+		if(length(counterplay["举架放弃"]))
+			result["放弃举架"] = summary_fields(counterplay["举架放弃"], counterplay["举架放弃"])
+	else if(tactics)
+		result["诱招与佯攻"] = summary_fields(tactics, list("主动诱招", "猜中", "佯攻发动", "制造破绽", "破绽中命中"))
+	for(var/decision in list("未诱招原因", "未佯攻原因"))
+		if(length(tactics?[decision]))
+			result[decision] = summary_fields(tactics[decision], tactics[decision])
 	if(totals?["武器交缠"])
 		result["武器交缠"] = summary_fields(totals["武器交缠"], list("有效选区证据", "可用机会", "预判", "预判成功", "自然触发", "成功", "实际恢复耐力"))
 	if(tactics?["损耗护甲"] || tactics?["集中破甲"])
@@ -186,8 +198,21 @@
 	if(pickups?["双手脱手后捡回首件"])
 		result["双手恢复"] = summary_fields(pickups, list("双手脱手后捡回首件", "补齐双手", "平均补齐耗时秒"))
 	result["耐力"] = summary_fields(data["人偶体力"] || data["AI体力"], list("回气次数", "力竭次数", "最低观测耐力"))
+	var/list/critical = totals?["防守留步"]
+	if(critical)
+		result["防守留步"] = summary_fields(critical, critical)
 	if(data["来源"] == "AI代打")
 		var/list/pilot = totals?["代打决策"]
+		if(data["多人交战"]?["开始原因"])
+			result["代打接战"] = data["多人交战"]["开始原因"]
+		if(pilot?["等待身体恢复"])
+			result["结束后等待身体恢复"] = pilot["等待身体恢复"]
+		var/list/episodes = pilot?["最近力竭（开战后秒数）"]
+		if(islist(episodes))
+			var/sequence = 0
+			for(var/list/episode in episodes)
+				sequence++
+				result["近期力竭 [sequence]（开战后秒数）"] = summary_fields(episode, list("耗尽", "支付前余额", "最后扣费", "首次回耐"))
 		result["代打选招"] = summary_fields(pilot?["战术依据"], pilot?["战术依据"])
 		result["代打战果"] = summary_fields(pilot, list("普攻确认重创伤口", "余量告急", "最近告急时余额"))
 		result["防守复核"] = summary_fields(footwork?["来招"], list("进入防御", "定身未判定", "防御受限", "护甲吸收", "确认实伤", "无客户端命中复核", "结果未知"))

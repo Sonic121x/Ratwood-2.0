@@ -34,6 +34,8 @@
 	trap_message = "对练已取消。战斗人偶所在位置出现了危险陷阱或燃烧的火源。"
 	var/obj/structure/z121_combat_dummy/station
 	var/datum/z121_dummy_settings/settings
+	var/opened_challenge_mode = FALSE
+	var/datum/mind/opening_mind
 	var/datum/z121_practice_config/combat_dummy/mirror/round_mirror
 	var/list/synced_slots
 	var/lethal
@@ -124,10 +126,11 @@
 	shoe_loss_logged = TRUE
 	log_game("[log_label]，交战中鞋槽发生变化，原鞋 [shoe_type]，当前鞋槽 [pawn.shoes?.type]，原鞋位置 [source?.loc?.type]，破损 [source?.obj_broken]，删除中 [QDELETED(source)]，剩余腿数 [pawn.get_num_legs()]。")
 
-/datum/z121_practice_round/combat_dummy/proc/start(obj/structure/z121_combat_dummy/building, datum/z121_dummy_settings/preferences)
-	station = building
+/datum/z121_practice_round/combat_dummy/proc/start()
+	if(ending || QDELETED(src) || QDELETED(settings) || QDELETED(station) || settings.current != src || station.current != src || QDELETED(target) || target.client?.z121_dummy_settings != settings)
+		finish("挑战者或人偶已失效，请重新确认。")
+		return
 	countdown = station.preparation_seconds
-	settings = preferences
 	lethal = settings.lethal
 	record_challenge = (settings.difficulty in list("advanced", "master"))
 	difficulty = new(settings.difficulty)
@@ -137,13 +140,19 @@
 	watch_target()
 	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(check_position))
 	RegisterSignal(station, list(COMSIG_MOVABLE_MOVED, COMSIG_ITEM_BROKEN), PROC_REF(station_lost))
+	opening_stage = "进入战斗模式"
 	if(!target.cmode)
+		opening_mind = target.mind
+		opened_challenge_mode = TRUE
 		target.toggle_cmode()
+	if(ending || QDELETED(src))
+		return
 	if(!challenger_ready() || !target.cmode)
 		finish("无法进入战斗模式。")
 		return
 	var/datum/z121_practice_config/combat_dummy/selected = settings.config
 	if(istype(selected, /datum/z121_practice_config/combat_dummy/mirror))
+		opening_stage = "重读角色镜像"
 		if(settings.mirror_owner?.resolve() != target)
 			finish("无法确认镜像来源，请重新复制。")
 			return
@@ -186,6 +195,7 @@
 	return challenger_ready(require_awake) && !QDELETED(pawn) && (!require_awake || z121_fight_enemy_awake(pawn)) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && on_station_level(pawn)
 
 /datum/z121_practice_round/combat_dummy/opponent_ready(datum/z121_practice_config/config)
+	opening_stage = "保护训练装备"
 	var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
 	body.training = src
 	body.real_name = "战斗人偶（[opponent_name]）"
@@ -208,6 +218,7 @@
 	body.anchored = TRUE
 	body.status_flags |= GODMODE
 	body.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	opening_stage = "开战倒计时"
 	announced = TRUE
 	announce("战斗人偶（[opponent_name]）已在建筑旁就位，[countdown] 秒后开战！开战时请留在人偶视野内，开战后同层不限距离。[lethal ? "真实厮杀中，昏迷、入睡或濒死后仍会受到攻击，可能死亡。关闭战斗模式无法叫停，换层判弃战。" : "关闭战斗模式可立即叫停。"]")
 	announce("禁止对人偶扭头、扭肢、勒颈、抓握撞击、摔投、压制、缴械或施展摔跤招式。发动即中止本场，不计胜负和评分。结算后若生命高于一半，雷罚会将其降至约一半。")
@@ -225,22 +236,31 @@
 		pawn.status_flags &= ~GODMODE
 
 /datum/z121_practice_round/combat_dummy/tick_countdown()
-	if(ending)
+	if(ending || QDELETED(src) || !countdown)
 		return
+	try
+		advance_countdown()
+	catch(var/exception/error)
+		log_runtime("战斗人偶准备失败（[opening_stage]）：[error]")
+		finish("未能完成开战准备，请重新发起挑战。")
+
+/datum/z121_practice_round/combat_dummy/proc/advance_countdown()
 	if(!valid() || target.stat != CONSCIOUS || pawn.stat != CONSCIOUS || pawn.loc != origin)
 		finish("倒计时期间无法继续参战。")
 		return
 	if(countdown == 1)
 		if(round_mirror)
-			try
-				var/problem = sync_mirror_gear()
-				if(problem)
-					finish("开战前同步镜像失败。[problem]")
-					return
-			catch(var/exception/error)
-				log_runtime("战斗人偶核对镜像装备失败：[error]")
-				finish("开战前无法安全同步装备，已取消对练。")
+			opening_stage = "开战前同步镜像"
+			var/problem = sync_mirror_gear()
+			if(problem)
+				finish(problem)
 				return
+			if(ending || QDELETED(src))
+				return
+			if(!valid() || pawn.loc != origin || pawn.stat != CONSCIOUS || target.stat != CONSCIOUS)
+				finish("镜像同步后角色状态或位置变化，已取消对练。")
+				return
+		opening_stage = "复核人偶装备与落点"
 		if(!check_shoes())
 			return
 	if(!check_spawn_safety())
@@ -250,12 +270,14 @@
 		announce("战斗人偶倒计时 [countdown] 秒。")
 		addtimer(CALLBACK(src, PROC_REF(tick_countdown)), 1 SECONDS)
 		return
+	opening_stage = "复核开战视野"
 	end_preparation()
 	pawn.face_atom(target)
 	if(!z121_pawn_opening_sight(pawn, target))
 		finish("准备结束时人偶看不见你，对练中止。")
 		return
 	if(!lethal)
+		opening_stage = "记录开场伤势"
 		if(target.z121_dummy_safety)
 			finish("已有安全对练正在结算。")
 			return
@@ -267,9 +289,22 @@
 			QDEL_NULL(safety)
 			finish("无法记录开场伤势，已取消对练。")
 			return
+	opening_stage = "交由战斗 AI 接管"
+	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
+
+/datum/z121_practice_round/combat_dummy/begin_fight()
+	if(ending || QDELETED(src))
+		return
+	if(!..())
+		return
+	if(round_mirror && !mirror_opening_report)
+		finish("未能完成镜像开场增益同步，请重新复制。")
+		return
+	opening_stage = null
+	opened_challenge_mode = FALSE
+	opening_mind = null
 	log_admin("[log_label]，开始战斗。")
 	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "[opponent_name]对练开始！攻击可致残或致死。战后仅恢复本场对练伤势，外来伤亡不恢复。")
-	world.PushUsr(pawn, CALLBACK(src, PROC_REF(begin_fight)))
 
 /datum/z121_practice_round/combat_dummy/proc/check_victim(mob/living/source, atom/victim)
 	SIGNAL_HANDLER
@@ -285,7 +320,11 @@
 		return COMPONENT_NO_ATTACK_HAND
 
 /datum/z121_practice_round/combat_dummy/proc/request_stop(mob/living/user)
-	if(!lethal && user == target)
+	if(ending || user != target)
+		return
+	// 原生切换尚未完成，此处若再切换一次会重新开启战斗模式。
+	opened_challenge_mode = FALSE
+	if(!lethal)
 		finish("主动结束，已关闭战斗模式。")
 
 /datum/z121_practice_round/combat_dummy/proc/limit_step(mob/living/source, atom/destination)
@@ -321,9 +360,14 @@
 			body.stop_pulling()
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.z121_cancel_pending_waves()
-	if(safety?.defer_finish(reason))
+	if(opening_stage)
+		// 尚未允许交战，不结算伤势或胜负。
+		QDEL_NULL(safety)
+	else if(safety?.defer_finish(reason))
 		return
-	if(wrestling_violation)
+	if(opening_stage)
+		reason = "准备中止（[opening_stage]）。[reason]"
+	else if(wrestling_violation)
 		reason = "违规中止，挑战者使用了[wrestling_violation]。"
 	else if(safety?.outside)
 		reason = "对练中止，外来或非对练伤害不予恢复。"
@@ -343,12 +387,22 @@
 	if(!announced && target?.client?.z121_dummy_settings == settings)
 		to_chat(target, span_warning(reason))
 	..(reason)
+	if(opening_stage && opened_challenge_mode)
+		opened_challenge_mode = FALSE
+		INVOKE_ASYNC(src, PROC_REF(restore_opening_mode))
 	// AI 未能启动或客户端已断开时，也要结算原身体的伤势。
 	restore_player()
 	if(penalty_pending)
 		penalty_pending = FALSE
 		// finish 也会在伤害和投掷信号内执行。雷罚引发的耐力、移速更新可能等待。
 		INVOKE_ASYNC(src, PROC_REF(strike_offender))
+
+// 退出战斗模式可能等待原生音乐切换，仅对仍由原客户端控制的原身体撤销本场开关。
+/datum/z121_practice_round/combat_dummy/proc/restore_opening_mode()
+	if(QDELETED(settings) || settings.current != src || QDELETED(target) || target.mind != opening_mind || target.client?.z121_dummy_settings != settings || target.client.mob != target)
+		return
+	if(target.cmode && target.stat == CONSCIOUS && !target.z121_combat_ai && !target.remote_control && !target.control_object)
+		target.toggle_cmode()
 
 // 两种模式均在存档和解除伤势监听后执行。仅对原身体补灼伤，避免电击传导。
 /datum/z121_practice_round/combat_dummy/proc/strike_offender()
@@ -475,6 +529,7 @@
 	parts = null
 
 /datum/z121_practice_round/combat_dummy/Destroy()
+	opening_mind = null
 	offender_mind = null
 	training_shoes = null
 	QDEL_NULL(round_mirror)

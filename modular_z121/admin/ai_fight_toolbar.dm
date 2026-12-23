@@ -5,17 +5,33 @@
 	var/atom/movable/screen/z121_pilot_button/pause_button
 	var/toolbar_snapshot
 	var/last_strike_until = 0
+	var/last_tactic
+	var/tactic_sequence = 0
+
+// 战术和普攻独立编号，紧跟的普攻不能覆盖前一招是否奏效。
+/datum/z121_fight_watch/proc/show_tactic(message, sequence)
+	if(QDELETED(src) || (!isnull(sequence) && sequence != tactic_sequence))
+		return
+	if(isnull(sequence))
+		tactic_sequence++
+	last_tactic = message
+	refresh_toolbar()
+	return tactic_sequence
 
 // 同场暂停、失联、转火不会重开会话。新场次作废旧的战技和追加击回执。
 /datum/z121_fight_watch/proc/begin_readout()
 	strike_sequence++
+	tactic_sequence++
+	last_tactic = null
 	last_strike = null
 	last_result = null
 	last_strike_until = 0
 	refresh_toolbar()
 
-/datum/z121_fight_watch/proc/finish_readout()
-	if(last_strike)
+/datum/z121_fight_watch/proc/finish_readout(pending_guard)
+	if(pending_guard && pending_guard == tactic_sequence)
+		last_tactic = "近战举架·结果未确认"
+	if(last_strike || last_tactic)
 		last_strike_until = world.time + 3 SECONDS
 	refresh_toolbar()
 
@@ -31,6 +47,7 @@
 /datum/z121_fight_watch/proc/refresh_toolbar()
 	if(last_strike_until && world.time >= last_strike_until)
 		last_strike_until = 0
+		last_tactic = null
 		last_strike = null
 		last_result = null
 	if(!valid() || !fighter.hud_used || fighter.hud_used.hud_version == HUD_STYLE_NOHUD)
@@ -66,18 +83,20 @@
 		response = fight.primary_foe.reason == "抓握者" ? "解抓" : "应急"
 	var/state = control_label()
 	var/expanded = !!fight || !!last_strike_until
-	var/snapshot = "[expanded]\t[state]\t[paused]\t[length(enemies)]\t[focus_name]\t[response]\t[current_name]\t[last_strike]\t[last_result]"
+	var/snapshot = "[expanded]\t[state]\t[paused]\t[length(enemies)]\t[focus_name]\t[response]\t[current_name]\t[last_strike]\t[last_result]\t[last_tactic]"
 	if(snapshot == toolbar_snapshot)
 		return
 	toolbar_snapshot = snapshot
 	pause_button.set_caption(paused ? "恢复" : "暂停")
 	var/state_color = paused ? "#ffcb85" : "#94e3ca"
-	readout.set_expanded(expanded)
+	readout.set_line_count(expanded ? (last_tactic ? 5 : 4) : 1)
 	readout.set_line(1, "<b style='color:#ffdb97'>AI代打</b>　<span style='color:[state_color]'>[state]</span>　敌人 [length(enemies)]")
 	if(expanded)
 		readout.set_line(2, "<span style='color:#b0c3dd'>主攻</span> [toolbar_text(focus_name, 5) || "自动"]　<span style='color:#b0c3dd'>[response]</span> [toolbar_text(current_name, 5) || "—"]")
 		readout.set_line(3, "<span style='color:#b0c3dd'>上一击</span> [toolbar_text(last_strike, 14) || "—"]")
 		readout.set_line(4, "<span style='color:#b0c3dd'>结果</span> [toolbar_text(last_result, 15) || "—"]")
+		if(last_tactic)
+			readout.set_line(5, "<span style='color:#b0c3dd'>战术</span> [toolbar_text(last_tactic, 15)]")
 
 /datum/z121_fight_watch/proc/toolbar_text(label, limit)
 	if(!label)
@@ -100,11 +119,11 @@
 	layer = ABOVE_HUD_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	var/list/rows = list()
-	var/expanded
+	var/line_count
 
 /atom/movable/screen/z121_pilot_readout/Initialize(mapload)
 	. = ..()
-	for(var/index in 1 to 4)
+	for(var/index in 1 to 5)
 		var/atom/movable/screen/maptext_holder/row = new(src)
 		row.icon = null
 		row.layer = ABOVE_HUD_LAYER + 0.01
@@ -118,12 +137,11 @@
 	QDEL_LIST(rows)
 	return ..()
 
-/atom/movable/screen/z121_pilot_readout/proc/set_expanded(show_all)
-	if(!isnull(expanded) && expanded == show_all)
+/atom/movable/screen/z121_pilot_readout/proc/set_line_count(count)
+	if(line_count == count)
 		return
-	expanded = show_all
+	line_count = count
 	var/static/list/backgrounds = list()
-	var/count = expanded ? 4 : 1
 	var/height = 18 * count + 4
 	if(!backgrounds["[count]"])
 		var/icon/background = icon('icons/hud/storage.dmi', "blank")

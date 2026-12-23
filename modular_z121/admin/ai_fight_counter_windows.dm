@@ -389,7 +389,7 @@
 						if(window.is_feint && !window.setup_spent && own_feint_active() && option["start_delay"] < opening)
 							next_ready = min(next_ready, world.time + option["start_delay"])
 					if(option["quick_wear"] && !option["start_delay"] && !option["uncertain"] && !enemy_attack_pending())
-						if(!window.setup_spent)
+						if(!window.setup_spent || (window.is_feint && window.method == "等待" && own_feint_active()))
 							wear += list(option)
 						else if(window.method == "补步")
 							window.wear_step_only = TRUE

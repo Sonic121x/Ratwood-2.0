@@ -216,6 +216,14 @@
 			if(length(matrix_values) == length(value))
 				values[field] = matrix_values
 	equipped_state = combat_state(source)
+	// 惰性外壳默认只有「使用」。双手物品在原生 equipped 中便会尝试 wield，
+	// 必须在放入手前准备独立的普通意图，不能沿用原件的动作实例或特殊效果。
+	if(item_path == /obj/item/z121_mirror_prop && held_index && source.force && !(source.item_flags & NOBLUDGEON))
+		for(var/datum/intent/path as anything in source_intents)
+			if(!initial(path.no_attack) && !initial(path.tranged) && !initial(path.tshield))
+				intentsets = list("possible_item_intents" = list(/datum/intent/hit))
+				note += "替身使用基础打击意图。"
+				break
 	if(istype(source, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = source
 		special_type = weapon.special?.type
@@ -314,7 +322,7 @@
 		var/list/row = list(
 			"原装备" = entry?.source_name || "无快照",
 			"训练替身" = item ? initial(item.name) : "空手",
-			"槽位" = (key in using_copy) ? "按快照" : "已编辑",
+			"槽位" = (key in using_copy) ? "按快照" : ((key in manual_slots) ? "已编辑" : "未复制"),
 			"实际握法" = grip ? initial(grip.name) : (item ? (item.wielded ? "双手" : "单手") : "徒手"),
 			"原意图" = z121_mirror_intent_names(original),
 			"可用意图" = z121_mirror_intent_names(options),
@@ -452,6 +460,9 @@
 	for(var/field in intentsets)
 		var/list/paths = intentsets[field]
 		item.vars[field] = paths.Copy()
+	if(item_path != source_type && (item.twohands_required || two_handed) && !length(item.gripped_intents) && length(item.possible_item_intents))
+		item.gripped_intents = item.possible_item_intents.Copy()
+		note += "使用训练替身的普通意图双手持握。"
 	// 清除替身多出的默认战技。保留原型自身战技或白名单通用战技，不复用原件正在施放的实例。
 	if(istype(item, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = item

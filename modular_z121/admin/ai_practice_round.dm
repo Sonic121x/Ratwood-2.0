@@ -33,6 +33,8 @@
 	var/trap_message = "对练已取消。对练副本所在位置出现了危险陷阱。"
 	var/countdown = 3
 	var/announced = FALSE
+	// 仅在战斗会话完成初始化并进入调度后清空。看见倒计时不代表已经开战。
+	var/opening_stage = "创建场次"
 	var/ending = FALSE
 	var/log_label
 
@@ -89,10 +91,12 @@
 	return FALSE
 
 /datum/z121_practice_round/proc/spawn_opponent(datum/z121_practice_config/config)
+	opening_stage = "选择安全出生点"
 	origin = find_position(config.opening_side_mask())
 	if(!origin)
 		finish(no_position_message)
 		return
+	opening_stage = "创建种族与身体"
 	var/species_path = text2path(config.species_id)
 	if(!ispath(species_path, /datum/species) || !(config.species_id in z121_practice_species()))
 		finish("请选择有效种族。")
@@ -103,10 +107,12 @@
 		return
 	for(var/obj/item/inherent in (pawn.get_equipped_items(TRUE) | pawn.held_items))
 		issued |= inherent.GetAllContents(/obj/item)
+	opening_stage = "配置属性与装备"
 	var/error = config.prepare(src)
 	if(error)
 		finish(error)
 		return
+	opening_stage = "复核参战状态和初始视野"
 	if(!valid())
 		finish("副本或目标当前无法参战。")
 		return
@@ -134,10 +140,18 @@
 
 /datum/z121_practice_round/proc/begin_fight()
 	try
-		new /datum/z121_ai_fight(null, pawn, target, src)
+		var/datum/z121_ai_fight/session = new(null, pawn, target, src)
+		// 构造期间可能因手位、控制权或视野变化而同步结束本场。
+		if(ending || QDELETED(src))
+			return FALSE
+		if(QDELETED(session) || fight != session || session.duel != src || QDELETED(pawn) || pawn.z121_combat_ai != session || !session.recap_target || !(session.datum_flags & SSfastprocess.processing_flag))
+			finish("人偶未能完成战斗接管，请检查双方状态后重试。")
+			return FALSE
+		return TRUE
 	catch(var/exception/error)
 		log_runtime("AI 对练启动失败：[error]")
 		finish("无法启动对练 AI。")
+		return FALSE
 
 /datum/z121_practice_round/proc/participant_lost()
 	SIGNAL_HANDLER
@@ -151,7 +165,7 @@
 	addtimer(CALLBACK(src, PROC_REF(reclaim)), world.tick_lag)
 	if(fight?.started_special && fight.started_special.howner == pawn)
 		fight.started_special.cancelled = TRUE
-	if(fight?.recap_target)
+	if(!opening_stage && fight?.recap_target)
 		fight.finish_attack_outcome()
 		save_recap(reason)
 	QDEL_NULL(fight)

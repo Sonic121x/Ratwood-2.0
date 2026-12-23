@@ -28,6 +28,8 @@
 		return "地图操作"
 	var/datum/z121_ai_fight/session = player.z121_fight
 	if(!session)
+		if(recovery_reason)
+			return "等待恢复"
 		return "待命"
 	if(!z121_fight_enemy_awake(fighter))
 		return "等待清醒"
@@ -162,6 +164,9 @@
 	else if(manual_until && world.time >= manual_until)
 		manual_until = 0
 		manual_keys = null
+		// 管理员可能已换装或释放被占用的手，宽限期结束即可复核；身体门槛仍由待命轮询检查。
+		if(start_problem)
+			retry_at = 0
 		player.z121_fight?.resume_equipment()
 		if(!paused)
 			player.z121_fight?.schedule_extra_turn(urgent = TRUE)
@@ -198,6 +203,8 @@
 		cancel_press(restore_posture = FALSE)
 	control_revision++
 	forget_route()
+	reset_rest_route()
+	rest_retreat_target = null
 	search_path = null
 	reset_angle_plan()
 	reset_parry_step()

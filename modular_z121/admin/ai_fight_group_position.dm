@@ -430,23 +430,25 @@
 		result["swings"] = hits
 	return risk + max(0, reach_count - 1) * 20 + (flanked ? 24 : 0)
 
-/datum/z121_ai_fight/proc/handle_flank(reserve, datum/intent/main_swing)
+/datum/z121_ai_fight/proc/handle_flank(reserve, datum/intent/main_swing, guarding = FALSE)
 	if(dummy_level || !has_secondary_threat() || fighter.pulledby || fighter.pulling || !(fighter.mobility_flags & MOBILITY_STAND))
 		return FALSE
 	var/turf/origin = fighter.loc
 	var/list/current = list()
 	var/risk = group_exposure(origin, current)
+	var/urgent = current["swings"] || current["flanked"]
+	if(guarding && !urgent)
+		return FALSE
 	var/datum/intent/incoming
 	var/soonest = INFINITY
 	for(var/datum/z121_fight_foe/entry as anything in visible_threats)
 		if(entry != primary_foe && entry.swing_ends < soonest && entry.covers(src, origin, TRUE))
 			soonest = entry.swing_ends
 			incoming = entry.live_swing()
-	if(incoming && (!main_swing || !incoming.parriable_intent))
+	if(incoming && ((!main_swing && !guarding) || !incoming.parriable_intent))
 		update_defense(incoming, reserve)
 	if(!risk || world.time < max(movement_ready_at(), special_recovery_until) || !can_walk_for_combat())
 		return FALSE
-	var/urgent = current["swings"] || current["flanked"]
 	if(!urgent && (recovering_stamina || pressed_intent || hand_ready() || world.time < next_footwork))
 		return FALSE
 	var/our_reach = exchange_reach()
@@ -482,11 +484,11 @@
 			best = tile
 			best_score = cost
 	if(!best)
-		return FALSE
+		return guarding
 	if(pressed_intent && (pressed_intent.movement_interrupt || !attack_lane_clear(best, enemy.loc, pressed_intent)))
 		cancel_press()
 	if(!move_one(best, purpose = urgent ? "脱离夹击" : "侧移减少来招", urgent = urgent))
-		return FALSE
+		return guarding || QDELETED(src)
 	if(!QDELETED(src))
 		group_moves++
 		next_footwork = world.time + SSfastprocess.wait

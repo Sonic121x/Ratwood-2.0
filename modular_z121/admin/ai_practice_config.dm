@@ -115,46 +115,61 @@
 
 // 首次生成和倒计时复核共用原生穿戴顺序。依附于已更换腰带等挂点的原件只重新挂上。
 /datum/z121_practice_config/proc/equip_items(datum/z121_practice_round/duel, list/only_slots)
+	var/list/slots = z121_practice_slots()
+	for(var/key in slots)
+		if(!equipment[key] || (only_slots && !(key in only_slots)))
+			continue
+		var/stage = duel.opening_stage
+		duel.opening_stage = "[stage] · [slots[key]]"
+		var/problem = equip_slot(duel, key)
+		if(problem)
+			return problem
+		if(duel.ending || QDELETED(duel.pawn))
+			return "装备期间人偶已失效。"
+		duel.opening_stage = stage
+	return null
+
+/datum/z121_practice_config/proc/equip_slot(datum/z121_practice_round/duel, key)
 	var/mob/living/carbon/human/body = duel.pawn
 	var/list/slots = z121_practice_slots()
 	var/list/catalog = z121_admin_item_catalog()
-	for(var/key in slots)
-		var/id = equipment[key]
-		if(!id || (only_slots && !(key in only_slots)))
-			continue
-		if(!(id in catalog))
-			return "[slots[key]]的物品已不在目录中。"
-		var/obj/item/path = text2path(id)
-		var/slot = text2num(key)
-		if(!ispath(path, /obj/item) || (initial(path.item_flags) & ABSTRACT) || ispath(path, /obj/item/grabbing))
-			return "[slots[key]]不能生成该物品。"
-		if((slot == SLOT_BELT_L || slot == SLOT_BELT_R) && !body.belt)
-			return "[slots[key]]需要先装备腰带。"
-		if(slot < 0 && initial(path.twohands_required))
+	var/id = equipment[key]
+	if(!(id in catalog))
+		return "[slots[key]]的物品已不在目录中。"
+	var/obj/item/path = text2path(id)
+	var/slot = text2num(key)
+	if(!ispath(path, /obj/item) || (initial(path.item_flags) & ABSTRACT) || ispath(path, /obj/item/grabbing))
+		return "[slots[key]]不能生成该物品。"
+	if((slot == SLOT_BELT_L || slot == SLOT_BELT_R) && !body.belt)
+		return "[slots[key]]需要先装备腰带。"
+	var/obj/item/item = duel.issued_slots[key]
+	var/reusing = !!item
+	if(reusing)
+		if(QDELETED(item) || !(item in duel.issued) || item.type != path || item.loc != body)
+			return "[slots[key]]的原装备已经失效。"
+	else
+		item = new path()
+		if(QDELETED(item))
+			return "[slots[key]]的[catalog[id]]生成失败。"
+		duel.issued_slots[key] = item
+		duel.issued |= item.GetAllContents(/obj/item)
+		var/problem = prepare_item(item, key, duel)
+		if(problem)
+			return "[slots[key]]：[problem]"
+	if(slot < 0)
+		// 替身的双手要求来自本场快照，不能只看原型初值。
+		if(item.twohands_required)
 			var/other_hand = slot == -1 ? "-2" : "-1"
-			if(equipment[other_hand])
-				return "[slots[key]]的[catalog[id]]需要双手，另一只手必须留空。"
+			if(equipment[other_hand] || body.get_item_for_held_index(-text2num(other_hand)))
+				return "[slots[key]]的[catalog[id]]需要双手，请先清空[slots[other_hand]]。"
+			if(item.obj_broken || body.get_num_arms() < 2 || !length(item.gripped_intents))
+				return "[slots[key]]的[catalog[id]]无法双手持握。[item.obj_broken ? "物品已损坏。" : (body.get_num_arms() < 2 ? "双臂不可用。" : "缺少双手意图。")]"
 			body.active_hand_index = -slot
-		var/obj/item/item = duel.issued_slots[key]
-		var/reusing = !!item
-		if(reusing)
-			if(QDELETED(item) || !(item in duel.issued) || item.type != path || item.loc != body)
-				return "[slots[key]]的原装备已经失效。"
-		else
-			item = new path()
-			if(QDELETED(item))
-				return "[slots[key]]的[catalog[id]]生成失败。"
-			duel.issued_slots[key] = item
-			duel.issued |= item.GetAllContents(/obj/item)
-			var/problem = prepare_item(item, key, duel)
-			if(problem)
-				return "[slots[key]]：[problem]"
-		if(slot < 0)
-			if(!body.put_in_hand(item, -slot) || body.get_item_for_held_index(-slot) != item || (item.twohands_required && !item.wielded))
-				return "[slots[key]]无法持用[catalog[id]]。[equip_error(body, item, slot)]"
-		else if(!body.equip_to_slot_if_possible(item, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE) || body.get_item_by_slot(slot) != item)
-			return "[slots[key]]无法穿戴[catalog[id]]。[equip_error(body, item, slot)]"
-		// 原件在场内可能已接触外来物品，不将其当前内容重新标为训练道具。
-		if(!reusing && !QDELETED(item))
-			duel.issued |= item.GetAllContents(/obj/item)
+		if(!body.put_in_hand(item, -slot) || body.get_item_for_held_index(-slot) != item || (item.twohands_required && !item.wielded))
+			return "[slots[key]]无法持用[catalog[id]]。[equip_error(body, item, slot)]"
+	else if(!body.equip_to_slot_if_possible(item, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE) || body.get_item_by_slot(slot) != item)
+		return "[slots[key]]无法穿戴[catalog[id]]。[equip_error(body, item, slot)]"
+	// 原件在场内可能已接触外来物品，不将其当前内容重新标为训练道具。
+	if(!reusing && !QDELETED(item))
+		duel.issued |= item.GetAllContents(/obj/item)
 	return null

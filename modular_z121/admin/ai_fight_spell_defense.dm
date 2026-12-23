@@ -94,6 +94,8 @@
 
 /datum/status_effect/buff/clash/guard_disrupted()
 	var/datum/z121_ai_fight/session = owner?.z121_combat_ai
+	if(session?.melee_guard == src)
+		session.melee_guard_broken = TRUE
 	if(session?.spell_guard == src && !session.guarded_spell.defense_result)
 		session.guarded_spell.defense_result = "举架被打断"
 		session.spell_tally["被破架"]++

@@ -4,7 +4,12 @@
 		clear_mirror()
 	if(!mirror_config || recopy)
 		var/datum/z121_practice_config/combat_dummy/mirror/fresh = new
-		var/error = fresh.copy_from(user)
+		var/error
+		try
+			error = fresh.copy_from(user)
+		catch(var/exception/problem)
+			log_runtime("战斗人偶读取镜像失败：[problem]")
+			error = "无法读取角色镜像，原配置未更改。请检查装备后重新复制。"
 		if(error)
 			qdel(fresh)
 			return error
@@ -178,6 +183,26 @@
 			using_copy -= key
 			equipment -= key
 			omissions += "[slots[key]]缺少腰带或裤子，无法佩戴。"
+	// 强制双手的非武器（如原木）会锁住空手，两个纯道具也会占满双手。
+	// 只为这两种情况预留一只手。武器、手动槽和手位冲突仍交给原生穿戴检查。
+	for(var/key in list("-1", "-2"))
+		if(!(key in using_copy))
+			continue
+		var/datum/z121_mirror_gear/entry = gear[key]
+		if(entry.item_path != /obj/item/z121_mirror_prop || length(entry.intentsets))
+			continue
+		var/other = key == "-1" ? "-2" : "-1"
+		var/datum/z121_mirror_gear/second = gear[other]
+		if(entry.values["twohands_required"])
+			if(equipment[other])
+				continue
+		else if(!(other in using_copy) || second.item_path != /obj/item/z121_mirror_prop || length(second.intentsets) || second.values["twohands_required"])
+			continue
+		omissions += "[slots[key]] · [entry.source_name]没有可用的近战动作，已留出空手用于近战。"
+		using_copy -= key
+		equipment -= key
+		active_hand = -text2num(key)
+		break
 	return validate_config()
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/base_value(id)
@@ -280,6 +305,46 @@
 		return "训练替身与快照不符。"
 	return entry.apply_to(item)
 
+// 仅允许本场自动槽位降级。手调、旧实例失效及实际手位冲突必须明确中止。
+/datum/z121_practice_config/combat_dummy/mirror/equip_slot(datum/z121_practice_round/combat_dummy/duel, key)
+	var/reusing = !!duel.issued_slots[key]
+	. = ..()
+	if(!. || duel.ending || reusing || !(key in using_copy) || (key in manual_slots))
+		return
+	var/datum/z121_mirror_gear/entry = gear[key]
+	var/obj/item/item = duel.issued_slots[key]
+	if(!entry || QDELETED(duel.pawn) || (!QDELETED(item) && (!(item in duel.issued) || item.loc)))
+		return
+	var/slot = text2num(key)
+	if(slot < 0)
+		var/other = slot == -1 ? "-2" : "-1"
+		if(duel.pawn.get_item_for_held_index(-slot) || !duel.pawn.has_hand_for_held_index(-slot) || entry.values["obj_broken"] || (entry.values["twohands_required"] && (equipment[other] || duel.pawn.get_num_arms() < 2)))
+			return
+	if(!QDELETED(item))
+		duel.release_contents(item)
+		qdel(item)
+	duel.issued_slots -= key
+	var/list/slots = z121_practice_slots()
+	if(slot < 0)
+		// 未登记或无法生成的武器只重试一次受控训练原型，仍走原生持握检查。
+		var/obj/item/replacement = ispath(entry.source_type, /obj/item/rogueweapon/shield) ? /obj/item/rogueweapon/shield/iron : /obj/item/rogueweapon/mace
+		if(!ispath(entry.source_type, /obj/item/rogueweapon) || entry.item_path == replacement)
+			return
+		entry.note += "[slots[key]]使用[initial(replacement.name)]模拟，原型无法直接持用。"
+		entry.item_path = replacement
+		entry.intentsets = null
+		entry.special_settings = null
+		equipment[key] = "[replacement]"
+		return ..()
+	var/problem = .
+	omissions |= "[slots[key]] · [entry.source_name]未穿戴。[problem]"
+	if(slot == SLOT_SHOES)
+		duel.training_shoes = null
+		duel.shoe_type = null
+	using_copy -= key
+	equipment -= key
+	return null
+
 /datum/z121_practice_config/combat_dummy/mirror/prepare(datum/z121_practice_round/duel)
 	var/mob/living/carbon/human/body = duel.pawn
 	// 不沿用新生角色随机的轻度饥渴，避免倒计时里先被扣去意志。
@@ -366,9 +431,20 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/proc/finish_gear(datum/z121_practice_round/duel, list/updated)
 	var/mob/living/carbon/human/body = duel.pawn
+	var/list/slots = z121_practice_slots()
+	// 手动换上强制双手装备时，玩家取样时的活动手可能恰好是留空的那一侧。
+	for(var/key in list("-1", "-2"))
+		var/obj/item/held = duel.issued_slots[key]
+		if(!held?.twohands_required)
+			continue
+		var/hand = -text2num(key)
+		if(active_hand != hand)
+			omissions |= "[slots[key]]需要双手持握，已切至该手。"
+			active_hand = hand
+		if(!held.wielded || body.get_item_for_held_index(3 - hand))
+			return "[slots[key]]需要双手持握，当前握法已失效，请复核两手配置。"
 	body.active_hand_index = active_hand
 	reconcile_blessing(body)
-	var/list/slots = z121_practice_slots()
 	for(var/key in equipment)
 		var/slot = text2num(key)
 		var/obj/item/item = duel.issued_slots[key]

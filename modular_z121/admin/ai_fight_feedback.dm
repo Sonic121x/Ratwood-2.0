@@ -35,12 +35,22 @@
 	var/strike_sequence
 
 // 暂停期间仍接收已提交攻击的回执。离开本场或换身后，旧回执不能写进新一场。
-/datum/z121_ai_fight/proc/feedback_watch()
+/datum/z121_ai_fight/proc/feedback_watch() as /datum/z121_fight_watch
 	if(!player || player.z121_fight != src || player.mob != fighter || fighter?.z121_combat_ai != src)
 		return
 	var/datum/z121_fight_watch/watch = player.z121_fight_watch
 	if(!QDELETED(watch) && watch.fighter == fighter)
 		return watch
+
+/datum/z121_ai_fight/proc/counterplay_metrics()
+	return list(
+		"诱招机会" = bait_reads, "诱招发动" = recap_bait_attempts, "诱招猜中" = recap_bait_successes, "诱招控制" = bait_roots, "诱招放弃" = recap_bait_blocks.Copy(),
+		"佯攻机会" = feint_reads, "佯攻发动" = feints_attempted, "制造破绽" = feints_succeeded, "佯攻后招出手" = feint_replies_sent, "破绽内命中" = feint_followup_hits,
+		"预判举架机会" = guard_reads, "举架放弃" = guard_declines.Copy(), "近战举架" = melee_guard_raises, "架反成功" = melee_guard_results["架反成功"] || 0,
+		"自然到期" = melee_guard_results["自然到期"] || 0, "被破架" = melee_guard_results["被破架"] || 0, "举架未确认" = (melee_guard_results["未确认"] || 0) + !!melee_guard)
+
+/datum/z121_ai_fight/proc/counterplay_summary()
+	return "战术选择　诱招证据满足 [bait_reads] 轮，确认新定身 [bait_roots] 次。佯攻有后招 [feint_reads] 轮，破绽窗口内出手 [feint_replies_sent] 次。预判举架机会 [guard_reads] 次，放弃原因 [format_recap_counts(guard_declines)]。近战举架 [melee_guard_raises] 次，结算 [format_recap_counts(melee_guard_results)][melee_guard ? "，待结算 1 次" : ""]。"
 
 /datum/z121_ai_fight/proc/strike_label(action, zone = null, stance = null)
 	var/hand = fighter.active_hand_index == 1 ? "左手" : "右手"

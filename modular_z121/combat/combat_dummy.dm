@@ -209,7 +209,14 @@
 			return FALSE
 		if("start")
 			settings.prompting = TRUE
-			challenge(usr, settings, ui)
+			try
+				challenge(usr, settings, ui)
+			catch(var/exception/error)
+				log_runtime("战斗人偶确认挑战失败：[error]")
+				if(!QDELETED(settings))
+					settings.notice = "无法确认挑战，原配置已保留，请重新打开人偶面板。"
+					if(usr?.client?.z121_dummy_settings == settings)
+						to_chat(usr, span_warning(settings.notice))
 			if(!QDELETED(settings))
 				settings.prompting = FALSE
 		if("difficulty")
@@ -291,15 +298,21 @@
 	var/datum/z121_practice_round/combat_dummy/duel = new(null, user)
 	current = duel
 	settings.current = duel
-	ui.close()
+	duel.station = src
+	duel.settings = settings
 	try
-		duel.start(src, settings)
+		ui.close()
+		duel.start()
 	catch(var/exception/problem)
 		log_runtime("战斗人偶初始化失败：[problem]")
 		duel.finish("人偶启动失败。")
 
 /obj/structure/z121_combat_dummy/proc/can_start(mob/living/carbon/human/user, datum/z121_dummy_settings/settings, datum/tgui/ui, difficulty, datum/z121_practice_config/combat_dummy/selection, lethal)
-	if(QDELETED(ui) || ui.user != user || !available_to(user) || user.client.z121_dummy_settings != settings || QDELETED(settings))
+	if(QDELETED(settings) || QDELETED(user) || user.client?.z121_dummy_settings != settings)
+		return FALSE
+	if(QDELETED(ui) || ui.closing || ui.user != user || ui.src_object != src || !available_to(user))
+		settings.notice = "挑战确认已失效，请回到可用的人偶旁重新发起挑战。"
+		to_chat(user, span_warning(settings.notice))
 		return FALSE
 	if(settings.lethal != lethal || settings.difficulty != difficulty || QDELETED(selection) || settings.config != selection || (selection == settings.mirror_config && settings.mirror_owner?.resolve() != user))
 		settings.notice = "人偶配置已变更，请重新确认挑战。"

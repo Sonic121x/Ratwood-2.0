@@ -231,7 +231,17 @@
 	if(fight.recap_baits || fight.recap_baits_protected)
 		lines += "你向人偶诱招 [fight.recap_baits + fight.recap_baits_protected] 次，猜中 [fight.recap_baits_taken] 次，受保护期阻挡 [fight.recap_baits_protected] 次。"
 	lines += fight.stamina_recap_lines("人偶")
+	if(!difficulty?.basic || fight.recap_bait_attempts || fight.feints_attempted || fight.melee_guard_raises)
+		lines += "人偶[fight.counterplay_summary()]"
+		lines += "人偶佯攻 [fight.feints_attempted] 次，制造破绽 [fight.feints_succeeded] 次，破绽期间共命中 [fight.feint_followup_hits] 次。"
+		if(length(fight.recap_bait_blocks))
+			lines += "人偶未用诱招　[fight.format_recap_counts(fight.recap_bait_blocks)]。"
+		if(length(fight.recap_feint_skips))
+			lines += "人偶未用佯攻　[fight.format_recap_counts(fight.recap_feint_skips)]。"
 	if(!difficulty?.basic)
+		var/holds = fight.pace_detail_text(fight.critical_hold_metrics())
+		if(holds)
+			lines += "人偶防守留步　[holds]。"
 		var/list/footwork = fight.defensive_step_metrics()
 		for(var/phase in list("正常交锋", "交锋回气"))
 			var/list/steps = footwork?[phase]

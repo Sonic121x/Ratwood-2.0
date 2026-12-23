@@ -345,10 +345,11 @@
 	if(guard && guard.owner == src && !is_bite && ishuman(opponent) && !opponent.has_status_effect(/datum/status_effect/buff/clash))
 		intercept = session.intercept_snapshot(opponent, IU)
 	// 接收者的举架信号先于攻击者的起手信号，预判命中无法依赖 observed_swing_at。
-	var/forecast_contact = guard && session.forecast_guard == guard && istype(opponent) && opponent != src && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	var/guard_contact = guard && guard == session.melee_guard && guard.owner == src && istype(opponent) && opponent != src && !opponent.has_status_effect(/datum/status_effect/buff/clash)
+	var/forecast_contact = guard_contact && session.forecast_guard == guard
 	var/predicted = observed && forecast_contact && !is_bite
-	if(forecast_contact)
-		session.forecast_clashing = TRUE
+	if(guard_contact)
+		session.resolving_melee_guard = TRUE
 	if(observed && !predicted)
 		observed = IU && IU == session.observed_weapon?.resolve() && session.observed_victim?.resolve() == src && session.reactive_guard_swing_at == session.observed_swing_at && !opponent.has_status_effect(/datum/status_effect/buff/clash)
 	// 肾上腺激涌在原生架反内直接改写已耗耐力，普通 stamina_add 回执不会触发。
@@ -361,14 +362,17 @@
 		session.start_stamina_sample()
 		session.rest_guard_refunds++
 		session.rest_guard_restored += rest_spent - stamina
-		session.mark_pilot_fatigue("首次回耐")
+		session.observe_own_stamina(rest_spent, FALSE, 0)
 		session.note_defense_refund(opponent, "架反", rest_spent - stamina)
 	counter?.leave_counter()
 	if(consumed && QDELETED(consumed) && !QDELETED(attacking) && attacking.guard_entry_active(entry))
 		attacking.confirm_enemy_clash(seen_at, prior_exposure, prior_lock)
-	if(forecast_contact && !QDELETED(session))
-		session.forecast_clashing = FALSE
-		if(QDELETED(guard) && session.forecast_guard == guard)
+	if(guard_contact && !QDELETED(session))
+		session.resolving_melee_guard = FALSE
+		if(QDELETED(guard) && session.melee_guard == guard)
+			// 原生也能反制撕咬，但这不能证明预判的持械招式按时出现。
+			session.finish_melee_guard(guard, z121_combat_ai == session)
+		if(forecast_contact && QDELETED(guard) && session.forecast_guard == guard)
 			// 旁人消耗了架势也能获得激涌，但不能记成对主目标的预判成功或被破架。
 			session.finish_forecast_guard(predicted && z121_combat_ai == session && revision == session.vision_revision && !QDELETED(opponent) && session.can_observe_enemy())
 	if(intercept && QDELETED(guard) && !QDELETED(session) && session == z121_combat_ai)
@@ -431,10 +435,11 @@
 /datum/z121_ai_fight/proc/release_reactive_guard()
 	var/datum/status_effect/buff/clash/guard = reactive_guard_ref?.resolve()
 	forget_spell_guard()
+	if(melee_guard)
+		finish_melee_guard(melee_guard)
 	if(forecast_guard)
-		UnregisterSignal(forecast_guard, COMSIG_QDELETING)
 		forecast_guard = null
-		forecast_clashing = FALSE
+	resolving_melee_guard = FALSE
 	reactive_guard_ref = null
 	rest_guard_ref = null
 	reactive_guard_swing_at = null
@@ -518,7 +523,8 @@
 	if(incoming.noaa || !incoming.swingdelay_type || incoming.swingdelay <= 0)
 		return FALSE
 	var/rigid = (incoming.swingdelay_type == SWINGDELAY_CANCEL || incoming.swingdelay_type == SWINGDELAY_CANCELSLOW) && enemy.is_swinging(disrupt_only = TRUE)
-	var/guardable = incoming.parriable_intent && !incoming.cleave && (weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY)
+	var/guardable = incoming.parriable_intent && !incoming.cleave
+	var/heavy = weapon.wbalance == WBALANCE_HEAVY || incoming.clickcd >= CLICK_CD_HEAVY
 	var/deadline = observed_swing_at + incoming.swingdelay - world.tick_lag
 	var/distance = get_dist(fighter, enemy)
 	// 同一击已经够不到就守住安全位置。对手跟进后仍按最新攻击线重新判断。
@@ -538,7 +544,7 @@
 		cancel_press()
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	// 能确定躲开重击时先走，不能把抢攻、打断或交缠的预期收益当成已经防住。
-	var/dangerous = guardable || !incoming.parriable_intent || incoming.cleave || incoming.swingdelay >= 0.8 SECONDS
+	var/dangerous = heavy || !guardable || incoming.swingdelay >= 0.8 SECONDS
 	var/needs_exit = rest_escape_priority()
 	if(!needs_exit && (escape ? !dangerous : rigid))
 		var/rushed = try_duel_rush(incoming, escape, deadline, reserve, equal_combat_reach())
@@ -569,11 +575,12 @@
 	if(prefer_bind_now())
 		return TRUE
 	// 提前举架会直接消费原生拦截，连交缠的判定都进不去。等到命中前才做最后取舍。
-	if(guardable && deadline - world.time <= max(0.3 SECONDS - world.tick_lag, dummy_level?.decision_interval))
+	// 原生持械前摇后的架反不要求重武器。退路和交缠均不可用时，也比较已确认的普通挥击。
+	if(guardable && deadline - world.time <= max(0.3 SECONDS - world.tick_lag, dummy_level?.decision_interval) && !has_secondary_threat() && committed_threat())
 		if(saving_stamina())
 			try_rest_guard(deadline, reserve)
 		else
-			try_raise_guard(reserve)
+			try_raise_guard(max(reserve, last_defense_budget(incoming) + 1))
 	return TRUE
 
 // 仅在已确认的持械挥击即将结算、来不及走出攻击线时争取架反。
@@ -587,7 +594,7 @@
 	if(!weapon || weapon.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || prepared_guard || !committed_threat())
 		return FALSE
 	// 此处正是在支付防御预算。预留破架损耗后至少还能支付一次普通招架，不能重复扣除整份储备。
-	var/remaining = max(recent_defense_cost() + 1, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
+	var/remaining = max(last_defense_budget(observed_intent?.resolve()) + 1, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
 	if(!try_raise_guard(remaining))
 		return FALSE
 	rest_guard_ref = reactive_guard_ref
@@ -620,6 +627,50 @@
 		return FALSE
 	reactive_guard_ref = WEAKREF(guard)
 	reactive_guard_swing_at = (forecast || spell || running_charge) ? null : observed_swing_at
+	if(!spell && !running_charge)
+		melee_guard = guard
+		melee_guard_broken = FALSE
+		melee_guard_raises++
+		RegisterSignal(guard, COMSIG_QDELETING, PROC_REF(melee_guard_ended))
+		var/datum/z121_fight_watch/watch = feedback_watch()
+		guard_tactic_sequence = watch?.show_tactic(forecast ? "预判举架·等候来招" : "迎击举架·等候来招")
+		if(!forecast)
+			dummy_record?.event("迎击举架", "已见持械挥击")
 	cancel_press()
 	stop_short_chase()
 	return TRUE
+
+// 原生架反在 process_clash 内消费架势。删除本身也可能是换手、主动撤架、失效或偏转。
+/datum/z121_ai_fight
+	var/datum/status_effect/buff/clash/melee_guard
+	var/resolving_melee_guard = FALSE
+	var/melee_guard_broken = FALSE
+	var/guard_tactic_sequence
+	var/melee_guard_raises = 0
+	var/list/melee_guard_results = list()
+
+/datum/z121_ai_fight/proc/melee_guard_ended(datum/status_effect/buff/clash/guard)
+	SIGNAL_HANDLER
+	if(guard != melee_guard || resolving_melee_guard)
+		return
+	finish_melee_guard(guard)
+	if(guard == forecast_guard)
+		if(guard.expired_naturally)
+			forecast_expired++
+		finish_forecast_guard(FALSE, melee_guard_broken)
+
+/datum/z121_ai_fight/proc/finish_melee_guard(datum/status_effect/buff/clash/guard, intercepted = FALSE)
+	UnregisterSignal(guard, COMSIG_QDELETING)
+	melee_guard = null
+	var/result = "未确认"
+	if(melee_guard_broken)
+		result = "被破架"
+	else if(guard.expired_naturally)
+		result = "自然到期"
+	else if(intercepted && !guard.deflected_spell)
+		result = "架反成功"
+	melee_guard_results[result]++
+	if(guard_tactic_sequence)
+		var/datum/z121_fight_watch/watch = feedback_watch()
+		watch?.show_tactic("[guard == forecast_guard ? "预判举架" : "迎击举架"]·[result]", guard_tactic_sequence)
+	dummy_record?.event("近战举架结算", result)

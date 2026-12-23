@@ -106,9 +106,9 @@
 		return FALSE
 	// 余额不足时先走出攻击线。没有出口才允许在真实破绽中原地自救。
 	var/needs_exit = rest_escape_priority()
-	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
-		return TRUE
 	if(needs_exit && rest_route_step(escape_only = TRUE))
+		return TRUE
+	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
 		return TRUE
 	// 步行冷却与手部冷却独立。有退路也先判断能否在被追上时就地反击。
 	if(!threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
@@ -197,15 +197,23 @@
 			if(pilot_choices)
 				start_pilot_fatigue(previous, payment)
 		empty_stamina_defense()
-	if(pilot_choices && fighter.stamina < previous)
-		mark_pilot_fatigue("首次回耐")
+	if(fighter.stamina < previous)
+		last_gain_fatigue = fighter.last_fatigued
+		if(pilot_choices)
+			mark_pilot_fatigue("首次回耐")
+	var/defense_restored = critical_holding && fighter.stamina < previous && !preserve_last_defense()
+	if(defense_restored)
+		critical_holding = FALSE
+		critical_resumes++
+		rest_retreat_target = null
+		schedule_extra_turn(urgent = TRUE)
 	if(fighter.stamina > previous || exhausted)
 		last_rest_spend = world.time
 		if(pilot_choices && !pilot_high_risk && fighter.max_stamina - fighter.stamina <= 2 * recent_defense_cost())
 			schedule_extra_turn(urgent = TRUE)
 	if(!recovering_stamina || fighter.stamina >= previous)
 		return
-	if(fighter.max_stamina - fighter.stamina >= rest_resume_budget && fighter.max_stamina - previous < rest_resume_budget)
+	if(!defense_restored && fighter.max_stamina - fighter.stamina >= rest_resume_budget && fighter.max_stamina - previous < rest_resume_budget)
 		schedule_extra_turn(urgent = TRUE)
 	if(isnull(first_gain_at))
 		first_gain_at = world.time

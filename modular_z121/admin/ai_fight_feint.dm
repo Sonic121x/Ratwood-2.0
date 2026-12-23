@@ -6,6 +6,10 @@
 	var/feint_converted = FALSE
 	var/feints_converted = 0
 	var/feint_followup_hits = 0
+	var/feint_replies_sent = 0
+	var/feint_reads = 0
+	var/feint_read_key
+	var/feint_tactic_sequence
 	var/datum/special_intent/consuming_feint_special
 	var/feint_evaluated_at
 	var/feint_rejection
@@ -68,7 +72,7 @@
 		return
 	var/challenge = !guard && basis && contest_feint(direct, basis)
 	if(!guard && direct)
-		if(!challenge && !dodging && secure_strike(direct) && !direct["start_delay"] && !direct["step"])
+		if(!dodging && secure_strike(direct) && !direct["start_delay"] && !direct["windup"] && !direct["step"])
 			feint_rejection = "优先可靠实伤"
 			return
 		if(!basis && !dodging && (visible_shield_zone() || direct["score"] >= direct["base_score"] * 0.65))
@@ -78,6 +82,7 @@
 	if(!reply)
 		feint_rejection = "两秒内无可靠后招"
 		return
+	note_feint_option()
 	// 后招评分已扣除等待时间，不试掷佯攻或读取对手的技能、属性。
 	var/weight = (dodging || frequent_defense_intent("parry")) ? 1.5 : (basis ? 1.35 : 0.75)
 	var/list/plan = list(
@@ -102,11 +107,20 @@
 		set_species_scores(plan, reply, reply["generic_score"] * factor, reply["generic_peak"] * factor)
 	return plan
 
+// 同一轮的原地选招、反击及换角预览只登记一次具备后招的机会。
+/datum/z121_ai_fight/proc/note_feint_option()
+	var/key = "[vision_revision]/[last_commit_at]/[incoming_round_id()]/[feints_attempted]"
+	if(key != feint_read_key)
+		feint_read_key = key
+		feint_reads++
+
 // 只替换可能继续被挡的正面普攻。佯攻仍须通过冷却、后招、耐力和误伤检查。
 /datum/z121_ai_fight/proc/prefer_defense_feint(list/direct, list/feint)
 	if(!direct || !feint?["break_parry"])
 		return FALSE
 	if(feint["quick_reply"] && ((direct["parry_risk"] && !feint["wear_reply"] && !feint["weak_point"]) || direct["armor_stops"]))
+		return TRUE
+	if(feint["quick_reply"] && !secure_strike(direct) && frequent_defense_intent("parry") && !feint["wear_reply"] && feint["score"] > 0)
 		return TRUE
 	return feint["score"] >= direct["score"] * 0.75
 
@@ -181,6 +195,9 @@
 	if(!feint_converted)
 		feint_converted = TRUE
 		feints_converted++
+		if(feint_tactic_sequence)
+			var/datum/z121_fight_watch/watch = feedback_watch()
+			watch?.show_tactic("佯攻·破绽中命中", feint_tactic_sequence)
 
 // 奥术坠击在转入伤害入口前消费破绽。在这次命中选区时保留归属，由原生伤害入口计数。
 /datum/special_intent/arcyne_descent/get_aimed_zone(mob/living/target)
@@ -252,7 +269,7 @@
 		return FALSE
 	var/revision = vision_revision
 	stop_short_chase()
-	if(!validate() || revision != vision_revision || !can_attempt_feint())
+	if(!validate() || revision != vision_revision || !can_attempt_feint() || preserve_last_defense() || attack_unresolved())
 		return FALSE
 	var/datum/status_effect/buff/clash/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	if(expected_guard && guard != expected_guard)
@@ -264,6 +281,7 @@
 		basis = frequent_defense_intent("dodge") ? "连续被闪避" : "正面试探"
 	var/skip_reason = hand_ready() ? current_special_skip() : "当前手尚未恢复"
 	var/still_duration = stationary_pressure() ? stationary_duration() : 0
+	note_feint_option()
 	fighter.try_special_attack(enemy, list(RIGHT_CLICK = TRUE))
 	if(QDELETED(src))
 		return TRUE
@@ -271,6 +289,7 @@
 		return FALSE
 	var/datum/z121_fight_watch/watch = feedback_watch()
 	var/sequence = watch?.show_strike(strike_label("主动佯攻"), "结果未确认")
+	feint_tactic_sequence = watch?.show_tactic("佯攻·结果未确认")
 	note_skill_level(fighter.get_active_held_item())
 	feints_attempted++
 	feint_decisions[basis]++
@@ -288,10 +307,11 @@
 	if(skip_reason)
 		recap_special_skips[skip_reason]++
 	// 佯攻已经发出，但失去目击后不能再根据目标状态创建新的反击唤醒。
-	if(!validate())
+	if(!validate() || revision != vision_revision)
 		return TRUE
 	var/datum/status_effect/opened = enemy.has_status_effect(/datum/status_effect/debuff/exposed) || enemy.has_status_effect(/datum/status_effect/debuff/vulnerable)
 	watch?.show_strike_result(sequence, opened ? "制造破绽" : "未制造破绽")
+	watch?.show_tactic(opened ? "佯攻·制造破绽" : "佯攻·未制造破绽", feint_tactic_sequence)
 	var/list/feint_choice = log_actual_choice(take_attack_choice(/datum/rmb_intent/feint), world.time, opened ? "制造破绽" : "未制造破绽")
 	if(dummy_record)
 		var/list/row = dummy_record.event("佯攻", opened ? "制造破绽" : "未制造破绽")

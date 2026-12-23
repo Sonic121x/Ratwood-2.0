@@ -53,6 +53,8 @@
 // 失联、换敌和撞停不能刷新本轮断线或低耐力还击额度。
 /datum/z121_ai_fight/proc/reset_rest_route()
 	reset_rest_escape()
+	critical_holding = FALSE
+	critical_hold_fatigue = null
 	rest_last_retreat = null
 	finish_blocked_wait()
 
@@ -150,13 +152,46 @@
 
 // 拾取只问此格现在能否受击，不能把回气的预留步数变成拾取门槛。
 /datum/z121_ai_fight/proc/rest_clearance(turf/tile, reach, datum/intent/longest)
-	if(tile == last_seen_tile || (longest ? attack_lane_clear(last_seen_tile, tile, longest, enemy, fighter) : last_seen_tile.Adjacent(tile, fighter)))
+	if(!targeting_disabled() && (tile == last_seen_tile || (longest ? attack_lane_clear(last_seen_tile, tile, longest, enemy, fighter) : last_seen_tile.Adjacent(tile, fighter))))
 		return 0
 	if(has_secondary_threat())
 		for(var/datum/z121_fight_foe/entry as anything in visible_threats)
 			if(entry != primary_foe && entry.seen_now && (tile == entry.sighting || entry.covers(src, tile)))
 				return 0
 	return reach
+
+// 只约束未承诺的主动步。紧急避险和逐步复查的断线计划可以穿过受威胁格。
+// 遇到斜移必须同时考虑两个正交子步，防止原生移动只完成前半步。
+/datum/z121_ai_fight/proc/defer_rest_entry(turf/origin, turf/destination)
+	if(!last_seen_tile || is_searching() || !uses_rest_footwork())
+		return FALSE
+	// 寻路期间可能刚被扣耐、尚未进入回气。正常余量无需额外查防具和射程。
+	if(!recovering_stamina && fighter.max_stamina - fighter.stamina > recent_defense_cost(pilot_payment(BASE_PARRY_STAMINA_DRAIN + 5)))
+		return FALSE
+	var/critical = preserve_last_defense()
+	if(!critical && !awaiting_defense_gain())
+		return FALSE
+	if(fighter.m_intent == MOVE_INTENT_RUN)
+		switch_to_walk()
+		return TRUE
+	if(!can_observe_enemy(turn_cache_valid() ? turn_view() : null) || enemy.loc != last_seen_tile)
+		return TRUE
+	var/reach = max(1, visible_enemy_reach())
+	var/datum/intent/longest = rest_longest_intent(reach)
+	var/safe = rest_clearance(origin, reach, longest)
+	if(worsens_rest_exposure(origin, destination, safe, reach, longest))
+		return hold_defense_line(critical)
+	if(origin.x != destination.x && origin.y != destination.y)
+		if(worsens_rest_exposure(origin, locate(origin.x, destination.y, origin.z), safe, reach, longest) || worsens_rest_exposure(origin, locate(destination.x, origin.y, origin.z), safe, reach, longest))
+			return hold_defense_line(critical)
+	return FALSE
+
+/datum/z121_ai_fight/proc/worsens_rest_exposure(turf/origin, turf/step, safe, reach, datum/intent/longest)
+	if(!step)
+		return TRUE
+	if(rest_clearance(step, reach, longest))
+		return FALSE
+	return safe || get_dist(step, last_seen_tile) < get_dist(origin, last_seen_tile) || group_exposure(step) > group_exposure(origin)
 
 /datum/z121_ai_fight/proc/rest_gain_near()
 	if(fighter.stamina < 1 || fighter.climbing || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
@@ -543,7 +578,7 @@
 	var/in_range = ours && attack_lane_clear(origin, target, ours)
 	var/reach = max(1, visible_enemy_reach())
 	var/datum/intent/longest = rest_longest_intent(reach)
-	var/exposed = !targeting_disabled() && !rest_clearance(origin, reach, longest)
+	var/exposed = !rest_clearance(origin, reach, longest)
 	var/list/visible = turn_view()
 	var/list/shooters = ranged_contacts(visible)
 	if(length(shooters) && try_rest_cover(shooters, visible, !exposed && !escape_only))
@@ -554,12 +589,20 @@
 				return TRUE
 			// 对方主动退出短兵射程后，找不到出口也要能步行接敌。自己刚退开的距离不能立刻走回去。
 			if(!escape_only && !walk_only && !in_range && ours && rest_retreat_target != target && !enemy_attack_pending() && !has_secondary_threat() && (first_chase_step() || retreating_enemy()))
+				var/critical = preserve_last_defense()
+				if(critical || awaiting_defense_gain())
+					return hold_defense_line(critical)
 				approach(ours)
 			return !escape_only
 		if(length(rest_escape_path))
 			reset_rest_escape("已经脱离攻击线")
 	if(escape_only)
 		return FALSE
+	// 在射程外一格守住已争取的恢复窗口。对方真正拉远后仍可步行跟进。
+	if(uses_rest_footwork() && !exposed && !in_range && !targeting_disabled() && get_dist(origin, target) <= reach + 1)
+		var/critical = preserve_last_defense()
+		if(critical || awaiting_defense_gain())
+			return hold_defense_line(critical)
 	if(!in_range && ours && !walk_only && !enemy_attack_pending() && rest_retreat_target != target && !exposed)
 		approach(ours)
 		return TRUE

@@ -58,11 +58,17 @@
 	var/opened_cmode = FALSE
 	var/starting = FALSE
 	var/retry_at = 0
+	var/list/opening_paralysis
+	var/recovery_reason
+	var/start_problem
+	var/retry_delay = 0
 
 /datum/z121_fight_watch/New(client/controller, mob/living/carbon/human/body)
 	..()
 	player = controller
 	fighter = body
+	var/list/sources = body.status_traits?[TRAIT_PARALYSIS]
+	opening_paralysis = sources?.Copy()
 	player.z121_fight_watch = src
 	listen_for_input()
 	RegisterSignal(fighter, list(COMSIG_MOB_LOGOUT, COMSIG_QDELETING, COMSIG_MOB_DEATH), PROC_REF(body_lost))
@@ -153,6 +159,8 @@
 	if(outgoing)
 		ignored -= key
 		designated |= key
+		if(start_problem)
+			retry_at = 0
 	else if(key in ignored)
 		return FALSE
 	if(!(key in enemies))
@@ -166,6 +174,36 @@
 		else
 			sync_pending = TRUE
 	return TRUE
+
+// 只在待命、准备交战及结算时检查。已开战的短晕继续在原会话等待，不能另开一场。
+/datum/z121_fight_watch/proc/wait_for_body()
+	var/reason = z121_fight_body_loss(fighter, opening_paralysis)
+	if(!reason && !z121_fight_enemy_awake(fighter))
+		reason = "等待清醒"
+	if(reason)
+		recovery_reason = reason
+		return TRUE
+	if(recovery_reason)
+		recovery_reason = null
+		if(length(enemies))
+			combat_trigger = "身体恢复后重新接战"
+		retry_at = 0
+		retry_delay = 0
+	return FALSE
+
+// 准备过程可能因换握让出执行权。失败只提示一次，连续失败放慢复核，成功开场再清零。
+/datum/z121_fight_watch/proc/end_encounter(reason, started)
+	if(!valid())
+		return TRUE
+	if(started)
+		retry_at = world.time + world.tick_lag
+		wait_for_body()
+		return TRUE
+	var/notify = start_problem != reason
+	start_problem = reason
+	retry_delay = notify ? 1 SECONDS : clamp(retry_delay * 2, 1 SECONDS, 8 SECONDS)
+	retry_at = world.time + retry_delay
+	return notify
 
 /datum/z121_fight_watch/process()
 	if(!valid())
@@ -187,11 +225,15 @@
 				forget_enemy(target)
 				player.z121_fight?.remove_watch_enemy(target)
 		return
-	if(!length(enemies) || starting || world.time < retry_at || !allows_actions() || !z121_can_pilot(player, fighter, in_fight = TRUE))
+	if(starting || (!length(enemies) && !recovery_reason) || !allows_actions() || !z121_can_pilot(player, fighter, in_fight = TRUE))
 		return
 	var/datum/z121_ai_fight/fight = player.z121_fight
+	if(!fight && wait_for_body())
+		return
+	if(!length(enemies) || world.time < retry_at)
+		return
 	if(!fight)
-		if(!z121_fight_enemy_awake(fighter) || fighter.z121_combat_ai || fighter.z121_attack_held() || fighter.is_swinging() || fighter.doing)
+		if(fighter.z121_combat_ai || fighter.z121_attack_held() || fighter.is_swinging() || fighter.doing)
 			return
 	else if(fight.finishing || fight.changing_focus)
 		return
@@ -234,7 +276,25 @@
 	if(!nearest)
 		return
 	starting = TRUE
-	var/datum/z121_ai_fight/session = new(player, fighter, nearest, selected = visible)
+	var/datum/z121_ai_fight/session
+	try
+		session = new(player, fighter, nearest, selected = visible)
+	catch(var/exception/error)
+		starting = FALSE
+		log_runtime("AI代打创建战斗会话失败：[error]")
+		// 构造中可能换身或已注册调度，只清理本次创建且未启动的会话。
+		if(QDELETED(src) || player?.z121_fight_watch != src)
+			return
+		session = player.z121_fight
+		if(session && (session.fighter != fighter || session != fighter?.z121_combat_ai || (session.datum_flags & SSfastprocess.processing_flag)))
+			return
+		var/reason = "无法完成交战准备，稍后重新检查。"
+		if(end_encounter(reason, FALSE))
+			to_chat(player, span_warning(reason))
+		if(session)
+			session.recap_target = null
+			qdel(session)
+		return
 	starting = FALSE
 	// 开场换握可能让出执行权。若正好接到管理员输入，回收还没注册调度的半场会话。
 	if(!QDELETED(session) && !session.own_condition)

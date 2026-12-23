@@ -131,7 +131,7 @@
 
 // 普通收招也可主动破防。后招所需的共享冷却属于佯攻之后，不能在佯攻之前主动等待。
 /datum/z121_ai_fight/proc/try_counter_feint(list/direct, reserve, datum/z121_counter_window/window)
-	if(dummy_level || window != counter_window || window.wait_until || direct?["try_sidestep"] || (direct?["stationary_special"] && valuable_art(direct)) || !fighter.Adjacent(enemy))
+	if(dummy_level || window != counter_window || window.is_feint || window.parry_broken || window.wait_until || direct?["try_sidestep"] || direct?["control_followup"] || valuable_art(direct) || !fighter.Adjacent(enemy))
 		return FALSE
 	var/list/feint = feint_plan(direct, reserve)
 	if(!feint || (direct && !direct["preparing"] && !prefer_defense_feint(direct, feint) && best_attack_plan(list(direct, feint)) != feint))

@@ -13,6 +13,12 @@
 	var/rest_last_step_closer = FALSE
 	var/rest_interruption_at
 	var/rest_previous_interruption_at
+	var/critical_holding = FALSE
+	var/critical_hold_fatigue
+	var/last_gain_fatigue
+	var/critical_holds = 0
+	var/critical_resumes = 0
+	var/gain_holds = 0
 
 /datum/z121_ai_fight/proc/forget_rest_pursuit()
 	rest_approach_at = null
@@ -24,8 +30,12 @@
 	if(dummy_level?.basic || source != enemy)
 		return
 	rest_last_retreat = null
-	if(rest_retreat_target != source.loc)
-		rest_retreat_target = null
+	if(rest_retreat_target && rest_retreat_target != source.loc)
+		// 横移并未让出新距离。只在同一移动回执中比较双方格距，不用朝向猜测。
+		if(uses_rest_footwork() && isturf(source.loc) && rest_retreat_target.z == source.z && get_dist(fighter, rest_retreat_target) == get_dist(fighter, source) && (preserve_last_defense() || awaiting_defense_gain()))
+			rest_retreat_target = source.loc
+		else
+			rest_retreat_target = null
 	finish_blocked_wait()
 	if(!closer || source.force_moving || source.moving_from_pull || source.pulledby || source.throwing || source.inertia_moving || source.zfalling || source.has_status_effect(/datum/status_effect/ice_slide))
 		rest_last_step_closer = FALSE
@@ -67,15 +77,51 @@
 
 // 取最近两次独立防守实付中的较高值。实付已含过热修正，不再乘第二次。
 // 没有近期样本时至少按一次基础招架预算。
-/datum/z121_ai_fight/proc/recent_defense_cost()
-	var/base = BASE_PARRY_STAMINA_DRAIN
-	if(fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
-		base = ceil(base * 1.5)
+/datum/z121_ai_fight/proc/recent_defense_cost(base)
+	if(isnull(base))
+		base = BASE_PARRY_STAMINA_DRAIN
+		if(fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
+			base = ceil(base * 1.5)
 	if(isnull(defense_paid_at) || world.time > defense_paid_at + 4 SECONDS)
 		return base
 	if(isnull(previous_payment_at) || world.time > previous_payment_at + 4 SECONDS)
 		return max(base, defense_payment)
 	return max(base, defense_payment, previous_payment)
+
+// 一次防守必须付完仍有余额。实付样本不再叠加温度或特质修正。
+/datum/z121_ai_fight/proc/last_defense_budget(datum/intent/incoming)
+	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		return 0
+	var/dodge = !fighter.mob_can_parry || HAS_TRAIT(fighter, TRAIT_CHUNKYFINGERS) || (incoming && !incoming.parriable_intent) || (fighter.d_intent == INTENT_DODGE && fighter.mob_can_dodge && (!incoming || incoming.dodgeable_intent))
+	return recent_defense_cost(pilot_defense_cost(incoming, dodge, allow_profile = !!incoming))
+
+/datum/z121_ai_fight/proc/preserve_last_defense(datum/intent/incoming)
+	return uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA) && fighter.max_stamina - fighter.stamina <= last_defense_budget(incoming)
+
+/datum/z121_ai_fight/proc/critical_hold_metrics()
+	return list("不足一次防守留步" = critical_holds, "临近回耐留步" = gain_holds, "守位后恢复防守" = critical_resumes)
+
+// 等待本次疲劳后的首笔实际恢复。恢复已开始时，不因生命处理的容差期多等两秒。
+/datum/z121_ai_fight/proc/awaiting_defense_gain()
+	return recovering_stamina && last_gain_fatigue != fighter.last_fatigued && rest_gain_near()
+
+// 同一次疲劳截止时间只记一次。等待是主动决策，不计为接近失败或卡住。
+/datum/z121_ai_fight/proc/hold_defense_line(critical)
+	var/reason = critical ? "不足一次防守，保留距离" : "临近回耐，暂缓进入攻击线"
+	defense_hold_at = world.time
+	note_rest_hold(reason)
+	finish_blocked_wait()
+	if(isnull(critical_hold_fatigue) || critical_hold_fatigue != fighter.last_fatigued)
+		critical_hold_fatigue = fighter.last_fatigued
+		if(critical)
+			critical_holds++
+		else
+			gain_holds++
+		conserve_action(reason)
+	critical_holding = critical
+	if(rest_gain_near())
+		protected_fatigue = fighter.last_fatigued
+	return TRUE
 
 /datum/z121_ai_fight/proc/saving_stamina()
 	if(dummy_level?.basic || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))

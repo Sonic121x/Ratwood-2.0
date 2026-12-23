@@ -215,7 +215,7 @@
 	if(evading || unsafe_for_reply() || enemy_attack_pending() || known_enemy_guard() || rest_reply_exposed())
 		return INFINITY
 	// 原生扣到恰好零也会力竭。一次防守后仍须有余额。
-	return max(recent_defense_cost() + 1, fighter.max_stamina - fighter.stamina - BASE_PARRY_STAMINA_DRAIN)
+	return max(last_defense_budget() + 1, fighter.max_stamina - fighter.stamina - BASE_PARRY_STAMINA_DRAIN)
 
 // 只在这次原地快攻按下到松开的同步调用内生效。换手、换区或原生连击条件改变时不沿用旧预算。
 /datum/z121_ai_fight/proc/limited_reply_budget(default_reserve)

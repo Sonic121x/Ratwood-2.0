@@ -11,6 +11,9 @@
 	var/bait_round_hit = FALSE
 	var/bait_dispatching = FALSE
 	var/bait_confirmed = FALSE
+	var/bait_reads = 0
+	var/bait_evaluated_round
+	var/bait_roots = 0
 	var/recap_bait_rounds = 0
 	var/list/recap_bait_zones = list()
 	var/recap_bait_streak = 0
@@ -431,16 +434,22 @@
 			consecutive++
 		absorbed += hit.absorbed
 		precise += hit.precise
-	if(consecutive < required && (dummy_level?.basic || matches < 3 || !precise))
+	// 原生比较大区。三次同侧肢体或头部即可，不把普通胸部当作精确躯干证据。
+	if(consecutive < required && (dummy_level?.basic || matches < 3))
 		return FALSE
 	if(!can_observe_enemy() || enemy.incapacitated() || committed_threat() || confirmed_parry_break() || known_enemy_guard())
 		return FALSE
 	if(!fighter.Adjacent(enemy))
 		return bait_declined("距离过远")
+	if(bait_evaluated_round != recap_bait_rounds)
+		bait_evaluated_round = recap_bait_rounds
+		bait_reads++
 	if(fighter.has_status_effect(/datum/status_effect/debuff/baitcd))
 		return bait_declined("诱招冷却")
 	if(enemy.has_status_effect(/datum/status_effect/debuff/baited))
 		return bait_declined("目标处于诱招保护期")
+	if(!dummy_level?.basic)
+		reserve = max(reserve, last_defense_budget() + 1)
 	if(recovering_stamina || !can_spend_stamina(fighter.max_stamina * 0.2, reserve))
 		return bait_declined("耐力不足以承担猜错代价和防御开销")
 	if(saving_stamina() && (rest_gain_near() || predict_bind(FALSE, preview = TRUE) || !can_spend_stamina(fighter.max_stamina * 0.2, reserve + recent_defense_cost())))
@@ -452,7 +461,7 @@
 		return FALSE
 	var/revision = vision_revision
 	stop_short_chase()
-	if(!validate() || revision != vision_revision || react_to_warnings())
+	if(!validate() || revision != vision_revision || react_to_warnings() || !fighter.Adjacent(enemy) || active_attack_source() != latest.attack_source)
 		return TRUE
 	var/prior_mode = fighter.rmb_intent?.type
 	if(!apply_attack_mode(/datum/rmb_intent/aimed))
@@ -460,6 +469,7 @@
 	aim_at_zone(torso ? latest.landed_zone : latest.zone)
 	// 只有原生右键判定读取双方当前选区。成功和失败都会赋予施放者冷却，单凭调用返回值不能确认发动。
 	var/started_at = world.time
+	var/atom/before_root = pursuit_marker(STATUS_EFFECT_IMMOBILIZED)
 	bait_confirmed = FALSE
 	bait_dispatching = TRUE
 	try
@@ -478,10 +488,19 @@
 		dummy_level.next_attack_at = max(dummy_level.next_attack_at, started_at + dummy_level.attack_interval)
 	attack_progress()
 	recap_bait_attempts++
+	var/result = "未确认猜中"
 	if(bait_confirmed)
 		recap_bait_successes++
+		result = "猜中"
+		if(revision == vision_revision && !QDELETED(enemy) && can_observe_enemy())
+			var/atom/root = pursuit_marker(STATUS_EFFECT_IMMOBILIZED)
+			if(root && root != before_root && !(enemy.mobility_flags & MOBILITY_MOVE))
+				bait_roots++
+				result = "猜中并定身"
 		schedule_extra_turn(urgent = TRUE)
-	var/evidence = "近 [matches + other] 轮中 [matches] 轮命中[torso ? "腹部或腹股沟" : bait_zone_label(latest.zone)]（精确 [precise] 轮，护甲吸收 [absorbed] 轮）[defended ? "，近期连续防住来招" : ""]，诱招[bait_confirmed ? "成功" : "猜错"]"
+	var/datum/z121_fight_watch/watch = feedback_watch()
+	watch?.show_tactic("诱招·[bait_zone_label(latest.zone)]·[result]")
+	var/evidence = "近 [matches + other] 轮中 [matches] 轮命中[torso ? "腹部或腹股沟" : bait_zone_label(latest.zone)]（精确 [precise] 轮，护甲吸收 [absorbed] 轮）[defended ? "，近期连续防住来招" : ""]，诱招[result]"
 	recap_bait_predictions[evidence]++
 	dummy_record?.event("主动诱招", evidence)
 	return TRUE

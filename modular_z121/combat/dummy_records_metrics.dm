@@ -180,7 +180,7 @@
 	var/list/metrics = list(
 		"普攻" = strikes, "防守" = defense_counts, "战技" = specials, "战术" = tactics, "反击" = counters,
 		"行动停顿" = stall_metrics(), "移动资格" = mobility_metrics(), "武器交缠" = bind_metrics(),
-		"耐力管理" = stamina_metrics(),
+		"耐力管理" = stamina_metrics(), "防守留步" = critical_hold_metrics(), "主动反制" = counterplay_metrics(),
 		"站桩压制" = list(
 			"站桩次数" = stationary_episodes, "累计秒数" = z121_dummy_record_seconds(total_stationary_time),
 			"最长连续秒数" = z121_dummy_record_seconds(longest_stationary_time),
@@ -199,7 +199,11 @@
 	if(dummy_record.track_rest_footwork)
 		movement["连续避击"] = rest_escape_metrics()
 	if(pilot_choices)
-		metrics["代打决策"] = pilot_metrics(movement["连续避击"])
+		var/list/pilot = pilot_metrics(movement["连续避击"])
+		var/wait_reason = feedback_watch()?.recovery_reason
+		if(wait_reason)
+			pilot["等待身体恢复"] = wait_reason
+		metrics["代打决策"] = pilot
 	if(vision_report)
 		metrics["视野与感知"] = vision_metrics()
 	if(length(observed_species_tactics))

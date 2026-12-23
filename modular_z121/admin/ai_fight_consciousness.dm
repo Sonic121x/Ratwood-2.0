@@ -51,7 +51,9 @@
 				return TRUE
 	return FALSE
 
-/datum/z121_fight_condition/proc/defeat_reason(mob/living/body)
+// 血量和伤势可能已达到重危线，而原生 update_stat 还没把角色切到昏迷。
+// 战斗结束和代打待命必须检查同一组身体条件；普通倒地仍由起身流程处理。
+/proc/z121_fight_body_loss(mob/living/body, list/opening_paralysis)
 	if(body.stat == DEAD)
 		return "已死亡"
 	if(HAS_TRAIT(body, TRAIT_DEATHCOMA))
@@ -68,6 +70,11 @@
 			return "伤势过重"
 	if(z121_fight_wound_paralysis(body, opening_paralysis))
 		return "重创导致全身瘫痪"
+
+/datum/z121_fight_condition/proc/defeat_reason(mob/living/body)
+	var/loss = z121_fight_body_loss(body, opening_paralysis)
+	if(loss)
+		return loss
 	if(timed_out || (episode && over_limit()))
 		return "连续晕厥超过 16 秒"
 	if(episode?.duration == -1 || (!episode && body.stat >= UNCONSCIOUS && !body.IsUnconscious()))

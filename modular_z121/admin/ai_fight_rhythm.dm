@@ -32,7 +32,10 @@
 	var/turf/rhythm_target
 	var/datum/z121_rhythm_route/rhythm_route
 	var/datum/status_effect/buff/clash/forecast_guard
-	var/forecast_clashing = FALSE
+	var/guard_read_at
+	var/guard_read_reason
+	var/guard_reads = 0
+	var/list/guard_declines = list()
 	var/forecast_attempt_at
 	var/forecast_retry_at = 0
 	var/forecast_guards = 0
@@ -235,7 +238,7 @@
 	if(rhythm_expected_at - world.time > stride * 3 + cadence)
 		return FALSE
 	if(!retreat_ready() || (rhythm_step_at && world.time < rhythm_step_at + 1.5 SECONDS))
-		return try_forecast_guard(seen, state.reserve)
+		return FALSE
 	if(rhythm_checked_at != rhythm_expected_at)
 		rhythm_options++
 		rhythm_checked_at = rhythm_expected_at
@@ -243,10 +246,10 @@
 	var/datum/intent/ours = footwork_reply_intent(state.reserve, ready_at - world.time)
 	if(!ours)
 		rhythm_decline("当前无有效交锋位置")
-		return try_forecast_guard(seen, state.reserve)
+		return FALSE
 	var/datum/z121_rhythm_route/route = rhythm_escape_route(seen, ours, ready_at, cadence)
 	if(!route)
-		return try_forecast_guard(seen, state.reserve)
+		return FALSE
 	if(world.time + cadence <= route.depart_at && ready_at > world.time)
 		rhythm_decline("出发前局势改变")
 		rhythm_wake_at = route.depart_at
@@ -459,35 +462,53 @@
 		cast_context += rhythm_replies
 	rhythm_reply_at = null
 
-// 只对可信的瞬发来招预判举架。已经挥出的慢招继续由正常的撤步、架反流程处理。
-/datum/z121_ai_fight/proc/try_forecast_guard(datum/intent/seen, reserve)
-	if(dummy_level || world.time < forecast_retry_at || rhythm_expected_at - world.time > 0.2 SECONDS || !seen.masteritem || !seen.parriable_intent || has_swing_delay(seen))
+// 一次预测只记最终取舍。反击窗口、移动冷却和诱步额度不决定能否举架。
+/datum/z121_ai_fight/proc/guard_decision(reason)
+	if(guard_read_reason == reason)
 		return FALSE
-	if(!defense_available() || saving_stamina() || !try_raise_guard(reserve, forecast = TRUE))
+	if(guard_read_reason)
+		guard_declines[guard_read_reason]--
+		if(!guard_declines[guard_read_reason])
+			guard_declines -= guard_read_reason
+	guard_read_reason = reason
+	if(reason)
+		guard_declines[reason]++
+	return FALSE
+
+/datum/z121_ai_fight/proc/try_forecast_guard(datum/z121_exchange_state/state, bind_window)
+	if(dummy_level || state.disabled || state.threatened || state.pressing || recovering_stamina || rhythm_origin || world.time >= rhythm_expected_at || rhythm_expected_at - world.time > 0.3 SECONDS)
 		return FALSE
+	var/datum/intent/seen = expected_enemy_strike()
+	if(!seen?.masteritem || !seen.parriable_intent || seen.cleave || has_swing_delay(seen) || confirmed_parry_break() || retreating_enemy() || enemy_attack_pending())
+		return FALSE
+	if(guard_read_at != rhythm_expected_at)
+		guard_reads++
+		guard_read_at = rhythm_expected_at
+		guard_read_reason = null
+	if(bind_window || predict_bind(FALSE, preview = TRUE))
+		return guard_decision("优先交缠")
+	if(prepared_guard || !defense_available() || attack_unresolved() || has_secondary_threat() || fighter.doing || evading || warned_turfs[fighter.loc])
+		return guard_decision("防守受限或有其他威胁")
+	if(world.time < forecast_retry_at || fighter.has_status_effect(/datum/status_effect/debuff/clashcd))
+		return guard_decision("举架冷却或预测失误暂停")
+	var/budget = max(state.reserve, last_defense_budget(seen) + 1)
+	if(saving_stamina() || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, budget))
+		return guard_decision("保留防守耐力")
+	if(!try_raise_guard(budget, forecast = TRUE))
+		return guard_decision("无法举架")
 	forecast_guard = reactive_guard_ref?.resolve()
 	if(!forecast_guard)
 		return FALSE
-	RegisterSignal(forecast_guard, COMSIG_QDELETING, PROC_REF(forecast_guard_ended))
+	guard_decision(null)
 	forecast_guards++
 	forecast_shifted = FALSE
 	set_pace_phase("预判攻防")
 	dummy_record?.event("预判举架", "预计 [(rhythm_expected_at - world.time) / (1 SECONDS)] 秒后出招")
 	return TRUE
 
-/datum/z121_ai_fight/proc/forecast_guard_ended(datum/status_effect/buff/clash/guard)
-	SIGNAL_HANDLER
-	if(guard != forecast_guard || forecast_clashing)
-		return
-	if(guard.expired_naturally)
-		forecast_expired++
-		dummy_record?.event("预判举架", "自然到期")
-	finish_forecast_guard(FALSE, !guard.expired_naturally && !guard.deflected_spell)
-
 /datum/z121_ai_fight/proc/finish_forecast_guard(success, disrupted = FALSE)
 	if(!forecast_guard)
 		return
-	UnregisterSignal(forecast_guard, COMSIG_QDELETING)
 	forecast_guard = null
 	reactive_guard_ref = null
 	reactive_guard_swing_at = null

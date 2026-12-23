@@ -58,7 +58,6 @@
 	var/list/failed_positions
 	var/route_obstructed = FALSE
 	var/blocked_since
-	var/opened_cmode = FALSE
 	var/original_defense
 	var/original_hand
 	var/original_offhand_active
@@ -90,7 +89,6 @@
 			dummy_level = practice_dummy.difficulty
 	else
 		player.z121_fight = src
-		player.z121_fight_watch?.begin_readout()
 	original_zone = fighter.zone_selected
 	original_aimheight = fighter.aimheight
 	last_strike_mode = fighter.rmb_intent?.type
@@ -126,13 +124,10 @@
 		return
 	if(!validate())
 		return
-	if(!fighter.cmode)
-		opened_cmode = TRUE
-		if(!player)
-			fighter.cmode = TRUE
-			fighter.on_cmode()
-		else
-			fighter.toggle_cmode()
+	// 管理员只在启用待命时开战斗模式。创建会话不能抵消本人关战斗模式的操作。
+	if(!fighter.cmode && !player)
+		fighter.cmode = TRUE
+		fighter.on_cmode()
 		if(QDELETED(src))
 			return
 	if(!fighter.cmode)
@@ -164,6 +159,12 @@
 	schedule_extra_turn()
 	if(!player)
 		return
+	var/datum/z121_fight_watch/watch = player.z121_fight_watch
+	if(watch)
+		watch.start_problem = null
+		watch.retry_delay = 0
+		watch.combat_trigger = null
+		watch.begin_readout()
 	to_chat(player, span_notice("AI代打开始交战，当前目标为[enemy]。手动操作时暂让控制，关闭战斗模式或在「AI代打」中停止。"))
 	log_admin("[key_name(player)] 使用近战 AI 代打，敌人 [opponent_count()] 名，首要目标为 [key_name(enemy)]。")
 
@@ -204,9 +205,14 @@
 	if(!has_control(require_awake = FALSE) || QDELETED(enemy))
 		finish("当前身体、对手或管理员权限已失效。")
 		return FALSE
-	if(!own_condition && (!z121_fight_enemy_awake(fighter) || !(player ? permitted_foe(primary_foe, enemy) : z121_fight_enemy_awake(enemy))))
-		finish("开战前参战者已失去意识。")
-		return FALSE
+	// 换手、换握后重新验证身体，避免在准备期间重伤仍注册调度并留下空战报。
+	if(!own_condition)
+		if(player?.z121_fight_watch?.wait_for_body())
+			finish("身体暂时无法交战。")
+			return FALSE
+		if(!z121_fight_enemy_awake(fighter) || !(player ? permitted_foe(primary_foe, enemy) : z121_fight_enemy_awake(enemy)))
+			finish("开战前参战者已失去意识。")
+			return FALSE
 	if(player && !fighter.cmode && player.z121_fight_watch)
 		player.z121_fight_watch.stop("已关闭战斗模式。", FALSE)
 		return FALSE
@@ -306,16 +312,15 @@
 		return
 	finishing = TRUE
 	var/datum/z121_fight_watch/watch = player?.z121_fight_watch
-	if(watch)
-		watch.retry_at = world.time + (recap_target ? world.tick_lag : 1 SECONDS)
+	var/notify = !watch || watch.end_encounter(reason, !!own_condition)
 	if(dummy_record)
 		archive_combat_record(reason)
 	if(player && recap_target && check_rights_for(player, R_ADMIN))
 		finish_attack_outcome()
 		player.z121_last_fight_recap = build_recap(reason)
 		to_chat(player, span_notice("[watch ? "本场结束，AI继续待命" : "AI代打已停止"]。[reason] 可用「AI代打复盘」查看本场记录。"))
-	else if(player)
-		to_chat(player, span_notice("[watch ? "本场结束，AI继续待命" : "AI代打已停止"]。[reason]"))
+	else if(player && notify)
+		to_chat(player, span_notice("[watch ? "准备中断，AI继续待命" : "AI代打已停止"]。[reason]"))
 	qdel(src)
 
 /datum/z121_ai_fight/Destroy()
@@ -356,7 +361,8 @@
 	if(player)
 		if(player.z121_fight == src)
 			player.z121_fight = null
-			player.z121_fight_watch?.finish_readout()
+			if(recap_target)
+				player.z121_fight_watch?.finish_readout(melee_guard ? guard_tactic_sequence : null)
 	unwatch_enemy_openings()
 	if(enemy)
 		UnregisterSignal(enemy, list(COMSIG_MOVABLE_Z_CHANGED, COMSIG_MOVABLE_MOVED, COMSIG_Z121_WEAPON_TELEGRAPH))
@@ -387,9 +393,6 @@
 				restore_move_intent = pre_chase_intent
 			if(restore_move_intent && !fighter.buckled)
 				INVOKE_ASYNC(fighter, TYPE_PROC_REF(/mob, toggle_rogmove_intent), restore_move_intent, TRUE)
-			if(opened_cmode && fighter.cmode && player)
-				// 原生切换先退出战斗模式，然后可能等待区域音乐淡入。
-				INVOKE_ASYNC(fighter, TYPE_VERB_REF(/mob, toggle_cmode))
 	dummy_level = null
 	duel = null
 	npc_pilot?.released(src)
@@ -804,6 +807,9 @@
 	if(avoid_running_charge(state.reserve))
 		return
 	if(holding_reactive_guard())
+		// 持架不妨碍步行。先处理侧后方新增的夹击或挥击，无安全出口时保留原生架势。
+		if(handle_flank(state.reserve, guarding = TRUE))
+			return
 		// 对手没有按预计时间出手时，原生架势仍允许普通步行。只在空档换位，不提前撤架。
 		if(forecast_guard && world.time > forecast_attempt_at + 0.3 SECONDS && !state.disabled && !enemy_attack_pending())
 			if(resting)
@@ -970,12 +976,16 @@
 	if(reply && !pressed_intent)
 		attack_aim = choose_counter_reply(state.opening, state.reserve, state.other_hand_ready, state.pressing)
 		mark_ready_opportunity(attack_aim)
-		if(counter_can_yield_step(attack_aim) && try_defensive_step(state, bind_window))
+		var/can_yield = counter_can_yield_step(attack_aim)
+		if(can_yield && try_defensive_step(state, bind_window))
 			return
 		if(bind_window && attack_aim && !secure_strike(attack_aim) && !attack_aim["control_followup"] && prefer_bind_now())
 			defense_hold_at = world.time
 			return
 		// 普通收招不等于破防。没有能兑现的反击时，也可根据实际受击部位主动诱招。
+		if(can_yield && !secure_strike(attack_aim) && try_forecast_guard(state, bind_window))
+			end_ready_opportunity(TRUE)
+			return
 		var/can_probe = !state.threatened && !state.other_hand_ready && !state.pressing && state.distance == 1 && !reply.is_feint && !reply.setup_spent && !reply.wait_until && !attack_aim?["step"]
 		var/baits_before = recap_bait_attempts
 		if(can_probe && !secure_strike(attack_aim) && !attack_aim?["special"] && !attack_aim?["control_followup"] && !attack_aim?["try_sidestep"] && try_predictive_bait(state.reserve))
@@ -993,7 +1003,7 @@
 			give_up_counter_for_chase(TRUE)
 			reply = null
 			attack_aim = null
-		if(reply && ((state.pressure_parry && !secure_strike(attack_aim)) || (can_probe && contest_feint(attack_aim))) && try_counter_feint(attack_aim, state.reserve, reply))
+		if(reply && can_probe && !dummy_level && ((!secure_strike(attack_aim) && (state.pressure_parry || feint_defense_signal())) || contest_feint(attack_aim)) && try_counter_feint(attack_aim, state.reserve, reply))
 			return
 		if(reply && state.pressure_parry && !secure_strike(attack_aim) && try_parry_adjustment(attack_aim, state.reserve, reply, state.opening))
 			return
@@ -1046,19 +1056,24 @@
 		defense_hold_at = world.time
 		end_ready_opportunity(TRUE)
 		return
+	// 原地即可执行的反制不依赖能否走诱步。先给已确认破绽、控制追击和安全实伤让路。
+	if(!timely && !state.disabled && !reply && !attack_aim?["feint"] && !attack_aim?["control_followup"] && !attack_aim?["break_parry"] && !valuable_art(attack_aim))
+		if(try_forecast_guard(state, bind_window))
+			end_ready_opportunity(TRUE)
+			return
+		if(!dummy_level?.basic && !state.threatened && !state.pressing && !state.other_hand_ready && !secure_strike(attack_aim) && try_predictive_bait(state.reserve))
+			return
 	if(!timely && !state.disabled && !state.threatened && !pressed_intent && defer_costly_trade(attack_aim))
 		if(!reply)
 			cooldown_footwork(state)
 		return
 	if(!continuing && !reply && !timely && !attack_aim?["feint"] && !attack_aim?["break_parry"] && try_tempo_action(state))
 		return
-	if(!prioritize_hit && !timely && !state.disabled && !reply && !attack_aim?["feint"] && try_predictive_bait(state.reserve))
-		return
 	if(prioritize_hit && !reply && (!attack_aim || attack_aim["gap"]) && try_wield_weapon())
 		return
 	// 普通出招先比较当前两手，再决定是否值得花掉这一拍诱招、补捡第二件装备或切换握法。
 	if(prioritize_hit && !state.disabled && !reply && !state.pressing && !secure_strike(attack_aim) && !valuable_art(attack_aim) && !attack_aim?["feint"])
-		if((state.distance <= preferred_contact_distance() && try_predictive_bait(state.reserve)) || try_recover_weapon(state.opening))
+		if(try_recover_weapon(state.opening))
 			return
 		if(!counter_window?.pursuing && !state.opening && try_combat_grip(state.distance, state.opening, state.other_hand_ready, state.threatened))
 			return
@@ -1464,6 +1479,8 @@
 	if(recovering_stamina && !urgent && (!rest_walk_edge(origin, destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
 	var/planned_exit = resting_step && uses_rest_footwork()
+	if(contact && !urgent && !planned_exit && defer_rest_entry(origin, destination))
+		return FALSE
 	if(short_escape || planned_exit)
 		if(!rest_escape_matches(origin, destination, contact) || !has_control() || !can_observe_enemy() || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
 			return FALSE
@@ -1841,12 +1858,17 @@
 			path = null
 			return FALSE
 		if(origin.z121_rail_blocker(route[1], fighter))
+			if(defer_rest_entry(origin, route[1]))
+				return FALSE
 			return try_rail_vault(route[1])
 	if(length(path) && length(path) <= 2)
 		// 路径缓存期间敌人可能转身或换武器；每一步都重看前方，不复用旧威胁图。
 		var/list/alternative = safer_entry_route(path[1], length(path) == 2 ? path[2] : null, intent)
 		if(alternative)
 			path = alternative
+	// 异步寻路或换用安全入口后预算可能已经变化。在推门前复查，保留可复用的路径。
+	if(length(path) && defer_rest_entry(origin, path[1]))
+		return FALSE
 	if(length(path) && handle_route_door(origin, path[1]))
 		return TRUE
 	if(length(path) && can_step(path[1]) && move_one(path[1]))

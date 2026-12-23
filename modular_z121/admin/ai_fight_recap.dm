@@ -409,6 +409,8 @@
 	if(!window || window.attacked || window.missed)
 		return
 	window.attacked = TRUE
+	if(window.is_feint)
+		feint_replies_sent++
 	if(fighter.has_status_effect(/datum/status_effect/buff/weapon_binded))
 		window.bind_advantage = TRUE
 		bind_counters++
@@ -565,7 +567,14 @@
 	lines += mobility_recap_lines()
 	lines += bind_recap_lines()
 	lines += stamina_recap_lines()
+	var/holds = pace_detail_text(critical_hold_metrics())
+	if(holds)
+		lines += "防守留步　[holds]。"
 	if(pilot_choices)
+		lines += "代打接战　[html_encode(combat_trigger || "未记录")]。"
+		var/wait_reason = feedback_watch()?.recovery_reason
+		if(wait_reason)
+			lines += "代打待命　等待身体恢复（[html_encode(wait_reason)]）。"
 		lines += pilot_recap_lines()
 	if(length(opponents) > 1)
 		var/list/group = group_metrics()
@@ -602,10 +611,11 @@
 	lines += weapon_recovery_recap()
 	if(recap_baits || recap_baits_protected || ishuman(enemy))
 		lines += "遭遇诱招　识破 [recap_baits - recap_baits_taken] 次，中招 [recap_baits_taken] 次，保护期内挡下 [recap_baits_protected] 次。"
-	if(ishuman(enemy))
+	if(ishuman(enemy) || recap_bait_attempts || length(recap_bait_blocks))
 		lines += "主动诱招　发动 [recap_bait_attempts] 次，猜中 [recap_bait_successes] 次。预测依据与结果　[format_recap_counts(recap_bait_predictions)]。"
 		if(length(recap_bait_blocks))
 			lines += "诱招未能发动（同轮同原因只计一次）　[format_recap_counts(recap_bait_blocks)]。"
+	if(ishuman(enemy))
 		lines += guard_watch_recap()
 		lines += guard_break_recap()
 		lines += "破盾　被盾牌招架 [recap_shield_parries] 次，主动耗盾 [recap_shield_pressure] 次，确认击坏盾牌 [recap_shields_broken] 面。"
@@ -617,7 +627,8 @@
 	lines += counter_break_recap()
 	lines += "出手时机：[format_recap_counts(recap_counter_methods)]。反击方式：[format_recap_counts(recap_counter_actions)]。"
 	lines += "未出手 [recap_counter_windows - recap_counter_attacked] 次，原因包括 [format_recap_counts(recap_counter_misses)]。"
-	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次接上攻击，破绽期间共命中 [feint_followup_hits] 次。"
+	lines += "佯攻　实际发动 [feints_attempted] 次，制造破绽 [feints_succeeded] 次，其中 [feints_converted] 次有后招命中，破绽期间共命中 [feint_followup_hits] 次。"
+	lines += counterplay_summary()
 	lines += warning_recap_lines()
 	lines += spell_recap_lines()
 	lines += ranged_recap_lines()

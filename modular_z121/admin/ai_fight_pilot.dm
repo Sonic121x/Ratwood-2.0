@@ -100,16 +100,12 @@
 		return 0
 	if(fighter.z121_victory_glow_active())
 		cost *= 0.9
-	if(HAS_TRAIT(fighter, TRAIT_FORTITUDE))
-		cost *= 0.7
-	if(cost >= 1 && fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
-		cost = round(cost * 1.5, 1)
-	return cost
+	return fighter.get_stamina_change(cost)
 
 // 比较下一次可用的原生防守，不预支交缠、激涌等尚未发生的返还。
-/datum/z121_ai_fight/proc/pilot_defense_cost(datum/intent/incoming, dodge)
+/datum/z121_ai_fight/proc/pilot_defense_cost(datum/intent/incoming, dodge, allow_profile = TRUE)
 	var/obj/item/weapon = incoming?.masteritem
-	var/pure = (!weapon || weapon.loc == enemy) && can_profile_npc()
+	var/pure = allow_profile && (!weapon || weapon.loc == enemy) && can_profile_npc()
 	if(dodge)
 		// 只有真正无心智的攻击者适用这一分支。系统 mind 的 NPC 仍按正常消耗估算。
 		if(pure && !enemy.mind)
