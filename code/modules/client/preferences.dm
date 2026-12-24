@@ -136,7 +136,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	var/milkable = FALSE
 	/// If manticore tail flavor messages are on by default
 	var/manticore_tail_messages = FALSE
-	var/voting_popup = TRUE
+	var/voting_popup = FALSE // 自定义修改：默认关闭投票弹窗，避免投票开始时打断玩家操作
 	var/compliance_notifs = TRUE
 	var/skillcap_notifs = TRUE
 	var/wildshape_name = TRUE
