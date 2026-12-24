@@ -15,7 +15,7 @@
 	display_order = JDO_CASTLEGUARD
 	whitelist_req = TRUE
 
-	outfit = /datum/outfit/job/roguetown/janissary
+	outfit = /datum/outfit/job/roguetown/janissary/recruit
 	advclass_cat_rolls = list(CTAG_JANISSARY = 20)
 
 	give_bank_account = 22
@@ -29,10 +29,19 @@
 		/datum/advclass/janissary/zephyr,
 		/datum/advclass/janissary/jezail,
 		/datum/advclass/janissary/flagbearer,
+		/datum/advclass/janissary/vanguard_elite,
+		/datum/advclass/janissary/field_priest,
+		/datum/advclass/janissary/warmage,
+		/datum/advclass/janissary/sapper,
 	)
 
 /datum/outfit/job/roguetown/janissary
 	job_bitflag = BITFLAG_GARRISON
+
+// Leave both back slots free until the subclass issues its pack and weapon.
+/datum/outfit/job/roguetown/janissary/recruit
+	backr = null
+	shoes = null
 
 /datum/outfit/job/roguetown/janissary
 	shoes = /obj/item/clothing/shoes/roguetown/shalal/reinforced

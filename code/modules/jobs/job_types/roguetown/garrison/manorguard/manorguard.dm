@@ -17,7 +17,7 @@
 	display_order = JDO_CASTLEGUARD
 	whitelist_req = TRUE
 
-	outfit = /datum/outfit/job/roguetown/manorguard
+	outfit = /datum/outfit/job/roguetown/manorguard/recruit
 	advclass_cat_rolls = list(CTAG_MENATARMS = 20)
 
 	give_bank_account = 22
@@ -32,11 +32,19 @@
 		/datum/advclass/manorguard/cavalry,
 		/datum/advclass/manorguard/gormless,
 		/datum/advclass/manorguard/retainer,
-		/datum/advclass/manorguard/standard_bearer
+		/datum/advclass/manorguard/standard_bearer,
+		/datum/advclass/manorguard/vanguard_elite,
+		/datum/advclass/manorguard/field_priest,
+		/datum/advclass/manorguard/warmage,
+		/datum/advclass/manorguard/sapper,
 	)
 
 /datum/outfit/job/roguetown/manorguard
 	job_bitflag = BITFLAG_GARRISON
+
+// Leave both back slots free until the subclass issues its pack and weapon.
+/datum/outfit/job/roguetown/manorguard/recruit
+	backr = null
 
 /datum/job/roguetown/manorguard/after_spawn(mob/living/L, mob/M, latejoin = TRUE)
 	. = ..()
