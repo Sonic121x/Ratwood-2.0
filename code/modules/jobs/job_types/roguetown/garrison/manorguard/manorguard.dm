@@ -17,7 +17,7 @@
 	display_order = JDO_CASTLEGUARD
 	whitelist_req = TRUE
 
-	outfit = /datum/outfit/job/roguetown/manorguard
+	outfit = /datum/outfit/job/roguetown/manorguard/recruit // 自定义修改：由子职业发放背部装备，避免占用武器槽。
 	advclass_cat_rolls = list(CTAG_MENATARMS = 20)
 
 	give_bank_account = 22
@@ -32,11 +32,20 @@
 		/datum/advclass/manorguard/cavalry,
 		/datum/advclass/manorguard/gormless,
 		/datum/advclass/manorguard/retainer,
-		/datum/advclass/manorguard/standard_bearer
+		/datum/advclass/manorguard/standard_bearer,
+		// 自定义修改：注册四个驻军子职业，分别限一人。
+		/datum/advclass/manorguard/vanguard_elite,
+		/datum/advclass/manorguard/field_priest,
+		/datum/advclass/manorguard/warmage,
+		/datum/advclass/manorguard/sapper,
 	)
 
 /datum/outfit/job/roguetown/manorguard
 	job_bitflag = BITFLAG_GARRISON
+
+// 自定义修改：基础配装预留背部槽位。
+/datum/outfit/job/roguetown/manorguard/recruit
+	backr = null
 
 /datum/job/roguetown/manorguard/after_spawn(mob/living/L, mob/M, latejoin = TRUE)
 	. = ..()
