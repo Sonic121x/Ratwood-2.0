@@ -50,8 +50,11 @@
 // 有些同系装备会在构造或装备时绑定角色、授予契约或改变世界状态。
 // 在 new 之前拦截，不能依靠事后删除回滚初始化副作用。
 /datum/z121_mirror_gear/proc/safe_path(obj/item/source, slot)
+	// 旧眼部槽的穿戴回调直接读取眼镜字段，不能放普通道具。唯一披风不再生成第二件原型。
+	if(slot == SLOT_GLASSES)
+		return /obj/item/clothing/glasses
 	if(istype(source, /obj/item/clothing/cloak/cape/z121_arcane))
-		return null
+		return /obj/item/clothing/cloak/cape
 	if(istype(source, /obj/item/clothing/gloves/roguetown/chain/contraption))
 		return /obj/item/clothing/gloves/roguetown/chain/z121_mirror
 	if(istype(source, /obj/item/rogueweapon/shield/steam))
@@ -93,6 +96,7 @@
 		/obj/item/clothing/neck/roguetown/dragon_scale,
 		/obj/item/clothing/mask/rogue/goblin_mask, /obj/item/clothing/mask/rogue/spectacles/golden,
 		/obj/item/clothing/head/roguetown/cyberdeck, /obj/item/clothing/head/roguetown/helmet/heavy/vampire,
+		/obj/item/clothing/head/roguetown/eoramask,
 		/obj/item/clothing/cloak/cultrobe, /obj/item/clothing/suit/roguetown/armor/manual,
 		/obj/item/clothing/suit/roguetown/armor/regenerating, /obj/item/clothing/suit/roguetown/armor/skin_armor,
 		/obj/item/clothing/suit/roguetown/armor/leather/druid/blessed))
@@ -147,7 +151,8 @@
 	if(item_path || QDELETED(source) || QDELETED(body) || source.loc != body || (source.item_flags & ABSTRACT))
 		return FALSE
 	var/obj/item/actual = slot < 0 ? body.get_item_for_held_index(-slot) : body.get_item_by_slot(slot)
-	if(actual != source || istype(source, /obj/item/grabbing) || (body.dna.species.mutanthands && istype(source, body.dna.species.mutanthands)))
+	var/mutant_hands = body.dna?.species?.mutanthands
+	if(actual != source || istype(source, /obj/item/grabbing) || (mutant_hands && istype(source, mutant_hands)))
 		return FALSE
 	item_path = safe_path(source, slot)
 	if(!item_path)
@@ -189,7 +194,8 @@
 		"body_parts_covered", "body_parts_covered_dynamic", "body_parts_inherent", "transparent_protection",
 		"armor_class", "material_category", "slowdown", "blocking_behavior", "nudist_approved", "shoddy_repair",
 		"l_sleeve_status", "r_sleeve_status", "icon", "icon_state", "item_state", "mob_overlay_icon",
-		"detail_color", "detail_tag", "altdetail_color", "altdetail_tag", "alternate_worn_layer", "color",
+		"detail_color", "detail_tag", "altdetail_color", "altdetail_tag", "alternate_worn_layer", "color", "boobed",
+		"tint", "flash_protect", "vision_correction", "darkness_view", "lighting_alpha", "vision_flags", "invis_view", "invis_override",
 		"flags_inv", "flags_cover", "block2add", "snouting", "sleeved", "sleevetype",
 		"adjusted_inv_mask", "adjusted_inv_value", "swapped_color",
 		"overarmor", "lensmoved", "nodismemsleeves", "torn_sleeve_number", "inhand_mod",
@@ -226,8 +232,8 @@
 				break
 	if(istype(source, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = source
-		special_type = weapon.special?.type
-		if(special_type)
+		if(istype(weapon.special, /datum/special_intent))
+			special_type = weapon.special.type
 			if(weapon.special.is_doing)
 				note += "正在施放的战技不带入训练。"
 			if(item_path == source_type || standard_special())
@@ -235,7 +241,7 @@
 			else
 				note += "未复现专属战技[initial(weapon.special.name)]。"
 		if(source_type == item_path)
-			if(islist(weapon.vars["selection"]) && ("used" in weapon.vars))
+			if(("selection" in weapon.vars) && islist(weapon.vars["selection"]) && ("used" in weapon.vars))
 				values["used"] = !!weapon.vars["used"]
 			intentsets = list()
 			for(var/field in list("possible_item_intents", "gripped_intents", "alt_grips"))
@@ -244,15 +250,23 @@
 					continue
 				var/list/paths = list()
 				for(var/datum/entry as anything in entries)
-					var/path = ispath(entry) ? entry : entry?.type
+					var/path = ispath(entry) ? entry : (istype(entry, /datum) ? entry.type : null)
 					if(ispath(path, /datum/intent) || ispath(path, /datum/alt_grip))
 						paths += path
 				if(length(paths) == length(entries))
 					intentsets[field] = paths
-	ratings = source.armor?.getList()
-	stat_bonus = applied_stats(source, body)
-	capture_effects(source)
 	return TRUE
+
+// 初始化完成的物品通常使用共享的护甲数据，部分动态装备仍保留抗性列表。
+/datum/z121_mirror_gear/proc/armor_ratings(obj/item/item)
+	if(istype(item.armor, /datum/armor))
+		return item.armor.getList()
+	if(islist(item.armor))
+		var/list/armor_values = item.armor
+		var/list/result = list()
+		for(var/key in list("blunt", "slash", "stab", "piercing", "fire", "acid", "magic", "bullet"))
+			result[key] = isnum(armor_values[key]) ? armor_values[key] : 0
+		return result
 
 // 只允许通用战技跨原型恢复。特殊战技可能要求专属持有者、目标或世界事件。
 /datum/z121_mirror_gear/proc/standard_special()
@@ -287,7 +301,7 @@
 		"cooldowny" = "上次启动", "cdtime" = "冷却时长", "activetime" = "生效时长",
 		"visor_up" = "面甲抬起", "lensmoved" = "镜片位置", "mode" = "模式", "coverage" = "盾牌覆盖率")
 	for(var/field in counters)
-		if(field in values)
+		if((field in values) && (field in item.vars))
 			var/value = item.vars[field]
 			if(isnum(value) || isnull(value) || istext(value))
 				state[counters[field]] = value
@@ -297,7 +311,7 @@
 /proc/z121_mirror_hand_intents(mob/living/carbon/human/body, hand, obj/item/item)
 	var/list/options = hand == body.active_hand_index ? body.possible_a_intents : body.possible_offhand_intents
 	var/list/paths = list()
-	for(var/datum/intent/intent as anything in options)
+	for(var/datum/intent/intent in options)
 		if(!QDELETED(intent) && intent.masteritem == item)
 			paths |= intent.type
 	return paths
@@ -372,7 +386,7 @@
 	for(var/field in equipped_state)
 		if(equipped_state[field] != actual[field])
 			differences += "[field]（原[isnull(equipped_state[field]) ? "无" : equipped_state[field]]，实装[isnull(actual[field]) ? "无" : actual[field]]）"
-	if(json_encode(ratings) != json_encode(item.armor?.getList()))
+	if(json_encode(ratings) != json_encode(armor_ratings(item)))
 		differences += "护甲抗性"
 	if(istype(item, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = item
@@ -466,7 +480,7 @@
 	// 清除替身多出的默认战技。保留原型自身战技或白名单通用战技，不复用原件正在施放的实例。
 	if(istype(item, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/weapon = item
-		var/list/choices = weapon.vars["selection"]
+		var/list/choices = ("selection" in weapon.vars) ? weapon.vars["selection"] : null
 		if(weapon.special?.type != special_type)
 			QDEL_NULL(weapon.special)
 			if(special_settings && (standard_special() || (item_path == source_type && islist(choices) && (special_type in choices))))

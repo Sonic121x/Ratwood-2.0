@@ -16,6 +16,8 @@
 	var/rest_escape_until
 	var/rest_escape_length
 	var/rest_escape_check
+	// 只有本拍完整查过退路且仍然暴露，才允许评估原地还击。
+	var/rest_no_exit_at
 	var/rest_escape_blocked
 	var/rest_escape_rejected
 	var/rest_escape_seen_at
@@ -64,6 +66,7 @@
 
 // 已经走过第一步才算使用一次防守机会。清路线、重新观察、换敌都不能补发。
 /datum/z121_ai_fight/proc/reset_rest_escape(reason = "交锋或控制状态变化")
+	rest_no_exit_at = null
 	if(length(rest_escape_path) && length(rest_escape_path) < rest_escape_length)
 		rest_escape_totals["中途失效"]++
 		dummy_record?.event("回气断线中止", "[reason]，余 [length(rest_escape_path)] 步")
@@ -216,9 +219,9 @@
 		return FALSE
 	return safe || get_dist(step, last_seen_tile) < get_dist(origin, last_seen_tile) || group_exposure(step) > group_exposure(origin)
 
-/datum/z121_ai_fight/proc/rest_gain_near()
+/datum/z121_ai_fight/proc/stamina_regen_due()
 	if(fighter.stamina < 1 || fighter.climbing || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
-		return FALSE
+		return null
 	var/delay = 2 SECONDS
 	if(HAS_TRAIT(fighter, TRAIT_APRICITY))
 		switch(GLOB.tod)
@@ -226,7 +229,12 @@
 				delay = 1.3 SECONDS
 			if("night", "dusk")
 				delay = 1.6 SECONDS
-	var/due = fighter.last_fatigued + delay
+	return fighter.last_fatigued + delay
+
+/datum/z121_ai_fight/proc/rest_gain_near()
+	var/due = stamina_regen_due()
+	if(isnull(due))
+		return FALSE
 	// 已过等待期仍可能在等下一次生命处理。限制延长时间，避免无法回耐时永久停手。
 	return world.time + 0.5 SECONDS >= due && world.time <= due + 2 SECONDS
 
@@ -297,12 +305,14 @@
 	var/list/directions = looking ? GLOB.cardinals : GLOB.alldirs
 	var/distance = get_dist(origin, target)
 	var/slow = world.time > deadline
+	var/incomplete = FALSE
 	var/unsafe = FALSE
 	var/short = FALSE
 	for(var/index = 1, index <= length(routes) && world.time <= deadline, index++)
 		var/turf/from = routes[index]
 		var/list/path_here = routes[from]
 		if(index > 1 && TICK_CHECK)
+			incomplete = TRUE
 			break
 		if(delays[from] > best_time)
 			continue
@@ -353,6 +363,7 @@
 			routes[tile] = path_here + tile
 			delays[tile] = elapsed
 	if(best)
+		rest_no_exit_at = null
 		rest_escape_path = best
 		rest_escape_length = taken + length(best)
 		rest_escape_revision = vision_revision
@@ -364,6 +375,8 @@
 	rest_escape_reason = slow ? "结算前来不及" : (short ? "一步不足且无安全短路" : (unsafe ? "出口有危险" : "地形或通行受阻"))
 	if(taken)
 		reset_rest_escape(rest_escape_reason)
+	if(!dummy_level && !walk_only && !looking && can_cut && !side && !slow && !incomplete && world.time <= deadline)
+		rest_no_exit_at = world.time
 	return side
 
 // 只在邻近已见出口或威胁位置改变时重试。交锋编号和回看冷却均不能单独解除失败记忆。
@@ -475,6 +488,7 @@
 	if(rest_escape_check == world.time)
 		return FALSE
 	rest_escape_check = world.time
+	rest_no_exit_at = null
 	var/shots = ranged_exposure(origin, shooters, visible)
 	var/risk = group_exposure(origin)
 	var/turf/step
@@ -497,11 +511,15 @@
 				replan = problem
 				remaining = length(rest_escape_path)
 				taken = rest_escape_length - remaining
+				// 两步路线走完首步后被追上，允许再查一格。已走的步数和来招期限都不重置。
+				if(!dummy_level && chased && target != rest_escape_target && taken == 1 && remaining == 1)
+					remaining++
 				dummy_record?.event("复核退路", "[problem]，最多改道 [remaining] 步")
 	if(taken || (!length(rest_escape_path) && (rest_exit_ready() || (!walk_only && !rest_shifted))))
 		step = plan_rest_escape(origin, target, reach, longest, shooters, visible, shots, risk, walk_only, remaining, taken, deadline)
 		// 接招后未走完的原路线没有合适的替代终点，下一拍仍能使用这次防守步重新规划。
 		if(taken && recheck && !length(rest_escape_path))
+			rest_no_exit_at = null
 			rest_step_used = FALSE
 			move_requested = TRUE
 	if(!length(rest_escape_path) && !walk_only && !length(shooters) && !taken && deadline == INFINITY)

@@ -15,6 +15,7 @@
 	var/guard_entry_revision
 	var/guard_entry_distance
 	var/datum/intent/guard_entry_intent
+	var/guard_learning_mode
 	var/obj/item/guard_entry_weapon
 	var/list/guard_entry_snapshot
 	var/list/clash_history = list()
@@ -164,6 +165,7 @@
 /datum/z121_ai_fight/proc/clear_guard_entry()
 	guard_entry_at = null
 	guard_entry_intent = null
+	guard_learning_mode = null
 	guard_entry_weapon = null
 	guard_entry_snapshot = null
 	guard_strike_label = null
@@ -215,6 +217,7 @@
 	guard_entry_revision = vision_revision
 	guard_entry_distance = get_dist(fighter, enemy)
 	guard_entry_intent = fighter.used_intent
+	guard_learning_mode = fighter.rmb_intent?.type
 	guard_entry_weapon = weapon
 	if(player)
 		guard_strike_label = strike_label(guard_entry_intent.name, fighter.zone_selected, fighter.rmb_intent?.name)
@@ -239,12 +242,20 @@
 		finalize_observed_outcome(kind)
 	else
 		guard_preemptions++
+		if(!dummy_level && strike_control_revision == control_revision && can_observe_enemy())
+			var/datum/z121_fight_learning/history = learning_for(primary_foe, enemy, turn_ratings())
+			history?.note_move(guard_entry_intent?.type, guard_learning_mode, WEAKREF(guard_entry_weapon), -1)
+			if(!fighter.dualwield_processing)
+				record_learned_choice(pressed_choice)
 		if(guard_strike_label)
 			var/datum/z121_fight_watch/watch = feedback_watch()
 			watch?.show_strike(guard_strike_label, kind == "clash" ? "被主动架反" : "被盾护拦截")
-		if(rest_reply_active && !fighter.dualwield_processing && !dummy_level?.basic)
+		if(!fighter.dualwield_processing && (!dummy_level || (rest_reply_active && !dummy_level.basic)))
 			var/list/confirmed = list()
 			note_actual_commit(guard_entry_at)
+			// 提前拦截也已实际出手，不能把回气后首击统计留给下一招。
+			if(!dummy_level)
+				resumed_attack(confirmed, guard_entry_at)
 			record_rest_commit(confirmed, guard_entry_intent)
 			for(var/datum/z121_intent_recap/stat as anything in confirmed)
 				stat.attempts++

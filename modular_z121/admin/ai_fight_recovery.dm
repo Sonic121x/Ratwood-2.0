@@ -330,6 +330,14 @@
 			continue
 		if(ispath(plan["mode"], /datum/rmb_intent/strong))
 			continue
+		if(!dummy_level)
+			if(plan["area_value"])
+				continue
+			if(fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
+				var/obj/item/weapon = plan["offhand"] ? fighter.get_inactive_held_item() : fighter.get_active_held_item()
+				var/payment = next_attack_cost(plan["intent"], weapon, plan["offhand"], plan["mode"], paired_intent = paired, per_payment = TRUE)
+				if(fighter.max_stamina - fighter.stamina - payment < budget)
+					continue
 		if(secure_strike(plan))
 			reliable += list(plan)
 		else if(single_strike)

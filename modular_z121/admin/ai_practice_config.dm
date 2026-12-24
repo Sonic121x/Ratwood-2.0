@@ -7,6 +7,7 @@
 		"[SLOT_WRISTS]" = "手腕", "[SLOT_RING]" = "戒指", "[SLOT_SHOES]" = "鞋子",
 		"[SLOT_BELT]" = "腰带", "[SLOT_BELT_L]" = "左腰", "[SLOT_BELT_R]" = "右腰",
 		"[SLOT_BACK_L]" = "左背", "[SLOT_BACK_R]" = "右背",
+		"[SLOT_GLASSES]" = "眼部", "[SLOT_S_STORE]" = "外衣储物",
 		"[SLOT_L_STORE]" = "左口袋", "[SLOT_R_STORE]" = "右口袋",
 		"-1" = "左手", "-2" = "右手")
 	return slots
@@ -129,6 +130,9 @@
 		duel.opening_stage = stage
 	return null
 
+/datum/z121_practice_config/proc/wear_item(mob/living/carbon/human/body, obj/item/item, slot)
+	return body.equip_to_slot_if_possible(item, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE)
+
 /datum/z121_practice_config/proc/equip_slot(datum/z121_practice_round/duel, key)
 	var/mob/living/carbon/human/body = duel.pawn
 	var/list/slots = z121_practice_slots()
@@ -167,7 +171,7 @@
 			body.active_hand_index = -slot
 		if(!body.put_in_hand(item, -slot) || body.get_item_for_held_index(-slot) != item || (item.twohands_required && !item.wielded))
 			return "[slots[key]]无法持用[catalog[id]]。[equip_error(body, item, slot)]"
-	else if(!body.equip_to_slot_if_possible(item, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE) || body.get_item_by_slot(slot) != item)
+	else if(!wear_item(body, item, slot) || body.get_item_by_slot(slot) != item)
 		return "[slots[key]]无法穿戴[catalog[id]]。[equip_error(body, item, slot)]"
 	// 原件在场内可能已接触外来物品，不将其当前内容重新标为训练道具。
 	if(!reusing && !QDELETED(item))

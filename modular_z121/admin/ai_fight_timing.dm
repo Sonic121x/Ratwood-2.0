@@ -279,6 +279,8 @@
 		reason = "受控或起身"
 	else if(recovering_stamina && !dummy_level?.basic)
 		reason = pace_phase
+	else if(special_wait && special_wait.checked_at == last_combat_turn_at)
+		reason = "为战技留耐"
 	else if(mobility_reason)
 		reason = mobility_reason
 	else if(rejection_at == world.time)
@@ -377,6 +379,14 @@
 	var/summary = pace_detail_text(rest_escape_metrics())
 	if(summary)
 		lines += "[subject]连续避击　[summary]。"
+	if(!dummy_level)
+		var/changed = pace_detail_text(learning_metrics())
+		if(changed)
+			lines += "[subject]根据对手调整出招　[changed]。"
+		var/wait_stats = special_wait_recap()
+		if(wait_stats)
+			lines += "[subject][wait_stats]"
+		lines += "[subject]回气还击预算　[pace_detail_text(rest_reply_metrics())]。"
 	if(length(rest_idle_times))
 		lines += "[subject]回气时可移动但留步（秒）　[pace_detail_text(tempo_seconds(rest_idle_times))]。"
 	if(length(dummy_record?.rest_decisions))

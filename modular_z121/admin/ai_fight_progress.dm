@@ -85,6 +85,10 @@
 	progress_retry_at = 0
 
 /datum/z121_ai_fight/proc/attack_progress()
+	// 同一次进攻机会只能主动留耐一次。换目标、换武器和受击均不能续期。
+	if(special_wait_used)
+		cancel_special_wait("改用其他攻击")
+		special_wait_used = FALSE
 	rejection_until = 0
 	rejection_at = null
 	rejection_count = 0
@@ -118,6 +122,11 @@
 	return null
 
 /datum/z121_ai_fight/proc/watch_exchange_progress()
+	// 本轮优先处理了其他行动，或回耐后重选未提交该战技。不能把后续施放归到本次留耐。
+	if(special_wait && special_wait.checked_at != last_combat_turn_at)
+		cancel_special_wait(special_wait.invalid_reason(src) || (world.time >= special_wait.deadline ? "等待超时" : "改用其他行动"))
+	else if(special_wait_reselect && special_wait_reselect.checked_at != last_combat_turn_at)
+		special_wait_reselect = null
 	if(!isnull(progress_since) && (progress_revision != vision_revision || fighter.loc != progress_origin))
 		finish_stall(progress_revision != vision_revision ? "目标变化" : "实际移动")
 	if(last_commit_at == world.time || is_searching() || QDELETED(enemy) || fighter.loc != turn_origin || turn_revision != vision_revision)

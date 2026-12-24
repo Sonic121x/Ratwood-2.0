@@ -95,8 +95,10 @@
 	if(!source || istype(source, /obj/item/rogueweapon/shield))
 		reset_shield_progress()
 
-/datum/z121_ai_fight/proc/reset_shield_progress()
+/datum/z121_ai_fight/proc/reset_shield_progress(obj/item/source)
 	SIGNAL_HANDLER
+	if(source)
+		primary_foe?.learning?.forget_hands()
 	var/obj/item/gear = resisting_gear?.resolve()
 	if(gear)
 		UnregisterSignal(gear, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_OBJFIX))
@@ -125,8 +127,10 @@
 	if(istype(shield) && !shield.obj_broken && shield.alpha && shield.invisibility <= fighter.see_invisible && (shield in enemy.held_items) && can_observe_enemy())
 		return shield
 
-/datum/z121_ai_fight/proc/reset_armor_progress()
+/datum/z121_ai_fight/proc/reset_armor_progress(obj/item/source)
 	SIGNAL_HANDLER
+	if(source && primary_foe?.learning)
+		primary_foe.learning.moves.Cut()
 	cached_ratings = null
 	for(var/datum/weakref/ref as anything in armor_contacts)
 		var/obj/item/clothing/gear = ref.resolve()
@@ -581,6 +585,7 @@
 	var/datum/z121_melee_attempt/attempt = recent_attack_intents[length(recent_attack_intents)]
 	var/key = armor_feedback_key(armor_damage_intent, armor_damage_zone, armor_damage_penetration, attempt.rating)
 	if(armor_damage_blocked >= damage)
+		attempt.learned_move?.revise(-0.5)
 		if(attempt.strike_sequence)
 			show_melee_result(attempt, armor_damage_zone, "护甲吸收")
 		var/area_name = armor_damage_zone ? parse_zone(armor_damage_zone) : "全身"

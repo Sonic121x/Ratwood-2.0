@@ -2,9 +2,18 @@
 	var/datum/z121_practice_round/combat_dummy/training
 	var/deactivated = FALSE
 
-// 原生出血的血稠分支要求 mind。只为无 mind 的传奇人偶补一次相同倍率。
+// 原生出血仅在存在 mind 时计算体质和特性。镜像没有玩家身份，按同一优先级补算一次。
 /mob/living/carbon/human/species/z121_practice/combat_dummy/bleed(amt)
-	if(amt > 0 && !mind && training?.legendary && HAS_TRAIT(src, TRAIT_BLOOD_RESISTANCE))
+	if(amt > 0 && !mind && training?.round_mirror)
+		var/conbonus = STACON == 10 ? 1 : min(STACON, CONSTITUTION_BLEEDRATE_CAP) - 10
+		amt *= 1 - conbonus * CONSTITUTION_BLEEDRATE_MOD
+		if(HAS_TRAIT(src, TRAIT_BLOOD_RESISTANCE))
+			amt *= BLOOD_RESISTANCE_EFFECTIVE_BLEEDRATE
+		else if(HAS_TRAIT(src, TRAIT_CRITICAL_RESISTANCE))
+			amt *= CRIT_RESISTANCE_EFFECTIVE_BLEEDRATE
+		if(HAS_TRAIT(src, TRAIT_CRITICAL_WEAKNESS))
+			amt *= 2
+	else if(amt > 0 && !mind && training?.legendary && HAS_TRAIT(src, TRAIT_BLOOD_RESISTANCE))
 		amt *= BLOOD_RESISTANCE_EFFECTIVE_BLEEDRATE
 	return ..(amt)
 
@@ -164,6 +173,41 @@
 		selected = round_mirror
 	shoe_type = selected.equipment["[SLOT_SHOES]"]
 	spawn_opponent(selected)
+
+// 仅镜像允许在创建身体时回退一次。此时尚未发放装备，也未绑定人偶的参战信号。
+/datum/z121_practice_round/combat_dummy/create_opponent_body(datum/z121_practice_config/config)
+	if(!round_mirror || config != round_mirror)
+		return ..()
+	for(var/attempt in 1 to 2)
+		var/problem
+		try
+			problem = ..()
+		catch(var/exception/error)
+			log_runtime("战斗人偶创建镜像身体失败（[config.species_id]）：[error]")
+			problem = "镜像身体初始化失败。"
+		if(!QDELETED(pawn) && (pawn.client || pawn.key || pawn.mind?.key))
+			return "镜像身体的控制权已变化。"
+		if(problem)
+			// 半成品只含种族初始化生成的物品，随身体一并回收，不能走散场时的外物掉落流程。
+			if(!QDELETED(pawn))
+				qdel(pawn)
+			pawn = null
+		if(ending || QDELETED(src) || !challenger_ready() || settings.mirror_owner?.resolve() != target)
+			return "镜像来源或参战状态已变化。"
+		if(!problem)
+			if(attempt == 2)
+				to_chat(target, span_notice("无法生成同族镜像，本场人偶改用人类身体。"))
+			return null
+		if(attempt == 2 || config.species_id == "[/datum/species/human/northern]")
+			return problem
+		opening_stage = "改用人类镜像身体"
+		problem = round_mirror.use_human_fallback()
+		if(problem)
+			return problem
+		shoe_type = round_mirror.equipment["[SLOT_SHOES]"]
+		origin = find_position(round_mirror.opening_side_mask())
+		if(!origin)
+			return no_position_message
 
 // 仅出生点必须紧邻建筑。对局期间双方在同一楼层内自由移动。
 /datum/z121_practice_round/combat_dummy/proc/on_station_level(atom/point)

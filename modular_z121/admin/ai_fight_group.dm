@@ -75,6 +75,7 @@
 	stop_disabled_clock()
 	departed_body = TRUE
 	retired = TRUE
+	learning = null
 	seen_now = FALSE
 	longest = null
 
@@ -175,6 +176,7 @@
 	if(!player || !entry || entry.retired || finishing)
 		return
 	entry.retired = TRUE
+	entry.learning = null
 	entry.seen_curtain = null
 	entry.engaged = FALSE
 	entry.selected = FALSE
@@ -206,6 +208,7 @@
 		dummy_record?.event("发现威胁", "对手[entry.number]")
 	if(!entry.departed_body && (z121_fight_enemy_awake(target) || player?.z121_fight_watch?.has_enemy(target)))
 		if(entry.retired)
+			entry.learning = null
 			entry.seen_curtain = null
 			entry.incoming_round = null
 			entry.observed_state = null
@@ -378,8 +381,11 @@
 /datum/z121_fight_foe/proc/forget_armor(obj/item/item)
 	SIGNAL_HANDLER
 	if(istype(item, /obj/item/rogueweapon/shield))
+		learning?.forget_hands()
 		parrying_shield = null
 		return
+	if(learning)
+		learning.moves.Cut()
 	absorbed_key = null
 	wear = null
 	avoid.Cut()
@@ -440,6 +446,7 @@
 	if(!target || next.retired || next == primary_foe)
 		return
 	changing_focus = TRUE
+	cancel_special_wait("目标变化")
 	// 转火作废原目标的拔刀计划。只保留原件已收好、空手待取的恢复请求，
 	// 转火后仍必须重新通过手位、控制权、装备位置、威胁和读条检查。
 	var/datum/z121_weapon_switch/restore

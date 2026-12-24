@@ -77,8 +77,11 @@
 /datum/z121_ai_fight/proc/avoid_defended_trade(datum/z121_exchange_state/state, list/plan)
 	if(!plan || !plan["parry_risk"] || plan["gap"] || plan["step"] || plan["start_delay"] || plan["special"] || plan["try_sidestep"] || plan["wear_trial"] || plan["area_value"])
 		return FALSE
-	if(state.disabled || state.threatened || state.other_hand_ready || state.pressing || pressed_intent || !high_defense_target())
+	if(state.disabled || state.threatened || state.other_hand_ready || state.pressing || pressed_intent)
 		return FALSE
+	// 久未交手的招架经验只允许尝试一次安全换角，不能据此原地等候或反复绕行。
+	if(!high_defense_target())
+		return plan["learned_guard"] && !parry_step_used() && try_defense_flank(state, learned_guard = TRUE)
 	if(try_defense_flank(state))
 		return TRUE
 	if(!high_defense_front() || !length(recent_attack_intents) || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))

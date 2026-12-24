@@ -187,6 +187,9 @@
 	var/list/options = equipment_options()
 	return (slot in options) && (equipment[slot] in options[slot])
 
+/datum/z121_practice_config/combat_dummy/proc/valid_trait(id)
+	return id in editable_traits()
+
 /datum/z121_practice_config/combat_dummy/proc/validate_config()
 	if(!valid_preset() || !(active_hand in list(1, 2)))
 		return "人偶配置已失效，请重置。"
@@ -200,7 +203,7 @@
 		if(!(path in SSskills.all_skills) || !z121_role_integer(skills["[path]"], SKILL_LEVEL_NONE, SKILL_LEVEL_LEGENDARY))
 			return "请检查[initial(path.name)]的等级。"
 	for(var/id in traits)
-		if(!(id in editable_traits()))
+		if(!valid_trait(id))
 			return "人偶存在不可用的特性，请重置。"
 	for(var/slot in equipment)
 		if(!valid_item(slot))

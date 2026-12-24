@@ -56,6 +56,8 @@
 	var/spent = fighter.stamina - previous
 	if(spent <= 0)
 		return
+	if(special_wait || special_wait_reselect)
+		cancel_special_wait("额外耗耐")
 	// 只有明确进入对应支付入口才给力竭归因。下面按金额匹配的分类仍只用于消耗汇总。
 	. = category
 	// 胜利荣光在进入 carbon/stamina_add 之前应用。这里只还原用途，不反推实际支付量。
@@ -98,6 +100,8 @@
 	var/restored = min(previous, max_stamina) - stamina
 	if(restored > 0)
 		observer.stamina_natural += restored
+		if(observer.special_wait)
+			observer.special_wait_gain(previous_fatigue, restored)
 		observer.mark_pilot_fatigue("首次回耐")
 		observer.note_protected_gain(previous_fatigue)
 

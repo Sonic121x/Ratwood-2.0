@@ -104,19 +104,20 @@
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
 		return FALSE
-	// 回气期绝不为了抢攻或等交缠而让出安全退路。无路可走时仍在本拍收尾调整防守选区。
+	// 有安全退路时先撤。移动冷却或暂时不能行动都不能据此放行还击。
 	var/protect_recovery = uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
 	var/needs_exit = protect_recovery || rest_escape_priority()
 	if(needs_exit && rest_route_step(escape_only = TRUE))
 		return TRUE
 	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
 		return TRUE
-	// 无法自然回复耐力时保留原本的应急还击，避免永久停手。
-	if(!protect_recovery && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
-		var/reason = rest_reply_window(distance)
-		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason))
+	// 自然回耐时完整 AI 只在持续受压、无路且已确认破绽时出手。冻结回耐沿用原应急窗口。
+	var/no_exit = !dummy_level && !rest_reply_used && !isnull(rest_no_exit_at) && rest_no_exit_at == world.time
+	if((!protect_recovery || no_exit) && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
+		var/reason = protect_recovery ? "受压破绽快攻" : rest_reply_window(distance)
+		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason, protect_recovery))
 			return TRUE
-		if(!QDELETED(src) && !needs_exit && wait_for_rest_feint(distance, reserve))
+		if(!QDELETED(src) && !protect_recovery && !needs_exit && wait_for_rest_feint(distance, reserve))
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
@@ -251,6 +252,7 @@
 /datum/z121_ai_fight/proc/change_rest_phase(active)
 	finish_ranged_rest(!active)
 	if(active)
+		rest_round_replies = 0
 		clear_pace_hold()
 		forget_rhythm_step()
 		reset_angle_plan()

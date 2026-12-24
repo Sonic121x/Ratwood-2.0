@@ -102,7 +102,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	sustained = fight.sustained_combat()
 	// 离线、换身或人偶被删除时，结算阶段可能已失去控制权。按开场资格保留本场统计。
 	track_rest_footwork = fight.uses_rest_footwork()
-	report = list("版本" = 18, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
+	report = list("版本" = 19, "来源" = practice ? "[practice.difficulty.label]人偶" : (fight.npc_pilot ? "点化NPC" : "AI代打"))
 	if(sustained)
 		phase_totals = list("正常交锋" = empty_phase(), "失能追击" = empty_phase())
 	if(practice)
@@ -174,6 +174,7 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 		return
 	archived = TRUE
 	var/static/serial = 0
+	fight.cancel_special_wait("战斗结束")
 	fight.close_rest_observation()
 	fight.finish_early_bind("结束时未确认", restore_posture = FALSE)
 	sample(fight.fighter)

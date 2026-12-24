@@ -161,6 +161,11 @@
 		if(entry.last_cast == wave.cast_at)
 			return
 		entry.last_cast = wave.cast_at
+		// 主目标由 record_cast_hit 和实伤回执结算。其他受击者只确认接触，不能推断穿甲。
+		var/datum/z121_fight_learning/owner = cast_learning_owner?.resolve()
+		if(victim != enemy && owner && owner == primary_foe?.learning && owner.control == control_revision && wave.cast_at == recap_cast_started_at && started_special && group_can_see(victim))
+			var/datum/z121_fight_learning/history = learning_for(entry, victim, list())
+			history?.note_move(started_special.type, null, cast_learning_weapon, 0.2)
 		group_cast_victims |= entry.number
 		if(dummy_record?.cast_event)
 			dummy_record.cast_event["命中人数"] = length(group_cast_victims)

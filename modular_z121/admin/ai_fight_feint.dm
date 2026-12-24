@@ -56,7 +56,7 @@
 		return FALSE
 	return !!(basis || feint_defense_signal())
 
-/datum/z121_ai_fight/proc/feint_plan(list/direct, reserve)
+/datum/z121_ai_fight/proc/feint_plan(list/direct, reserve, learned_guard = FALSE)
 	feint_evaluated_at = world.time
 	feint_rejection = feint_blocker()
 	if(!feint_rejection && action_rejected(fighter.get_active_held_item(), "feint"))
@@ -65,6 +65,8 @@
 		return
 	var/guard = visible_enemy_guard(/datum/status_effect/buff/clash)
 	var/basis = guard ? "主动破架" : feint_defense_signal()
+	if(!basis && learned_guard)
+		basis = "本场正面多次被招架"
 	var/dodge_history = !guard && frequent_defense_intent("dodge")
 	var/dodging = dodge_history && expect_dodge(turn_ratings(), get_dist(fighter, enemy), 0)
 	if(!basis && !dodging && dodge_history)
@@ -320,6 +322,7 @@
 		stationary_decision_fields(row, still_duration)
 		dummy_record.choice(row, feint_choice)
 	if(opened)
+		confirm_learned_choice(feint_choice, "制造破绽")
 		feints_succeeded++
 		if(high_front)
 			defense_openings++

@@ -33,6 +33,8 @@
 
 // 只给实际提交的战技挂接原有命中及实伤回执，不在反击补步、佯攻后招或落点预选时记账。
 /datum/z121_ai_fight/proc/note_art_choice(datum/special_intent/special, list/plan)
+	if(special_wait_reselect || waited_cast)
+		bind_waited_special(special)
 	var/list/row = dummy_record?.cast_event
 	if(plan["break_parry"])
 		cast_context += parry_art_results
@@ -333,8 +335,14 @@
 		return ..()
 	return z121_lunge_power(user, weapon)
 
+// 留耐时只有一次预计恢复，战技和每一击都须能从这笔余额中支付，过热分别向上取整。
+/datum/z121_ai_fight/proc/can_fund_followup(cost, cost_each, hits, reserve, preview_balance)
+	if(isnull(preview_balance))
+		return can_spend_stamina(cost + hits * cost_each, reserve)
+	return preview_balance - estimated_stamina_cost(cost) - hits * cost_each >= reserve
+
 // 控制效果与护甲伤害独立。只估计本手能安全接上的普通攻击，不递归预选战技。
-/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after, stationary, list/choice)
+/datum/z121_ai_fight/proc/control_followup_value(datum/special_intent/special, obj/item/weapon, turf/origin, list/expected, cost, reserve, impact, ready_after, stationary, list/choice, preview_balance)
 	var/turf/target = expected[1]
 	if(!weapon || !ishuman(enemy) || !target || !origin || enemy_attack_pending() || stable_target_time() > impact)
 		return 0
@@ -409,8 +417,8 @@
 				continue
 			delay = max(delay, movement_ready_at() - world.time - impact) + step_delay
 		var/first = delay + swing_delay
-		var/cost_each = next_attack_cost(follow, weapon, swapping, /datum/rmb_intent/feint, impact + first)
-		if(first + world.tick_lag > window || !can_spend_stamina(cost + cost_each, reserve))
+		var/cost_each = next_attack_cost(follow, weapon, swapping, /datum/rmb_intent/feint, impact + first, per_payment = !isnull(preview_balance))
+		if(first + world.tick_lag > window || !can_fund_followup(cost, cost_each, 1, reserve, preview_balance))
 			continue
 		var/list/aim = list()
 		var/weight = best_aim_weight(follow, ratings, follow.penfactor, first, 0, aim, mode = /datum/rmb_intent/feint, feint_setup = sweeping, distance = get_dist(from, target))
@@ -427,7 +435,7 @@
 				confidence = 1
 			if(stationary && sweeping && !planned_paired_intent(weapon, swapping, impact + first))
 				var/repeat_after = max(estimate_action_cooldown(follow.clickcd), swing_delay, dummy_level?.attack_interval || 0)
-				if(first + repeat_after + world.tick_lag <= window && can_spend_stamina(cost + 2 * cost_each, reserve))
+				if(first + repeat_after + world.tick_lag <= window && can_fund_followup(cost, cost_each, 2, reserve, preview_balance))
 					follow_power *= 1.35
 			var/follow_score = follow_power * confidence / (1 + first / CLICK_CD_MELEE)
 			if(follow_score > best)
@@ -437,7 +445,7 @@
 			continue
 		var/cycle = max(world.tick_lag, dummy_level?.attack_interval || 0, swing_delay + max(0, estimate_action_cooldown(follow.clickcd) - (has_swing_delay(follow) ? follow.swingdelay : 0)))
 		var/hits = 1
-		while(coil && hits < 3 && first + hits * cycle + world.tick_lag <= window && can_spend_stamina(cost + (hits + 1) * cost_each, reserve))
+		while(coil && hits < 3 && first + hits * cycle + world.tick_lag <= window && can_fund_followup(cost, cost_each, hits + 1, reserve, preview_balance))
 			hits++
 		// 缠足前两秒另有易伤。后续每击都需再选招，不能预支整套攻击的实伤。
 		var/value = strike_power(follow, /datum/rmb_intent/feint) * weight * (1 + (hits - 1) * 0.5)

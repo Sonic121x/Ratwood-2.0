@@ -40,6 +40,8 @@
 			finish(enemy?.stat == DEAD ? "目标已死亡。" : "目标已离场。")
 			return FALSE
 		primary_foe.seen_now = group_can_see(enemy)
+		if(!primary_foe.seen_now && primary_foe.learning)
+			primary_foe.learning.swing_revision = null
 		if(player)
 			if(primary_foe.seen_now)
 				observe_foe_state(primary_foe, enemy)
@@ -77,6 +79,8 @@
 		if(entry.retired || !other)
 			continue
 		var/in_view = group_can_see(other, group_view)
+		if(!in_view && entry.learning)
+			entry.learning.swing_revision = null
 		if(!duel)
 			if(other.stat == DEAD)
 				foe_died(entry)
@@ -91,12 +95,14 @@
 					// 假死、停战或敌我关系改变后，重新索敌不能继承原先的交战资格。
 					entry.engaged = FALSE
 					entry.retired = TRUE
+					entry.learning = null
 					entry.stop_disabled_clock()
 					continue
 				if(entry == primary_foe)
 					entry.engaged = TRUE
 		if(!in_view && !entry.selected && !npc_pilot && world.time - entry.seen_at >= 10 SECONDS)
 			entry.retired = TRUE
+			entry.learning = null
 			continue
 		if(!duel && (!backup || (entry.selected && !backup.selected) || (entry.selected == backup.selected && entry.seen_at > backup.seen_at)))
 			backup = entry

@@ -16,7 +16,12 @@
 	var/rest_reply_used = FALSE
 	var/rest_reply_active
 	var/critical_rest_used = FALSE
-	var/list/critical_rest_plan
+	var/list/rest_strike_plan
+	var/rest_round_replies = 0
+	var/rest_reply_rounds = 0
+	var/rest_reply_overruns = 0
+	var/frozen_rest_replies = 0
+	var/min_rest_reply_margin
 	var/datum/z121_intent_recap/critical_rest_replies = new
 	var/rest_reply_serial = 0
 	var/rest_reply_balance = 0
@@ -208,7 +213,7 @@
 	if(!rest_reply_used && distance == 1)
 		return "近身快攻"
 
-// 极低耐力只借用一次防御储备。即使出手未命中，也要付得起最近水平的一次防守。
+// 原有应急还击的借支限制。完整 AI 还要经过两次防守余量检查。
 /datum/z121_ai_fight/proc/critical_reply_budget()
 	if(critical_rest_used || !recovering_stamina || dummy_level?.basic || rest_gain_near() || !rest_reply_opening())
 		return INFINITY
@@ -217,23 +222,56 @@
 	// 原生扣到恰好零也会力竭。一次防守后仍须有余额。
 	return max(last_defense_budget() + 1, fighter.max_stamina - fighter.stamina - BASE_PARRY_STAMINA_DRAIN)
 
+// 选招、实际手位复核及松键共用同一条底线。正常回气只允许原地低耗单击。
+/datum/z121_ai_fight/proc/rest_strike_budget(budget, pressured, critical, list/confirm)
+	if(pressured)
+		if(!can_answer_rest_pressure())
+			return INFINITY
+		budget = fighter.max_stamina - fighter.stamina - BASE_PARRY_STAMINA_DRAIN
+	else if(critical)
+		budget = critical_reply_budget()
+	if(dummy_level)
+		return budget
+	if(!pressured && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+		return INFINITY
+	// 预判只用于估算防守开销和避开迫近来招，不能代替可见破绽。
+	var/datum/intent/seen = expected_enemy_strike()
+	if(pressured && seen && rhythm_expected_at + (seen.swingdelay_type ? seen.swingdelay : 0) <= world.time + world.tick_lag)
+		return INFINITY
+	var/two_defenses = 2 * last_defense_budget(seen)
+	if(is_admin_pilot())
+		if(length(rest_escape_path))
+			return INFINITY
+		budget = max(budget, defense_reserve(0) + 1, 2 * recent_defense_cost() + 1)
+	budget = max(budget, two_defenses + 1)
+	if(confirm)
+		// 先按最终姿态和落空费用估算，只有实际提交的攻击才会写入统计。
+		var/cost = next_attack_cost(pressed_intent, fighter.get_active_held_item(), per_payment = TRUE)
+		var/remaining = fighter.max_stamina - fighter.stamina - cost
+		if(remaining < budget)
+			return INFINITY
+		confirm["margin"] = remaining - two_defenses
+	return budget
+
 // 只在这次原地快攻按下到松开的同步调用内生效。换手、换区或原生连击条件改变时不沿用旧预算。
 /datum/z121_ai_fight/proc/limited_reply_budget(default_reserve)
-	var/list/plan = critical_rest_plan
+	var/list/plan = rest_strike_plan
 	if(!plan)
 		return default_reserve
 	if(!rest_reply_active || !pressed_intent || pressed_intent != plan["intent"] || fighter.a_intent != pressed_intent || fighter.used_intent != pressed_intent)
 		return INFINITY
-	if(QDELETED(enemy) || enemy != plan["opponent"] || fighter.loc != plan["origin"] || enemy.loc != plan["target_tile"])
+	if(QDELETED(enemy) || enemy != plan["opponent"] || fighter.loc != plan["origin"] || enemy.loc != plan["target_tile"] || vision_revision != plan["revision"])
 		return INFINITY
 	if(fighter.zone_selected != (plan["zone"] || BODY_ZONE_CHEST) || (plan["mode"] && fighter.rmb_intent?.type != plan["mode"]))
 		return INFINITY
-	if(attack_windup(pressed_intent) || dual_finisher_due(fighter.get_active_held_item(), FALSE) || !attack_lane_clear(fighter.loc, enemy.loc, pressed_intent))
+	if(attack_windup(pressed_intent) || !attack_lane_clear(fighter.loc, enemy.loc, pressed_intent))
 		return INFINITY
-	return critical_reply_budget()
+	if((plan["critical"] || plan["pressured"]) && dual_finisher_due(fighter.get_active_held_item(), FALSE))
+		return INFINITY
+	return rest_strike_budget(max(default_reserve, plan["rest_budget"]), plan["pressured"], plan["critical"], plan)
 
 // 入门和普通仍每轮最多一次。进阶以上优先选择能立即造成实伤且招架风险低的后招。
-/datum/z121_ai_fight/proc/try_rest_reply(distance, budget, reason)
+/datum/z121_ai_fight/proc/try_rest_reply(distance, budget, reason, pressured = FALSE)
 	if(!recovering_stamina || (dummy_level && !dummy_level.attack_ready()))
 		return FALSE
 	if(fighter.doing || fighter.pulledby || fighter.restrained() || evading || warned_turfs[fighter.loc])
@@ -263,10 +301,10 @@
 	var/balance = fighter.max_stamina - fighter.stamina
 	var/critical = balance < defense_reserve(0)
 	var/tight = rest_reply_used && balance < rest_reply_balance && !confirmed_parry_break() && world.time >= refund_reply_until
-	budget = critical ? critical_reply_budget() : max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN)
+	budget = rest_strike_budget(max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN), pressured, critical)
 	if(balance < budget)
 		return FALSE
-	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical)
+	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical || pressured)
 	if(!reply)
 		return FALSE
 	if(!secure_strike(reply) && conserve_by_binding() && prefer_bind_now())
@@ -302,7 +340,12 @@
 	// 换手会重建意图，只传递本轮约束，不改动候选缓存。
 	reply = reply.Copy()
 	reply["critical"] = critical
+	reply["pressured"] = pressured
 	reply["rest_budget"] = budget
+	reply["opponent"] = enemy
+	reply["origin"] = fighter.loc
+	reply["target_tile"] = enemy.loc
+	reply["revision"] = vision_revision
 	var/acted
 	if(reply["offhand"])
 		acted = use_offhand_counter(reply["index"], fallback_plan = reply)
@@ -319,11 +362,17 @@
 /datum/z121_ai_fight/proc/submit_rest_strike(list/reply, datum/intent/swapped)
 	if(!recovering_stamina || !validate() || evading || unsafe_for_reply() || known_enemy_guard() || enemy_attack_pending() || !hand_ready() || rest_reply_exposed())
 		return FALSE
+	if(reply["opponent"] != enemy || reply["origin"] != fighter.loc || reply["target_tile"] != enemy.loc || reply["revision"] != vision_revision)
+		return FALSE
+	var/list/selection = reply
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/critical = reply["critical"]
-	var/budget = max(reply["rest_budget"], critical ? critical_reply_budget() : defense_reserve(0))
+	var/pressured = reply["pressured"]
+	var/budget = max(reply["rest_budget"], rest_strike_budget(defense_reserve(0), pressured, critical))
+	if(budget == INFINITY)
+		return FALSE
 	if(swapped)
-		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE, single_strike = critical)
+		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE, single_strike = critical || pressured)
 		if(!fresh || fresh["intent"] != swapped || fresh["mode"] != reply["mode"] || fresh["parry_risk"])
 			return FALSE
 		reply = fresh.Copy()
@@ -337,17 +386,17 @@
 		return FALSE
 	if(enemy_hand_may_answer() && (!secure_strike(reply) || !quick_reply_fits(intent, reply["mode"], 0, opening_time_left(), paired = paired)))
 		return FALSE
-	if(!can_spend_stamina(next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired), budget))
+	var/payment = next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired, per_payment = !dummy_level)
+	if(dummy_level ? !can_spend_stamina(payment, budget) : fighter.max_stamina - fighter.stamina - payment < budget)
 		return FALSE
-	if(critical)
-		if(paired || !secure_strike(reply))
-			return FALSE
-		reply["origin"] = fighter.loc
-		reply["opponent"] = enemy
-		reply["target_tile"] = enemy.loc
-		critical_rest_plan = reply
+	if((critical || pressured) && (paired || !secure_strike(reply)))
+		return FALSE
+	if(critical || !dummy_level)
+		selection["intent"] = intent
+		selection["zone"] = reply["zone"]
+		rest_strike_plan = selection
 	attack(reply["zone"], reply["mode"], FALSE, reply)
-	critical_rest_plan = null
+	rest_strike_plan = null
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_open_distance(turf/origin, turf/step, purpose)

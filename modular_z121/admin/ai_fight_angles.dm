@@ -186,7 +186,7 @@
 			best = step
 	return best
 
-/datum/z121_ai_fight/proc/try_defense_flank(datum/z121_exchange_state/state)
+/datum/z121_ai_fight/proc/try_defense_flank(datum/z121_exchange_state/state, learned_guard = FALSE)
 	if(dummy_level?.basic || state.disabled || state.threatened || state.other_hand_ready || state.pressing || recovering_stamina || state.distance > 2 || !state.distance)
 		return FALSE
 	if(moving || world.time < max(movement_ready_at(), flank_retry_at) || fighter.m_intent == MOVE_INTENT_RUN || fighter.is_swinging() || !chase_available() || TICK_CHECK)
@@ -197,7 +197,7 @@
 	if(continuing && (!flank_facing || enemy.dir != flank_facing || parry_step_tile != origin || parry_target_tile != target || last_incoming_at != angle_incoming_at))
 		flank_facing = null
 		return FALSE
-	if(origin.InCone(enemy, turn(enemy.dir, 180)) || !high_defense_target() || retreating_enemy() || known_enemy_guard() || attack_unresolved())
+	if(origin.InCone(enemy, turn(enemy.dir, 180)) || !(learned_guard ? origin.InCone(enemy, enemy.dir) : high_defense_target()) || retreating_enemy() || known_enemy_guard() || attack_unresolved())
 		return FALSE
 	var/delay = max(counter_hand_ready_at(fighter.active_hand_index), dummy_level?.next_attack_at) - world.time
 	var/datum/intent/reply = footwork_reply_intent(state.reserve, delay)

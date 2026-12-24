@@ -92,6 +92,8 @@
 	if(pilot_choices)
 		record_pilot_choice(basis)
 	attempt.recorded_enemy = WEAKREF(enemy)
+	if(!dummy_level && !attempt.after_death && !attempt.disabled_target && can_observe_enemy())
+		attempt.learning_owner = WEAKREF(learning_for(primary_foe, enemy, turn_ratings()))
 	if(!attempt.after_death && primary_foe?.awaiting_followup)
 		attempt.after_switch = TRUE
 		primary_foe.awaiting_followup = FALSE
@@ -160,6 +162,8 @@
 // 换手后按接管时的左右手归类，原生第三击不会把两次伤害都记给主手。
 /datum/z121_ai_fight/proc/record_pressure_damage(datum/z121_melee_attempt/attempt)
 	group_strike(null, TRUE, !!attempt.counter_window, attempt.recorded_enemy?.resolve(), attempt)
+	attempt.learned_move?.revise(1)
+	confirm_learned_choice(attempt.choice_row, "确认实伤")
 	if(attempt.dummy_strike)
 		attempt.dummy_strike["确认实伤"] = "是"
 		dummy_record?.weapon_stat(attempt.dummy_strike, "普攻实伤")
@@ -348,6 +352,10 @@
 	var/obj/item/weapon = cast ? chosen["weapon"] : strike?.masteritem
 	var/datum/intent/paired = chosen["paired"]
 	turn_choice = list("turn" = last_combat_turn_at, "ability" = ability, "mode" = chosen["mode"], "weapon" = REF(weapon), "paired" = paired?.type, "summary" = summary)
+	if(!dummy_level && chosen["learned_reason"] && primary_foe)
+		turn_choice["learned_reason"] = chosen["learned_reason"]
+		turn_choice["learned_foe"] = primary_foe.number
+		turn_choice["summary"] += "　交手经验·[html_encode(chosen["learned_reason"])]"
 	if(dummy_record)
 		turn_choice["评分"] = round(chosen["score"], 0.01)
 		turn_choice["预计命中用时秒"] = round((chosen["windup"] + chosen["start_delay"]) / (1 SECONDS), 0.01)
@@ -375,6 +383,8 @@
 	if(!choice)
 		return
 	var/list/row = list("summary" = "[wave_recap_time(started)]　[choice["summary"]]", "outcome" = outcome, "strikes" = list())
+	if(choice["learned_reason"])
+		row["learned_counts"] = record_learned_choice(choice)
 	if(dummy_record)
 		row["评分"] = choice["评分"]
 		row["预计命中用时秒"] = choice["预计命中用时秒"]
@@ -446,6 +456,8 @@
 	if(attempt.result)
 		return
 	attempt.result = kind
+	if(attempt.learning_owner)
+		learn_melee_outcome(attempt, kind)
 	if(attempt.strike_sequence)
 		show_melee_result(attempt, zone)
 	if(interrupt_attempt?.attempted && !interrupt_attempt.confirmed && !interrupt_attempt.result)
@@ -480,6 +492,7 @@
 		defensive_parries++
 		defensive_parry_until = world.time + 1 SECONDS
 	if(kind == "hit")
+		confirm_learned_choice(attempt.choice_row, "命中")
 		if(istype(duel, /datum/z121_practice_round/combat_dummy))
 			var/datum/z121_practice_round/combat_dummy/practice = duel
 			practice.record_incoming_hit(zone, attempt)
@@ -646,6 +659,12 @@
 		cast_strike_sequence = null
 		cast_secondary_hit = FALSE
 	cast_disabled_target = targeting_disabled()
+	cast_learning_owner = null
+	cast_learning_weapon = null
+	cast_learned_move = null
+	if(!dummy_level && !cast_disabled_target && can_observe_enemy())
+		cast_learning_owner = WEAKREF(learning_for(primary_foe, enemy, turn_ratings()))
+		cast_learning_weapon = WEAKREF(fighter.get_active_held_item())
 	snapshot_pressure_options()
 	cast_context = pursuit_context()
 	cast_exchange_id = mutual_exchange() ? retreat_id : null
@@ -675,6 +694,7 @@
 	if(!cast_pending || unhit_cast != special)
 		return
 	cast_pending = FALSE
+	finish_waited_special(special, succeeded)
 	dummy_record?.finish_cast(succeeded)
 	finish_stationary_cast(succeeded)
 	if(succeeded)
@@ -708,6 +728,7 @@
 			recap_pressure_swaps++
 		record_counter_attack(cast_counter_window, "战技")
 	else
+		cast_learning_owner = null
 		cast_species_active = FALSE
 		if(cast_counter_window != counter_window)
 			finish_counter_recap(cast_counter_window)
@@ -721,6 +742,10 @@
 		return
 	// do_after 成功时，首段可能在原生右键返回前就击倒目标并结束会话。
 	finish_offensive_cast(special, TRUE)
+	var/datum/z121_fight_learning/history = cast_learning_owner?.resolve()
+	if(history && history.control == control_revision && history == primary_foe?.learning)
+		cast_learned_move = history.note_move(special.type, null, cast_learning_weapon, 0.2)
+	confirm_learned_choice(cast_row, "命中")
 	if(cast_strike_sequence)
 		show_cast_hit(zone)
 	if(cast_row)
@@ -756,6 +781,9 @@
 	if(cast_damage_confirmed || unhit_cast)
 		return
 	cast_damage_confirmed = TRUE
+	confirm_waited_damage()
+	cast_learned_move?.revise(1)
+	confirm_learned_choice(cast_row, "确认实伤")
 	if(cast_strike_sequence)
 		show_cast_hit(zone)
 	if(cast_disabled_target)

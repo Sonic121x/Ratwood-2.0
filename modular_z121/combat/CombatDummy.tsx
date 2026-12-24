@@ -426,12 +426,12 @@ function Levels() {
     <Section fill scrollable>
       {!!data.mirror && (
         <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
-          战斗人偶将模仿你的种族、体型、属性、技能、战斗特性与装备，以你的力量挑战你自己。
+          战斗人偶会复制你的装备、属性、技能和特性。无法生成同族人偶时，改用人类身体。
           <Box italic color={violet}>
             「如果连昨日的自己都无法战胜，又谈何成为传奇？」
           </Box>
           <Box color="#c5bddc">
-            镜像以健康、满耐力和满精力出战。原有伤势、负面状态、身份和权限不会复制。更换角色或断线后清除。
+            镜像满耐力、满精力出战。增益和减益按剩余时间生效，不复制伤势、身份和权限。更换角色或断线后清除镜像。
           </Box>
         </Box>
       )}
@@ -445,7 +445,7 @@ function Levels() {
           ))}
           <Box mt={1} color="#a7bad1">
             {data.mirror
-              ? '镜像在基础属性上另计装备和增益。未手调的项目在开战时重新读取。'
+              ? '手调范围为 1–20。未手调的属性保留实际值，另计装备和临时效果。'
               : '属性按穿戴装备后的数值设置。'}
             技能按基础等级设置，最高可达传奇。
           </Box>
@@ -473,7 +473,7 @@ function Traits() {
     <Section fill scrollable>
       {!!data.mirror && (
         <Box mb={1.5} color={violet}>
-          可切换安全的常驻战斗特性。种族固有特性与体型随镜像保留。
+          这里列出可手动调整的特性。其余特性自动复制，可在镜像说明中查看。
         </Box>
       )}
       <Box style={grid}>
@@ -517,7 +517,7 @@ function Equipment() {
       {!!data.mirror && (
         <Box mb={1.5} p={1} backgroundColor="#302645" lineHeight="1.5">
           <Box color={violet}>
-            开战前同步外观、属性、技能、战斗特性、装备及正面增益。手调项目和主动留空的槽位保留，重置后恢复同步。容器内容和液体不复制。人偶使用近战 AI，无法主动施法或射击。特殊效果的差异会在开战时提示。
+            开战时同步装备、属性、技能和特性。手调项目和主动留空的槽位保留，重置后恢复同步。读取失败时只补齐缺失项。容器内容和液体不复制。人偶使用近战 AI，无法主动施法或射击。特殊效果的差异会在开战时提示。
           </Box>
           {data.mirror.notes.map((line, index) => (
             <Box key={index} color="#ffd199">{line}</Box>

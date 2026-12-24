@@ -204,6 +204,7 @@
 		end_level_travel(level_in_flight, level_in_flight.interrupted)
 	if(!releasing && pressed_intent)
 		cancel_press(restore_posture = FALSE)
+	cancel_special_wait("控制权变更")
 	control_revision++
 	forget_route()
 	reset_rest_route()

@@ -196,6 +196,10 @@
 		),
 		"走位" = movement, "避险" = hazards, "异常与恢复" = recovery, "决策性能" = timing,
 	)
+	if(!dummy_level)
+		tactics["对手学习"] = learning_metrics()
+		tactics["战技留耐"] = special_wait_metrics()
+		movement["回气还击预算"] = rest_reply_metrics()
 	if(dummy_record.track_rest_footwork)
 		movement["连续避击"] = rest_escape_metrics()
 		var/list/rest = rest_exposure_metrics()

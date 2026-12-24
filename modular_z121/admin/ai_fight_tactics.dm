@@ -78,15 +78,27 @@
 			blocked_retreat = FALSE
 
 /datum/z121_ai_fight/proc/can_spend_stamina(cost, reserve)
+	return can_afford_cost(cost, reserve, fighter.max_stamina - fighter.stamina)
+
+/datum/z121_ai_fight/proc/estimated_stamina_cost(cost)
+	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		return 0
+	// 过热时按原生额外耗费向上预留；体质减耗仍由 stamina_add 实际结算。
+	return fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX ? ceil(cost * 1.5) : cost
+
+// 预估只替换本次比较的余额，不能改变防守门槛或实际支付入口。
+/datum/z121_ai_fight/proc/can_afford_cost(cost, reserve, available)
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return TRUE
-	// 过热时按原生额外耗费向上预留；体质减耗仍由 stamina_add 实际结算。
-	if(fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX)
-		cost = ceil(cost * 1.5)
-	var/remaining = fighter.max_stamina - fighter.stamina - cost
+	if(isnull(available))
+		available = fighter.max_stamina - fighter.stamina
+	var/remaining = available - estimated_stamina_cost(cost)
 	return remaining >= reserve && (remaining > 0 || cost <= 0 || !is_admin_pilot())
 
 /datum/z121_ai_fight/proc/attack_cost(datum/intent/intent, obj/item/weapon, mode)
+	return attack_release_cost(intent, weapon, mode) + intent.misscost + intent.chargedrain
+
+/datum/z121_ai_fight/proc/attack_release_cost(datum/intent/intent, obj/item/weapon, mode)
 	var/cost = intent.releasedrain
 	mode = mode || fighter.rmb_intent?.type
 	var/strong = ispath(mode, /datum/rmb_intent/strong)
@@ -95,7 +107,7 @@
 		cost = ceil(cost * 6)
 	else if(weapon && (strong || (swift && intent.clickcd > CLICK_CD_INTENTCAP)))
 		cost += EXTRA_STAMDRAIN_SWIFSTRONG
-	return cost + intent.misscost + intent.chargedrain
+	return cost
 
 // 第三击通过原生换手直接跟出另一击；选招时按即将使用的那只手核对双持资格。
 /datum/z121_ai_fight/proc/dual_finisher_due(obj/item/weapon, swapping, delay = 0)
@@ -124,15 +136,21 @@
 	if(length(choices) && index)
 		return choices[index > length(choices) ? 1 : index]
 
-/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0, datum/intent/paired_intent)
+/datum/z121_ai_fight/proc/next_attack_cost(datum/intent/intent, obj/item/weapon, swapping = FALSE, mode, delay = 0, datum/intent/paired_intent, per_payment = FALSE)
 	// 尚未选招的移动预算不能沿用上一击的额外耗耐。按下后必须按实际姿态复核。
 	if(!mode && !pressed_intent && (fighter.rmb_intent?.type in fighter.possible_rmb_intents) && (/datum/rmb_intent/feint in fighter.possible_rmb_intents))
 		mode = /datum/rmb_intent/feint
-	var/cost = attack_cost(intent, weapon, mode)
 	if(!paired_intent)
 		paired_intent = planned_paired_intent(weapon, swapping, delay)
 		if(!paired_intent && dual_finisher_due(weapon, swapping, delay))
 			return INFINITY
+	// 原生分别扣除蓄力、释放、失误和双持费用。逐笔取整后的结果只能直接与余额比较。
+	if(per_payment)
+		var/total = estimated_stamina_cost(intent.chargedrain) + estimated_stamina_cost(attack_release_cost(intent, weapon, mode)) + estimated_stamina_cost(intent.misscost)
+		if(paired_intent)
+			total += estimated_stamina_cost(3) + estimated_stamina_cost(attack_release_cost(paired_intent, paired_intent.masteritem, mode)) + estimated_stamina_cost(paired_intent.misscost)
+		return total
+	var/cost = attack_cost(intent, weapon, mode)
 	if(paired_intent)
 		cost += 3 + attack_cost(paired_intent, paired_intent.masteritem, mode) - paired_intent.chargedrain
 	return cost
@@ -1459,15 +1477,15 @@
 		frontier = next_frontier
 	return steps <= 3
 
-/datum/z121_ai_fight/proc/fits_special_budget(reserve, cost)
-	return can_spend_stamina(cost, reserve + fighter.max_stamina * 0.15)
+/datum/z121_ai_fight/proc/fits_special_budget(reserve, cost, preview_balance)
+	return can_afford_cost(cost, reserve + fighter.max_stamina * 0.15, preview_balance)
 
 /datum/z121_ai_fight/proc/ready_special_cost(datum/special_intent/special, obj/item/weapon, reserve, start_after = 0)
 	var/result = special_cost_or_reason(special, weapon, reserve, start_after)
 	return isnum(result) ? result : null
 
 // 可用时返回原生耗费（包括零），否则返回本轮第一个阻塞条件。单独的预选不写入复盘。
-/datum/z121_ai_fight/proc/special_cost_or_reason(datum/special_intent/special, obj/item/weapon, reserve, start_after)
+/datum/z121_ai_fight/proc/special_cost_or_reason(datum/special_intent/special, obj/item/weapon, reserve, start_after, preview_balance)
 	if(!special)
 		return "没有战技"
 	if(dummy_level?.basic)
@@ -1489,7 +1507,7 @@
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
 		return "熟练度不足（[special_skill_label(special, weapon)]）"
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
-	if(fits_special_budget(reserve, cost))
+	if(fits_special_budget(reserve, cost, preview_balance))
 		return cost
 	if(istype(special, /datum/special_intent/limbguard) && istype(weapon, /obj/item/rogueweapon/shield))
 		// 只为有明确拦截机会的盾护缩小额外余量。扣除启动费仍须留足完整防御及维持费用。
@@ -1511,7 +1529,7 @@
 	if(!weapon)
 		return fighter.unarmed_special
 
-/datum/z121_ai_fight/proc/weapon_special_plans(reserve, opening, start_after = 0, feint_setup = FALSE, turf/counter_position, swapping = FALSE)
+/datum/z121_ai_fight/proc/weapon_special_plans(reserve, opening, start_after = 0, feint_setup = FALSE, turf/counter_position, swapping = FALSE, preview_balance)
 	var/hand = swapping ? fighter.get_inactive_hand_index() : fighter.active_hand_index
 	var/obj/item/weapon = fighter.get_item_for_held_index(hand)
 	var/datum/intent/intent = swapping ? fighter.o_intent : fighter.a_intent
@@ -1519,9 +1537,11 @@
 	if(swapping && (!istype(weapon, /obj/item/rogueweapon) || weapon.wielded || !melee_intent(intent, weapon) || counter_hand_ready_at(hand) > world.time + start_after))
 		return
 	var/datum/special_intent/special = held_special(weapon)
-	var/cost = special_cost_or_reason(special, weapon, reserve, start_after)
+	// 留耐只预估下一笔自然恢复。共享冷却、失败重试和持械条件现在就必须满足。
+	var/preview = !isnull(preview_balance)
+	var/cost = special_cost_or_reason(special, weapon, reserve, preview ? 0 : start_after, preview_balance)
 	var/list/evaluation
-	if(!swapping && !feint_setup && !start_after && (!counter_position || counter_position == fighter.loc))
+	if(!preview && !swapping && !feint_setup && !start_after && (!counter_position || counter_position == fighter.loc))
 		evaluation = list("at" = world.time, "weapon" = REF(weapon), "unsafe" = recap_unsafe_attacks, "reason" = isnum(cost) ? "无法安全覆盖目标" : cost)
 		special_evaluation = evaluation
 	if(!isnum(cost) || weapon?.obj_broken || fighter.check_arm_grabbed(hand))
@@ -1531,6 +1551,8 @@
 			evaluation["reason"] = "战技提交连续失败"
 		return
 	var/utility = istype(special, /datum/special_intent/limbguard) || istype(special, /datum/special_intent/dagger_dash)
+	if(preview && (utility || fits_special_budget(reserve, cost)))
+		return
 	if(utility)
 		if(evaluation)
 			evaluation["reason"] = "当前为辅助战技"
@@ -1561,7 +1583,7 @@
 	var/controls = shin || axe || istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)
 	if(counter_position && opening && armor_stops && !controls)
 		return
-	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, armor_stops, special_aim)
+	var/list/plans = special_target_plans(special, weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, counter_position, evaluation, armor_stops, special_aim, preview_balance)
 	if(!length(plans))
 		return
 	if(evaluation)
@@ -1724,7 +1746,7 @@
 	var/side = user.used_hand == 1 ? -1 : 1
 	return list(list(-side, 0), list(0, 0, 0.2 SECONDS), list(side, 0, 0.4 SECONDS))
 
-/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position, list/evaluation, armor_stops, list/special_aim)
+/datum/z121_ai_fight/proc/special_target_plans(datum/special_intent/special, obj/item/weapon, opening, cost, reserve, aim_weight, start_after, feint_setup, turf/counter_position, list/evaluation, armor_stops, list/special_aim, preview_balance)
 	var/backstep = istype(special, /datum/special_intent/polearm_backstep)
 	if(backstep && counter_position && counter_position != fighter.loc)
 		return
@@ -1767,7 +1789,7 @@
 					var/turf/center = locate(predicted.x - offset[1], predicted.y - offset[2], predicted.z)
 					if(center)
 						candidates |= center
-	var/resource_weight = attack_stamina_weight(cost, reserve)
+	var/resource_weight = attack_stamina_weight(cost, reserve, preview_balance)
 	var/value_multiplier = aim_weight * resource_weight
 	var/remaining = max(0, opening - start_after)
 	if(start_after && opening)
@@ -1814,7 +1836,7 @@
 		if(special.use_clickloc && (click_tile.density || !sees(click_tile)))
 			continue
 		var/list/choice = list("target" = special.use_clickloc ? origin : enemy, "cost" = cost, "start_delay" = start_after)
-		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve, pressure, area_preview, wear_share)
+		var/waves_value = special_target_value(origin, wave_offsets, special, weapon, remaining, choice, ready_after, escape_exits, visible, feint_setup, counter_position, evaluation, reserve, pressure, area_preview, wear_share, preview_balance)
 		if(waves_value <= 0)
 			continue
 		var/weak_followup = shin && armor_stops && !choice["shin_chase"] && (!choice["control_followup"] || (choice["follow_wear_only"] && !choice["follow_focus"]))
@@ -1859,7 +1881,7 @@
 			plans += list(choice)
 	return plans
 
-/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve, list/pressure, list/area_preview, wear_share = 0)
+/datum/z121_ai_fight/proc/special_target_value(turf/origin, list/wave_offsets, datum/special_intent/special, obj/item/weapon, opening, list/choice, ready_after, list/escape_exits, list/visible, feint_setup, turf/counter_position, list/evaluation, reserve, list/pressure, list/area_preview, wear_share = 0, preview_balance)
 	var/value = 0
 	var/protected_body = spell_direct_protected(enemy)
 	var/wave_number = 0
@@ -1934,7 +1956,7 @@
 			power *= fixed_species_weight(special, weapon, time_to_hit, feint_setup, choice, power)
 		var/can_control = (shin || axe) ? !length(expected - tiles) : (length(expected) == 1 && (istype(special, /datum/special_intent/whip_coil) || istype(special, /datum/special_intent/ground_smash)))
 		if(can_control && !choice["control_followup"] && !feint_setup && !targeting_disabled())
-			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after, !!pressure, choice)
+			var/bonus = control_followup_value(special, weapon, counter_position || fighter.loc, expected, choice["cost"], reserve, time_to_hit, choice["start_delay"] + ready_after, !!pressure, choice, preview_balance)
 			if(bonus > 0)
 				power += bonus
 				raw_power += bonus
@@ -1973,6 +1995,9 @@
 		if(isnull(choice["windup"]) || choice["windup"] > effect_at)
 			choice["windup"] = effect_at
 		var/recovery = max(SSfastprocess.wait, ready_after - effect_at)
+		// 为战技主动停手的时间也占用本轮进攻机会。现有冷却、抢位预演仍沿用原来的评分。
+		if(!isnull(preview_balance))
+			effect_at += choice["start_delay"]
 		value += attack_timing_value(power, effect_at, recovery, opening) * coverage
 		if(construct_policy)
 			choice["generic_waves"] += attack_timing_value(raw_power, effect_at, recovery, opening) * coverage

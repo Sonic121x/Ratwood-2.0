@@ -49,12 +49,15 @@
 		if(ring.active)
 			effects["临时抗魔"] = ring.cooldowny + ring.activetime
 	var/datum/component/magic_item/enchantment = source.GetComponent(/datum/component/magic_item)
+	capture_item_traits(source, source.loc, enchantment)
 	if(!enchantment)
 		return
 	var/static/list/independent = list(
 		/datum/magic_item/superior/nightvision, /datum/magic_item/superior/unbreaking,
 		/datum/magic_item/superior/featherstep, /datum/magic_item/superior/fireresist,
 		/datum/magic_item/superior/trekk, /datum/magic_item/greater/lifesteal,
+		/datum/magic_item/superior/climbing, /datum/magic_item/superior/thievery,
+		/datum/magic_item/greater/sharpshooter, /datum/magic_item/mundane/mining,
 		/datum/magic_item/mundane/nomagic, /datum/magic_item/mundane/silver, /datum/magic_item/mundane/xylix,
 		/datum/magic_item/mythic/briarcurse)
 	var/static/list/omissions = list(
@@ -68,16 +71,185 @@
 		/datum/magic_item/greater/returningweapon = "不绑定召回法术或召回原件")
 	var/list/runes = list()
 	for(var/datum/magic_item/rune in enchantment.magical_effects)
+		if(QDELETED(rune))
+			continue
 		if(!(rune.type in independent))
 			var/reason = omissions[rune.type] || "只保留已有数值，不触发该符文的额外效果"
 			note += "未模拟[initial(rune.name)]（[reason]）。"
 			continue
+		capture_skill_rune(rune)
 		runes += list(list(rune.type, rune_state(rune)))
 	if(length(runes))
 		effects["符文"] = runes
-		var/mob/living/wearer = source.loc
-		if(wearer.has_status_effect(/datum/status_effect/debuff/enchantmenttriggered))
-			note += "保留物品自己的触发计时，角色共享的附魔冷却按开场状态重置。"
+
+// 原件和附魔的引用只在采样时用于核对来源。快照里只保存特性名与通用来源键。
+/datum/z121_mirror_gear/proc/capture_item_traits(obj/item/source, mob/living/carbon/human/body, datum/component/magic_item/magic)
+	if(!islist(body.status_traits))
+		return
+	var/list/owners = list(source, REF(source), "eoramask_[REF(source)]")
+	var/list/generic = list()
+	var/list/named = list(TRAIT_GENERIC = generic)
+	if(!held_index || source.wielded)
+		owners += list(source.type, "[source.type]")
+	for(var/datum/magic_item/rune in magic?.magical_effects)
+		if(QDELETED(rune))
+			continue
+		owners += list(rune, REF(rune))
+		if(("active_item" in rune.vars) && rune.vars["active_item"])
+			owners += list(rune.type, "[rune.type]")
+		if(!held_index && istype(rune, /datum/magic_item/mundane/nomagic))
+			generic |= TRAIT_SPELLCOCKBLOCK
+	if(effects["持械技能"] && effects["持械技能"][5])
+		generic |= TRAIT_SKILLBLESSED
+	if(istype(source, /obj/item/rogueweapon/spear/keep_standard) && (body.job == "Man at Arms" || body.job == "Janissary"))
+		generic |= list(TRAIT_HARDDISMEMBER, TRAIT_IGNOREDAMAGESLOWDOWN)
+	if(source == body.wear_ring)
+		if(istype(source, /obj/item/clothing/ring/statrontz))
+			generic |= TRAIT_STRENGTH_UNCAPPED
+		else if(istype(source, /obj/item/clothing/ring/statdorpel))
+			generic |= list(TRAIT_STRENGTH_UNCAPPED, TRAIT_INFINITE_STAMINA)
+	if(source == body.wear_neck)
+		if(istype(source, /obj/item/clothing/neck/roguetown/psicross/malum/secret))
+			generic |= list(TRAIT_SMITHING_EXPERT, TRAIT_FORGEBLESSED)
+		else if(istype(source, /obj/item/clothing/neck/roguetown/psicross/weeping))
+			generic |= list(TRAIT_PSYCHOSIS, TRAIT_NOCSHADES, TRAIT_DNR, TRAIT_STRONGKICK, TRAIT_STRENGTH_UNCAPPED)
+		else if(istype(source, /obj/item/clothing/neck/roguetown/dragon_scale))
+			named[CULT_TRAIT] = body.mind?.special_role == "Bandit" ? list(TRAIT_DARKVISION, TRAIT_HARDDISMEMBER, TRAIT_IGNOREDAMAGESLOWDOWN) : list(TRAIT_PSYCHOSIS)
+		else if(istype(source, /obj/item/clothing/neck/roguetown/collar/prisoner))
+			named["castificocollar"] = list(TRAIT_PACIFISM, TRAIT_SPELLCOCKBLOCK)
+	if(source == body.wear_mask)
+		if(istype(source, /obj/item/clothing/mask/rogue/spectacles/goggles))
+			generic |= TRAIT_SANDSTORM_GOGGLES
+		else if(istype(source, /obj/item/clothing/mask/rogue/lordmask/naledi))
+			named[CLOTHING_TRAIT] = list(TRAIT_SANDSTORM_GOGGLES)
+		else if(istype(source, /obj/item/clothing/mask/rogue/spectacles/inq) || istype(source, /obj/item/clothing/mask/rogue/facemask/steel/confessor/lensed))
+			named["redlens"] = list(TRAIT_NOCSHADES)
+	if(source == body.head)
+		if(istype(source, /obj/item/clothing/head/roguetown/headband/bloodied))
+			generic |= list(TRAIT_SILVER_BLESSED, TRAIT_ZOMBIE_IMMUNE)
+		else if(istype(source, /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/berserker) || istype(source, /obj/item/clothing/head/roguetown/helmet/heavy/graggar))
+			generic |= TRAIT_BITERHELM
+	if(source == body.wear_shirt || source == body.wear_armor)
+		if(istype(source, /obj/item/clothing/suit/roguetown/shirt/robe/priest) || istype(source, /obj/item/clothing/suit/roguetown/shirt/robe/monk/holy))
+			generic |= TRAIT_MONK_ROBE
+	if(!held_index && !(source.item_flags & IN_STORAGE))
+		for(var/datum/component/armour_filtering/filter in source.GetComponents(/datum/component/armour_filtering))
+			if(filter.user_has_required_trait(body) && !filter.is_magedex_dislike())
+				generic |= (filter.positive ? TRAIT_ARMOUR_LIKED : TRAIT_ARMOUR_DISLIKED)
+	var/list/granted = list()
+	var/list/origins = list()
+	for(var/id in body.status_traits)
+		if(!istext(id) || !islist(body.status_traits[id]))
+			continue
+		for(var/origin in body.status_traits[id])
+			if(origin in owners)
+				granted |= id
+			else if(istext(origin) && islist(named[origin]) && (id in named[origin]))
+				granted |= id
+				if(!origins[id])
+					origins[id] = list()
+				origins[id] |= origin
+	if(length(granted))
+		effects["装备特性"] = granted
+		effects["特性来源"] = origins
+
+// 部分装备共用同一来源键，另一些因改用替身而失去原生穿戴回调。
+// 按副本实例另记一份来源，卸下任一件都不会清除另一件或角色本身的特性。
+/datum/component/z121_mirror_traits
+	dupe_mode = COMPONENT_DUPE_UNIQUE
+	var/list/granted
+	var/original_slot
+	var/datum/weakref/holder
+
+/datum/component/z121_mirror_traits/Initialize(list/traits)
+	if(!isitem(parent) || !length(traits))
+		return COMPONENT_INCOMPATIBLE
+	granted = traits.Copy()
+	RegisterSignal(parent, COMSIG_ITEM_EQUIPPED, PROC_REF(on_equip))
+	RegisterSignal(parent, COMSIG_ITEM_DROPPED, PROC_REF(on_drop))
+
+/datum/component/z121_mirror_traits/proc/on_equip(obj/item/item, mob/living/user, slot)
+	SIGNAL_HANDLER
+	clear_traits()
+	if(!istype(user, /mob/living/carbon/human/species/z121_practice/combat_dummy))
+		return
+	if(isnull(original_slot))
+		original_slot = slot
+	if(slot != original_slot)
+		return
+	holder = WEAKREF(user)
+	for(var/id in granted)
+		ADD_TRAIT(user, id, REF(src))
+
+/datum/component/z121_mirror_traits/proc/on_drop()
+	SIGNAL_HANDLER
+	clear_traits()
+
+/datum/component/z121_mirror_traits/proc/clear_traits()
+	var/mob/living/user = holder?.resolve()
+	holder = null
+	if(!QDELETED(user))
+		for(var/id in granted)
+			REMOVE_TRAIT(user, id, REF(src))
+
+/datum/component/z121_mirror_traits/Destroy(force = FALSE, silent = FALSE)
+	clear_traits()
+	return ..()
+
+// 原生符文把实际提升的等级保存在各自的封顶标记里。只扣除已生效的部分，
+// 重新穿戴时由副本依据人偶当前技能（包括手调值）计算自己的提升。
+/datum/z121_mirror_gear/proc/capture_skill_rune(datum/magic_item/rune)
+	var/list/bonus = effects["技能符文"] || list()
+	if(istype(rune, /datum/magic_item/superior/climbing))
+		var/datum/magic_item/superior/climbing/climb = rune
+		if(climb.active_item)
+			bonus["[/datum/skill/misc/climbing]"] += climb.masterclimber ? 1 : 2
+	else if(istype(rune, /datum/magic_item/superior/thievery))
+		var/datum/magic_item/superior/thievery/thief = rune
+		if(thief.active_item && !thief.legendstealer)
+			bonus["[/datum/skill/misc/stealing]"] += thief.masterstealer ? 1 : 2
+		if(thief.active_item && !thief.legendlockpick)
+			bonus["[/datum/skill/misc/lockpicking]"] += 1
+	else if(istype(rune, /datum/magic_item/greater/sharpshooter))
+		var/datum/magic_item/greater/sharpshooter/archer = rune
+		if(archer.active_item && !archer.legendbow)
+			bonus["[/datum/skill/combat/bows]"] += archer.masterbow ? 1 : 2
+		if(archer.active_item && !archer.legendcrossbow)
+			bonus["[/datum/skill/combat/crossbows]"] += archer.mastercrossbow ? 1 : 2
+		if(archer.active_item && !archer.legendsling)
+			bonus["[/datum/skill/combat/slings]"] += archer.mastersling ? 1 : 2
+	else if(istype(rune, /datum/magic_item/mundane/mining))
+		var/datum/magic_item/mundane/mining/miner = rune
+		if(miner.active_item && !miner.max_skill)
+			bonus["[/datum/skill/labor/mining]"] += 1
+	else
+		return
+	effects["技能符文"] = bonus
+
+/datum/z121_mirror_gear/proc/strip_skill_bonuses(list/skills)
+	var/list/bonus = effects["技能符文"]
+	for(var/key in bonus)
+		if(isnum(skills[key]))
+			skills[key] = max(SKILL_LEVEL_NONE, skills[key] - bonus[key])
+
+// 训练副本按实际穿戴时的技能增幅撤回，避免在卸下时对技能类型路径做减法。
+/datum/magic_item/greater/sharpshooter/z121_mirror/on_drop(obj/item/i, mob/living/user)
+	if(!active_item)
+		return
+	active_item = FALSE
+	user.change_stat(STATKEY_PER, -2)
+	if(!legendbow)
+		user.adjust_skillrank(/datum/skill/combat/bows, masterbow ? -1 : -2, TRUE)
+	if(!legendcrossbow)
+		user.adjust_skillrank(/datum/skill/combat/crossbows, mastercrossbow ? -1 : -2, TRUE)
+	if(!legendsling)
+		user.adjust_skillrank(/datum/skill/combat/slings, mastersling ? -1 : -2, TRUE)
+	masterbow = FALSE
+	legendbow = FALSE
+	mastercrossbow = FALSE
+	legendcrossbow = FALSE
+	mastersling = FALSE
+	legendsling = FALSE
 
 // 触发时刻沿用世界时钟，穿戴产生的 active_item 等标记由副本自己的回调维护。
 /datum/z121_mirror_gear/proc/rune_state(datum/magic_item/rune)
@@ -157,7 +329,7 @@
 			issues += "抗魔范围或剩余次数"
 	else if(protect)
 		issues += "额外抗魔"
-	if(effects["临时抗魔"] > world.time && !item.vars["active"])
+	if(effects["临时抗魔"] > world.time && (!("active" in item.vars) || !item.vars["active"]))
 		issues += "抗魔戒指未激活"
 	var/datum/component/magic_item/magic = item.GetComponent(/datum/component/magic_item)
 	var/list/actual = magic?.magical_effects?.Copy()
@@ -246,18 +418,30 @@
 		if(rune)
 			existing -= rune
 		else
-			rune = new rune_type()
+			if(rune_type == /datum/magic_item/greater/sharpshooter)
+				rune = new /datum/magic_item/greater/sharpshooter/z121_mirror()
+			else
+				rune = new rune_type()
 			item.AddComponent(/datum/component/magic_item, rune)
 		var/list/state = row[2]
 		for(var/field in state)
 			rune.vars[field] = state[field]
+	// 持械祝福的标记必须由实际生效的那只手维护；护甲偏好需要根据手调特性重新判定。
+	var/list/captured_traits = effects["装备特性"]
+	if(length(captured_traits))
+		var/list/granted = captured_traits.Copy()
+		granted -= TRAIT_SKILLBLESSED
+		if(item_path == source_type)
+			granted -= list(TRAIT_ARMOUR_LIKED, TRAIT_ARMOUR_DISLIKED)
+		if(length(granted))
+			item.AddComponent(/datum/component/z121_mirror_traits, granted)
 
 // 仅扣除原生装备回调直接写入的属性。状态效果和临时技能由镜像配置分别处理。
 /datum/z121_mirror_gear/proc/applied_stats(obj/item/item, mob/living/carbon/human/body, intrinsic_only = FALSE)
 	var/list/bonus = list()
 	if(QDELETED(item) || QDELETED(body) || item.loc != body)
 		return bonus
-	if(item.vars["active_item"])
+	if(("active_item" in item.vars) && item.vars["active_item"])
 		if(istype(item, /obj/item/clothing/ring/statgemerald))
 			bonus = list(STATKEY_SPD = 1, STATKEY_LCK = 1)
 		else if(istype(item, /obj/item/clothing/ring/statonyx))
@@ -282,12 +466,12 @@
 			bonus = list(STATKEY_LCK = 5, STATKEY_CON = -5)
 		else if(istype(item, /obj/item/clothing/suit/roguetown/armor/plate/ancient/artificer))
 			bonus = item.vars["mode"] == 1 ? list(STATKEY_INT = 3) : list(STATKEY_STR = 2, STATKEY_WIL = 2)
-	if(item.vars["goodluckactivated"])
+	if(("goodluckactivated" in item.vars) && item.vars["goodluckactivated"])
 		bonus[STATKEY_LCK] += 1
-	if(item.vars["bronzeplatecumbersome"])
+	if(("bronzeplatecumbersome" in item.vars) && item.vars["bronzeplatecumbersome"])
 		bonus[STATKEY_CON] += 1
 		bonus[STATKEY_SPD] -= 1
-	if(istype(item, /obj/item/clothing/head/roguetown/wizhat/gen/wise) && body.head == item && body.statindex["wisehat"])
+	if(istype(item, /obj/item/clothing/head/roguetown/wizhat/gen/wise) && body.head == item && body.statindex?["wisehat"])
 		bonus[STATKEY_INT] += 2
 	if(intrinsic_only)
 		return bonus
@@ -298,6 +482,12 @@
 	for(var/datum/magic_item/mundane/xylix/luck in enchantment?.magical_effects)
 		if(luck.active_item)
 			bonus[STATKEY_LCK] += 1
+	for(var/datum/magic_item/greater/sharpshooter/archer in enchantment?.magical_effects)
+		if(archer.active_item)
+			bonus[STATKEY_PER] += 2
+	for(var/datum/magic_item/mundane/mining/miner in enchantment?.magical_effects)
+		if(miner.active_item)
+			bonus[STATKEY_WIL] += 1
 	var/datum/component/z121_item_stat_bonuses/custom = item.GetComponent(/datum/component/z121_item_stat_bonuses)
 	if(custom?.holder == body)
 		for(var/key in custom.actual_bonuses)

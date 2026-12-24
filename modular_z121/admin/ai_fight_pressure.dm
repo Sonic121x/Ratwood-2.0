@@ -38,6 +38,14 @@
 	add_parry_followup_stats(stats)
 	return stats
 
+/datum/z121_ai_fight/proc/rest_reply_metrics()
+	return list(
+		"出手轮数" = rest_reply_rounds,
+		"超限轮数" = rest_reply_overruns,
+		"冻结回耐应急还击次数" = frozen_rest_replies,
+		"两次防守后最小预计余量" = isnull(min_rest_reply_margin) ? "无" : min_rest_reply_margin,
+	)
+
 // 普攻信号和接收方提前拦截互斥。仅在其中一个入口确认本轮还击，追加击不重记。
 /datum/z121_ai_fight/proc/record_rest_commit(list/stats, datum/intent/intent)
 	if(!rest_reply_active || fighter.dualwield_processing)
@@ -46,9 +54,22 @@
 	refund_reply_until = 0
 	rest_reply_used = TRUE
 	stats += rest_replies
-	if(critical_rest_plan)
+	if(rest_strike_plan?["critical"])
 		critical_rest_used = TRUE
 		stats += critical_rest_replies
+	if(!dummy_level && rest_strike_plan)
+		// 冻结自然回耐时可能长期无法结束回气，原有应急出手单列，不混入普通回气的每轮上限。
+		if(rest_strike_plan["pressured"])
+			rest_round_replies++
+			if(rest_round_replies == 1)
+				rest_reply_rounds++
+			else if(rest_round_replies == 2)
+				rest_reply_overruns++
+		else
+			frozen_rest_replies++
+		var/margin = rest_strike_plan["margin"]
+		if(isnum(margin) && (isnull(min_rest_reply_margin) || margin < min_rest_reply_margin))
+			min_rest_reply_margin = margin
 	rest_reply_reasons[rest_reply_active]++
 	if(!dummy_level?.basic)
 		dummy_record?.event("回气自救还击", "[rest_reply_active]，原地使用[intent.name]，继续回气")

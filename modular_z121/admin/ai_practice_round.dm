@@ -3,7 +3,10 @@
 	aggressive = FALSE
 	wander = FALSE
 
-/mob/living/carbon/human/species/z121_practice/Initialize(mapload, species_path)
+/mob/living/carbon/human/species/z121_practice/Initialize(mapload, species_path, datum/z121_practice_round/duel)
+	// set_species() 可能在 new 返回前抛错，场次必须能回收尚未完成初始化的身体。
+	if(duel)
+		duel.pawn = src
 	race = species_path
 	. = ..()
 	real_name = "对练副本"
@@ -90,6 +93,15 @@
 	finish(trap_message)
 	return FALSE
 
+/datum/z121_practice_round/proc/create_opponent_body(datum/z121_practice_config/config)
+	var/species_path = text2path(config.species_id)
+	if(!ispath(species_path, /datum/species) || !(config.species_id in z121_practice_species()))
+		return "请选择有效种族。"
+	pawn = new pawn_type(origin, species_path, src)
+	if(QDELETED(pawn) || pawn.dna?.species?.type != species_path)
+		return "对练副本的种族初始化失败。"
+	return null
+
 /datum/z121_practice_round/proc/spawn_opponent(datum/z121_practice_config/config)
 	opening_stage = "选择安全出生点"
 	origin = find_position(config.opening_side_mask())
@@ -97,18 +109,14 @@
 		finish(no_position_message)
 		return
 	opening_stage = "创建种族与身体"
-	var/species_path = text2path(config.species_id)
-	if(!ispath(species_path, /datum/species) || !(config.species_id in z121_practice_species()))
-		finish("请选择有效种族。")
-		return
-	pawn = new pawn_type(origin, species_path)
-	if(QDELETED(pawn) || pawn.dna?.species?.type != species_path)
-		finish("对练副本的种族初始化失败。")
+	var/error = create_opponent_body(config)
+	if(error)
+		finish(error)
 		return
 	for(var/obj/item/inherent in (pawn.get_equipped_items(TRUE) | pawn.held_items))
 		issued |= inherent.GetAllContents(/obj/item)
 	opening_stage = "配置属性与装备"
-	var/error = config.prepare(src)
+	error = config.prepare(src)
 	if(error)
 		finish(error)
 		return

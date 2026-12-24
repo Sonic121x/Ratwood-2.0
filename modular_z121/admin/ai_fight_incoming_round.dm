@@ -118,6 +118,8 @@
 		incoming.id = ++incoming_sequence
 		entry.incoming_round = incoming
 		entry.incoming_totals["独立来招"]++
+		if(!dummy_level)
+			learn_enemy_pace(entry, attacker)
 		if(pair && !isnull(pair.following_rounds))
 			if(pair.next_hand != attacker.active_hand_index || impact_at >= pair.chain_at + 3 SECONDS)
 				forget_paired_sequence()
@@ -173,6 +175,11 @@
 			incoming.id = ++incoming_sequence
 			entry.incoming_round = incoming
 			entry.incoming_totals["独立来招"]++
+			if(!dummy_level)
+				if(group_can_see(attacker))
+					learn_enemy_pace(entry, attacker)
+				else if(entry.learning)
+					entry.learning.swing_revision = null
 			if(entry == primary_foe)
 				forget_paired_sequence()
 				on_melee_threat(incoming.id, FALSE)

@@ -29,6 +29,9 @@
 #include "ai_fight_trials.dm"
 #include "ai_fight_stationary.dm"
 #include "ai_fight_group.dm"
+#include "ai_fight_learning.dm"
+#include "ai_fight_adaptation.dm"
+#include "ai_fight_special_wait.dm"
 #include "ai_fight_commitment.dm"
 #include "ai_fight_area.dm"
 
@@ -311,6 +314,7 @@
 		duel.finish(reason)
 		return
 	finishing = TRUE
+	cancel_special_wait("战斗结束")
 	var/datum/z121_fight_watch/watch = player?.z121_fight_watch
 	var/notify = !watch || watch.end_encounter(reason, !!own_condition)
 	if(dummy_record)
@@ -435,6 +439,7 @@
 	if(QDELETED(src) || level_landing_timer)
 		return
 	if(waiting)
+		cancel_special_wait("受控或失能")
 		finish_stall("等待恢复意识")
 		observe_ground_state()
 		if(!QDELETED(src) && z121_fight_enemy_awake(fighter))
@@ -459,6 +464,7 @@
 	if(react_to_warnings())
 		if(QDELETED(src))
 			return
+		cancel_special_wait("紧急避险")
 		finish_stall("紧急避险")
 		end_ready_opportunity(TRUE)
 		// 撤离由预警计时器优先处理。退路被堵或正在等移动冷却时也能开始起身。
@@ -592,6 +598,9 @@
 			plans += list(feint)
 			direct = prefer_defense_feint(direct, feint) ? feint : pressure_choice(plans)
 	var/list/choice = direct?["special"] ? choose_safe_attack(plans, approach_plan, preferred_plan = direct) : direct
+	// 只重排正常交锋的合法候选，反击、追击及已确认破绽沿用现场判断。
+	if(!dummy_level && ready && !opening && !other_hand_ready && !threatened && !recovering_stamina && !pursuit_time_left())
+		choice = adapt_offense(choice, plans, reserve)
 	if(!dummy_level && ready && !opening && !other_hand_ready && !threatened && !recovering_stamina && choice?["short_wear"])
 		var/hold = pressure_reserve(choice, reserve)
 		if(hold && !can_spend_stamina(choice["cost"] + hold, reserve))
@@ -1065,6 +1074,8 @@
 			return
 		if(!dummy_level?.basic && !state.threatened && !state.pressing && !state.other_hand_ready && !secure_strike(attack_aim) && try_predictive_bait(state.reserve))
 			return
+	if(!dummy_level && !reply && !timely && try_special_wait(state, attack_aim))
+		return
 	if(!timely && !state.disabled && !state.threatened && !pressed_intent && defer_costly_trade(attack_aim))
 		if(!reply)
 			cooldown_footwork(state)

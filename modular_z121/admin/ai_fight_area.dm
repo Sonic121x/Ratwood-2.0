@@ -3,7 +3,8 @@
 /datum/z121_ai_fight/proc/cleave_safe(datum/cleave_pattern/pattern, mob/living/victim, list/turfs, list/others, preview = FALSE)
 	if((victim != enemy && (duel || !preview)) || (sustained_combat() && !area_enemy(victim)))
 		return FALSE
-	if(duel || opponent_count() <= 1)
+	// 回气还击不接额外目标，避免每个闪避者另扣一次失误费用。击退后仍走同一复核。
+	if(duel || opponent_count() <= 1 || (!dummy_level && rest_reply_active))
 		return !pattern.count_cleave_targets(fighter, victim, turfs)
 	for(var/turf/tile as anything in turfs)
 		for(var/mob/living/other in tile)

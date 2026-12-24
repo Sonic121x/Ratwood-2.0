@@ -97,6 +97,7 @@
 	if(QDELETED(src) || is_searching() || QDELETED(fighter) || (!switching && QDELETED(enemy)) || isnull(last_seen_at))
 		return
 	mark_pilot_fatigue(switching ? "切换敌人" : "失联")
+	cancel_special_wait("目标变化")
 	rest_rear_failure = null
 	clear_pilot_focus()
 	if(weapon_switch)

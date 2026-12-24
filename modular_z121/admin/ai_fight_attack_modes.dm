@@ -145,11 +145,12 @@
 	return !paired || strong_reply_reaches(paired, start_after + windup + follow_delay, position)
 
 // 同一轮进攻的普攻和战技共用耐力折价。储备已在入选前单独核对。
-/datum/z121_ai_fight/proc/attack_stamina_weight(cost, reserve)
+/datum/z121_ai_fight/proc/attack_stamina_weight(cost, reserve, preview_balance)
 	if(HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return 1
-	var/available = max(1, fighter.max_stamina - fighter.stamina - reserve)
-	var/pressure = dummy_level?.basic ? 0 : clamp((fighter.stamina / max(1, fighter.max_stamina) - 0.3) / 0.2, 0, 1)
+	var/spent = isnull(preview_balance) ? fighter.stamina : fighter.max_stamina - preview_balance
+	var/available = max(1, fighter.max_stamina - spent - reserve)
+	var/pressure = dummy_level?.basic ? 0 : clamp((spent / max(1, fighter.max_stamina) - 0.3) / 0.2, 0, 1)
 	return available / (available + cost * (1 + pressure))
 
 // 原生 try_crit 对相应伤害类型有额外判定。这里只给可穿透的本体伤害有限权重，不预掷重创。
