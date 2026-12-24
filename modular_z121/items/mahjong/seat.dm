@@ -4,6 +4,7 @@
 	var/account
 	var/datum/weakref/body
 	var/label = "空位"
+	var/voice_id = 0
 	var/points = 25000
 	var/wind = 28
 	var/list/hand
@@ -20,6 +21,7 @@
 	var/list/answer
 	var/bank = 0
 	var/asked_at = 0
+	var/countdown_played = FALSE
 	var/revision = 0
 
 /datum/mj_seat/New(index)
@@ -43,11 +45,6 @@
 	choices = list()
 	answer = null
 	asked_at = 0
-	revision++
-
-/datum/mj_seat/proc/ask(list/options)
-	choices = options
-	asked_at = world.time
 	revision++
 
 /datum/mj_seat/proc/find_action(action_type)

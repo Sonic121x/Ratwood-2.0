@@ -6,6 +6,7 @@ import { Controls } from './Actions';
 import { Board } from './Board';
 import { Results } from './Results';
 import { DoraLights, Tile } from './Tiles';
+import { VoicePicker } from './VoicePicker';
 import './mahjong.scss';
 
 const modes = { east: '东风战', south: '半庄战' };
@@ -32,6 +33,7 @@ export type Meld = {
 export type Player = {
   id: number;
   name: string;
+  voice: number;
   status: 'empty' | 'human' | 'bot' | 'away';
   wind: number;
   points: number;
@@ -71,6 +73,7 @@ export type MahjongData = {
   me: number;
   reclaim: number;
   players: Player[];
+  voices: string[];
   round: number;
   kyoku: number;
   dealer: number;
@@ -127,6 +130,7 @@ function Lobby({ data, send }: TableProps) {
 
 function LobbyControls({ data, send }: TableProps) {
   const occupied = data.players.filter((p) => p.status === 'human').length;
+  const mine = data.players.find((p) => p.id === data.me && p.status === 'human');
   return (
     <>
       <div className="mj-settings">
@@ -156,6 +160,9 @@ function LobbyControls({ data, send }: TableProps) {
         </div>
         <p className="mj-sub">每次操作的基础秒数 + 每局共用的长考秒数。吃、碰、杠也会消耗时间。</p>
       </div>
+      {mine && !data.returnBlocked && !!data.voices?.length && (
+        <VoicePicker key={mine.id} voices={data.voices} current={mine.voice} send={send} />
+      )}
       {!!data.message && <div className="mj-notice">{data.message}</div>}
       {data.host ? (
         <button type="button" className="mj-brass mj-start" onClick={() => send('start')}>

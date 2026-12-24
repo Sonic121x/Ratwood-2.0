@@ -88,6 +88,7 @@ function SeatHand({ player, reveal }: { player: Player; reveal: boolean }) {
 
 function Seat({ player, data, send, focus }: TableProps & { player: Player; focus: number }) {
   const mine = !data.ghost && player.id === data.me;
+  const voice = data.voices?.[player.voice - 1];
   const turn = player.id === data.turn && data.stage === 'play';
   const take = !data.ghost && !data.returnBlocked && !data.me && !data.reclaim
     && player.status === 'bot' && data.stage === 'play';
@@ -106,7 +107,9 @@ function Seat({ player, data, send, focus }: TableProps & { player: Player; focu
           <b className="mj-wind" title={player.id === data.dealer ? '庄家' : undefined}>
             {wind(player.wind)}
           </b>
-          <span className="mj-name" title={player.name}>{mine ? '我' : player.name}</span>
+          <span className="mj-name" title={voice ? player.name + ' · 语音 ' + voice : player.name}>
+            {mine ? '我' : player.name}
+          </span>
           {player.status === 'away' && <span className="mj-sub">托管</span>}
           <strong>{player.points.toLocaleString('en-US')}</strong>
           {player.riichi > 0 && <span className="mj-tag">{player.riichi === 2 ? '双立直' : '立直'}</span>}

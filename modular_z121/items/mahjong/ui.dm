@@ -17,6 +17,15 @@
 		ui.set_autoupdate(FALSE)
 		ui.open()
 
+/obj/structure/mahjong_table/ui_close(mob/user)
+	game?.stop_clip(user)
+
+/obj/structure/mahjong_table/ui_static_data(mob/user)
+	var/list/names = list()
+	for(var/voice_name in game.voice_catalog)
+		names += voice_name
+	return list("voices" = names)
+
 /obj/structure/mahjong_table/ui_data(mob/user)
 	if(!game?.can_watch(user))
 		return list()
@@ -27,13 +36,14 @@
 	if(.)
 		return
 	var/mob/user = usr
-	if(ui.user != user || !game?.at_table(user) || user.shared_ui_interaction(src) != UI_INTERACTIVE || !user.canUseTopic(src))
+	if(ui.closing || !ui.initialized || ui.user != user || !game?.at_table(user) || user.shared_ui_interaction(src) != UI_INTERACTIVE || !user.canUseTopic(src))
 		return FALSE
 	return game.request(user, action, params)
 
 /datum/mj_seat/proc/public_info()
 	return list(
 		"id" = id, "name" = label, "status" = status, "wind" = wind,
+		"voice" = voice_id,
 		"points" = points, "count" = hand.len, "riichi" = riichi,
 		"river" = river, "melds" = melds,
 	)
@@ -100,6 +110,8 @@
 	if(action == "leave")
 		leave_seat(player)
 		return TRUE
+	if(stage == "lobby" && (action == "select_voice" || action == "preview_voice"))
+		return voice_request(user, player, action, params)
 	if(stage == "lobby" && host_id == player.id)
 		switch(action)
 			if("mode")

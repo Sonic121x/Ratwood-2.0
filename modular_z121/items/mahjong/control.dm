@@ -24,6 +24,9 @@
 	return null
 
 /datum/mj_game/proc/watch(datum/mj_seat/player, mob/user)
+	// 托管位回座保留原声。中途接手电脑席时，未选过语音就沿用该席的随机语音。
+	if(player.status != "away")
+		player.voice_id = user.client.player_details?.mj_voice_id || player.voice_id
 	player.status = "human"
 	player.account = user.ckey
 	player.body = WEAKREF(user)
@@ -60,6 +63,8 @@
 			leave_seat(player)
 
 /datum/mj_game/proc/leave_seat(datum/mj_seat/player)
+	if(stage == "lobby")
+		stop_clip(player.body?.resolve())
 	unwatch(player)
 	player.revision++
 	player.status = "away"
@@ -76,6 +81,7 @@
 					break
 		if(!host_id)
 			stop_clock()
+			clear_announcements()
 		return
 	if(!has_human())
 		reset_lobby()

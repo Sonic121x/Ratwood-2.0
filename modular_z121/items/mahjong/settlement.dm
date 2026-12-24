@@ -78,8 +78,11 @@
 		result["lines"] += "[source.label]放铳。"
 	var/renchan = FALSE
 	var/first_winner = TRUE
+	var/has_yakuman = FALSE
 	for(var/datum/mj_seat/winner as anything in winners)
 		var/list/score = score_win(winner, tile, tsumo, phase == "chankan")
+		if(score["base"] >= 8000)
+			has_yakuman = TRUE
 		var/before = winner.points
 		if(winner.riichi)
 			result["ura"] = hidden_indicators()
@@ -93,6 +96,11 @@
 			sticks = 0
 		first_winner = FALSE
 		result["lines"] += "[winner.label]和牌，获得 [winner.points - before] 点。"
+	// 双响和三响按放铳者下家起的顺序选第一位赢家播报，结算效果全桌只播一轮。
+	announce_voice(winners[1], tsumo ? "tsumo" : "ron")
+	announce_clip('modular_z121/items/mahjong/sound/effects/mj_hule_fan_out.ogg')
+	if(has_yakuman)
+		announce_clip('modular_z121/items/mahjong/sound/effects/mj_yakuman.ogg')
 	finish_hand(renchan, FALSE, FALSE, winners.len == 2)
 
 /datum/mj_seat/proc/nagashi()

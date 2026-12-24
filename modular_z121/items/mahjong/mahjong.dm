@@ -2,6 +2,8 @@
 #include "tiles.dm"
 #include "seat.dm"
 #include "table.dm"
+#include "voice_catalog.dm"
+#include "audio.dm"
 #include "hand.dm"
 #include "yaku.dm"
 #include "score.dm"

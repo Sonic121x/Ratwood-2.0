@@ -42,6 +42,7 @@
 
 /datum/mj_game/Destroy()
 	stop_clock()
+	clear_announcements()
 	for(var/datum/mj_seat/player as anything in seats)
 		unwatch(player)
 	QDEL_LIST(seats)
@@ -55,6 +56,7 @@
 	return FALSE
 
 /datum/mj_game/proc/start_match()
+	assign_voices()
 	for(var/datum/mj_seat/player as anything in seats)
 		if(player.status == "empty")
 			player.status = "bot"
@@ -76,6 +78,7 @@
 
 /datum/mj_game/proc/reset_lobby()
 	stop_clock()
+	clear_announcements()
 	ghost_viewers.Cut()
 	generation++
 	stage = "lobby"
@@ -101,6 +104,8 @@
 		var/datum/mj_seat/player = seats[i]
 		if(player.status == "human")
 			player.reset_hand(1, 0)
+			var/mob/user = player.body?.resolve()
+			player.voice_id = user?.client?.player_details?.mj_voice_id || 0
 			player.points = 25000
 			if(!host_id)
 				host_id = i

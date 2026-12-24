@@ -23,7 +23,7 @@
 				tenpai += kind
 		if(kind in tenpai)
 			options += list(mj_option("riichi", list(tile)))
-	player.ask(options)
+	ask_player(player, options)
 
 /datum/mj_game/proc/discard_tile(datum/mj_seat/player, tile, declare)
 	if(declare)
@@ -38,30 +38,14 @@
 		var/list/previous = player.river[player.river.len]
 		side = previous["side"] && previous["taken"]
 	player.river += list(list("tile" = tile, "side" = side, "taken" = FALSE))
-	play_discard_sound()
+	if(declare)
+		announce_voice(player, "riichi")
 	last_discard = tile
 	drawn = 0
 	rinshan = FALSE
 	flip_kan_dora()
 	notice = declare ? "[player.label]宣告立直！" : "[player.label]打出了一张牌。"
 	offer_calls(tile)
-
-/// 只在弃牌落定时选一次声音，刷新、重开窗口和查牌都不会补播。
-/datum/mj_game/proc/play_discard_sound()
-	var/clack = pick(
-		'modular_z121/items/mahjong/sound/discard1.wav',
-		'modular_z121/items/mahjong/sound/discard2.wav',
-		'modular_z121/items/mahjong/sound/discard3.wav',
-	)
-	var/list/heard = list()
-	for(var/datum/tgui/ui in table.open_uis)
-		var/mob/listener = ui.user
-		if(ui.closing || !ui.initialized || !listener?.client || (listener.client in heard))
-			continue
-		if(table.ui_status(listener, ui.state) < UI_UPDATE)
-			continue
-		heard += listener.client
-		listener.playsound_local(null, clack, 46, FALSE, use_reverb = FALSE)
 
 /datum/mj_game/proc/choose(datum/mj_seat/player, list/option)
 	if(stage != "play" || !option || !(option in player.choices))

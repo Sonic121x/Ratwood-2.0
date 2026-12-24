@@ -59,8 +59,13 @@
 		notice = same_dealer ? "庄家连庄。" : "庄家轮换。"
 		result["lines"] += notice
 	var/list/delta = result["delta"]
+	var/has_transfer = FALSE
 	for(var/datum/mj_seat/player as anything in seats)
 		delta[player.id] = player.points - delta[player.id]
+		if(delta[player.id])
+			has_transfer = TRUE
+	if(!is_draw || has_transfer || stage == "end")
+		announce_clip('modular_z121/items/mahjong/sound/effects/mj_winlose.ogg')
 
 /datum/mj_game/proc/next_hand()
 	honba = next_honba

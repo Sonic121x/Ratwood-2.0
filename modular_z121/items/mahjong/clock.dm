@@ -73,6 +73,8 @@
 			var/list/answer = automatic(player)
 			if(answer && choose(player, answer))
 				changed = TRUE
+			else
+				check_countdown(player)
 			if(current != generation)
 				break
 	if(changed || world.time >= refresh_at)

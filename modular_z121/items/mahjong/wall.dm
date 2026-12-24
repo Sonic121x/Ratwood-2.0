@@ -1,4 +1,5 @@
 /datum/mj_game/proc/deal()
+	clear_announcements()
 	ghost_viewers.Cut()
 	stage = "play"
 	result = null
@@ -34,6 +35,7 @@
 	if(pending_dora)
 		indicators += dead_wall[5 + indicators.len * 2]
 		pending_dora = FALSE
+		announce_clip('modular_z121/items/mahjong/sound/effects/mj_new_dora.ogg')
 
 /datum/mj_game/proc/draw_tile(index, replacement = FALSE)
 	active = index

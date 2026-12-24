@@ -55,7 +55,7 @@
 			meld_options(player, options, tile)
 		if(options.len)
 			options += list(mj_option("pass"))
-			player.ask(options)
+			ask_player(player, options)
 	resolve_calls()
 
 /// 从放铳者的下家起收齐回应，双响/三响与网络到达顺序无关。
@@ -112,6 +112,7 @@
 	player.hand -= tiles
 	var/list/group = list("type" = option["type"], "tiles" = sortInsert(tiles + last_discard), "from" = active, "called" = last_discard)
 	player.melds += list(group)
+	announce_voice(player, option["type"])
 	active = player.id
 	interrupt_first_turn()
 	if(option["type"] == "kan")
@@ -139,6 +140,8 @@
 				group["tiles"] += tiles
 				break
 	pending_kan = null
+	// 暗杠和加杠须等抢杠判定完成，不能在提交动作时提前播报。
+	announce_voice(player, "kan")
 	interrupt_first_turn()
 	kan_count++
 	pending_dora = TRUE
