@@ -748,10 +748,10 @@
 	if(screenmob.hud_used)
 		if(screenmob.hud_used.hud_shown)
 			if(H.wear_ring)
-				H.wear_ring.screen_loc = rogueui_ringr
+				H.wear_ring.screen_loc = ui_id
 				screenmob.client.screen += H.wear_ring
 			if(H.belt)
-				H.belt.screen_loc = rogueui_belt
+				H.belt.screen_loc = ui_belt
 				screenmob.client.screen += H.belt
 			if(H.back)
 				H.back.screen_loc = ui_back

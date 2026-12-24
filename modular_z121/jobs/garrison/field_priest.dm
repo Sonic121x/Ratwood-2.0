@@ -5,6 +5,10 @@
 	maximum_possible_slots = 1
 	outfit = /datum/outfit/job/roguetown/manorguard/specialist/field_priest
 	allowed_patrons = ALL_PATRONS
+	subclass_stashed_items = list(
+		"《十神箴行录》" = /obj/item/book/rogue/bibble,
+		"《普赛顿圣典》" = /obj/item/book/rogue/bibble/psy,
+	)
 	traits_applied = list(TRAIT_ALCHEMY_EXPERT)
 	subclass_stats = list(STATKEY_INT = 1, STATKEY_CON = 1, STATKEY_WIL = 2)
 	subclass_skills = list(

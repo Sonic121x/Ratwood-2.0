@@ -1,9 +1,15 @@
+/datum/class_age_mod/garrison_warmage
+	target_age = AGE_OLD
+	minor_mod = 1
+	utility_mod = 3
+
 /datum/advclass/manorguard/warmage
 	name = "军阵术士"
 	tutorial = "破门槌撞上城门时，守军便要仰仗你的法术。战地法师受过锁甲训练，主修战阵防护术。魔导师穿轻装，拥有法师敏捷，可自选主法相。"
 	category_tags = list(CTAG_MENATARMS)
 	maximum_possible_slots = 1
 	outfit = /datum/outfit/job/roguetown/manorguard/specialist/warmage
+	age_mod = /datum/class_age_mod/garrison_warmage
 	traits_applied = list(TRAIT_ARCYNE)
 	subclass_stats = list(STATKEY_INT = 2, STATKEY_PER = 1, STATKEY_WIL = 1)
 	subclass_skills = list(

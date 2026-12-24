@@ -10,7 +10,7 @@
 		STATKEY_PER = 2,
 		STATKEY_WIL = 1,
 	)
-	traits_applied = list(TRAIT_DODGEEXPERT)
+	traits_applied = list(TRAIT_DODGEEXPERT) // 自定义修改：闪避特性独立于数值属性，避免职业说明报错。
 
 	subclass_skills = list(
 		/datum/skill/combat/crossbows = SKILL_LEVEL_MASTER,

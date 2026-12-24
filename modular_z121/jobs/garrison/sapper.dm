@@ -34,6 +34,9 @@
 	beltl = /obj/item/rogueweapon/hammer/iron
 
 /datum/outfit/job/roguetown/manorguard/specialist/sapper/select_kit(mob/living/carbon/human/H)
+	if(H.mind)
+		H.mind.AddSpell(new /obj/effect/proc_holder/spell/self/architect_plan)
+		H.mind.AddSpell(new /obj/effect/proc_holder/spell/targeted/architect_conjure)
 	backpack_contents[dagger_sheath] = 1
 	backpack_contents[/obj/item/rogueweapon/handsaw] = 1
 	backpack_contents[/obj/item/needle] = 1

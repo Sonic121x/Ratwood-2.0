@@ -15,7 +15,7 @@
 	display_order = JDO_CASTLEGUARD
 	whitelist_req = TRUE
 
-	outfit = /datum/outfit/job/roguetown/janissary/recruit
+	outfit = /datum/outfit/job/roguetown/janissary/recruit // 自定义修改：由子职业发放背部装备，避免占用武器槽。
 	advclass_cat_rolls = list(CTAG_JANISSARY = 20)
 
 	give_bank_account = 22
@@ -29,6 +29,7 @@
 		/datum/advclass/janissary/zephyr,
 		/datum/advclass/janissary/jezail,
 		/datum/advclass/janissary/flagbearer,
+		// 自定义修改：注册四个驻军子职业，分别限一人。
 		/datum/advclass/janissary/vanguard_elite,
 		/datum/advclass/janissary/field_priest,
 		/datum/advclass/janissary/warmage,
@@ -38,10 +39,10 @@
 /datum/outfit/job/roguetown/janissary
 	job_bitflag = BITFLAG_GARRISON
 
-// Leave both back slots free until the subclass issues its pack and weapon.
+// 自定义修改：基础配装预留背部槽位。
 /datum/outfit/job/roguetown/janissary/recruit
 	backr = null
-	shoes = null
+	shoes = null // 自定义修改：留给子职业配发地区鞋履。
 
 /datum/outfit/job/roguetown/janissary
 	shoes = /obj/item/clothing/shoes/roguetown/shalal/reinforced
