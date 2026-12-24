@@ -502,7 +502,7 @@
 	SIGNAL_HANDLER
 	var/mob/living/carbon/human/host = parent
 	if(!QDELETED(host))
-		host.verbs |= /mob/living/carbon/human/proc/z121_serpent_toggle_digestion
+		add_verb(host, /mob/living/carbon/human/proc/z121_serpent_toggle_digestion)
 
 /mob/living/carbon/human/proc/z121_serpent_toggle_digestion()
 	set name = "消化开关"
@@ -547,10 +547,10 @@
 		belly.silent_release = TRUE
 		qdel(belly)
 	stomachs = null
-	if(parent)
+	if(parent && !QDELETED(parent))
 		var/mob/host = parent
 		UnregisterSignal(host, list(COMSIG_LIVING_DEATH, COMSIG_QDELETING, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_MOB_LOGIN, COMSIG_MOB_APPLY_DAMGE, COMSIG_MOB_ORGAN_REMOVED, COMSIG_CARBON_PRE_VOMIT))
-		host.verbs -= /mob/living/carbon/human/proc/z121_serpent_toggle_digestion
+		remove_verb(host, /mob/living/carbon/human/proc/z121_serpent_toggle_digestion)
 		REMOVE_TRAIT(host, "蛇腹者", REF(src))
 		host.mob_spell_list -= belly_spell
 	QDEL_NULL(belly_spell)
