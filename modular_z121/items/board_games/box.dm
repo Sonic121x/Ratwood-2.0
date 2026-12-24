@@ -22,6 +22,10 @@
 	. = ..()
 	. += span_info("手持或放在地上时右键展开，空手点击棋盘即可入座或旁观。")
 
+/// 各种桌游盒共用展开位置检查，避免因放置顺序不同而叠桌。
+/proc/table_game_at(turf/spot)
+	return (locate(/obj/structure/board_game_table) in spot) || (locate(/obj/structure/mahjong_table) in spot) || (locate(/obj/structure/chessboard) in spot) || (locate(/obj/structure/five_finger_fillet_table) in spot)
+
 /obj/item/board_game_box/attack_right(mob/user, params)
 	if(!isliving(user) || !user.canUseTopic(src, be_close = TRUE))
 		return FALSE
@@ -33,8 +37,8 @@
 		var/turf/ahead = get_step(user, user.dir)
 		if(ahead && !ahead.density && (ahead in view(1, user)))
 			spot = ahead
-	if((locate(/obj/structure/board_game_table) in spot) || (locate(/obj/structure/mahjong_table) in spot) || (locate(/obj/structure/chessboard) in spot))
-		to_chat(user, span_warning("这里已经摆了棋盘或牌桌。"))
+	if(table_game_at(spot))
+		to_chat(user, span_warning("这里已经摆了桌游。"))
 		return TRUE
 	if(held && !user.dropItemToGround(src))
 		return FALSE

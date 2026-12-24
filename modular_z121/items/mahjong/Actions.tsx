@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { Choice, TableProps } from './MahjongTable';
-import { Tile, tileName } from './Tiles';
+import { orderedHand, Tile, tileName } from './Tiles';
 
 const labels = {
   tsumo: '自摸', ron: '荣和', riichi: '立直',
@@ -28,8 +28,10 @@ function Timer({ data }: Pick<TableProps, 'data'>) {
 
 // Mounted anew when the server changes the turn or control token. A timer
 // refresh for this choice must not lose the player's pending selection.
-export function Controls({ data, send }: TableProps) {
-  const [selected, select] = useState(0);
+export function Controls({ data, send, selected, select }: TableProps & {
+  selected: number;
+  select: (tile: number) => void;
+}) {
   const [declare, setDeclare] = useState(false);
   const [preview, setPreview] = useState<number[]>([]);
   const options = data.options;
@@ -47,16 +49,16 @@ export function Controls({ data, send }: TableProps) {
     }
   }
   const drawn = data.drawn;
-  const hand = drawn && data.hand.includes(drawn)
-    ? [...data.hand.filter((tile) => tile !== drawn), drawn]
-    : data.hand;
+  const hand = orderedHand(data.hand, drawn);
   const canDiscard = discards.size > 0;
   const hint = selected
-    ? '再点一次' + (declare ? '立直并打出' : '打出') + tileName(selected)
+    ? discards.has(selected)
+      ? '再点一次' + (declare ? '立直并打出' : '打出') + tileName(selected)
+      : '查看' + tileName(selected) + ' · 再点一次取消'
     : declare ? '选择立直的宣言牌'
       : canDiscard ? '选牌后再点一次打出' : data.message;
 
-  function discard(tile: number) {
+  function chooseTile(tile: number) {
     if (selected !== tile) {
       select(tile);
       return;
@@ -112,11 +114,12 @@ export function Controls({ data, send }: TableProps) {
           const enabled = discards.has(tile);
           return (
             <button
-              key={tile} type="button" disabled={!enabled}
-              aria-label={tileName(tile) + (tile === drawn ? '，刚摸入' : '')}
+              key={tile} type="button"
+              aria-label={tileName(tile) + (tile === drawn ? '，刚摸入' : '') + (enabled ? '' : '，仅查看同牌')}
               aria-pressed={active}
-              className={(tile === drawn ? 'mj-drawn ' : '') + (canDiscard && !enabled ? 'mj-locked' : '')}
-              onClick={() => discard(tile)}
+              className={(tile === drawn ? 'mj-drawn ' : '') + (canDiscard && !enabled ? 'mj-locked ' : '')
+                + (tile === selected ? 'mj-selected' : '')}
+              onClick={() => chooseTile(tile)}
             >
               <Tile tile={tile} />
             </button>

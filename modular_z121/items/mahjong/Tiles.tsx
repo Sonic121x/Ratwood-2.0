@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { createContext, memo, type ReactNode, useContext, useMemo } from 'react';
 
 const digits = '〇一二三四五六七八九';
 const honors = ['东', '南', '西', '北', '白', '发', '中'];
@@ -14,9 +14,48 @@ function isRed(tile: number) {
   return tile === 17 || tile === 53 || tile === 89;
 }
 
+// Zero-based for rendering. A red five shares the kind of its three plain copies.
+export function tileKind(tile: number) {
+  return Math.floor((tile - 1) / 4);
+}
+
+function doraKind(indicator: number) {
+  const kind = tileKind(indicator);
+  if (kind < 27 && kind % 9 === 8) return kind - 8;
+  if (kind === 30) return 27; // North to East
+  if (kind === 33) return 31; // Red to White
+  return kind + 1;
+}
+
+const DoraKinds = createContext<ReadonlySet<number> | null>(null);
+
+// Only revealed indicators participate. At settlement a riichi winner can add
+// the revealed ura indicators locally without applying them to the other seats.
+export function DoraLights({ indicators, children }: {
+  indicators: number[];
+  children: ReactNode;
+}) {
+  const outer = useContext(DoraKinds);
+  const [a, b, c, d, e] = indicators;
+  const kinds = useMemo(() => {
+    const result = new Set<number>(outer ?? []);
+    for (const indicator of [a, b, c, d, e]) {
+      if (indicator) result.add(doraKind(indicator));
+    }
+    return result;
+  }, [outer, a, b, c, d, e]);
+  return <DoraKinds.Provider value={kinds}>{children}</DoraKinds.Provider>;
+}
+
+export function orderedHand(hand: number[], drawn?: number) {
+  return drawn && hand.includes(drawn)
+    ? [...hand.filter((tile) => tile !== drawn), drawn]
+    : hand;
+}
+
 export function tileName(tile: number) {
   if (!tile) return '牌背';
-  const kind = Math.floor((tile - 1) / 4);
+  const kind = tileKind(tile);
   if (kind >= 27) return honors[kind - 27];
   return (isRed(tile) ? '赤' : '') + digits[kind % 9 + 1] + '万筒索'[Math.floor(kind / 9)];
 }
@@ -99,7 +138,7 @@ function Bamboo({ rank, aka }: { rank: number; aka: boolean }) {
 }
 
 function TileFace({ tile }: { tile: number }) {
-  const kind = Math.floor((tile - 1) / 4);
+  const kind = tileKind(tile);
   const rank = kind % 9 + 1;
   const aka = isRed(tile);
   if (kind < 9) {
@@ -132,12 +171,18 @@ export const Tile = memo(function Tile(props: {
   side?: boolean;
   last?: boolean;
   taken?: boolean;
+  indicator?: boolean;
+  matched?: boolean;
 }) {
-  const { tile, side, last, taken } = props;
-  const label = tileName(tile) + (taken ? '（已被鸣走）' : '') + (last ? '（最新弃牌）' : '');
+  const { tile, side, last, taken, indicator, matched } = props;
+  const kinds = useContext(DoraKinds);
+  const dora = !!tile && !indicator && kinds && (isRed(tile) || kinds.has(tileKind(tile)));
+  const label = tileName(tile) + (dora ? '（宝牌）' : '') + (matched ? '（同牌）' : '')
+    + (taken ? '（已被鸣走）' : '') + (last ? '（最新弃牌）' : '');
   return (
     <span
-      className={'mj-tile' + (side ? ' mj-side' : '') + (last ? ' mj-last' : '') + (taken ? ' mj-taken' : '')}
+      className={'mj-tile' + (side ? ' mj-side' : '') + (last ? ' mj-last' : '')
+        + (taken ? ' mj-taken' : '') + (dora ? ' mj-dora' : '') + (matched ? ' mj-match' : '')}
       role="img"
       title={label}
       aria-label={label}

@@ -21,8 +21,8 @@
 		var/turf/ahead = get_step(user, user.dir)
 		if(ahead && !ahead.density && (ahead in view(1, user)))
 			spot = ahead
-	if(locate(/obj/structure/mahjong_table) in spot)
-		to_chat(user, span_warning("这里已经摆了一张麻将桌。"))
+	if(table_game_at(spot))
+		to_chat(user, span_warning("这里已经摆了桌游。"))
 		return TRUE
 	if(user.is_holding(src) && !user.dropItemToGround(src))
 		return FALSE
@@ -56,6 +56,12 @@
 	. += span_info("空手点击入座或旁观。离开两格以外会交由电脑代打，最后一名牌手离开时散场。空桌可右键收起。")
 
 /obj/structure/mahjong_table/attack_hand(mob/user)
+	ui_interact(user)
+	return TRUE
+
+/obj/structure/mahjong_table/attack_ghost(mob/dead/observer/user)
+	if(!game?.can_watch(user))
+		return ..()
 	ui_interact(user)
 	return TRUE
 

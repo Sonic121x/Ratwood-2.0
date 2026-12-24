@@ -1,10 +1,19 @@
-/datum/mj_game/proc/at_table(mob/user)
-	if(!user?.client || !user.ckey || !isliving(user) || user.stat == DEAD || !table)
+/datum/mj_game/proc/can_watch(mob/user)
+	if(!user?.client || !user.ckey || !table)
+		return FALSE
+	if(isobserver(user))
+		// 占卜、窥视等临时视角也继承 observer，只有真正的幽灵可以查看暗牌。
+		if(istype(user, /mob/dead/observer/screye) || istype(user, /mob/dead/observer/rogue/arcaneeye) || istype(user, /mob/dead/observer/eye))
+			return FALSE
+	else if(!isliving(user) || user.stat == DEAD)
 		return FALSE
 	var/turf/position = get_turf(user)
 	if(!position || position.z != table.z || get_dist(position, table) > CARD_TABLE_LEAVE_RANGE)
 		return FALSE
 	return table in view(CARD_TABLE_LEAVE_RANGE, user)
+
+/datum/mj_game/proc/at_table(mob/user)
+	return isliving(user) && can_watch(user) && !ghost_viewers[user.ckey]
 
 /datum/mj_game/proc/seat_for(mob/user)
 	if(!user?.ckey)

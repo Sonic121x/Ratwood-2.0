@@ -1,16 +1,14 @@
-GLOBAL_DATUM_INIT(mahjong_state, /datum/ui_state/mahjong, new)
-
-/datum/ui_state/mahjong/can_use_topic(src_object, mob/user)
-	var/obj/structure/mahjong_table/board = src_object
-	if(!board?.game?.at_table(user))
+// 覆盖通用幽灵权限，管理员幽灵同样只能旁观。
+/obj/structure/mahjong_table/ui_status(mob/user, datum/ui_state/state)
+	if(!game?.can_watch(user))
 		return UI_CLOSE
-	return user.shared_ui_interaction(board)
-
-/obj/structure/mahjong_table/ui_state(mob/user)
-	return GLOB.mahjong_state
+	if(isobserver(user))
+		return UI_UPDATE
+	return user.shared_ui_interaction(src)
 
 /obj/structure/mahjong_table/ui_interact(mob/user, datum/tgui/ui)
-	if(!game.at_table(user))
+	if(!game?.can_watch(user))
+		ui?.close()
 		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
@@ -20,7 +18,7 @@ GLOBAL_DATUM_INIT(mahjong_state, /datum/ui_state/mahjong, new)
 		ui.open()
 
 /obj/structure/mahjong_table/ui_data(mob/user)
-	if(!game?.at_table(user))
+	if(!game?.can_watch(user))
 		return list()
 	return game.data_for(user)
 
@@ -29,7 +27,7 @@ GLOBAL_DATUM_INIT(mahjong_state, /datum/ui_state/mahjong, new)
 	if(.)
 		return
 	var/mob/user = usr
-	if(!game?.at_table(user) || ui.user != user || !user.canUseTopic(src))
+	if(ui.user != user || !game?.at_table(user) || user.shared_ui_interaction(src) != UI_INTERACTIVE || !user.canUseTopic(src))
 		return FALSE
 	return game.request(user, action, params)
 
@@ -46,29 +44,38 @@ GLOBAL_DATUM_INIT(mahjong_state, /datum/ui_state/mahjong, new)
 	return "[generation]-[player.id]-[player.revision]"
 
 /datum/mj_game/proc/data_for(mob/user)
-	var/datum/mj_seat/player = seat_for(user)
+	var/ghost = isobserver(user)
+	var/return_blocked = !ghost && !!ghost_viewers[user.ckey]
+	var/datum/mj_seat/player = (ghost || return_blocked) ? null : seat_for(user)
 	var/reclaim = 0
 	if(player?.status == "away")
 		reclaim = player.id
 		player = null
 	var/list/public_seats = list()
 	for(var/datum/mj_seat/other as anything in seats)
-		public_seats += list(other.public_info())
+		var/list/seat_info = other.public_info()
+		if(ghost && other.hand.len)
+			// 暗手只放入此窗口的响应，不写入共享结算、牌河或座位信息。
+			seat_info["hand"] = other.hand.Copy()
+			seat_info["drawn"] = other.id == active ? drawn : 0
+			ghost_viewers[user.ckey] = TRUE
+		public_seats += list(seat_info)
 	var/seconds = -1
 	var/bank = player ? player.bank : 0
 	if(player && player.choices.len && base_time)
 		var/left = base_time - (world.time - player.asked_at)
 		seconds = ROUND_UP(max(0, left) / 10)
 		bank = max(0, bank + min(0, left))
-	if(result)
-		result["countdown"] = ROUND_UP(max(0, next_hand_at - world.time) / 10)
-	// 公共数据不含待选动作、未公开的牌或牌山。旁观者只能在正式入座后取得本家手牌。
+	var/list/summary = result?.Copy()
+	if(summary)
+		summary["countdown"] = ROUND_UP(max(0, next_hand_at - world.time) / 10)
 	return list(
+		"ghost" = ghost, "returnBlocked" = return_blocked,
 		"stage" = stage, "mode" = mode, "clock" = clock_mode,
 		"host" = player && player.id == host_id, "me" = player ? player.id : 0, "reclaim" = reclaim,
 		"players" = public_seats, "round" = round_wind, "kyoku" = kyoku, "dealer" = dealer, "turn" = active,
 		"honba" = honba, "sticks" = sticks, "remaining" = wall.len, "indicators" = indicators,
-		"last" = last_discard, "message" = notice, "result" = result,
+		"last" = last_discard, "message" = notice, "result" = summary,
 		"hand" = player ? player.hand : list(), "drawn" = player && player.id == active ? drawn : 0,
 		"options" = player ? player.choices : list(), "token" = token_for(player),
 		"seconds" = seconds, "bank" = ROUND_UP(bank / 10),
@@ -77,6 +84,8 @@ GLOBAL_DATUM_INIT(mahjong_state, /datum/ui_state/mahjong, new)
 	)
 
 /datum/mj_game/proc/request(mob/user, action, list/params)
+	if(!isliving(user) || ghost_viewers[user.ckey])
+		return FALSE
 	var/datum/mj_seat/player = seat_for(user)
 	if(player?.status == "away")
 		player = null

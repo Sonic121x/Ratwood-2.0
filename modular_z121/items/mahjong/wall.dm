@@ -1,4 +1,5 @@
 /datum/mj_game/proc/deal()
+	ghost_viewers.Cut()
 	stage = "play"
 	result = null
 	next_hand_at = 0

@@ -1,6 +1,8 @@
 /datum/mj_game
 	var/obj/structure/mahjong_table/table
 	var/list/seats = list()
+	/// 本次发牌后收到过全知手牌的账号，按桌隔离，换角色或重连仍有效。
+	var/list/ghost_viewers = list()
 	var/stage = "lobby"
 	var/mode = "east"
 	var/clock_mode = "casual"
@@ -74,6 +76,7 @@
 
 /datum/mj_game/proc/reset_lobby()
 	stop_clock()
+	ghost_viewers.Cut()
 	generation++
 	stage = "lobby"
 	phase = null

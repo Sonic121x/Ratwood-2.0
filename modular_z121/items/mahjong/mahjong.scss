@@ -3,14 +3,22 @@
   background: #201b16;
 }
 
+@keyframes mj-dora-sweep {
+  0%, 52% { transform: translateX(-105%); }
+  88%, 100% { transform: translateX(105%); }
+}
+
 .MahjongTable {
   --mj-gold: #f6d291;
+  --mj-cyan: #66fff4;
   --mj-line: #b9945875;
   --mj-ink: #fff9eb;
   --mj-sub: #bbcec3;
   --mj-wood: #65442d;
   --mj-title: 'KaiTi', 'SimSun', serif;
-  --mj-felt: radial-gradient(ellipse at 50% 42%, #27654f, #174c3c 65%, #10382f);
+  --mj-felt:
+    repeating-linear-gradient(55deg, transparent 0 2px, #00292712 2px 3px),
+    radial-gradient(ellipse at center, #226558, #11443e 68%, #092e2b);
   --mj-digit: 'Consolas', monospace;
   --mj-tile: 24px;
   display: flex;
@@ -77,6 +85,11 @@
     color: #402d18;
   }
   .mj-alert { color: #ffe4d3; background: #842d24; }
+  .mj-ghost-tag {
+    color: #adfff4;
+    background: #143c40;
+    border: 1px solid #397576;
+  }
   .mj-bar, .mj-assists {
     display: flex;
     gap: 6px 15px;
@@ -108,6 +121,7 @@
     height: calc(1.4 * var(--mj-tile));
   }
   .mj-face {
+    position: relative;
     display: block;
     width: var(--mj-tile);
     height: calc(1.4 * var(--mj-tile));
@@ -139,6 +153,28 @@
     }
   }
   .mj-stack { display: flex; flex-direction: column; gap: 1px; }
+  // The glint stays inside the face, leaving the discard markers on the outer tile.
+  .mj-dora .mj-face {
+    overflow: hidden;
+    background: linear-gradient(130deg, #fff1bd, #fffbed 42%, #ffe297);
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::before {
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px #da982a, inset 0 0 5px #ffc12e9c;
+    }
+    &::after {
+      background: linear-gradient(115deg, transparent 25%, #ffc44855 39%, #fffdecde 50%, #ffe28c77 56%, transparent 72%);
+      animation: mj-dora-sweep 3.3s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &::after { animation: none; opacity: 0.2; }
+    }
+  }
   .mj-taken {
     opacity: 0.5;
     &::after {
@@ -162,6 +198,19 @@
       transform: translateX(-50%);
       border: 4px solid transparent;
       border-top-color: #ffd74d;
+    }
+  }
+  .mj-river .mj-face { transition: filter 120ms, box-shadow 120ms; }
+  .mj-filter .mj-tile:not(.mj-match) .mj-face {
+    filter: brightness(0.5) saturate(0.6);
+    &::after { opacity: 0.36; }
+  }
+  .mj-match {
+    z-index: 2;
+    &.mj-taken { opacity: 0.85; }
+    .mj-face {
+      outline: 2px solid var(--mj-cyan);
+      box-shadow: 0 0 10px 2px #32f8f7a6, inset 0 0 7px #07ebf583;
     }
   }
 
@@ -246,33 +295,55 @@
   // Board: keep the hand and decisions outside the scrolling felt.
   .mj-felt { container-type: size; }
   .mj-board {
-    --mj-river: clamp(14px, min(4.8cqh, 4cqw), 32px);
+    --mj-river: clamp(13px, min(4.1cqh, 4cqw), 32px);
     display: grid;
     min-height: 100%;
-    padding: 10px 6px;
-    grid-template-columns: minmax(0, 1fr) minmax(120px, 30%) minmax(0, 1fr);
+    padding: 9px 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 26%) minmax(0, 1fr);
     grid-template-areas:
       'top top top'
       'left centre right'
       'bottom bottom bottom';
-    grid-template-rows: repeat(3, minmax(min-content, 1fr));
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     place-items: center;
-    gap: 8px 5px;
+    gap: 9px 6px;
 
-    &.mj-long { --mj-river: clamp(14px, min(3.6cqh, 3.9cqw), 26px); }
+    &.mj-long { --mj-river: clamp(13px, min(3.25cqh, 3.4cqw), 26px); }
   }
-  .mj-seat {
+  .mj-top { grid-area: top; }
+  .mj-left { grid-area: left; }
+  .mj-bottom { grid-area: bottom; }
+  .mj-right { grid-area: right; }
+  .mj-seat, .mj-details {
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
     min-width: 0;
-    gap: 7px;
+    gap: 6px;
   }
   .mj-groups {
     --mj-tile: clamp(12px, min(2.1cqw, 3.8cqh), 22px);
+    max-width: 100%;
     flex-wrap: wrap;
     gap: 4px 7px;
+  }
+  .mj-backs, .mj-open-hand {
+    display: flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px 1px;
+  }
+  .mj-open-hand {
+    --mj-tile: clamp(13px, min(2.3cqw, 3.9cqh), 25px);
+    > span { display: flex; }
+    .mj-drawn {
+      margin-left: 5px;
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px var(--mj-cyan), 0 0 8px #4afffb9c;
+    }
   }
   .mj-backs span {
     width: clamp(6px, 1.5cqw, 15px);
@@ -287,25 +358,74 @@
     color: #fff7e2;
     gap: 3px 7px;
     font-size: clamp(12px, 1.8cqw, 15px);
-    border: 1px solid transparent;
-    border-radius: 4px;
-    padding: 2px 5px;
+    border: 1px solid #6a948866;
+    background: #062a29ac;
+    border-radius: 5px;
+    padding: 2px 7px 2px 3px;
     max-width: 96%;
     .mj-name { max-width: min(100%, 12em); }
-    strong { font-family: var(--mj-digit); }
+    strong { font-family: var(--mj-digit); color: var(--mj-gold); }
     &.mj-active {
       border-color: #efcd85;
-      background: #16382a;
-      box-shadow: 0 0 10px #ffd58035;
+      background: linear-gradient(100deg, #694624, #302817 80%);
+      box-shadow: 0 0 12px #ffcf6b48, inset 0 0 8px #ffe9b122;
+      .mj-wind { background: #ffdc8d; color: #462c12; }
     }
     .mj-take { font-size: 12px; padding: 2px 5px; }
   }
   .mj-river {
     --mj-tile: var(--mj-river);
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 3px;
-    padding-bottom: 2px;
-    .mj-row { justify-content: flex-start; gap: 2px; }
+    .mj-row {
+      min-width: calc(6 * var(--mj-tile) + 10px);
+      justify-content: flex-start;
+      gap: 2px;
+    }
+  }
+  .mj-slot { display: grid; place-content: center; }
+  // Face each river towards its owner. On the sides the row itself becomes a
+  // column, so a fourth row grows outwards and never covers another player's area.
+  @container (min-width: 700px) and (min-height: 405px) {
+    .mj-board:not(.mj-ghost) {
+      .mj-bottom, .mj-bottom .mj-details { flex-direction: column-reverse; }
+      .mj-top .mj-river { transform: rotate(180deg); }
+      .mj-left, .mj-right {
+        flex-direction: row;
+        gap: clamp(8px, 1.8cqw, 24px);
+        .mj-backs span { width: clamp(6px, 0.95cqw, 13px); height: clamp(12px, 1.8cqw, 22px); }
+        .mj-seat-info { padding: 5px; }
+        .mj-river {
+          min-width: calc(4.2 * var(--mj-tile) + 6px);
+          flex-shrink: 0;
+          flex-direction: row-reverse;
+          .mj-row {
+            min-width: 0;
+            min-height: calc(6 * var(--mj-tile) + 10px);
+            flex-direction: column;
+            align-items: flex-start;
+          }
+        }
+        .mj-slot {
+          width: calc(1.4 * var(--mj-tile));
+          height: var(--mj-tile);
+          &.mj-cross {
+            width: var(--mj-tile);
+            height: calc(1.4 * var(--mj-tile));
+          }
+          .mj-tile { transform: rotate(90deg); }
+        }
+      }
+      .mj-right {
+        flex-direction: row-reverse;
+        .mj-river {
+          flex-direction: row;
+          .mj-row { flex-direction: column-reverse; align-items: flex-end; }
+        }
+        .mj-slot .mj-tile { transform: rotate(-90deg); }
+      }
+    }
   }
   .mj-centre {
     grid-area: centre;
@@ -313,22 +433,40 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    width: min(95%, 200px);
+    width: min(93%, 186px);
     padding: 10px 4px;
-    border-radius: 6px;
+    border-radius: 10px;
     border: 1px solid #d8ae72;
     outline: 1px solid #d8ae7280;
     outline-offset: 3px;
-    background: linear-gradient(#12392f, #0d3028);
+    background: linear-gradient(135deg, #184440, #09292a 70%);
+    box-shadow: inset 0 0 16px #020d0d82, 0 4px 12px #05191880;
     color: #fcf4dc;
     font-size: 14px;
-    strong { font: bold clamp(18px, 3cqw, 28px) var(--mj-title); color: var(--mj-gold); }
+    strong {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font: bold clamp(18px, 3cqw, 28px) var(--mj-title);
+      color: var(--mj-gold);
+      &::before, &::after {
+        content: '';
+        width: 4px;
+        height: 4px;
+        border: 1px solid #ddbb70;
+        transform: rotate(45deg);
+      }
+    }
+    b { font: bold 1.25em var(--mj-digit); color: #dbfff7; }
   }
   .mj-counters {
     display: flex;
-    gap: 9px;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
     color: #e9dec1;
     font-size: 12px;
+    b { font-size: 1.1em; }
   }
   .mj-indicators {
     --mj-tile: clamp(14px, min(2.5vw, 3.1vh), 24px);
@@ -343,7 +481,7 @@
   // Action tray and personal settings.
   .mj-panel {
     flex-shrink: 0;
-    background: linear-gradient(#194d3e, #0d362b);
+    background: linear-gradient(#14443e, #0b2b29);
   }
   .mj-decisions, .mj-status, .mj-actions {
     display: flex;
@@ -404,12 +542,13 @@
       border-radius: 3px;
       background: transparent;
       transition: transform 80ms;
-      &:enabled:hover { transform: translateY(-4px); background: transparent; }
+      &:hover:not([aria-pressed='true']) { transform: translateY(-4px); background: transparent; }
       &[aria-pressed='true'] {
         transform: translateY(-9px);
         box-shadow: 0 0 0 2px #edbd57, 0 0 10px #f3c968;
       }
-      &.mj-locked { filter: brightness(0.62); }
+      &.mj-selected { box-shadow: 0 0 0 2px var(--mj-cyan), 0 0 12px #29e0d5; }
+      &.mj-locked:not(.mj-selected) .mj-face { filter: brightness(0.62); }
       &.mj-drawn { margin-left: clamp(4px, 1.2vw, 14px); }
     }
     .mj-face { box-shadow: 0 3px #c5ac84, 0 5px 2px #0a221c; }
@@ -472,6 +611,7 @@
     justify-content: flex-start;
     gap: 7px;
     margin: 10px 0;
+    > .mj-row { max-width: 100%; flex-wrap: wrap; row-gap: 4px; }
   }
   .mj-yaku {
     color: #efe1c6;
@@ -485,10 +625,10 @@
     .mj-bar, .mj-assists { padding: 4px 8px; min-height: 34px; gap: 5px 10px; }
     .mj-board { gap: 5px 3px; padding: 7px 2px; }
     .mj-lobby, .mj-results, .mj-felt { border-width: 4px; }
-    .mj-seat { gap: 4px; }
+    .mj-seat, .mj-details { gap: 4px; }
     .mj-seat-info { padding: 1px 3px; gap: 2px 4px; }
     .mj-wind { font-size: 14px; }
-    .mj-river .mj-row { gap: 1px; }
+    .mj-river .mj-row { min-width: 0; gap: 1px; }
     .mj-centre { font-size: 12px; gap: 2px; padding: 5px 1px; }
     .mj-decisions { padding: 4px 8px 0; min-height: 34px; }
     .mj-actions button { font-size: 13px; padding: 2px 6px; min-height: 30px; min-width: 43px; }

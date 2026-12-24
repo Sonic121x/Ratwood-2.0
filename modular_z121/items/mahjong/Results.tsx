@@ -1,6 +1,6 @@
 import { Indicators, Melds } from './Board';
 import type { MahjongData, Result } from './MahjongTable';
-import { Tile, wind } from './Tiles';
+import { DoraLights, Tile, wind } from './Tiles';
 
 function signed(value: number, places = 0) {
   return (value > 0 ? '+' : '') + value.toLocaleString('en-US', { minimumFractionDigits: places });
@@ -65,13 +65,15 @@ export function Results({ data, result }: { data: MahjongData; result: Result })
               {hand.fu > 0 && <span>{hand.fu} 符</span>}
               {hand.limit && <strong>{hand.limit}</strong>}
             </header>
-            <div className="mj-reveal">
-              <div className="mj-row">
-                {hand.tiles.map((tile) => <Tile tile={tile} key={tile} />)}
+            <DoraLights indicators={hand.win && player.riichi ? result.ura : []}>
+              <div className="mj-reveal">
+                <div className="mj-row">
+                  {hand.tiles.map((tile) => <Tile tile={tile} key={tile} />)}
+                </div>
+                {!!hand.win && <Tile tile={hand.win} last />}
+                <Melds player={player} />
               </div>
-              {!!hand.win && <Tile tile={hand.win} last />}
-              <Melds player={player} />
-            </div>
+            </DoraLights>
             <div className="mj-yaku">
               {hand.yaku.map((yaku, index) => <span key={index}>{yaku}</span>)}
             </div>
