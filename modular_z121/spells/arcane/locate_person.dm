@@ -38,6 +38,7 @@
 /datum/action/cooldown/spell/z121/self/yandere_locate_person
 	parent_type = /datum/action/cooldown/spell/z121/self/z121_locate_base
 	name = "病娇寻人术"
+	button_icon_state = "yandere_locate_person"
 	desc = "我记得那个人的气息，比自己的呼吸还要熟悉。只需片刻凝神，心底的牵念便会指向 ta 所在之处。ta 不必回应我……沉默也好，长眠也罢，我总会循着那道踪迹寻去。"
 
 /datum/action/cooldown/spell/z121/self/z121_locate_base/Destroy()
