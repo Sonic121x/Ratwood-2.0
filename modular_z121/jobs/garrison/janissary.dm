@@ -48,6 +48,7 @@
 	name = "耶尼切里军阵术士"
 	category_tags = list(CTAG_JANISSARY)
 	outfit = /datum/outfit/job/roguetown/janissary/warmage
+	age_mod = null // 耶尼切里职业年龄限制不含老年，避免展示/挂载无法触发的年龄加成。
 
 /datum/outfit/job/roguetown/janissary/warmage
 	parent_type = /datum/outfit/job/roguetown/manorguard/specialist/warmage

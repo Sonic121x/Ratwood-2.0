@@ -21,7 +21,7 @@
 		/datum/skill/combat/crossbows = 3,
 		/datum/skill/combat/bows = 2,
 		/datum/skill/combat/slings = 2,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT, // 自定义修改：与其他驻军近战路线统一摔跤等级。
+		/datum/skill/combat/wrestling = 3,
 		/datum/skill/combat/knives = 3,
 		/datum/skill/combat/maces = 3,
 		/datum/skill/combat/swords = 3,
