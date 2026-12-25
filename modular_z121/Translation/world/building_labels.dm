@@ -423,7 +423,7 @@
 
 /atom/proc/building_examine_name()
 	var/display_name = building_label_display("name", name)
-	if(display_name != name)
+	if(display_name != name || (isitem(src) && contains_chinese_name_character(display_name)))
 		return display_name
 	return "\a [src]"
 

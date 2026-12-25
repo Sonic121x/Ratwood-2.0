@@ -269,22 +269,22 @@
 	
 	switch(quality_tier)
 		if(0)
-			quality_prefix = "crude "
+			quality_prefix = ITEM_QUALITY_PREFIX_CRUDE
 			quality_multiplier = 0.4
 		if(1)
-			quality_prefix = "poor "
+			quality_prefix = ITEM_QUALITY_PREFIX_ROUGH
 			quality_multiplier = 0.6
 		if(2)
 			quality_prefix = ""
 			quality_multiplier = 0.8
 		if(3)
-			quality_prefix = "fine "
+			quality_prefix = ITEM_QUALITY_PREFIX_FINE
 			quality_multiplier = 1.1
 		if(4)
-			quality_prefix = "flawless "
+			quality_prefix = ITEM_QUALITY_PREFIX_FLAWLESS
 			quality_multiplier = 1.2
 		if(5)
-			quality_prefix = "masterwork "
+			quality_prefix = "[ITEM_QUALITY_PREFIX_MASTERWORK]·"
 			quality_multiplier = 1.5
 	
 	// Apply quality prefix to name
