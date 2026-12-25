@@ -109,7 +109,7 @@
 /mob/living/carbon/human/proc/z121_attack_held()
 	return atkswinging && (!client || client.tcompare || client.charging || length(client.z121_fight_watch?.manual_buttons) || client.z121_fight?.pressed_intent)
 
-// 按原生绑定解析实际操作，重绑和鼠标侧键同样生效。单独的修饰键、聊天和代打指令不接管。
+// 按原生绑定解析实际操作，重绑和鼠标侧键同样生效。单独的修饰键和聊天不接管。
 /datum/z121_fight_watch/proc/combat_key(key)
 	if(player.movement_keys[key])
 		return TRUE

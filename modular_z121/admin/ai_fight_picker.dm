@@ -341,7 +341,7 @@
 	if(istype(picker))
 		return picker.label
 
-// 快捷栏、按键和名单共享入口。更换指令使旧选框、延迟提交和重叠角色弹窗立即失效。
+// 快捷栏和名单共享入口。更换指令使旧选框、延迟提交和重叠角色弹窗立即失效。
 /datum/z121_fight_watch/proc/command(action)
 	if(!valid())
 		return
