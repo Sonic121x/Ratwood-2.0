@@ -112,6 +112,7 @@
 		window.initialize(
 			strict_mode = TRUE,
 			fancy = TRUE, // user.client.prefs.read_preference(/datum/preference/toggle/tgui_fancy),
+			inline_html = z121_pinyin_script(user.client), // 自定义修改：在界面根元素之前加载与状态栏、旧网页相同的拼音资源
 			assets = list(
 				get_asset_datum(/datum/asset/simple/tgui),
 			))

@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { Dispatch, SetStateAction, useState } from 'react';
 import {
   Box,
@@ -73,7 +74,7 @@ export const CarvingDisplay = (props) => {
   const availableCarvings = carvings
     .filter((carving) => {
       if (search) {
-        return carving.name.toLowerCase().includes(search.toLowerCase());
+        return matchesName(carving.name, search); // 自定义修改：按雕刻配方名称和拼音筛选
       } else {
         return true;
       }

@@ -464,7 +464,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 	var/datum/asset/simple/roguefonts/stat_fonts = get_asset_datum(/datum/asset/simple/roguefonts) // 自定义修改：先注册状态面板字体，以便获取分类字体的资源地址。
 	var/tab_font_file = "ShanHaiWanHuaGeTeW-2.ttf" // 自定义修改：指定状态面板的中文分类字体
 	stat_panel.initialize(
-		assets = list(stat_fonts, get_asset_datum(/datum/asset/simple/namespaced/fontawesome)),
+		assets = list(stat_fonts, get_asset_datum(/datum/asset/simple/namespaced/fontawesome), get_asset_datum(/datum/asset/simple/z121_pinyin)), // 自定义修改：状态栏指令和表情共用离线拼音资源
 		inline_html = file("html/statbrowser.html"),
 		inline_js = "[file2text('modular_z121/statbrowser_display.js')]\nconst emoteLabels = new Map(Object.entries([json_encode(z121_emote_labels())]));\n[file2text('html/statbrowser.js')]",
 		inline_css = replacetextEx(file2text("html/statbrowser.css"), tab_font_file, SSassets.transport.get_asset_url(tab_font_file)), // 自定义修改：使用实际字体地址，兼容本地资源和 CDN。

@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -59,7 +60,8 @@ export const IntegratedCommands = () => {
   const rows = tabCommands.filter(
     (command) =>
       (!selectedCategory || command.category === selectedCategory) &&
-      command.name.toLocaleLowerCase().includes(normalizedQuery),
+      (command.name.toLocaleLowerCase().includes(normalizedQuery) ||
+        matchesPinyin(command.name, normalizedQuery)), // 自定义修改：仅对指令名称补充拼音
   );
   if (tab === 'all') {
     rows.sort((left, right) => left.name.localeCompare(right.name, 'zh-CN'));

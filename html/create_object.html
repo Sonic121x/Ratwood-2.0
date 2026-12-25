@@ -2,6 +2,7 @@
 
 <head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'>
   <title>创建物体</title>
+  <!-- pinyin --><!-- 自定义修改：由创建面板注入缓存的拼音搜索脚本 -->
   <style type="text/css">
     body
     {
@@ -75,6 +76,7 @@
 		var objects = object_paths == null ? new Array() : object_paths.split(";");
 		var objects_by_name = object_names || objects; // 自定义修改：名称数组与路径按索引对应，保留名称内的分号
 		
+		if (window.z121Pinyin && object_names) window.z121Pinyin.prepare(object_names); // 自定义修改：分批预建静态物品名称索引，避免首次输入集中转写
 		document.spawner.filter.focus();
 		
 		function populateList(from_list, names_list, use_names)
@@ -125,7 +127,8 @@
 				else
 					caseInsensitiveItem = objects[i].toLowerCase();
 				
-				if(caseInsensitiveItem.search(old_search) < 0)
+				if(caseInsensitiveItem.search(old_search) < 0 &&
+					!(usenames && window.z121Pinyin && window.z121Pinyin(objects_by_name[i], old_search))) // 自定义修改：只有按名称模式允许拼音检索
 				{
 					continue;
 				}

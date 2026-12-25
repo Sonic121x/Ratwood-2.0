@@ -219,6 +219,7 @@
 		return list()
 	var/datum/z121_void_cube_session/session = get_session(user)
 	var/list/by_id = index_records()
+	var/list/needle = z121_pinyin_query(session.query)
 	var/list/matches = list()
 	var/kinds = 0
 	var/units = 0
@@ -234,11 +235,12 @@
 			sealed++
 		if(session.filter != "all" && session.filter != mode)
 			continue
-		if(length(session.query) && !findtext(record_name(record), session.query))
+		var/display_name = record_name(record)
+		if(length(session.query) && !findtext(display_name, session.query) && !z121_pinyin_find(display_name, needle))
 			continue
 		switch(session.sort)
 			if("name")
-				matches[id] = record_name(record)
+				matches[id] = display_name
 			if("quantity")
 				matches[id] = record_units(record)
 			else

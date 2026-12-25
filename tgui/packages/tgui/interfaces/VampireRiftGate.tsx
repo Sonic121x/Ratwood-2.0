@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { memo, useState } from 'react';
 import {
   Box,
@@ -40,7 +41,7 @@ const formatDuration = (seconds: number) => {
 };
 
 const matchesZone = (label: string, name: string, query: string) =>
-  label.toLowerCase().includes(query) || name.toLowerCase().includes(query);
+  matchesName(label, query) || matchesName(name, query); // 自定义修改：区域原名与显示名均支持拼音
 
 const ZoneList = memo(
   (props: {

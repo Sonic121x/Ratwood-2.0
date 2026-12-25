@@ -30,6 +30,7 @@ SUBSYSTEM_DEF(merchant)
 	for(var/faction in typesof(/datum/world_faction))
 		var/datum/world_faction/made = new faction()
 		world_factions |= made
+	z121_prepare_pinyin_catalogs(z121_search_catalog()) // 自定义修改：开局统一排序商品并分批建立商品和物品拼音索引
 	return SS_INIT_SUCCESS
 
 /datum/controller/subsystem/merchant/fire(resumed)

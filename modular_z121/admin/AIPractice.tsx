@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../pinyin';
 import { type KeyboardEvent, useEffect, useState } from 'react';
 import {
 	Autofocus,
@@ -339,7 +340,8 @@ function CatalogEditor({ tab }: { tab: string }) {
 	const [query, setQuery] = useState('');
 	const [onlySelected, setOnlySelected] = useState(false);
 	const matches = (...terms: string[]) =>
-		terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+		terms.join(' ').toLowerCase().includes(query.trim().toLowerCase()) ||
+		matchesPinyin(terms[1], query);
 	const owned = new Set(data.traits);
 	return (
 		<Stack vertical fill>
@@ -373,7 +375,7 @@ function CatalogEditor({ tab }: { tab: string }) {
 								.filter(
 									({ id, name, group }) =>
 										(!onlySelected || !!data.skills[id]) &&
-										matches(id, name, group),
+										(matches(id, name, group) || matchesPinyin(group, query)),
 								)
 								.map(({ id, name, group }) => (
 									<LabeledList.Item

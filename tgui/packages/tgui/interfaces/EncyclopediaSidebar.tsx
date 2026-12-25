@@ -1,3 +1,4 @@
+import { matchesName, matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { memo, useMemo, useState } from 'react';
 import { Box, Section, Stack } from 'tgui-core/components';
 import { useBackend } from '../backend';
@@ -83,8 +84,9 @@ export const EncyclopediaSidebar = memo((props: Props) => {
       const matchCategory = !category || entry.category === category;
       const matchSearch =
         !query ||
-        entry.name?.toLowerCase().includes(query) ||
-        !!entry.terms?.includes(query);
+        matchesName(entry.name, query) ||
+        !!entry.terms?.includes(query) ||
+        !!entry.terms?.split('|').some((name) => matchesPinyin(name, query)); // 自定义修改：逐项匹配标题、材料名和别名的拼音
       if (!matchCategory || !matchSearch) return false;
       // An entry listed under two categories appears once when every category is shown.
       if (seen.has(entry.key)) return false;

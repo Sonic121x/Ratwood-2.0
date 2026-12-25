@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import { Input } from 'tgui-core/components';
 
@@ -182,7 +183,7 @@ export const Peddler = () => {
   // illiterate users get no search, since they can't read what it matches
   const needle = canRead ? search.trim().toLowerCase() : '';
   const groups = needle
-    ? data.groups.filter((g) => g.name.toLowerCase().includes(needle))
+    ? data.groups.filter((g) => matchesName(g.name, needle)) // 自定义修改：按货物组名匹配拼音
     : data.groups;
 
   return (

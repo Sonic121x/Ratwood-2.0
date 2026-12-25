@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { Dispatch, SetStateAction, useState } from 'react';
 import {
   Box,
@@ -88,7 +89,7 @@ export const RecipeDisplay = (props) => {
     })
     .filter((recipe) => {
       if (search) {
-        return recipe.name.toLowerCase().includes(search.toLowerCase());
+        return matchesName(recipe.name, search); // 自定义修改：按锻造配方名称和拼音筛选
       } else {
         return true;
       }

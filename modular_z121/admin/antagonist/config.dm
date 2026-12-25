@@ -82,8 +82,9 @@
 	var/list/results = list()
 	var/skipped = 0
 	var/more = FALSE
+	var/list/needle = z121_pinyin_query(query)
 	for(var/id in items)
-		if(length(query) && !findtext(id, query) && !findtext(items[id], query))
+		if(length(query) && !findtext(id, query) && !findtext(items[id], query) && !z121_pinyin_find(items[id], needle))
 			continue
 		if(skipped++ < page * 40)
 			continue

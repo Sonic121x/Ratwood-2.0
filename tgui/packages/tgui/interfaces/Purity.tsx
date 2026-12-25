@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import { Input } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
@@ -161,7 +162,7 @@ export const Purity = () => {
   const [search, setSearch] = useState('');
   const needle = search.trim().toLowerCase();
   const shown = needle
-    ? data.items.filter((p) => p.name.toLowerCase().includes(needle))
+    ? data.items.filter((p) => matchesName(p.name, needle)) // 自定义修改：按物品名匹配拼音
     : data.items;
 
   return (

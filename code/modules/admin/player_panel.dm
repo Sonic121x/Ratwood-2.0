@@ -8,6 +8,7 @@
 	dat += {"
 
 		<title>玩家面板</title>
+		[z121_pinyin_script(usr.client)]<!-- 自定义修改：加载玩家名称拼音搜索资源 -->
 			<script type='text/javascript'>
 
 				var locked_tabs = new Array();
@@ -40,7 +41,10 @@
 								var td = ltd\[0\];
 								var lsearch = td.getElementsByClassName("filter_data");
 								var search = lsearch\[0\];
-								if ( search.innerText.toLowerCase().indexOf(filter) == -1 )
+								var byName = window.z121Pinyin && Array.prototype.some.call(search.children, function(field) {
+									return window.z121Pinyin(field.textContent, filter);
+								}); // 自定义修改：分别匹配玩家名、真名、职业和曾用名，保留账号原文筛选
+								if (search.innerText.toLowerCase().indexOf(filter) == -1 && !byName)
 								{
 									tr.innerHTML = "";
 									i--;
@@ -268,7 +272,7 @@
 						onmouseover='expand("item[i]","[M_job]","[M_name]","[M_rname]","[previous_names]","[M_key]","[M.lastKnownIP]",[is_antagonist],"[REF(M)]")'
 						>
 						<b id='search[i]'>[M_name] - [M_rname] - [M_key] ([M_job])</b>
-						<span hidden class='filter_data'>[M_name] [M_rname] [M_key] [M_job] [previous_names]</span>
+						<span hidden class='filter_data'><span>[M_name]</span> <span>[M_rname]</span> [M_key] <span>[M_job]</span> <span>[previous_names]</span></span><!-- 自定义修改：将可查拼音的名称与账号分开 -->
 						</a>
 						<br><span id='item[i]'></span>
 					</td>

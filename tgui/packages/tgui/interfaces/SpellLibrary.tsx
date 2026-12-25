@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useMemo, useState } from 'react';
 import { Box, Button, Icon, Input, Section, Stack, Tabs } from 'tgui-core/components';
 
@@ -62,7 +63,7 @@ export const SpellLibrary = () => {
       if (hideKnown && s.is_known) return false;
 
       if (query) {
-        const nameMatch = (s.name || '').toLowerCase().includes(query);
+        const nameMatch = matchesName(s.name, query); // 自定义修改：法术名支持拼音，效果说明保留原文搜索
         const descMatch = (s.desc || '').toLowerCase().includes(query);
         if (!nameMatch && !descMatch) {
           return false;

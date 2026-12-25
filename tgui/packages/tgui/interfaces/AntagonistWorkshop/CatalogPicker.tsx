@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useEffect, useState } from 'react';
 import { Button, Dropdown, Icon, Input } from 'tgui-core/components';
 import { useBackend } from '../../backend';
@@ -52,7 +53,8 @@ export function CatalogPicker(props: {
   ).filter(
     ([id, name]) =>
       !excluded.has(id) &&
-      (items || (name + ' ' + id).toLowerCase().includes(term.toLowerCase())) &&
+      (items || (name + ' ' + id).toLowerCase().includes(term.toLowerCase()) ||
+        matchesPinyin(name, term)) && // 自定义修改：非分页目录按名称补充拼音筛选
       (group !== 'abilities' ||
         kind === '全部' ||
         (kind === '神术'

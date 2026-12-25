@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useMemo, useState } from 'react';
 import {
   Button,
@@ -18,7 +19,7 @@ const CraftingCategory = ({ crafties, key3, onlyCraftable, craftability, key, ac
       craftability.some(object => object[0] === item2.name && object[1] === 1))
       .sort(([, aVal], [, bVal]) => String(aVal.name).localeCompare(String(bVal.name)))
       .filter(([id, item]) => 
-      { return item.name.toLowerCase().includes(searchText); });
+      { return matchesName(item.name, searchText); }); // 自定义修改：按制作名称匹配拼音并保留可制作条件
     }, [crafties, onlyCraftable, craftability, searchText]);
     return (visibleElements.length > 0 ? 
         <Collapsible title={key3}>

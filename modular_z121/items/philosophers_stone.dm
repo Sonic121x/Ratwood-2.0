@@ -359,7 +359,8 @@ GLOBAL_LIST_EMPTY(philo_creatable_item_types)
 	search = lowertext(trim(search))                             // 统一转小写并去空白，便于不区分大小写匹配
 
 	// 取得（并在首次时构建）“类型 -> 小写名称”的可造物品索引。
-	var/list/creatable = get_creatable_index()
+	var/list/creatable = z121_philo_creatable_index()
+	var/list/needle = z121_pinyin_query(search)
 
 	// —— 第一步：给每个“名称包含关键词”的候选打一个【相关度分数】 ——
 	// 关联列表：物品类型 -> 相关度综合分（分越高越靠前）。
@@ -371,7 +372,9 @@ GLOBAL_LIST_EMPTY(philo_creatable_item_types)
 		var/iname = creatable[item_type]                         // 预先缓存好的小写名称
 		if(!iname)
 			continue
-		var/pos = findtext(iname, search)                        // 关键词在名称中的首次出现位置（0 = 未命中）
+		var/pos = findtext(iname, search)
+		if(!pos)
+			pos = z121_pinyin_find(iname, needle)
 		if(!pos)                                                 // 名称里没有关键词 → 与本次搜索无关，跳过
 			continue
 		// 判定相关度档位。
@@ -468,13 +471,13 @@ GLOBAL_LIST_EMPTY(philo_creatable_item_types)
 		to_chat(user, span_notice("你的双手没有空位，[created]落在了脚边。"))
 
 // ===========================================================================
-// get_creatable_index：构建并缓存“价值>1 的可造物品”索引。
+// z121_philo_creatable_index：构建并缓存“价值>1 的可造物品”索引。
 // 返回一个【关联列表】：物品类型路径 -> 该类型名称的小写形式。
 // 之所以把“小写名称”一并缓存进去，是因为搜索时要对每个候选做不区分大小写的匹配；
 // 预先算好可避免每次搜索都对上千个物品重复 initial(name)+lowertext，显著降低开销。
 // 扫描 /obj/item 全部子类，只保留 initial(sellprice) 严格大于门槛者。全局缓存，整局只扫一次。
 // ===========================================================================
-/obj/item/philosophers_stone/proc/get_creatable_index()
+/proc/z121_philo_creatable_index()
 	// 若全局缓存已构建，直接复用（关联列表非空即视为已构建）。
 	if(length(GLOB.philo_creatable_item_types))
 		return GLOB.philo_creatable_item_types

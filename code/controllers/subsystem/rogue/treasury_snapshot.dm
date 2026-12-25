@@ -77,6 +77,7 @@
 /datum/controller/subsystem/treasury/proc/compute_filtered_players(category_filter, status_filter, search_str, include_details = FALSE)
 	var/list/out = list()
 	var/search_lower = LOWER_TEXT(search_str || "")
+	var/list/needle = z121_pinyin_query(search_lower) // 自定义修改：整份名单只处理一次拼音关键词
 	var/list/choices = fiscal_choices(bank_accounts) // 自定义修改：管理员调账和管家菜单使用相同的同名标识
 	for(var/label in choices)
 		var/mob/living/owner = choices[label]
@@ -113,7 +114,7 @@
 
 		if(search_lower)
 			var/name_lower = LOWER_TEXT(label) // 自定义修改：可按名单显示的完整同名账户标签筛选
-			if(!findtext(name_lower, search_lower))
+			if(!findtext(name_lower, search_lower) && !z121_pinyin_find(owner.real_name || "未具名", needle)) // 自定义修改：名单与批量操作仅对角色名补充拼音，排除同名账号后缀
 				continue
 
 		var/rate = category ? get_poll_tax_rate_for(owner, category) : 0

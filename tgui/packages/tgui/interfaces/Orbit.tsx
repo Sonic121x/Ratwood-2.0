@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { memo, useCallback, useMemo, useState } from 'react';
 import {
   Button,
@@ -480,7 +481,10 @@ export const Orbit = () => {
     return SECTIONS.reduce((builtSections, section) => {
       const source = indexedData[section.key] || [];
       const filtered = normalizedQuery
-        ? source.filter((item) => item.searchKey.includes(normalizedQuery))
+        ? source.filter((item) => item.searchKey.includes(normalizedQuery) ||
+            [item.full_name, item.job, item.role, item.subclass, item.department,
+              item.antag_role, item.display_role, item.roleDisplay, displayOrbitGroup(item.groupKey)]
+              .some((name) => matchesName(name, normalizedQuery))) // 自定义修改：按跟随目标的姓名和职业显示名匹配拼音，保留账号原文
         : source;
 
       if (filtered.length === 0) {

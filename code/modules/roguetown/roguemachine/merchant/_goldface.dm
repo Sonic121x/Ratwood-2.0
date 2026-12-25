@@ -354,22 +354,11 @@
 	var/total_matches = 0
 	var/tariff_active = !(upgrade_flags & UPGRADE_NOTAX) && !bypass_tax
 	if(search_query != "")
-		var/needle = LOWER_TEXT(search_query)
-		var/list/matches = list()
-		for(var/pack in SSmerchant.supply_packs)
-			var/datum/supply_pack/PA = SSmerchant.supply_packs[pack]
-			if(PA.not_in_public && is_public)
-				continue
-			if(!(PA.group in all_cats))
-				continue
-			if(findtext(LOWER_TEXT(PA.name), needle) || findtext(LOWER_TEXT(PA.group), needle))
-				matches += PA
-		total_matches = length(matches)
-		var/shown = 0
-		for(var/datum/supply_pack/PA in sortNames(matches))
-			if(shown >= search_result_cap)
-				break
-			shown++
+		if(!z121_search)
+			z121_search = new // 自定义修改：每台机器仅在搜索时建立最近一次匹配结果的缓存
+		z121_search.update(search_query, all_cats, is_public, search_result_cap) // 自定义修改：按目录、分类、可见性和关键词复用搜索结果
+		total_matches = z121_search.total
+		for(var/datum/supply_pack/PA in z121_search.results) // 自定义修改：复用商品列表，每次刷新仍实时计算价格和税费
 			packs_data += list(serialize_pack(PA, tariff_active))
 	else if(current_cat)
 		var/list/pax = list()

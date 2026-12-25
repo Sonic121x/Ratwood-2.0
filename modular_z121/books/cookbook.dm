@@ -34,6 +34,7 @@
 		<html lang="zh-CN"><head>
 		<meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<title>庖厨食典</title>
+		[z121_pinyin_script(user.client)]
 		<style>
 			body { margin: 25px 40px; color: #3e2723; background: #dfcca5 url('book.png') no-repeat fixed; background-size: 100% 100%; font-family: 'Microsoft YaHei', SimSun, sans-serif; }
 			h1 { text-align: center; margin: 0 0 12px; border-bottom: 2px solid #795438; padding-bottom: 10px; }
@@ -88,7 +89,8 @@
 				var count = 0;
 				for (var j = 0; j < links.length; j++) {
 					var link = links\[j\];
-					var visible = matchesCategory && link.getAttribute('data-search').indexOf(query) !== -1;
+					var visible = matchesCategory && (link.getAttribute('data-search').indexOf(query) !== -1 ||
+						(window.z121Pinyin && window.z121Pinyin(link.firstChild.textContent, query)));
 					link.style.display = visible ? 'block' : 'none';
 					if (visible) count++;
 				}

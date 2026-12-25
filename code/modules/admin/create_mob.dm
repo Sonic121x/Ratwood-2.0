@@ -12,7 +12,7 @@
 <input type="submit" value="生成">"}
 		create_mob_html = replacetext(create_mob_html, "<input type=\"submit\" value=\"生成\">", taint_block)
 
-	user << browse(create_panel_helper(create_mob_html), "window=create_mob;size=550x500")
+	user << browse(create_panel_helper(create_mob_html, user), "window=create_mob;size=550x500") // 自定义修改：创建面板向使用者发送名称拼音资源
 
 /proc/randomize_human(mob/living/carbon/human/H, include_gender = FALSE)
 	set waitfor = 0

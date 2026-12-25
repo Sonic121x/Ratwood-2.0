@@ -107,6 +107,7 @@ export const DmTarget = new Juke.Target({
     "modular_rmh/**",
     "modular_stonehedge/**",
     "modular_twilight_axis/**",
+    "modular_z121/pinyin/*.+(js|json)", // 自定义修改：游戏打包时更新由各浏览器窗口共用的拼音资源
     "modular_z121/**/*.+(dm|dmi|ogg|ttf|woff2|css|txt)", // 自定义修改：本地代码、图标、音效或字体资源更新时重新打包游戏
     `${DME_NAME}.dme`,
     NamedVersionFile,

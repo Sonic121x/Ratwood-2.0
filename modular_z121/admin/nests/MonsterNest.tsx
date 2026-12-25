@@ -1,3 +1,4 @@
+import { matchesName } from '../../pinyin';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -138,7 +139,7 @@ function Editor() {
     const needle = query.trim().toLowerCase();
     return Object.entries(data.catalog).filter(
       ([id, name]) =>
-        name.toLowerCase().includes(needle) ||
+        matchesName(name, needle) ||
         id.toLowerCase().includes(needle),
     );
   }, [query, data.catalog]);

@@ -104,6 +104,7 @@
 	var/list/lview = ledger_view[ckey]
 	var/page = max(1, lview ? (lview["page"] || 1) : 1)
 	var/filter = lview ? (lview["filter"] || "") : ""
+	var/list/needle = z121_pinyin_query(filter) // 自定义修改：整本账目只处理一次拼音关键词
 	var/window_start = (page - 1) * LEDGER_PAGE_SIZE + 1
 	var/window_end = page * LEDGER_PAGE_SIZE
 	var/list/entries = list()
@@ -114,7 +115,7 @@
 		var/datum/treasury_entry/E = SStreasury.ledger[i]
 		if(!crown_account_id || (E.from_account_id != crown_account_id && E.to_account_id != crown_account_id)) // 自定义修改：排除与国库同名的私人账户
 			continue
-		if(filter && !E.matches_ledger_filter(filter))
+		if(filter && !E.matches_ledger_filter(filter, needle)) // 自定义修改：各笔账目的名称复用拼音关键词
 			continue
 		matched++
 		if(matched < window_start)

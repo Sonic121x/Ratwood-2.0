@@ -1,4 +1,5 @@
 // Search controls and previews adapted from Bubberstation SpawnPanel, 1dc8656aebf.
+import { matchesPinyin } from '../../pinyin';
 import { storage } from 'common/storage';
 import {
   memo,
@@ -164,6 +165,10 @@ export const CatalogBrowser = memo(function CatalogBrowser(props: BrowserProps) 
     ),
     [catalog, scope, mapping],
   );
+  useEffect(() => {
+    if (pathOnly || !window.z121Pinyin) return;
+    return window.z121Pinyin.prepare(paths.map((path) => catalog[path].name));
+  }, [catalog, paths, pathOnly]);
   const getSearchString = useCallback(
     (path: string) => pathOnly ? path : path + ' ' + catalog[path].name,
     [catalog, pathOnly],
@@ -180,9 +185,13 @@ export const CatalogBrowser = memo(function CatalogBrowser(props: BrowserProps) 
   useLayoutEffect(() => search.current(term), [term, paths, getSearchString]);
   const matches = useMemo(() => {
     if (!term) return paths;
-    if (results[0] === term || !results.includes(term)) return results;
-    return [term, ...results.filter((path) => path !== term)];
-  }, [paths, term, results]);
+    const ranked = results[0] === term || !results.includes(term)
+      ? results : [term, ...results.filter((path) => path !== term)];
+    if (pathOnly) return ranked;
+    const seen = new Set(ranked);
+    const extra = paths.filter((path) => !seen.has(path) && matchesPinyin(catalog[path].name, term));
+    return ranked.concat(extra);
+  }, [paths, term, results, pathOnly, catalog]);
   // VirtualList defers mounting but still expects an array of React elements.
   // Feed it small groups so a click never constructs thousands of row elements.
   const chunks = useMemo(() => {

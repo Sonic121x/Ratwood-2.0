@@ -1,3 +1,4 @@
+import { matchesName } from '../../pinyin';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from 'tgui-core/components';
 
@@ -27,7 +28,7 @@ export function VoicePicker({ voices, current, send }: VoiceProps) {
   // Keep the server's one-based IDs when filtering the role list.
   const matches = open ? voices
     .map((name, index) => ({ name, id: index + 1 }))
-    .filter(({ name }) => searchKey(name).includes(term)) : [];
+    .filter(({ name }) => matchesName(searchKey(name), term)) : [];
   const preview = matches.find(({ id }) => id === candidate);
   const inUse = preview?.id === current;
 

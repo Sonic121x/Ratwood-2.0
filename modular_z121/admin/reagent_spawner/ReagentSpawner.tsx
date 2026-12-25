@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../pinyin';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
   Button,
@@ -47,7 +48,8 @@ function Catalog<T extends Entry>(props: {
       const keys = [entry.name, entry.id, leaf, entry.alias || ''].map(normalize);
       if (keys.includes(term)) {
         exact.push(entry);
-      } else if (keys.some((key) => key.includes(term))) {
+      } else if (keys.some((key) => key.includes(term)) ||
+        matchesPinyin(keys[0], term) || matchesPinyin(keys[3], term)) {
         partial.push(entry);
       }
     }

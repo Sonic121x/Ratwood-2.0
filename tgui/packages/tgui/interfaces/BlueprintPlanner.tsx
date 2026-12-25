@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Button, Icon, Input, Modal, Stack, Tabs } from 'tgui-core/components';
 import { Section } from '../components/Localized';
@@ -476,7 +477,7 @@ export const BlueprintPlanner = () => {
     return Object.keys(buildableTypes).filter((key) => {
       const item = buildableTypes[key];
       const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
-      const matchSearch = !searchText || item.name.toLowerCase().includes(searchText.toLowerCase());
+      const matchSearch = !searchText || matchesName(item.name, searchText); // 自定义修改：为蓝图名称增加拼音筛选
       return matchCat && matchSearch;
     });
   }, [buildableTypes, selectedCategory, searchText]);

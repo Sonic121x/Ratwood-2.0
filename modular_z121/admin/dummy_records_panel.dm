@@ -17,7 +17,7 @@
 	..(viewer.mob, "dummy_records[REF(src)]", null, 1130, 740)
 	reader = viewer
 	RegisterSignal(user, COMSIG_MOB_LOGOUT, PROC_REF(user_deleted))
-	set_content(replacetextEx(panel_template(), "__RECORDS_REF__", REF(src)))
+	set_content(z121_pinyin_script(reader) + replacetextEx(panel_template(), "__RECORDS_REF__", REF(src)))
 
 /datum/browser/noclose/z121_dummy_records/user_deleted(datum/source)
 	..()
@@ -357,7 +357,8 @@
 		var query = el('search').value.trim().toLowerCase(), table = el('rows');
 		table.textContent = '';
 		rows.forEach(function (row) {
-			if (((row.character || '') + ' ' + (row.account || '')).toLowerCase().indexOf(query) < 0) return;
+			if (((row.character || '') + ' ' + (row.account || '')).toLowerCase().indexOf(query) < 0 &&
+				!(window.z121Pinyin && window.z121Pinyin(row.character, query))) return;
 			if (fields.some(function (k) { return el(k).value && el(k).value !== row[k]; })) return;
 			if (el('weapons').value && row.weapons.indexOf(el('weapons').value) < 0) return;
 			if (el('age').value && (row.age === null || row.age + (Date.now() - refreshedAt) / 1000 > Number(el('age').value))) return;

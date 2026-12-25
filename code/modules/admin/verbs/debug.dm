@@ -376,8 +376,9 @@ GLOBAL_LIST_EMPTY(loadout_selected_advclasses)
 				
 				// Filter by search term
 				var/list/matching_jobs = list()
+				var/list/needle = z121_pinyin_query(search_term) // 自定义修改：所有职业共用一次处理后的拼音关键词
 				for(var/job_title in searchable_jobs)
-					if(findtext(job_title, search_term) || findtext(get_loadout_role_key(searchable_jobs[job_title]), search_term)) // 自定义修改：同时匹配中文显示名和原始职业键
+					if(findtext(job_title, search_term) || findtext(get_loadout_role_key(searchable_jobs[job_title]), search_term) || z121_pinyin_find(job_title, needle)) // 自定义修改：按职业显示名、拼音及原始职业键筛选
 						matching_jobs[job_title] = searchable_jobs[job_title]
 				
 				if(!matching_jobs.len)

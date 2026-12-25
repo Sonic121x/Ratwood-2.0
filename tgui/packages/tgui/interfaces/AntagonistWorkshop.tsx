@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -206,7 +207,8 @@ function Editor() {
   const templateSlots =
     data.slotsJson === json ? data.slots.filter((s) => s.source) : [];
   const players = data.players.filter((p) =>
-    (p.key + ' ' + p.name).toLowerCase().includes(search.trim().toLowerCase()),
+    (p.key + ' ' + p.name).toLowerCase().includes(search.trim().toLowerCase()) ||
+      matchesPinyin(p.name, search), // 自定义修改：在线玩家按姓名拼音搜索
   );
   const patch = (change: Partial<Config>) => setDraft({ ...draft, ...change });
   const lookup = (group: Group, id: string) =>
@@ -268,7 +270,8 @@ function Editor() {
             c.id !== data.recipientId &&
             !occupied?.has(c.id) &&
             (slot.kind !== 'kill' || !c.dead) &&
-            (c.name + ' ' + c.key).toLowerCase().includes(query),
+            ((c.name + ' ' + c.key).toLowerCase().includes(query) ||
+              matchesPinyin(c.name, query)), // 自定义修改：保留目标资格限制并匹配角色名拼音
         )
       : [];
     return (

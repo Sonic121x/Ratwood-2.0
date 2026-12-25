@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { Dispatch, SetStateAction, useState } from 'react';
 import {
   Box,
@@ -55,7 +56,7 @@ export const ItemDisplay = (props) => {
     })
     .filter((item) => {
       if (search) {
-        return item.name.toLowerCase().includes(search.toLowerCase());
+        return matchesName(item.name, search); // 自定义修改：按装备名称和拼音筛选
       } else {
         return true;
       }

@@ -16,7 +16,8 @@ function updateSearch(){
 			var found=0;
 			for(var j = 0; j < row.cells.length; j++){
 				var cell = row.cells[j];
-				if(cell.innerText.toLowerCase().indexOf(filter) != -1){
+				if(cell.innerText.toLowerCase().indexOf(filter) != -1 ||
+					(j > 0 && window.z121Pinyin && window.z121Pinyin(cell.innerText, filter))){ // 自定义修改：仅对职级和权限列补充拼音匹配
 					found=1;
 					break;
 				}

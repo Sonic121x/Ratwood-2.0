@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import { useBackend } from 'tgui/backend';
 import { Window } from 'tgui/layouts';
@@ -56,7 +57,9 @@ export const CheckboxInput = (props) => {
     searchQuery,
     (item: string) => `${item} ${descriptions?.[item] || ''}`,
   );
-  const toDisplay = items.filter(search);
+  const toDisplay = items.filter((item) =>
+    search(item) || matchesPinyin(item, searchQuery), // 自定义修改：保留描述原文检索，仅为选项名称增加拼音
+  );
 
   const selectItem = (name: string) => {
     const newSelections = selections.includes(name)

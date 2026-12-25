@@ -28,9 +28,11 @@
 	from_fund_label = from_fund ? from_fund.get_institution_display_name() : (from_label ? null : "无")
 	to_fund_label = to_fund ? to_fund.get_institution_display_name() : "无"
 
-/datum/treasury_entry/proc/matches_ledger_filter(filter)
+/datum/treasury_entry/proc/matches_ledger_filter(filter, list/needle)
 	return findtext(from_name, filter) || findtext(to_name, filter) || findtext(reason, filter) || \
-		findtext(from_fund_label, filter) || findtext(to_fund_label, filter) || findtext(get_reason_display(), filter)
+		findtext(from_fund_label, filter) || findtext(to_fund_label, filter) || findtext(get_reason_display(), filter) || \
+		z121_pinyin_find(from_name, needle) || z121_pinyin_find(to_name, needle) || \
+		z121_pinyin_find(from_fund_label, needle) || z121_pinyin_find(to_fund_label, needle)
 
 /datum/treasury_entry/proc/get_reason_display()
 	if(!reason)

@@ -1,3 +1,4 @@
+import { matchesName } from '../pinyin';
 import { hexToRgba } from 'common/colorpicker';
 import { useEffect, useRef, useState } from 'react';
 import { useBackend } from '../../tgui/packages/tgui/backend';
@@ -230,7 +231,7 @@ function StyleSelect({
   const term = search.trim().toLowerCase();
   const matches = options
     .map((name, id) => ({ name, id }))
-    .filter(({ name }) => name.toLowerCase().includes(term));
+    .filter(({ name }) => matchesName(name, term));
   return (
     <div className="line">
       <label>{label}</label>

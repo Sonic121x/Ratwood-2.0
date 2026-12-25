@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -280,7 +281,7 @@ export const EconomicPanel = () => {
     if (ledgerFund) {
       const needle = ledgerFund.toLowerCase();
       const matches = [e.from, e.to, e.from_label, e.to_label].some(
-        (account) => account?.toLowerCase().includes(needle),
+        (account) => matchesName(account, needle), // 自定义修改：只对账本账户名增加拼音匹配
       );
       if (!matches) {
         return false;

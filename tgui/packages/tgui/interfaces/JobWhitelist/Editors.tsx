@@ -1,4 +1,5 @@
 // 自定义修改：管理员可在权限组或玩家视图分别编辑授权，并预览多种来源叠加的结果。
+import { matchesPinyin } from '../../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -126,7 +127,7 @@ export function Groups(props: EditorProps<'groups'> & { remove: () => void }) {
   const { data, edit, change, open, disabled } = props;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
-  const groups = data.groups.filter((group) => matches(query, group.name));
+  const groups = data.groups.filter((group) => matches(query, group.name) || matchesPinyin(group.name, query)); // 自定义修改：按组名匹配拼音
   const members = edit.members.filter((m) => matches(filter, m.account));
   return (
     <Stack fill>
@@ -293,7 +294,8 @@ export function Players(props: EditorProps<'players'>) {
     if (edit.account) accounts.add(edit.account);
   }
   const visible = Array.from(accounts).filter((account) =>
-    matches(query, account, online.get(account) || ''),
+    matches(query, account, online.get(account) || '') ||
+      matchesPinyin(online.get(account), query), // 自定义修改：仅在线角色名支持拼音，账号匹配不变
   );
   const choose = (account: string) => open({ tab: 'players', account });
   const assigned = new Map(
@@ -316,7 +318,8 @@ export function Players(props: EditorProps<'players'>) {
   const rows = options.filter(
     (item) =>
       (!onlyGranted || assigned.has(item.key)) &&
-      matches(filter, item.name, item.hint, item.key),
+      (matches(filter, item.name, item.hint, item.key) || matchesPinyin(item.name, filter) ||
+        (kind !== 'group' && matchesPinyin(item.hint.split(' · ')[0], filter))), // 自定义修改：按职业、组名和分类匹配拼音，排除状态提示
   );
   const access = jobAccess({
     ...data,

@@ -6,6 +6,8 @@
 #define Z121_GOLDEN_FINGER_SOURCE "z121_golden_finger"
 #include "limit_break.dm"
 #include "stat_helpers.dm"
+#include "pinyin/search.dm"
+#include "pinyin/merchant.dm"
 #include "fonts/chat_fonts.dm"
 #include "mouse_side_keybindings.dm"
 #include "species/construct_skill_core.dm"

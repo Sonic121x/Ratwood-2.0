@@ -92,6 +92,7 @@
 		<script type='text/javascript'>
 			window.onload = function() { selectTextField(); updateSearch(); }; // 自定义修改：仅在权限列表加载完成后初始化搜索。
 		</script>
+		[z121_pinyin_script(usr.client)]<!-- 自定义修改：为职级及权限名加载拼音资源 -->
 		<script type='text/javascript' src='search.js'></script>
 
 		<!-- 自定义修改：权限列表沿用导航栏所在的页面正文。 -->

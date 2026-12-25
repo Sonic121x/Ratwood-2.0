@@ -1,3 +1,4 @@
+import { matchesName } from '../pinyin';
 import { useState } from 'react';
 import { Icon } from 'tgui-core/components';
 
@@ -289,8 +290,8 @@ function Catalog({ school }: { school: string }) {
     (recipe) =>
       recipe.school === school &&
       (!term ||
-        recipe.name.toLowerCase().includes(term) ||
-        recipe.cost.some((item) => item.name.toLowerCase().includes(term))),
+        matchesName(recipe.name, term) ||
+        recipe.cost.some((item) => matchesName(item.name, term))),
   );
   const groups = {
     全部: results,
@@ -451,7 +452,7 @@ function Chants() {
   const [query, search] = useState('');
   const term = query.trim().toLowerCase();
   const lines = data.chants.filter(({ title, original, custom }) =>
-    [title, original, custom].some((text) =>
+    matchesName(title, term) || [original, custom].some((text) =>
       text?.toLowerCase().includes(term),
     ),
   );

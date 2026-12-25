@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Button,
@@ -51,8 +52,8 @@ export const PrintingPressArchive = (props) => {
   const shownEntries = entries
     .filter(
       (entry) =>
-        entry.title.toLowerCase().includes(titleSearch.toLowerCase()) &&
-        entry.author.toLowerCase().includes(authorSearch.toLowerCase()) &&
+        matchesName(entry.title, titleSearch) && // 自定义修改：书名支持拼音
+        matchesName(entry.author, authorSearch) && // 自定义修改：作者名支持拼音
         (categoryFilter === ALL_CATEGORIES ||
           entry.category === categoryFilter),
     )

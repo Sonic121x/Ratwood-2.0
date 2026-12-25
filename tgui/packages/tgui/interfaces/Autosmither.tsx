@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -169,7 +170,8 @@ const AutosmitherContent = ({ data }: AutosmitherContentProps) => {
     return recipes.filter((recipe) => {
       const recipeName = recipe.name.toLowerCase();
       const recipeCategory = recipe.category.toLowerCase();
-      return recipeName.includes(query) || recipeCategory.includes(query);
+      return matchesName(recipeName, query) || recipeCategory.includes(query) ||
+        matchesName(AUTOSMITHER_CATEGORY_LABELS[recipe.category] ?? recipe.category, query); // 自定义修改：按配方和分类显示名匹配拼音
     });
   }, [recipes, searchText]);
 

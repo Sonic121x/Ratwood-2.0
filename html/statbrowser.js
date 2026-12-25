@@ -1057,7 +1057,8 @@ function filterVerbs() {
     .getElementsByClassName('grid-item');
   for (var i = 0; i < items.length; i++) {
     var label = items[i].getAttribute('data-label') || items[i].textContent;
-    var show = !q || label.toLowerCase().indexOf(q) !== -1 || items[i].textContent.toLowerCase().indexOf(q) !== -1;
+    var show = !q || label.toLowerCase().indexOf(q) !== -1 || items[i].textContent.toLowerCase().indexOf(q) !== -1 ||
+      (window.z121Pinyin && (window.z121Pinyin(label, q) || window.z121Pinyin(items[i].textContent, q))); // 自定义修改：按指令和表情显示名匹配拼音
     if (
       show &&
       emoteFavouritesOnly &&

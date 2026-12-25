@@ -1,3 +1,4 @@
+import { matchesName, matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -74,17 +75,18 @@ export function GoldenFinger() {
   const traits = traitIds.filter(
     (id) =>
       (ownedOnly || !ownedIds.has(id)) &&
-      `${id} ${symbols.get(id) || ''}`
+      (`${id} ${symbols.get(id) || ''}`
         .toLowerCase()
-        .includes(traitQuery.trim().toLowerCase()),
+        .includes(traitQuery.trim().toLowerCase()) || matchesPinyin(id, traitQuery) ||
+        matchesPinyin(symbols.get(id), traitQuery)), // 自定义修改：按特性名和显示符号匹配拼音
   );
   const categories = [...new Set(skills.map((skill) => skill.category))];
   const visibleSkills = skills.filter(
     (skill) =>
       (category === '全部分类' || skill.category === category) &&
-      `${skill.name} ${skill.id}`
+      (`${skill.name} ${skill.id}`
         .toLowerCase()
-        .includes(skillQuery.trim().toLowerCase()),
+        .includes(skillQuery.trim().toLowerCase()) || matchesPinyin(skill.name, skillQuery)), // 自定义修改：按技能名匹配拼音
   );
 
   return (
@@ -288,7 +290,8 @@ function OrganEditor() {
       label: group.label,
       current: data.organSlots[key],
       options: group.options.filter(({ name, effect }) =>
-        `${group.label} ${name} ${effect}`.toLowerCase().includes(search),
+        `${group.label} ${name} ${effect}`.toLowerCase().includes(search) ||
+        matchesPinyin(group.label, search) || matchesPinyin(name, search), // 自定义修改：器官及槽位名称支持拼音，效果保留原文搜索
       ),
     }))
     .filter((group) => group.options.length);
@@ -436,7 +439,7 @@ function ArcaneSpellCatalog() {
   const known = new Set(data.knownArcaneSpells);
   const matches = Object.entries(data.arcaneSpells).filter(([id, spell]) =>
     [spell.name, ...spell.categories, id].some((text) =>
-      text.toLowerCase().includes(search),
+      matchesName(text, search), // 自定义修改：按法术和法相名称匹配拼音
     ),
   );
 
@@ -483,7 +486,7 @@ function ItemCatalog({
 }) {
   const { act } = useBackend<Data>();
   const matches = items.filter((item) =>
-    item.name.toLowerCase().includes(query.trim().toLowerCase()),
+    matchesName(item.name, query.trim()), // 自定义修改：按目录物品名称匹配拼音
   );
   return (
     <>

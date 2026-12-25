@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { Dispatch, SetStateAction, useState } from 'react';
 import {
   Box,
@@ -47,7 +48,7 @@ export const ChimericTechWeb = (props) => {
   /*
     .filter((node) => {
       if (search) {
-        return node.name.toLowerCase().includes(search.toLowerCase());
+        return matchesName(node.name, search); // 自定义修改：按研究节点名称和拼音筛选
       }
       return true;
     })*/

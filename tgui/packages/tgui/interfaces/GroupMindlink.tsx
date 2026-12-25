@@ -1,3 +1,4 @@
+import { matchesPinyin } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Input, Section, Stack } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
@@ -155,7 +156,9 @@ const PeoplePicker = (props: {
 }) => {
   const [query, setQuery] = useState('');
   const { people, selected, toggle, disabled, maxSelected } = props;
-  const matches = people.filter((person) => person.name.includes(query.trim()));
+  const matches = people.filter((person) =>
+    person.name.includes(query.trim()) || matchesPinyin(person.name, query), // 自定义修改：保留原文匹配并支持姓名拼音
+  );
   return (
     <>
       <Input fluid placeholder="搜索姓名" value={query} onChange={setQuery} />

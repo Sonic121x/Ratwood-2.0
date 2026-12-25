@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useEffect, useMemo, useState } from 'react';
 import { Input } from 'tgui-core/components';
 
@@ -114,7 +115,7 @@ export const BrowseTab = (props: {
     return data.catalog.filter((entry) => {
       if (category !== ALL && entry.category !== category) return false;
       if (ingot !== ALL && entry.ingot !== ingot) return false;
-      if (needle && !entry.name.toLowerCase().includes(needle)) return false;
+      if (needle && !matchesName(entry.name, needle)) return false; // 自定义修改：支持按委托名称拼音查找
       return true;
     });
   }, [data.catalog, category, ingot, search]);

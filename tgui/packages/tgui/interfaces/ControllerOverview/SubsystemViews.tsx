@@ -1,3 +1,4 @@
+import { matchesName } from '../../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { type Dispatch, useEffect, useState } from 'react';
 import { Button, Stack, Table } from 'tgui-core/components'; import { Section } from '../../components/Localized';
 import { getSubsystemName } from '../../../../../modular_z121/Translation/interface/controller_overview_display';
@@ -26,7 +27,7 @@ export function SubsystemViews(props: Props) {
     .filter((subsystem) => {
       // Matches search
       const nameMatchesQuery = [subsystem.name, getSubsystemName(subsystem.name)].some(
-        (name) => name.toLowerCase().includes(query?.toLowerCase()),
+        (name) => matchesName(name, query), // 自定义修改：支持按子系统名称拼音查找
       ); // 自定义修改：允许用子系统原名或中文显示名搜索
 
       // Filters out based on inactive

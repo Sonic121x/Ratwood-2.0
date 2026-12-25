@@ -1,4 +1,5 @@
 // 自定义修改：职业限制和权限组共用同一份按部门分类的职业目录。
+import { matchesPinyin } from '../../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useState } from 'react';
 import {
   Box,
@@ -85,7 +86,8 @@ export function JobPicker(props: {
     (job) =>
       (category === '全部分类' || category === job.category) &&
       (!selectedOnly || selected.includes(job.key)) &&
-      matches(query, job.name, job.category, job.key),
+      (matches(query, job.name, job.category, job.key) ||
+        matchesPinyin(job.name, query) || matchesPinyin(job.category, query)), // 自定义修改：仅职业名和分类名支持拼音
   );
   visible.sort(
     (a, b) => categories.indexOf(a.category) - categories.indexOf(b.category),
