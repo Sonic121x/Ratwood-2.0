@@ -14,7 +14,7 @@ const statPanelLabels = new Map(Object.entries({
   Zombie: '僵尸', Server: '服务器', Event: '事件', Ghost: '幽灵', Spirit: '灵体',
   Standard: '常规', Flight: '飞行', Register: '登记', Object: '物体',
   INHANDS: '手持显示', Spook: '惊吓', 'Fix Stat Panel': '修复状态面板',
-  'Open Changelog': '打开更新日志', Changelog: '更新日志',
+  'Open Changelog': '打开更新日志', Changelog: '更新日志', Vote: '投票',
 }));
 
 function statPanelLabel(key) {

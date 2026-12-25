@@ -490,7 +490,7 @@ SUBSYSTEM_DEF(vote)
 /// Mob level verb that allows players to vote on the current vote.
 /mob/verb/vote()
 	set category = "OOC"
-	set name = "投票"
+	set name = "Vote" // 自定义修改：保留投票公告链接和命令行调用的英文指令名，中文标签由状态面板显示。
 
 	if(!SSvote.initialized)
 		to_chat(usr, span_notice("<i>投票功能尚未就绪！</i>"))
