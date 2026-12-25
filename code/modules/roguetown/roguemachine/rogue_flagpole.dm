@@ -31,9 +31,9 @@
 	var/list/active_names = list()
 	for(var/role in GLOB.rogue_info.role_visibility)
 		if(GLOB.rogue_info.role_visibility[role])
-			active_names += role
+			active_names += get_flag_role_display(role)
 
-	desc = active_names.len ? "当前升起的旗帜有：[english_list(active_names)]。" : "[initial(desc)]"
+	desc = active_names.len ? "当前升起的旗帜有：[jointext(active_names, "、")]。" : "[initial(desc)]"
 
 /obj/structure/flagpole/examine(mob/user)
 	. = ..()
@@ -54,7 +54,7 @@
 		var/role_note = data ? data["note"] : "暂无自定义备注。"
 
 		dropdown_html += "<details style='margin-left: 10px;'>"
-		dropdown_html += "<summary>[capitalize(role)]</summary>"
+		dropdown_html += "<summary>[get_flag_role_display(role)]</summary>"
 		dropdown_html += "<p><em>说明：</em> [role_desc]</p>"
 		dropdown_html += "<p><em>备注：</em> [role_note]</p>"
 		dropdown_html += "</details>"
@@ -108,7 +108,7 @@
 
 	if(GLOB.rogue_info.set_role_visibility(controlled_role, new_status))
 		update_visuals()
-		to_chat(user, "你将[controlled_role]的旗帜[new_status ? "升起" : "降下"]了。")
+		to_chat(user, "你[new_status ? "升起" : "降下"]了旗帜「[get_flag_role_display(controlled_role)]」。")
 
 /obj/item/mini_flagpole/MiddleClick(mob/user, params)
 	. = ..()
@@ -117,7 +117,7 @@
 
 	var/list/role_entry = GLOB.rogue_info.role_data[controlled_role]
 	if(!role_entry)
-		to_chat(user, span_alert("错误：未找到[controlled_role]的数据项。"))
+		to_chat(user, span_alert("错误：未找到旗帜「[get_flag_role_display(controlled_role)]」的数据。"))
 		return
 
 	var/default_note = "暂无自定义备注。"
@@ -128,7 +128,7 @@
 			return
 
 	var/default_text = (current_note && current_note != default_note) ? current_note : ""
-	var/new_note = tgui_input_text(user, "为[controlled_role]输入新的自定义备注：", "更新旗帜备注", default_text, MAX_MESSAGE_LEN)
+	var/new_note = tgui_input_text(user, "为「[get_flag_role_display(controlled_role)]」输入新的自定义备注：", "更新旗帜备注", default_text, MAX_MESSAGE_LEN)
 
 	if(!new_note)
 		return
@@ -138,11 +138,11 @@
 		return
 
 	if(trimmed_note == current_note)
-		to_chat(user, span_notice("[controlled_role]的自定义备注未改变。"))
+		to_chat(user, span_notice("「[get_flag_role_display(controlled_role)]」的自定义备注未改变。"))
 		return
 
 	role_entry["note"] = trimmed_note
-	to_chat(user, span_notice("你已更新[controlled_role]的自定义备注。"))
+	to_chat(user, span_notice("你已更新「[get_flag_role_display(controlled_role)]」的自定义备注。"))
 
 /obj/item/mini_flagpole/freeform2
 	name = "自定义迷你旗杆"
@@ -162,7 +162,7 @@
 	authorized_jobs = list("Guildsman", "Guildmaster")
 
 /obj/item/mini_flagpole/steward
-	name = "总管迷你旗杆"
+	name = "宫廷总管迷你旗杆"
 	controlled_role = "steward"
 	flag_color = "#FFD700" // Gold
 	authorized_jobs = list("Steward", "Clerk")
@@ -196,7 +196,7 @@
 	flag_color = "#000080" // Deep Marine Blue
 
 /obj/item/mini_flagpole/innkeeper
-	name = "旅店老板迷你旗杆"
+	name = "酒馆老板迷你旗杆"
 	controlled_role = "innkeeper"
 	flag_color = "#800020" // Burgundy
 	authorized_jobs = list("Towner", "Innkeeper", "Tapster", "Cook")

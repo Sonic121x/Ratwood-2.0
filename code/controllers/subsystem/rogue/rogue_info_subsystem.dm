@@ -25,7 +25,7 @@ GLOBAL_DATUM_INIT(rogue_info, /datum/rogue_info, new)
 			"note" = "暂无自定义备注。"
 		),
 		"artificer" = list(
-			"desc" = "公会匠师精通魔法制造与机械，能制作弩、齿轮等物品。",
+			"desc" = "公会工匠精通魔法制造与机械，能制作弩、齿轮等物品。",
 			"note" = "暂无自定义备注。"
 		),
 		"steward" = list(

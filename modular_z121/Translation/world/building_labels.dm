@@ -431,6 +431,17 @@
 	var/area/place = get_area(location)
 	return place?.building_label_display("name", place.name)
 
+/proc/get_flag_role_display(role)
+	switch(role)
+		if("steward", "apothecary", "fisher", "innkeeper", "tailor", "merchant")
+			return get_job_title_display(capitalize(role))
+	var/static/list/flag_names = list(
+		"blacksmith" = "铁匠", "artificer" = "工匠", "duke" = "公爵",
+		"church" = "教会", "university" = "学府", "bathhouse" = "浴场",
+		"freeform1" = "自定义旗帜一", "freeform2" = "自定义旗帜二"
+	)
+	return flag_names[role] || role
+
 /// A numbered HERMES address may contain a parenthesized tag. Keep personal addresses verbatim.
 /proc/get_hermes_address_display(address)
 	if(!istext(address) || copytext(address, 1, 2) != "#")
