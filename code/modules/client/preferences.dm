@@ -2898,7 +2898,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	return FALSE
 
 
-/datum/preferences/proc/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, skip_normal_prefs = FALSE, keep_name = FALSE)
+/datum/preferences/proc/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, skip_normal_prefs = FALSE, keep_name = FALSE, preserve_vices = FALSE) // 自定义修改：允许外观法术保留当前恶习，其他入口仍从偏好加载
 	if(!character_setup)
 		log_headshot_framing("spawned")
 	if(skip_normal_prefs)
@@ -2916,7 +2916,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		character.pref_base_name = gnoll_name
 		return
 
-	if(randomise[RANDOM_SPECIES] && !character_setup)
+	if(randomise[RANDOM_SPECIES] && !character_setup && !preserve_vices) // 自定义修改：外观法术沿用已通过恶习和义肢检查的种族
 		random_species()
 
 	if((randomise[RANDOM_BODY] || randomise[RANDOM_BODY_ANTAG] && antagonist) && !character_setup)
@@ -2924,7 +2924,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 		random_character(gender, antagonist)
 
 	// Bandaid to undo no arm flaw prosthesis
-	if(charflaw)
+	if(charflaw && !preserve_vices) // 自定义修改：外观重置不拆除已有义肢或重新生成四肢
 		var/obj/item/bodypart/O = character.get_bodypart(BODY_ZONE_R_ARM)
 		if(O)
 			O.drop_limb(TRUE)
@@ -3028,24 +3028,25 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	character.jumpsuit_style = jumpsuit_style
 
-	// Apply multiple vices system
-	character.vices = list()
-	for(var/i = 1 to 6)
-		var/datum/charflaw/vice = vars["vice[i]"]
-		if(vice)
-			var/datum/charflaw/new_vice = new vice.type()
-			new_vice.load_config(vice.save_config())
-			character.vices += new_vice
-			new_vice.on_mob_creation(character)
-			// Set first vice as the legacy charflaw for compatibility
-			if(i == 1)
-				character.charflaw = new_vice
+	if(!preserve_vices) // 自定义修改：两种外观法术沿用原恶习实例，避免重发技能或重置绑定和计时
+		// Apply multiple vices system
+		character.vices = list()
+		for(var/i = 1 to 6)
+			var/datum/charflaw/vice = vars["vice[i]"]
+			if(vice)
+				var/datum/charflaw/new_vice = new vice.type()
+				new_vice.load_config(vice.save_config())
+				character.vices += new_vice
+				new_vice.on_mob_creation(character)
+				// Set first vice as the legacy charflaw for compatibility
+				if(i == 1)
+					character.charflaw = new_vice
 
-	// Legacy single vice support (if new system not used)
-	if(!length(character.vices) && charflaw)
-		character.charflaw = new charflaw.type()
-		character.charflaw.on_mob_creation(character)
-		character.vices += character.charflaw
+		// Legacy single vice support (if new system not used)
+		if(!length(character.vices) && charflaw)
+			character.charflaw = new charflaw.type()
+			character.charflaw.on_mob_creation(character)
+			character.vices += character.charflaw
 
 	character.dna.real_name = character.real_name
 

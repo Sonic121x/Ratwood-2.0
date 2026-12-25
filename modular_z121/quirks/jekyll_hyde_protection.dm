@@ -97,7 +97,7 @@
 		return FALSE
 	return ..()
 
-/mob/living/carbon/human/reapply_preferences(mob/admin)
+/mob/living/carbon/human/reapply_preferences(mob/admin, preserve_vices = FALSE)
 	if(z121_hyde_refuse_edit(admin || src))
 		return FALSE
 	var/datum/edit = z121_hyde_begin_edit()

@@ -1322,18 +1322,18 @@
 
 /// Reapplies the player's saved preferences to this character, as the VV "Reapply Preferences" option does.
 /// admin is told if their saved name could not be applied.
-/mob/living/carbon/human/proc/reapply_preferences(mob/admin)
+/mob/living/carbon/human/proc/reapply_preferences(mob/admin, preserve_vices = FALSE) // 自定义修改：区分镜变术和管理员刷新偏好
 	if(!client?.prefs)
 		return FALSE
 	var/saved_name = get_saved_name()
 	//make reapply prefs work for gnolls
 	if(dna?.species?.id == "gnoll")
-		if(!apply_gnoll_preferences(FALSE, keep_name = TRUE))
-			reapply_live_preferences()
+		if(!apply_gnoll_preferences(FALSE, keep_name = TRUE) && !reapply_live_preferences(preserve_vices)) // 自定义修改：豺狼人回退至通用外观时沿用恶习保护
+			return FALSE
 		set_blindness(0)
 		regenerate_icons()
-	else
-		reapply_live_preferences()
+	else if(!reapply_live_preferences(preserve_vices)) // 自定义修改：外观与现有恶习冲突时中止后续刷新
+		return FALSE
 	take_saved_name(saved_name, admin)
 	return TRUE
 
@@ -1429,7 +1429,7 @@
 	return TRUE
 
 /// Everything but the name, which reapply_preferences() sets. copy_to would hand them a random one, as theirs is always in GLOB.chosen_names mid-round
-/mob/living/carbon/human/proc/reapply_live_preferences()
+/mob/living/carbon/human/proc/reapply_live_preferences(preserve_vices = FALSE) // 自定义修改：转交镜变术的恶习保护选项
 	if(!client?.prefs)
 		return FALSE
 
@@ -1437,7 +1437,10 @@
 	var/list/preserved_languages = language_holder?.languages?.Copy()
 	var/selected_default_language = language_holder?.selected_default_language
 
-	client.prefs.copy_to(src, TRUE, FALSE, keep_name = TRUE)
+	var/applied = client.prefs.copy_to(src, TRUE, FALSE, keep_name = TRUE, preserve_vices = preserve_vices) // 自定义修改：仅镜变术要求检查体型兼容性，保留管理员刷新流程
+	if(preserve_vices && !applied)
+		to_chat(src, span_warning("保存的外观与我目前的身体状况不兼容，无法重置。"))
+		return FALSE
 	refresh_live_vocal_preferences()
 
 	if(language_holder && length(preserved_languages))

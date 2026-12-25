@@ -359,7 +359,9 @@
 	var/original_name = H.real_name
 	var/original_age = H.age
 
-	H.client.prefs.copy_to(H, icon_updates = FALSE, roundstart_checks = FALSE, character_setup = TRUE)
+	if(!H.client.prefs.copy_to(H, icon_updates = FALSE, roundstart_checks = FALSE, character_setup = TRUE, preserve_vices = TRUE)) // 自定义修改：血肉塑形重置外观时保留受术者的恶习及其进度
+		to_chat(chooser, span_warning("保存的外观与当前身体状况不兼容，无法重置。"))
+		return FALSE
 
 	H.real_name = original_name
 	H.name = original_name

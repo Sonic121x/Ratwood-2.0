@@ -73,7 +73,7 @@
 				return
 
 			var/original_age = user.age
-			if(!user.reapply_preferences())
+			if(!user.reapply_preferences(preserve_vices = TRUE)) // 自定义修改：镜变术只恢复外观，保留角色本局的恶习
 				return
 			user.age = original_age
 			to_chat(user, span_notice("你的外貌已恢复为角色偏好设置中保存的样子。"))

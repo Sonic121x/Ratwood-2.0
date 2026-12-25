@@ -36,10 +36,18 @@
 	return ..()
 
 // 改变年龄或种族后，出生前再次校验，不能领取不生效恶习的特质点。
-/datum/preferences/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, skip_normal_prefs = FALSE, keep_name = FALSE)
+/datum/preferences/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, skip_normal_prefs = FALSE, keep_name = FALSE, preserve_vices = FALSE)
 	// 共生中的角色不能从任何操作者的角色槽重建，避免覆盖原身的种族、身份和怪癖。
 	if(ishuman(character) && character.hyde_session)
 		return FALSE
+	// 外观法术不校验或清空存档里的七罪槽位。角色的恶习仍归原实例所有。
+	if(preserve_vices)
+		if(!z121_body_fits_vices(character))
+			return FALSE
+		var/datum/z121_vice_body_state/vice_state = new(character)
+		..()
+		vice_state.restore(character)
+		return TRUE
 	for(var/i = 1 to 6)
 		var/datum/charflaw/vice = vars["vice[i]"]
 		if(istype(vice, /datum/charflaw/z121_sin) && check_vice_pick_conflict(vice.type))

@@ -376,6 +376,7 @@
 // "Ancient existence" trait: INT +1, WIL +1, Literacy +3 (cap 6), the whole Craftsman series +3
 // (cap 6) and raises the Craftsman series' level cap to 6; non-construct takers are refunded and get nothing)
 #include "virtues/ancient_creation.dm"
+#include "vices/appearance_reset.dm"
 // 自定义恶习：洁癖（被动）；当身上有污渍（赤手沾血 / 身上附着可清理污物）时，
 // 持续触发心情变差（压力事件）并施加意志 -2 减益；把身体清洗干净即可解除
 // Custom vice: Neat Freak (passive); while the body is stained (bloody hands /
