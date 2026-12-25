@@ -1,5 +1,5 @@
 #define TRAIT_Z121_LIMIT_BREAK "突破极限"
-#define Z121_LIMIT_BREAK_CAP 99
+#define Z121_LIMIT_BREAK_CAP 100
 
 // 仅接受 VV「修改特性」和金手指的授权来源，其他途径复制特性标识不会开放上限。
 /mob/living/proc/z121_has_limit_break()
