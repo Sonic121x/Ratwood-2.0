@@ -31,9 +31,9 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 ))
 
 /client
-	var/z121_ooc_examine_editing = FALSE
-	// 每次登录递增，避免旧连接或旧身体留下的延迟弹窗生效。
-	var/z121_ooc_lobby_prompt_id = 0
+	// 每次登录递增，旧窗口不能提交，也不能占用新大厅的编辑窗口。
+	var/z121_ooc_login_id = 0
+	var/z121_ooc_editor_id = -1
 
 /mob
 	// 保留角色数据引用，使断线与死亡后的身体仍能显示原角色的提示。
@@ -80,10 +80,6 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 			var/list/parts = splittext(human.family_id, "/")
 			if(length(parts) == 2 && parts[1] == account_key)
 				return text2num(parts[2])
-	else if(isobserver(player))
-		var/datum/z121_ooc_examine_profile/body_profile = player.mind?.current?.z121_ooc_profile
-		if(body_profile?.account_key == account_key)
-			return body_profile.character_slot
 	return slot
 
 /datum/z121_ooc_examine_service/proc/get_profile(mob/player)
@@ -92,17 +88,32 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 	if(!length(account_key))
 		return null
 	var/slot = character_slot_for(player, account_key)
+	// 幽灵跟随原身体的提示，同一槽位在大厅可能已有新版。
+	if(isobserver(player))
+		var/datum/z121_ooc_examine_profile/body_profile = player.mind?.current?.z121_ooc_profile
+		if(body_profile?.account_key == account_key)
+			profile = body_profile
+			slot = profile.character_slot
 	if(!isnum(slot) || !ISINTEGER(slot) || slot < 1 || (player.client && slot > player.client.prefs?.max_save_slots))
 		return null
-	if(profile?.account_key == account_key && profile.character_slot == slot)
-		return profile
-	var/profile_key = "[account_key]/[slot]"
-	profile = profiles[profile_key]
-	if(!profile)
-		profile = new(account_key, slot)
-		profiles[profile_key] = profile
+	if(isnewplayer(player) || profile?.account_key != account_key || profile.character_slot != slot)
+		var/profile_key = "[account_key]/[slot]"
+		profile = profiles[profile_key]
+		if(!profile)
+			profile = new(account_key, slot)
+			profile.load_profile()
+			profiles[profile_key] = profile
 	player.z121_ooc_profile = profile
 	return profile
+
+/datum/z121_ooc_examine_service/proc/save_lobby_profile(mob/dead/new_player/lobby, datum/z121_ooc_examine_profile/profile, list/new_selected, list/new_custom)
+	// 只替换大厅和槽位缓存的引用，场上角色及遗体继续持有入场时的资料。
+	var/datum/z121_ooc_examine_profile/updated = new(profile.account_key, profile.character_slot)
+	if(!updated.save_profile(new_selected, new_custom))
+		return FALSE
+	profiles["[updated.account_key]/[updated.character_slot]"] = updated
+	lobby.z121_ooc_profile = updated
+	return TRUE
 
 /datum/z121_ooc_examine_service/proc/on_login(mob/player, client/player_client)
 	SIGNAL_HANDLER
@@ -119,18 +130,20 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 		player.z121_ooc_profile = profile
 
 /client/proc/queue_z121_ooc_lobby_prompt(mob/player)
-	z121_ooc_lobby_prompt_id++
-	if(!istype(player, /mob/dead/new_player))
+	z121_ooc_login_id++
+	if(!z121_ooc_can_edit(player))
 		return
 	// 大厅的更新日志在登录四秒后打开，稍后再显示设置，且不阻塞登录流程。
-	addtimer(CALLBACK(src, PROC_REF(show_z121_ooc_lobby_prompt), WEAKREF(player), z121_ooc_lobby_prompt_id), 5 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(show_z121_ooc_lobby_prompt), WEAKREF(player), z121_ooc_login_id), 5 SECONDS)
+
+/client/proc/z121_ooc_can_edit(mob/dead/new_player/lobby)
+	return istype(lobby) && !QDELETED(lobby) && mob == lobby && lobby.client == src && !lobby.spawning
 
 /client/proc/show_z121_ooc_lobby_prompt(datum/weakref/lobby_ref, prompt_id)
-	if(prompt_id != z121_ooc_lobby_prompt_id || z121_ooc_examine_editing)
+	if(prompt_id != z121_ooc_login_id || z121_ooc_editor_id == prompt_id)
 		return
-	var/mob/dead/new_player/lobby = lobby_ref?.resolve()
 	// 延迟期间入局、观战、断线或换身体后，不再自动弹出。
-	if(!istype(lobby) || QDELETED(lobby) || mob != lobby || lobby.client != src || lobby.spawning)
+	if(!z121_ooc_can_edit(lobby_ref?.resolve()))
 		return
 	INVOKE_ASYNC(src, VERB_REF(z121_ooc_examine_text))
 
@@ -166,7 +179,6 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 /datum/z121_ooc_examine_profile/New(player_key, slot)
 	account_key = ckey(player_key)
 	character_slot = slot
-	load_profile()
 
 /datum/z121_ooc_examine_profile/proc/save_path()
 	return "data/player_saves/[copytext(account_key, 1, 2)]/[account_key]/z121_ooc_examine.sav"
@@ -250,37 +262,45 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 /client/verb/z121_ooc_examine_text()
 	set name = "OOC检视文本"
 	set category = "OOC"
-	set desc = "选择或编辑向其他玩家展示的OOC提示，每个角色单独保存。"
-	if(z121_ooc_examine_editing)
-		to_chat(src, span_notice("你已经打开了OOC检视文本编辑窗口。"))
-		return
+	set desc = "查看向其他玩家展示的OOC提示。仅可在大厅中修改，每个角色单独保存。"
 	if(!mob)
 		return
-	z121_ooc_examine_editing = TRUE
+	register_z121_ooc_examine()
+	var/datum/z121_ooc_examine_profile/profile = GLOB.z121_ooc_examine_service.get_profile(mob)
+	if(!profile)
+		to_chat(src, span_warning("无法确定当前角色的存档槽位，请选择角色后重试。"))
+		return
+	if(!z121_ooc_can_edit(mob))
+		var/list/lines = profile.examine_lines()
+		var/datum/browser/noclose/popup = new(mob, "z121_ooc_examine_view", "OOC检视文本 · 角色槽位 [profile.character_slot]", 600, 450)
+		popup.set_content("<p>仅可在大厅中修改。</p><div style='word-wrap: break-word'>[length(lines) ? lines.Join("<br><br>") : "当前未启用任何提示。"]</div>")
+		popup.open(FALSE)
+		qdel(popup)
+		return
+	if(z121_ooc_editor_id == z121_ooc_login_id)
+		to_chat(src, span_notice("你已经打开了OOC检视文本编辑窗口。"))
+		return
+	var/login_id = z121_ooc_login_id
+	z121_ooc_editor_id = login_id
 	try
-		edit_z121_ooc_examine_text()
+		edit_z121_ooc_examine_text(mob, profile, login_id)
 	catch(var/exception/error)
 		log_game("OOC检视文本：编辑流程发生异常：[error]")
 		if(src)
 			to_chat(src, span_warning("OOC检视文本编辑失败，请重新打开指令。"))
-	if(src)
-		z121_ooc_examine_editing = FALSE
+	if(src && z121_ooc_editor_id == login_id)
+		z121_ooc_editor_id = -1
 
-/client/proc/z121_ooc_editor_valid(mob/editor, datum/z121_ooc_examine_profile/profile)
-	if(!editor || mob != editor || editor.client != src)
+/client/proc/z121_ooc_editor_valid(mob/dead/new_player/editor, datum/z121_ooc_examine_profile/profile, login_id)
+	if(login_id != z121_ooc_login_id || !z121_ooc_can_edit(editor))
+		to_chat(src, span_warning("仅可在大厅中修改OOC检视文本，本次修改未保存。"))
 		return FALSE
 	if(GLOB.z121_ooc_examine_service.get_profile(editor) != profile)
 		to_chat(src, span_warning("当前角色已切换，本次修改未保存。请重新打开OOC检视文本。"))
 		return FALSE
 	return TRUE
 
-/client/proc/edit_z121_ooc_examine_text()
-	register_z121_ooc_examine()
-	var/mob/editor = mob
-	var/datum/z121_ooc_examine_profile/profile = GLOB.z121_ooc_examine_service.get_profile(editor)
-	if(!profile)
-		to_chat(src, span_warning("无法确定当前角色的存档槽位，请选择角色后重试。"))
-		return
+/client/proc/edit_z121_ooc_examine_text(mob/dead/new_player/editor, datum/z121_ooc_examine_profile/profile, login_id)
 	var/list/labels = list()
 	var/list/descriptions = list()
 	var/list/checked_labels = list()
@@ -293,8 +313,8 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 	var/list/new_selected
 	while(TRUE)
 		// 强制使用已有多选界面，避免关闭现代输入的玩家被降级为单选。
-		checked_labels = tgui_input_checkboxes(editor, "可多选；PVP两项、ERP三项、LRP与MRP分别互斥。全部取消勾选可隐藏提示。确认后编辑已勾选的自定义提示，中途取消不会保存。", "OOC检视文本 · 角色槽位 [profile.character_slot]", labels, min_checked = 0, max_checked = 10, default_checked = checked_labels, descriptions = descriptions, strict_modern = TRUE, window_width = 650, window_height = 700)
-		if(!src || isnull(checked_labels) || !z121_ooc_editor_valid(editor, profile))
+		checked_labels = tgui_input_checkboxes(editor, "可多选；PVP两项、ERP三项、LRP与MRP分别互斥。全部取消勾选可隐藏提示。确认后编辑已勾选的自定义提示，中途取消不会保存。仅可在大厅中修改。", "OOC检视文本 · 角色槽位 [profile.character_slot]", labels, min_checked = 0, max_checked = 10, ui_state = GLOB.new_player_state, default_checked = checked_labels, descriptions = descriptions, strict_modern = TRUE, window_width = 650, window_height = 700)
+		if(!src || isnull(checked_labels) || !z121_ooc_editor_valid(editor, profile, login_id))
 			return
 		new_selected = list()
 		for(var/id in GLOB.z121_ooc_examine_labels)
@@ -311,7 +331,7 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 		while(TRUE)
 			// 原生输入配合字符计数，避免通用输入组件按字节限制中文长度。
 			var/entry = input(src, "请输入提示内容，最多256个字符，不能为空。换行将显示为空格；取消会放弃本次所有修改。", GLOB.z121_ooc_examine_labels[id], new_custom[id]) as message|null
-			if(!src || isnull(entry) || !z121_ooc_editor_valid(editor, profile))
+			if(!src || isnull(entry) || !z121_ooc_editor_valid(editor, profile, login_id))
 				return
 			entry = z121_ooc_plain_text(entry)
 			if(!length(entry) || length_char(entry) > 256)
@@ -319,7 +339,9 @@ GLOBAL_LIST_INIT(z121_ooc_examine_conflicts, list(
 				continue
 			new_custom[id] = entry
 			break
-	if(profile.save_profile(new_selected, new_custom))
+	if(!z121_ooc_editor_valid(editor, profile, login_id))
+		return
+	if(GLOB.z121_ooc_examine_service.save_lobby_profile(editor, profile, new_selected, new_custom))
 		to_chat(src, span_notice("OOC检视文本已保存到角色槽位 [profile.character_slot]，当前启用[length(new_selected)]项提示。"))
 	else
 		to_chat(src, span_warning("OOC检视文本保存失败，当前设置未更改，请稍后重试。"))
