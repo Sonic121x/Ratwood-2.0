@@ -257,6 +257,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	UI_style = S["UI_style"]
 	hud_colorblind_palette = S["hud_colorblind_palette"]
 	hotkeys = S["hotkeys"]
+	z121_ime_disabled = S["z121_ime_disabled"] == TRUE // 自定义修改：只在玩家明确关闭时禁用输入法兼容，旧存档默认开启。
 	chat_on_map = S["chat_on_map"]
 	showrolls = S["showrolls"]
 	chatheadshot = S["chatheadshot"]
@@ -546,6 +547,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["UI_style"] = UI_style
 	S["hud_colorblind_palette"] = hud_colorblind_palette
 	S["hotkeys"] = hotkeys
+	S["z121_ime_disabled"] = z121_ime_disabled // 自定义修改：按账号保存输入法兼容开关。
 	S["chat_on_map"] = chat_on_map
 	S["showrolls"] = showrolls
 	S["chatheadshot"] = chatheadshot

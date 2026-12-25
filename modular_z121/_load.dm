@@ -10,6 +10,7 @@
 #include "pinyin/merchant.dm"
 #include "fonts/chat_fonts.dm"
 #include "mouse_side_keybindings.dm"
+#include "ime/hotkeys.dm"
 #include "species/construct_skill_core.dm"
 #include "weapons/projectile_impact.dm"
 #include "spells/patron_symbols.dm"

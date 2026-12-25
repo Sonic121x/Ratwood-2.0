@@ -54,6 +54,14 @@ window "mainwindow"
 		anchor2 = -1,-1
 		is-visible = false
 		saved-params = ""
+	elem "z121_ime"
+		type = BROWSER
+		pos = 0,0
+		size = 1x1
+		is-default = false
+		is-visible = false
+		background-color = #080808
+		saved-params = ""
 
 window "mapwindow"
 	elem "mapwindow"

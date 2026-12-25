@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+	html, body { margin: 0; overflow: hidden; background: #080808; }
+</style>
+<body>
+<script>
+	// 这个 WebView 只有非编辑区域。聊天、命令栏和其他网页都有各自的焦点。
+	const names = {
+		ControlLeft: 'Ctrl', ControlRight: 'Ctrl', ShiftLeft: 'Shift', ShiftRight: 'Shift',
+		AltLeft: 'Alt', AltRight: 'Alt', Space: 'Space', Enter: 'Return', NumpadEnter: 'Return',
+		ArrowUp: 'North', ArrowDown: 'South', ArrowLeft: 'West', ArrowRight: 'East',
+		Home: 'Northwest', End: 'Southwest', PageUp: 'Northeast', PageDown: 'Southeast',
+		Insert: 'Insert', Delete: 'Delete', Pause: 'Pause', PrintScreen: 'Snapshot',
+		NumpadAdd: 'Add', NumpadSubtract: 'Subtract', NumpadMultiply: 'Multiply',
+		NumpadDivide: 'Divide', NumpadDecimal: '.', NumpadComma: 'Separator',
+		Comma: ',', Period: '.', Slash: '/', Minus: '-', Equal: '=', Backquote: '`',
+		BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'",
+	};
+	const held = new Map();
+	let active = true;
+	let focusTimer;
+	let releaseTimer;
+	const mapClickGraceMs = 50;
+	let blurredAt = null;
+
+	function command(text) {
+		if (window.BYOND?.command) {
+			window.BYOND.command(text);
+		} else {
+			location.href = 'byond://winset?command=' + encodeURIComponent(text);
+		}
+	}
+
+	// 只在本地检查地图焦点。条件由客户端在切换的一刻判断，不能抢走输入框的焦点。
+	function followMap() {
+		if (!active || document.hasFocus()) return;
+		command('.winset "map.focus=true ? z121_ime.focus=true"');
+		focusTimer = setTimeout(followMap, 100);
+	}
+
+	function releaseKeys() {
+		const keys = new Set(held.values());
+		held.clear();
+		for (const key of keys) {
+			command('KeyUp ' + JSON.stringify(key));
+		}
+	}
+
+	function stopHotkeys() {
+		active = false;
+		clearTimeout(focusTimer);
+		clearTimeout(releaseTimer);
+		releaseKeys();
+	}
+
+	window.addEventListener('focus', () => {
+		clearTimeout(focusTimer);
+		clearTimeout(releaseTimer);
+		// 后台窗口的计时器可能被浏览器暂停。
+		if (blurredAt !== null && performance.now() - blurredAt >= mapClickGraceMs) releaseKeys();
+		blurredAt = null;
+	});
+	window.addEventListener('blur', () => {
+		if (!active) return;
+		// 鼠标点地图会短暂切换控件。若焦点随即返回，保持正在进行的移动。
+		blurredAt = performance.now();
+		clearTimeout(focusTimer);
+		clearTimeout(releaseTimer);
+		focusTimer = setTimeout(followMap, 0);
+		releaseTimer = setTimeout(releaseKeys, mapClickGraceMs);
+	});
+	window.addEventListener('pagehide', stopHotkeys);
+
+	function keyName(code) {
+		// 拼音状态下 key 可能是 Process，keyCode 可能是 229，物理键位由 code 标识。
+		if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+		if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+		if (/^(Numpad[0-9]|F[1-9]|F1[0-2])$/.test(code)) return code;
+		return names[code];
+	}
+
+	window.addEventListener('keydown', event => {
+		const code = event.code;
+		if (!active || event.metaKey || (event.altKey && (code === 'Tab' || code === 'F4'))) return;
+		if (code === 'Tab') {
+			event.preventDefault();
+			if (!event.repeat) {
+				releaseKeys();
+				command('.winset "input.focus=true input.background-color=#231d1d"');
+			}
+			return;
+		}
+		if (code === 'Escape' || code === 'Backspace') {
+			event.preventDefault();
+			if (!event.repeat) command('.winset "input.text="');
+			return;
+		}
+		const key = keyName(code);
+		if (!key) return;
+		event.preventDefault();
+		if (event.repeat) return;
+		// 上次松开可能由原生地图处理。新的物理按下不能被旧记录吞掉。
+		held.delete(code);
+		// 左右修饰键共用同一个 BYOND 键名。
+		const alreadyDown = [...held.values()].includes(key);
+		held.set(code, key);
+		if (!alreadyDown) command('KeyDown ' + JSON.stringify(key));
+	});
+
+	window.addEventListener('keyup', event => {
+		if (!active) return;
+		const key = keyName(event.code);
+		if (!key) return;
+		event.preventDefault();
+		const startedHere = held.delete(event.code);
+		if ([...held.values()].includes(key)) return;
+		// 焦点交接时，按下可能已由地图宏送出，交给客户端核对按键状态。
+		command((startedHere ? 'KeyUp ' : 'Z121MapKeyUp ') + JSON.stringify(key));
+	});
+
+	followMap();
+</script>
+</body>

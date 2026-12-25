@@ -819,6 +819,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				kb_categories[kb.category] += list(kb)
 
 			dat += "<style>label { display: inline-block; width: 200px; }</style><body>"
+			dat += z121_ime_option(TRUE) // 自定义修改：在角色偏好的键位页提供输入法兼容开关。
 
 			for (var/category in kb_categories)
 				for (var/i in kb_categories[category])
@@ -1292,6 +1293,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	dat += "<style>label { display: inline-block; width: 200px; }</style><body>"
 
 	dat += "<center><a href='?_src_=prefs;preference=keybinds;task=close;return_to_prefs=[return_flag]'>完成</a></center><br>"
+	dat += z121_ime_option() // 自定义修改：独立按键设置窗口共用输入法兼容开关。
 	for (var/category in kb_categories)
 		for (var/i in kb_categories[category])
 			var/datum/keybinding/kb = i
@@ -1537,6 +1539,8 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	else if(href_list["preference"] == "keybinds")
 		switch(href_list["task"])
+			if("toggle_ime")
+				z121_toggle_ime(user, text2num(href_list["in_preferences"])) // 自定义修改：切换输入法兼容后刷新原来的键位页面。
 			if("close")
 				user << browse(null, "window=keybind_setup")
 				if(text2num(href_list["return_to_prefs"]) || keybinds_return_to_prefs)
@@ -1610,6 +1614,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				hotkeys = (choice == "确认")
 				key_bindings = (hotkeys) ? deepCopyList(GLOB.hotkey_keybinding_list_by_key) : deepCopyList(GLOB.classic_keybinding_list_by_key)
 				user.client.update_movement_keys()
+				user.client.z121_sync_ime() // 自定义修改：重置键位后按现用宏集同步输入法兼容。
 				SetKeybinds(user)
 			else
 				SetKeybinds(user)
@@ -2531,6 +2536,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 							gender_choice = new_gender_choice
 				if("hotkeys")
 					hotkeys = !hotkeys
+					user.client.z121_sync_ime() // 自定义修改：偏好切回经典模式时立即停止转发游戏按键。
 					if(hotkeys)
 						winset(user, null, "input.focus=true command=activeInput input.background-color=[COLOR_INPUT_ENABLED]  input.text-color = #EEEEEE")
 					else
@@ -2600,6 +2606,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					hotkeys = (choice == "热键")
 					key_bindings = (hotkeys) ? deepCopyList(GLOB.hotkey_keybinding_list_by_key) : deepCopyList(GLOB.classic_keybinding_list_by_key)
 					user.client.update_movement_keys()
+					user.client.z121_sync_ime() // 自定义修改：切换默认键位时同步输入法兼容。
 				if("chat_on_map")
 					chat_on_map = !chat_on_map
 				if("see_chat_non_mob")
@@ -2780,6 +2787,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					if(savefile_ready(user, "undoing"))
 						COOLDOWN_START(src, savefile_cooldown, SAVEFILE_COOLDOWN_TIME)
 						load_preferences()
+						user.client.z121_sync_ime() // 自定义修改：撤销偏好更改后恢复已保存的输入法开关。
 						load_character()
 
 				if("changeslot")

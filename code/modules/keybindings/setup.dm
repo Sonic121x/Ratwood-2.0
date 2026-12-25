@@ -21,6 +21,7 @@
 	if(!choice)
 		return
 	winset(src, null, "mainwindow.macro=[macrosets[choice]]")
+	z121_sync_ime(macrosets[choice] == SKIN_MACROSET_HOTKEYS) // 自定义修改：临时切换到经典宏时停用中文输入法兼容。
 
 /client/verb/fix_macros()
 	set name = "修复按键绑定"
@@ -163,6 +164,7 @@
 		winset(src, null, "map.focus=true input.background-color=[COLOR_INPUT_DISABLED] mainwindow.macro=[SKIN_MACROSET_HOTKEYS]")
 	else
 		winset(src, null, "input.focus=true input.background-color=[COLOR_INPUT_ENABLED] mainwindow.macro=[SKIN_MACROSET_CLASSIC_INPUT]")
+	z121_sync_ime(prefs_override.hotkeys) // 自定义修改：按当前宏集和个人偏好启用中文输入法兼容。
 
 /client/proc/set_hotkeys_button(toggled)
 	winset(src, "hotkey_toggle", "is-checked=[toggled? "true" : "false"]")
