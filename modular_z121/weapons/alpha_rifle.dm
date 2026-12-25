@@ -7,12 +7,6 @@
 	arcyne.trait_uncap = arcyne.trait_uncap.Copy()
 	arcyne.trait_uncap[TRAIT_Z121_ARCANE_GUN_EXPERT] = SKILL_LEVEL_LEGENDARY
 
-// 管理员保存的旧授予和移除效果以特性名称为键。
-/datum/modular_curse/trigger_effect()
-	if((effect == "add trait" || effect == "remove trait") && effect_args?["trait"] == "阿尔法实验者")
-		effect_args["trait"] = TRAIT_Z121_ARCANE_GUN_EXPERT
-	return ..()
-
 /proc/z121_alpha_aim_time(rank)
 	return (2 SECONDS) - rank * (0.2 SECONDS)
 

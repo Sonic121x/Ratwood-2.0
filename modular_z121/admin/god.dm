@@ -1,4 +1,4 @@
-#define TRAIT_ADMIN_GOD "God"
+#define TRAIT_ADMIN_GOD "神明"
 
 /proc/admin_god_stat_keys()
 	return list(
@@ -25,7 +25,7 @@
 		return FALSE
 
 	admin_god_ensure_skill_uncaps()
-	ADD_TRAIT(target, TRAIT_ADMIN_GOD, TRAIT_ADMIN_GOD)
+	ADD_TRAIT(target, TRAIT_ADMIN_GOD, "God")
 
 	for(var/statkey in admin_god_stat_keys())
 		var/current_value = target.get_stat(statkey)

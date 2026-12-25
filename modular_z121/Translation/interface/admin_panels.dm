@@ -72,7 +72,7 @@
 		return value
 	switch(field)
 		if("trait")
-			return get_rogue_trait_display(value)
+			return get_rogue_trait_display(z121_restore_trait_id(value))
 		if("trigger")
 			var/static/list/triggers = list(
 				"on spawn" = "出生时", "on death" = "死亡时", "on beheaded" = "被斩首时",

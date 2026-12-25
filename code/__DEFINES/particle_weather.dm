@@ -16,10 +16,10 @@
 GLOBAL_LIST_EMPTY(weather_act_upon_list)
 
 /// Weather immunities, also protect mobs inside them.
-#define TRAIT_SNOWSTORM_IMMUNE "snowstorm_immune"
-#define TRAIT_SANDSTORM_IMMUNE "sandstorm_immune"
-#define TRAIT_WEATHER_IMMUNE "weather_immune" //Immune to ALL weather effects.
-#define TRAIT_RAINSTORM_IMMUNE "rainstorm_immune"
+#define TRAIT_SNOWSTORM_IMMUNE "暴风雪免疫"
+#define TRAIT_SANDSTORM_IMMUNE "沙尘暴免疫"
+#define TRAIT_WEATHER_IMMUNE "天气影响免疫" //Immune to ALL weather effects.
+#define TRAIT_RAINSTORM_IMMUNE "暴雨免疫"
 
 #define SUNLIGHT_DARK_MATRIX \
 	list                     \

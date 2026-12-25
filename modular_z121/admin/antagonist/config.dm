@@ -13,9 +13,11 @@
 		skills["[path]"] = skill.name
 	var/list/traits = list()
 	for(var/symbol in GLOB.all_traits)
-		traits[GLOB.all_traits[symbol]] = symbol
+		var/id = GLOB.all_traits[symbol]
+		traits[id] = "[id]（[symbol]）"
 	for(var/id in GLOB.roguetraits)
-		traits[id] = get_rogue_trait_display(id)
+		if(!(id in traits))
+			traits[id] = id
 	var/list/abilities = list()
 	var/list/kinds = list()
 	var/list/patrons = list()
@@ -120,12 +122,17 @@
 // 旧预设没有仪式属性和特性奖励。编辑草稿和冻结成员模板时使用同一份默认值。
 /proc/z121_decode_role_config(json)
 	var/list/config = json_decode(json)
-	if(islist(config) && islist(config["rites"]))
+	if(!islist(config))
+		return config
+	z121_restore_trait_ids(config["add"])
+	z121_restore_trait_ids(config["remove"])
+	if(islist(config["rites"]))
 		for(var/list/rite in config["rites"])
 			if(!("stats" in rite))
 				rite["stats"] = list()
 			if(!("traits" in rite))
 				rite["traits"] = list()
+			z121_restore_trait_ids(rite["traits"])
 	return config
 
 /proc/z121_role_validate(list/config)

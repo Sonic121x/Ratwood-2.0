@@ -34,4 +34,4 @@
 #define DESTINATION_NOT_IN_SERVICE "NIS"
 #define DESTINATION_OFF "off"
 
-#define TRAIT_TRAM_MOVER "tram_mover"
+#define TRAIT_TRAM_MOVER "随平台移动"

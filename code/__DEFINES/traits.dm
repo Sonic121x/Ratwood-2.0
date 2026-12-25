@@ -23,7 +23,7 @@
 #define TRAIT_GNOLL_HUNTED "豺狼人追猎"
 #define TRAIT_EMPATH "共情者"
 /// Royal Taster councillor and Seneschal. Tasting anything that holds a poison gives a warning.
-#define TRAIT_DISCERNING_PALATE "Discerning Palate"
+#define TRAIT_DISCERNING_PALATE "敏锐味觉"
 #define TRAIT_EXPLOSIVE_SUPPLY "爆炸物补给"
 #define TRAIT_DRUG_SUPPLY "药品补给"
 #define TRAIT_BOMBER_EXPERT "爆炸物专家"
@@ -44,14 +44,14 @@
 /// 被“深藏不露”的匿名开关隐藏的身份特征
 #define TRAIT_ANONYMOUS "匿名"
 #define TRAIT_CRITICAL_RESISTANCE "重创抗性"
-#define TRAIT_CRIT_THRESHOLD "NPC Respect Crit Threshold"
+#define TRAIT_CRIT_THRESHOLD "非玩家角色遵循重创阈值"
 #define TRAIT_JOURNEYS_END "旅程终点"
 /// Source-scoped pressure from an intact rescue cocoon; never changes wound data.
 #define TRAIT_SILK_COMPRESSION "silk_compression"
 
 #define TRAIT_BLOOD_RESISTANCE "血稠" //50% less bleeding
 #define TRAIT_RAGE "狂怒"
-#define TRAIT_IRONMAN "Construct" // basically rotman but not really, used for diff flavor of some things
+#define TRAIT_IRONMAN "构装体" // basically rotman but not really, used for diff flavor of some things
 #define TRAIT_CRITICAL_WEAKNESS "重创弱性"
 #define TRAIT_SHATTER_WEAKNESS "脆裂之躯"
 #define TRAIT_DNR "生存之祸"
@@ -61,7 +61,7 @@
 #define TRAIT_LONGSWORDSMAN "长剑大师"
 #define TRAIT_SABRIST "军刀名家"
 #define TRAIT_BARBARICFIGHTER "蛮战士"
-#define TRAIT_HONORBOUND "Honorbound Tattoos"
+#define TRAIT_HONORBOUND "荣誓刺青"
 #define TRAIT_INFINITE_STAMINA "不知疲倦" //for ai
 #define TRAIT_NUDIST "裸体主义者" //you can't wear most clothes
 #define TRAIT_CYCLOPS_LEFT "独眼（左）" //poked left eye
@@ -114,12 +114,12 @@
 #define TRAIT_DEATHBARGAIN "死亡契约" // Used by UNDERMAIDEN'S BARGAIN
 #define TRAIT_RITUALIST "仪式师"  // Allows use of ritual chalk
 #define TRAIT_INQUISITION "奥塔万信徒"
-#define TRAIT_CLERGY "Clergy of the Azurian Church"
+#define TRAIT_CLERGY "苍蓝教会神职人员"
 //Edge case Factionals
-#define TRAIT_UNCONVERTIBLE "Unconvertible" //patron-change related, unconvertable.
-#define TRAIT_RECENT_CONVERT "Recent Convert"
+#define TRAIT_UNCONVERTIBLE "不可改宗" //patron-change related, unconvertable.
+#define TRAIT_RECENT_CONVERT "新近改宗"
 //Deadites - Handles self healing + Examines + Combat/Mobility Shutdowns
-#define TRAIT_DEADITE "Deadite"
+#define TRAIT_DEADITE "尸鬼"
 #define TRAIT_WEAPONLESS "戒武誓约"//used by disciples to lock pure unarmed combat while allowing tool use.
 #define TRAIT_GOODTRAINER "良师"
 #define TRAIT_BADTRAINER "拙师"
@@ -159,7 +159,7 @@
 #define TRAIT_WAGES_SUSPENDED "停发薪资" //Stops nerve master daily pay for this guy
 #define TRAIT_SCALEARMOR "风蚀鳞甲"//Mage armor, refluffed to scales.
 #define TRAIT_HEMOPHAGE "噬血者"//You can drink blood for heals, but normal food and water makes you ill. Shitty vampire.
-#define TRAIT_THINBLOOD "Thinblood"
+#define TRAIT_THINBLOOD "薄血之躯"
 #define TRAIT_BAOTHA_FERTILITY_BOON "巴奥莎的塑孕印记" //Able to be impregnated, has permanent womb tattoo and stronger version of nympho vice
 // chastity traits are defined in chastity_core.dm since they're pretty specific and it's easier to keep them there, but here are the trait defines for them:
 #define TRAIT_CHASTITY_FULL "贞洁带" //Prevents most penetrative sexual activity. Given by chastity belt.
@@ -190,11 +190,11 @@
 #define TRAIT_SCOMGNET_AUTHORIZED "SCOMgnet 授权" //If the inquisitor deems someone worthy of their communications.
 
 //travel zone traits
-#define TRAIT_BANDITCAMP "banditcamp"
-#define TRAIT_DUNGEONMASTER_LABOR_CAMP "dungeonmasterlaborcamp"
-#define TRAIT_VAMPMANSION "vampiremansion"
+#define TRAIT_BANDITCAMP "自由民营地通行权"
+#define TRAIT_DUNGEONMASTER_LABOR_CAMP "劳役营通行权"
+#define TRAIT_VAMPMANSION "吸血鬼宅邸通行权"
 #define TRAIT_ZURCH 	"隐匿居所" //allows entry to Wretch Camp
-#define TRAIT_LICHLAIR "lichlair" //Access to the lich's lair on the CentCom Z level.
+#define TRAIT_LICHLAIR "巫妖巢穴通行权" //Access to the lich's lair on the CentCom Z level.
 
 //Hearthstone port (Tracking)
 #define TRAIT_PERFECT_TRACKER "猎踪大师" //Will always find any tracks and analyzes them perfectly.
@@ -207,13 +207,13 @@
 #define TRAIT_CIVILIZEDBARBARIAN "拳斗专家"
 #define TRAIT_COMICSANS "惹人生厌的脸"
 #define TRAIT_WATERBREATHING "水下呼吸"
-#define TRAIT_INK_AFFINITY "Paint Affinity"
-#define TRAIT_BLEED_PAINT "Paint Blood"
-#define TRAIT_DREAM_FRAGMENTS "Dream Fragments"
-#define TRAIT_INFUSION "Pylon Infusion"
-#define TRAIT_POSSESSED "Possessed"
+#define TRAIT_INK_AFFINITY "颜料亲和"
+#define TRAIT_BLEED_PAINT "以彩为血"
+#define TRAIT_DREAM_FRAGMENTS "梦境碎片"
+#define TRAIT_INFUSION "晶柱灌注"
+#define TRAIT_POSSESSED "灵体附身"
 //Undivided
-#define TRAIT_UNDIVIDED "The Ten Undivided"
+#define TRAIT_UNDIVIDED "十神无分"
 
 // PATRON GOD TRAITS
 #define TRAIT_ROT_EATER "佩斯特拉的赐福" //can eat rotten food
@@ -265,10 +265,10 @@
 #define TRAIT_HORDE "受膏者" //Graggarites also recognize each other
 #define TRAIT_DEPRAVED "堕落者" //Baothans also recognize each other
 #define TRAIT_MATTHIOS_EYES	"马西奥斯之眼" //Examine to see the most expensive item someone has (Replaces shitty-appraisal)
-#define TRAIT_GILDED_SIGHT "gilded_sight"
-#define TRAIT_SILENT_LOCKPICK "silent_lockpick"
+#define TRAIT_GILDED_SIGHT "鎏金真视"
+#define TRAIT_SILENT_LOCKPICK "无声开锁"
 //The Archdevil, Vheslyn, The Leviathan, The Earth Mover
-#define TRAIT_UNFORGIVABLE "Unforgivable" //Handles Vheslynite gibbing, miracle backfires, confession/conversion killing, etc.
+#define TRAIT_UNFORGIVABLE "罪无可赦" //Handles Vheslynite gibbing, miracle backfires, confession/conversion killing, etc.
 
 //ASCENDANT GOD CURSES
 
@@ -288,16 +288,16 @@
 #define TRAIT_PRETTY "清秀"
 #define TRAIT_UNSETTLING "令人不安"
 #define TRAIT_SCARRED "伤痕累累"
-#define TRAIT_SIMPLE_WOUNDS "simple_wounds"
-#define TRAIT_VAMP_DREAMS "vamp_dreams"
+#define TRAIT_SIMPLE_WOUNDS "简化伤势"
+#define TRAIT_VAMP_DREAMS "吸血鬼之梦"
 #define TRAIT_LIMPDICK "阳痿"
 /// This body has a massive pintle: bought with triumphs at spawn (TRAIT_GENERIC) or free as a gnoll species trait. Re-applied whenever a Large pintle is inserted.
 #define TRAIT_MASSIVE_PINTLE "巨根"
-#define TRAIT_SEXPASS "sexpass"
+#define TRAIT_SEXPASS "性事许可"
 #define TRAIT_STEELHEARTED "铁心" //no bad mood from dismembering or seeing this
-#define TRAIT_IWASREVIVED "iwasrevived" //prevents PQ gain from reviving the same person twice
-#define TRAIT_IWASUNZOMBIFIED "iwasunzombified" //prevents PQ gain from curing a zombie twice
-#define TRAIT_IWASHAUNTED "iwashaunted" //prevents spawning a haunt from a decapitated body twice
+#define TRAIT_IWASREVIVED "曾被复活" //prevents PQ gain from reviving the same person twice
+#define TRAIT_IWASUNZOMBIFIED "曾从尸鬼恢复人身" //prevents PQ gain from curing a zombie twice
+#define TRAIT_IWASHAUNTED "曾化为怨灵" //prevents spawning a haunt from a decapitated body twice
 #define TRAIT_PSYCHOSIS "精神错乱" //replaces all ambience with creepy shit
 #define TRAIT_FRESHSPAWN "新刷出" //marker on freshly-spawned ambush/quest mobs; set for 60s after spawn, never read - inert marker matching AP
 #define TRAIT_SCREENSHAKE "震颤" //screen will always be shaking, you cannot stop it
@@ -306,7 +306,7 @@
 #define TRAIT_LEPROSY "麻风病"
 #define TRAIT_NUDE_SLEEPER "裸睡者"
 #define TRAIT_LOOSE_STRAPS "绑带松脱"
-#define TRAIT_WEAK_HEART "Weak Heart"
+#define TRAIT_WEAK_HEART "心脏虚弱"
 #define TRAIT_SILVER_BLESSED "银圣眷者"
 #define TRAIT_UNLYCKERABLE "莱克免疫"
 #define TRAIT_OUTLANDER "外乡人"
@@ -344,17 +344,17 @@
 #define TRAIT_TOXIMMUNE	"毒素免疫"
 #define TRAIT_GRABIMMUNE "势不可挡"
 //Magic Related
-#define TRAIT_ARCYNE "Arcyne Training" //enables full-mage interactions
-#define TRAIT_LEYLINE_ATTUNEMENT "Leyline Attunement" //enables echanting
-#define TRAIT_LEYLINE_EXPERTISE "Leyline Expertise" // gives more leyline charges
+#define TRAIT_ARCYNE "奥术训练" //enables full-mage interactions
+#define TRAIT_LEYLINE_ATTUNEMENT "地脉调谐" //enables echanting
+#define TRAIT_LEYLINE_EXPERTISE "地脉精通" // gives more leyline charges
 #define TRAIT_ROTMAN "腐人"
 #define TRAIT_ZOMBIE_IMMUNE "尸鬼疫免疫" //immune to deadite infection
 //Dusting/Respawn related
-#define TRAIT_DUSTABLE "Dustable"
-#define TRAIT_DUST_DELETE_GEAR "Dust Delete Gear"
+#define TRAIT_DUSTABLE "可化为灰烬"
+#define TRAIT_DUST_DELETE_GEAR "化灰时销毁装备"
 #define TRAIT_NOHUNGER	"无饥"
 #define TRAIT_DARKVISION "暗视"
-#define TRAIT_NITEVISION "Nitevision"
+#define TRAIT_NITEVISION "夜视"
 #define TRAIT_NOCSHADES "诺克之影"
 #define TRAIT_SANDSTORMED "沙暴缠身"
 #define TRAIT_LIGHT_STEP	"轻步"
@@ -369,19 +369,19 @@
 #define TRAIT_UNCAPPED_SPEED "速度无拘"
 #define TRAIT_EORAN_CALM "伊欧拉之宁"
 #define TRAIT_EORAN_SERENE "伊欧拉之静"
-#define TRAIT_WARLOCK "Warlock" // Cancels out weapon w/ casting penalities, exclusive to rituos
-#define TRAIT_NOWW "Werevolf Immunity"
+#define TRAIT_WARLOCK "邪术师" // Cancels out weapon w/ casting penalities, exclusive to rituos
+#define TRAIT_NOWW "狼化免疫"
 #define TRAIT_EORAN_PITY "伊欧拉之诺" //prevents using the eora seed pity mechanic
 #define TRAIT_NECRAS_VOW "内克拉之誓"
 #define TRAIT_PESTRAS_BLESSING "佩斯特拉的赐福"
 #define TRAIT_ADRENALINE_RUSH "肾上腺激涌"
-#define TRAIT_HALLOWED "Hallowed" //No need of psicross req for miracles.
+#define TRAIT_HALLOWED "受祝圣者" //No need of psicross req for miracles.
 #define TRAIT_DYES "染艺师"
 #define TRAIT_GOODWRITER "妙笔文豪"
 #define TRAIT_NODEF "鲁莽"
 #define TRAIT_LEYLINE_HASTE "地脉澄明"
 #define TRAIT_ARCYNE_SAGE "奥术贤者"
-#define TRAIT_SWIFTCAST "Spell Acceleration"
+#define TRAIT_SWIFTCAST "施法加速"
 #define TRAIT_COMBAT_AWARE	"战场警觉"
 #define TRAIT_SILVER_WEAK "惧银"
 #define TRAIT_BITENORECOIL "坚齿"
@@ -403,7 +403,7 @@
 #define TRAIT_FORBIDDEN_RESEARCH "禁忌研究"
 
 // ARMOR / CLOTHING GIVEN TRAITS (GIVEN BY WEARING CLOTHES/ARMOR PIECES)
-#define TRAIT_MONK_ROBE	"Holy Vestatures"
+#define TRAIT_MONK_ROBE	"圣洁法衣"
 #define TRAIT_BLACKOAK "血脉视野"
 #define TRAIT_VENOMOUS "毒腺"
 #define TRAIT_OVERTHERETIC "显露异端"//Applied on someone who has rites buffs. Armour, rituos, etc.
@@ -411,7 +411,7 @@
 #define TRAIT_CONVICTION "坚定信念" //Can hear Tennite prayers. Praying heals and provides nutrition.
 #define TRAIT_STANDARD_BEARER "执旗官"//Can use the keep's standard to provide buffs and rally the retinue.
 #define TRAIT_WHITE_STAG "白鹿庇佑"
-#define TRAIT_EDIT_DESCRIPTORS "Edit Descriptors"
+#define TRAIT_EDIT_DESCRIPTORS "修改外貌描述"
 
 // Economic Roles Traits
 // Most of these should NOT be given to any true combat roles (I.E. anything with Dexpert or Miracle / Good Magic) with very few exceptions
@@ -452,7 +452,7 @@
 #define TRAIT_ROYAL_SUBSIDY "王权补贴"
 
 #define TRAIT_TRIBAL "岛民部族"
-
+#define TRAIT_BEAUTIFUL_UNCANNY "诡异之美"
 // If you want description to show up you gotta have the trait name defined BEFORE this lol
 
 GLOBAL_LIST_INIT(roguetraits, list(
@@ -478,7 +478,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_WOODSMAN = span_info("我对自己的职责始终警醒。在这片由我守护的野外林地中，凭借日复一日的巡护与熟悉，我的本领会更加敏锐。"),
 	TRAIT_DEATHBARGAIN = span_info("一桩可怖的交易已经以你的名义订立。愿你永远不必见到它兑现……"),
 	TRAIT_RITUALIST = span_info("我精通神圣仪式之道。借助仪式粉笔，我能更娴熟地通过符文引导神明之力。"),
-	TRAIT_INSPIRING_MUSICIAN = span_info("战斗的节拍会随着我的乐声起舞！"),
+	INSPIRING_MUSICIAN = span_info("战斗的节拍会随着我的乐声起舞！"), // 自定义修改：沿用吟游激励实际授予的特性名
 	TRAIT_INQUISITION = span_info("我效命于神圣的奥塔万宗教裁判所。只消一眼，我便能认出本地教派中的其他同道。"),
 	TRAIT_WEAPONLESS = span_info("我的誓言禁止我使用武器……但并未禁止我使用拳头！"),
 	TRAIT_CHOSEN = "阿斯特拉塔选中了你，要你彰显她的荣光。",
@@ -504,8 +504,8 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_VAMPBITE = span_info("被我咬到的人会觉得非常，非常舒服。"),
 	TRAIT_STRONGKICK = span_info("我的踢击总能把人踹得后退甚至倒地，根本不需要借助障碍物。"),
 	TRAIT_THROWINGARM = span_info("我投掷物品时，速度稍快、距离更远、力道也更足。"),
-	TRAIT_IGNORESLOWDOWN = span_info("没有什么能拦得住这辆战车！"),
-	TRAIT_IGNOREDAMAGESLOWDOWN = span_info("任何打击都再难拖慢我的脚步。"),
+	"忽略减速" = span_info("没有什么能拦得住这辆战车！"), // 自定义修改：TRAIT_IGNORESLOWDOWN 在表后定义，此处与其同名
+	"忽略受伤减速" = span_info("任何打击都再难拖慢我的脚步。"), // 自定义修改：TRAIT_IGNOREDAMAGESLOWDOWN 在表后定义，此处与其同名
 	TRAIT_NOBLE = span_blue("我出身于高贵血脉。"),
 	TRAIT_PACIFISM = span_info("我无法伤害任何活着的生灵。"),
 	TRAIT_LUX_FREAK = span_warning("我拥有操控他人灵辉的能力。"),
@@ -624,13 +624,13 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_OUTDOORSMAN = span_info("我在荒野过惯了夜，寻一根稳当的树枝便能躺下歇息。虽比铺盖卷差些，总胜过倚着墙熬到天明。"),
 	TRAIT_WILDERNESSGUIDE = span_info("我走进荒野，连土地也随之安静下来。与我结伴、在近处看得见我的旅人，能避开沿途的伏击。若有人吹角招来敌手，那便另当别论了。"),
 	TRAIT_STUDENT =  span_info("这么多知识一下子全涌进来了，让我头昏脑涨！"),
-	TRAIT_LEGENDARY_ALCHEMIST = span_info("我是寻找荒野草药之道上的专家。"),
+	"寻草专家" = span_info("我是寻找荒野草药之道上的专家。"), // 自定义修改：TRAIT_LEGENDARY_ALCHEMIST 在表后定义，此处与其同名
 	TRAIT_INTELLECTUAL = span_info("我有一双敏锐的眼睛，能评估一个人在才智与剑术上的造诣。"),
 	TRAIT_COUNTERCOUNTERSPELL = span_info("我会本能地察觉何时该反制反制术，甚至无需多想便能做到。"),
 	TRAIT_UNSEEMLY = span_info("我的面容丑陋不堪，谁看见我都会心生厌恶。"),
 	TRAIT_HERETIC_SEER = span_info("即便不与他们共享信仰，我也能分辨出其他升格诸神的追随者。"),
 	TRAIT_DUALWIELDER = span_info("两手各持一把使得熟的单手兵器，我便能左右交替进招。只要攻势不断、气力尚足，打到第三下时，另一只手便能追上一击。空手时我也能如此出拳，只是双手都持着兵器，招架和闪躲便少了几分余裕。"),
-	TRAIT_SENTINELOFWITS = span_info("我的智力会辅助防御。每高于 10 点的 2 点 INT，都会额外带来 10% 的闪避或招架几率；药剂与外物带来的正向增益不计入其中。"),
+	TRAIT_SENTINELOFWITS = span_info("我能凭才智预判来招。智力超过 10 点后，每多 2 点，闪避或招架几率就提高 10%。药剂和外物提供的智力加成不计在内。"),
 	TRAIT_KEENEARS = span_info("我有一对好耳朵。哪怕对方不在视野里，我也能分辨出是谁在说话；更远处的低语也逃不过我的耳朵。"),
 	TRAIT_SCREENSHAKE = span_suicide("我已经再也站不稳了……"),
 	TRAIT_GRAVEROBBER = span_info("我在“死后遗物回收”上的经验，使我能够抵抗内克拉施加给那些惊扰安息之地者的诅咒。"),
@@ -689,7 +689,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_CURSE_GRAGGAR = span_warning("我已被战主所弃。如今我所真正知晓的，只有嗜血。"),
 	TRAIT_CURSE_MATTHIOS = span_warning("我已被巨龙所弃。贪婪将成为我唯一的救赎。"),
 	TRAIT_CURSE_BAOTHA = span_warning("我已被碎心者所弃。我正溺死在她的许诺之中。"),
-	TRAIT_BLOODLOSS_IMMUNE = span_notice("我的伤口仍会流血，可纵然鲜血流尽，我也不会因此昏厥或丧命。"),
+	"失血致死免疫" = span_notice("我的伤口仍会流血，可纵然鲜血流尽，我也不会因此昏厥或丧命。"), // 自定义修改：TRAIT_BLOODLOSS_IMMUNE 在表后定义，此处与其同名
 	TRAIT_ADRENALINE_RUSH = span_notice("战斗之中我精神大振！我几乎感觉不到伤势！"),
 	TRAIT_MEDICINE_EXPERT = span_greentext("我对本行有着深厚而细致的认知。此道技艺足以让我精进至大师，甚至更高。"),
 	TRAIT_ALCHEMY_EXPERT = span_greentext("我对炼金之术有着深厚而细致的认知。这项技艺能够提升至专家以上。"),
@@ -857,31 +857,31 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 */
 
 //mob traits
-#define TRAIT_BLIND 			"blind"
-#define TRAIT_MUTE				"mute"
-#define TRAIT_ZOMBIE_SPEECH 	"zombie_speech"
-#define TRAIT_GARGLE_SPEECH		"gargle_speech"
-#define TRAIT_EMOTEMUTE			"emotemute"
-#define TRAIT_DEAF				"deaf"
-#define TRAIT_NEARSIGHT			"nearsighted"
-#define TRAIT_FAT				"fat"
-#define TRAIT_HUSK				"husk"
-#define TRAIT_BADDNA			"baddna"
-#define TRAIT_CLUMSY			"clumsy"
-#define TRAIT_CHUNKYFINGERS		"chunkyfingers" //means that you can't use weapons with normal trigger guards.
-#define TRAIT_GNARLYDIGITS		"gnarlydigits" //less aggressive version of chunky fingers to allow -some- fun.
-#define TRAIT_DUMB				"dumb"
-#define TRAIT_MONKEYLIKE		"monkeylike" //sets IsAdvancedToolUser to FALSE
-#define TRAIT_NOTIGHTGRABMESSAGE "notightgrabmessage" // Hides grab tightening messages.
-#define TRAIT_NOSSDINDICATOR "nossdindicator" // Hides the SSD indicator. Used with scrying.
-#define TRAIT_NOSTRUGGLE "nostruggle" // Instant grabs on someone else.
+#define TRAIT_BLIND 			"失明"
+#define TRAIT_MUTE				"失语"
+#define TRAIT_ZOMBIE_SPEECH 	"尸鬼腔调"
+#define TRAIT_GARGLE_SPEECH		"喉音含混"
+#define TRAIT_EMOTEMUTE			"无法做表情动作"
+#define TRAIT_DEAF				"耳聋"
+#define TRAIT_NEARSIGHT			"近视"
+#define TRAIT_FAT				"肥胖"
+#define TRAIT_HUSK				"干瘪之躯"
+#define TRAIT_BADDNA			"基因缺陷"
+#define TRAIT_CLUMSY			"笨手笨脚"
+#define TRAIT_CHUNKYFINGERS		"手指粗大" //means that you can't use weapons with normal trigger guards.
+#define TRAIT_GNARLYDIGITS		"指节扭曲" //less aggressive version of chunky fingers to allow -some- fun.
+#define TRAIT_DUMB				"愚钝"
+#define TRAIT_MONKEYLIKE		"猿猴习性" //sets IsAdvancedToolUser to FALSE
+#define TRAIT_NOTIGHTGRABMESSAGE "隐藏收紧抓握提示" // Hides grab tightening messages.
+#define TRAIT_NOSSDINDICATOR "隐藏离线标记" // Hides the SSD indicator. Used with scrying.
+#define TRAIT_NOSTRUGGLE "瞬间擒拿" // Instant grabs on someone else.
 #define TRAIT_OOZE_SUFFERING "ooze_suffering" // Held by a suffering ooze; dying now is permanent.
-#define TRAIT_GARROTED "garroted" // Garrote-wired. Used for a snowflaked grab with item relevant tracking.
-#define TRAIT_INDEXED "indexed" // Used in Indexer-mailing to prevent false-flags.
-#define TRAIT_ACCUSED "accused" // Used in Indexer-mailing to prevent false-flags.
-#define TRAIT_CBLOOD "cursedblood"  // Used in Indexer-mailing to prevent false-flags.
-#define TRAIT_CONFESSED "confessed" // Used in Indexer-mailing to prevent false-flags. God, this is snowflakey.
-#define TRAIT_BAGGED "bagged" // Black-bagged. More snowflaking.
+#define TRAIT_GARROTED "绞索勒颈" // Garrote-wired. Used for a snowflaked grab with item relevant tracking.
+#define TRAIT_INDEXED "已登记在册" // Used in Indexer-mailing to prevent false-flags.
+#define TRAIT_ACCUSED "已遭指控" // Used in Indexer-mailing to prevent false-flags.
+#define TRAIT_CBLOOD "受诅之血"  // Used in Indexer-mailing to prevent false-flags.
+#define TRAIT_CONFESSED "已认罪" // Used in Indexer-mailing to prevent false-flags. God, this is snowflakey.
+#define TRAIT_BAGGED "黑袋蒙头" // Black-bagged. More snowflaking.
 #define TRAIT_IGNORESLOWDOWN	"忽略减速"
 #define TRAIT_IGNOREDAMAGESLOWDOWN "忽略受伤减速"
 #define TRAIT_RIGIDMOVEMENT		"忽略自然伤势减速"
@@ -889,132 +889,132 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_DEATHS_DOOR		"死亡之门" //Shows the death's door overlay and lets the mob succumb regardless of health
 #define TRAIT_RELAYING_ATTACKER "relaying_attacker"
 #define TRAIT_FAKEDEATH			"假死" //Makes the owner appear as dead to most forms of medical examination
-#define TRAIT_STUNIMMUNE		"stun_immunity"
-#define TRAIT_STUNRESISTANCE    "stun_resistance"
-#define TRAIT_SLEEPIMMUNE		"sleep_immunity"
-#define TRAIT_PUSHIMMUNE		"push_immunity"
-#define TRAIT_STABLEHEART		"stable_heart"
-#define TRAIT_STABLELIVER		"stable_liver"
-#define TRAIT_RESISTHEAT		"resist_heat"
-#define TRAIT_RESISTHEATHANDS	"resist_heat_handsonly" //For when you want to be able to touch hot things, but still want fire to be an issue.
-#define TRAIT_RESISTCOLD		"resist_cold"
-#define TRAIT_RESISTHIGHPRESSURE	"resist_high_pressure"
-#define TRAIT_RESISTLOWPRESSURE	"resist_low_pressure"
-#define TRAIT_RADIMMUNE			"rad_immunity"
-#define TRAIT_VIRUSIMMUNE		"virus_immunity"
+#define TRAIT_STUNIMMUNE		"眩晕免疫"
+#define TRAIT_STUNRESISTANCE    "眩晕抗性"
+#define TRAIT_SLEEPIMMUNE		"睡眠免疫"
+#define TRAIT_PUSHIMMUNE		"推搡免疫"
+#define TRAIT_STABLEHEART		"心脏机能稳定"
+#define TRAIT_STABLELIVER		"肝脏机能稳定"
+#define TRAIT_RESISTHEAT		"耐高温"
+#define TRAIT_RESISTHEATHANDS	"双手耐热" //For when you want to be able to touch hot things, but still want fire to be an issue.
+#define TRAIT_RESISTCOLD		"耐低温"
+#define TRAIT_RESISTHIGHPRESSURE	"耐高压"
+#define TRAIT_RESISTLOWPRESSURE	"耐低压"
+#define TRAIT_RADIMMUNE			"辐射免疫"
+#define TRAIT_VIRUSIMMUNE		"病毒免疫"
 #define TRAIT_PIERCEIMMUNE		"穿刺免疫"
 #define TRAIT_CALTROPIMMUNE		"蒺藜免疫"
 #define TRAIT_NODISMEMBER		"肢解免疫"
-#define TRAIT_FIRE_RESIST		"fire_resistance" // 50% fire damage/heating reduction + 2x stack decay - use this for player-accessible fire resistance
-#define TRAIT_NOFIRE			"nonflammable"
-#define TRAIT_PEAK_GRAPPLER		"peak_grappler"
-#define TRAIT_NOGUNS			"no_guns"
-#define TRAIT_NOMETABOLISM		"no_metabolism"
-#define TRAIT_LIMBATTACHMENT 	"limb_attach"
-#define TRAIT_NOLIMBDISABLE		"no_limb_disable"
-#define TRAIT_EASYLIMBDISABLE	"easy_limb_disable"
-#define TRAIT_TOXINLOVER		"toxinlover"
-#define TRAIT_HOLDBREATH		"hold_breath"
-#define TRAIT_HOLY				"holy"
-#define TRAIT_DEPRESSION		"depression"
-#define TRAIT_JOLLY				"jolly"
-#define TRAIT_NOCRITDAMAGE		"no_crit"
-#define TRAIT_NOSLIPWATER		"noslip_water"
-#define TRAIT_NOSLIPALL			"noslip_all"
-#define TRAIT_NODEATH			"nodeath"
-#define TRAIT_NOHARDCRIT		"nohardcrit"
-#define TRAIT_NOSOFTCRIT		"nosoftcrit"
-#define TRAIT_MINDSHIELD		"mindshield"
-#define TRAIT_DISSECTED			"dissected"
-#define TRAIT_SIXTHSENSE		"sixth_sense" //I can hear dead people
-#define TRAIT_FEARLESS			"fearless"
-#define TRAIT_PARALYSIS_L_ARM	"para-l-arm" //These are used for brain-based paralysis, where replacing the limb won't fix it
-#define TRAIT_PARALYSIS_R_ARM	"para-r-arm"
-#define TRAIT_PARALYSIS_L_LEG	"para-l-leg"
-#define TRAIT_PARALYSIS_R_LEG	"para-r-leg"
-#define TRAIT_CANNOT_OPEN_PRESENTS "cannot-open-presents"
-#define TRAIT_PRESENT_VISION    "present-vision"
-#define TRAIT_DISK_VERIFIER     "disk-verifier"
-#define TRAIT_XRAY_VISION       "xray_vision"
-#define TRAIT_THERMAL_VISION    "thermal_vision"
-#define TRAIT_ABDUCTOR_TRAINING "abductor-training"
-#define TRAIT_ABDUCTOR_SCIENTIST_TRAINING "abductor-scientist-training"
-#define TRAIT_SURGEON           "surgeon"
-#define TRAIT_STRONG_GRABBER	"strong_grabber"
-#define TRAIT_MAGIC_CHOKE		"magic_choke"
-#define TRAIT_SOOTHED_THROAT    "soothed-throat"
-#define TRAIT_LAW_ENFORCEMENT_METABOLISM "law-enforcement-metabolism"
-#define TRAIT_ALWAYS_CLEAN      "always-clean"
-#define TRAIT_BOOZE_SLIDER      "booze-slider"
-#define TRAIT_QUICK_CARRY		"quick-carry"
-#define TRAIT_QUICKER_CARRY		"quicker-carry"
-#define TRAIT_UNINTELLIGIBLE_SPEECH "unintelligible-speech"
-#define TRAIT_LANGUAGE_BARRIER	"language-barrier"
-#define TRAIT_UNSTABLE			"unstable"
-#define TRAIT_OIL_FRIED			"oil_fried"
-#define TRAIT_MEDICAL_HUD		"med_hud"
-#define TRAIT_SECURITY_HUD		"sec_hud"
-#define TRAIT_MEDIBOTCOMINGTHROUGH "medbot" //Is a medbot healing you
-#define TRAIT_PASSTABLE			"passtable"
-#define TRAIT_NOFLASH			"noflash" //Makes you immune to flashes
-#define TRAIT_XENO_IMMUNE		"xeno_immune"//prevents xeno huggies implanting skeletons
-#define TRAIT_DRUQK				"druqk"
-#define TRAIT_BURIED_COIN_GIVEN "buried_coin_given" // prevents a human corpse from being used for a corpse multiple times
+#define TRAIT_FIRE_RESIST		"火焰抗性" // 50% fire damage/heating reduction + 2x stack decay - use this for player-accessible fire resistance
+#define TRAIT_NOFIRE			"不燃之躯"
+#define TRAIT_PEAK_GRAPPLER		"擒抱大师"
+#define TRAIT_NOGUNS			"无法使用枪械"
+#define TRAIT_NOMETABOLISM		"无新陈代谢"
+#define TRAIT_LIMBATTACHMENT 	"断肢接合"
+#define TRAIT_NOLIMBDISABLE		"肢体不会失能"
+#define TRAIT_EASYLIMBDISABLE	"肢体易失能"
+#define TRAIT_TOXINLOVER		"嗜毒"
+#define TRAIT_HOLDBREATH		"屏息"
+#define TRAIT_HOLY				"神圣"
+#define TRAIT_DEPRESSION		"抑郁"
+#define TRAIT_JOLLY				"乐天"
+#define TRAIT_NOCRITDAMAGE		"免受濒死伤害"
+#define TRAIT_NOSLIPWATER		"水面防滑"
+#define TRAIT_NOSLIPALL			"绝不滑倒"
+#define TRAIT_NODEATH			"死亡免疫"
+#define TRAIT_NOHARDCRIT		"重度濒死免疫"
+#define TRAIT_NOSOFTCRIT		"轻度濒死免疫"
+#define TRAIT_MINDSHIELD		"心灵护盾"
+#define TRAIT_DISSECTED			"已解剖"
+#define TRAIT_SIXTHSENSE		"第六感" //I can hear dead people
+#define TRAIT_FEARLESS			"无畏"
+#define TRAIT_PARALYSIS_L_ARM	"左臂瘫痪" //These are used for brain-based paralysis, where replacing the limb won't fix it
+#define TRAIT_PARALYSIS_R_ARM	"右臂瘫痪"
+#define TRAIT_PARALYSIS_L_LEG	"左腿瘫痪"
+#define TRAIT_PARALYSIS_R_LEG	"右腿瘫痪"
+#define TRAIT_CANNOT_OPEN_PRESENTS "无法拆礼物"
+#define TRAIT_PRESENT_VISION    "礼物透视"
+#define TRAIT_DISK_VERIFIER     "磁盘验证员"
+#define TRAIT_XRAY_VISION       "透视"
+#define TRAIT_THERMAL_VISION    "热成像视野"
+#define TRAIT_ABDUCTOR_TRAINING "绑架者训练"
+#define TRAIT_ABDUCTOR_SCIENTIST_TRAINING "绑架者科学家训练"
+#define TRAIT_SURGEON           "外科医师"
+#define TRAIT_STRONG_GRABBER	"强力抓握"
+#define TRAIT_MAGIC_CHOKE		"魔法扼喉"
+#define TRAIT_SOOTHED_THROAT    "喉咙舒畅"
+#define TRAIT_LAW_ENFORCEMENT_METABOLISM "执法者代谢"
+#define TRAIT_ALWAYS_CLEAN      "一尘不染"
+#define TRAIT_BOOZE_SLIDER      "滑送酒杯"
+#define TRAIT_QUICK_CARRY		"快速搬运"
+#define TRAIT_QUICKER_CARRY		"极速搬运"
+#define TRAIT_UNINTELLIGIBLE_SPEECH "言语难辨"
+#define TRAIT_LANGUAGE_BARRIER	"语言障碍"
+#define TRAIT_UNSTABLE			"不稳定"
+#define TRAIT_OIL_FRIED			"已油炸"
+#define TRAIT_MEDICAL_HUD		"医疗信息显示"
+#define TRAIT_SECURITY_HUD		"安保信息显示"
+#define TRAIT_MEDIBOTCOMINGTHROUGH "医疗机器人治疗中" //Is a medbot healing you
+#define TRAIT_PASSTABLE			"可穿过桌子"
+#define TRAIT_NOFLASH			"闪光免疫" //Makes you immune to flashes
+#define TRAIT_XENO_IMMUNE		"异形寄生免疫"//prevents xeno huggies implanting skeletons
+#define TRAIT_DRUQK				"药物致幻"
+#define TRAIT_BURIED_COIN_GIVEN "已获陪葬钱币" // prevents a human corpse from being used for a corpse multiple times
 #define TRAIT_BLOODLOSS_IMMUNE "失血致死免疫" // can bleed, but will never die from blood loss
 #define TRAIT_NO_BLEEDING "无出血" // bleeding wounds do not cause blood loss
 #define TRAIT_NO_BLOODLOSS_EFFECTS "无失血影响" // being low on blood does not have any effects
 #define TRAIT_NO_BLOOD_REGEN "无血液再生" // prevents blood regeneration for carbons and humans passively
-#define TRAIT_NO_BITE "no_bite" //prevents biting
+#define TRAIT_NO_BITE "无法啃咬" //prevents biting
 #define TRAIT_LEGENDARY_ALCHEMIST		"寻草专家"
-#define TRAIT_STUCKITEMS "stuck_items" // Prevents removing items except for hand slots
+#define TRAIT_STUCKITEMS "装备无法取下" // Prevents removing items except for hand slots
 /// Used to track if a player has rejected vampire convert
-#define TRAIT_REFUSED_VAMP_CONVERT "refused_vampire_conversion"
+#define TRAIT_REFUSED_VAMP_CONVERT "已拒绝初拥"
 /// makes your footsteps completely silent
-#define TRAIT_SILENT_FOOTSTEPS "silent_footsteps"
-#define TRAIT_SANDSTORM_GOGGLES "sandstorm_eyeprotection"
+#define TRAIT_SILENT_FOOTSTEPS "脚步无声"
+#define TRAIT_SANDSTORM_GOGGLES "防风沙护目"
 #define TRAIT_NO_VOICEPACK_OVERRIDE "DisablePrefVoicepacks" //Used for roles that should only be using their voicepacks added. MAKE sure you have a Fem+Masq one.
 #define TRAIT_NOZIZORECRUIT "Non Recruitable NPC" //Non-user facing trait that prevents recruiting NPCs w/ gravemark, prevents exploits + edge cases
 #define TRAIT_NPC_EXAMINE "NPC Examination" //Mindless NPC examination check, goes through armor.
 
 //bodypart traits
-#define TRAIT_PARALYSIS	"paralysis" //Used for limb-based paralysis and full body paralysis
-#define TRAIT_BRITTLE "brittle" //The limb is more susceptible to fractures
-#define TRAIT_FINGERLESS "fingerless" //The limb has no fingies
+#define TRAIT_PARALYSIS	"瘫痪" //Used for limb-based paralysis and full body paralysis
+#define TRAIT_BRITTLE "骨质脆弱" //The limb is more susceptible to fractures
+#define TRAIT_FINGERLESS "缺指" //The limb has no fingies
 /// The mob-level effects of this limb's wounds (on_mob_gain/on_mob_loss) stay applied to the owner when the limb
-#define TRAIT_PERSIST_WOUNDS "persist_wounds"
+#define TRAIT_PERSIST_WOUNDS "伤势持续生效"
 
 //item traits
-#define TRAIT_NODROP "nodrop"
-#define TRAIT_NOEMBED "noembed"
+#define TRAIT_NODROP "无法丢弃"
+#define TRAIT_NOEMBED "不会嵌入"
 /// Visible on t-ray scanners if the atom/var/level == 1
-#define TRAIT_T_RAY_VISIBLE "t-ray-visible"
+#define TRAIT_T_RAY_VISIBLE "T 射线可见"
 /// you just can't
-#define TRAIT_NO_TELEPORT "no-teleport"
+#define TRAIT_NO_TELEPORT "禁止传送"
 /// For items you can't remove on wearing but can still hold freely
-#define TRAIT_NO_SELF_UNEQUIP "no-self-unequip"
+#define TRAIT_NO_SELF_UNEQUIP "无法自行卸下"
 /// Items with this trait will not appear when examined. (only implemented for rings)
-#define TRAIT_EXAMINE_SKIP "examine_skip"
+#define TRAIT_EXAMINE_SKIP "检视时隐藏"
 
 //quirk traits
-#define TRAIT_ALCOHOL_TOLERANCE	"alcohol_tolerance"
-#define TRAIT_AGEUSIA			"ageusia"
-#define TRAIT_HEAVY_SLEEPER		"heavy_sleeper"
-#define TRAIT_NIGHT_VISION		"night_vision"
-#define TRAIT_SPIRITUAL			"spiritual"
-#define TRAIT_FAN_CLOWN			"fan_clown"
-#define TRAIT_FAN_MIME			"fan_mime"
-#define TRAIT_VORACIOUS			"voracious"
-#define TRAIT_FREERUNNING		"freerunning"
-#define TRAIT_SKITTISH			"skittish"
-#define TRAIT_POOR_AIM			"poor_aim"
-#define TRAIT_PROSOPAGNOSIA		"prosopagnosia"
-#define TRAIT_TAGGER			"tagger"
-#define TRAIT_PHOTOGRAPHER		"photographer"
-#define TRAIT_MUSICIAN			"musician"
-#define TRAIT_LIGHT_DRINKER		"light_drinker"
-#define TRAIT_FRIENDLY			"friendly"
-#define TRAIT_GRABWEAKNESS		"grab_weakness"
-#define TRAIT_SNOB				"snob"
+#define TRAIT_ALCOHOL_TOLERANCE	"酒精耐受"
+#define TRAIT_AGEUSIA			"味觉丧失"
+#define TRAIT_HEAVY_SLEEPER		"熟睡者"
+#define TRAIT_NIGHT_VISION		"天生夜视"
+#define TRAIT_SPIRITUAL			"灵性充沛"
+#define TRAIT_FAN_CLOWN			"小丑迷"
+#define TRAIT_FAN_MIME			"默剧演员迷"
+#define TRAIT_VORACIOUS			"狼吞虎咽"
+#define TRAIT_FREERUNNING		"跑酷健将"
+#define TRAIT_SKITTISH			"容易受惊"
+#define TRAIT_POOR_AIM			"准头不佳"
+#define TRAIT_PROSOPAGNOSIA		"面孔失认"
+#define TRAIT_TAGGER			"涂鸦爱好者"
+#define TRAIT_PHOTOGRAPHER		"摄影师"
+#define TRAIT_MUSICIAN			"乐师"
+#define TRAIT_LIGHT_DRINKER		"不胜酒力"
+#define TRAIT_FRIENDLY			"待人友善"
+#define TRAIT_GRABWEAKNESS		"易被擒拿"
+#define TRAIT_SNOB				"势利眼"
 
 /*/mob/living/proc/on_trait_gain(trait, source)
 	SEND_SIGNAL(src, COMSIG_TRAIT_GAIN, trait, source)
@@ -1034,31 +1034,31 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 
 ///The entity has AI 'access', so is either an AI, has an access wand, or is an admin ghost AI. Used to block off regular Silicons from things.
 ///This is put on the mob, it is used on the client for Admins but they are the exception as they use `isAdminGhostAI`.
-#define TRAIT_AI_ACCESS "ai_access_trait"
-#define TRAIT_UI_BLOCKED "uiblocked"
+#define TRAIT_AI_ACCESS "人工智能访问权限"
+#define TRAIT_UI_BLOCKED "界面操作受限"
 /// Prevents usage of manipulation appendages (picking, holding or using items, manipulating storage).
-#define TRAIT_HANDS_BLOCKED "handsblocked"
+#define TRAIT_HANDS_BLOCKED "双手受限"
 /// This mob should never close UI even if it doesn't have a client
-#define TRAIT_PRESERVE_UI_WITHOUT_CLIENT "preserve_ui_without_client"
+#define TRAIT_PRESERVE_UI_WITHOUT_CLIENT "断线后保留界面"
 //important_recursive_contents traits
 /*
  * Used for movables that need to be updated, via COMSIG_ENTER_AREA and COMSIG_EXIT_AREA, when transitioning areas.
  * Use [/atom/movable/proc/become_area_sensitive(trait_source)] to properly enable it. How you remove it isn't as important.
  */
-#define TRAIT_AREA_SENSITIVE "area-sensitive"
+#define TRAIT_AREA_SENSITIVE "感知区域变化"
 ///every hearing sensitive atom has this trait
-#define TRAIT_HEARING_SENSITIVE "hearing_sensitive"
+#define TRAIT_HEARING_SENSITIVE "感知声音"
 
-#define TRAIT_CLAN_LEADER "clan_leader"
-#define TRAIT_IN_FRENZY "in_frenzy"
+#define TRAIT_CLAN_LEADER "氏族领袖"
+#define TRAIT_IN_FRENZY "陷入狂乱"
 #define TRAIT_VIOLATOR "违逆秘盟者"
 #define TRAIT_TORPOR "永恒沉眠"
 /// Trait given as a result of vampiric activities
 #define VAMPIRE_TRAIT "vampire"
 #define TABOO_TRAIT "taboo"
-#define TRAIT_COVEN_BANE "coven_bane"
-#define TRAIT_COVEN_RESISTANT "coven_resistance"
-#define TRAIT_MOVEMENT_BLOCKED "movement_blocked"
+#define TRAIT_COVEN_BANE "血族异能封禁"
+#define TRAIT_COVEN_RESISTANT "血族异能抗性"
+#define TRAIT_MOVEMENT_BLOCKED "无法移动"
 /// Mobs that have this trait cannot be extinguished
-#define TRAIT_NO_EXTINGUISH "no_extinguish"
-#define TRAIT_EMPOWERED_UNARMED "Empowered Unarmed" // Temporary trait — next unarmed attack bypasses defense
+#define TRAIT_NO_EXTINGUISH "火焰无法扑灭"
+#define TRAIT_EMPOWERED_UNARMED "徒手赋能" // Temporary trait — next unarmed attack bypasses defense

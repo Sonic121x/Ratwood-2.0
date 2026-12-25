@@ -1,4 +1,4 @@
-#define TRAIT_Z121_LIMIT_BREAK "z121_limit_break"
+#define TRAIT_Z121_LIMIT_BREAK "突破极限"
 #define Z121_LIMIT_BREAK_CAP 99
 
 // 仅接受 VV「修改特性」和金手指的授权来源，其他途径复制特性标识不会开放上限。

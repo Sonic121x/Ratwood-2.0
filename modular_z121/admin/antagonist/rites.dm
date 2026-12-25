@@ -230,7 +230,7 @@
 		delivered += "[catalog["stats"][stat]] [amount > 0 ? "+" : ""][amount]"
 	for(var/id in rite["traits"])
 		ADD_TRAIT(user, id, "z121_sacrifice_reward")
-		delivered += "特性：[catalog["traits"][id]]"
+		delivered += "特性：[id]"
 	if(length(rite["stats"]) || length(rite["traits"]))
 		user.update_stamina()
 		user.updatehealth()

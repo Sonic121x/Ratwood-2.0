@@ -65,24 +65,7 @@
 	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
 
 /proc/get_rogue_trait_display(id)
-	switch(id)
-		if(TRAIT_DISCERNING_PALATE)
-			return "敏锐味觉"
-		if(TRAIT_INK_AFFINITY)
-			return "颜料亲和"
-		if(TRAIT_BLEED_PAINT)
-			return "以彩为血"
-		if(TRAIT_DREAM_FRAGMENTS)
-			return "梦境碎片"
-		if(TRAIT_INFUSION)
-			return "晶柱灌注"
-		if(TRAIT_POSSESSED)
-			return "灵体附身"
-	if(id == TRAIT_Z121_LIMIT_BREAK)
-		return "突破极限"
-	if(id == TRAIT_WEAK_HEART)
-		return "心脏虚弱"
-	return id == TRAIT_THINBLOOD ? "薄血之躯" : get_stat_display_name(id)
+	return get_stat_display_name(id)
 
 /proc/get_character_flaw_options()
 	var/list/options = list()

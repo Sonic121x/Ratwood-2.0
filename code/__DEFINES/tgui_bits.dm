@@ -1,5 +1,5 @@
 /// Trait given to a mob that is currently thinking (giving off the "thinking" icon), used in an IC context
-#define TRAIT_THINKING_IN_CHARACTER "currently_thinking_IC"
+#define TRAIT_THINKING_IN_CHARACTER "角色思考中"
 
 /// This trait comes from when a mob is currently typing.
 #define CURRENTLY_TYPING_TRAIT "currently_typing"

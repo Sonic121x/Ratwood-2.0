@@ -68,7 +68,7 @@
 // 为什么用字符串：引擎的特性系统以字符串为键，与 modular_z121 内既有写法
 //   （如 life_potential.dm 的 TRAIT_LIFE_POTENTIAL）保持一致。
 // ----------------------------------------------------------------------------
-#define TRAIT_ANCIENT_EXISTENCE "ancient_existence"
+#define TRAIT_ANCIENT_EXISTENCE "亘古长存"
 
 // 本美德给予的技能加成档数：+3 级。单独定义为常量，便于将来平衡性调整时只改这一处。
 #define ANCIENT_CREATION_SKILL_BONUS 3 // 3 在特定搭配下开局单美德传奇过于超模
