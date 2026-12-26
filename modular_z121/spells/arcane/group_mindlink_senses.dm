@@ -202,14 +202,14 @@
 	return html_decode(tags.Replace(text, ""))
 
 /proc/group_mindlink_examine_choices(mob/living/user)
-	var/mob/living/borrowed_eye = user?.group_mindlink_borrowed_eye()
+	var/mob/living/borrowed_eye = isliving(user) ? user.group_mindlink_borrowed_eye() : null
 	if(borrowed_eye)
 		return view(borrowed_eye.client.view, borrowed_eye)
 	return view(user)
 
 /mob/living/carbon/examinate(atom/subject as mob|obj|turf in group_mindlink_examine_choices(usr))
-	// 沿用父级检视指令的名称、分类及隐藏设置，避免重复定义指令属性。
-	if(!QDELETED(group_mindlink_view))
+	// 幽灵也能触发检视，读取活体专属的旁观状态前先核对实际调用者。
+	if(iscarbon(src) && !QDELETED(group_mindlink_view))
 		group_mindlink_view.examine_visible(subject)
 		return
 	return ..()
