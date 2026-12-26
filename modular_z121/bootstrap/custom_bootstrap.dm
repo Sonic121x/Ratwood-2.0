@@ -66,6 +66,7 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	register_grayscale_vice()
 	// 登记超级受虐狂的正式特性，使创角授予的效果在游戏内特性列表中可见。
 	register_z121_super_masochist_trait()
+	register_z121_sleep_talk()
 	register_z121_arcane_gun_expert()
 	register_z121_magic_bow_host()
 	register_z121_cuisine_trait()

@@ -348,6 +348,8 @@
 #include "quirks/crimson_code.dm"
 #include "quirks/casting_circle.dm"
 #include "quirks/speech_habit.dm"
+#include "quirks/sleep_talk_history.dm"
+#include "quirks/sleep_talk.dm"
 // 化身博士：怪癖与征召、体征变化、旁观人格和交接。
 #include "quirks/jekyll_hyde.dm"
 #include "quirks/jekyll_hyde_appearance.dm"
