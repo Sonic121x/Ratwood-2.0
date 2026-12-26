@@ -31,22 +31,8 @@
 /obj/item/organ/wings/proc/add_gradient_overlay(mutable_appearance/standing, gradient_type, gradient_color)
 	if(gradient_type == /datum/hair_gradient/none || isnull(gradient_type))
 		return
-	var/datum/sprite_accessory/accessory = SPRITE_ACCESSORY(accessory_type) // In the case of wings we need to get gradient size too
-	var/datum/hair_gradient/gradient = HAIR_GRADIENT(gradient_type)
-	var/icon/gradient_icon = icon(accessory.gradient_icon, gradient.icon_state)
-	if(accessory.pixel_x > 0)
-		gradient_icon.Shift(NORTH, accessory.pixel_x, wrap = TRUE)
-	else if(accessory.pixel_x < 0)
-		gradient_icon.Shift(SOUTH, abs(accessory.pixel_x), wrap = TRUE)
-	var/layered_icon_state = accessory.icon_state
-	var/layer_suffix = accessory.get_layer_suffix(-(standing.layer))
-	if(layer_suffix)
-		layered_icon_state = accessory.icon_state + "_[layer_suffix]"
-	var/icon/hair_icon = icon(accessory.icon, layered_icon_state)
-	gradient_icon.Blend(hair_icon, ICON_ADD)
-	var/mutable_appearance/gradient_appearance = mutable_appearance(gradient_icon)
-	gradient_appearance.color = gradient_color
-	standing.overlays += gradient_appearance
+	var/datum/sprite_accessory/accessory = SPRITE_ACCESSORY(get_render_accessory_type()) // 自定义修改：使用当前绘制的翅膀配件。
+	accessory?.z121_add_gradient(standing, gradient_type, gradient_color) // 自定义修改：按收展状态统一各层渐变范围，避免循环移位产生接缝。
 
 /obj/item/organ/wings/Insert(mob/living/carbon/M, special = FALSE, drop_if_replaced = TRUE)
 	. = ..()

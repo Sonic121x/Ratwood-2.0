@@ -12,14 +12,8 @@
 /datum/bodypart_feature/hair/proc/add_gradient_overlay(mutable_appearance/standing, gradient_type, gradient_color)
 	if(gradient_type == /datum/hair_gradient/none || isnull(gradient_type))
 		return
-	var/datum/hair_gradient/gradient = HAIR_GRADIENT(gradient_type)
-	var/icon/temp = icon(gradient.icon, gradient.icon_state)
 	var/datum/sprite_accessory/accessory = SPRITE_ACCESSORY(accessory_type)
-	var/icon/temp_hair = icon(accessory.icon, accessory.icon_state)
-	temp.Blend(temp_hair, ICON_ADD)
-	var/mutable_appearance/gradient_appearance = mutable_appearance(temp)
-	gradient_appearance.color = gradient_color
-	standing.overlays += gradient_appearance
+	accessory?.z121_add_gradient(standing, gradient_type, gradient_color) // 自定义修改：按发须四向可见范围柔化渐变，保留原图明暗。
 
 /datum/bodypart_feature/hair/head
 	name = "头发"
