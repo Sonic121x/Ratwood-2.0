@@ -84,12 +84,14 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 /mob/living/say(message, bubble_type,list/spans = list(), sanitize = TRUE, datum/language/language = null, ignore_spam = FALSE, forced = null, message_mode = null)
 	var/static/list/crit_allowed_modes = list(MODE_WHISPER = TRUE, MODE_CHANGELING = TRUE, MODE_ALIEN = TRUE)
 	var/static/list/unconscious_allowed_modes = list(MODE_CHANGELING = TRUE, MODE_ALIEN = TRUE)
-	var/talk_key = get_key(message)
+	var/is_sleep_talk = forced == /datum/quirk/z121_sleep_talk // 自定义修改：只对梦话跳过输入指令解析，保留其他强制发言的规则
+	var/log_source = is_sleep_talk ? "梦话" : forced // 自定义修改：在发言日志中标明自动复述的来源
+	var/talk_key = is_sleep_talk ? null : get_key(message) // 自定义修改：不把历史正文当成频道键
 
 	var/static/list/one_character_prefix = list(MODE_HEADSET = TRUE, MODE_ROBOT = TRUE, MODE_WHISPER = TRUE, MODE_SING = TRUE)
 
 	var/ic_blocked = FALSE
-	if(client && !forced)
+	if(client && (!forced || is_sleep_talk)) // 自定义修改：梦话仍检查去掉口音转义符后的禁词
 		// Remove the accent-escape brackets before filtering so a split word like "\[f\]\[orbidden\]" can't evade the IC filter and reassemble in the displayed message.
 		var/static/regex/escape_bracket_regex = regex(@"\[([^\]]*)\]?", "g")
 		var/filtered_message = findtext(message, "\[") ? replacetext(message, escape_bracket_regex, "$1") : message
@@ -102,13 +104,15 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		return
 
 	if(ic_blocked)
+		if(is_sleep_talk) // 自定义修改：静默丢弃已被禁用的旧语录，避免向睡眠者发送违规提示
+			return
 		//The filter warning message shows the sanitized message though.
 		to_chat(src, span_warning("这条消息包含 IC 聊天中被禁止的词语！请考虑重新查看服务器规则。\n<span replaceRegex='show_filtered_ic_chat'>\"[message]\"</span>"))
 		SSblackbox.record_feedback("tally", "ic_blocked_words", 1, LOWER_TEXT(config.ic_filter_regex.match))
 		return
 
 	var/datum/saymode/saymode = SSradio.saymodes[talk_key]
-	if(!message_mode)
+	if(!message_mode && !is_sleep_talk) // 自定义修改：保留梦话开头的耳语、唱歌或其他模式符号
 		message_mode = get_message_mode(message)
 	var/original_message = message
 	var/in_critical = InCritical()
@@ -143,11 +147,11 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		say_dead(original_message)
 		return
 
-	if(check_emote(original_message, forced) || !can_speak_basic(original_message, ignore_spam, forced))
+	if((!is_sleep_talk && check_emote(original_message, forced)) || !can_speak_basic(original_message, ignore_spam, forced)) // 自定义修改：梦话不执行表情动作，仍受禁言限制
 		return
 
 	//RATWOOD SUBTLER START
-	if(check_subtler(original_message, forced) || !can_speak_basic(original_message, ignore_spam, forced))
+	if((!is_sleep_talk && check_subtler(original_message, forced)) || !can_speak_basic(original_message, ignore_spam, forced)) // 自定义修改：禁止梦话触发隐蔽动作
 		return
 	//RATWOOD SUBTLER END
 	if(in_critical && !forced)
@@ -158,7 +162,7 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 			return
 
 	// language comma detection.
-	var/datum/language/message_language = get_message_language(message)
+	var/datum/language/message_language = is_sleep_talk ? null : get_message_language(message) // 自定义修改：梦话使用睡眠者语言，保留正文中的语言前缀
 	if(message_language)
 		// No, you cannot speak in xenocommon just because you know the key
 		if(can_speak_in_language(message_language))
@@ -189,7 +193,7 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		// anything hooking that signal is a way to speak with no entry anywhere. Nobody heard it, so it
 		// gets no seen copy and no roster
 		if((mind || ckey) && swallowed_message)
-			log_talk(swallowed_message, LOG_SAY, tag = "swallowed")
+			log_talk(swallowed_message, LOG_SAY, tag = "swallowed", forced_by = is_sleep_talk ? log_source : null) // 自定义修改：被项圈等机制拦截的梦话也标明来源
 		return
 
 	// Allow sign languages and other tongueless speech to bypass the vocal speech check
@@ -207,8 +211,8 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 	if((InCritical() && !fullcrit) || message_mode == MODE_WHISPER)
 		message_range = 1
 		message_mode = MODE_WHISPER
-		src.log_talk(message, LOG_WHISPER, forced_by=forced)
-		if(fullcrit)
+		src.log_talk(message, LOG_WHISPER, forced_by=log_source) // 自定义修改：危重时的梦话保留日志来源
+		if(fullcrit && !is_sleep_talk) // 自定义修改：防止梦话代替临终遗言或触发放弃求生
 			var/health_diff = round(-HEALTH_THRESHOLD_DEAD + health)
 			// If we cut our message short, abruptly end it with a-..
 			var/message_len = length(message)
@@ -218,9 +222,9 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 			message_mode = MODE_WHISPER_CRIT
 			succumbed = TRUE
 	else
-		src.log_talk(message, LOG_SAY, forced_by=forced)
+		src.log_talk(message, LOG_SAY, forced_by=log_source) // 自定义修改：区分正常发言与自动梦话
 
-	if(client)
+	if(client && !is_sleep_talk) // 自定义修改：梦话不覆盖遗言，也不计入发言排行榜
 		last_words = message
 		record_featured_stat(FEATURED_STATS_SPEAKERS, src)	//Yappin'
 	if(findtext(message, "Abyssor"))	//funni
@@ -586,7 +590,7 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		else
 			AM.Hear(rendered, src, message_language, highlighted_message || message, null, spans, message_mode, original_message)
 			heard_message += AM
-	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message, spans) // 自定义修改：用当前发言的样式列表识别已完成的梦话广播
 
 	// Checks for vocal commands
 	if(findtext(message, regex("yield|give\\s*up|surrender|stop\\s*resisting","i")))

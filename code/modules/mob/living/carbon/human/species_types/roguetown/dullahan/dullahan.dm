@@ -337,7 +337,8 @@
 	if(radio_return & REDUCE_RANGE)
 		message_range = 1
 
-	my_head.say(speech_args[SPEECH_MESSAGE], spans = speech_args[SPEECH_SPANS], sanitize = FALSE, message_range = message_range, message_mode = speech_args[SPEECH_MODE])
+	var/dream_language = speech_args[SPEECH_FORCED] == /datum/quirk/z121_sleep_talk ? speech_args[SPEECH_LANGUAGE] : null // 自定义修改：梦话由头颅发声时沿用睡眠者的语言
+	my_head.say(speech_args[SPEECH_MESSAGE], spans = speech_args[SPEECH_SPANS], sanitize = FALSE, language = dream_language, message_range = message_range, message_mode = speech_args[SPEECH_MODE]) // 自定义修改：只为梦话指定语言，其他发言仍由头颅自行选择
 	speech_args[SPEECH_MESSAGE] = ""
 
 /datum/species/dullahan/proc/on_erp_location_accessible(datum/source, list/check_args)

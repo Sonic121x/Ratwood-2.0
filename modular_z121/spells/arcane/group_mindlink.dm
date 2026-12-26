@@ -571,6 +571,8 @@ GLOBAL_LIST_EMPTY(active_group_mindlinks)
 
 /datum/group_mindlink_session/proc/handle_speech(mob/living/speaker, list/speech_args)
 	SIGNAL_HANDLER
+	if(speech_args[SPEECH_FORCED] == /datum/quirk/z121_sleep_talk)
+		return
 	var/message = speech_args[SPEECH_MESSAGE]
 	if(speaker != holder || !istext(message) || lowertext(copytext(message, 1, 3)) != ",m")
 		return

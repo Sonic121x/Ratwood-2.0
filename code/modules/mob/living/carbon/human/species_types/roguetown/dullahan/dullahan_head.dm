@@ -657,7 +657,7 @@
 			AM.Hear(rendered, src, message_language, highlighted_message, , spans, message_mode, original_message)
 		else
 			AM.Hear(rendered, src, message_language, message, , spans, message_mode, original_message)
-	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message, spans) // 自定义修改：让离体头颅发出的梦话也能按实际广播计数
 
 /obj/item/bodypart/head/dullahan/say_mod(input, message_mode)
 	if(message_mode == MODE_WHISPER)

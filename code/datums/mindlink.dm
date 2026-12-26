@@ -22,7 +22,7 @@ GLOBAL_LIST_EMPTY(mindlinks)
 /datum/mindlink/proc/handle_speech(mob/living/speaker, list/speech_args)
 	SIGNAL_HANDLER
 
-	if(!active)
+	if(!active || speech_args[SPEECH_FORCED] == /datum/quirk/z121_sleep_talk) // 自定义修改：梦话中的 ,m 和 ,mst 只作正文，不传心或切断链接
 		return
 
 	var/message = speech_args[SPEECH_MESSAGE]

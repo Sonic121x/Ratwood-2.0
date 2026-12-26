@@ -285,8 +285,8 @@
 	///from base of /mob/verb/pointed: (atom/A)
 	#define COMSIG_MOB_POINTED "mob_pointed"
 	#define SPEECH_LANGUAGE 5
-	/* #define SPEECH_IGNORE_SPAM 6
-	#define SPEECH_FORCED 7 */
+	/* #define SPEECH_IGNORE_SPAM 6 */
+	#define SPEECH_FORCED 7 // 自定义修改：供传心和离体头颅处理发言信号时识别梦话来源
 	#define SPEECH_MODE 8
 #define COMSIG_MOB_DEADSAY "mob_deadsay" // from /mob/say_dead(): (mob/speaker, message)
 	#define MOB_DEADSAY_SIGNAL_INTERCEPT 1

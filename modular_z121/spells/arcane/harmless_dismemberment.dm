@@ -297,7 +297,7 @@
 		if(hearing_mob)
 			heard_mobs[hearing_mob] = listening[AM]
 	log_seen(head_owner, null, heard_mobs, message, SEEN_LOG_SAY)
-	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, head_owner, message)
+	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, head_owner, message, spans)
 
 	// 检查喊话中的投降指令。
 	if(findtext(message, regex("yield|give\\s*up|surrender|stop\\s*resisting","i")))
