@@ -63,6 +63,13 @@
 /mob/living/carbon/human
 	var/datum/z121_dash_session/z121_dash
 
+// 仅豁免移动完成后紧随的原生奔跑扣费，保留涉水和碰撞等其他消耗。
+/mob/living/carbon/human/stamina_add(added as num, emote_override, force_emote = TRUE)
+	if(z121_dash?.in_step && z121_dash.waive_run_fatigue && added == 2 && isnull(emote_override) && force_emote)
+		z121_dash.waive_run_fatigue = FALSE
+		return TRUE
+	return ..(added, emote_override, force_emote)
+
 // 与原生奔跑准入一致，同时避免把冲刺转交给坐骑、遥控对象或容器。
 /mob/living/carbon/human/proc/z121_can_dash()
 	if(!client || client.mob != src || focus != src || client.movement_blocked || client.movement_locked)

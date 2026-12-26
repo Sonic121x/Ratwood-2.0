@@ -39,7 +39,7 @@
 		return FALSE
 
 	if(!z121_is_dragon_wildshape_eligible(user))
-		to_chat(user, span_warning("只有已经完成龙魂觉醒的登多尔德鲁伊才能使用这一形态。"))
+		to_chat(user, span_warning("只有信仰登多尔的德鲁伊才能使用这一形态。"))
 		z121_cancel()
 		return FALSE
 

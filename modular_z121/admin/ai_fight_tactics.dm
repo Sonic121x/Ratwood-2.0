@@ -202,7 +202,7 @@
 	attempt.disabled_target = targeting_disabled()
 	if(enemy.stat == DEAD)
 		attempt.after_death = TRUE
-		finisher_event(curtain_strike ? "帷幕补斩出手" : "普通死亡后新增出手")
+		finisher_event("普通死亡后新增出手")
 	else
 		committed_attack(attempt.disabled_target)
 	attempt.side_hand = fighter.active_hand_index != original_hand

@@ -124,7 +124,7 @@
 	var/list/pursuit = data["持续进攻"]
 	var/list/finishers = pursuit?["终结统计"]
 	if(length(finishers))
-		result["失能终结"] = summary_fields(finishers, list("失能追击出手", "锐器斩颈", "重击颅骨", "实际断头", "颈部重创后死亡未断头", "仅损耗护甲", "命中未见损耗", "终结换装完成", "普通死亡后新增出手", "帷幕补斩出手", "帷幕补斩断头"))
+		result["失能终结"] = summary_fields(finishers, list("失能追击出手", "锐器斩颈", "重击颅骨", "实际断头", "颈部重创后死亡未断头", "仅损耗护甲", "命中未见损耗", "终结换装完成", "普通死亡后新增出手"))
 		result["终结结果"] = summary_fields(pursuit, list("确认死亡", "确认由AI击杀", "失能至死亡平均秒"))
 	var/list/intents = strikes?["招式"]
 	for(var/label in intents)

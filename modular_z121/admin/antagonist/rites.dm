@@ -13,29 +13,25 @@
 	visible_message(span_notice("[src]开始在地面勾画阵纹。"))
 	if(!do_after(src, 3 SECONDS, target = tile) || loc != tile || stat != CONSCIOUS || z121_sling_blocks_ability(src) || z121_current_role() != role || (locate(/obj/structure/ritualcircle) in tile))
 		return
-	var/obj/structure/ritualcircle/sacrifice/z121_faction/circle = new(tile)
+	var/obj/structure/ritualcircle/z121_faction/circle = new(tile)
 	circle.faction = role.custom_team
-	circle.pattern = role.config["pattern"] || initial(circle.icon_state)
-	circle.reset_rune_state()
+	circle.icon_state = role.config["pattern"] || initial(circle.icon_state)
 	circle.name = "[circle.faction.name]的献祭法阵"
 
-/obj/structure/ritualcircle/sacrifice/z121_faction
+/obj/structure/ritualcircle/z121_faction
 	name = "阵营献祭法阵"
 	desc = "将祭品置于阵纹中心。本阵营掌握献祭技能的成员可以触碰阵纹，主持仪式。"
+	icon_state = "psydon_chalky"
 	var/datum/team/z121_custom/faction
-	var/pattern = "psydon_chalky"
 
-/obj/structure/ritualcircle/sacrifice/z121_faction/reset_rune_state()
-	icon_state = pattern
-
-/obj/structure/ritualcircle/sacrifice/z121_faction/valid_rite_user(mob/living/user, selection, datum/z121_sacrifice_session/session, check_cooldown = TRUE)
+/obj/structure/ritualcircle/z121_faction/proc/valid_rite_user(mob/living/user, datum/z121_sacrifice_session/session)
 	if(!ishuman(user) || QDELETED(src) || !isturf(user.loc) || !user.client || user.stat != CONSCIOUS || !Adjacent(user) || z121_sling_blocks_ability(user, FALSE))
 		return FALSE
 	var/mob/living/carbon/human/body = user
 	var/datum/antagonist/custom/z121_generated/role = body.z121_current_role()
-	return role && role.custom_team == faction && length(role.config["rites"]) && (!user.z121_sacrifice_session || user.z121_sacrifice_session == session)
+	return role && role.custom_team == faction && length(role.config["rites"]) && user.z121_sacrifice_session == session
 
-/obj/structure/ritualcircle/sacrifice/z121_faction/attack_hand(mob/living/user)
+/obj/structure/ritualcircle/z121_faction/attack_hand(mob/living/user)
 	if(!valid_rite_user(user))
 		to_chat(user, span_warning("你现在无法主持此阵营的献祭。"))
 		return
@@ -47,7 +43,7 @@
 	var/key = tgui_input_list(body, "将祭品放在阵上，选择要主持的仪式。", name, choices)
 	if(!key || !valid_rite_user(body) || role != body.z121_current_role())
 		return
-	var/datum/z121_sacrifice_session/faction/session = new(src, body, key)
+	var/datum/z121_sacrifice_session/session = new(src, body, key)
 	session.role = role
 	try
 		session.perform(choices[key])
@@ -56,14 +52,43 @@
 		throw error
 	qdel(session)
 
-/datum/z121_sacrifice_session/faction
+/mob/living
+	var/datum/z121_sacrifice_session/z121_sacrifice_session
+
+// 改信会中断正在主持的阵营献祭，保留人形角色的奉献对象同步。
+/mob/living/carbon/human/set_patron(datum/patron/new_patron)
+	. = ..()
+	if(. && devotion)
+		devotion.patron = new_patron
+	if(z121_sacrifice_session && patron)
+		z121_sacrifice_session.cancelled = TRUE
+
+/datum/z121_sacrifice_session
+	var/obj/structure/ritualcircle/z121_faction/circle
+	var/mob/living/carbon/human/user
+	var/datum/mind/original_mind
+	var/selection
+	var/cancelled = FALSE
 	var/datum/antagonist/custom/z121_generated/role
 	var/list/parts = list()
 	var/mob/living/carbon/human/victim
 	var/datum/mind/victim_mind
 	var/mode
 
-/datum/z121_sacrifice_session/faction/proc/victim_ok(mob/living/carbon/human/body)
+/datum/z121_sacrifice_session/New(obj/structure/ritualcircle/z121_faction/new_circle, mob/living/carbon/human/new_user, new_selection)
+	circle = new_circle
+	user = new_user
+	original_mind = user.mind
+	selection = new_selection
+	user.z121_sacrifice_session = src
+	RegisterSignal(user, list(COMSIG_MIND_TRANSFER, COMSIG_QDELETING), PROC_REF(cancel))
+	RegisterSignal(circle, COMSIG_QDELETING, PROC_REF(cancel))
+
+/datum/z121_sacrifice_session/proc/cancel(datum/source)
+	SIGNAL_HANDLER
+	cancelled = TRUE
+
+/datum/z121_sacrifice_session/proc/victim_ok(mob/living/carbon/human/body)
 	if(!istype(body) || QDELETED(body) || body.loc != circle.loc || body == user)
 		return FALSE
 	var/datum/mind/identity = body.z121_offering_identity()
@@ -72,7 +97,7 @@
 		return FALSE
 	return !(WEAKREF(body) in team.offered_minds) && ((body.stat == DEAD) == (mode == "corpse"))
 
-/datum/z121_sacrifice_session/faction/proc/available(obj/item/item)
+/datum/z121_sacrifice_session/proc/available(obj/item/item)
 	if(istype(item, /obj/item/z121_fulu_paper))
 		var/obj/item/z121_fulu_paper/paper = item
 		return paper.quantity
@@ -90,7 +115,7 @@
 		return bundle.amount
 	return 1
 
-/datum/z121_sacrifice_session/faction/proc/collect(list/rows)
+/datum/z121_sacrifice_session/proc/collect(list/rows)
 	for(var/list/row as anything in rows)
 		var/needed = row["n"]
 		var/path = text2path(row["id"])
@@ -119,8 +144,10 @@
 			return FALSE
 	return TRUE
 
-/datum/z121_sacrifice_session/faction/valid()
-	if(!..() || QDELETED(role) || original_mind.has_antag_datum(/datum/antagonist/custom/z121_generated) != role)
+/datum/z121_sacrifice_session/proc/valid()
+	if(cancelled || QDELETED(circle) || QDELETED(user) || QDELETED(original_mind) || user.mind != original_mind)
+		return FALSE
+	if(!circle.valid_rite_user(user, src) || QDELETED(role) || original_mind.has_antag_datum(/datum/antagonist/custom/z121_generated) != role)
 		return FALSE
 	if(victim && (!victim_ok(victim) || victim.z121_offering_identity() != victim_mind))
 		return FALSE
@@ -129,10 +156,10 @@
 			return FALSE
 	return TRUE
 
-/datum/z121_sacrifice_session/faction/proc/watch(atom/movable/offering)
+/datum/z121_sacrifice_session/proc/watch(atom/movable/offering)
 	RegisterSignal(offering, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING), PROC_REF(cancel))
 
-/datum/z121_sacrifice_session/faction/Destroy()
+/datum/z121_sacrifice_session/Destroy()
 	for(var/obj/item/item as anything in parts)
 		UnregisterSignal(item, list(COMSIG_MOVABLE_MOVED, COMSIG_QDELETING))
 	if(victim)
@@ -141,9 +168,18 @@
 	victim = null
 	victim_mind = null
 	role = null
+	if(user)
+		UnregisterSignal(user, list(COMSIG_MIND_TRANSFER, COMSIG_QDELETING))
+		if(user.z121_sacrifice_session == src)
+			user.z121_sacrifice_session = null
+	if(circle)
+		UnregisterSignal(circle, COMSIG_QDELETING)
+	circle = null
+	user = null
+	original_mind = null
 	return ..()
 
-/datum/z121_sacrifice_session/faction/proc/perform(list/rite)
+/datum/z121_sacrifice_session/proc/perform(list/rite)
 	mode = rite["mode"]
 	if(mode == "item")
 		if(!collect(rite["offerings"]))
@@ -172,7 +208,7 @@
 		to_chat(user, span_warning(html_encode(problem)))
 		return
 	user.visible_message(span_warning("[user]开始主持「[html_encode(selection)]」。"))
-	if(!circle.wait_for_rite(user, 10 SECONDS) || !valid())
+	if(!valid() || !do_after(user, 10 SECONDS, target = circle, extra_checks = CALLBACK(src, PROC_REF(valid))) || !valid())
 		return
 	problem = z121_role_powers(user, rewards, list())
 	if(problem)

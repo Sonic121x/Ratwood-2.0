@@ -95,12 +95,10 @@
 	profile_control_changed(enemy)
 	return FALSE
 
-// 优先用实付样本估计下一次防守。过热和减耗只作用于新估价，不能再次乘到实付上。
+// 优先用实付样本估计下一次防守。原生耐力修正只作用于新估价，不能再次乘到实付上。
 /datum/z121_ai_fight/proc/pilot_payment(cost)
 	if(cost <= 0 || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
 		return 0
-	if(fighter.z121_victory_glow_active())
-		cost *= 0.9
 	return fighter.get_stamina_change(cost)
 
 // 比较下一次可用的原生防守，不预支交缠、激涌等尚未发生的返还。

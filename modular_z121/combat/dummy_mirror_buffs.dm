@@ -29,16 +29,10 @@
 		sources |= grants[trait_id]
 	return sources
 
-// 从实际生效值取样。抽奖、潜行与按昼夜或战斗姿态生效的状态自行记账。
+// 从实际生效值取样。抽奖和潜行状态自行记账。
 /datum/z121_practice_config/combat_dummy/mirror/proc/effect_stats(datum/status_effect/effect)
 	var/list/modifiers = effect.effectedstats
-	if(istype(effect, /datum/status_effect/buff/victory_glow))
-		var/datum/status_effect/buff/victory_glow/glow = effect
-		modifiers = glow.combat_active ? glow.combat_stats : null
-	else if(istype(effect, /datum/status_effect/buff/gift_of_the_sun))
-		var/datum/status_effect/buff/gift_of_the_sun/sun = effect
-		modifiers = sun.bonus_active ? sun.sun_stats : null
-	else if(istype(effect, /datum/status_effect/wheel))
+	if(istype(effect, /datum/status_effect/wheel))
 		var/datum/status_effect/wheel/wheel = effect
 		modifiers = list(STATKEY_LCK = wheel.wheeleffect)
 	else if(istype(effect, /datum/status_effect/buff/stagehands_silence))
@@ -144,7 +138,7 @@
 		/datum/status_effect/debuff/feintcd, /datum/status_effect/debuff/clashcd, /datum/status_effect/debuff/strikecd,
 		/datum/status_effect/debuff/specialcd, /datum/status_effect/debuff/yeetcd, /datum/status_effect/debuff/staggered,
 		/datum/status_effect/debuff/magical_blindness, /datum/status_effect/debuff/zizo_misfortune,
-		/datum/status_effect/buff/gift_of_the_sun, /datum/status_effect/buff/fortify, /datum/status_effect/buff/featherfall,
+		/datum/status_effect/buff/fortify, /datum/status_effect/buff/featherfall,
 		/datum/status_effect/buff/snackbuff, /datum/status_effect/buff/greatsnackbuff,
 		/datum/status_effect/buff/mealbuff, /datum/status_effect/buff/greatmealbuff,
 		/datum/status_effect/buff/sweet, /datum/status_effect/buff/sermon,
@@ -181,7 +175,7 @@
 		/datum/status_effect/buff/song/fervor, /datum/status_effect/buff/second_chance,
 		/datum/status_effect/buff/z121_fulu_horse, /datum/status_effect/buff/z121_fulu_ward,
 		/datum/status_effect/buff/z121_spatial_blur, /datum/status_effect/buff/z121_spatial_barrier,
-		/datum/status_effect/buff/moonlight_blessing, /datum/status_effect/buff/victory_glow,
+		/datum/status_effect/buff/moonlight_blessing,
 	)
 	return effect.type in allowed
 
@@ -235,8 +229,7 @@
 	if(!istype(fresh) || QDELETED(fresh) || fresh.owner != body || body.has_status_effect(source.type) != fresh)
 		return "原生叠加规则未接受"
 	fresh.duration = source.duration
-	// 按玩家实际获得的有符号增减量校正本次施加和到期撤回值。单独管理的昼夜、
-	// 战斗姿态效果不写入 effectedstats，由其本身的开关结算。
+	// 按玩家实际获得的有符号增减量校正本次施加和到期撤回值。
 	if(length(fresh.effectedstats))
 		var/list/bonuses = list()
 		for(var/id in fresh.effectedstats)

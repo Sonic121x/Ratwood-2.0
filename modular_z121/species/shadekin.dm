@@ -334,7 +334,7 @@
 	else
 		H.remove_status_effect(/datum/status_effect/debuff/shadekin_daytime_sensitivity)
 
-// 与“太阳的馈赠”保持一致，把黎明视作白昼的开端。
+// 把黎明视作白昼的开端。
 // Match Gift of the Sun by treating dawn as the start of daytime.
 /datum/species/shadekin/proc/is_daytime()
 	return (GLOB.tod == "day" || GLOB.tod == "dawn")

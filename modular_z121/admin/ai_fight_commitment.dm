@@ -112,7 +112,7 @@
 	if(zone == BODY_ZONE_PRECISE_NECK && can_cut)
 		if((enemy.mobility_flags & MOBILITY_STAND) && !enemy.buckled)
 			return 1
-		return observed_death_curtain() ? 3.4 : 2.25
+		return 2.25
 	if(zone == BODY_ZONE_PRECISE_SKULL && crit_eligible && (blade in GLOB.fracture_bclasses))
 		return 1.85
 	if(check_zone(zone) == BODY_ZONE_HEAD)
@@ -157,7 +157,6 @@
 	if(other.stat == DEAD)
 		foe_died(entry)
 		return
-	observe_curtain(entry, other)
 	var/state
 	if(apparent_death(other))
 		state = "假死停手"
@@ -283,7 +282,7 @@
 		finisher_event("失能追击出手")
 
 /datum/z121_ai_fight/proc/observe_finisher_strike(datum/z121_melee_attempt/attempt, datum/intent/intent)
-	if(!attempt.disabled_target || curtain_strike)
+	if(!attempt.disabled_target)
 		return
 	var/zone = attempt.aimed_zone
 	var/method = "其他部位"

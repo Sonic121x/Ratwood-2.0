@@ -60,19 +60,17 @@
 		cancel_special_wait("额外耗耐")
 	// 只有明确进入对应支付入口才给力竭归因。下面按金额匹配的分类仍只用于消耗汇总。
 	. = category
-	// 胜利荣光在进入 carbon/stamina_add 之前应用。这里只还原用途，不反推实际支付量。
 	if(!category)
-		var/factor = fighter.z121_victory_glow_active() ? 0.9 : 1
 		// 支付最后一格跑步费用时，原生可能已经因力竭切回步行。
-		if(moving && added == 2 * factor && (fighter.m_intent == MOVE_INTENT_RUN || !stamina_available || fighter.energy <= 0))
+		if(moving && added == 2 && (fighter.m_intent == MOVE_INTENT_RUN || !stamina_available || fighter.energy <= 0))
 			category = "短跑"
-		else if(prepared_guard && added == 0.2 * factor)
+		else if(prepared_guard && added == 0.2)
 			category = "盾护维持"
-		else if(added == fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100 * factor && fighter.has_status_effect(/datum/status_effect/buff/clash))
+		else if(added == fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100 && fighter.has_status_effect(/datum/status_effect/buff/clash))
 			category = "破架"
-		else if(pressed_intent && added == pressed_intent.chargedrain * factor)
+		else if(pressed_intent && added == pressed_intent.chargedrain)
 			category = "普攻"
-		else if(fighter.dualwield_processing && !fighter.dualwield_twoswing && added == 3 * factor)
+		else if(fighter.dualwield_processing && !fighter.dualwield_twoswing && added == 3)
 			category = "普攻"
 		else if((releasing || fighter.dualwield_processing) && fighter.used_intent)
 			// 挥击途中可能另有外部耗耐效果，匹配本次实际意图的松键或失准扣费。
@@ -82,7 +80,7 @@
 				cost += fighter.get_swifstrong_stam_penalty()
 			else if(istype(fighter.rmb_intent, /datum/rmb_intent/strong) || istype(fighter.rmb_intent, /datum/rmb_intent/swift))
 				cost = ceil(cost * 6)
-			if(added == cost * factor || added == intent.misscost * factor)
+			if(added == cost || added == intent.misscost)
 				category = "普攻"
 	stamina_costs[category || "其他"] += spent
 

@@ -1379,8 +1379,6 @@
 		return FALSE
 	if(istype(fighter.rmb_intent, /datum/rmb_intent/riposte))
 		return TRUE
-	if(fighter.z121_victory_glow_active())
-		return fighter.last_parry < check_at
 	return fighter.dualwield_twoswing || check_at >= fighter.last_parry + fighter.parrydelay
 
 // 两种防御都可用时才比较自身装备。原生轻装检查含身甲、衬衣和裤子，预估不提前掷防御骰。

@@ -57,9 +57,26 @@
 	var/list/items = z121_admin_item_catalog()
 	var/list/patterns = list()
 	var/list/pattern_icons = list()
-	for(var/obj/structure/ritualcircle/sacrifice/circle as anything in subtypesof(/obj/structure/ritualcircle/sacrifice))
-		var/patron_path = initial(circle.patron_type)
-		var/datum/patron/patron = GLOB.patronlist[patron_path]
+	// 阵营预设用原版符文的图标状态作键，只取图案，不继承对应的神明仪式。
+	var/list/circle_patrons = list(
+		/obj/structure/ritualcircle/astrata = /datum/patron/divine/astrata,
+		/obj/structure/ritualcircle/noc = /datum/patron/divine/noc,
+		/obj/structure/ritualcircle/dendor = /datum/patron/divine/dendor,
+		/obj/structure/ritualcircle/malum = /datum/patron/divine/malum,
+		/obj/structure/ritualcircle/xylix = /datum/patron/divine/xylix,
+		/obj/structure/ritualcircle/necra = /datum/patron/divine/necra,
+		/obj/structure/ritualcircle/pestra = /datum/patron/divine/pestra,
+		/obj/structure/ritualcircle/eora = /datum/patron/divine/eora,
+		/obj/structure/ritualcircle/ravox = /datum/patron/divine/ravox,
+		/obj/structure/ritualcircle/abyssor = /datum/patron/divine/abyssor,
+		/obj/structure/ritualcircle/zizo = /datum/patron/inhumen/zizo,
+		/obj/structure/ritualcircle/matthios = /datum/patron/inhumen/matthios,
+		/obj/structure/ritualcircle/graggar = /datum/patron/inhumen/graggar,
+		/obj/structure/ritualcircle/baotha = /datum/patron/inhumen/baotha,
+		/obj/structure/ritualcircle/psydon = /datum/patron/old_god,
+	)
+	for(var/obj/structure/ritualcircle/circle as anything in circle_patrons)
+		var/datum/patron/patron = GLOB.patronlist[circle_patrons[circle]]
 		if(!patron)
 			continue
 		var/state = initial(circle.icon_state)

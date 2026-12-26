@@ -193,8 +193,6 @@
 	clear_guard_entry()
 	if(swing_interrupted || is_searching() || !can_observe_enemy())
 		return TRUE
-	if(curtain_strike)
-		return !admit_curtain_item(target)
 	if(!dummy_level?.basic && spell_direct_protected(enemy))
 		if(!spell_attack_useful(press_spell_choice))
 			return TRUE

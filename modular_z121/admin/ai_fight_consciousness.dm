@@ -114,7 +114,7 @@
 /datum/z121_ai_fight/proc/can_resolve_swing(mob/living/victim, committed = FALSE)
 	if(QDELETED(src) || !releasing || swing_interrupted || victim != enemy)
 		return FALSE
-	return curtain_strike ? (curtain_item_entered && curtain_strike_ready(victim)) : validate(committed)
+	return validate(committed)
 
 // 距离检查失败时原生 attack 返回空值。中断的 AI 挥击还必须阻止后续 afterattack。
 /obj/item/rogueweapon/attack(mob/living/M, mob/living/user)
@@ -146,7 +146,7 @@
 
 // 原生换手可能让出执行权，再次复核后才允许扣耐力和发出第二击。
 /mob/living/carbon/human/fire_dualwield_paired(atom/A, params)
-	if(z121_combat_ai?.releasing && (z121_combat_ai.curtain_strike || !z121_combat_ai.can_resolve_swing(A)))
+	if(z121_combat_ai?.releasing && !z121_combat_ai.can_resolve_swing(A))
 		return
 	return ..()
 

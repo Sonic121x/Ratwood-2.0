@@ -88,7 +88,7 @@
 
 // 按原生出手时的意图归类。双持追加击和延迟返回的伤害回执都沿用各自的出手记录。
 /datum/z121_ai_fight/proc/record_intent_attempt(datum/z121_melee_attempt/attempt, datum/intent/intent)
-	var/basis = attempt.after_death ? (curtain_strike ? "帷幕补斩" : "死亡后普通攻击") : (profile_strike_reason || "常规判断")
+	var/basis = attempt.after_death ? "死亡后普通攻击" : (profile_strike_reason || "常规判断")
 	if(pilot_choices)
 		record_pilot_choice(basis)
 	attempt.recorded_enemy = WEAKREF(enemy)

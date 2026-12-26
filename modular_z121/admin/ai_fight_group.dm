@@ -58,20 +58,15 @@
 	RegisterSignal(target, list(COMSIG_QDELETING, COMSIG_MOB_LOGOUT), PROC_REF(departed))
 	RegisterSignal(target, COMSIG_MOB_DEATH, PROC_REF(confirmed_death))
 
-/datum/z121_fight_foe/proc/confirmed_death(mob/living/target, gibbed)
+/datum/z121_fight_foe/proc/confirmed_death(mob/living/target)
 	SIGNAL_HANDLER
-	var/datum/z121_ai_fight/session
 	if(!retired && target.stat == DEAD)
-		session = pilot_session?.resolve()
+		var/datum/z121_ai_fight/session = pilot_session?.resolve()
 		session?.foe_died(src)
 	departed()
-	if(session && seen_curtain && !gibbed)
-		session.note_curtain_death(src, target)
 
 /datum/z121_fight_foe/proc/departed()
 	SIGNAL_HANDLER
-	if(!isnull(curtain_death_at))
-		clear_curtain_window()
 	stop_disabled_clock()
 	departed_body = TRUE
 	retired = TRUE
@@ -177,7 +172,6 @@
 		return
 	entry.retired = TRUE
 	entry.learning = null
-	entry.seen_curtain = null
 	entry.engaged = FALSE
 	entry.selected = FALSE
 	entry.seen_now = FALSE
@@ -209,7 +203,6 @@
 	if(!entry.departed_body && (z121_fight_enemy_awake(target) || player?.z121_fight_watch?.has_enemy(target)))
 		if(entry.retired)
 			entry.learning = null
-			entry.seen_curtain = null
 			entry.incoming_round = null
 			entry.observed_state = null
 			entry.reset_stall()
@@ -531,57 +524,3 @@
 	dummy_record?.event("切换主攻", "对手[previous] → 对手[next.number]，[reason]")
 	if(npc_pilot)
 		fighter.target = target
-
-// 与人形检视 status_effect_examines() 使用同一公开提示。只保存本次目击的效果实例。
-/datum/z121_fight_foe
-	var/datum/weakref/seen_curtain
-	var/curtain_death_at
-	var/curtain_revision
-	var/turf/curtain_origin
-	var/turf/curtain_tile
-	var/datum/weakref/curtain_head
-
-/datum/z121_ai_fight/proc/observe_curtain(datum/z121_fight_foe/entry, mob/living/other)
-	if(!ishuman(other) || entry.retired || !z121_fight_enemy_awake(fighter) || knockout_pending())
-		return
-	var/datum/status_effect/buff/necra_death_curtain/veil = other.has_status_effect(/datum/status_effect/buff/necra_death_curtain)
-	entry.seen_curtain = istype(veil) && veil.examine_text && !veil.triggered && !apparent_death(other) ? WEAKREF(veil) : null
-
-/datum/z121_ai_fight/proc/observed_death_curtain()
-	if(!primary_foe?.seen_curtain || primary_foe.retired || !primary_foe.seen_now || QDELETED(enemy) || enemy.stat == DEAD)
-		return FALSE
-	var/datum/status_effect/buff/necra_death_curtain/veil = primary_foe.seen_curtain.resolve()
-	return veil && !veil.triggered && veil.owner == enemy && veil.examine_text && enemy.has_status_effect(/datum/status_effect/buff/necra_death_curtain) == veil && !apparent_death(enemy)
-
-// COMSIG_MOB_DEATH 先于帷幕的 COMSIG_LIVING_DEATH。这里仅锁存目击，等原生致命攻击结束再判断。
-/datum/z121_ai_fight/proc/note_curtain_death(datum/z121_fight_foe/entry, mob/living/carbon/human/target)
-	if(duel || !sustained_combat() || (!player && !npc_pilot) || entry != primary_foe || target != enemy || !entry.engaged || !entry.death_recorded)
-		return
-	// 入选名单或直接指定主攻不足以授权死后补斩，双方至少有一次实际攻防记录。
-	if(!entry.strikes && !entry.incoming && !entry.area_hits && !entry.received && !entry.special_received)
-		return
-	var/datum/status_effect/buff/necra_death_curtain/veil = entry.seen_curtain.resolve()
-	if(!veil || veil.owner != target || veil.triggered || !veil.examine_text || !pilot_can_act() || !has_control(require_awake = FALSE))
-		return
-	if(is_searching() || changing_focus || !z121_fight_enemy_awake(fighter) || knockout_pending() || !can_observe_enemy())
-		return
-	entry.curtain_death_at = target.timeofdeath
-	entry.curtain_revision = control_revision
-	entry.curtain_origin = fighter.loc
-	entry.curtain_tile = target.loc
-	entry.curtain_head = WEAKREF(target.get_bodypart(BODY_ZONE_HEAD))
-	entry.watch_curtain_body(target)
-
-/datum/z121_fight_foe/proc/watch_curtain_body(mob/living/target)
-	// 撤销后同拍复死、退回原格、重新登入都不能沿用旧机会。原有退场信号也会清空时间。
-	RegisterSignal(target, list(COMSIG_LIVING_REVIVE, COMSIG_MOVABLE_MOVED, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO), PROC_REF(departed))
-
-/datum/z121_fight_foe/proc/clear_curtain_window()
-	var/mob/living/target = body.resolve()
-	if(target)
-		UnregisterSignal(target, list(COMSIG_LIVING_REVIVE, COMSIG_MOVABLE_MOVED, COMSIG_MOB_LOGIN, COMSIG_MOB_MIND_TRANSFERRED_INTO))
-	curtain_death_at = null
-	curtain_head = null
-	curtain_origin = null
-	curtain_tile = null
-	seen_curtain = null

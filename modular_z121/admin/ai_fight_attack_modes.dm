@@ -61,11 +61,7 @@
 		return
 	var/cooling_until
 	if(!incoming)
-		if(fighter.z121_victory_glow_active())
-			// COOLDOWN_FINISHED 严格小于当前时刻，到期当拍仍在冷却。
-			cooling_until = world.time + FLOOR(fighter.last_parry - world.time, world.tick_lag) + world.tick_lag
-		else
-			cooling_until = fighter.dualwield_twoswing ? 0 : fighter.last_parry + fighter.parrydelay
+		cooling_until = fighter.dualwield_twoswing ? 0 : fighter.last_parry + fighter.parrydelay
 		if(cooling_until <= world.time || !distance || targeting_disabled() || !(enemy.mobility_flags & MOBILITY_USE) || read_enemy_reach(require_lane = TRUE) < distance || (distance == 1 && !enemy.Adjacent(fighter)))
 			return
 	// 上次防守未奏效时，按已经结算的来招重新比较轻装闪避，不预测对方下一次输入。
