@@ -37,7 +37,7 @@
 			if(!item.donator_ckey_check(user.key)) // IF it is a donor item AND the ckey doesn't match the donor ckey list...
 				donoritem_passed = FALSE // True means it won't show up in the TGUI
 		UNTYPED_LIST_ADD(loadout_items, list(
-			"name" = item.name,
+			"name" = get_loadout_item_display(item.name, item.path),
 			"desc" = initial(I.desc),
 			"triumph_cost" = item.desc,
 			"nobility_check" = item.nobility_check(user.client),
@@ -72,7 +72,7 @@
 				return TRUE
 			for(var/slot in 1 to LOADOUT_SLOTS)
 				if(slot != current_slot && prefs.vars[prefs.loadout_var(slot)] == item)
-					to_chat(usr, span_warning("[item.name]已在栏位 [slot] 中。"))
+					to_chat(usr, span_warning("[get_loadout_item_display(item.name, item.path)]已在栏位 [slot] 中。"))
 					ui.close()
 					prefs.open_loadout_slots(user)
 					return TRUE
@@ -91,6 +91,6 @@
 				for(var/suffix in list("name", "desc", "hex"))
 					prefs.vars["loadout_[current_slot]_[suffix]"] = null
 			prefs.vars[prefs.loadout_var(current_slot)] = item
-			to_chat(usr, span_notice("已为栏位 [current_slot] 选择[item.name]。"))
+			to_chat(usr, span_notice("已为栏位 [current_slot] 选择[get_loadout_item_display(item.name, item.path)]。"))
 			ui.close()
 			prefs.open_loadout_slots(user)

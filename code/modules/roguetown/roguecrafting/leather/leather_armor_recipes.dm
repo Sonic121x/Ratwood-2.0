@@ -190,32 +190,45 @@
 	display_category = ITEM_CAT_ARMOR_LIGHT
 
 //lewd stuff
-/datum/supply_pack/rogue/bath_clothes/corslet
-	name = "皮胸衣"
-	cost = 25
-	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey
+	abstract_type = /datum/crafting_recipe/roguetown/leather/armor/horsey
 
-/datum/supply_pack/rogue/bath_clothes/corslet/studded
-	name = "铆钉皮胸衣"
-	cost = 35
-	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/studded/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey/corset
+	name = "束带胸衣"
+	result = /obj/item/clothing/suit/roguetown/armor/leather/studded/bikini/horsey
+	reqs = list(/obj/item/natural/hide/cured = 2,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 3
+	display_category = ITEM_CAT_ARMOR_LIGHT
 
-/datum/supply_pack/rogue/bath_clothes/corslet/hide
-	name = "兽皮胸衣"
-	cost = 25
-	contains = list(/obj/item/clothing/suit/roguetown/armor/leather/hide/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey/armharness
+	name = "手臂束具"
+	result = /obj/item/clothing/gloves/roguetown/leather/horsey
+	reqs = list(/obj/item/natural/hide/cured = 2,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 3
+	display_category = ITEM_CAT_TAILOR_MISC
 
-/datum/supply_pack/rogue/bath_clothes/corslet/chain
-	name = "锁子甲胸衣"
-	cost = 40
-	contains = list(/obj/item/clothing/suit/roguetown/armor/chainmail/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey/legharness
+	name = "腿部束具"
+	result = /obj/item/clothing/shoes/roguetown/boots/horsey
+	reqs = list(/obj/item/natural/hide/cured = 2,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 3
+	display_category = ITEM_CAT_TAILOR_MISC
 
-/datum/supply_pack/rogue/bath_clothes/corslet/platehalf
-	name = "半身板甲胸衣"
-	cost = 60
-	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey/headbit
+	name = "头部嚼具"
+	result = /obj/item/clothing/head/roguetown/horsey
+	reqs = list(/obj/item/natural/hide/cured = 1,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 2
+	display_category = ITEM_CAT_TAILOR_MISC
 
-/datum/supply_pack/rogue/bath_clothes/corslet/plate
-	name = "全板甲胸衣"
-	cost = 80
-	contains = list(/obj/item/clothing/suit/roguetown/armor/plate/full/bikini)
+/datum/crafting_recipe/roguetown/leather/armor/horsey/blinders
+	name = "头部遮眼具"
+	result = /obj/item/clothing/mask/rogue/horsey
+	reqs = list(/obj/item/natural/hide/cured = 1,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 2
+	display_category = ITEM_CAT_TAILOR_MISC

@@ -63,6 +63,24 @@
 	)
 	return labels
 
+// 制作菜单按原名合并同名配方的可制作状态。仅为需要独立查询键的配方附加原名，
+// 让配方书、委托和旧版菜单继续使用配方的中文显示名。
+/datum/crafting_recipe/proc/z121_recipe_ui_data()
+	var/static/list/keys = list(
+		/datum/crafting_recipe/roguetown/leather/armor/horsey/corset = "harness corset",
+		/datum/crafting_recipe/roguetown/leather/armor/horsey/armharness = "arm harness",
+		/datum/crafting_recipe/roguetown/leather/armor/horsey/legharness = "leg harness",
+		/datum/crafting_recipe/roguetown/leather/armor/horsey/headbit = "head bit",
+		/datum/crafting_recipe/roguetown/leather/armor/horsey/blinders = "head blinders",
+		/datum/crafting_recipe/roguetown/sewing/windyscarf = "windy scarf (1 fibers, 1 cloth)",
+		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa = "obsidian hat",
+		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_three = "velvet hat",
+		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_five = "sable hat",
+		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_six = "maroon hat",
+	)
+	var/key = keys[type]
+	return key ? list("craftability_key" = key) : list()
+
 /proc/get_recipe_category_display_name(category)
 	var/static/list/labels = list(
 		LIBRARY_SECTION_GUIDES = "指南", LIBRARY_SECTION_CRAFTING = "制作配方",

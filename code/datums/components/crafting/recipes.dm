@@ -61,7 +61,7 @@
 */
 
 /datum/crafting_recipe/proc/build_display_cache()
-	var/list/data = list()
+	var/list/data = z121_recipe_ui_data() // 自定义修改：缓存配方原始查询键，中文名仅供显示
 	data["name"] = name
 	data["ref"] = "[REF(src)]"
 	data["path"] = type

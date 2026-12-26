@@ -658,11 +658,11 @@
 				continue
 			if(R.required_tech_node && !R.tech_unlocked)
 				continue
-
+			var/craftability_key = R.cached_display_data?["craftability_key"] || R.name // 自定义修改：按配方原名合并可制作状态，避免中文同名串项
 			var/can_craft_recipe = check_contents(R, surroundings)
 			// Multiple recipe paths can intentionally share a display name (e.g. log/plank alternates).
 			// Keep the entry craftable if any variant with that name is craftable.
-			cached_craftability[R.name] = cached_craftability[R.name] || can_craft_recipe
+			cached_craftability[craftability_key] = cached_craftability[craftability_key] || can_craft_recipe // 自定义修改：使用与制作菜单一致的查询键
 
 	data["craftability"] = cached_craftability
 	data["showonlycraftable"] = showonlycraftable
@@ -722,7 +722,7 @@
 
 
 /datum/component/personal_crafting/proc/build_recipe_data(datum/crafting_recipe/R)
-	var/list/data = list()
+	var/list/data = R.z121_recipe_ui_data() // 自定义修改：单独传递可制作状态的原始查询键
 	data["name"] = R.name
 	data["ref"] = "[REF(R)]"
 	data["path"] = R.type

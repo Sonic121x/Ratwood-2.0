@@ -55,6 +55,33 @@
 	item_state = "fancyhat"
 	nudist_approved = TRUE
 
+// Rosa hats, matching the rosa dresses. Yall forgot these.
+/obj/item/clothing/head/roguetown/rosa
+	name = "曜黑礼帽"
+	desc = "一顶做工精巧的丝绸礼帽，缀着玫瑰，专为搭配贵族礼裙而制。"
+	icon_state = "rosahat4"
+	item_state = "rosahat4"
+	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/special/rosewood.dmi'
+	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/special/onmob/rosewood.dmi'
+	salvage_result = /obj/item/natural/silk
+	salvage_amount = 1
+	nudist_approved = TRUE
+
+/obj/item/clothing/head/roguetown/rosa/three
+	name = "天鹅绒礼帽"
+	icon_state = "rosahat3"
+	item_state = "rosahat3"
+
+/obj/item/clothing/head/roguetown/rosa/five
+	name = "墨黑礼帽"
+	icon_state = "rosahat5"
+	item_state = "rosahat5"
+
+/obj/item/clothing/head/roguetown/rosa/six
+	name = "栗红礼帽"
+	icon_state = "rosahat6"
+	item_state = "rosahat6"
+
 /obj/item/clothing/head/roguetown/fedora
 	name = "考古学家的帽子"
 	desc = "一顶造型古怪的帽子，陈旧的皮革上蒙着尘土。"
@@ -606,6 +633,12 @@
 	min_cold_protection_temperature = BODYTEMP_COLD_LEVEL_ONE_MAX
 	heat_protection = HEAD
 	max_heat_protection_temperature = BODYTEMP_HEAT_LEVEL_ONE_MAX
+
+/obj/item/clothing/head/roguetown/scarf/windy
+	name = "飘风围巾"
+	desc = "这里分明没有风，这条围巾却像蛇一样扭动个不停。"
+	icon_state = "windyscarf"
+	item_state = "windyscarf"
 
 /obj/item/clothing/head/roguetown/scarf/AltRightClick(mob/user)
 	. = ..()

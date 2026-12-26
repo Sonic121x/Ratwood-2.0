@@ -309,6 +309,13 @@
 				/obj/item/natural/fibers = 1)
 	craftdiff = 1
 
+/datum/crafting_recipe/roguetown/sewing/windyscarf
+	name = "飘风围巾，需1份纤维、1块布料"
+	result = list(/obj/item/clothing/head/roguetown/scarf/windy)
+	reqs = list(/obj/item/natural/cloth = 1,
+				/obj/item/natural/fibers = 1)
+	craftdiff = 1
+
 /datum/crafting_recipe/roguetown/sewing/breechclothbelt
 	name = "附裆布腰带"
 	result = list(/obj/item/storage/belt/rogue/leather/battleskirt/breechcloth)

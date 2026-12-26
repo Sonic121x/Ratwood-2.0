@@ -530,10 +530,8 @@
 	var/is_receiver_actively_knotted_to_user = receiver_sexcon?.knotted_status == KNOTTED_AS_BTM && receiver_sexcon?.knotted_owner == user
 	if(receiver_sexcon && (oral || (orifice & SEX_PART_TAIL_MAW) || !receiver_sexcon.knotted_status || is_receiver_actively_knotted_to_user))
 		var/status_type = !oral ? /datum/status_effect/facial/internal : /datum/status_effect/facial
-		if(!oral && (orifice & SEX_PART_TAIL_MAW))
-			status_type = /datum/status_effect/facial/internal/tailmaw
-		else if(!oral && (orifice & SEX_PART_BREASTS)) //鼠木堡编辑-乳穴 !breast_hole_leaking
-			status_type = /datum/status_effect/facial/internal/breasthole
+		if(!oral && (orifice & (SEX_PART_TAIL_MAW | SEX_PART_BREASTS))) // 自定义修改：保留乳穴独立状态
+			status_type = (orifice & SEX_PART_TAIL_MAW) ? /datum/status_effect/facial/internal/tailmaw : /datum/status_effect/facial/internal/breasthole // 自定义修改：同时匹配时沿用尾口优先级
 		var/datum/status_effect/facial/splashed_type = splashed_user.has_status_effect(status_type)
 		if(!splashed_type)
 			splashed_user.apply_status_effect(status_type)
@@ -653,9 +651,6 @@
 /datum/status_effect/facial/internal/tailmaw
 	id = "tailmaw_internal"
 
-/datum/status_effect/facial/internal/breasthole //鼠木堡编辑-乳穴 !breast_hole_leaking
-	id = "breasthole_internal"
-
 /datum/status_effect/facial/external
 	id = "cumshot"
 	alert_type = null // don't show an alert on screen
@@ -719,8 +714,7 @@
 
 /datum/status_effect/creampie_leak/tick()
 	var/tailmaw_leaking = (orifice & SEX_PART_TAIL_MAW) && get_manticore_tail(owner)
-	var/breast_hole_leaking = (orifice & SEX_PART_BREASTS) && get_location_accessible(owner, BODY_ZONE_CHEST, skipundies = TRUE)
-	if(!tailmaw_leaking && !breast_hole_leaking && !owner?.sexcon?.bottom_exposed && !get_location_accessible(owner, BODY_ZONE_PRECISE_GROIN, skipundies = TRUE)) //鼠木堡编辑-乳穴 !breast_hole_leaking
+	if(!tailmaw_leaking && !z121_breast_hole_leaking() && !owner?.sexcon?.bottom_exposed && !get_location_accessible(owner, BODY_ZONE_PRECISE_GROIN, skipundies = TRUE)) // 自定义修改：保留本地胸部遮挡判定
 		return
 	var/cur_loc = get_turf(owner)
 	if(!cur_loc || !isturf(cur_loc))
@@ -1390,7 +1384,7 @@
 		dat += "</center><center><a href='?src=[REF(src)];task=toggle_bottom_exposed'>[bottom_exposed ? "阴部已露出" : "阴部已遮住"]</a>"
 	else
 		dat += "</center><center><a href='?src=[REF(src)];task=toggle_bottom_exposed'>[bottom_exposed ? "胯部已露出" : "胯部已遮住"]</a>"
-	if(got_cock || got_pussy || user.getorganslot(ORGAN_SLOT_TESTICLES))
+	if(got_cock || got_pussy || user.getorganslot(ORGAN_SLOT_TESTICLES) || user.getorganslot(ORGAN_SLOT_BREASTS)) // 自定义修改：仅有乳房可切换时也显示菜单入口
 		dat += " | <a href='?src=[REF(src)];task=toggle_hide_pintle_visuals'>隐藏生殖器</a>"
 	dat += " ~|~ <a href='?src=[REF(src)];task=toggle_freeuse'>[freeuse ? "自由使用已开启" : "自由使用已关闭"]</a>"
 	if(current_action && !desire_stop)
@@ -1496,6 +1490,8 @@
 				options["睾丸"] = ORGAN_SLOT_TESTICLES
 			if(user.getorganslot(ORGAN_SLOT_VAGINA))
 				options["阴道"] = ORGAN_SLOT_VAGINA
+			if(user.getorganslot(ORGAN_SLOT_BREASTS))
+				options["乳房"] = ORGAN_SLOT_BREASTS
 			var/choice = input(user, "要切换哪个部位的显示状态？", "生殖器显示") as null|anything in options
 			if(choice)
 				if(options[choice] in hidden_genitals)

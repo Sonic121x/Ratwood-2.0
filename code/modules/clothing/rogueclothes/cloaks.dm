@@ -1789,6 +1789,11 @@
 	heat_protection =  CHEST | GROIN | ARM_LEFT | ARM_RIGHT
 	max_heat_protection_temperature = BODYTEMP_HEAT_LEVEL_ONE_MAX
 
+// Warden cloak without the Baron's pin, for the Huntmaster
+/obj/item/clothing/cloak/wardencloak/huntmaster
+	name = "御猎官斗篷"
+	desc = "一件厚实的狩猎斗篷，下摆特意裁得很长，既能挡雨，也能护住双腿免遭荆棘刮伤。领口用一枚朴素的青铜别针扣住。"
+
 /obj/item/clothing/cloak/poachercloak
 	name = "风化守林人斗篷"
 	desc = "一件破旧的斗篷，曾经为穿戴者保暖避雨，如今只能勉强让血别溅到衣服上。"

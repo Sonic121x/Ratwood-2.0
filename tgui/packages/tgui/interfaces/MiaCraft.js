@@ -1,4 +1,3 @@
-import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useMemo, useState } from 'react';
 import {
   Button,
@@ -8,7 +7,7 @@ import {
   LabeledList,
   Stack,
 } from 'tgui-core/components';
-
+import { matchesName } from '../../../../modular_z121/pinyin'; // 自定义修改：为名称搜索接入离线拼音匹配
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
@@ -16,7 +15,7 @@ import { Window } from '../layouts';
 const CraftingCategory = ({ crafties, key3, onlyCraftable, craftability, key, actfunc, searchText }) => {
     const visibleElements = useMemo(() => {
       return Object.entries(crafties).filter(([key2, item2]) => !onlyCraftable || 
-      craftability.some(object => object[0] === item2.name && object[1] === 1))
+      craftability.some(object => object[0] === (item2.craftability_key ?? item2.name) && object[1] === 1)) // 自定义修改：按原始配方键筛选可制作项目
       .sort(([, aVal], [, bVal]) => String(aVal.name).localeCompare(String(bVal.name)))
       .filter(([id, item]) => 
       { return matchesName(item.name, searchText); }); // 自定义修改：按制作名称匹配拼音并保留可制作条件
@@ -43,7 +42,7 @@ const CraftingCategory = ({ crafties, key3, onlyCraftable, craftability, key, ac
           />
         </Stack.Item>
         <Stack.Item basis="80%">
-          <Collapsible title={recipe.name} style={{ backgroundColor: craftability.some(object => object[0] === recipe.name && object[1] === 1) ? "" : "grey" }}>
+          <Collapsible title={recipe.name} style={{ backgroundColor: craftability.some(object => object[0] === (recipe.craftability_key ?? recipe.name) && object[1] === 1) ? "" : "grey" }}> {/* 自定义修改：按原始配方键显示可制作状态 */}
             <LabeledList >
               <LabeledList.Item label="材料" style={{ 'margin-left': '20px' }}>
                 {recipe.req_text}

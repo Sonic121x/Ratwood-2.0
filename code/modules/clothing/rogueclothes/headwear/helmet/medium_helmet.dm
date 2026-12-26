@@ -947,6 +947,11 @@
 	toggle_icon_state = TRUE
 	max_integrity = 200
 
+// Warden hood without the warden name, for the Huntmaster
+/obj/item/clothing/head/roguetown/roguehood/warden/huntmaster
+	name = "御猎官兜帽"
+	desc = "一顶衬有双层亚麻布的皮制猎帽。帽兜缝得又宽又深，长时间狩猎时能为双眼遮阳。"
+
 /obj/item/clothing/head/roguetown/roguehood/warden/antler
 	name = "守林人鹿角兜帽"
 	desc = "一顶猎人用皮革兜帽，内有两层亚麻衬里，缝制得比平时更大以容纳头盔，并装上了老赛加羚的大角。"

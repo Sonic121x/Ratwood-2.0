@@ -62,8 +62,24 @@
 	)
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
+// 配装的默认名称兼作储藏键，菜单和取物提示共用对应成品的译名。
+/proc/get_loadout_item_display(key, obj/item/item_path)
+	var/static/list/loadout_keys = list(
+		/obj/item/clothing/head/roguetown/rosa = /datum/loadout_item/head_roguetown_rosa::name,
+		/obj/item/clothing/head/roguetown/rosa/three = /datum/loadout_item/head_roguetown_rosa_three::name,
+		/obj/item/clothing/head/roguetown/rosa/five = /datum/loadout_item/head_roguetown_rosa_five::name,
+		/obj/item/clothing/head/roguetown/rosa/six = /datum/loadout_item/head_roguetown_rosa_six::name,
+		/obj/item/clothing/head/roguetown/scarf/windy = /datum/loadout_item/windyscarf::name,
+	)
+	if(key && loadout_keys[item_path] == key)
+		return initial(item_path.name) || key
+	return key
+
 /proc/get_stashed_item_display(key, item_path)
 	switch(key)
+		if("Gem-encrusted Crown")
+			if(item_path == /obj/item/clothing/head/roguetown/nyle/consortcrown)
+				return /obj/item/clothing/head/roguetown/nyle/consortcrown::name
 		if("The Verses and Acts of the Ten")
 			if(item_path == /obj/item/book/rogue/bibble)
 				return "十圣诗篇与圣行"
@@ -92,7 +108,7 @@
 		return "眼镜"
 	if(key == "Sewing Kit" && item_path == /obj/item/repair_kit)
 		return "缝纫工具包"
-	return key
+	return get_loadout_item_display(key, item_path)
 
 /proc/select_stashed_item(mob/user, list/items)
 	// 原生取物会用当前客户端的配装预设判定物品属性。只能由持有原预设的人确认。

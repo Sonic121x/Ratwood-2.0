@@ -21,6 +21,11 @@
 //   都会在初始化时自动进入面板，无需手工登记。
 // ============================================================================
 
+/datum/status_effect/facial/internal/breasthole
+	id = "breasthole_internal"
+
+/datum/status_effect/creampie_leak/proc/z121_breast_hole_leaking()
+	return (orifice & SEX_PART_BREASTS) && get_location_accessible(owner, BODY_ZONE_CHEST, skipundies = TRUE)
 
 // ----------------------------------------------------------------------------
 // 乳汁辅助：判断是否泌乳 / 生成各阶段的乳汁描写
