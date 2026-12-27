@@ -37,6 +37,8 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	// 将美德和缩小术共用的娇小特性加入玩家自检列表。
 	register_z121_petite_trait()
 	GLOB.z121_stat_limits.register()
+	GLOB.time_warden_traits.register()
+	register_chronomancy_advclasses()
 	register_z121_metamagic()
 	var/datum/quirk/z121_casting_circle/casting_circle = GLOB.quirks[/datum/quirk/z121_casting_circle]
 	casting_circle.register_trait()

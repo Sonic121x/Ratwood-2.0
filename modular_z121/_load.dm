@@ -651,3 +651,18 @@
 #include "encyclopedia/characters.dm"
 #include "encyclopedia/customization.dm"
 #include "encyclopedia/medical.dm"
+
+// 时空冒险者
+#include "spells/chronomancy/core.dm"
+#include "spells/chronomancy/field.dm"
+#include "spells/chronomancy/warden.dm"
+#include "spells/chronomancy/mage.dm"
+#include "spells/chronomancy/hunt.dm"
+#include "spells/chronomancy/hunt_ui.dm"
+#include "spells/chronomancy/trials.dm"
+#include "spells/chronomancy/hunt_encounter.dm"
+#include "spells/chronomancy/hunt_story.dm"
+#include "spells/chronomancy/hunt_enemies.dm"
+#include "spells/chronomancy/hunt_attacks.dm"
+#include "jobs/chronomancy.dm"
+#include "spells/chronomancy/sanctum_alternate.dm"
