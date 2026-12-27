@@ -15,6 +15,7 @@ import { setupHotReloading } from 'tgui-dev-server/link/client';
 import { App } from './App';
 import { setDebugHotKeys } from './debug/use-debug';
 import { bus } from './events/listeners';
+import { setupInputFocus } from './focus'; // 自定义修改：接入原生按键的文本输入清理。
 import { captureExternalLinks } from './links';
 import { render } from './renderer';
 import { createStackAugmentor } from './stack';
@@ -31,6 +32,7 @@ function setupApp() {
   window.__augmentStack__ = createStackAugmentor();
 
   setupGlobalEvents();
+  setupInputFocus(); // 自定义修改：开始编辑时停止之前的游戏操作。
   setupHotKeys({
     keyUpVerb: 'KeyUp',
     keyDownVerb: 'KeyDown',

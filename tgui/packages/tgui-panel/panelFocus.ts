@@ -7,7 +7,7 @@
  * @license MIT
  */
 
-import { focusMap } from 'tgui/focus';
+import { focusMap, setupInputFocus } from 'tgui/focus'; // 自定义修改：侧栏复用原生按键的文本输入清理。
 import { canStealFocus, globalEvents } from 'tgui-core/events';
 import { vecLength, vecSubtract } from 'tgui-core/vector';
 
@@ -18,6 +18,7 @@ const MIN_SELECTION_DISTANCE = 10;
 const deferredFocusMap = () => setTimeout(() => focusMap());
 
 export const setupPanelFocusHacks = () => {
+  setupInputFocus(); // 自定义修改：侧栏进入编辑时释放游戏持键。
   let focusStolen = false;
   let clickStartPos: number[] | null = null;
   window.addEventListener('focusin', (e) => {

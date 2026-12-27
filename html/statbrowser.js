@@ -1127,11 +1127,18 @@ function restoreFocus() {
     return;
   }
   run_after_focus(() => {
-    Byond.winset('map', {
-      focus: true,
-    });
+    if (!document.hasFocus() || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
+    Byond.command(
+      '.winset "z121_ime_target.is-visible=true ? z121_ime_target.focus=true : map.focus=true"',
+    ); // 自定义修改：仅在面板仍持有焦点时归还给原生按钮或地图。
   });
 }
+
+document.addEventListener('focusin', (event) => {
+  if (document.hasFocus() && event.target.tagName === 'INPUT') {
+    Byond.command('.winset "z121_ime_target.is-visible=true ? command=Z121ImeInput"');
+  }
+}); // 自定义修改：开始搜索时停止按键移动，不转发输入内容。
 
 function getCookie(cname) {
   var name = cname + '=';

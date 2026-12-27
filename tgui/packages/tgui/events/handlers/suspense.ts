@@ -36,10 +36,10 @@ export function suspend(): void {
     store.set(windowSessionAtom, (prev) => prev + 1);
   });
 
+  focusMap(true); // 自定义修改：界面仍持有焦点时才归还，避免隐藏后抢走新窗口焦点。
   Byond.winset(Byond.windowId, {
     'is-visible': false,
   });
-  setTimeout(() => focusMap());
 }
 
 /** Asks DM to dismiss the window, retrying since topic rate limiting can drop it */

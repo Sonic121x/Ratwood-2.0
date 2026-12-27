@@ -1570,6 +1570,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						if(!length(key_bindings[old_key]))
 							key_bindings -= old_key
 					user << browse(null, "window=capturekeypress")
+					user.client.update_movement_keys() // 自定义修改：解除绑定后立即撤销旧方向键。
 					save_preferences()
 					SetKeybinds(user)
 					return
@@ -1614,7 +1615,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				hotkeys = (choice == "确认")
 				key_bindings = (hotkeys) ? deepCopyList(GLOB.hotkey_keybinding_list_by_key) : deepCopyList(GLOB.classic_keybinding_list_by_key)
 				user.client.update_movement_keys()
-				user.client.z121_sync_ime() // 自定义修改：重置键位后按现用宏集同步输入法兼容。
+				user.client.set_hotkeys_preference() // 自定义修改：重置后同步宏集与原生输入法兼容状态。
 				SetKeybinds(user)
 			else
 				SetKeybinds(user)
@@ -2536,11 +2537,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 							gender_choice = new_gender_choice
 				if("hotkeys")
 					hotkeys = !hotkeys
-					user.client.z121_sync_ime() // 自定义修改：偏好切回经典模式时立即停止转发游戏按键。
-					if(hotkeys)
-						winset(user, null, "input.focus=true command=activeInput input.background-color=[COLOR_INPUT_ENABLED]  input.text-color = #EEEEEE")
-					else
-						winset(user, null, "input.focus=true command=activeInput input.background-color=[COLOR_INPUT_DISABLED]  input.text-color = #ad9eb4")
+					user.client.set_hotkeys_preference() // 自定义修改：切换热键时统一选择宏集及对应焦点。
 
 				if("keybindings_capture")
 					var/datum/keybinding/kb = GLOB.keybindings_by_name[href_list["keybinding"]]
@@ -2563,6 +2560,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 							if(!length(key_bindings[old_key]))
 								key_bindings -= old_key
 						user << browse(null, "window=capturekeypress")
+						user.client.update_movement_keys() // 自定义修改：偏好页解除绑定后立即撤销旧方向键。
 						save_preferences()
 						ShowChoices(user, 3)
 						return
@@ -2606,7 +2604,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 					hotkeys = (choice == "热键")
 					key_bindings = (hotkeys) ? deepCopyList(GLOB.hotkey_keybinding_list_by_key) : deepCopyList(GLOB.classic_keybinding_list_by_key)
 					user.client.update_movement_keys()
-					user.client.z121_sync_ime() // 自定义修改：切换默认键位时同步输入法兼容。
+					user.client.set_hotkeys_preference() // 自定义修改：切换默认键位时同时选择对应的原生宏集。
 				if("chat_on_map")
 					chat_on_map = !chat_on_map
 				if("see_chat_non_mob")
@@ -2786,8 +2784,13 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				if("load")
 					if(savefile_ready(user, "undoing"))
 						COOLDOWN_START(src, savefile_cooldown, SAVEFILE_COOLDOWN_TIME)
+						var/previous_hotkeys = hotkeys // 自定义修改：撤销偏好时只在热键偏好变化后替换临时宏集。
 						load_preferences()
-						user.client.z121_sync_ime() // 自定义修改：撤销偏好更改后恢复已保存的输入法开关。
+						user.client.update_movement_keys()
+						if(previous_hotkeys != hotkeys)
+							user.client.set_hotkeys_preference()
+						else
+							user.client.z121_sync_ime()
 						load_character()
 
 				if("changeslot")

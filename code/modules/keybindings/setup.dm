@@ -17,8 +17,10 @@
 		"经典" = SKIN_MACROSET_CLASSIC_INPUT,
 		"现代" = SKIN_MACROSET_HOTKEYS
 	)
+	z121_ime_input() // 自定义修改：切换宏集的选择框可能截走方向键的松开事件。
 	var/choice = input("选择按键绑定模式：") as null|anything in macrosets
 	if(!choice)
+		z121_return_ime_focus() // 自定义修改：取消选择时仅从地图恢复原生按钮焦点。
 		return
 	winset(src, null, "mainwindow.macro=[macrosets[choice]]")
 	z121_sync_ime(macrosets[choice] == SKIN_MACROSET_HOTKEYS) // 自定义修改：临时切换到经典宏时停用中文输入法兼容。
@@ -135,6 +137,7 @@
 	apply_macro_set(SKIN_MACROSET_CLASSIC_HOTKEYS, SSinput.macroset_classic_hotkey)
 	apply_macro_set(SKIN_MACROSET_CLASSIC_INPUT, SSinput.macroset_classic_input)
 
+	z121_ime_macros_ready = FALSE // 自定义修改：修复按键时同时重建启用中的原生兼容宏。
 	set_hotkeys_preference()
 	set_hotkeys_button(prefs_override.hotkeys)
 

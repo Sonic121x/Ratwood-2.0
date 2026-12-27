@@ -1157,6 +1157,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 /client/proc/update_movement_keys()
 	if(!prefs?.key_bindings)
 		return
+	if(z121_ime_active) // 自定义修改：替换方向键映射前先按旧绑定释放键盘持键。
+		z121_clear_keyboard()
 	movement_keys = list()
 	for(var/key in prefs.key_bindings)
 		for(var/kb_name in prefs.key_bindings[key])
@@ -1169,6 +1171,8 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 					movement_keys[key] = WEST
 				if("South")
 					movement_keys[key] = SOUTH
+	if(z121_ime_active) // 自定义修改：根据新绑定重算仍按住的鼠标侧键方向。
+		calculate_move_dir()
 
 /client/proc/change_view(new_size)
 	if (isnull(new_size))
