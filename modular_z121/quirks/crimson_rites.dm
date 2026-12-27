@@ -12,6 +12,16 @@
 /// Original stage texts are shared by the research manuscript and the crimson-code trait.
 /proc/noc_staged_lines(spell_type)
 	var/static/list/stages = list(
+		// 零点圣域
+		/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow = list(
+			"时流归位，庇护消散。" = "护吾周全的时之环啊，汝已尽责，且归于明日。",
+		),
+		/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden = list(
+			"时流归位，庇护消散。" = "护吾周全的时之环啊，汝已尽责，且归于明日。",
+		),
+		/datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow = list(
+			"令破碎的昨日复原！" = "吾记得此甲完好无损的模样！倒转沙漏，让每一道裂痕都无处可寻！",
+		),
 		/datum/action/cooldown/spell/projectile/pyroclasm = list(
 			"炽红烈火，诸元素中最耀眼者！！" = "百火争辉，唯有一色能让正午失明。真红，登座！",
 			"遵循普赛顿的法则！！" = "普赛顿定下的律法，连烈焰也须逐字诵读！",

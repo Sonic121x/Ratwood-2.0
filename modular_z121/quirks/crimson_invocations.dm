@@ -1,6 +1,48 @@
 // 单条咒文按类型取词。有模式的法术按当前模式选词，动态祷词按实际念出的原句选词。
 /proc/z121_crimson_invocation(datum/spell, original)
 	var/static/list/verses = list(
+		// 零点圣域
+		/datum/action/cooldown/spell/chrono/bolt = "自尘埃中诞生的万物啊，吾准许汝等回归最初的模样！",
+		/datum/action/cooldown/spell/chrono/reverse = "因果不过是凡人理解世界的枷锁！今日，吾先赐予汝结局！",
+		/datum/action/cooldown/spell/chrono/stabilize = "吾乃跨越昨日与明日之人，零点圣域所选中的现实裁定者！万千歧途在此断绝，唯有吾所承认的世界得以留存！",
+		/datum/action/cooldown/spell/chrono/dust = list(
+			"形骸破碎，万象重铸！" = "碎裂的晶砂啊，且借吾一道锋芒！让这座高墙也尝尝飞翔的滋味！",
+			"解开维系万物的丝线！" = "形体、秩序、存在！维系汝等的法则，今日由吾亲手解开！",
+		),
+		/datum/action/cooldown/spell/chrono/wall = "沉睡于虚无之中的万千晶岩，聆听吾之敕令，于此筑起不朽之壁！",
+		/datum/action/cooldown/spell/chrono/pull = list(
+			"万物向心，坠落！" = "山岳俯首，江河倒悬！吾之指尖，便是天地的最低处！",
+			"以我为界，退散！" = "连群星也要为吾让路！凡近吾身者，退至天涯之外！",
+		),
+		/datum/action/cooldown/spell/chrono/well = "群星尚且甘愿俯首，汝等又岂能例外！坠入吾所开辟的深渊吧！",
+		/datum/action/cooldown/spell/chrono/repel = list(
+			"踏足此地者，远去！" = "吾在此埋下一寸天涯。敢踏入者，且用余生走回来吧！",
+			"踏足此地者，归来！" = "吾已将四方的道路折在脚下。只消一步，汝等便要齐聚于此！",
+		),
+		/datum/action/cooldown/spell/chrono/freeze = "日月止步，群星缄默！未经吾之许可，此刻不得逝去！",
+		/datum/action/cooldown/spell/chrono/delay = "伤痛啊，收起汝的账簿！待吾赢下此战，再来讨取余款！",
+		/datum/action/cooldown/spell/chrono/warden/echo = "世间竟只有一个如此伟大的吾？荒谬！另一条命运中的吾，现身吧！",
+		/datum/action/cooldown/spell/chrono/warden/needle = list(
+			"万般可能，汇于此刃！" = "收束吧，无穷无尽的可能性！将汝等的终焉，凝于吾之一击！",
+			"千途一矢！" = "让万千歧路收束于这一线！看吾一箭，穿尽汝所有的明日！",
+		),
+		/datum/action/cooldown/spell/chrono/warden/weave = "听吾号令，昨日列阵于左，明日列阵于右！此刻，由吾亲守！",
+		/datum/action/cooldown/spell/chrono/warden/singularity = "以吾箭镞为星辰之心！天穹之下，万物皆向这一点朝拜！",
+		/datum/action/cooldown/spell/chrono/warden/volley = "听啊，那是千万个未来同时拉开的弓弦！遮蔽苍穹吧，万箭归一！",
+		/datum/action/cooldown/spell/chrono/warden/latecut = "吾的刀锋早已抵达汝身后。迟来一步的，唯有这一声宣判！",
+		/datum/action/cooldown/spell/chrono/warden/blades = "纵使逃过吾之第一剑，汝又能逃过多少个未来！千刃回响！",
+		/datum/action/cooldown/spell/chrono/warden/hound = "徘徊于岁月尽头的猎犬啊，循吾之声，跨过千年长夜！",
+		/datum/action/cooldown/spell/chrono/warden/hunt = list(
+			"追猎他的未来！" = "纵使猎物逃往昨日，也要替吾衔回它的明天！",
+			"循声归队！" = "收起獠牙，吾忠诚的猎手！循着这一声呼唤，回到吾身旁！",
+		),
+		/datum/action/cooldown/spell/chrono/warden/summon = "听见圣域的钟声了吗？千百次死里逃生的吾，来此并肩列阵！",
+		/datum/action/cooldown/spell/chrono/warden/guard = "两条命运在此交汇。纵使刀锋落下，吾亦有另一副肩膀承受！",
+		/datum/action/cooldown/spell/chrono/warden/tether = "纵汝有横渡星海之能，也休想挣开吾钉在此刻的锁链！",
+		/datum/action/cooldown/spell/chrono/warden/mine = "吾在足迹中藏下一场风暴！追随吾脚步之人，领受这份厚礼吧！",
+		/datum/action/cooldown/spell/chrono/warden/repeat = "吾之弓弦只振一声，千山万壑皆须替吾应答！",
+		/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow = "明日尚未落下的第一缕晨光，提前来此，为吾铸就不破之甲！",
+		/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden = "明日尚未落下的第一缕晨光，提前来此，为吾铸就不破之甲！",
 		/obj/effect/proc_holder/spell/invoked/mark_target = "梦啊，闭上你的千只眼，独留一只看住此人。今夜起，你的眉间便有吾的印。",
 		/obj/effect/proc_holder/spell/invoked/track_mark = "枕畔失落的那缕梦丝啊，任他走尽人间的岔路，也给吾牵出他的足迹。",
 		/obj/effect/proc_holder/spell/invoked/jaunt = "半步尚在人间，半步已没入梦底。趁世人眨眼，换过吾的落脚处。",

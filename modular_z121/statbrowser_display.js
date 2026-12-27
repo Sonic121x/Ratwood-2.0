@@ -33,3 +33,35 @@ const legacyStatCategories = new Map(Object.entries({
 function statPanelCategory(key) {
   return legacyStatCategories.get(key) || key;
 }
+
+var __chronoStatusRows = null;
+var __chronoOriginalDrawVerbs = draw_verbs;
+
+draw_verbs = function(cat) {
+  if (cat !== '时空守卫') {
+    return __chronoOriginalDrawVerbs(cat);
+  }
+  var container = (typeof statcontentdiv !== 'undefined' && statcontentdiv) ? statcontentdiv : document.getElementById('statcontentdiv');
+  if (!container) return;
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+  if (__chronoStatusRows === null) {
+    var loading = document.createElement('div');
+    loading.textContent = '同步中';
+    container.appendChild(loading);
+    return;
+  }
+  for (var i = 0; i < __chronoStatusRows.length; i++) {
+    var row = document.createElement('div');
+    row.textContent = __chronoStatusRows[i];
+    container.appendChild(row);
+  }
+};
+
+Byond.subscribeTo('chrono_status', function(rows) {
+  __chronoStatusRows = rows || [];
+  if (typeof current_tab !== 'undefined' && current_tab === '时空守卫') {
+    draw_verbs('时空守卫');
+  }
+});

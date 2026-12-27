@@ -100,7 +100,18 @@
 		circle = new(null)
 		holder.vis_contents += circle
 		START_PROCESSING(SSmousecharge, src)
-	circle.icon = icons_by_aspect[aspect] || initial(circle.icon)
+	if(istype(spell, /datum/action/cooldown/spell/chrono/warden) || istype(spell, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden))
+		circle.icon = 'modular_z121/spells/chronomancy/warden_circle.dmi'
+	else if(istype(spell, /datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow))
+		var/datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow/regenerate = spell
+		if(istype(regenerate.parent_spell, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden))
+			circle.icon = 'modular_z121/spells/chronomancy/warden_circle.dmi'
+		else
+			circle.icon = 'modular_z121/spells/chronomancy/mage_circle.dmi'
+	else if(istype(spell, /datum/action/cooldown/spell/chrono) || istype(spell, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow))
+		circle.icon = 'modular_z121/spells/chronomancy/mage_circle.dmi'
+	else
+		circle.icon = icons_by_aspect[aspect] || initial(circle.icon)
 	circle.set_step(0)
 
 /datum/component/z121_casting_circle/proc/start_inscription(datum/action/cooldown/spell/z121_fulu/formula, duration)
