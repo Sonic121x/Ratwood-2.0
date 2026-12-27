@@ -723,15 +723,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	return TRUE
 
 // --- 时空技艺提示与持续效果状态 ---
-/atom/movable/screen/alert/status_effect/buff/chronomancy
-	Initialize(mapload)
-		. = ..()
-		underlays += mutable_appearance('icons/mob/screen_alert.dmi', "buff")
+/atom/movable/screen/alert/status_effect/buff/chronomancy/Initialize(mapload)
+	. = ..()
+	underlays += mutable_appearance('icons/mob/screen_alert.dmi', "buff")
 
-/atom/movable/screen/alert/status_effect/debuff/chronomancy
-	Initialize(mapload)
-		. = ..()
-		underlays += mutable_appearance('icons/mob/screen_alert.dmi', "debuff")
+/atom/movable/screen/alert/status_effect/debuff/chronomancy/Initialize(mapload)
+	. = ..()
+	underlays += mutable_appearance('icons/mob/screen_alert.dmi', "debuff")
 
 /atom/movable/screen/alert/status_effect/buff/chrono_guard
 	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy

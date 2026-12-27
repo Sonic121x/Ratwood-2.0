@@ -339,6 +339,9 @@
 
 /datum/component/chronomancy/proc/shoot(obj/item/source, obj/projectile/arrow, atom/aim)
 	SIGNAL_HANDLER
+	INVOKE_ASYNC(src, TYPE_PROC_REF(/datum/component/chronomancy, handle_shoot), source, arrow, aim)
+
+/datum/component/chronomancy/proc/handle_shoot(obj/item/source, obj/projectile/arrow, atom/aim)
 	if(!primed || !arrow || arrow.firer != parent || !aim)
 		return
 	var/mob/living/carbon/human/H = parent
@@ -671,8 +674,9 @@
 		try_crosscut(H, victim, weapon, used_echoes, attack_sound)
 	if((ranged_hit && passive_mode == CHRONO_PASSIVE_SLASH) || (!ranged_hit && passive_mode == CHRONO_PASSIVE_SHOT))
 		passive_echo_attack(H, victim, ranged_hit, weapon, used_echoes, attack_sound)
-	if(attack_sound["echo"] && !QDELETED(attack_sound["echo"]))
-		playsound(get_turf(attack_sound["echo"]), 'sound/combat/hits/bladed/genslash (1).ogg', 48, TRUE)
+	var/obj/effect/time_echo/echo_origin = attack_sound["echo"]
+	if(echo_origin && !QDELETED(echo_origin))
+		playsound(get_turf(echo_origin), 'sound/combat/hits/bladed/genslash (1).ogg', 48, TRUE)
 
 /datum/component/chronomancy/proc/sync_weapon_watch()
 	if(clearing)
@@ -714,7 +718,7 @@
 		return
 	if(!H.is_holding(weapon) || !H.CanReach(victim, weapon))
 		return
-	state.passive_echo_attack(H, victim, FALSE, weapon)
+	INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, passive_echo_attack), H, victim, FALSE, weapon)
 
 /datum/time_combo_listener/proc/punch_started(mob/living/carbon/human/H, atom/target, proximity)
 	SIGNAL_HANDLER
@@ -723,7 +727,7 @@
 	if(!proximity || !isliving(target) || target == H || H.incapacitated() || HAS_TRAIT(H, TRAIT_PACIFISM))
 		return
 	if(H.used_intent?.type == INTENT_HARM && !H.get_active_held_item() && !state.find_echo_weapon(H))
-		state.passive_echo_attack(H, target, FALSE, null)
+		INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, passive_echo_attack), H, target, FALSE, null)
 
 /datum/time_combo_listener/Destroy()
 	if(!QDELETED(state) && !QDELETED(state.parent))
@@ -775,12 +779,12 @@
 /datum/time_combo_listener/proc/gun_hit(obj/item/source, mob/living/firer, atom/target)
 	SIGNAL_HANDLER
 	if(!QDELETED(state) && isliving(target) && firer == state.parent)
-		state.on_weapon_hit(firer, target, TRUE, source)
+		INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, on_weapon_hit), firer, target, TRUE, source)
 
 /datum/time_combo_listener/proc/melee_hit(obj/item/source, mob/living/target, mob/living/user)
 	SIGNAL_HANDLER
 	if(!QDELETED(state) && isliving(target) && user == state.parent)
-		state.on_melee_success(source, target, user)
+		INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, on_melee_success), source, target, user)
 
 /datum/time_combo_listener/proc/gun_fired(obj/item/source, obj/projectile/P, atom/target)
 	SIGNAL_HANDLER
@@ -788,7 +792,7 @@
 		return
 	if(P.nodamage || P.damage <= 0 || !target || target == P.firer)
 		return
-	state.echo_shot(P.firer, target, round(P.damage), P.def_zone)
+	INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, echo_shot), P.firer, target, round(P.damage), P.def_zone)
 
 /datum/component/chronomancy/proc/volley(turf/origin, turf/aim, power, aim_zone, list/sound_state = null)
 	if(QDELETED(src) || QDELETED(parent) || !origin || !aim || !power)
