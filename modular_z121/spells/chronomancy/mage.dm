@@ -657,7 +657,7 @@
 	charge_swingdelay_type = SWINGDELAY_PENALTY
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
 	var/mine_mode = 1
-	var/static/list/mine_labels = list(1 = "排斥", 2 = "聚合")
+	var/static/list/mine_labels = list("排斥", "聚合")
 
 /datum/action/cooldown/spell/chrono/repel/Grant(mob/grant_to)
 	. = ..()
