@@ -67,6 +67,7 @@
 
 /datum/outfit/job/roguetown/adventurer/time_warden
 	head = /obj/item/clothing/head/roguetown/helmet/leather/armorhood
+	neck = /obj/item/storage/belt/rogue/pouch/coins/poor
 	cloak = /obj/item/clothing/cloak/zero_sanctum/embroidered
 	mask = /obj/item/clothing/head/roguetown/roguehood/zero_sanctum/embroidered
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson
@@ -90,6 +91,7 @@
 
 /datum/outfit/job/roguetown/adventurer/paradox_mage
 	head = /obj/item/clothing/head/roguetown/helmet/leather/armorhood
+	neck = /obj/item/storage/belt/rogue/pouch/coins/poor
 	cloak = /obj/item/clothing/cloak/zero_sanctum/embroidered
 	mask = /obj/item/clothing/head/roguetown/roguehood/zero_sanctum/embroidered
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson
