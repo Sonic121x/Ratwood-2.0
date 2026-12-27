@@ -129,7 +129,7 @@
 	if(get_dist(bearer_turf, landmark_turf) > 7)
 		return
 	armed = FALSE
-	announce_to_bearer("<b>你们已抵达封锁线。</b>做好准备。")
+	announce_to_bearer("<b>已抵达封锁线。</b>做好准备。") // 自定义修改：抵达提示兼顾单人持契者。
 	spawn_wave(1)
 
 /datum/quest/kill/blockade_defense/proc/count_defenders(obj/effect/landmark/quest_spawner/landmark)
@@ -189,7 +189,7 @@
 		wave_warn_5m_id = addtimer(CALLBACK(src, PROC_REF(warn_time_left), wave_num, "五分钟"), BLOCKADE_WAVE_TIMER_DS - (5 MINUTES), TIMER_STOPPABLE)
 	if(BLOCKADE_WAVE_TIMER_DS > (2 MINUTES))
 		wave_warn_2m_id = addtimer(CALLBACK(src, PROC_REF(warn_time_left), wave_num, "两分钟"), BLOCKADE_WAVE_TIMER_DS - (2 MINUTES), TIMER_STOPPABLE)
-	announce_to_bearer("<b>第 [wave_num]/[BLOCKADE_TOTAL_WAVES] 波</b>正向你们压来。你们有 [BLOCKADE_WAVE_TIMER_DS / 600] 分钟。")
+	announce_to_bearer("<b>第 [wave_num]/[BLOCKADE_TOTAL_WAVES] 波</b>攻势来袭！请在 [BLOCKADE_WAVE_TIMER_DS / 600] 分钟内击退敌人。") // 自定义修改：波次提示适用于单人和组队作战。
 	quest_scroll?.update_quest_text()
 
 /datum/quest/kill/blockade_defense/proc/warn_time_left(wave_num, label)
@@ -270,7 +270,7 @@
 	// armed == FALSE before the scroll is opened (pre-claim), so we can't use !armed
 	// here or an untouched writ would incorrectly read as "already engaged".
 	if(current_wave > 0)
-		return "冒险团已与封锁守军交战"
+		return "持契者已与封锁守军交战" // 自定义修改：令状召回提示不再假定持契者已加入冒险团。
 	if(!issued_at)
 		return "契约的签发时间不明"
 	var/elapsed = world.time - issued_at

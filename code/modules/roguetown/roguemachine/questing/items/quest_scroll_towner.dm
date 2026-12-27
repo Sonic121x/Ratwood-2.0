@@ -1,8 +1,8 @@
 /obj/item/quest_writ/towner
 	name = "镇民契约卷轴"
 	desc = "由镇中居民签发的契约。\
-	交予冒险者后，他们可无视冒险团人数要求接取此契约。将其钉于大契约台账之上， \
-	它便会静候任何愿意签名之人"
+	可将契约直接交予冒险者，也可将其钉在大契约台账上， \
+	静候有人前来签署。" // 自定义修改：移除镇民契约卷轴中关于豁免冒险团人数要求的说明。
 	base_icon_state = "scroll_quest"
 
 /obj/item/quest_writ/towner/attack_self(mob/user)

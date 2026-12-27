@@ -2,7 +2,7 @@
 	quest_type = QUEST_RAID
 	tp_budget = QUEST_TP_BUDGET_RAID
 	threat_bands_cleared = QUEST_BANDS_RAID
-	required_fellowship_size = 2
+	required_fellowship_size = 0 // 自定义修改：允许未加入冒险团的玩家接取突袭契约。
 
 /datum/quest/kill/raid/get_title()
 	if(title)

@@ -83,7 +83,7 @@
 	if(B)
 		B.active_scroll_ref = null
 	playsound(src, 'sound/items/inqslip_sealed.ogg', 50, TRUE, -1)
-	to_chat(user, span_notice("你将[writ.name]钉在台账上。如今它需要一支[BLOCKADE_FELLOWSHIP_REQUIREMENT]人的冒险团前来应召。"))
+	to_chat(user, span_notice("你将[writ.name]钉在台账上，等待有人前来签署。")) // 自定义修改：公开张贴令状时不再提示冒险团人数要求。
 	qdel(writ)
 
 /obj/structure/roguemachine/contractledger/attack_hand(mob/living/carbon/human/user)
@@ -269,10 +269,7 @@ GLOBAL_LIST_INIT(contract_proxy_officials, list(
 	if(existing && !QDELETED(existing))
 		to_chat(user, span_warning("一份针对[get_threat_region_display_name(TR.region_name)]的寻宝令状已在外流传。"))
 		return
-	var/datum/fellowship/F = user.current_fellowship
-	if(!F || length(F.get_members()) < BLOCKADE_FELLOWSHIP_REQUIREMENT)
-		to_chat(user, span_warning("唯有[BLOCKADE_FELLOWSHIP_REQUIREMENT]人或以上的冒险团方可发起寻宝。"))
-		return
+	// 自定义修改：允许未入团的玩家自行发起寻宝，保留账户和押金检查。
 	if(!SStreasury.has_account(user))
 		to_chat(user, span_warning("无账户记录——发起寻宝之前，请先到神经锁处登记。"))
 		return

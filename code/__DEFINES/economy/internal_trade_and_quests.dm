@@ -113,7 +113,7 @@
 #define BLOCKADE_TRAVEL_FEE_MOUNTAIN 150
 
 // Blockade-defense wave quest (Chunk 6): fellowship gate, three-wave TP budgets, and timers.
-#define BLOCKADE_FELLOWSHIP_REQUIREMENT 3
+#define BLOCKADE_FELLOWSHIP_REQUIREMENT 0 // 自定义修改：允许单人接取封锁防御和寻宝令状，保留原有战斗人数基准。
 #define BLOCKADE_WAVE_TIMER_DS (10 MINUTES)
 #define BLOCKADE_ARM_TIMEOUT_DS (30 MINUTES)
 #define BLOCKADE_RECALL_WINDOW_DS (15 MINUTES)

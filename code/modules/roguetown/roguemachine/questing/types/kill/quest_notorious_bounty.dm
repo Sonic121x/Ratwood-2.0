@@ -3,7 +3,7 @@
 	quest_difficulty = QUEST_DIFFICULTY_NOTORIOUS
 	tp_budget = QUEST_TP_BUDGET_NOTORIOUS_GOONS
 	threat_bands_cleared = QUEST_BANDS_NOTORIOUS
-	required_fellowship_size = 2
+	required_fellowship_size = 0 // 自定义修改：允许未加入冒险团的玩家单人接取恶名悬赏。
 	var/boss_name
 	var/datum/weakref/boss_ref
 	var/turf/leash_origin
@@ -172,7 +172,7 @@
 /datum/quest/kill/notorious_bounty/proc/offer_boss_control(mob/living/carbon/human/boss)
 	if(QDELETED(boss) || boss.stat == DEAD || boss.client || complete || failed)
 		return
-	var/list/candidates = pollGhostCandidates("一支狩猎队正在追猎[boss_name || "一名臭名昭著的赏金目标"]！你愿意接下被猎者的身份，为自己而战吗？", ROLE_NOTORIOUS_BOUNTY, null, null, NOTORIOUS_BOUNTY_POLL_TIME, POLL_IGNORE_NOTORIOUS_BOUNTY, poll_width = NOTORIOUS_BOUNTY_POLL_WIDTH, poll_height = NOTORIOUS_BOUNTY_POLL_HEIGHT)
+	var/list/candidates = pollGhostCandidates("有人正在追猎[boss_name || "一名臭名昭著的赏金目标"]！你愿意接下被猎者的身份，为自己而战吗？", ROLE_NOTORIOUS_BOUNTY, null, null, NOTORIOUS_BOUNTY_POLL_TIME, POLL_IGNORE_NOTORIOUS_BOUNTY, poll_width = NOTORIOUS_BOUNTY_POLL_WIDTH, poll_height = NOTORIOUS_BOUNTY_POLL_HEIGHT) // 自定义修改：幽灵招募提示兼容单人追猎。
 	if(QDELETED(boss) || boss.stat == DEAD || boss.client || complete || failed)
 		return
 	// Only true dead mobs (observers, lobby) - a spirit's key belongs to a body elsewhere.
@@ -202,16 +202,16 @@
 	refresh_hunter_marks()
 	reward_amount += NOTORIOUS_BOUNTY_PLAYER_BONUS
 	quest_scroll?.update_quest_text()
-	announce_to_bearer("<b>[boss_name] 已收到关于你们的警告。</b>赏金增加了 [NOTORIOUS_BOUNTY_PLAYER_BONUS] 玛门币。")
-	to_chat(boss, span_danger("你就是[boss_name]。有人签下了取你首级的契约，狩猎队已在途中。"))
-	to_chat(boss, span_danger("你不能离开此地。坚守 [NOTORIOUS_BOUNTY_CONTROL_TIME / (1 MINUTES)] 分钟，或将他们击溃，便可获得 [NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH] 凯旋。躲藏毫无报酬——他们必须前来进攻并失败。"))
-	to_chat(boss, span_boldnotice("必要之时可以杀掉他们，但不得直接处决。遵守冲突升级规则。你可以加入你党羽已挑起的任何战斗。"))
+	announce_to_bearer("<b>[boss_name] 已得知有人前来追杀。</b>赏金增加了 [NOTORIOUS_BOUNTY_PLAYER_BONUS] 玛门币。") // 自定义修改：持契者提示兼容单人追猎。
+	to_chat(boss, span_danger("你就是[boss_name]。有人签下了取你首级的契约，猎手已在途中。")) // 自定义修改：目标登场提示不预设猎手人数。
+	to_chat(boss, span_danger("你不能离开此地。坚守 [NOTORIOUS_BOUNTY_CONTROL_TIME / (1 MINUTES)] 分钟，或击退猎手，便可获得 [NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH] 凯旋。光靠躲藏没有报酬，猎手必须前来进攻且未能得手。")) // 自定义修改：胜利条件提示兼容单人追猎。
+	to_chat(boss, span_boldnotice("必要时可以击杀猎手，但不得直接处决。遵守冲突升级规则。你可以加入你党羽已挑起的任何战斗。")) // 自定义修改：交战规则提示不预设猎手人数。
 	to_chat(boss, span_boldnotice("你的猎手已被标记。[describe_hunting_party()]"))
 	var/turf/boss_turf = get_turf(boss)
 	var/mob/living/bearer = quest_receiver_reference?.resolve()
 	var/datum/fellowship/F = bearer?.current_fellowship
 	var/mob/living/party_leader = F?.get_leader()
-	message_admins("[key_name_admin(boss)]已接手恶名悬赏目标“[boss_name]”，位于[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]），正与[party_leader ? key_name_admin(party_leader) : "未知团长"]率领的冒险团交战。")
+	message_admins("[key_name_admin(boss)]已接手恶名悬赏目标“[boss_name]”，位于[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]），正与[party_leader ? "[key_name_admin(party_leader)]率领的冒险团" : (bearer ? "持契者[key_name_admin(bearer)]" : "猎手")]交战。") // 自定义修改：无团长时向管理员显示持契者，持契者无效时以猎手代称。
 	addtimer(CALLBACK(src, PROC_REF(release_boss)), NOTORIOUS_BOUNTY_CONTROL_TIME)
 	leash_boss()
 
@@ -235,7 +235,7 @@
 	if(QDELETED(boss) || boss.stat == DEAD || !boss.client)
 		return
 	if(!pay_out_boss(boss))
-		to_chat(boss, span_warning("猎手们始终未曾前来。"))
+		to_chat(boss, span_warning("始终没有猎手前来。")) // 自定义修改：未交战提示兼容单人追猎。
 	succour_fallen_hunters()
 	to_chat(boss, span_warning("契约已结束。你安然脱身。"))
 	clear_hunter_marks()
@@ -262,7 +262,7 @@
 	clear_hunter_marks()
 	clear_boss_marker()
 	to_chat(boss, span_warning("你的灵魂得以解脱。观战狩猎的最后一程，或投入内克拉的怀抱，梦见新生。"))
-	message_admins("[key_name_admin(boss)]被狩猎队击杀，已解除对恶名悬赏目标“[boss_name]”的控制。")
+	message_admins("[key_name_admin(boss)]被猎手击杀，已解除对恶名悬赏目标“[boss_name]”的控制。") // 自定义修改：击杀通知不预设猎手人数。
 	boss.ghostize(FALSE)
 
 /datum/quest/kill/notorious_bounty/proc/get_hunting_party()
@@ -286,8 +286,8 @@
 	for(var/mob/living/M as anything in get_hunting_party())
 		names += (M == bearer) ? "[M.real_name]（持契者）" : M.real_name
 	if(!length(names))
-		return "他们尚未有人现身。"
-	return "他们是[jointext(names, "、")]。"
+		return "尚无猎手现身。" // 自定义修改：未找到猎手时不预设狩猎队存在。
+	return "前来追猎你的是[jointext(names, "、")]。" // 自定义修改：猎手名单兼容单人和多人。
 
 /datum/quest/kill/notorious_bounty/proc/refresh_hunter_marks()
 	var/mob/living/boss = boss_ref?.resolve()
@@ -390,7 +390,7 @@
 		return FALSE
 	boss_paid = TRUE
 	var/turf/boss_turf = get_turf(boss)
-	to_chat(boss, span_danger("<b>狩猎队前来围猎，却未能了结你。你安然脱身——[NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH] 凯旋归你所有。</b>"))
+	to_chat(boss, span_danger("<b>猎手未能了结你。你安然脱身——[NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH] 凯旋归你所有。</b>")) // 自定义修改：存活奖励提示兼容单人追猎。
 	boss.adjust_triumphs(NOTORIOUS_BOUNTY_SURVIVAL_TRIUMPH, TRUE, "notorious bounty: outlasted the hunt")
-	message_admins("[key_name_admin(boss)]操控的恶名悬赏目标“[boss_name]”在[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]）的围猎中存活。")
+	message_admins("[key_name_admin(boss)]操控的恶名悬赏目标“[boss_name]”在[get_threat_region_display_name(region)]（[ADMIN_COORDJMP(boss_turf)]）躲过了追杀。") // 自定义修改：管理员存活通知兼容单人追猎。
 	return TRUE
