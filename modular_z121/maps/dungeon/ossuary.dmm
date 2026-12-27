@@ -1,0 +1,640 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/obj/effect/z121_tomb_controller/puzzle/ossuary,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/obj/structure/z121_tomb_gate,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/obj/structure/closet/crate/chest/loot_chest,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"B" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"C" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"D" = (
+/obj/structure/fluff/railing/border/north,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"E" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+e
+o
+e
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+e
+e
+b
+m
+m
+m
+e
+i
+b
+b
+a
+"}
+(3,1,1) = {"
+a
+e
+n
+e
+e
+m
+m
+m
+e
+c
+c
+c
+a
+"}
+(4,1,1) = {"
+a
+u
+e
+e
+l
+m
+m
+m
+e
+j
+f
+c
+a
+"}
+(5,1,1) = {"
+a
+e
+e
+n
+e
+m
+m
+m
+e
+c
+c
+d
+a
+"}
+(6,1,1) = {"
+a
+b
+e
+e
+b
+m
+m
+m
+e
+i
+b
+b
+a
+"}
+(7,1,1) = {"
+a
+e
+e
+e
+e
+m
+m
+m
+e
+c
+c
+c
+a
+"}
+(8,1,1) = {"
+e
+m
+m
+m
+m
+m
+m
+m
+e
+c
+g
+c
+a
+"}
+(9,1,1) = {"
+v
+m
+m
+m
+m
+m
+p
+m
+e
+c
+c
+d
+a
+"}
+(10,1,1) = {"
+e
+m
+m
+m
+m
+m
+m
+m
+e
+i
+b
+b
+a
+"}
+(11,1,1) = {"
+a
+e
+l
+e
+e
+e
+e
+e
+e
+c
+c
+c
+a
+"}
+(12,1,1) = {"
+b
+b
+b
+b
+b
+e
+e
+e
+e
+c
+h
+c
+a
+"}
+(13,1,1) = {"
+b
+r
+s
+r
+b
+e
+e
+e
+e
+c
+c
+d
+a
+"}
+(14,1,1) = {"
+b
+r
+t
+r
+q
+e
+e
+e
+e
+i
+b
+b
+a
+"}
+(15,1,1) = {"
+b
+r
+s
+r
+b
+e
+e
+n
+l
+k
+e
+e
+a
+"}
+(16,1,1) = {"
+b
+b
+b
+b
+b
+b
+e
+e
+e
+e
+e
+b
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+b
+E
+E
+b
+E
+E
+E
+D
+w
+B
+w
+a
+"}
+(3,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(4,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+C
+x
+y
+a
+"}
+(5,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(6,1,2) = {"
+a
+b
+E
+E
+b
+E
+E
+E
+D
+w
+B
+w
+a
+"}
+(7,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(8,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+z
+a
+"}
+(9,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(10,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+B
+w
+a
+"}
+(11,1,2) = {"
+a
+E
+E
+E
+E
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(12,1,2) = {"
+b
+b
+b
+b
+b
+E
+E
+E
+D
+w
+x
+A
+a
+"}
+(13,1,2) = {"
+b
+b
+b
+b
+b
+E
+E
+E
+D
+w
+x
+x
+a
+"}
+(14,1,2) = {"
+b
+b
+b
+b
+b
+E
+E
+E
+D
+w
+B
+w
+a
+"}
+(15,1,2) = {"
+b
+b
+b
+b
+b
+E
+E
+E
+D
+C
+w
+w
+a
+"}
+(16,1,2) = {"
+b
+b
+b
+b
+b
+b
+E
+E
+D
+w
+w
+w
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

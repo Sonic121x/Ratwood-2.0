@@ -1,0 +1,953 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/church)
+"b" = (
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"c" = (
+/obj/structure/fluff/statue/knight,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"d" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/indoors/church)
+"e" = (
+/obj/structure/fluff/statue/knight/r,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"f" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"g" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"h" = (
+/obj/structure/closet/crate/chest/loot_chest,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"i" = (
+/obj/structure/chair/bench/church{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"j" = (
+/obj/structure/chair/bench/church/mid{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"k" = (
+/obj/structure/chair/bench/church/r{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"l" = (
+/obj/machinery/light/rogue/firebowl/church,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"m" = (
+/obj/structure/z121_tomb_gate,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"n" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"o" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"p" = (
+/obj/effect/z121_tomb_controller/puzzle/chapel,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"q" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"r" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"s" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 4
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"t" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 5
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"u" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 6
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"v" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"w" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"x" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"y" = (
+/obj/structure/fluff/psycross/copper,
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/church)
+"z" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/church)
+"A" = (
+/obj/structure/fluff/railing/border,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/church)
+"B" = (
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/church)
+"C" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/church)
+"D" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 4
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"E" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 5
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"F" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 6
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"G" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/church)
+"H" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"I" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"J" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+b
+o
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+b
+b
+b
+b
+b
+b
+b
+f
+f
+f
+b
+b
+b
+b
+b
+b
+b
+b
+a
+"}
+(3,1,1) = {"
+a
+b
+b
+a
+b
+b
+a
+b
+b
+f
+f
+f
+b
+i
+b
+b
+b
+i
+b
+b
+a
+"}
+(4,1,1) = {"
+a
+b
+b
+b
+n
+b
+b
+r
+b
+f
+f
+f
+b
+j
+b
+l
+b
+j
+b
+c
+a
+"}
+(5,1,1) = {"
+a
+n
+f
+f
+f
+f
+f
+f
+b
+f
+f
+f
+b
+k
+b
+b
+b
+k
+b
+b
+a
+"}
+(6,1,1) = {"
+a
+b
+f
+v
+f
+f
+s
+f
+b
+f
+f
+f
+b
+b
+b
+d
+d
+d
+d
+d
+a
+"}
+(7,1,1) = {"
+a
+b
+f
+f
+f
+f
+f
+f
+b
+f
+f
+f
+b
+b
+n
+d
+f
+f
+f
+d
+a
+"}
+(8,1,1) = {"
+a
+b
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+d
+f
+f
+g
+d
+a
+"}
+(9,1,1) = {"
+a
+y
+f
+w
+f
+f
+t
+f
+f
+f
+p
+f
+f
+f
+f
+m
+f
+f
+h
+d
+a
+"}
+(10,1,1) = {"
+a
+b
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+f
+d
+f
+f
+g
+d
+a
+"}
+(11,1,1) = {"
+a
+b
+f
+f
+f
+f
+f
+f
+b
+f
+f
+f
+b
+b
+n
+d
+f
+f
+f
+d
+a
+"}
+(12,1,1) = {"
+a
+b
+f
+x
+f
+f
+u
+f
+b
+f
+f
+f
+b
+b
+b
+d
+d
+d
+d
+d
+a
+"}
+(13,1,1) = {"
+a
+n
+f
+f
+f
+f
+f
+f
+b
+f
+f
+f
+b
+i
+b
+b
+b
+i
+b
+b
+a
+"}
+(14,1,1) = {"
+a
+b
+b
+b
+n
+b
+b
+r
+b
+f
+f
+f
+b
+j
+b
+l
+b
+j
+b
+e
+a
+"}
+(15,1,1) = {"
+a
+b
+b
+a
+b
+b
+a
+b
+b
+f
+f
+f
+b
+k
+b
+b
+b
+k
+b
+b
+a
+"}
+(16,1,1) = {"
+a
+b
+b
+b
+b
+b
+b
+b
+b
+f
+f
+f
+b
+b
+b
+b
+b
+b
+b
+b
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+b
+q
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(3,1,2) = {"
+a
+B
+B
+a
+B
+B
+a
+B
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(4,1,2) = {"
+a
+B
+B
+B
+G
+B
+B
+C
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(5,1,2) = {"
+a
+G
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(6,1,2) = {"
+a
+B
+f
+H
+f
+f
+D
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(7,1,2) = {"
+a
+B
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(8,1,2) = {"
+a
+B
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(9,1,2) = {"
+a
+y
+f
+I
+f
+f
+E
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(10,1,2) = {"
+a
+B
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(11,1,2) = {"
+a
+B
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(12,1,2) = {"
+a
+B
+f
+J
+f
+f
+F
+f
+A
+z
+z
+z
+z
+z
+z
+d
+d
+d
+d
+d
+a
+"}
+(13,1,2) = {"
+a
+G
+f
+f
+f
+f
+f
+f
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(14,1,2) = {"
+a
+B
+B
+B
+G
+B
+B
+C
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(15,1,2) = {"
+a
+B
+B
+a
+B
+B
+a
+B
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(16,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+A
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

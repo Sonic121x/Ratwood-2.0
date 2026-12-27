@@ -1,0 +1,676 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/royal)
+"b" = (
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"d" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"e" = (
+/obj/structure/closet/crate/chest/old_crate,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"f" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"g" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"h" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/spear,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"i" = (
+/turf/open/floor/carpet/red,
+/area/rogue/under/tomb/indoors/royal)
+"j" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"k" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/item/candle/infinite,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"l" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/item/paper/scroll{
+	name = "欠税清单"
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"m" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/item/reagent_containers/glass/bowl,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"n" = (
+/obj/structure/table/wood/fancy/royalblack,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"o" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/item/paper,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"p" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/misc,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"q" = (
+/obj/structure/chair/wood/rogue{
+	dir = 2
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"r" = (
+/obj/item/roguecoin/copper,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"s" = (
+/obj/structure/bookcase,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"t" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"u" = (
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"v" = (
+/obj/item/roguecoin/copper,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"w" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"x" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors/royal)
+"y" = (
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors/royal)
+"z" = (
+/obj/effect/mapping_helpers/secret_door_creator{
+	open_phrase = "银钱两讫";
+	auto_close_delay = 0;
+	floor_turf = /turf/open/floor/rogue/blocks
+	},
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/royal)
+"A" = (
+/obj/structure/fluff/statue/gargoyle/candles{
+	name = "吐钱的石像鬼";
+	desc = "石像朝东。朝身旁的东墙说出「银钱两讫」，便可重开暗门。"
+	},
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"B" = (
+/obj/structure/fluff/statue/gargoyle/candles{
+	name = "衔钱的石像鬼";
+	desc = "一枚铜钱卡在齿间。底座刻着：收清欠税，贴着西墙说出「银钱两讫」。"
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"C" = (
+/obj/effect/spawner/lootdrop/valuable_tableware_spawner,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"D" = (
+/obj/structure/closet/crate/chest/loot_chest,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"E" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/money,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"F" = (
+/obj/effect/spawner/lootdrop/valuable_jewelry_spawner,
+/turf/open/floor/rogue/tile/checker,
+/area/rogue/under/tomb/indoors/royal)
+"G" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"H" = (
+/obj/structure/chair/wood/rogue/throne,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"I" = (
+/obj/structure/fluff/statue/knight/interior/r,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"J" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/royal)
+"K" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"L" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"M" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"N" = (
+/obj/structure/ladder,
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors/royal)
+"O" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"P" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"Q" = (
+/obj/structure/bookcase,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"R" = (
+/obj/item/paper/scroll,
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors/royal)
+"S" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/bow,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"T" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/item/book,
+/obj/item/candle/infinite,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"U" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/effect/spawner/lootdrop/roguetown/dungeon/money,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"V" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors/royal)
+"W" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+D
+C
+u
+u
+t
+a
+b
+b
+b
+e
+b
+a
+"}
+(3,1,1) = {"
+a
+E
+y
+y
+x
+u
+a
+b
+b
+h
+f
+b
+a
+"}
+(4,1,1) = {"
+a
+F
+y
+y
+y
+u
+a
+p
+k
+b
+b
+b
+a
+"}
+(5,1,1) = {"
+a
+u
+u
+A
+u
+u
+a
+q
+l
+f
+g
+b
+a
+"}
+(6,1,1) = {"
+a
+a
+a
+a
+z
+a
+a
+b
+m
+b
+b
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+d
+B
+v
+d
+i
+i
+i
+i
+d
+d
+b
+"}
+(8,1,1) = {"
+a
+s
+d
+d
+d
+v
+i
+i
+i
+i
+d
+d
+c
+"}
+(9,1,1) = {"
+a
+s
+d
+d
+d
+v
+i
+i
+i
+i
+d
+d
+b
+"}
+(10,1,1) = {"
+a
+G
+b
+f
+b
+b
+r
+r
+n
+b
+b
+b
+a
+"}
+(11,1,1) = {"
+a
+H
+b
+b
+b
+w
+b
+b
+o
+b
+g
+b
+a
+"}
+(12,1,1) = {"
+a
+I
+b
+b
+b
+b
+b
+q
+k
+b
+b
+b
+a
+"}
+(13,1,1) = {"
+a
+b
+b
+g
+b
+f
+b
+b
+h
+j
+b
+b
+a
+"}
+(14,1,1) = {"
+a
+b
+b
+b
+b
+s
+s
+b
+b
+b
+b
+b
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+J
+J
+J
+J
+J
+a
+J
+J
+J
+J
+J
+a
+"}
+(3,1,2) = {"
+a
+J
+J
+J
+J
+J
+a
+J
+J
+J
+J
+J
+a
+"}
+(4,1,2) = {"
+a
+J
+J
+J
+J
+J
+a
+J
+J
+J
+J
+J
+a
+"}
+(5,1,2) = {"
+a
+J
+J
+J
+J
+J
+a
+J
+J
+J
+J
+J
+a
+"}
+(6,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+J
+J
+J
+J
+J
+a
+"}
+(7,1,2) = {"
+a
+J
+W
+O
+O
+L
+J
+J
+J
+J
+J
+J
+a
+"}
+(8,1,2) = {"
+a
+J
+W
+T
+O
+L
+J
+J
+J
+J
+J
+J
+a
+"}
+(9,1,2) = {"
+a
+J
+W
+U
+O
+L
+J
+J
+J
+J
+J
+J
+a
+"}
+(10,1,2) = {"
+a
+J
+W
+O
+S
+O
+P
+P
+P
+M
+K
+J
+a
+"}
+(11,1,2) = {"
+a
+J
+W
+y
+y
+y
+R
+y
+y
+y
+L
+J
+a
+"}
+(12,1,2) = {"
+a
+J
+W
+V
+y
+y
+y
+y
+y
+y
+L
+J
+a
+"}
+(13,1,2) = {"
+a
+J
+W
+y
+y
+y
+y
+y
+y
+N
+L
+J
+a
+"}
+(14,1,2) = {"
+a
+J
+W
+Q
+Q
+Q
+Q
+Q
+O
+O
+L
+J
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

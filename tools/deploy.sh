@@ -27,6 +27,8 @@ fi
 
 cp roguetown.dmb roguetown.rsc $1/
 cp -r _maps/* $1/_maps/
+mkdir -p "$1/modular_z121/maps/dungeon" # 自定义修改：保持本地墓穴地图的运行时路径
+cp modular_z121/maps/dungeon/*.dmm "$1/modular_z121/maps/dungeon/" # 自定义修改：部署随机地城需要的预制地图
 cp -r icons/effects/* $1/icons/effects/
 cp -r icons/mob/clothing/* $1/icons/mob/clothing/
 cp -r icons/mob/inhands/* $1/icons/mob/inhands/

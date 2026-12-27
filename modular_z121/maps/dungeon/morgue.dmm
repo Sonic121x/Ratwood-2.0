@@ -1,0 +1,783 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/cave/spider)
+"ab" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ac" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ad" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ae" = (
+/obj/effect/spawner/lootdrop/potion_vitals,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"af" = (
+/obj/structure/closet/crate/coffin,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ag" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/medical,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ah" = (
+/obj/structure/spider/cocoon,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ai" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"aj" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"ak" = (
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/cave/spider)
+"al" = (
+/obj/structure/spider/stickyweb,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"am" = (
+/mob/living/simple_animal/hostile/retaliate/rogue/spider,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"an" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"ao" = (
+/obj/structure/table/optable{
+	name = "挂着尸布的停尸台";
+	desc = "一层层结网的尸布垂在台边，挡住了另一侧的动静。";
+	opacity = 1
+	},
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"ap" = (
+/obj/structure/spider/stickyweb,
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/cave/spider)
+"aq" = (
+/obj/structure/table/optable{
+	name = "挂着尸布的停尸台";
+	desc = "一层层结网的尸布垂在台边，挡住了另一侧的动静。";
+	opacity = 1
+	},
+/obj/item/skull,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"ar" = (
+/obj/structure/spider/stickyweb,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"as" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"at" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"au" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"av" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"aw" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"ax" = (
+/mob/living/simple_animal/hostile/retaliate/rogue/spider/mutated,
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/cave/spider)
+"ay" = (
+/mob/living/simple_animal/hostile/retaliate/rogue/spider/mutated,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"az" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/mob/living/simple_animal/hostile/retaliate/rogue/spider,
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/cave/spider)
+"aA" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"aB" = (
+/obj/structure/spider/cocoon,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/spider)
+"aC" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/armor,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"aD" = (
+/obj/structure/fluff/statue/gargoyle/moss/candles,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"aE" = (
+/obj/effect/spawner/lootdrop/potion_ingredient,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"aF" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave/spider)
+"aG" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aH" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aI" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aJ" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aK" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aL" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aM" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aN" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aO" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aP" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aQ" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aR" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aS" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aT" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/spider)
+"aU" = (
+/obj/structure/spider/stickyweb,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aV" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"aW" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"aX" = (
+/obj/structure/spider/stickyweb,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"aY" = (
+/obj/structure/table/wood/poor,
+/obj/item/candle/infinite,
+/obj/effect/spawner/lootdrop/potion_poisons,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"aZ" = (
+/obj/structure/spider/stickyweb,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"ba" = (
+/obj/structure/spider/cocoon,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"bb" = (
+/mob/living/simple_animal/hostile/retaliate/rogue/spider/mutated,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"bc" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/medical,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+"bd" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave/spider)
+"be" = (
+/obj/effect/spawner/lootdrop/general_loot_hi,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave/spider)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+at
+ab
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+ab
+ab
+ab
+ad
+ab
+ab
+ab
+ab
+ab
+ab
+ah
+ae
+ad
+aa
+"}
+(3,1,1) = {"
+aa
+ab
+ab
+ah
+ay
+aw
+ai
+ai
+ai
+al
+am
+ab
+ab
+ab
+aa
+"}
+(4,1,1) = {"
+aa
+ab
+aA
+aa
+aa
+aa
+ai
+ai
+ai
+aa
+aa
+aa
+aa
+ab
+aa
+"}
+(5,1,1) = {"
+aa
+ad
+ai
+ai
+ai
+ai
+ai
+ai
+ai
+ar
+an
+ai
+af
+ab
+aa
+"}
+(6,1,1) = {"
+aa
+ab
+ar
+ai
+ao
+aj
+ai
+ao
+aj
+ai
+ao
+aj
+ab
+ab
+aa
+"}
+(7,1,1) = {"
+aa
+aC
+ai
+az
+ak
+ak
+ar
+ai
+ai
+ak
+ak
+ak
+ab
+ab
+ab
+"}
+(8,1,1) = {"
+aa
+aD
+aB
+ak
+ap
+ak
+ai
+ai
+ai
+ak
+ak
+ak
+ab
+ab
+ac
+"}
+(9,1,1) = {"
+aa
+aE
+ai
+ak
+ak
+ax
+ai
+ai
+ai
+ak
+ap
+ak
+ab
+ab
+ab
+"}
+(10,1,1) = {"
+aa
+ab
+ai
+ar
+aq
+aj
+ai
+aq
+aj
+as
+aq
+aj
+ab
+ab
+aa
+"}
+(11,1,1) = {"
+aa
+ab
+ai
+ai
+an
+ai
+as
+ai
+ar
+ai
+ai
+ai
+af
+ab
+aa
+"}
+(12,1,1) = {"
+aa
+ah
+aA
+aa
+aa
+aa
+ai
+ai
+ai
+aa
+aa
+aa
+aa
+ab
+aa
+"}
+(13,1,1) = {"
+aa
+ab
+ab
+ab
+ab
+al
+ai
+au
+ai
+am
+ah
+al
+ag
+ab
+aa
+"}
+(14,1,1) = {"
+aa
+ab
+ad
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+ab
+aa
+"}
+(15,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+ab
+av
+ab
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+
+(1,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,2) = {"
+aa
+aJ
+aJ
+aJ
+aJ
+aJ
+aH
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(3,1,2) = {"
+aa
+bc
+aY
+aJ
+aJ
+aK
+aH
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(4,1,2) = {"
+aa
+aJ
+aJ
+aJ
+aS
+aJ
+aL
+aF
+aF
+aa
+aa
+aa
+aa
+aF
+aa
+"}
+(5,1,2) = {"
+aa
+aW
+aZ
+aV
+aF
+aP
+aM
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(6,1,2) = {"
+aa
+aW
+aW
+aV
+aF
+aQ
+aM
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(7,1,2) = {"
+aa
+aW
+aW
+aW
+aT
+aR
+aN
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(8,1,2) = {"
+aa
+aW
+ba
+aV
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(9,1,2) = {"
+aa
+aW
+bb
+aX
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(10,1,2) = {"
+aa
+bd
+aW
+aV
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(11,1,2) = {"
+aa
+aW
+aW
+aV
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aF
+aa
+"}
+(12,1,2) = {"
+aa
+aJ
+aJ
+aJ
+aI
+aI
+aI
+aI
+aI
+aG
+aa
+aa
+aa
+aF
+aa
+"}
+(13,1,2) = {"
+aa
+be
+aJ
+aJ
+aU
+aJ
+aJ
+aK
+aJ
+aH
+aF
+aF
+aF
+aF
+aa
+"}
+(14,1,2) = {"
+aa
+aJ
+aJ
+aJ
+aJ
+aJ
+aO
+aJ
+aJ
+aH
+aF
+aF
+aF
+aF
+aa
+"}
+(15,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}

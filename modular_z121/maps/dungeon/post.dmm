@@ -1,0 +1,835 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"ab" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors)
+"ac" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"ad" = (
+/obj/structure/table/wood/poor/alt,
+/obj/effect/spawner/lootdrop/roguetown/dungeon/food,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"ae" = (
+/obj/structure/table/wood/poor,
+/obj/item/candle/infinite,
+/obj/structure/fluff/customsign/wrote{
+	wrotesign = "换岗时若听见脚步，先数清有几双靴子。"
+	},
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"af" = (
+/obj/structure/table/wood/poor/alt_alt,
+/obj/item/reagent_containers/glass/cup/skull,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"ag" = (
+/obj/structure/closet/crate/chest/old_crate,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"ah" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"ai" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"aj" = (
+/obj/structure/fluff/statue/knight/interior/r,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"ak" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/armor,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"al" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"am" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"an" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"ao" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"ap" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"aq" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/spear,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"ar" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"as" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"at" = (
+/obj/item/grown/log/tree/stick{
+	name = "断枪杆"
+	},
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"au" = (
+/obj/effect/decal/cleanable/blood/splatter,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"av" = (
+/obj/item/skull,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aw" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"ax" = (
+/obj/structure/table/wood/long_table{
+	name = "倾倒的长桌";
+	desc = "一排枪尖刺穿了厚木板。桌脚断了，桌板依然牢牢嵌在地缝里。"
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"ay" = (
+/obj/structure/table/wood/long_table/mid/alt{
+	name = "倾倒的长桌";
+	desc = "一排枪尖刺穿了厚木板。桌脚断了，桌板依然牢牢嵌在地缝里。"
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"az" = (
+/obj/structure/table/wood/long_table/right{
+	name = "倾倒的长桌";
+	desc = "一排枪尖刺穿了厚木板。桌脚断了，桌板依然牢牢嵌在地缝里。"
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aA" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"aB" = (
+/obj/item/chair/rogue{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aC" = (
+/obj/item/reagent_containers/glass/bottle/rogue/beer/hagwoodbitter,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aD" = (
+/obj/item/grown/log/tree/stake{
+	name = "折断的枪尾"
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aE" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"aF" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aG" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"aH" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aI" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aJ" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aK" = (
+/obj/structure/fluff/walldeco/mercenaryflag,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aL" = (
+/obj/effect/spawner/lootdrop/general_loot_hi,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aM" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aN" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"aO" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aP" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"aQ" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aR" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aS" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aT" = (
+/obj/structure/closet/crate/chest/old_crate,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aU" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/weapons,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aV" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aW" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aX" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aY" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aZ" = (
+/obj/structure/ladder,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+ac
+aw
+ac
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+ab
+ab
+ab
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ab
+ab
+aa
+"}
+(3,1,1) = {"
+aa
+ab
+ab
+ab
+ac
+ac
+ac
+ac
+ac
+ac
+al
+ac
+ab
+ab
+aa
+"}
+(4,1,1) = {"
+aa
+ab
+ab
+ab
+ac
+ac
+ac
+ac
+ac
+ap
+ac
+ag
+ab
+ab
+aa
+"}
+(5,1,1) = {"
+aa
+ac
+ac
+ai
+aa
+aE
+ai
+ai
+ai
+ai
+aa
+ah
+ac
+ac
+aa
+"}
+(6,1,1) = {"
+aa
+ac
+ac
+ai
+ao
+am
+aB
+ax
+as
+aq
+am
+ai
+ac
+ac
+aa
+"}
+(7,1,1) = {"
+aa
+ac
+ac
+ai
+am
+am
+as
+ay
+at
+am
+am
+ai
+ac
+ac
+aa
+"}
+(8,1,1) = {"
+ac
+ac
+ac
+as
+aF
+as
+as
+ay
+au
+am
+am
+ai
+ac
+ad
+aa
+"}
+(9,1,1) = {"
+aG
+ac
+ac
+as
+as
+as
+aC
+ay
+as
+am
+am
+ai
+ac
+ae
+aa
+"}
+(10,1,1) = {"
+ac
+ac
+ac
+as
+as
+as
+as
+ay
+as
+ar
+am
+ai
+ac
+af
+aa
+"}
+(11,1,1) = {"
+aa
+ac
+ac
+ai
+am
+am
+aD
+ay
+av
+am
+an
+ai
+ac
+ac
+aa
+"}
+(12,1,1) = {"
+aa
+ac
+ac
+ai
+am
+aq
+as
+az
+as
+am
+ao
+ai
+ac
+ac
+aa
+"}
+(13,1,1) = {"
+aa
+ac
+ac
+ai
+aa
+aE
+ai
+ai
+ai
+ai
+aa
+aj
+ac
+ac
+aa
+"}
+(14,1,1) = {"
+aa
+ab
+ab
+ab
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ak
+ab
+ab
+aa
+"}
+(15,1,1) = {"
+aa
+ab
+ab
+ab
+ap
+al
+ac
+ac
+ac
+ac
+ac
+ac
+ab
+ab
+aa
+"}
+(16,1,1) = {"
+aa
+ab
+ab
+ab
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ac
+ab
+ab
+aa
+"}
+(17,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+ac
+aA
+ac
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+
+(1,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aV
+am
+am
+am
+am
+am
+aH
+aH
+aH
+aa
+"}
+(3,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aW
+aT
+am
+am
+am
+aO
+aH
+aH
+aH
+aa
+"}
+(4,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aX
+aU
+aQ
+aQ
+aQ
+am
+aH
+aH
+aH
+aa
+"}
+(5,1,2) = {"
+aa
+aP
+aP
+aP
+aa
+aP
+aP
+aP
+aP
+aP
+aa
+aH
+aH
+aH
+aa
+"}
+(6,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aM
+aJ
+aH
+aa
+"}
+(7,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aM
+aH
+aH
+aa
+"}
+(8,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aN
+as
+aH
+aa
+"}
+(9,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aN
+aK
+aH
+aa
+"}
+(10,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aN
+as
+aH
+aa
+"}
+(11,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aM
+aH
+aH
+aa
+"}
+(12,1,2) = {"
+aa
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aP
+aM
+aJ
+aH
+aa
+"}
+(13,1,2) = {"
+aa
+aP
+aP
+aP
+aa
+aP
+aP
+aP
+aP
+aP
+aa
+aH
+aH
+aH
+aa
+"}
+(14,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aY
+aS
+aS
+aS
+aR
+am
+aH
+aH
+aH
+aa
+"}
+(15,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aZ
+am
+am
+am
+am
+am
+aH
+aL
+aH
+aa
+"}
+(16,1,2) = {"
+aa
+ab
+ab
+ab
+aP
+aW
+am
+am
+am
+am
+am
+aH
+aH
+aI
+aa
+"}
+(17,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}

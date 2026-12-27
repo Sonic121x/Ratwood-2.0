@@ -1,0 +1,447 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/obj/item/natural/rock,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/obj/item/natural/rock{
+	desc = "棱角上尽是锯痕。把石块丢到压板上，趁机关回弹前通过。"
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/turf/open/floor/rogue/metal,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/structure/trap/saw_blades,
+/turf/open/floor/rogue/metal,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/metal,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/obj/item/natural/rock,
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/structure/fluff/grindwheel,
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/obj/structure/fluff/big_chain,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/misc,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+b
+l
+b
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+d
+d
+b
+b
+b
+d
+d
+d
+a
+"}
+(3,1,1) = {"
+a
+d
+d
+d
+g
+f
+e
+d
+d
+d
+a
+"}
+(4,1,1) = {"
+a
+d
+d
+d
+h
+i
+i
+d
+d
+d
+a
+"}
+(5,1,1) = {"
+a
+d
+d
+d
+i
+h
+j
+d
+d
+d
+a
+"}
+(6,1,1) = {"
+a
+p
+p
+n
+m
+m
+i
+h
+e
+b
+b
+"}
+(7,1,1) = {"
+a
+s
+q
+m
+m
+m
+h
+i
+f
+b
+c
+"}
+(8,1,1) = {"
+a
+p
+p
+m
+m
+m
+j
+i
+g
+b
+b
+"}
+(9,1,1) = {"
+a
+b
+r
+o
+g
+f
+k
+d
+d
+d
+a
+"}
+(10,1,1) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(11,1,1) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(12,1,1) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+d
+d
+d
+t
+t
+t
+d
+d
+d
+a
+"}
+(3,1,2) = {"
+a
+d
+d
+d
+t
+t
+t
+d
+d
+d
+a
+"}
+(4,1,2) = {"
+a
+d
+d
+d
+t
+t
+t
+d
+d
+d
+a
+"}
+(5,1,2) = {"
+a
+z
+w
+d
+t
+t
+t
+d
+d
+d
+a
+"}
+(6,1,2) = {"
+a
+w
+x
+t
+t
+t
+t
+t
+t
+t
+a
+"}
+(7,1,2) = {"
+a
+A
+x
+t
+t
+t
+t
+t
+t
+t
+a
+"}
+(8,1,2) = {"
+a
+w
+x
+t
+t
+t
+t
+t
+t
+t
+a
+"}
+(9,1,2) = {"
+a
+w
+y
+u
+u
+u
+u
+d
+d
+d
+a
+"}
+(10,1,2) = {"
+a
+w
+w
+w
+w
+w
+v
+d
+d
+d
+a
+"}
+(11,1,2) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(12,1,2) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

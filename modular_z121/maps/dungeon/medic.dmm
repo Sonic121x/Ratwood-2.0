@@ -1,0 +1,593 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/rest)
+"b" = (
+/obj/machinery/light/rogue/hearth,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"c" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"d" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"e" = (
+/obj/structure/table/wood,
+/obj/effect/spawner/lootdrop/roguetown/dungeon/medical,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"f" = (
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"g" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"h" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"i" = (
+/obj/structure/trap/rock_fall,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"j" = (
+/obj/structure/rack/rogue,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"k" = (
+/obj/structure/closet/crate/chest/wicker,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"l" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"m" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"n" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"o" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"p" = (
+/turf/closed/wall/mineral/rogue/wood,
+/area/rogue/under/tomb/indoors/rest)
+"q" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"r" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/rest)
+"s" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/rest)
+"t" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/rest)
+"u" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/rest)
+"v" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/rest)
+"w" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"x" = (
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"y" = (
+/obj/item/natural/cloth{
+	desc = "布条被匆忙撕成两半，沾血的那头朝着南面的药窖。"
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"z" = (
+/obj/structure/table/wood,
+/obj/item/natural/cloth,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"A" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"B" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"C" = (
+/obj/structure/chair/wood/rogue{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"D" = (
+/obj/structure/table/wood,
+/obj/item/needle,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"E" = (
+/obj/structure/table/wood,
+/obj/effect/spawner/lootdrop/roguetown/dungeon/medical,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"F" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"G" = (
+/obj/machinery/light/rogue/campfire,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"H" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"I" = (
+/obj/item/reagent_containers/glass/bottle/waterskin,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"J" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/rest)
+"K" = (
+/obj/item/natural/cloth,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"L" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/rest)
+"M" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"N" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"O" = (
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"P" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"Q" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"R" = (
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"S" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"T" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"U" = (
+/obj/item/reagent_containers/glass/cup/claycup,
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+r
+u
+r
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+G
+w
+z
+p
+s
+s
+s
+p
+k
+c
+b
+a
+"}
+(3,1,1) = {"
+a
+w
+w
+A
+w
+s
+s
+s
+c
+c
+c
+c
+a
+"}
+(4,1,1) = {"
+a
+H
+w
+B
+w
+s
+s
+s
+c
+l
+c
+d
+a
+"}
+(5,1,1) = {"
+a
+I
+w
+w
+p
+s
+s
+s
+c
+c
+c
+d
+a
+"}
+(6,1,1) = {"
+r
+s
+s
+s
+s
+s
+s
+s
+p
+c
+g
+c
+a
+"}
+(7,1,1) = {"
+J
+s
+s
+s
+s
+s
+s
+s
+a
+a
+a
+a
+a
+"}
+(8,1,1) = {"
+r
+s
+s
+s
+s
+s
+s
+s
+a
+f
+f
+e
+a
+"}
+(9,1,1) = {"
+a
+x
+x
+x
+p
+s
+s
+s
+a
+m
+h
+f
+a
+"}
+(10,1,1) = {"
+a
+x
+D
+C
+x
+t
+s
+t
+q
+f
+i
+f
+a
+"}
+(11,1,1) = {"
+a
+x
+E
+x
+y
+s
+t
+s
+a
+n
+f
+e
+a
+"}
+(12,1,1) = {"
+a
+x
+F
+x
+p
+s
+s
+s
+a
+o
+j
+f
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+r
+v
+r
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+S
+N
+N
+N
+N
+N
+N
+c
+c
+c
+g
+a
+"}
+(3,1,2) = {"
+a
+T
+N
+N
+N
+N
+N
+N
+c
+c
+c
+K
+a
+"}
+(4,1,2) = {"
+a
+N
+N
+Q
+N
+O
+O
+O
+c
+l
+c
+c
+a
+"}
+(5,1,2) = {"
+a
+U
+R
+R
+P
+L
+L
+L
+M
+c
+c
+c
+a
+"}
+(6,1,2) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+M
+c
+c
+d
+a
+"}
+(7,1,2) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+a
+a
+a
+a
+a
+"}
+(8,1,2) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+a
+L
+L
+L
+a
+"}
+(9,1,2) = {"
+a
+L
+L
+L
+p
+L
+L
+L
+a
+L
+L
+L
+a
+"}
+(10,1,2) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+L
+a
+"}
+(11,1,2) = {"
+a
+L
+L
+L
+L
+L
+L
+L
+a
+L
+L
+L
+a
+"}
+(12,1,2) = {"
+a
+L
+L
+L
+p
+L
+L
+L
+a
+L
+L
+L
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

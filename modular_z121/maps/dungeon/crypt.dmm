@@ -1,0 +1,688 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/obj/item/skull,
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/obj/item/natural/cloth,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/obj/structure/fluff/statue/gargoyle/moss/candles,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/structure/closet/crate/coffin,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/obj/structure/fluff/statue/gargoyle/candles,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/effect/spawner/lootdrop/general_loot_low,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/obj/effect/decal/cleanable/blood/tracks{
+	dir = 4;
+	name = "棺底拖痕"
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/obj/structure/closet/crate/coffin{
+	name = "偏离石座的空棺";
+	desc = "棺底磨得发亮，旁边的石砖上有两行发黑的拖痕。"
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/obj/effect/decal/cleanable/blood/tracks{
+	dir = 2;
+	name = "棺底拖痕"
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/turf/open/floor/carpet/royalblack,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/spear,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/misc,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors)
+"B" = (
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"C" = (
+/obj/structure/closet/crate/coffin/royal,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"D" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"E" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"F" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"G" = (
+/obj/effect/spawner/lootdrop/general_loot_mid,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"H" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"I" = (
+/obj/structure/fluff/statue/knight/interior/r,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"J" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"K" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"L" = (
+/obj/structure/fluff/statue/gargoyle/candles,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"M" = (
+/obj/effect/spawner/lootdrop/valuable_jewelry_spawner,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"N" = (
+/obj/structure/closet/crate/chest/loot_chest,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"O" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"P" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"Q" = (
+/obj/effect/spawner/lootdrop/roguetown/dungeon/armor,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"R" = (
+/mob/living/simple_animal/hostile/rogue/skeleton/guard,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+"S" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+g
+s
+g
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+x
+g
+q
+q
+q
+g
+g
+b
+a
+"}
+(3,1,1) = {"
+a
+b
+y
+a
+q
+t
+q
+a
+g
+b
+a
+"}
+(4,1,1) = {"
+a
+b
+g
+g
+q
+u
+q
+g
+h
+b
+a
+"}
+(5,1,1) = {"
+a
+b
+i
+g
+q
+u
+q
+o
+i
+b
+a
+"}
+(6,1,1) = {"
+a
+b
+g
+g
+q
+u
+q
+g
+j
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+y
+a
+q
+u
+q
+a
+g
+b
+a
+"}
+(8,1,1) = {"
+a
+b
+i
+w
+q
+u
+q
+g
+i
+b
+a
+"}
+(9,1,1) = {"
+g
+g
+g
+u
+u
+u
+q
+g
+k
+b
+a
+"}
+(10,1,1) = {"
+A
+g
+g
+u
+u
+u
+q
+g
+g
+b
+a
+"}
+(11,1,1) = {"
+g
+g
+g
+u
+u
+u
+q
+g
+l
+b
+a
+"}
+(12,1,1) = {"
+a
+b
+i
+w
+q
+u
+q
+g
+i
+c
+a
+"}
+(13,1,1) = {"
+a
+b
+y
+a
+q
+u
+q
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+b
+g
+g
+q
+u
+q
+g
+g
+d
+a
+"}
+(15,1,1) = {"
+a
+b
+i
+g
+q
+u
+r
+p
+m
+e
+a
+"}
+(16,1,1) = {"
+a
+b
+g
+g
+q
+u
+q
+g
+n
+b
+a
+"}
+(17,1,1) = {"
+a
+b
+y
+a
+q
+q
+q
+a
+g
+f
+a
+"}
+(18,1,1) = {"
+a
+b
+z
+g
+q
+q
+q
+g
+g
+b
+a
+"}
+(19,1,1) = {"
+a
+a
+a
+a
+g
+v
+g
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+P
+K
+Q
+B
+B
+B
+B
+B
+B
+a
+"}
+(3,1,2) = {"
+a
+P
+K
+R
+B
+E
+B
+B
+B
+B
+a
+"}
+(4,1,2) = {"
+a
+P
+S
+O
+O
+O
+O
+B
+B
+B
+a
+"}
+(5,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+F
+B
+a
+"}
+(6,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+B
+B
+a
+"}
+(7,1,2) = {"
+a
+P
+P
+a
+P
+P
+P
+K
+G
+B
+a
+"}
+(8,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+H
+C
+a
+"}
+(9,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+B
+B
+a
+"}
+(10,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+I
+B
+a
+"}
+(11,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+B
+D
+a
+"}
+(12,1,2) = {"
+a
+P
+P
+P
+P
+P
+P
+K
+B
+B
+a
+"}
+(13,1,2) = {"
+a
+P
+P
+a
+P
+P
+P
+a
+a
+a
+a
+"}
+(14,1,2) = {"
+a
+P
+P
+P
+P
+P
+a
+L
+J
+B
+a
+"}
+(15,1,2) = {"
+a
+P
+P
+P
+P
+P
+a
+B
+J
+E
+a
+"}
+(16,1,2) = {"
+a
+P
+P
+P
+P
+P
+a
+M
+J
+B
+a
+"}
+(17,1,2) = {"
+a
+P
+P
+a
+P
+P
+a
+N
+B
+D
+a
+"}
+(18,1,2) = {"
+a
+P
+P
+P
+P
+P
+a
+a
+a
+a
+a
+"}
+(19,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

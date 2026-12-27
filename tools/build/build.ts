@@ -70,6 +70,7 @@ export const DmMapsIncludeTarget = new Juke.Target({
       ...Juke.glob("_maps/map_files/otherz/**/*.dmm"),
       ...Juke.glob("_maps/map_files/templates/**/*.dmm"),
       ...Juke.glob("_maps/templates/**/*.dmm"),
+      ...Juke.glob("modular_z121/maps/dungeon/*.dmm").map((file) => `../${file}`), // 自定义修改：全模板清单从 _maps 目录引用本地墓穴地图
     ];
     const content =
       folders
@@ -92,6 +93,7 @@ export const DmTarget = new Juke.Target({
   ],
   inputs: [
     "_maps/**",
+    "modular_z121/maps/dungeon/*.dmm", // 自定义修改：修改墓穴地图时触发增量构建
     "code/**",
     "html/**",
     "icons/**",

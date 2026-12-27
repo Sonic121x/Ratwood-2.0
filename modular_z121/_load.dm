@@ -636,6 +636,10 @@
 #include "maps/jagged_jaw/housing.dm"
 #include "maps/jagged_jaw/outposts.dm"
 #include "maps/jagged_jaw/outpost_access.dm"
+#include "maps/dungeon/room.dm"
+#include "maps/dungeon/puzzles.dm"
+#include "maps/dungeon/guards.dm"
+#include "maps/dungeon/templates.dm"
 
 #include "inland/surface.dm"
 #include "inland/edges.dm"
