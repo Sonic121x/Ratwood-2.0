@@ -233,7 +233,11 @@
 
 	// 最关键的一步放最前面：即使后面的任何显示/手势逻辑出错，
 	// FLYING 和静音脚步也必须先生效。
-	H.movement_type |= FLYING
+	// 同时挂上 FLOATING：浮空期间本就不受地形与游泳体力消耗影响，
+	// 而且这样 Life() 不会再对飞行者异步调用 float(TRUE)——那个 proc 会 sleep
+	// 一段时间后才写入 FLOATING，若落地时尚未醒来，会把 FLOATING 永久留在
+	// 角色身上（冲刺不耗体力、地形减速失效）。
+	H.setMovetype(H.movement_type | FLYING | FLOATING)
 	H.flying = TRUE
 	ADD_TRAIT(H, TRAIT_SILENT_FOOTSTEPS, FLYING_BROOM_TRAIT_SOURCE)
 	H.add_movespeed_modifier(FLYING_BROOM_SPEED_ID, multiplicative_slowdown = -0.3)
@@ -316,10 +320,19 @@
 			COMSIG_ATOM_DIR_CHANGE,
 			COMSIG_MOVABLE_MOVED,
 		))
-		H.movement_type &= ~FLYING
+		// 同时清掉 FLOATING（可能由 Life() 的 float() 挂上），
+		// 否则落地后仍会免疫地形减速与冲刺体力消耗。
+		H.float(FALSE)
+		H.setMovetype(H.movement_type & ~(FLYING | FLOATING))
 		H.flying = FALSE
 		REMOVE_TRAIT(H, TRAIT_SILENT_FOOTSTEPS, FLYING_BROOM_TRAIT_SOURCE)
 		H.remove_movespeed_modifier(FLYING_BROOM_SPEED_ID)
+		// 重新应用当前地块的地形减速（飞行期间被移除了）。
+		var/turf/landing_turf = get_turf(H)
+		if(isopenturf(landing_turf))
+			H.update_turf_movespeed(landing_turf)
+		else
+			H.remove_movespeed_modifier(MOVESPEED_ID_LIVING_TURF_SPEEDMOD)
 
 		if(fly_up_action)
 			fly_up_action.Remove(H)
