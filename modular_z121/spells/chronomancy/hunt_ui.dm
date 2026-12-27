@@ -79,8 +79,7 @@
 		if("claim")
 			if(!C.hunt_completed)
 				return FALSE
-			C.claim_hunt_reward(H)
-			return TRUE
+			return C.claim_hunt_reward(H)
 		if("locate")
 			if(C.hunt_completed || C.hunt_site_ok())
 				return FALSE

@@ -50,7 +50,7 @@ export const ChronoWrit = () => {
   const currentIndex = Math.min(Math.max(stage, 0), chapters.length - 1);
   const chapterIndex = readChapter >= 0 && readChapter < chapters.length ? readChapter : currentIndex;
   const chapter = chapters[chapterIndex];
-  const active = readChapter === -1 && !allSettled;
+  const active = chapterIndex === currentIndex && !allSettled;
   const completed = allSettled || chapterIndex < stage;
   const unlocked = chapters.slice(0, Math.min(stage + 1, chapters.length));
 
@@ -103,7 +103,7 @@ export const ChronoWrit = () => {
               <div style={marginaliaLine}>
                 <span style={marginaliaLabel}>卷轴低语</span>
                 {data.compass_direction
-                  ? `目标方位${data.compass_direction}${data.z_hint ? `，在${data.z_hint}` : ''}。`
+                  ? `固定地标位于${data.compass_direction}${data.z_hint ? `，在${data.z_hint}` : ''}。`
                   : '尚无法感应追缉坐标。'}
               </div>
               {data.hunt_location ? (
