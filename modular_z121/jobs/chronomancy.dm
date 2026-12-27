@@ -193,3 +193,8 @@
 	icon_state = "sanctumhood"
 	item_state = "sanctumhood"
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
+	armor = ARMOR_PADDED
+	armor_class = ARMOR_CLASS_LIGHT
+	max_integrity = 150
+	blocksound = SOFTHIT
+	nudist_approved = FALSE
