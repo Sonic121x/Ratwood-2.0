@@ -1,3 +1,14 @@
+/obj/item/clothing/head/roguetown/roguehood/zero_sanctum
+	dam_icon = 'modular_z121/spells/chronomancy/hood_damage.dmi'
+	dam_icon_state = "sanctumhood"
+
+// 帽形切换只会更换底图。破损时须同步重建裂口，避免旧轮廓悬在领口上方。
+/obj/item/clothing/head/roguetown/roguehood/zero_sanctum/on_adjusted(state_type)
+	. = ..()
+	dam_icon_state = icon_state
+	if(obj_broken)
+		update_damaged_state()
+
 /obj/item/clothing/cloak/zero_sanctum/embroidered
 	name = "零点圣域征召者罩袍（刺绣款）"
 	icon = 'modular_z121/spells/chronomancy/embroidered_items.dmi'

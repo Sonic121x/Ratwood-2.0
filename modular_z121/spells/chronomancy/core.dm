@@ -50,7 +50,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(hunt_line)
 		items += hunt_line
 	if(C.mage)
-		items += "屏障：[length(C.walls)]/3"
+		items += "维持中的物质屏障：[length(C.walls)]/3"
 	else
 		var/primed_text = "无"
 		if(C.primed)

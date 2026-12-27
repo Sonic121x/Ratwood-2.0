@@ -49,7 +49,7 @@
 	return TRUE
 
 /datum/component/chronomancy/proc/claim_hunt_reward(mob/living/carbon/human/H)
-	if(!H || QDELETED(H))
+	if(!H || QDELETED(H) || H != parent || hunt_stage >= 3)
 		return FALSE
 	if(hunt_disabled)
 		return FALSE
@@ -59,10 +59,9 @@
 	if(!hunt_completed)
 		to_chat(H, span_warning("追缉目标尚未伏诛，暂时无法领取奖励。"))
 		return FALSE
-	var/n = min(hunt_stage + 1, 3)
+	var/n = hunt_stage + 1
 	hunt_completed = FALSE
-	release_hunt()
-	hunt_stage = min(hunt_stage + 1, 3)
+	hunt_stage = n
 	paradox_max = hunt_chapter_cap(hunt_stage)
 	if(hunt_stage >= 3)
 		paradox_regen_bonus = 1
@@ -81,12 +80,13 @@
 	if(hunt_stage >= 3)
 		return "追缉：《零点圣域·昨日的来客》三章已完结（3/3）"
 	var/n = hunt_stage + 1
-	var/line = "追缉：[hunt_chapter_name(n)]-[hunt_target_name(n)]（[hunt_stage]/3）"
+	var/line = "追缉第[n]章（共3章）· [hunt_chapter_name(n)]"
 	if(hunt_completed)
-		line += " · 状态：待领奖励"
-	else
-		line += " · 方位：[hunt_bearing()]"
-	return line
+		return "[line] · 已击杀，请在卷轴领奖"
+	if(!hunt_center)
+		return "[line] · 请展开卷轴定位"
+	var/state = hunt_foe ? "战斗中" : "待引出"
+	return "[line] · [hunt_target_name(n)]（[state]）· 地标：[hunt_bearing()]"
 
 /datum/component/chronomancy/proc/give_hunt_scroll(mob/living/carbon/human/H)
 	if(!H || QDELETED(H))
@@ -175,7 +175,7 @@
 		message += "，在[D["z_hint"]]"
 	if(D["location"])
 		message += "（[D["location"]]）"
-	to_chat(H, span_info("卷轴向你低语，目标位于[message]。"))
+	to_chat(H, span_info("卷轴向你低语，追缉地标位于[message]。"))
 	SStgui.update_uis(src)
 
 /obj/item/chrono_hunt_writ/examine(mob/user)
@@ -195,16 +195,19 @@
 	. += span_notice("《零点圣域·昨日的来客》")
 	if(C.hunt_stage >= 3)
 		. += span_notice("三章追缉已全部完结。使用卷轴可重温全部故事。")
-		. += span_notice("已获奖励：悖论上限150，自然恢复额外 +1/秒。")
+		. += span_notice("已获奖励：悖论上限[C.paradox_cap()]，自然恢复额外 +1/秒。")
 		return
 	var/n = C.hunt_stage + 1
 	. += span_notice("第[n]章「[C.hunt_chapter_name(n)]」——目标：[C.hunt_target_name(n)]")
-	. += span_notice("进度：[C.hunt_stage]/3")
+	. += span_notice("已结案：[C.hunt_stage]/3 章")
 	if(C.hunt_completed)
 		. += span_big("状态：待领（在卷轴窗口内领取本章奖励）")
 	else
-		. += span_notice("方位：[C.hunt_bearing()]")
-		. += span_notice("靠近地标三格内，在卷轴窗口引出目标。击杀后可在窗口领奖。")
+		. += span_notice("地标：[C.hunt_bearing()]")
+		if(C.hunt_foe)
+			. += span_notice("目标已现身。请在地标同区、同层九格内参战并存活至击杀。")
+		else
+			. += span_notice("靠近地标三格内，在卷轴窗口引出目标。击杀后可在窗口领奖。")
 	var/reward = "奖励：悖论上限提升至[C.hunt_chapter_cap(n)]"
 	if(n == 3)
 		reward += "，自然恢复额外 +1/秒，并解锁完整档案。"
