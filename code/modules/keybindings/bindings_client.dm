@@ -3,6 +3,8 @@
 /client/verb/keyDown(_key as text)
 	set instant = TRUE
 	set hidden = TRUE
+	if(z121_ime_w_events && _key == "W") // 自定义修改：仅在用户手动诊断期间统计实际收到的 W 按下事件。
+		z121_ime_w_events[1]++
 	press_key(_key) // 自定义修改：键盘与鼠标侧键共用按下事件处理。
 
 /client/proc/press_key(_key, exact_binding = FALSE) // 自定义修改：侧键传入按下时已解析的组合键。
@@ -110,6 +112,8 @@
 /client/verb/keyUp(_key as text)
 	set instant = TRUE
 	set hidden = TRUE
+	if(z121_ime_w_events && _key == "W") // 自定义修改：在去重前计数，以区分未收到按下和漏掉松开。
+		z121_ime_w_events[2]++
 
 	client_keysend_amount += 1
 
