@@ -404,11 +404,16 @@
 			risk += min(0.15, delay / (6 SECONDS))
 	return max(0.45, 1 - risk)
 
+/datum/z121_ai_fight/proc/escape_strike_severity(datum/intent/strike)
+	return (!strike?.parriable_intent || strike.cleave || strike.masteritem?.wbalance == WBALANCE_HEAVY || strike.clickcd >= CLICK_CD_HEAVY) ? 2 : 1
+
 /datum/z121_ai_fight/proc/group_exposure(turf/tile, list/result)
 	if(!has_secondary_threat() || !tile)
 		return 0
 	var/reach_count = 0
 	var/hits = 0
+	var/first_hit = INFINITY
+	var/severity = 0
 	var/risk = 0
 	var/list/bearings = list()
 	var/flanked = FALSE
@@ -426,11 +431,101 @@
 		if(entry.covers(src, tile, TRUE))
 			hits++
 			risk += 45 + max(0, 10 - (entry.swing_ends - world.time))
+			if(result)
+				first_hit = min(first_hit, entry.swing_ends)
+				severity += escape_strike_severity(entry.live_swing())
 	if(result)
 		result["count"] = reach_count
 		result["flanked"] = flanked
 		result["swings"] = hits
+		result["first_hit"] = first_hit
+		result["severity"] = severity
 	return risk + max(0, reach_count - 1) * 20 + (flanked ? 24 : 0)
+
+// 紧急撤离允许穿过暂时仍受威胁的地格。未知地形不向外展开，记忆格只作相邻终点。
+/datum/z121_ai_fight/proc/urgent_walk_edge(turf/from, turf/tile, list/visible)
+	if(!tile || is_blind(fighter))
+		return FALSE
+	var/seen = chase_tile_visible(tile, visible)
+	if(!seen && !(uses_pawn_vision() && pawn_memory_edge(from, tile)))
+		return FALSE
+	if(!safe_footwork_step(from, tile, urgent = TRUE) || (recovering_stamina && !rest_walk_edge(from, tile)))
+		return FALSE
+	return seen ? !(locate(/mob/living) in tile) : (!tile.z121_automatic_transfer() && from.z121_walk_edge(fighter, tile))
+
+// g 是该格下次可以移动的时刻。尚在攻击线内的中间格，必须能在命中前再迈一步。
+// 主目标定向挥击必须实际断线。夹击没有全身而退的出口时，可先减少已经挥出的重击。
+/datum/z121_ai_fight/proc/melee_escape_step(start_at, deadline, datum/intent/strike, list/current, risk)
+	var/turf/origin = fighter.loc
+	var/list/visible = turn_view()
+	var/list/contacts = ranged_contacts(visible)
+	var/shots = ranged_exposure(origin, contacts, visible)
+	var/list/impacts = possible_weapon_impacts()
+	var/datum/path_minheap/frontier = new
+	var/datum/PathNode/z121_evasion/start = new(origin, null, start_at, 0, 0)
+	frontier.Insert(start)
+	var/list/earliest = list()
+	earliest[origin] = start_at
+	var/list/first_cost = list()
+	var/turf/best
+	var/best_cost = INFINITY
+	var/max_severity = INFINITY
+	if(!strike)
+		best_cost = risk + current["severity"] * 80 + current["count"] * 12
+	else if(has_secondary_threat())
+		// 无法完全避开时，不能为躲轻击而接下另一人的重击。
+		current = list()
+		risk = group_exposure(origin, current)
+		max_severity = max(escape_strike_severity(strike), current["severity"])
+		best_cost = max(45, risk) + max_severity * 80 + current["count"] * 12
+	var/clear_at = INFINITY
+	while(length(frontier.L))
+		var/datum/PathNode/z121_evasion/node = frontier.Pop()
+		if(node.g > min(deadline, clear_at))
+			break
+		if(node.g != earliest[node.source])
+			continue
+		if(!retreat_search_available(TRUE))
+			break
+		for(var/direction in GLOB.cardinals)
+			var/turf/tile = get_step(node.source, direction)
+			if(!tile || (!isnull(earliest[tile]) && earliest[tile] <= node.g) || !urgent_walk_edge(node.source, tile, visible))
+				continue
+			var/turf/first = node.first_step || tile
+			var/ready = node.g + angle_interval(node.source, tile)
+			var/list/proposal = list()
+			var/cost = group_exposure(tile, proposal)
+			var/seen = chase_tile_visible(tile, visible)
+			if(!node.first_step)
+				first_cost[first] = (enters_charge_lane(origin, first, visible) ? 30 : 0) + (first == last_footwork_origin ? 3 : 0)
+				if(leaves_spell_cover(first, visible))
+					first_cost[first] += 80
+			var/escaped
+			if(strike)
+				escaped = proposal["severity"] <= max_severity && !attack_lane_clear(enemy.loc, tile, strike, enemy, fighter)
+			else
+				var/reduced = proposal["count"] < current["count"] || (current["flanked"] && !proposal["flanked"])
+				escaped = proposal["severity"] < current["severity"] || (proposal["severity"] == current["severity"] && reduced)
+			if(escaped)
+				cost += first_cost[first] + proposal["severity"] * 80 + proposal["count"] * 12 + phalanx_front[tile]
+				cost += max(0, ranged_exposure(tile, contacts, visible) - shots) * 16
+				cost += strafe_exposure(tile, impacts, ready - world.time) + node.nodes_traversed
+				if(!recovering_stamina && fighter.a_intent && !attack_lane_clear(tile, enemy.loc, fighter.a_intent))
+					cost += 6
+				if(cost < best_cost)
+					best = first
+					best_cost = cost
+					if(!proposal["swings"] && !proposal["count"] && cost < 12)
+						clear_at = node.g
+			if(!seen || ready > min(deadline, clear_at) || (!isnull(earliest[tile]) && earliest[tile] <= ready))
+				continue
+			if(proposal["swings"] && ready + world.tick_lag > proposal["first_hit"])
+				continue
+			earliest[tile] = ready
+			var/datum/PathNode/z121_evasion/next = new(tile, null, ready, 0, node.nodes_traversed + 1)
+			next.first_step = first
+			frontier.Insert(next)
+	return best
 
 /datum/z121_ai_fight/proc/handle_flank(reserve, datum/intent/main_swing, guarding = FALSE)
 	if(dummy_level || !has_secondary_threat() || fighter.pulledby || fighter.pulling || !(fighter.mobility_flags & MOBILITY_STAND))
@@ -453,6 +548,24 @@
 		return FALSE
 	if(!urgent && (recovering_stamina || pressed_intent || hand_ready() || world.time < next_footwork))
 		return FALSE
+	if(urgent && uses_full_rest_tactics())
+		var/deadline = current["swings"] ? current["first_hit"] - world.tick_lag : INFINITY
+		var/turf/step = melee_escape_step(world.time, deadline, null, current, risk)
+		if(!step)
+			return guarding && !recovering_stamina
+		var/turf/target = enemy.loc
+		var/revision = vision_revision
+		if(pressed_intent && (pressed_intent.movement_interrupt || !attack_lane_clear(step, target, pressed_intent)))
+			cancel_press()
+		if(QDELETED(src) || !switch_to_walk() || !validate() || is_searching() || vision_revision != revision || fighter.loc != origin || enemy.loc != target || evading || warned_turfs[origin] || world.time > deadline)
+			return TRUE
+		if(!urgent_walk_edge(origin, step, turn_view()) || !move_one(step, purpose = "脱离夹击", urgent = TRUE))
+			return guarding || step_consumed_turn(origin)
+		if(!QDELETED(src) && fighter.loc == step)
+			group_moves++
+			next_footwork = world.time + SSfastprocess.wait
+			move_requested = TRUE
+		return TRUE
 	var/our_reach = exchange_reach()
 	var/turf/best
 	var/best_score = risk

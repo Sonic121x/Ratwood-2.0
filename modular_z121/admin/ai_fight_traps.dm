@@ -335,12 +335,12 @@
 	if(!busy && !moving && !evading)
 		turn_control_revision = control_revision
 		busy = TRUE
-		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap), exit)
+		INVOKE_ASYNC(src, PROC_REF(escape_floor_trap), exit, fighter.loc, control_revision)
 	return TRUE
 
-/datum/z121_ai_fight/proc/escape_floor_trap(turf/planned)
-	if(session_valid(evacuating = TRUE))
-		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap), planned))
+/datum/z121_ai_fight/proc/escape_floor_trap(turf/planned, turf/origin, revision)
+	if(session_valid(evacuating = TRUE) && fighter.loc == origin && control_revision == revision)
+		world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_trap), planned, origin, revision))
 	if(QDELETED(src))
 		return
 	busy = FALSE
@@ -350,8 +350,8 @@
 /datum/z121_ai_fight/proc/trap_exit_ready()
 	return world.time >= max(trap_escape_retry, movement_ready_at(), special_recovery_until) && can_walk_for_combat() && !fighter.incapacitated() && !fighter.buckled && !fighter.doing
 
-/datum/z121_ai_fight/proc/step_out_of_trap(turf/planned)
-	if(releasing || cast_pending || (started_special?.howner == fighter && started_special.is_doing))
+/datum/z121_ai_fight/proc/step_out_of_trap(turf/planned, turf/origin, revision)
+	if(releasing || cast_pending || evading || moving || control_revision != revision || fighter.loc != origin || (started_special?.howner == fighter && started_special.is_doing))
 		return
 	if(planned && (!visible_trap_on(fighter.loc) || !trap_exit_ready() || !safe_footwork_step(fighter.loc, planned) || (locate(/mob/living) in planned)))
 		return
@@ -359,12 +359,13 @@
 		interrupt_counter_setup(planned ? "脚下火源" : "脚下陷阱")
 		cancel_press()
 	stop_short_chase()
-	if(QDELETED(src) || !known_trap_on(fighter.loc) || attack_unresolved() || !trap_exit_ready())
+	if(QDELETED(src) || !pilot_can_act() || revision != control_revision || fighter.loc != origin || !known_trap_on(origin) || attack_unresolved() || !trap_exit_ready())
 		return
-	var/turf/step = planned || choose_trap_exit()
-	if(!step && look_for_pawn_exit() && known_trap_on(fighter.loc))
-		step = choose_trap_exit()
-	if(QDELETED(src))
+	var/contact_only = !other_trap_on(origin)
+	var/turf/step = planned && !uses_full_rest_tactics() ? planned : choose_trap_exit(contact_only)
+	if(!step && !contact_only && look_for_pawn_exit() && known_trap_on(origin))
+		step = choose_trap_exit(!other_trap_on(origin))
+	if(QDELETED(src) || !pilot_can_act() || revision != control_revision || fighter.loc != origin || evading || moving || !known_trap_on(origin))
 		return
 	if(!step || !move_one(step, escaping_trap = TRUE))
 		trap_escape_retry = world.time + 0.3 SECONDS
@@ -374,17 +375,32 @@
 	var/turf/best
 	var/best_cost = INFINITY
 	var/list/visible = turn_view()
-	var/engaged = contact_only && !is_searching() && !knockout_pending()
+	var/dynamic_exit = uses_full_rest_tactics()
+	var/engaged = (contact_only || dynamic_exit) && !is_searching() && !knockout_pending() && group_can_see(enemy, visible)
+	var/list/contacts = dynamic_exit && engaged ? ranged_contacts(visible) : null
+	var/list/impacts = dynamic_exit && engaged ? possible_weapon_impacts() : null
+	var/check_visible = dynamic_exit && !is_blind(fighter)
+	// 机关不能作为过渡格，第一块无机关的地面就已脱险。优先选能继续让开来招的出口。
 	for(var/direction in GLOB.alldirs)
 		var/turf/step = get_step(origin, direction)
-		if(!safe_footwork_step(origin, step) || (locate(/mob/living) in step))
+		if(check_visible ? !urgent_walk_edge(origin, step, visible) : (!safe_footwork_step(origin, step) || (locate(/mob/living) in step)))
 			continue
 		var/cost = evasion_step_interval(origin, direction)
 		if(engaged)
 			var/exposure = group_exposure(step)
-			if(steps_into_swing(origin, step) || exposure >= 20)
+			var/into_swing = steps_into_swing(origin, step)
+			if(contact_only && (into_swing || exposure >= 20))
 				continue
-			cost += exposure
+			if(dynamic_exit)
+				cost += step_exposure(origin, step, impacts) + ranged_exposure(step, contacts, visible) * 16
+				if(leaves_spell_cover(step, visible))
+					cost += 80
+				if(into_swing || (committed_threat() && enemy_lane_to(step)))
+					cost += 80
+				if(enters_charge_lane(origin, step, visible))
+					cost += 30
+			else
+				cost += exposure
 		if(is_blind(fighter) || !chase_tile_visible(step, visible))
 			if(contact_only)
 				continue

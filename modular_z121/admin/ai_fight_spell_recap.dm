@@ -116,7 +116,7 @@
 				event.action = "已换格"
 		ranged_evasion(event, landing)
 		event.moved = TRUE
-		if(event.wave.z121_cover_rule == "soul" && !staff_soul_cover(event.z121_flight_from, landing, turn_view()))
+		if(event.wave.z121_cover_rule == "soul" && !staff_soul_cover(event.z121_flight_from, landing, turn_view(), event.seen_soul_launch))
 			continue
 		if(event.wave.z121_cover_rule == "freeze" && !time_freeze_cover(event.z121_flight_from, landing, turn_view()))
 			continue

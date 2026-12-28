@@ -80,6 +80,8 @@
 		return
 	// 使正在让出执行权的选招、补步和换装协程失效。已提交的挥击继续原生结算。
 	clear_pilot_focus()
+	clear_ranged_approach()
+	forget_rest_pursuit()
 	cancel_special_wait("控制权变更")
 	control_revision++
 	cancel_weapon_switch()

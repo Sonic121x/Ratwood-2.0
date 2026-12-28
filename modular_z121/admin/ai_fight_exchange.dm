@@ -418,6 +418,8 @@
 		if(purpose == "连续断线")
 			return rest_escape_matches(origin, step, last_seen_tile)
 		return purpose == "一步断线" && rest_exit_ready()
+	if(purpose == "预判避击过渡" || purpose == "远程掩体")
+		return !recovering_stamina && uses_full_rest_tactics() && after == before + 1
 	if(purpose == "节奏诱招" && rhythm_second_step(origin, step))
 		return !saving_stamina()
 	if(!retreat_ready())
@@ -446,7 +448,8 @@
 	var/to_range = get_dist(step, contact)
 	distance_changes["[from_range]→[to_range]"]++
 	var/rest_cut = purpose == "一步断线" || purpose == "连续断线"
-	var/ordinary_retreat = !urgent && purpose && !rest_cut && purpose != "回气加退" && purpose != "回气绕行" && purpose != "拾回武器" && purpose != "争夺增益" && !is_searching() && to_range > from_range
+	var/transition = purpose == "预判避击过渡" || purpose == "远程掩体"
+	var/ordinary_retreat = !urgent && purpose && !transition && !rest_cut && purpose != "回气加退" && purpose != "回气绕行" && purpose != "拾回武器" && purpose != "争夺增益" && !is_searching() && to_range > from_range
 	// 落地时一次性记账。普通断线包含绕障后格距不变的情形。回气断线即使走到掩体后
 	// 刚好失去视野也保留编号，下一轮真实交锋才会重新放行。
 	if(!dummy_level?.basic && !urgent && (ishuman(enemy) || (rest_cut && uses_rest_footwork())) && (ordinary_retreat || rest_cut || (purpose == "预防下一击" && !is_searching())))

@@ -197,7 +197,7 @@
 		return FALSE
 	if(!isnull(pawn_ground?[tile]) && world.time <= pawn_ground[tile] + 2 SECONDS)
 		return TRUE
-	// 第二、三格不写入通用记忆。只有到达上一落点后，才能按原观察时间迈出下一步。
+	// 后续路线不写入通用记忆。只有到达上一落点后，才能按原观察时间迈出下一步。
 	return !isnull(rest_escape_seen_at) && world.time <= rest_escape_seen_at + 2 SECONDS && rest_escape_matches(from, tile, last_seen_tile)
 
 /datum/z121_ai_fight/proc/pawn_return_known(turf/from, turf/tile)
@@ -226,17 +226,19 @@
 
 // 当前出口全部受阻时允许回看。只刷新感知，不能从这里再次调度撤离或发起攻击。
 /datum/z121_ai_fight/proc/look_for_pawn_exit()
-	if(!uses_pawn_vision() || pawn_escape_look_at > world.time || is_blind(fighter) || fighter.pulledby || !can_walk_for_combat())
+	if((!uses_pawn_vision() && !uses_full_rest_tactics()) || pawn_escape_look_at > world.time || is_blind(fighter) || fighter.pulledby || !can_walk_for_combat())
 		return FALSE
+	var/turf/origin = fighter.loc
+	var/control = control_revision
 	var/turf/behind = get_step(fighter, turn(fighter.dir, 180))
 	if(!behind || !turn_pawn_to(behind, "避险回看", escape = TRUE))
 		return FALSE
 	pawn_escape_look_at = world.time + 1 SECONDS
 	observe_displacement()
-	if(QDELETED(src))
+	if(QDELETED(src) || QDELETED(fighter) || !has_control(FALSE) || fighter.loc != origin || control_revision != control)
 		return FALSE
-	refresh_warnings(observe_only = TRUE)
-	return TRUE
+	refresh_warnings(observe_only = TRUE, rear_check = uses_full_rest_tactics())
+	return !QDELETED(src) && !QDELETED(fighter) && control_revision == control && fighter.loc == origin && has_control(FALSE) && session_valid(evacuating = TRUE)
 
 // 普通控距沿用原有观察流程。回气短路单独在 inspect_rest_rear 中采样并复核。
 /datum/z121_ai_fight/proc/check_rear_ground(purpose)

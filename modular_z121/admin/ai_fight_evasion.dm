@@ -145,6 +145,7 @@
 	var/blocked_warning_deadline
 	var/blocked_warning_exits
 	var/next_escape_retry = 0
+	var/escape_budget_limited = FALSE
 
 // 普通地面预警只监听脚下这一格。只画中心的陨石另按距离筛选正在代打、对练的会话。
 /datum/z121_ai_fight/proc/watch_spell_warnings()
@@ -348,7 +349,7 @@
 			schedule_evasion_step(next_escape_retry)
 		else
 			evading = TRUE
-			INVOKE_ASYNC(src, PROC_REF(evade_warning))
+			INVOKE_ASYNC(src, PROC_REF(evade_warning), fighter.loc, control_revision)
 	return TRUE
 
 /datum/z121_ai_fight/proc/refresh_warnings(datum/special_intent/new_special, list/markers, observe_only = FALSE, rear_check = FALSE)
@@ -363,7 +364,7 @@
 	var/blind = is_blind(fighter)
 	// 保留墙体及视锥遮挡；上层预警在黑暗地板上也能看见，普通特效仍按地板光照过滤。
 	var/list/visible = blind ? null : dview(combat_view(), get_turf(fighter), fighter.see_invisible)
-	begin_spell_scan(visible)
+	begin_spell_scan(visible, rear_check)
 	if(blind)
 		forget_field_options()
 		clear_spell_projectiles()
@@ -582,14 +583,16 @@
 		return horizontal.z121_fight_path_step(mover, destination, id, crossing_warning) && vertical.z121_fight_path_step(mover, destination, id, crossing_warning)
 	return z121_walk_edge(mover, destination, id, plan_door ? session.walkable_door(destination) : null)
 
-/datum/z121_ai_fight/proc/evade_warning()
-	if(!session_valid(evacuating = TRUE) || !fighter.cmode)
+/datum/z121_ai_fight/proc/evade_warning(turf/origin, revision)
+	if(!session_valid(evacuating = TRUE) || !fighter.cmode || control_revision != revision || fighter.loc != origin)
 		evading = FALSE
 		return
-	world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_warning)))
+	world.PushUsr(fighter, CALLBACK(src, PROC_REF(step_out_of_warning), origin, revision))
 	if(QDELETED(src))
 		return
 	evading = FALSE
+	if(revision != control_revision || !has_control(FALSE) || !pilot_can_act())
+		return
 	if(warned_turfs[fighter.loc])
 		// 穿越下一波范围后按实际移动冷却继续撤离；受阻时也要复查临时挡路的角色。
 		var/ready_at = movement_ready_at()
@@ -602,10 +605,10 @@
 	if(!busy && !QDELETED(src))
 		schedule_extra_turn()
 
-/datum/z121_ai_fight/proc/step_out_of_warning()
-	var/turf/origin = fighter.loc
-	if(!warned_turfs[origin])
+/datum/z121_ai_fight/proc/step_out_of_warning(turf/origin, revision)
+	if(control_revision != revision || fighter.loc != origin || !warned_turfs[origin])
 		return
+	escape_budget_limited = FALSE
 	if(warned_turfs[origin] > 0 && warned_turfs[origin] <= world.time && try_spell_guard())
 		return
 	if(!bench_warning_reported)
@@ -624,14 +627,14 @@
 		// Move 会被 Process_Grab 拦截。只有挣开后确实有退路时才花费防御预留的耐力。
 		if(can_walk_for_combat() && can_resist_grab(puller, 0))
 			step = escape_step()
-			if(!step)
+			if(!step && !escape_budget_limited)
 				recap_fire_difficulty("出口堵塞")
 				recap_blocked_exits(origin)
 		// 搜索期间即使暂时无路，也可以用防御储备以外的耐力摆脱抓握。
 		if((step && step != origin) || (is_searching() && can_resist_grab(puller, defense_reserve(0))))
 			recap_fire_action("尝试挣脱")
 			resist_combat_grab()
-			if(!session_valid(evacuating = TRUE) || fighter.loc != origin)
+			if(!session_valid(evacuating = TRUE) || fighter.loc != origin || control_revision != revision)
 				return
 			if(fighter.pulledby)
 				step = null
@@ -643,9 +646,21 @@
 				step = escape_step()
 	else if(can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
 		step = escape_step()
-		if(!step && look_for_pawn_exit() && warned_turfs[origin])
-			step = escape_step()
-	if(QDELETED(src))
+		if(!step && !escape_budget_limited)
+			var/control = control_revision
+			var/looked = look_for_pawn_exit()
+			if(QDELETED(src) || control_revision != control || !session_valid(evacuating = TRUE) || !has_control(FALSE) || fighter.loc != origin || !warned_turfs[origin])
+				return
+			if(looked && !fighter.pulledby && can_walk_for_combat() && !fighter.incapacitated(ignore_restraints = TRUE))
+				step = escape_step()
+	if(QDELETED(src) || revision != control_revision || !has_control(FALSE) || fighter.loc != origin || !pilot_can_act())
+		return
+	if(!step && escape_budget_limited)
+		// 搜索暂缓时仍可防御。不能据此进入被困反击或延迟复查。
+		blocked_since = null
+		recap_evasion_step("等待下一拍继续核对出口")
+		if(!try_spell_guard())
+			ground_defense()
 		return
 	if(step)
 		blade_corner = null
@@ -733,6 +748,8 @@
 	return mask
 
 /datum/z121_ai_fight/proc/retry_escape_later()
+	if(uses_full_rest_tactics() && (escape_budget_limited || length(visible_spell_locks) || length(warning_impacts[fighter.loc])))
+		return FALSE
 	if(isnull(blocked_since) || world.time < blocked_since + 3 SECONDS || world.time >= next_escape_retry || fighter.loc != blocked_warning_tile || fighter.pulledby)
 		return FALSE
 	if(warned_turfs[fighter.loc] != blocked_warning_deadline || (blocked_warning_deadline > 0 && blocked_warning_deadline <= next_escape_retry))
@@ -740,7 +757,7 @@
 	return warning_exit_mask(blocked_warning_tile) == blocked_warning_exits
 
 // 每次评估都在同一批可走的地格中比较。死角、失去视线的格子只作为后备。
-/datum/z121_ai_fight/proc/footwork_score(turf/tile, turf/entered_from, list/enemy_sight, preferred_range)
+/datum/z121_ai_fight/proc/footwork_score(turf/tile, turf/entered_from, list/enemy_sight, preferred_range, list/visible)
 	var/exits = 0
 	var/turf/target = enemy_sight ? enemy.loc : null
 	// 盲区记忆只许走一步。仍可按原路返回时，不把未知的后续路线误判为死角。
@@ -749,7 +766,7 @@
 	else
 		for(var/direction in GLOB.cardinals)
 			var/turf/onward = get_step(tile, direction)
-			if(onward && onward != entered_from && onward != target && tile.z121_fight_path_step(fighter, onward, null))
+			if(onward && onward != entered_from && onward != target && (!visible || chase_tile_visible(onward, visible)) && tile.z121_fight_path_step(fighter, onward, null))
 				exits++
 	// 搜索时只看退路和预警，不能借移动评分反推隐藏目标的位置。
 	if(!target)
@@ -975,8 +992,10 @@
 	return impacts
 
 // 自主走位不能穿越实际预警。紧急撤离另由 escape_step 按每波真实命中时间判断。
-/datum/z121_ai_fight/proc/safe_footwork_step(turf/from, turf/destination)
-	return destination && !warned_turfs[destination] && evasion_passage(from, destination) && safe_chase_surface(destination)
+/datum/z121_ai_fight/proc/safe_footwork_step(turf/from, turf/destination, urgent = FALSE)
+	if(!destination || warned_turfs[destination] || !evasion_passage(from, destination) || !safe_chase_surface(destination))
+		return FALSE
+	return urgent || !length(visible_spell_locks) || !leaves_spell_cover(destination, turn_view())
 
 // 假设对手此时起手，最多向外看两步。内圈经外圈撤离时，必须能在外圈命中前再走一步。
 /datum/z121_ai_fight/proc/forecast_exit_steps(turf/tile, list/impacts, ready_in)
@@ -1174,11 +1193,14 @@
 	var/turf/first_step
 	var/safe_until = INFINITY
 	var/time_to_spare = INFINITY
+	var/route_exposure = 0
+	var/missed_locks = 0
+	var/list/early_soul_hits
 
 // 人形原生 Move 收到斜向输入时可能只移到其中一个正交格。分别规划两个子步，
 // 每拍执行选定的一个方向，下一步从实际落点重新检查墙、角色和每一波预警。
-/datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination, allow_fire = FALSE)
-	return destination && (is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire)
+/datum/z121_ai_fight/proc/evasion_passage(turf/from, turf/destination, allow_fire = FALSE, check_enemy = TRUE)
+	return destination && (!check_enemy || is_searching() || destination != enemy.loc) && from.z121_fight_path_step(fighter, destination, null, TRUE, allow_fire)
 
 /datum/z121_ai_fight/proc/evasion_step_interval(turf/from, direction)
 	var/delay = fighter.cached_multiplicative_slowdown + turn_delay(from, direction)
@@ -1232,10 +1254,13 @@
 // 每个节点是在某格两次命中之间停留的机会。较早就绪的路线可以安全等到该窗口内任意时刻。
 /datum/z121_ai_fight/proc/escape_step()
 	var/turf/origin = get_turf(fighter)
+	escape_budget_limited = FALSE
 	cover_event = null
 	cover_tile = null
+	if(uses_full_rest_tactics())
+		return spell_cover_step()
 	if(burning_tiles[origin] || fire_warnings[origin] || spell_fields[origin])
-		var/turf/exit_step = fire_escape_step()
+		var/turf/exit_step = timed_escape_step()
 		if(exit_step)
 			return exit_step
 	else if(length(spell_threats))

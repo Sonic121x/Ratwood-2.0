@@ -216,6 +216,7 @@
 		empty_stamina_defense()
 	if(fighter.stamina < previous)
 		last_gain_fatigue = fighter.last_fatigued
+		clear_rest_retreat_failures()
 		if(pilot_choices)
 			mark_pilot_fatigue("首次回耐")
 	var/defense_restored = critical_holding && fighter.stamina < previous && !preserve_last_defense()

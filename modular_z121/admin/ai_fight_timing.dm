@@ -1,5 +1,7 @@
 // fastprocess 仍是保底轮次。每个会话只补一个最近的唤醒，不轮询所有玩家。
 /datum/z121_ai_fight
+	var/retreat_search_at
+	var/retreat_search_nodes = 0
 	var/next_regular_at = 0
 	var/extra_turn_timer
 	var/extra_turn_revision = 0
@@ -249,6 +251,16 @@
 	tempo_sample_tile = null
 	rest_idle_reason = null
 	attack_delay_reason = null
+
+// 同一会话在同一拍可能被移动、预警及常规决策分别唤醒。留出一部分预算给正在结算的危险。
+/datum/z121_ai_fight/proc/retreat_search_available(emergency = FALSE)
+	if(isnull(retreat_search_at) || retreat_search_at != world.time)
+		retreat_search_at = world.time
+		retreat_search_nodes = 0
+	if(retreat_search_nodes >= (emergency ? 512 : 416) || TICK_CHECK)
+		return FALSE
+	retreat_search_nodes++
+	return TRUE
 
 // 路线判断可能发生在最近一轮来招的统计窗口外，仅供本拍结束时的可移动留步采样使用。
 /datum/z121_ai_fight/proc/note_rest_hold(reason)

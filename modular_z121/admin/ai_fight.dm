@@ -844,6 +844,8 @@
 			// 手部可能仍可触碰物品，即使当前没有可用的徒手攻击。
 			if((dummy_level && world.time < dummy_level.open_until) || enemy_attack_pending() || react_to_warnings())
 				return
+			if(!resting && try_priority_cover(state.reserve))
+				return
 			if(length(weapon_losses) && try_recover_weapon(state.opening, first_only = TRUE, adjacent_only = resting && uses_full_rest_tactics()))
 				return
 			if(resting && uses_full_rest_tactics())
@@ -891,6 +893,8 @@
 	if(!visible_swing && !isnull(windup_seen_at) && state.give_ground && world.time < windup_seen_at + 1 SECONDS)
 		visible_swing = windup_intent?.resolve()
 	if(avoid_incoming(visible_swing, state))
+		return
+	if(!resting && try_priority_cover(state.reserve))
 		return
 	// 手边失械和换装也可能占掉这一拍。先提交能走的退步，无出口时仍允许原地取回武器。
 	if(resting && (weapon_switch || length(weapon_losses)) && uses_rest_footwork() && rest_route_step(escape_only = TRUE))
@@ -1443,6 +1447,8 @@
 	var/turf/origin = get_turf(fighter)
 	if(!origin || !destination)
 		return FALSE
+	if(!evading && !escaping_trap && !urgent && length(visible_spell_locks) && leaves_spell_cover(destination, turn_view()))
+		return FALSE
 	// 记忆只用于挑选退路。实际落脚仍受原生碰撞、楼梯、移动代价及本场通行限制。
 	var/by_memory = uses_pawn_vision() && !sees(destination)
 	if(by_memory)
@@ -1525,6 +1531,11 @@
 				return FALSE
 	else if(resting_step && (!rest_cut_ready() || !contact || !rest_clearance(destination, max(1, visible_enemy_reach()), rest_longest_intent(visible_enemy_reach()))))
 		return FALSE
+	if(purpose == "预判避击过渡" || purpose == "远程掩体")
+		if(!contact || !uses_full_rest_tactics() || recovering_stamina || !has_control() || !can_observe_enemy() || enemy.loc != contact || fighter.doing || attack_unresolved() || pawn_ground_danger(destination))
+			return FALSE
+		if(purpose == "预判避击过渡" && (!retreat_ready() || fighter.m_intent == MOVE_INTENT_RUN))
+			return FALSE
 	if(purpose == "预防下一击" && (!contact || !retreat_ready() || recovering_stamina || enemy_lane_to(destination) || fighter.m_intent == MOVE_INTENT_RUN))
 		return FALSE
 	if(!urgent && ((contact && steps_into_swing(origin, destination)) || enters_charge_lane(origin, destination)))

@@ -56,6 +56,9 @@
 	var/list/spell_fields = list()
 	var/list/spell_sightings = list()
 	var/list/spell_threats = list()
+	var/last_spell_scan_at
+	var/turf/last_spell_scan_tile
+	var/spell_rear_at
 	var/list/stasis_tiles = list()
 	var/turf/blade_corner
 
@@ -68,6 +71,9 @@
 	return effect.plane == ABOVE_LIGHTING_PLANE || !fighter.lighting_alpha || get_dist(fighter, tile) <= fighter.see_in_dark || tile.get_lumcount() > 0
 
 /datum/z121_ai_fight/proc/clear_spell_hazards()
+	visible_spell_locks.Cut()
+	last_spell_scan_tile = null
+	spell_rear_at = null
 	pawn_markers = null
 	clear_spell_fields()
 	clear_spell_effects()
@@ -82,22 +88,37 @@
 	blade_corner = null
 	close_spell_exposure()
 
-/datum/z121_ai_fight/proc/begin_spell_scan(list/visible)
-	stasis_tiles.Cut()
-	spell_fields.Cut()
+/datum/z121_ai_fight/proc/begin_spell_scan(list/visible, rear_check = FALSE)
+	// 原地同拍回看只补充观察。不能因转身清掉正面刚目击的另一道锁定或时间静止区。
+	var/same_scan = world.time == last_spell_scan_at && fighter.loc == last_spell_scan_tile
+	var/keep_front = same_scan && (rear_check || spell_rear_at == world.time) && uses_full_rest_tactics()
+	spell_rear_at = (rear_check || keep_front) ? world.time : null
+	last_spell_scan_at = world.time
+	last_spell_scan_tile = fighter.loc
+	if(!keep_front)
+		visible_spell_locks.Cut()
+		stasis_tiles.Cut()
+		spell_fields.Cut()
 	spell_threats.Cut()
 	var/pawn_vision = uses_pawn_vision()
 	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
 		var/datum/z121_spell_sighting/event = spell_sightings[wave]
+		if(keep_front && visible_spell_locks[event] && !wave.cancelled && isnull(wave.settled_at) && !HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
+			continue
+		if(keep_front)
+			visible_spell_locks -= event
 		// 时间停滞结算时才重新检查施法距离，原地标和已离开的格子都不能继续封路。
 		if(wave.z121_cover_rule == "freeze")
 			event.tiles.Cut()
 			event.pawn_observed = FALSE
-			if(visible && world.time < wave.expected_at)
+			if(visible && world.time <= wave.expected_at && !wave.cancelled && isnull(wave.settled_at))
 				var/mob/living/source = wave.caster?.resolve()
-				if(group_can_see(source, visible) && !time_freeze_cover(source.loc, fighter.loc, visible))
+				if(group_can_see(source, visible) && !HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
 					event.z121_flight_from = source.loc
 					note_spell_hazard(wave, fighter.loc, wave.expected_at, "延迟")
+					visible_spell_locks[event] = wave.expected_at
+					if(time_freeze_cover(source.loc, fighter.loc, visible))
+						event.tiles.Cut()
 			continue
 		if(pawn_vision)
 			prepare_pawn_spell(event, visible)

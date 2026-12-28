@@ -63,9 +63,9 @@
 			return list("intent" = intent, "index" = choices.Find(intent), "weapon" = weapon, "mode" = mode, "offhand" = swapping, "landing" = landing, "control_followup" = TRUE, "reason" = smash ? "盾牌猛砸突围" : "空手推搡突围")
 
 // 仅允许这一次已选控制动用储备。最终释放和换手后的检查都按实际姿态重算，禁止双持追加。
-/datum/z121_ai_fight/proc/rest_control_affordable(mode)
+/datum/z121_ai_fight/proc/rest_control_affordable(mode, preparing = FALSE)
 	var/list/plan = rest_control_plan
-	if(!plan || plan["kick"] || !rest_control_ready(plan) || !hand_ready() || known_enemy_guard())
+	if(!plan || plan["kick"] || !rest_control_ready(plan, verify_route = !preparing) || !hand_ready() || known_enemy_guard())
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
 	var/datum/intent/intent = fighter.a_intent
@@ -90,7 +90,7 @@
 	// swap_hand 重建意图后，use_offhand_counter 已核对原类型和手位。
 	plan["intent"] = intent
 	var/deadline = world.time + attack_windup(intent) + 0.5 SECONDS
-	while(world.time <= deadline && validate() && !react_to_warnings() && rest_control_affordable(plan["mode"]))
+	while(world.time <= deadline && validate() && !react_to_warnings() && rest_control_affordable(plan["mode"], preparing = TRUE))
 		attack(BODY_ZONE_CHEST, plan["mode"], plan = plan)
 		if(QDELETED(src) || !pressed_intent)
 			return TRUE

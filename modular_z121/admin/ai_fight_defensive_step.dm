@@ -192,7 +192,58 @@
 	if(soon)
 		return "预判避击"
 
-// 贴身快攻时只走一个能真正断线的步子。视野、危险与原路返回通行沿用换角试算。
+// 一步不能断线时只在可见的反应窗口内绕开。中间格不记作已避击，下一拍仍要看到原有征兆。
+/datum/z121_ai_fight/proc/defensive_transition(turf/origin, turf/target, cue, ready_at, datum/intent/reply, list/shooters, list/visible, shots, list/impacts)
+	var/deadline = ready_at + 0.3 SECONDS
+	if(cue != "预判避击")
+		deadline = min(deadline, last_direct_swing + (cue == "预防双重打击" ? 1 SECONDS : 0.5 SECONDS))
+	if(rhythm_expected_at > world.time)
+		deadline = min(deadline, rhythm_expected_at - world.tick_lag)
+	if(deadline < world.time + world.tick_lag)
+		return
+	var/datum/path_minheap/frontier = new
+	var/datum/PathNode/z121_evasion/start = new(origin, null, world.time, 0, 0)
+	frontier.Insert(start)
+	var/list/earliest = list()
+	earliest[origin] = world.time
+	var/turf/best
+	var/best_score = -INFINITY
+	while(length(frontier.L))
+		var/datum/PathNode/z121_evasion/node = frontier.Pop()
+		if(node.g > deadline)
+			break
+		if(node.g != earliest[node.source])
+			continue
+		if(!retreat_search_available())
+			break
+		for(var/direction in GLOB.cardinals)
+			var/turf/tile = get_step(node.source, direction)
+			if(!tile || (!isnull(earliest[tile]) && earliest[tile] <= node.g) || (!node.first_step && tile == last_footwork_origin))
+				continue
+			if(!tactical_step(node.source, tile) || !rest_walk_edge(node.source, tile) || group_exposure(tile) || phalanx_front[tile] || ranged_exposure(tile, shooters, visible) > shots)
+				continue
+			var/ready = node.g + angle_interval(node.source, tile)
+			if(!enemy_lane_to(tile))
+				if(!node.first_step)
+					continue
+				var/keep = reply && counter_lane_clear(tile, target, list(reply))
+				if(!keep && (!reversible_exit(node.source, tile) || ready > ready_at + 0.3 SECONDS))
+					continue
+				var/score = (keep ? 16 : 0) - step_exposure(node.source, tile, impacts) - get_dist(tile, target)
+				if(score > best_score)
+					best_score = score
+					best = node.first_step
+					deadline = node.g
+				continue
+			if(ready > deadline || (!isnull(earliest[tile]) && earliest[tile] <= ready) || !chase_tile_visible(tile, visible) || step_exposure(node.source, tile, impacts) >= 12)
+				continue
+			earliest[tile] = ready
+			var/datum/PathNode/z121_evasion/next = new(tile, null, ready, 0, 0)
+			next.first_step = node.first_step || tile
+			frontier.Insert(next)
+	return best
+
+// 贴身快攻时优先一步断线。视野、危险与原路返回通行沿用换角试算。
 // 不为低收益先手无限等出手；自己短兵时最多让出就绪后的 0.3 秒。
 /datum/z121_ai_fight/proc/try_defensive_step(datum/z121_exchange_state/state, bind_window = FALSE)
 	if(defensive_check_at == world.time)
@@ -246,6 +297,10 @@
 		if(score > best_score)
 			best = step
 			best_score = score
+	var/transition = FALSE
+	if(!best && uses_full_rest_tactics())
+		best = defensive_transition(origin, target, cue, ready_at, reply, shooters, visible, shots, impacts)
+		transition = !!best
 	if(!best)
 		defensive_observation(declined, TRUE)
 		return FALSE
@@ -255,9 +310,10 @@
 		return TRUE
 	defensive_observation(null, TRUE, TRUE)
 	var/id = incoming_round_id()
-	if(!switch_to_walk() || !validate() || evading || react_to_warnings() || is_searching() || fighter.loc != origin || enemy.loc != target || incoming_round_id() != id || enemy_attack_pending())
+	var/revision = vision_revision
+	if(!switch_to_walk() || !validate() || evading || react_to_warnings() || is_searching() || vision_revision != revision || fighter.loc != origin || enemy.loc != target || incoming_round_id() != id || enemy_attack_pending())
 		return TRUE
-	if(!move_one(best, purpose = "预防下一击") || QDELETED(src) || fighter.loc != best)
+	if(!move_one(best, purpose = transition ? "预判避击过渡" : "预防下一击") || QDELETED(src) || fighter.loc != best)
 		if(!QDELETED(src))
 			defensive_observation("移动未完成", TRUE, TRUE)
 		return step_consumed_turn(origin)
@@ -268,6 +324,10 @@
 	reset_angle_plan()
 	interrupt_counter_setup("主动断线")
 	end_ready_opportunity(TRUE)
+	if(transition)
+		dummy_record?.event("预判避击过渡", "第[id]轮后仍在射程内，按落点复核")
+		move_requested = TRUE
+		return TRUE
 	normal_steps.counts[cue]++
 	dummy_record?.event(cue, "第[id]轮后，下一拍从实际落点重选")
 	if(rhythm_expected_at > world.time)

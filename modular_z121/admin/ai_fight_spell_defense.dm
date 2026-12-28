@@ -133,7 +133,7 @@
 	if(uses_pawn_vision() && !event.pawn_observed)
 		return FALSE
 	if(wave.z121_cover_rule == "soul")
-		return staff_soul_cover(event.z121_flight_from, tile, visible)
+		return staff_soul_cover(event.z121_flight_from, tile, visible, event.seen_soul_launch)
 	if(wave.z121_cover_rule == "freeze")
 		return time_freeze_cover(event.z121_flight_from, tile, visible)
 	if(istype(wave, /datum/z121_fight_wave/spell_flight))
@@ -164,8 +164,22 @@
 				return TRUE
 	return FALSE
 
-// 最多三步。中间格必须在下一次可移动前安全，第一步走出威胁时不再强制走完整条路。
+// 已经挡住的锁定不会出现在脚下预警中。普通走位也要避免在结算前自己离开掩体。
+// 真正身处预警时由 timed_escape_step 比较全部锁定和途中的实火，不用这一条硬拦截。
+/datum/z121_ai_fight/proc/leaves_spell_cover(turf/tile, list/visible)
+	if(!length(visible_spell_locks) || !uses_full_rest_tactics() || fighter.loc != last_spell_scan_tile || last_spell_scan_at != world.time)
+		return FALSE
+	for(var/datum/z121_spell_sighting/event as anything in visible_spell_locks)
+		if(visible_spell_locks[event] < world.time || (event in spell_threats))
+			continue
+		if(!cover_stops_spell(event, tile, visible))
+			return TRUE
+	return FALSE
+
+// 完整决策将掩体、火焰和所有分波预警放进同一次搜索；限制档仍按原有层数找掩体。
 /datum/z121_ai_fight/proc/spell_cover_step()
+	if(uses_full_rest_tactics())
+		return timed_escape_step(TRUE)
 	if(!length(spell_threats) || fighter.pulledby || fighter.confused || other_trap_on(fighter.loc))
 		return
 	var/datum/z121_spell_sighting/urgent
@@ -214,19 +228,22 @@
 					best_score = score
 					best = next
 		if(best)
-			if(!urgent.cover_found)
-				urgent.cover_found = TRUE
-				if(urgent.ranged_kind)
-					ranged_count("来弹找到掩体")
-				if(!urgent.weapon_flight)
-					spell_tally["找到掩体"]++
-				dummy_record?.event(urgent.weapon_flight ? "远程掩体" : "法术掩体", "[urgent.wave.label]·预计 [depth] 步")
-			cover_event = urgent
-			cover_tile = best
+			select_spell_cover(urgent, best, depth)
 			return first_step[best]
 		layer = following
 		if(!length(layer))
 			break
+
+/datum/z121_ai_fight/proc/select_spell_cover(datum/z121_spell_sighting/event, turf/tile, depth)
+	if(!event.cover_found)
+		event.cover_found = TRUE
+		if(event.ranged_kind)
+			ranged_count("来弹找到掩体")
+		if(!event.weapon_flight)
+			spell_tally["找到掩体"]++
+		dummy_record?.event(event.weapon_flight ? "远程掩体" : "法术掩体", "[event.wave.label]·预计 [depth] 步")
+	cover_event = event
+	cover_tile = tile
 
 /datum/z121_ai_fight/proc/finish_cover_step(turf/landing, turf/planned)
 	if(cover_event && !cover_event.cover_reached && planned == cover_tile)

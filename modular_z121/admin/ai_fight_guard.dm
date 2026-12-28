@@ -313,7 +313,7 @@
 	if(!validate() || targeting_disabled() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing)
 		return FALSE
 	if(rest_control_plan?["kick"])
-		if(!rest_control_ready(rest_control_plan) || fighter.used_intent != guard_kick || enemy.pulling || !(INTENT_KICK in fighter.possible_mmb_intents))
+		if(!rest_control_ready(rest_control_plan, verify_route = TRUE) || fighter.used_intent != guard_kick || enemy.pulling || !(INTENT_KICK in fighter.possible_mmb_intents))
 			return FALSE
 		return planned_kick_landing == rest_push_landing(HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL) ? 2 : 1, TRUE) && can_spend_stamina(max(15, guard_kick.misscost), rest_control_budget())
 	if(!can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
@@ -465,6 +465,8 @@
 		start_at = max(start_at, dummy_level.next_decision_at)
 	if(start_at > deadline)
 		return null
+	if(uses_full_rest_tactics())
+		return melee_escape_step(start_at, deadline, incoming)
 	var/turf/origin = fighter.loc
 	var/datum/path_minheap/frontier = new
 	var/datum/PathNode/z121_evasion/start = new(origin, null, start_at, 0, 0)
@@ -550,6 +552,9 @@
 		return TRUE
 	if(rigid && pressed_intent)
 		cancel_press()
+	var/turf/escape_origin = fighter.loc
+	var/turf/escape_target = enemy.loc
+	var/escape_revision = vision_revision
 	var/turf/escape = step_out_of_strike(incoming, deadline)
 	// 能确定躲开重击时先走，不能把抢攻、打断或交缠的预期收益当成已经防住。
 	var/dangerous = heavy || !guardable || incoming.swingdelay >= 0.8 SECONDS
@@ -570,6 +575,8 @@
 		if(!dangerous && !needs_exit && conserve_by_binding() && prefer_bind_now())
 			return TRUE
 		cancel_press()
+		if(QDELETED(src) || !pilot_can_act() || evading || is_searching() || vision_revision != escape_revision || fighter.loc != escape_origin || enemy?.loc != escape_target || warned_turfs[escape_origin] || world.time > deadline || !committed_threat() || observed_intent?.resolve() != incoming)
+			return TRUE
 		move_requested = TRUE
 		if(movement_ready_at() > world.time)
 			return TRUE

@@ -342,6 +342,8 @@ GLOBAL_LIST_EMPTY(z121_dummy_records)
 	if(purpose == "一步断线" || purpose == "连续断线")
 		var/datum/z121_ai_fight/session = session_ref?.resolve()
 		if(length(session?.rest_escape_path))
+			row["计划步数"] = session.rest_escape_length
+			row["已走步数"] = session.rest_escape_walked + 1
 			row["剩余步数"] = max(0, length(session.rest_escape_path) - 1)
 	row["移动前可主动后退"] = ready_before ? "是" : "否"
 	row["移动后可主动后退"] = ready_after ? "是" : "否"

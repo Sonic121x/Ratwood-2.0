@@ -5,7 +5,7 @@
 	var/had_bind = observer && has_status_effect(/datum/status_effect/buff/weapon_binded)
 	. = ..()
 	if(observer == z121_combat_ai && !QDELETED(observer))
-		observer.observe_rest_defense(spent_before, fatigue_before)
+		observer.observe_rest_defense(spent_before, fatigue_before, attacker)
 	if(.)
 		attacker?.z121_combat_ai?.confirm_attack_outcome(src, "parry")
 	var/datum/z121_ai_fight/session = z121_combat_ai

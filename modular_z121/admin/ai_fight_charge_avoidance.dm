@@ -11,6 +11,8 @@
 	var/guard_tried = FALSE
 	var/turf/vacated
 	var/obstacle
+	var/turf/checked_rear
+	var/recheck_rear_at
 
 /datum/z121_ai_fight
 	var/list/observed_runs = list()
@@ -125,6 +127,90 @@
 			best_score = score
 	return best
 
+// 狭道中的下一碰撞点会随退步后移。只按已观察到的跑步间隔推算，直到看见能及时抵达的侧路。
+// 尚未看清对手速度、只能借记忆退一步时，不把未知地形算作出口。
+/datum/z121_ai_fight/proc/charge_exit_step(turf/origin, datum/z121_observed_run/run, ready_at, collision_at, list/visible)
+	var/turf/from = origin
+	var/turf/rear = get_step(origin, run.direction)
+	var/turf/best
+	var/best_cost = INFINITY
+	var/list/impacts = possible_weapon_impacts()
+	var/list/shooters = ranged_contacts(visible)
+	var/shots = ranged_exposure(origin, shooters, visible)
+	var/corridor_cost = 0
+	while(ready_at + world.tick_lag <= collision_at && retreat_search_available(TRUE))
+		for(var/angle in list(90, -90))
+			var/turf/side = get_step(from, turn(run.direction, angle))
+			if(!urgent_walk_edge(from, side, visible) || enters_charge_lane(from, side, visible) || steps_into_swing(from, side))
+				continue
+			var/cost = corridor_cost + step_exposure(from, side, impacts)
+			if(leaves_spell_cover(side, visible))
+				cost += 80
+			cost += max(0, ranged_exposure(side, shooters, visible) - shots) * 16
+			if(!recovering_stamina && fighter.a_intent && attack_lane_clear(side, enemy.loc, fighter.a_intent))
+				cost -= 6
+			if(cost < best_cost)
+				best_cost = cost
+				best = from == origin ? side : rear
+		if(best_cost < 12 || !run.interval || fighter.m_intent == MOVE_INTENT_RUN)
+			break
+		var/turf/next = get_step(from, run.direction)
+		if(!urgent_walk_edge(from, next, visible) || !chase_tile_visible(next, visible) || enters_charge_lane(from, next, visible) || steps_into_swing(from, next))
+			break
+		ready_at += angle_interval(from, next)
+		collision_at += run.interval
+		corridor_cost += 1 + group_exposure(next) + phalanx_front[next] + max(0, ranged_exposure(next, shooters, visible) - shots) * 16
+		if(leaves_spell_cover(next, visible))
+			corridor_cost += 80
+		if(corridor_cost >= best_cost)
+			break
+		from = next
+	return best
+
+// 正对冲刺者时退路常在视锥之外。背向时只按已知脚步和刚看见的地形核对时间，不能重读对手。
+/datum/z121_ai_fight/proc/inspect_charge_rear(turf/origin, datum/z121_observed_run/run, arrival)
+	var/turf/rear = get_step(origin, run.direction)
+	if(!rear || in_fight_cone(rear) || !run.interval || fighter.m_intent == MOVE_INTENT_RUN || has_secondary_threat() || enemy_attack_pending() || is_blind(fighter))
+		return
+	var/ready = world.time + angle_interval(origin, rear)
+	if(ready + world.tick_lag > arrival + run.interval || (run.checked_rear == origin && world.time < run.recheck_rear_at))
+		return
+	var/revision = vision_revision
+	var/control = control_revision
+	var/direction = run.direction
+	var/interval = run.interval
+	if(!turn_pawn_to(rear, "核对冲刺侧路"))
+		return
+	run.checked_rear = origin
+	run.recheck_rear_at = world.time + 0.5 SECONDS
+	refresh_warnings(observe_only = TRUE, rear_check = TRUE)
+	if(!pilot_can_act() || control_revision != control || fighter.loc != origin || is_searching() || vision_revision != revision)
+		return
+	var/turf/from = origin
+	var/turf/step = rear
+	var/escape = FALSE
+	while(!pawn_ground_danger(origin) && ready + world.tick_lag <= arrival + interval && retreat_search_available(TRUE) && observed_rear_step(from, step))
+		for(var/angle in list(90, -90))
+			if(observed_rear_step(step, get_step(step, turn(direction, angle))))
+				escape = TRUE
+				break
+		if(escape)
+			break
+		from = step
+		step = get_step(from, direction)
+		if(!step)
+			break
+		ready += angle_interval(from, step)
+		arrival += interval
+	face_last_contact()
+	if(!pilot_can_act() || control_revision != control || fighter.loc != origin || is_searching() || vision_revision != revision)
+		return
+	if(pawn_ground_danger(origin))
+		respond_to_warnings(under_warning)
+		return
+	if(escape && !pawn_ground_danger(rear) && (!uses_pawn_vision() || pawn_memory_edge(origin, rear)))
+		return rear
+
 /datum/z121_ai_fight/proc/avoid_running_charge(reserve)
 	if(!length(observed_runs) || evading || moving || releasing || fighter.doing || fighter.pulledby || fighter.pulling || fighter.is_swinging() || world.time < max(special_recovery_until, dummy_level?.open_until))
 		return FALSE
@@ -137,6 +223,7 @@
 	var/mob/living/runner
 	var/arrival = INFINITY
 	var/list/visible = turn_view()
+	var/dynamic_exit = uses_full_rest_tactics() && !is_searching()
 	for(var/datum/weakref/key as anything in observed_runs)
 		var/datum/z121_observed_run/run = observed_runs[key]
 		var/mob/living/other = key.resolve()
@@ -149,7 +236,8 @@
 		var/eta = run.stepped_at + distance * (run.interval || 0.15 SECONDS)
 		// 不能让普通直退或追击占掉最后一次能侧移的机会。
 		if(!run.extended && distance > 2 && eta > world.time + max(0.4 SECONDS, dummy_level?.decision_interval, evasion_step_interval(origin, run.direction)) + world.tick_lag)
-			continue
+			if(!dynamic_exit || !run.interval || run_exit(origin, run.direction))
+				continue
 		if(!run.recognized)
 			run.recognized = TRUE
 			run_threats++
@@ -161,11 +249,27 @@
 	if(!first)
 		return FALSE
 	var/can_walk = can_walk_for_combat() && !fighter.confused && (fighter.mobility_flags & MOBILITY_STAND)
-	var/turf/escape = can_walk ? run_exit(origin, first.direction) : null
 	var/ready = movement_ready_at()
-	// 狭道只借一步到有侧出口的格子。按新碰撞点核对时间，下一拍仍需看到对方继续直冲。
+	var/turf/escape
 	var/extend = FALSE
-	if(can_walk && !escape && !first.extended && first.interval && get_dist(origin, runner) <= 3 && !dummy_level?.basic && !is_searching() && fighter.m_intent != MOVE_INTENT_RUN && !has_secondary_threat())
+	var/revision = vision_revision
+	var/observed_at = first.stepped_at
+	if(can_walk)
+		if(dynamic_exit)
+			// 估算时刻已到，实际尚未撞上时只尝试眼前能立即走出的侧路。
+			if(ready <= world.time && arrival < world.time + world.tick_lag)
+				escape = run_exit(origin, first.direction)
+			else
+				escape = charge_exit_step(origin, first, max(world.time, ready), arrival, visible)
+			if(!escape && ready <= world.time && runner == enemy && arrival >= world.time + world.tick_lag)
+				escape = inspect_charge_rear(origin, first, arrival)
+				if(!pilot_can_act() || evading || warned_turfs[origin] || vision_revision != revision || fighter.loc != origin || is_searching() || first.stepped_at != observed_at)
+					return TRUE
+			extend = escape && get_dir(origin, escape) == first.direction
+		else
+			escape = run_exit(origin, first.direction)
+	// 进阶陪练仍只借一步，不扩大低难度的追踪和推算范围。
+	if(!dynamic_exit && can_walk && !escape && !first.extended && first.interval && get_dist(origin, runner) <= 3 && !dummy_level?.basic && !is_searching() && fighter.m_intent != MOVE_INTENT_RUN && !has_secondary_threat())
 		var/turf/rear = get_step(origin, first.direction)
 		var/delay = max(dummy_level?.decision_interval, evasion_step_interval(origin, first.direction))
 		if(max(world.time, ready) + delay + world.tick_lag <= arrival + first.interval && tactical_step(origin, rear) && (!recovering_stamina || rest_walk_edge(origin, rear)) && run_exit(rear, first.direction))
@@ -173,9 +277,9 @@
 			extend = TRUE
 	if(escape && ready <= world.time)
 		cancel_press()
-		if(QDELETED(src) || !switch_to_walk() || fighter.loc != origin || !(is_searching() ? session_valid() : validate()))
+		if(QDELETED(src) || !switch_to_walk() || fighter.loc != origin || !(is_searching() ? session_valid() : validate()) || revision != vision_revision || first.stepped_at != observed_at || evading || warned_turfs[origin])
 			return TRUE
-		if(!group_can_see(runner, turn_view()) || !run_reaches(first, runner, origin) || enters_charge_lane(origin, escape))
+		if(dynamic_exit && (!group_can_see(runner, turn_view()) || !run_reaches(first, runner, origin) || enters_charge_lane(origin, escape)))
 			return TRUE
 		if(move_one(escape, purpose = extend ? "冲刺让路" : "避让冲刺", urgent = TRUE) || QDELETED(src))
 			if(!QDELETED(src) && fighter.loc == escape)

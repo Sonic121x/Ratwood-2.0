@@ -386,7 +386,7 @@
 	. = ..()
 	session?.mark_stamina(previous_pool)
 	if(session == z121_combat_ai && !QDELETED(session))
-		session.observe_rest_defense(spent_before, fatigue_before)
+		session.observe_rest_defense(spent_before, fatigue_before, attacker)
 	if(.)
 		session?.group_defended(attacker)
 		if(dodge_round && session == z121_combat_ai && !QDELETED(session))
