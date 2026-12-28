@@ -67,6 +67,18 @@
 				return list("shrink" = 0.3,"sx" = -2,"sy" = -5,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 0,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
 	return ..()
 
+/obj/item/rogueweapon/stoneaxe/battle/holyseeaxe
+	name = "圣座战斧"
+	desc = "一柄受过祝圣的战斧，教廷的十字军用它抵御邪恶势力。\
+			相传每逢教廷大举征讨异教徒与异端，军中便随处可见这种战斧。\
+			十字军常用它劈开异端藏身的高墙与堡垒。\
+			此举亦是一场仪式，彰显玛勒姆的毁灭之力与阿斯特拉塔无远弗届的权威。"
+	icon_state = "churchaxe"
+	wdefense = 5
+	max_blade_int = 260
+	max_integrity = 150
+	is_silver = TRUE
+
 /obj/item/rogueweapon/stoneaxe/battle/blacksteel
 	name = "黑钢战斧"
 	desc = "一柄华丽的黑钢战斧，既可用于对付无甲袭击者，也可用以对抗重装步兵。刃部或许嵌有更高级合金的装饰凹槽，但一旦切入锁甲与血肉，它依旧凶残无比。"
@@ -809,7 +821,7 @@
 
 /obj/item/rogueweapon/stoneaxe/woodcut/steel/graggar/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "AXE", "RENDERED ASUNDER")
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "斧", "撕裂")
 
 /obj/item/rogueweapon/greataxe/poleaxe/saigasplitter
 	name = "「裂羚斧」"

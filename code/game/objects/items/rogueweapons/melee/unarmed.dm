@@ -219,6 +219,27 @@
 			if("onbelt")
 				return list("shrink" = 0.3,"sx" = -2,"sy" = -5,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 0,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
 
+/obj/item/rogueweapon/handclaw/gronn/silver
+	name = "白银劫掠者兽爪"
+	desc = "三刃一体的银爪。铸爪之人以此向北境空原至今盛行的古道致敬，亦借此表明不屈之志。\
+			普赛圣十字形的锋刃能撕开尸奴的皮肉。它们是格隆恩上古时代的还魂尸，传说生于信仰的丧失与绝望之中。\
+			有力气挥动银爪的萨满寥寥无几。唯有他们知道哭泣之父最终的命运，愿意开口的却更少。\
+			</br>“我等立于此地，转身迎战强敌。要么舍身，要么向卑微的诸神屈膝！”"
+	smeltresult = /obj/item/ingot/silver
+	icon_state = "silverclaws"
+	wdefense = 3
+	possible_item_intents = list(/datum/intent/claw/cut, /datum/intent/claw/chop)
+	wbalance = WBALANCE_NORMAL
+	max_blade_int = 150
+	is_silver = TRUE
+
+/obj/item/rogueweapon/handclaw/gronn/silver/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_TENNITE\
+	)
+
 /obj/item/rogueweapon/handclaw/blacksteel
 	name = "黑钢鹰爪"
 	desc = "一对华丽的黑钢鹰爪。尽管北境之土对黑钢并不熟悉，但他们却熟知一种声誉惊人相似 \
@@ -309,6 +330,19 @@
 /datum/intent/claw/rend/steel
 	damfactor = 3
 
+/datum/intent/claw/chop
+	name = "劈砍"
+	icon_state = "inchop"
+	attack_verb = list("劈砍", "猛劈")
+	animname = "chop"
+	blade_class = BCLASS_CHOP
+	hitsound = list('sound/combat/hits/bladed/genchop (1).ogg', 'sound/combat/hits/bladed/genchop (2).ogg', 'sound/combat/hits/bladed/genchop (3).ogg')
+	item_d_type = "slash"
+	penfactor = PEN_MEDIUM
+	damfactor = 1.1
+	swingdelay = 10
+	clickcd = CLICK_CD_HEAVY
+
 /obj/item/rogueweapon/katar/drakkyrmaw
 	name = "金龙之口"
 	desc = "黄金的巨口，无穷的牙齿。你知道这是什么。<br> <br>你还记得自己挣到的第一枚玛门吗？从那一刻起，你的脉搏就与世间的财富一同跳动。你成了这头活兽的一部分，可曾掂量过那枚钱的分量？你还记得它吗，还是它早已被淹没？若想继续做巨兽的一部分，免于沦为饲料，只有一条路。杀。用交易，用税，用刀——杀。"
@@ -333,3 +367,96 @@
 	damfactor = 1.5 //bites you bites you bites yo
 	clickcd = CLICK_CD_MASSIVE
 	item_d_type = "stab"
+
+// non evyl version of unarmed weapons, nerfed to be more balanced for general use, alternatives to steel & bronze claws, but not as good as the gronn special claws
+
+/obj/item/rogueweapon/handclaw/ironclaw
+	slot_flags = ITEM_SLOT_HIP
+	name = "铁制战爪"
+	desc = "一对仿照野兽利爪打造的铁爪，弯钩极深。一些蛮荒战士想学野兽搏斗，便戴着它们上阵。自认有这般本事的人也不妨试试。"
+	icon_state = "ironclaw"
+	icon = 'icons/roguetown/weapons/unarmed32.dmi'
+	wdefense = 3 // this is not a katar?
+	force = 20
+	possible_item_intents = list(/datum/intent/claw/cut, /datum/intent/claw/chop)
+	wbalance = WBALANCE_NORMAL
+	max_blade_int = 150 //nerfed compared to the gronn special claws
+	max_integrity = 180
+	sharpness_mod = 2
+	gripsprite = FALSE
+	parrysound = list('sound/combat/parry/bladed/bladedthin (1).ogg', 'sound/combat/parry/bladed/bladedthin (2).ogg', 'sound/combat/parry/bladed/bladedthin (3).ogg')
+	swingsound = list('sound/combat/wooshes/bladed/wooshmed (1).ogg','sound/combat/wooshes/bladed/wooshmed (2).ogg','sound/combat/wooshes/bladed/wooshmed (3).ogg')
+	swingsound = BLADEWOOSH_SMALL
+	wlength = WLENGTH_NORMAL
+	w_class = WEIGHT_CLASS_NORMAL
+	associated_skill = /datum/skill/combat/unarmed
+	pickup_sound = 'sound/foley/equip/swordsmall2.ogg'
+	throwforce = 12
+	thrown_bclass = BCLASS_CUT
+	anvilrepair = /datum/skill/craft/weaponsmithing
+	smeltresult = /obj/item/ingot/iron
+	grid_height = 96
+	grid_width = 32
+
+/obj/item/rogueweapon/handclaw/ironclaw/blunt
+	name = "铁制握棍"
+	desc = "结实的铁柄末端装着布满尖刺的实心棍头。构造简单，若不习惯短棍或钉头锤的握法，便可换它一试。"
+	icon_state = "ironblunt"
+	icon = 'icons/roguetown/weapons/unarmed32.dmi'
+	wdefense = 3
+	force = 20
+	possible_item_intents = list(/datum/intent/mace/strike, /datum/intent/mace/smash, /datum/intent/mace/rangedthrust/short)
+	wbalance = WBALANCE_NORMAL
+	swingsound = BLUNTWOOSH_MED
+
+/obj/item/rogueweapon/handclaw/steel/graggaredged
+	name = "凶暴镰爪"
+	desc = "拉沃克斯镰刃的污秽仿品，永远沾染着他们共同挚爱之人的鲜血。在凡人的悲恸面前，神明的怒火\
+	有那么一瞬熄灭了。负伤的勇士趁势跃起，将祂的利刃直刺入凶星眼中。"
+	icon_state = "graggarpatasickle"
+	icon = 'icons/roguetown/weapons/unarmed32.dmi'
+	wdefense = 3
+	force = 35
+	possible_item_intents = list(/datum/intent/claw/cut, /datum/intent/claw/chop)
+	wbalance = WBALANCE_HEAVY
+	max_blade_int = 333
+	max_integrity = 333
+	sharpness_mod = 2
+
+/obj/item/rogueweapon/handclaw/steel/graggaredged/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "拳套", "撕裂")
+
+/obj/item/rogueweapon/handclaw/steel/graggarblunt
+	name = "凶暴碎甲锤"
+	desc = "阿斯特拉塔权杖的污秽仿品，嵌满神明残存的碎骨与软骨。祂一声令下，神化之战拉开帷幕。\
+	祂的心脏最后一次跳动，凶星随之陨落。祂怎会料到，这一切终将沦为一场徒劳的悲剧，一场无谓的战争。"
+	icon_state = "graggarpataclub"
+	icon = 'icons/roguetown/weapons/unarmed32.dmi'
+	wdefense = 3
+	force = 35
+	possible_item_intents = list(/datum/intent/mace/strike, /datum/intent/mace/smash)
+	wbalance = WBALANCE_HEAVY
+	max_blade_int = 333
+	max_integrity = 333
+
+/obj/item/rogueweapon/handclaw/steel/graggarblunt/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_HORDE, "拳套", "撕裂")
+
+/obj/item/rogueweapon/katar/silver
+	name = "白银拳刃"
+	desc = "一件因物资匮乏、用料俭省而诞生的异域兵器，与阿斯特拉塔的圣阿本琼渊源颇深。相传这位谦卑的传教士住在一座古老的村庄，\
+	每夜都有凶猛的变形兽前来猎食牲畜。钢铁兵刃都刺不破它的皮毛，而全村仅有的白银，便是修道院那一尊\
+	普赛圣十字。传教士祈求指引后，一缕日光将他引向尖塔顶端的银十字。他借神火将其熔铸成一柄拳刃，\
+	不久便用它将那头变形兽撕成了碎片。"
+	icon_state = "silverkatar"
+	is_silver = TRUE
+	smeltresult = /obj/item/ingot/silver
+
+/obj/item/rogueweapon/katar/silver/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_TENNITE\
+	)

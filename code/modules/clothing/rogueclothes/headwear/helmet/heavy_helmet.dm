@@ -1388,6 +1388,21 @@
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "头盔")
 
+/obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/avantyne
+	name = "阿凡泰因织纹巴尔布特盔"
+	desc = "一顶沉重的巴尔布特盔，铸盔用的阿凡泰因似乎比钢还多。漆黑的金属丝在面甲间蜿蜒交织，映着日光，闪烁着仿佛饱受折磨的幽芒。"
+	icon_state = "zizbarb"
+	max_integrity = ARMOR_INT_HELMET_ANTAG
+	body_parts_covered = FULL_HEAD|NECK
+	adjust_states = /datum/clothing_adjust_state/visor_raised/aventail
+	worn_x_dimension = 64
+	worn_y_dimension = 64
+	bloody_icon = 'icons/effects/blood64.dmi'
+
+/obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/avantyne/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "头盔")
+
 /obj/item/clothing/head/roguetown/helmet/heavy/aventail
 	name = "护颈帘犬面盔"
 	desc = "一顶钢制犬面盆盔，内侧固定着厚实的锁甲护颈帘。正如蛙嘴盔适合竞技场上的骑士，\

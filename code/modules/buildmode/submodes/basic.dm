@@ -23,13 +23,13 @@
 		var/turf/T = object
 		if(isfloorturf(object))
 			T.PlaceOnTop(/turf/closed/wall/mineral/rogue/decowood)
-		log_admin("Build Mode: [key_name(c)] built [T] at [AREACOORD(T)]")
+		log_admin("建造模式：[key_name(c)] 在 [admin_html_coords(T)] 建造了 [admin_html_name(T)]")
 		return
 	else if(right_click)
-		log_admin("Build Mode: [key_name(c)] deleted [object] at [AREACOORD(object)]")
+		log_admin("建造模式：[key_name(c)] 在 [admin_html_coords(object)] 删除了 [admin_html_name(object)]")
 		if(isturf(object))
 			var/turf/T = object
-			T.ScrapeAway(flags = CHANGETURF_INHERIT_AIR)
+			T.ScrapeAway(flags = CHANGETURF_INHERIT_AIR | CHANGETURF_FORCE_BREACH)
 		else if(isobj(object))
 			qdel(object)
 		return

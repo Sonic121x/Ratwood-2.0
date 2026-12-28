@@ -1,5 +1,6 @@
 /datum/patron/divine/ravox
 	name = "拉沃克斯"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/kris/ravox
 	domain = "正义、战斗、荣耀、义怒"
 	desc = "辉耀的正义与阿斯特拉塔的秩序彼此制衡，避免世界沦为太阳暴政的统治。他是公正无私的神，只为贯彻神圣正义而存在。祂的追随者在追求这一目标时往往会误入歧途。"
 	worshippers = "战士、佣兵、骑士、求索正义者"

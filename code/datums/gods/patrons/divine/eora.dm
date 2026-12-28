@@ -1,5 +1,6 @@
 /datum/patron/divine/eora
 	name = "伊欧拉"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/rondel/eora_misericorde
 	domain = "爱、家庭、美丽"
 	desc = "炉边夫人赐福于我们的爱情，不问那爱究竟献给谁。婚姻不过是阿斯特拉塔的暴政侵入伊欧拉领域的体现。她的追随者往往风流多情，尤其是吟游诗人。"
 	worshippers = "恋人、溺爱子女的父母、吟游诗人、无可救药的浪漫主义者"

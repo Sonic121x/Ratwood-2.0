@@ -367,119 +367,6 @@
 		special = new S()
 		used = TRUE
 
-/obj/item/rogueweapon/sword/long/church
-	name = "圣座长剑"
-	desc = "一柄受过祝圣的长剑，由圣座圣堂武士持用，坚定不移地抵御邪恶。据说它诞生于天穹帝国崩塌之后，是普赛多尼亚诸长剑共同的先祖：一位古老的玛勒姆祭司在人类最黑暗的时刻受神启而铸成的杰作。数百年后，它依旧是刺穿异教徒与怪物的理想之选。 </br>“我乃深渊黑暗中的执光者……” </br>“……我乃秩序的持守者，也是污秽之前的屏障……” </br>“……愿诸神引导我手，愿非人者在我面前战栗。”"
-	icon_state = "churchsword"
-	max_blade_int = 300
-	max_integrity = 180
-
-/obj/item/rogueweapon/sword/long/undivided/getonmobprop(tag)
-	. = ..()
-	if(tag)
-		switch(tag)
-			if("gen") return list(
-				"shrink" = 0.65,
-				"sx" = -14,
-				"sy" = -8,
-				"nx" = 15,
-				"ny" = -7,
-				"wx" = -10,
-				"wy" = -5,
-				"ex" = 7,
-				"ey" = -6,
-				"northabove" = 0,
-				"southabove" = 1,
-				"eastabove" = 1,
-				"westabove" = 0,
-				"nturn" = -13,
-				"sturn" = 110,
-				"wturn" = -60,
-				"eturn" = -30,
-				"nflip" = 1,
-				"sflip" = 1,
-				"wflip" = 8,
-				"eflip" = 1,
-				)
-			if("onback") return list(
-				"shrink" = 0.65,
-				"sx" = -1,
-				"sy" = 2,
-				"nx" = 0,
-				"ny" = 2,
-				"wx" = 2,
-				"wy" = 1,
-				"ex" = 0,
-				"ey" = 1,
-				"nturn" = 0,
-				"sturn" = 0,
-				"wturn" = 70,
-				"eturn" = 15,
-				"nflip" = 1,
-				"sflip" = 1,
-				"wflip" = 1,
-				"eflip" = 1,
-				"northabove" = 1,
-				"southabove" = 0,
-				"eastabove" = 0,
-				"westabove" = 0,
-				)
-			if("wielded") return list(
-				"shrink" = 0.6,
-				"sx" = 3,
-				"sy" = 5,
-				"nx" = -3,
-				"ny" = 5,
-				"wx" = -9,
-				"wy" = 4,
-				"ex" = 9,
-				"ey" = 1,
-				"northabove" = 0,
-				"southabove" = 1,
-				"eastabove" = 1,
-				"westabove" = 0,
-				"nturn" = 0,
-				"sturn" = 0,
-				"wturn" = 0,
-				"eturn" = 15,
-				"nflip" = 8,
-				"sflip" = 0,
-				"wflip" = 8,
-				"eflip" = 0,
-				)
-			if("onbelt") return list(
-				"shrink" = 0.4,
-				"sx" = -4,
-				"sy" = -6,
-				"nx" = 5,
-				"ny" = -6,
-				"wx" = 0,
-				"wy" = -6,
-				"ex" = -1,
-				"ey" = -6,
-				"nturn" = 100,
-				"sturn" = 156,
-				"wturn" = 90,
-				"eturn" = 180,
-				"nflip" = 0,
-				"sflip" = 0,
-				"wflip" = 0,
-				"eflip" = 0,
-				"northabove" = 0,
-				"southabove" = 1,
-				"eastabove" = 1,
-				"westabove" = 0,
-				)
-
-
-
-/obj/item/rogueweapon/sword/long/church
-	name = "圣座长剑"
-	desc = "一柄受过祝圣的长剑，由圣座圣堂武士持用，坚定不移地抵御邪恶。据说它诞生于天穹帝国崩塌之后，是普赛多尼亚诸长剑共同的先祖：一位古老的玛勒姆祭司在人类最黑暗的时刻受神启而铸成的杰作。数百年后，它依旧是刺穿异教徒与怪物的理想之选。 </br>“我乃深渊黑暗中的执光者……” </br>“……我乃秩序的持守者，也是污秽之前的屏障……” </br>“……愿诸神引导我手，愿非人者在我面前战栗。”"
-	icon_state = "churchsword"
-	max_blade_int = 250
-	max_integrity = 180
-
 /obj/item/rogueweapon/sword/long/holysee_lesser
 	name = "蚀辉长剑"//Is the name similar to the 'eclipsum sword'? Yeah. Almost identical. Still better than decablade.
 	desc = "只需一滴神圣蚀辉，剑锋便会升起。镀金、闪耀、灼热辉光，温暖我魂，也焚尽我敌。"
@@ -637,6 +524,23 @@
 	unequip_delay_self = 0
 
 /obj/item/rogueweapon/sword/long/zizo/Initialize(mapload)
+	. = ..()
+	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "剑")
+
+/obj/item/rogueweapon/sword/long/zizo/threaded
+	name = "阿凡泰因织纹长剑"
+	desc = "“漆黑的金属丝缠绕交织，贯穿原本平凡的钢刃。裂缝与豁口一一弥合，这柄沙场利器也随之重铸为信仰的象征。”"
+	icon = 'icons/roguetown/weapons/swords64.dmi'
+	icon_state = "alloyblongsword"
+	sheathe_icon = "alloybsword"
+	force = 30
+	force_wielded = 30
+	max_blade_int = 350
+	max_integrity = 400
+	equip_delay_self = 0
+	unequip_delay_self = 0
+
+/obj/item/rogueweapon/sword/long/zizo/threaded/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_CABAL, "剑")
 
@@ -2213,8 +2117,6 @@
 	icon_state = "seeblade"
 	force = 35
 	force_wielded = 50
-	possible_item_intents = list(/datum/intent/sword/cut, /datum/intent/sword/thrust, /datum/intent/sword/strike)
-	gripped_intents = list(/datum/intent/sword/cut, /datum/intent/sword/thrust, /datum/intent/sword/chop)
 	is_silver = TRUE
 	smeltresult = /obj/item/ingot/silver
 	smelt_bar_num = 2
@@ -3006,6 +2908,59 @@
 				return list("shrink" = 0.6,"sx" = -1,"sy" = 2,"nx" = 0,"ny" = 2,"wx" = 2,"wy" = 1,"ex" = 0,"ey" = 1,"nturn" = 0,"sturn" = 0,"wturn" = 70,"eturn" = 15,"nflip" = 1,"sflip" = 1,"wflip" = 1,"eflip" = 1,"northabove" = 1,"southabove" = 0,"eastabove" = 0,"westabove" = 0)
 			if("altgrip")
 				return list("shrink" = 0.45,"sx" = 2,"sy" = 3,"nx" = -7,"ny" = 1,"wx" = -8,"wy" = 0,"ex" = 8,"ey" = -1,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = -135,"sturn" = -35,"wturn" = 45,"eturn" = 145,"nflip" = 8,"sflip" = 8,"wflip" = 1,"eflip" = 0)
+
+//Church Weapons
+
+/obj/item/rogueweapon/sword/long/church
+	name = "圣座长剑"
+	desc = "一柄受过祝圣的长剑，教廷的圣堂武士持之坚守阵线，抵御邪恶。此剑诞生于天穹帝国崩塌之后，\
+	相传是普赛多尼亚所有长剑的始祖。人类最黑暗的时刻，一位古时的玛勒姆祭司蒙受神启，\
+	铸成了这柄杰作。数百年后，它依旧是刺穿异教徒与怪物的理想之选。 </br>“我在黑暗的深渊中\
+	高举光明……” </br>“……我守护秩序，抵挡污秽……” </br>“……愿诸神引导我手，愿异民在我面前战栗。”"
+	icon = 'icons/roguetown/weapons/swords64.dmi'
+	icon_state = "churchsword"
+	max_integrity = 180
+	force_wielded = 33
+	is_silver = TRUE
+
+/obj/item/rogueweapon/sword/church
+	name = "圣座单手剑"
+	desc = "一柄受过祝圣的单手剑，教廷的圣堂武士持之坚守阵线，抵御邪恶。此剑诞生于天穹帝国崩塌之后，\
+	相传是普赛多尼亚所有长剑的始祖。人类最黑暗的时刻，一位古时的玛勒姆祭司蒙受神启，\
+	铸成了这柄杰作。数百年后，它依旧是刺穿异教徒与怪物的理想之选。 </br>“我在黑暗的深渊中\
+	高举光明……” </br>“……我守护秩序，抵挡污秽……” </br>“……愿诸神引导我手，愿异民在我面前战栗。”"
+	icon_state = "see_sword"
+	icon = 'icons/roguetown/weapons/swords32.dmi'
+	max_integrity = 180
+	force = 27
+	is_silver = TRUE
+
+/obj/item/rogueweapon/sword/long/kriegmesser/noc
+	name = "月辉双手大刀"
+	desc = "一柄式样独特的双手大刀，最初由信奉诺克的魔剑士借鉴格伦泽尔霍夫特与奥塔瓦的刀剑样式设计而成。\
+	锻造时将法绽花融入钢中，赋予刀身独特的色泽，也让它更易与奥术共鸣。"
+	icon_state = "mkriegmesser"
+	smeltresult = /obj/item/ingot/steel
+	sheathe_icon = "mkriegmesser"
+	force_wielded = 33
+
+/obj/item/rogueweapon/sword/long/kriegmesser/pestran
+	name = "“净秽之刃”"
+	desc = "及时一刀，能救一命。"
+	icon_state = "pestranmesser"
+	sheathe_icon = "pestranmesser"
+	force_wielded = 33
+
+/obj/item/rogueweapon/sword/long/church/absolutio
+	name = "赦罪"
+	desc = "这柄剑见证着阿斯特拉塔普照万物的光辉。传闻在持剑人的葬礼上，\
+			人们常依仪轨将佩剑与主人一同置于柴堆上焚烧。若剑身历火不熔，便是女神已降下谕示，\
+			“此剑堪当重任，可再度效命。”"
+	icon_state = "astratalongsword"
+	item_state = "astratalongsword"
+	sheathe_icon = "eclipsum"
+	force_wielded = 33
+	is_silver = TRUE
 
 #undef LONGSWORD_STOCK_INTENTS
 #undef LONGSWORD_STOCK_GRIPPED_INTENTS

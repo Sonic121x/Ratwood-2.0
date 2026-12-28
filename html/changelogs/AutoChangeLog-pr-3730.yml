@@ -1,0 +1,4 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - rscadd: "制图者可放置地板防穿透标记。设有标记的地块仍能挖出深坑，但无法挖穿或炸穿至下层。"

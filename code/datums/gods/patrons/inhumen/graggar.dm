@@ -1,5 +1,6 @@
 /datum/patron/inhumen/graggar
 	name = "格拉加尔"
+	holy_knife = /obj/item/rogueweapon/huntingknife/combat/messer/graggar
 	domain = "征服、残酷、弑亲、屠戮、食人、支配"
 	desc = "血缚之星曾是一位半兽人军阀，因爱侣遭受残酷命运而愤怒到想将拉沃克斯击落。他被斩首之后，头颅却以蓝色腐肉与令人作呕的触须畸变复生。凡是凝视那颗星的人，都会被逼入疯狂。"
 	worshippers = "堕落战士、食人者、连环杀手、残酷之人"

@@ -152,6 +152,15 @@
 	smeltresult = /obj/item/ingot/steel
 	minstr = 5
 
+/obj/item/rogueweapon/flail/sflail/holysee
+	name = "圣座连枷"
+	desc = "一柄受过祝圣的连枷。究竟是普赛顿还是诺克最先造出这件兵器，\
+			奥塔瓦正教会与教廷为此争执不休。但凡迎战邪恶之时，连枷总能证明，\
+			无论异教徒还是异端，它都能砸穿板甲，敲碎头骨。赛利克斯的信徒偏爱它挥舞时的排场，\
+			有趣的是，诺克的信徒也常在出征仪式上使用它。"
+	icon_state = "churchflail"
+	is_silver = TRUE
+
 /obj/item/rogueweapon/flail/sflail/ancient
 	name = "远古连枷"
 	desc = "一颗抛光吉尔青铜钉球，以锁链连在加固手柄之上。人们说祂的子民曾将连枷奉若至宝，因为它旋舞时的轨迹仿佛重现了彗星西昂炽烈的飞行。"

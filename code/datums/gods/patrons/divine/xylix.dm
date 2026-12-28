@@ -1,5 +1,6 @@
 /datum/patron/divine/xylix
 	name = "赛利克斯"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/devilsknife
 	domain = "诡计、自由、灵感、命运、弗卢维安人"
 	desc = "戏弄者是万神殿中最为神秘莫测的一位。祂创造了弗卢维安一族，并赐予他们命运的馈赠；祂存在的唯一目的，就是拿诸神与凡人一并开涮。祂的追随者将自由视作绝对，并憎恶奴役。"
 	worshippers = "赌徒、吟游诗人、艺术家、巧舌之人、弗卢维安人"

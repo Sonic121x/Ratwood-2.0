@@ -1,5 +1,6 @@
 /datum/patron/divine/astrata
 	name = "阿斯特拉塔"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/astrata
 	domain = "白昼、太阳、秩序"
 	desc = "绝对秩序便是那穿透大地、驱退邪恶的辉煌日光。世界因她的光而获得秩序，高贵者也因她的赐福而得以统治。拉沃克斯立于她侧，确保她的秩序不会沦为暴政。"
 	worshippers = "贵族、义人、狂热者"

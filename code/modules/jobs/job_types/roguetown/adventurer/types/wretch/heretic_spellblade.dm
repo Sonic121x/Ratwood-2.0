@@ -36,7 +36,7 @@
 		/datum/skill/magic/holy = SKILL_LEVEL_NOVICE, // Welcome to bad holy skills scaling
 	)
 	subclass_stashed_items = list(
-		"护甲板" = /obj/item/repair_kit/metal,
+		"Armor Plates" = /obj/item/repair_kit/metal,
 	)
 
 /datum/outfit/job/roguetown/wretch/heretic_spellblade
@@ -76,7 +76,7 @@
 	var/chant_faction = "zizite"
 	var/extra_blade_weapon
 	if(istype(H.patron, /datum/patron/inhumen/zizo))
-		extra_blade_weapon = "阿凡泰因单手剑"
+		extra_blade_weapon = /obj/item/rogueweapon/sword/long/zizo/threaded::name
 	else if(istype(H.patron, /datum/patron/divine/noc))
 		chant_faction = "noccite"
 
@@ -129,102 +129,104 @@
 	backr = /obj/item/rogueweapon/shield/heater
 	switch(spellblade_chant_selected)
 		if("blade")
-			var/list/weapons = list("战刀", "长剑", "刺剑", "军刀", "钢制单手剑", "钢制巨剑", "钢匕首")
+			var/list/weapons = list("Kriegmesser", "Longsword", "Rapier", "Sabre", "Steel Arming Sword", "Steel Greatsword", "Steel Dagger")
 			// Inject patron-specific weapon
 			if(istype(H.patron, /datum/patron/inhumen/zizo))
-				weapons.Insert(1, "阿凡泰因单手剑")
-			var/weapon_choice = input(H, "选择你的武器。", "执兵而起") as anything in weapons
+				weapons.Insert(1, "Avantyne-Threaded Longsword")
+			var/weapon_choice = input_church_loadout_display(H, weapons, "选择你的武器。", "执兵而起", heretic = TRUE)
 			beltr = /obj/item/rogueweapon/scabbard/sword
 			switch(weapon_choice)
-				if("阿凡泰因单手剑")
-					r_hand = granted_weapon = /obj/item/rogueweapon/sword/arming/zizo
-				if("战刀")
+				if("Avantyne-Threaded Longsword")
+					r_hand = granted_weapon = /obj/item/rogueweapon/sword/long/zizo/threaded
+				if("Kriegmesser")
 					r_hand = granted_weapon = /obj/item/rogueweapon/sword/long/kriegmesser
 					backr = /obj/item/rogueweapon/scabbard/gwstrap
-				if("长剑")
+				if("Longsword")
 					r_hand = granted_weapon = /obj/item/rogueweapon/sword/long
-				if("刺剑")
+				if("Rapier")
 					r_hand = granted_weapon = /obj/item/rogueweapon/sword/rapier
-				if("军刀")
+				if("Sabre")
 					r_hand = granted_weapon = /obj/item/rogueweapon/sword/sabre
-				if("钢制单手剑")
+				if("Steel Arming Sword")
 					r_hand = granted_weapon = /obj/item/rogueweapon/sword
-				if("钢制巨剑")
+				if("Steel Greatsword")
 					r_hand = granted_weapon = /obj/item/rogueweapon/greatsword
 					backr = /obj/item/rogueweapon/scabbard/gwstrap
-				if("钢匕首")
+				if("Steel Dagger")
 					beltr = granted_weapon = /obj/item/rogueweapon/huntingknife/idagger/steel
 		if("phalangite")
-			var/polearm_weapons = list("长戟", "长柄战斧", "猎猪矛", "多利短矛", "薙刀", "阿凡泰因钩镰")
-			var/polearm_choice = input(H, "选择你的武器。", "执兵而起") as anything in polearm_weapons
+			var/polearm_weapons = list("Halberd", "Bardiche", "Boar Spear", "Dory", "Naginata", "Avantyne Billhook")
+			var/polearm_choice = input_church_loadout_display(H, polearm_weapons, "选择你的武器。", "执兵而起", heretic = TRUE)
 			backr = /obj/item/rogueweapon/scabbard/gwstrap
 			switch(polearm_choice)
-				if("长戟")
+				if("Halberd")
 					r_hand = granted_weapon = /obj/item/rogueweapon/halberd
-				if("长柄战斧")
+				if("Bardiche")
 					r_hand = granted_weapon = /obj/item/rogueweapon/halberd/bardiche
-				if("猎猪矛")
+				if("Boar Spear")
 					r_hand = granted_weapon = /obj/item/rogueweapon/spear/boar
-				if("多利短矛")
+				if("Dory")
 					r_hand = granted_weapon = /obj/item/rogueweapon/spear/spellblade
 					backr = /obj/item/rogueweapon/shield/heater
-				if("薙刀")
+				if("Naginata")
 					r_hand = granted_weapon = /obj/item/rogueweapon/spear/naginata
 					eastern = TRUE
-				if("阿凡泰因钩镰")
+				if("Avantyne Billhook")
 					r_hand = granted_weapon = /obj/item/rogueweapon/spear/billhook/zizo
 		if("macebearer")
-			var/mace_weapons = list("钢钉头锤", "钢战锤", "巨型钉头锤", "战斧", "钢巨斧")
-			var/mace_choice = input(H, "选择你的武器。", "执兵而起") as anything in mace_weapons
+			var/mace_weapons = list("Steel Mace", "Steel Warhammer", "Grand Mace", "Battle Axe", "Steel Greataxe")
+			var/mace_choice = input_church_loadout_display(H, mace_weapons, "选择你的武器。", "执兵而起", heretic = TRUE)
 			switch(mace_choice)
-				if("钢钉头锤")
+				if("Steel Mace")
 					r_hand = granted_weapon = /obj/item/rogueweapon/mace/steel
-				if("钢战锤")
+				if("Steel Warhammer")
 					r_hand = granted_weapon = /obj/item/rogueweapon/mace/warhammer/steel
-				if("巨型钉头锤")
+				if("Grand Mace")
 					r_hand = granted_weapon = /obj/item/rogueweapon/mace/goden/steel
 					backr = /obj/item/rogueweapon/scabbard/gwstrap
-				if("战斧")
+				if("Battle Axe")
 					r_hand = granted_weapon = /obj/item/rogueweapon/stoneaxe/battle
-				if("钢巨斧")
+				if("Steel Greataxe")
 					r_hand = granted_weapon = /obj/item/rogueweapon/greataxe/steel
 					backr = /obj/item/rogueweapon/scabbard/gwstrap
 	if(granted_weapon)
 		H.adjust_skillrank_up_to(granted_weapon::associated_skill, SKILL_LEVEL_EXPERT, TRUE)
 
 	// Armor choice: Discretion (light, like adventurer) vs Progress (medium armor set with helmet)
-	var/armor_style = list("隐匿（战法师伪装）", "对抗（中甲）")
-	var/armor_choice = input(H, "选择你的军备理念。", "光明自会照透") as anything in armor_style
+	var/armor_style = list("Discretion (Spellblade Disguise)", "Confrontation (Medium Armor)")
+	var/armor_choice = input_church_loadout_display(H, armor_style, "选择你的军备理念。", "光明自会照透", heretic = TRUE)
 	switch(armor_choice)
-		if("隐匿（战法师伪装）")
+		if("Discretion (Spellblade Disguise)")
 			head = /obj/item/clothing/head/roguetown/roguehood
 			if(eastern)
 				armor = /obj/item/clothing/suit/roguetown/armor/basiceast
 			else
 				armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/coat
-		if("对抗（中甲）")
+		if("Confrontation (Medium Armor)")
 			armor = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk
 			shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
 			pants = /obj/item/clothing/under/roguetown/chainlegs
 			shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
 
 			var/helmets = list(
-				"猪面盔"              = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface,
-				"守卫盔"              = /obj/item/clothing/head/roguetown/helmet/heavy/guard,
-				"桶盔"                = /obj/item/clothing/head/roguetown/helmet/heavy/bucket,
-				"骑士盔"              = /obj/item/clothing/head/roguetown/helmet/heavy/knight,
-				"阿梅特盔"            = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet,
-				"尖吻阿梅特盔"        = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/snouted,
-				"带面甲轻盔"          = /obj/item/clothing/head/roguetown/helmet/sallet/visored,
-				"尖吻带面甲轻盔"      = /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
-				"翻面甲巴尔布特盔"    = /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan,
-				"猎犬头骨巴尔布特盔"  = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull,
-				"开缝锅盔"            = /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle,
-				"沃尔夫头骨盆盔"      = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
-				"无"
+				"Pigface Bascinet"      = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface,
+				"Guard Helmet"          = /obj/item/clothing/head/roguetown/helmet/heavy/guard,
+				"Bucket Helmet"         = /obj/item/clothing/head/roguetown/helmet/heavy/bucket,
+				"Knight Helmet"         = /obj/item/clothing/head/roguetown/helmet/heavy/knight,
+				"Armet"                 = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet,
+				"Snouted Armet"         = /obj/item/clothing/head/roguetown/helmet/heavy/knight/armet/snouted,
+				"Visored Sallet"        = /obj/item/clothing/head/roguetown/helmet/sallet/visored,
+				"Snouted Visored Sallet"= /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted,
+				"Klappvisier Bascinet"  = /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan,
+				"Hounskull Bascinet"    = /obj/item/clothing/head/roguetown/helmet/bascinet/pigface/hounskull,
+				"Slitted Kettle"        = /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle,
+				"Volfskulle Bascinet"   = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate,
+				"None"
 			)
-			var/helmchoice = input(H, "选择你的头盔。", "光明自会照透") as anything in helmets
-			if(helmchoice != "无")
+			if(istype(H.patron, /datum/patron/inhumen/zizo))
+				helmets["Avantyne-Threaded Barbute"] = /obj/item/clothing/head/roguetown/helmet/heavy/barbute/visor/avantyne
+			var/helmchoice = input_armor_loadout_display(H, helmets, "选择你的头盔。", "光明自会照透")
+			if(helmchoice != "None")
 				head = helmets[helmchoice]
 
 	// Patron-specific bonuses

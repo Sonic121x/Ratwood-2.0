@@ -1,5 +1,6 @@
 /datum/patron/divine/pestra
 	name = "佩斯特拉"
+	holy_knife = /obj/item/rogueweapon/huntingknife/combat/messer/lesserpestrasickle
 	domain = "医药、瘟疫、腐朽"
 	desc = "万灵药是十神中唯一诞生自兽裔的神祇，她教会了我们医术与外科手艺。与其他十神信徒相比，她的追随者对腐烂与朽坏的痴迷已到了令人忧心的地步。"
 	worshippers = "病患、外科医师、药剂师"

@@ -111,7 +111,7 @@
 
 /obj/item/clothing/gloves/roguetown/bandages/weighted/iconoclast/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "GLOVES")
+	AddComponent(/datum/component/cursed_item, TRAIT_COMMIE, "手套")
 
 // Knuckledusters — high damage, low durability gloves. +12 bonus but only 100 integrity vs bandages' 200.
 /obj/item/clothing/gloves/roguetown/knuckles
@@ -127,6 +127,7 @@
 	smeltresult = /obj/item/ingot/steel
 	unarmed_bonus = 12
 	nudist_approved = TRUE
+	resistance_flags = FIRE_PROOF
 
 /obj/item/clothing/gloves/roguetown/knuckles/get_mechanics_examine(mob/user)
 	. = ..()
@@ -138,6 +139,19 @@
 	icon_state = "bronzeknuckle"
 	smeltresult = /obj/item/ingot/bronze
 
+/obj/item/clothing/gloves/roguetown/knuckles/iron
+	name = "铁制指虎"
+	desc = "一副模样凶狠的铁制指虎。做工粗糙了些，打起人来倒也够用。"
+	icon = 'icons/roguetown/weapons/unarmed32.dmi'
+	icon_state = "ironknuckle"
+	mob_overlay_icon = 'icons/roguetown/clothing/onmob/gloves.dmi'
+	w_class = WEIGHT_CLASS_SMALL
+	armor = ARMOR_PADDED_BAD
+	max_integrity = ARMOR_INT_SIDE_LEATHER -50 // 150 — small iron pieces, leather-tier durability
+	anvilrepair = /datum/skill/craft/weaponsmithing
+	smeltresult = /obj/item/ingot/iron
+	unarmed_bonus = 7
+
 /obj/item/clothing/gloves/roguetown/knuckles/psydon
 	name = "普赛顿式指虎"
 	desc = "一件简朴的杀器，以钢与银的神圣混合物铸成，末端收为三个残桩——普赛顿之冠——足以将异端的衣甲砸成碎片。"
@@ -145,10 +159,25 @@
 	is_silver = TRUE
 	smeltresult = /obj/item/ingot/silverblessed
 
+/obj/item/clothing/gloves/roguetown/knuckles/silver
+	name = "白银指虎"
+	desc = "一副纯银铸成的简朴凶器，表面嵌着凸钉，足以截住胡乱挥来的拳头。这副沉甸甸的指虎虽说是件圣物，\
+	却更常见于地下拳赛。戴上它，结结实实的一记右勾拳就能把自耕农的下巴整个打飞。"
+	icon_state = "silverknuckle"
+	is_silver = TRUE
+	smeltresult = /obj/item/ingot/silver
+
+/obj/item/clothing/gloves/roguetown/knuckles/silver/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_NONE,\
+		silver_type = SILVER_TENNITE\
+	)
+
 /obj/item/clothing/gloves/roguetown/knuckles/psydon/old
 	name = "坚忍指虎"
 	desc = "一件简朴的杀器，以钢与银的神圣混合物铸成，其神圣祝福早已褪去。你即是祂的武器，无需畏惧永世。"
-	icon_state = "psyknuckle"
+	icon_state = "opsyknuckle"
 	is_silver = FALSE
 	smeltresult = /obj/item/ingot/steel
 	color = COLOR_FLOORTILE_GRAY

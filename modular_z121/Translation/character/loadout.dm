@@ -47,19 +47,71 @@
 	)
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
-/proc/input_church_loadout_display(mob/user, list/values, prompt, title)
+/proc/input_church_loadout_display(mob/user, list/values, prompt, title, heretic = FALSE)
 	var/static/list/names = list(
 		"Barbute" = "阿斯特拉塔巴尔布特盔", "Visored Barbute" = "羽饰阿斯特拉塔头盔", "Buckethelm" = "阿斯特拉塔桶盔",
 		"Holy Silver Bascinet" = "圣银尖盔", "Holy Silver Armet" = "圣银闭面盔", "Holy Silver Barbute" = "圣银巴尔布特盔",
 		"New Age" = "新式", "Classical" = "古典式",
-		"Longsword" = "圣座长剑", "Flail" = /obj/item/rogueweapon/flail/sflail::name, "Mace" = "钢钉头锤", "Battle Axe" = "战斧",
-		"Spear" = "圣座长矛", "Crossbow + Shortsword" = "十字弩 + 钢短剑",
-		"Solar Judgement" = "“曜日审判”", "Eclipsum Longsword" = "蚀辉长剑", "Moonlight Khopesh" = "月辉寇派什弯剑",
+		"Arming Sword" = /obj/item/rogueweapon/sword/church::name,
+		"Longsword" = /obj/item/rogueweapon/sword/long/church::name,
+		"Flail" = /obj/item/rogueweapon/flail/sflail/holysee::name,
+		"Mace" = /obj/item/rogueweapon/mace/steel/holyseemace::name,
+		"Battle Axe" = /obj/item/rogueweapon/stoneaxe/battle/holyseeaxe::name,
+		"Spear" = /obj/item/rogueweapon/spear/holysee::name, "Crossbow + Shortsword" = "十字弩 + 钢短剑",
+		"Solar Judgement" = "“曜日审判”", "Eclipsum Longsword" = "蚀辉长剑",
+		"Absolutio" = /obj/item/rogueweapon/sword/long/church/absolutio::name,
+		"Sunburst" = /obj/item/rogueweapon/mace/steel/holyseemace/sunburst::name,
+		"Moonlight Khopesh" = /obj/item/rogueweapon/sword/sabre/nockhopesh::name,
+		"Moonlight Kriegmesser" = /obj/item/rogueweapon/sword/long/kriegmesser/noc::name,
+		"Moonlight Spear" = /obj/item/rogueweapon/spear/boar/noc::name,
+		"Twilight Fang" = /obj/item/rogueweapon/huntingknife/idagger/steel/noc_twilight::name,
+		"Lance of Boils" = /obj/item/rogueweapon/halberd/pestran::name,
+		"Cleansing Edge" = /obj/item/rogueweapon/sword/long/kriegmesser/pestran::name,
+		"Forgefiend" = /obj/item/rogueweapon/greatsword/grenz/flamberge/malum::name,
+		"Duel Settler" = /obj/item/rogueweapon/mace/maul/grand/ravox::name,
+		"Avantyne-Threaded Longsword" = /obj/item/rogueweapon/sword/long/zizo/threaded::name,
+		"Kriegmesser" = "双手大刀", "Rapier" = "刺剑", "Sabre" = "军刀",
+		"Steel Arming Sword" = "钢制单手剑", "Steel Greatsword" = "钢制巨剑", "Steel Dagger" = "钢匕首",
+		"Halberd" = "戟斧", "Bardiche" = "长柄战斧", "Boar Spear" = "猎猪矛", "Dory" = "多利短矛",
+		"Naginata" = "薙刀", "Avantyne Billhook" = "阿凡泰因钩镰",
+		"Steel Mace" = "钢钉头锤", "Steel Warhammer" = "钢战锤", "Grand Mace" = "巨型钉头锤", "Steel Greataxe" = "钢巨斧",
+		"Discretion (Spellblade Disguise)" = "隐匿（战法师伪装）", "Confrontation (Medium Armor)" = "对抗（中甲）",
 		"Swift End" = "“迅捷旅途”", "Respite" = "喘息", "Plaguebringer Sickles" = "双持瘟灾之镰",
 		"Kargrund Maul" = "卡尔格伦德巨槌", "Summer Scythe" = "盛夏镰戟", "Cackle Lash" = "咯笑之鞭", "Censure" = "箴罚",
 		"The Heartstring" = "心弦", "Close Caress" = "“贴身轻抚”", "Harp Bow (long)" = "伊欧拉长竖琴弓",
 		"Harp Bow (short)" = "伊欧拉短竖琴弓", "Tidecleaver" = "潮裂者", "Barotrauma" = "“气压创伤”"
 	)
+	if(heretic)
+		var/list/heretic_names = names.Copy()
+		heretic_names["Longsword"] = /obj/item/rogueweapon/sword/long::name
+		heretic_names["Battle Axe"] = /obj/item/rogueweapon/stoneaxe/battle::name
+		return input_translation_choice(user, prompt, title, values, heretic_names, TRUE)
+	return input_translation_choice(user, prompt, title, values, names, TRUE)
+
+/proc/input_heretic_loadout_display(mob/user, list/values, prompt, title, style_choice)
+	var/psydonian = HAS_TRAIT(user, TRAIT_PSYDONIAN_GRIT)
+	var/list/names = list(
+		"Longsword" = psydonian ? /obj/item/rogueweapon/sword/long/psysword::name : /obj/item/rogueweapon/sword/long::name,
+		"Mace" = psydonian ? /obj/item/rogueweapon/mace/cudgel/flanged/psy::name : /obj/item/rogueweapon/mace/steel::name,
+		"Flail" = psydonian ? /obj/item/rogueweapon/flail/sflail/psyflail::name : /obj/item/rogueweapon/flail/sflail::name,
+		"Axe" = psydonian ? /obj/item/rogueweapon/stoneaxe/battle/psyaxe::name : /obj/item/rogueweapon/stoneaxe/woodcut/steel::name,
+		"Billhook" = psydonian ? /obj/item/rogueweapon/spear/psyspear::name : /obj/item/rogueweapon/spear/billhook::name,
+		"Traditionalist" = "传统派", "Orthodoxist" = "正统派", "Reformist" = "改革派",
+		"Itinerant Monk" = "游方武僧", "Eastern Custodian" = "东方守护者",
+		"Atgervi Shaman" = "阿特格维萨满", "Disgraced Disciple (Natural Armor)" = "蒙羞门徒（天生护甲）",
+		"Fist Weapon" = "拳套武器", "True Unarmed, No Weapons" = "纯粹徒手，禁用武器", "Faith" = "信仰",
+		"Glaive" = /obj/item/rogueweapon/halberd/glaive::name,
+		"Quarterstaff" = /obj/item/rogueweapon/woodstaff/quarterstaff/steel::name,
+		"Sword" = /obj/item/rogueweapon/sword/short/messer::name,
+		"Sickleclaw" = /obj/item/rogueweapon/handclaw/steel/graggaredged::name,
+		"Mantlebreaker" = /obj/item/rogueweapon/handclaw/steel/graggarblunt::name,
+	)
+	switch(style_choice)
+		if("Eastern Custodian")
+			names["Glaive"] = /obj/item/rogueweapon/spear/naginata::name
+			names["Sword"] = /obj/item/rogueweapon/sword/sabre/mulyeog::name
+		if("Disgraced Disciple (Natural Armor)")
+			names["Sword"] = /obj/item/rogueweapon/sword/long/oldpsysword::name
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
 // 配装的默认名称兼作储藏键，菜单和取物提示共用对应成品的译名。
@@ -107,7 +159,9 @@
 	if(key == "Spectacles" && item_path == /obj/item/clothing/mask/rogue/spectacles)
 		return "眼镜"
 	if(key == "Sewing Kit" && item_path == /obj/item/repair_kit)
-		return "缝纫工具包"
+		return /obj/item/repair_kit::name
+	if(key == "Armor Plates" && item_path == /obj/item/repair_kit/metal)
+		return /obj/item/repair_kit/metal::name
 	return get_loadout_item_display(key, item_path)
 
 /proc/select_stashed_item(mob/user, list/items)

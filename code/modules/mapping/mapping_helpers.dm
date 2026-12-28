@@ -3,7 +3,7 @@
 
 
 /obj/effect/baseturf_helper //Set the baseturfs of every turf in the /area/ it is placed.
-	name = "baseturf editor"
+	name = "基础地块编辑器"
 	icon = 'icons/effects/mapping_helpers.dmi'
 	icon_state = ""
 
@@ -50,11 +50,11 @@
 		thing.PlaceOnBottom(baseturf)
 
 /obj/effect/baseturf_helper/lava
-	name = "lava baseturf editor"
+	name = "熔岩基础地块编辑器"
 	baseturf = /turf/open/lava/smooth
 
 /obj/effect/baseturf_helper/lava_land/surface
-	name = "lavaland baseturf editor"
+	name = "熔岩之地基础地块编辑器"
 	baseturf = /turf/open/lava/smooth/lava_land_surface
 
 
@@ -81,7 +81,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 
 //This helper applies components to things on the map directly.
 /obj/effect/mapping_helpers/component_injector
-	name = "Component Injector"
+	name = "组件注入器"
 	late = TRUE
 	var/target_type
 	var/target_name
@@ -108,7 +108,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 	return list(component_type)
 
 /obj/effect/mapping_helpers/dead_body_placer
-	name = "Dead Body placer"
+	name = "尸体放置器"
 	late = TRUE
 	icon_state = "deadbodyplacer"
 	var/bodycount = 2 //number of bodies to spawn
@@ -116,7 +116,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 /obj/effect/mapping_helpers/dead_body_placer/LateInitialize()
 	var/list/trays = list()
 	if(!trays.len)
-		log_mapping("[src] at [x],[y] could not find any morgues.")
+		log_mapping("位于 [x],[y] 的[src]未找到停尸房。")
 		return
 	for (var/i = 1 to bodycount)
 		var/mob/living/carbon/human/h = new /mob/living/carbon/human(get_turf(src), 1)
@@ -132,7 +132,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 //This is our map object, which just gets placed anywhere on the map. A .dm file is linked to it to set the templates list.
 //If there's only one template in the list, it will only pick that (useful for editing parts of maps without editing the WHOLE map)
 /obj/effect/landmark/map_load_mark
-	name = "map loader landmark"
+	name = "地图加载地标"
 	var/list/templates //List of templates we're trying to pick from (must be a list, even if there's only one entry)
 
 /obj/effect/landmark/map_load_mark/Initialize(mapload)
@@ -143,7 +143,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 		CRASH("Attempted to spawn map load landmark after SSminor_mapping init!")
 
 /obj/effect/mapping_helpers/access
-	name = "access helper parent"
+	name = "门禁辅助工具基类"
 	layer = DOOR_HELPER_LAYER
 	late = TRUE
 
@@ -162,14 +162,14 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 			qdel(src)
 			return
 
-	log_mapping("[src] failed to find a target at [AREACOORD(src)]")
+	log_mapping("[src]在 [admin_display_name(get_area(src))] [COORD(src)] 未找到目标。")
 	qdel(src)
 
 /obj/effect/mapping_helpers/access/proc/payload(obj/payload)
 	return
 
 /obj/effect/mapping_helpers/access/locker
-	name = "access lock helper"
+	name = "上锁辅助工具"
 	icon_state = "door_locker"
 
 /obj/effect/mapping_helpers/access/locker/payload(obj/payload)
@@ -184,7 +184,7 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 		vendor.locked = TRUE
 
 /obj/effect/mapping_helpers/secret_door_creator
-	name = "Secret door creator: Turns the given wall into a hidden door with a random password."
+	name = "暗门生成器（将指定墙壁变成带随机口令的暗门）"
 	icon = 'icons/effects/hidden_door.dmi'
 	icon_state = "hidden_door"
 
@@ -202,5 +202,39 @@ INITIALIZE_IMMEDIATE(/obj/effect/mapping_helpers/no_lava)
 	if(isclosedturf(source_turf))
 		new /obj/structure/secret_wall_controller(source_turf, src)
 	else
-		log_mapping("[src] is not on a wall at [AREACOORD(src)]")
+		log_mapping("位于 [admin_display_name(get_area(src))] [COORD(src)] 的[src]没有放在墙壁上。")
 	. = ..()
+
+/**
+ * Place on a floor tile to stop it ever opening into the level below.
+ * Digging stops at a full pit, and explosions, collapses and smashed platforms leave the floor in place.
+ * Walls on the tile can still be broken down to their floor.
+ * Goes on the upper tile, the one being dug, and not on the tile underneath it.
+ * Stays on the tile for the whole round, because digging replaces the turf and would lose anything stored on it.
+ */
+/obj/effect/abstract/floor_breach_blocker
+	name = "地板防穿透标记（禁止挖穿或击穿地板）"
+	icon = 'icons/effects/floor_breach_blocker.dmi'
+	icon_state = "floor_breach_blocker"
+	invisibility = INVISIBILITY_ABSTRACT
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	layer = POINT_LAYER
+
+/obj/effect/abstract/floor_breach_blocker/Initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD
+
+// Late, because walls turn the open space above them into a floor as they initialize
+/obj/effect/abstract/floor_breach_blocker/LateInitialize()
+	if(isopenspace(loc))
+		log_mapping("位于 [admin_display_name(get_area(src))] [COORD(src)] 的[src]放在了开阔空域中。")
+		qdel(src)
+
+/// Whether a mapper has marked this turf as unable to open into the level below
+/turf/proc/has_breach_blocker()
+	return !!(locate(/obj/effect/abstract/floor_breach_blocker) in src)
+
+/// Whether scraping away this turf would open it, rather than uncover another floor
+/turf/proc/scrapes_to_openspace()
+	var/next_turf = islist(baseturfs) ? baseturfs[length(baseturfs)] : baseturfs
+	return ispath(next_turf, /turf/baseturf_openspace) || ispath(next_turf, /turf/open/transparent/openspace)

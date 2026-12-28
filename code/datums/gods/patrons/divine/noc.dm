@@ -1,5 +1,6 @@
 /datum/patron/divine/noc
 	name = "诺克"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/noc_twilight
 	domain = "黑夜、月亮、知识、魔法、秘密"
 	desc = "秘密之父是辉煌的月光，祂通过知识赐予我们力量。祂让我们得见祂那秘藏宝库的幻象，又以祂的仁慈赐予我们驾驭奥术的能力。"
 	worshippers = "巫师、学者、夜猫子"

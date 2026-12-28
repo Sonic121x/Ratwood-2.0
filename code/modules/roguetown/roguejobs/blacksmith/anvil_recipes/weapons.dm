@@ -484,6 +484,27 @@
 	created_item = /obj/item/rogueweapon/whip/urumi/iron
 	display_category = ITEM_CAT_WEAPONS_FLAILS
 
+/datum/anvil_recipe/weapons/iron/cqcclaws
+	name = "铁制战爪"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/rogueweapon/handclaw/ironclaw
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/iron/cqcbludgeon
+	name = "铁制握棍"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/rogueweapon/handclaw/ironclaw/blunt
+	display_category = ITEM_CAT_WEAPONS_MACES
+
+/datum/anvil_recipe/weapons/iron/iknuckles
+	name = "铁制指虎"
+	category = "Iron"
+	req_bar = /obj/item/ingot/iron
+	created_item = /obj/item/clothing/gloves/roguetown/knuckles/iron
+	display_category = ITEM_CAT_WEAPONS_MACES
+
 /datum/anvil_recipe/weapons/iron/dagger
 	name = "铁匕首"
 	req_blade = /obj/item/blade/iron_knife
@@ -1114,6 +1135,21 @@
 	created_item = /obj/item/rogueweapon/huntingknife/idagger/silver
 	display_category = ITEM_CAT_WEAPONS_DAGGERS
 
+/datum/anvil_recipe/weapons/silver/katar
+	name = "白银拳刃"
+	category = "Silver"
+	req_bar = /obj/item/ingot/silver
+	created_item = /obj/item/rogueweapon/katar/silver
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+
+/datum/anvil_recipe/weapons/silver/stake
+	name = "银尖木桩，另需1根削尖的木桩"
+	category = "Silver"
+	req_bar = /obj/item/ingot/silver
+	additional_items = list(/obj/item/rogueweapon/huntingknife/idagger/stake)
+	created_item = /obj/item/rogueweapon/huntingknife/idagger/silver/stake
+	display_category = ITEM_CAT_WEAPONS_DAGGERS
+
 /datum/anvil_recipe/weapons/silver/shortsword
 	name = "白银短剑"
 	created_item = /obj/item/rogueweapon/sword/short/silver
@@ -1207,6 +1243,14 @@
 	additional_items = list(/obj/item/ingot/silver)
 	created_item = /obj/item/rogueweapon/whip/urumi/silver
 	display_category = ITEM_CAT_WEAPONS_FLAILS
+
+/datum/anvil_recipe/weapons/silver/claws
+	name = "白银劫掠者兽爪，另需1块银锭、1张鞣制皮革"
+	category = "Silver"
+	req_bar = /obj/item/ingot/silver
+	additional_items = list(/obj/item/ingot/silver, /obj/item/natural/hide/cured)
+	created_item = /obj/item/rogueweapon/handclaw/gronn/silver
+	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/silver/tossblade
 	name = "银制投刃，另需1块银锭"
@@ -1823,9 +1867,9 @@
 	display_category = ITEM_CAT_WEAPONS_POLEARMS
 
 /datum/anvil_recipe/weapons/holysteel/decasword
-	name = "十重祝圣长剑，另需1块圣钢锭"
+	name = "圣蚀长剑，另需1块圣钢锭"
 	additional_items = list(/obj/item/ingot/steelholy)
-	created_item = /obj/item/rogueweapon/sword/long/undivided
+	created_item = /obj/item/rogueweapon/sword/long/holysee
 	display_category = ITEM_CAT_WEAPONS_SWORDS
 
 /datum/anvil_recipe/weapons/holysteel/decashield
@@ -1833,6 +1877,15 @@
 	additional_items = list(/obj/item/ingot/steelholy)
 	created_item = /obj/item/rogueweapon/shield/tower/holysee
 	display_category = ITEM_CAT_WEAPONS_SHIELDS
+
+/datum/anvil_recipe/weapons/holysteel/malum_sword
+	name = "玛勒姆炉魔焰形剑，另需2块圣钢锭、1枚玛勒姆护符"
+	category = "Holy Steel"
+	req_bar = /obj/item/ingot/steelholy
+	additional_items = list(/obj/item/ingot/steelholy, /obj/item/ingot/steelholy, /obj/item/clothing/neck/roguetown/psicross/malum)
+	created_item = /obj/item/rogueweapon/greatsword/grenz/flamberge/malum
+	display_category = ITEM_CAT_WEAPONS_SWORDS
+	i_type = "Weapons"
 
 // BLESSED SILVER
 

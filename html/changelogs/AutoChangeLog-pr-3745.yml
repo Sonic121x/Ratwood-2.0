@@ -1,0 +1,5 @@
+author: "WitchLilly"
+delete-after: True
+changes:
+  - balance: "宫廷总管和文书官不能再选择「矿工学徒」美德。"
+  - balance: "参议各子职业、王子和公主与宫廷总管一样，不能选择「铁匠学徒」「工匠学徒」「裁缝学徒」或「矿工学徒」。"

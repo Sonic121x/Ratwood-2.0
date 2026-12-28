@@ -16,19 +16,19 @@
 	var/blade_weapons
 	var/phalanx_weapons
 	var/mace_weapons
-	switch(faction)
+	switch(istype(caller, /datum/outfit/job/roguetown/wretch/heretic_spellblade) ? "zizite" : faction) // 自定义修改：异端战法师共用基础配装，诺克信徒仍按原信仰显示战颂正文。
 		if("blackoak")
 			blade_weapons = "精灵长剑 / 精灵军刀 / 精灵曲刃剑 / 钢匕首"
 			phalanx_weapons = "精灵战刃"
 			mace_weapons = "钢钉头锤 / 钢战锤与盾牌 / 巨型钉头锤 / 战斧 / 钢巨斧"
 		if("zizite")
-			blade_weapons = "双手大刀 / 长剑 / 刺剑 / 军刀 / 钢巨剑 / 钢匕首与盾牌"
-			phalanx_weapons = "长戟 / 长柄战斧 / 猎猪矛 / 多利短矛与盾牌 / 薙刀 / 阿凡泰因钩镰"
+			blade_weapons = "双手大刀 / 长剑 / 刺剑 / 军刀 / 钢制单手剑 / 钢制巨剑 / 钢匕首与盾牌"
+			phalanx_weapons = "戟斧 / 长柄战斧 / 猎猪矛 / 多利短矛与盾牌 / 薙刀 / 阿凡泰因钩镰"
 			mace_weapons = "钢钉头锤 / 钢战锤与盾牌 / 巨型钉头锤 / 战斧 / 钢巨斧"
 		if("noccite")
-			blade_weapons = "长剑 / 刺剑 / 军刀 / 钢巨剑 / 钢匕首与盾牌" // removed Twilight Fang as it does not exist.
-			phalanx_weapons = "长戟 / 长柄战斧 / 猎猪矛 / 多利短矛与盾牌"
-			mace_weapons = "钢钉头锤 / 钢战锤与盾牌 / 巨型钉头锤 / 战斧 / 钢巨斧"
+			blade_weapons = "月辉双手大刀 / 圣座长剑 / 刺剑 / 军刀 / 钢制单手剑 / 钢制巨剑 / 钢匕首与盾牌 / 暮光之牙"
+			phalanx_weapons = "戟斧 / 长柄战斧 / 月辉长矛 / 多利短矛与盾牌 / 薙刀"
+			mace_weapons = "圣座钉头锤 / 钢战锤与盾牌 / 巨型钉头锤 / 圣座战斧 / 钢巨斧"
 		if("almah")
 			blade_weapons = "双持舍施尔弯刀 / 沙拉尔军刀与盾牌"
 			phalanx_weapons = "长矛 / 多利短矛与盾牌"

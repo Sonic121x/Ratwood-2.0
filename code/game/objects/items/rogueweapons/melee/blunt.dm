@@ -77,6 +77,12 @@
 	effective_range = 2
 	effective_range_type = EFF_RANGE_EXACT
 
+
+/datum/intent/mace/rangedthrust/short
+	reach = 1; effective_range = 1 // 自定义修改：铁制握棍短刺仅及一格，避免继承双格突刺的有效距离而在近身时受罚。
+	swingdelay = 8
+	damfactor = 0.5
+
 //blunt objs ฅ^•ﻌ•^ฅ
 
 /obj/item/rogueweapon/mace
@@ -219,6 +225,31 @@
 		added_int = 50,\
 		added_def = 2,\
 	)
+
+// Holy See equipment
+
+/obj/item/rogueweapon/mace/steel/holyseemace
+	name = "圣座钉头锤"
+	desc = "一柄受过祝圣的钉头锤，教廷的圣堂武士用它击退黑暗中的恶魔。\
+			教廷中许多人不忍见人流血，一位古时的匠师因此蒙受神启，\
+			造出了这柄神圣钝器。它远不如利刃那样容易见血，一旦挟着义愤挥下，\
+			却连钢铁、异端与尸鬼都能一并砸碎。当邪恶叩响家门，握紧十神的恩赐，切记，\
+			你挥锤是为了守护身后之人。"
+	icon_state = "churchmace2"
+	wdefense = 5
+	is_silver = TRUE
+
+/obj/item/rogueweapon/mace/steel/holyseemace/sunburst
+	name = "日耀"
+	desc = "一柄熠熠生辉的长柄钢制钉头锤。锤缘打磨得银光隐现，镶有灿金饰边，\
+			厚重的锤头上伸出根根尖刺，刺尖闪耀着阿斯特拉塔的光芒。每当日渐壮大的魔物大军胆敢挑战女神，\
+			教廷便将此锤交予战士，让它重重砸进敌阵，教那些怪物领受女神的怒火与审判。"
+	icon = 'icons/roguetown/weapons/blunt32.dmi'
+	icon_state = "astratamace"
+	force_wielded = 35
+	max_integrity = 250
+	wdefense = 5
+	is_silver = TRUE
 
 /obj/item/rogueweapon/mace/gold
 	name = "黄金钉头锤"
@@ -767,7 +798,7 @@
 	pixel_x = -16
 	inhand_x_dimension = 64
 	inhand_y_dimension = 64
-	dropshrink = 0.6
+	dropshrink = 1
 	bigboy = TRUE
 	gripsprite = TRUE
 	minstr_req = TRUE//You MUST have the required strength. No exceptions.
@@ -847,6 +878,13 @@
 	minstr = 10//+1STR from Grudgebearer Smith. It should be fine.
 	smelt_bar_num = 3//Please don't...
 	max_integrity = 320
+
+/obj/item/rogueweapon/mace/maul/grand/ravox
+	name = "决斗终结者"
+	desc = "这柄巨锤的锤头上铭刻着拉沃克斯的决斗戒律。"
+	icon_state = "ravoxhammer"
+	gripped_intents = list(/datum/intent/mace/smash/crush/demolish, /datum/intent/mace/strike/reach, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
+	max_integrity = 400 // I am reluctant to give a steel goden more force as it breaks weapon so durability it is.
 
 //Psydonite reliquary maul. Intended for FUCKING SHIT UP.
 /obj/item/rogueweapon/mace/maul/grand/psy
@@ -937,7 +975,7 @@
 
 /datum/intent/mace/smash/crush
 	name = "碾压"
-	attack_verb = list("crushes")
+	attack_verb = list("碾碎")
 	icon_state = "incrush"
 	damfactor = 1.75
 	demolition_mod = 1.25 //Deals 83 DMG when swung from the strongest Maul (at a base of 34 DMG) with XIV STR. For comparison, a Steel Flail (which can be one-handed and swung faster) deals 63 DMG under the same parameters.
@@ -950,7 +988,7 @@
 	desc = "瞄准薄弱处挥出一击，拆毁构筑物尤其有效。"
 	icon_state = "incrush"
 	blade_class = BCLASS_SMASH
-	attack_verb = list("demolishes", "crushes", "wrecks")
+	attack_verb = list("砸毁", "碾碎", "击破")
 	animname = "strike"
 	hitsound = list('sound/combat/hits/blunt/metalblunt (1).ogg', 'sound/combat/hits/blunt/metalblunt (2).ogg', 'sound/combat/hits/blunt/metalblunt (3).ogg')
 	item_d_type = "blunt"
@@ -961,7 +999,7 @@
 
 /datum/intent/mace/smash/crush/demolish
 	name = "摧毁"
-	attack_verb = list("demolishes", "crushes", "wrecks")
+	attack_verb = list("砸毁", "碾碎", "击破")
 	icon_state = "incrush"
 	desc = "这记重击能震退活物，并对构筑物造成巨大破坏。击退距离随力量提升，从 10 点时的 1 格增至 15 点时的 5 格。</br>蓄力会持续消耗体力。</br>力量低于 10 时无法击退或减速。</br>对同一目标每 5 秒只能触发一次。</br>目标倒地时击退距离减半。</br>未蓄满力时最多击退 1 格。</br>击中构筑物时，每击至少削去其最大耐久的 15%。"
 	demolition_mod = 3.5

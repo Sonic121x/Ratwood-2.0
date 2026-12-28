@@ -892,6 +892,16 @@
 			if("onbelt")
 				return list("shrink" = 0.3,"sx" = -2,"sy" = -5,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"nturn" = 0,"sturn" = 0,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 0,"wflip" = 0,"eflip" = 0,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0)
 
+/obj/item/rogueweapon/halberd/pestran
+	name = "“脓疮之枪”"
+	desc = "手术刀够不着，又得完成佩斯特拉的神圣使命时，这柄枪就派上用场了。"
+	icon = 'icons/roguetown/weapons/polearms64.dmi'
+	icon_state = "pestranhalberd"
+	possible_item_intents = list(/datum/intent/spear/thrust/bad, SPEAR_BASH)
+	gripped_intents = list(/datum/intent/spear/cut/glaive, /datum/intent/spear/cut/glaive/sweep, /datum/intent/spear/thrust, SPEAR_BASH)
+	force_wielded = 35
+	wdefense = 10
+
 /obj/item/rogueweapon/spear/holysee
 	name = "圣座长矛"
 	desc = "一柄受过祝圣的长矛，由圣座的圣堂武士挥舞，用以将邪恶之力拒于外。它的设计平衡得近乎完美，因此即使搭配盾牌单手使用也十分高效。矛翼仿佛能捕捉最微弱的一缕日光，并将其放大成刺目的辉耀。</br>“我的诸神啊，我不惧邪恶，因为祢与我同在！”"
@@ -899,6 +909,7 @@
 	force = 25 // better in one hand. Use it with the shield.
 	max_blade_int = 225
 	smeltresult = /obj/item/ingot/steel
+	is_silver = TRUE
 
 /obj/item/rogueweapon/halberd/bardiche
 	possible_item_intents = list(/datum/intent/spear/thrust/bad, SPEAR_BASH) //bash is for nonlethal takedowns, only targets limbs
@@ -1459,6 +1470,12 @@
 	max_blade_int = 200
 	smeltresult = /obj/item/ingot/steel
 
+/obj/item/rogueweapon/spear/boar/noc
+	name = "月辉长矛"
+	desc = "一柄矛头宽大的长矛。矛头下方装有一对横翼，能挡住被刺穿后仍向前猛冲的野猪。\
+	这对矛翼也便于格挡和拦截冲锋的敌人。这一柄用的是经发蓝处理的钢材。"
+	icon_state = "nocspear"
+
 /obj/item/rogueweapon/spear/blacksteel
 	name = "黑钢长矛"
 	desc = "一柄华丽的黑钢翼矛；无需多言。"
@@ -1729,7 +1746,7 @@
 
 /obj/item/rogueweapon/spear/partizan/baotha/Initialize(mapload)
 	. = ..()
-	AddComponent(/datum/component/cursed_item, TRAIT_DEPRAVED, "SWORDSPEAR")
+	AddComponent(/datum/component/cursed_item, TRAIT_DEPRAVED, "剑矛")
 
 /obj/item/rogueweapon/spear/partizan/baotha/getonmobprop(tag)
 	. = ..()

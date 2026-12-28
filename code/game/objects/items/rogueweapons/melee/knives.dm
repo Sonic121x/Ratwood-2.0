@@ -401,7 +401,7 @@
 	icon_state = "incarve"
 	attack_verb = list("用力刺入")
 	animname = "stab"
-	clickcd = CLICK_CD_CHARGED
+	clickcd = CLICK_CD_FAST
 	misscost = 10
 	blade_class = BCLASS_STAB
 	hitsound = list('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg')
@@ -655,6 +655,13 @@
 /obj/item/rogueweapon/huntingknife/idagger/steel/pestrasickle/Initialize(mapload)
 	. = ..()
 	AddElement(/datum/element/tipped_item)	//Lets you tip your weapon in poison
+
+/obj/item/rogueweapon/huntingknife/combat/messer/lesserpestrasickle
+	name ="瘟灾之镰"
+	desc = "邪恶的锋刃只会带来污秽的欢愉。这一柄不能淬毒。"
+	icon_state = "pestrasickle"
+	force = 22 // 10% - This is a 8 clickCD weapon
+	max_integrity = 200
 
 /obj/item/rogueweapon/huntingknife/idagger/dtace
 	name = "“缄默”"
@@ -1372,3 +1379,76 @@
 		if(item.try_salvage(user, skill, skill))
 			return
 	return ..()
+
+/// TEMPLAR KNIVES
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/astrata
+	name = "曙光使者"
+	desc = "一柄以太阳暴君之名锻造的利刃。锋芒耀眼，刃上流光闪烁。\
+	只待女神一声令下。"
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "astrata_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/kris/ravox
+	name = "凯旋余响"
+	desc = "相传拉沃克斯斩杀格拉加尔之时，万千把剑应声而碎。\
+	战神亲手将碎片重铸为短刃，赐予麾下最恪守荣誉的信徒。\
+	这把匕首也循此法，以巨剑的断刃重铸，再辅以圣钢淬炼。\n\n\
+	断裂，重铸，淬炼。"
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "ravox_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/kris/malum
+	name = "烬舌"
+	desc = "一把刃身起伏如波的匕首，弧度异乎寻常。要在短刃上锻出这样的弧线并使其不走形，\
+	足见铁匠技艺之精湛。玛勒姆定会青睐这样的利刃。"
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "malum_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/dendor
+	name = "荆棘之牙"
+	desc = "一把用风精灵体内取出的心材和疯狂元素生物的残骸制成的匕首。\
+	这两样材料照理都做不出一把像样的利刃，可它的握柄坚如乌木，刃口利如黑曜石，\
+	刀身更是结实如钢。看来疯狂之中或许也有章法。"
+	possible_item_intents = list(/datum/intent/dagger/cut/rend, /datum/intent/dagger/chop/cleaver, /datum/intent/dagger/cut/heavy, /datum/intent/dagger/sucker_punch)
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "dendor_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/abyssor
+	name = "暗流之牙"
+	desc = "一把凶悍的弯刃匕首，以深海怪物的鲜血淬火，再用钢包裹其骨，锻成刀柄。\
+	弯刃锋利，宰杀剥皮都轻而易举。既是实用的工具，也是致命的武器。"
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "abyssor_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/necra_osteotome
+	name = "凿骨刀"
+	desc = "一把令人毛骨悚然的砍刀。刀柄取自一截人类脊椎，内有钢制刀茎加固。\
+	它提醒你，凡人皆有一死。"
+	possible_item_intents = list(/datum/intent/dagger/cut/rend, /datum/intent/dagger/chop/cleaver, /datum/intent/dagger/cut/heavy, /datum/intent/dagger/sucker_punch)
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "necra_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/noc_twilight
+	name = "暮光之牙"
+	desc = "一柄形似圆盘匕首的大刃。圆盘匕首很少用来投掷，这柄刀却在掷出时轻得出奇，握在手里又沉稳刚硬。\
+	诺克的信徒用着很是顺手。"
+	possible_item_intents = list(/datum/intent/dagger/thrust/quick, /datum/intent/dagger/cut, /datum/intent/dagger/thrust/pick/rondel, /datum/intent/dagger/sucker_punch)
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "noc_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/rondel/eora_misericorde
+	name = "慈悲匕首"
+	desc = "一把供副手持握的格挡匕首，也可用来赐予手下败将最后的慈悲。\
+	伊欧拉以爱庇佑，以恩典赦罪。"
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "eora_dagger"
+
+/obj/item/rogueweapon/huntingknife/idagger/steel/devilsknife
+	name = "魔鬼之刀"
+	desc = "形状更像一柄镰刀。相传赛利克斯曾在赌局中从一位大魔鬼手里赢来这种刀。\
+	这些只是简陋的仿品，刀刃上还挂着叮当作响的小铃铛。"
+	possible_item_intents = list(/datum/intent/dagger/cut/rend, /datum/intent/dagger/chop/cleaver, /datum/intent/dagger/cut/heavy, /datum/intent/dagger/sucker_punch)
+	icon = 'icons/roguetown/weapons/templar_daggers32.dmi'
+	icon_state = "devilsknife"
+

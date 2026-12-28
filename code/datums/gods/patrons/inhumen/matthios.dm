@@ -1,5 +1,6 @@
 /datum/patron/inhumen/matthios
 	name = "马西奥斯"
+	holy_knife = /obj/item/rogueweapon/huntingknife/idagger/steel/matthios
 	domain = "贪婪、盗窃、巨龙、真正的自由"
 	desc = "千面之马西奥斯没有真正固定的形态。有人视祂为快活的拦路强盗，有人视祂为乞者之神，还有人认为祂是群龙之父。但有一点可以确定：祂的追随者都憎恶阿斯特拉塔的贵族统治。"
 	worshippers = "拦路强盗、受压迫的农民、商人、奴隶、狗头人"
