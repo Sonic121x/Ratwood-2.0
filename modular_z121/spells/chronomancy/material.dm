@@ -216,12 +216,13 @@
 			if(tile != T && time_clear(T, tile, 1))
 				tiles += tile
 	var/list/wall_radii = list()
+	var/datum/z121_fight_wave/chrono/wave = new(H, 4)
 	for(var/turf/tile in tiles)
-		time_fx(tile, "danger", 0, 4)
+		time_fx(tile, "danger", 0, 4, wave)
 		var/obj/structure/time_wall/W = locate() in tile
 		if(W)
 			wall_radii[W] = W.burst_radius(H)
-			W.warn_burst(wall_radii[W], 4)
+			W.warn_burst(wall_radii[W], 4, H)
 	playsound(T, 'sound/items/stonestone.ogg', 38, TRUE)
 	addtimer(CALLBACK(src, PROC_REF(erupt), H, T, check_zone(H.zone_selected), tiles, enhanced, wall_radii), 4)
 	return TRUE

@@ -356,8 +356,12 @@
 	// 失联也可以在安全时取回自己的装备。
 	if(world.time >= dummy_level?.open_until && restore_combat_loadout(0, searching = TRUE))
 		return
-	// 失联后只按目击线索搜索，不再按旧射程倒退或原地等满耐力。
+	// 失联后只按目击线索搜索，不再按旧射程倒退。
 	if(resting && (!switch_to_walk() || !has_control() || !is_searching()))
+		return
+	// 刚绕过拐角脱离视线时不要立刻循原路追敌。冻结回耐时保留原搜索，避免无限等待。
+	if(resting && uses_full_rest_tactics() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA))
+		keep_watch()
 		return
 	if(level_landing_timer || !search_anchor || fighter.z != search_anchor.z || is_blind(fighter))
 		keep_watch()

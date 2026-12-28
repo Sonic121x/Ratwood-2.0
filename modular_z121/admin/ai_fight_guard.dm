@@ -225,12 +225,14 @@
 	if(value > 0)
 		return list("landing" = landing, "score" = value)
 
-/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing, datum/z121_cast_sighting/channel, push_out = FALSE)
+/datum/z121_ai_fight/proc/try_guard_kick(datum/status_effect/buff/clash/guard, turf/landing, datum/z121_cast_sighting/channel, push_out = FALSE, breakout = FALSE)
 	if(dummy_level || !validate() || evading || react_to_warnings() || visible_enemy_guard(/datum/status_effect/buff/clash) != guard || guard_kick_landing(fighter.loc) != landing)
 		return FALSE
 	if(channel && (!can_interrupt_cue(enemy, channel) || landing == enemy.loc))
 		return FALSE
 	if(push_out && !ward_push_safe(landing))
+		return FALSE
+	if(breakout && (!rest_control_plan?["kick"] || !rest_control_ready(rest_control_plan)))
 		return FALSE
 	ward_kick = push_out
 	planned_kick_landing = landing
@@ -240,7 +242,7 @@
 	if(channel)
 		kick_channel = channel
 		interrupt_attempt = channel
-	else if(!push_out)
+	else if(!push_out && !breakout)
 		last_kicked_guard = WEAKREF(guard)
 	before_kick_middle = fighter.mmb_intent
 	before_kick_used = fighter.used_intent
@@ -259,7 +261,7 @@
 		finish_interrupt_attempt(channel)
 	if(!QDELETED(src) && guard_kick)
 		// 前摇期间自然消失的架势不会通过 checkmiss 前的复核。踢击即使被招架也可能已破架。
-		var/broken = !channel && !push_out && kick_guard_verified && QDELETED(guard)
+		var/broken = !channel && !push_out && !breakout && kick_guard_verified && QDELETED(guard)
 		if(broken)
 			record_guard_break(TRUE, null, during_stationary)
 		if(push_out && ward_kick_landed && can_observe_enemy() && enemy.loc == landing && !known_star_ward(landing) && known_star_ward(fighter.loc))
@@ -308,7 +310,13 @@
 
 // checkmiss 是原生踢击在前摇后、通知目标破架前的最后一次检查。
 /datum/z121_ai_fight/proc/guard_kick_still_valid()
-	if(!validate() || targeting_disabled() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing || !can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
+	if(!validate() || targeting_disabled() || !fighter.cmode || evading || react_to_warnings() || !guard_kick || !planned_kick_landing || guard_kick_landing(fighter.loc) != planned_kick_landing)
+		return FALSE
+	if(rest_control_plan?["kick"])
+		if(!rest_control_ready(rest_control_plan) || fighter.used_intent != guard_kick || enemy.pulling || !(INTENT_KICK in fighter.possible_mmb_intents))
+			return FALSE
+		return planned_kick_landing == rest_push_landing(HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL) ? 2 : 1, TRUE) && can_spend_stamina(max(15, guard_kick.misscost), rest_control_budget())
+	if(!can_spend_stamina(max(15, guard_kick.misscost), defense_reserve(0)))
 		return FALSE
 	if(kick_channel)
 		kick_guard_verified = can_interrupt_cue(enemy, kick_channel) && !known_enemy_guard() && !warned_turfs[planned_kick_landing]

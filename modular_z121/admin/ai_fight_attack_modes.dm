@@ -338,6 +338,8 @@
 	if(paired && distance <= intent.reach)
 		if((opening && windup + follow_delay >= opening) || !pair_fits(intent, paired, swapping, first_impact, feint_setup, position))
 			return null
+	if((intent.cleave || paired?.cleave) && (!position || position == fighter.loc))
+		reserve += cleave_extra_reserve(intent) + cleave_extra_reserve(paired)
 	var/swing_weight = min(slow_swing_weight(intent), slow_swing_weight(paired))
 	var/late_weight = min(late_guard_weight(intent, first_impact), late_guard_weight(paired, first_impact + follow_delay, TRUE))
 	var/high_dodge = expect_dodge(armor_by_type, distance, first_impact, feint_setup)

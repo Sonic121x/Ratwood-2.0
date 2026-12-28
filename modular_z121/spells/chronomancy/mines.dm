@@ -41,6 +41,9 @@
 		M.name = pull ? "聚合地雷" : "排斥地雷"
 		M.color = pull ? "#B8A1FF" : "#FFBB73"
 		M.armed_at = world.time + 1 SECONDS
+		M.z121_time_wave = new(parent, null, "空间地雷")
+		for(var/turf/nearby in RANGE_TURFS(1, T))
+			M.z121_time_wave.wake_observers(nearby)
 		track(fields, M)
 		time_fx(T, "warning", 0, 10)
 		START_PROCESSING(SSfastprocess, M)
@@ -81,7 +84,7 @@
 		if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(src, get_turf(L), 1))
 			continue
 		STOP_PROCESSING(SSfastprocess, src)
-		time_fx(src, "danger", 2, 4)
+		time_fx(src, "danger", 2, 4, new /datum/z121_fight_wave/chrono(H, 4, "地雷爆炸"))
 		if(world.time >= group.next_warning)
 			group.next_warning = world.time + 4
 			playsound(src, 'sound/items/stonestone.ogg', 45, TRUE)

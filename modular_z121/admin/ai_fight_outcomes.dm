@@ -6,8 +6,14 @@
 	var/outcome_disrupted = FALSE
 	var/outcome_defensive_parry = FALSE
 
+// 入口拦截和原生回执认同一次出手。只有本次突围按下的空手推搡例外，不扩大日常普攻候选。
+/datum/z121_ai_fight/proc/submitted_melee_intent(datum/intent/intent, obj/item/weapon)
+	if(!weapon && intent?.type == INTENT_DISARM && intent == pressed_intent && rest_control_plan?["intent"] == intent)
+		return TRUE
+	return melee_intent(intent, weapon)
+
 /datum/z121_ai_fight/proc/begin_attack_outcome(datum/intent/intent, obj/item/weapon)
-	if(!releasing || swing_interrupted || usr != fighter || !melee_intent(intent, weapon))
+	if(!releasing || swing_interrupted || usr != fighter || !submitted_melee_intent(intent, weapon))
 		return FALSE
 	// 归属只在新出手时核对，已提交挥击的命中回执可晚于暂停或手动接管。
 	if(player && strike_control_revision != control_revision)

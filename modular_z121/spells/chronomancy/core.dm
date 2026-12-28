@@ -742,12 +742,15 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/list/hit_mobs = list()
 	var/near_well = FALSE
 	var/datum/component/chronomancy/chrono = isliving(H) ? H.GetComponent(/datum/component/chronomancy) : null
+	var/datum/z121_fight_wave/chrono/wave
+	if(preview)
+		wave = new(H, 3)
 	for(var/turf/T in ray_tiles)
 		if(++step > 7)
 			break
 		if(!preview && !hits && !magic_arrow && !near_well && chrono && chrono.gravity_well_covers_turf(H, T))
 			near_well = TRUE
-		time_fx(T, preview ? "warning" : (near_well ? "gravity" : "pulse"), 0, 3)
+		time_fx(T, preview ? "warning" : (near_well ? "gravity" : "pulse"), 0, 3, wave)
 		if(T.density)
 			if(!preview && !magic_arrow)
 				chrono_damage_buildings(H, T, 60, "土归土")
@@ -762,7 +765,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 					var/radius = W.burst_radius(H)
 					if(wall_radii)
 						wall_radii[W] = radius
-					W.warn_burst(radius, 3)
+					W.warn_burst(radius, 3, H)
 				else
 					W.shatter(H, wall_radii?[W])
 				continue

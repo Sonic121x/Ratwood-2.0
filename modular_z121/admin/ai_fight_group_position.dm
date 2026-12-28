@@ -486,7 +486,8 @@
 			best = tile
 			best_score = cost
 	if(!best)
-		return guarding
+		// 持架时四个正交方向都不能立即减压，仍让回气步法检查斜向和多步出口。
+		return guarding && !(recovering_stamina && uses_full_rest_tactics())
 	if(pressed_intent && (pressed_intent.movement_interrupt || !attack_lane_clear(best, enemy.loc, pressed_intent)))
 		cancel_press()
 	if(!move_one(best, purpose = urgent ? "脱离夹击" : "侧移减少来招", urgent = urgent))

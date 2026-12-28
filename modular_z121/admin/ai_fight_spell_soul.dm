@@ -68,14 +68,14 @@
 		from = next
 	return FALSE
 
-// 单纯横移不能躲掉索魂。重叠的其他预警仍走原有撤离路径。
-/datum/z121_ai_fight/proc/only_staff_soul()
+// 单纯横移不能躲掉跟随本人的锁定。重叠的其他预警仍走原有撤离路径。
+/datum/z121_ai_fight/proc/only_tracking_spells()
 	if(!length(spell_threats) || length(waves_here) || other_unknown_warnings[fighter.loc] || other_trap_on(fighter.loc) || burning_tiles[fighter.loc] || fire_warnings[fighter.loc])
 		return FALSE
 	var/list/other = warning_impacts[fighter.loc]
 	other = other ? other.Copy() : list()
 	for(var/datum/z121_spell_sighting/event as anything in spell_threats)
-		if(event.wave.z121_cover_rule != "soul")
+		if(event.wave.z121_cover_rule != "soul" && event.wave.z121_cover_rule != "freeze")
 			return FALSE
 		other -= event.impact_here
 	return !length(other)

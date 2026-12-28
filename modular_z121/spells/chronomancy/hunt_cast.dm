@@ -51,9 +51,15 @@
 	var/turf/locked_center = skill == "千刃回响" ? get_turf(src) : get_turf(L)
 	casting_until = world.time + delay
 	visible_message("<span class='danger'>[src]开始施展[skill]！</span>")
+	var/datum/z121_fight_wave/chrono/wave = new(src, delay)
+	// 中心格只有魔法伤害，周围格还可能被强制拉向中心。
+	var/datum/z121_fight_wave/chrono/drag
+	if(pull && locked_center)
+		drag = new(src, delay, "引力坍缩")
+		drag.z121_blocked_by_antimagic = FALSE
 	for(var/turf/T in pattern)
 		if(T)
-			time_fx(T, "danger", 0, delay)
+			time_fx(T, "danger", 0, delay, (drag && T != locked_center) ? drag : wave)
 	var/turf/warning_turf = (skill == "时序撕裂" || skill == "千刃回响") ? get_turf(src) : locked_center
 	if(warning_turf)
 		playsound(warning_turf, 'sound/magic/charged.ogg', 50, TRUE)

@@ -815,6 +815,11 @@
 	var/resting = !dummy_level?.basic && should_conserve_stamina(state.reserve)
 	if(avoid_running_charge(state.reserve))
 		return
+	// 刚进入回气时清掉尚未提交的进攻，避免旧蓄力挡住退步。已挥出的攻击仍等原生结算。
+	if(resting && uses_full_rest_tactics() && pressed_intent && !releasing)
+		cancel_press()
+		if(QDELETED(src) || !pilot_can_act())
+			return
 	if(holding_reactive_guard())
 		// 持架不妨碍步行。先处理侧后方新增的夹击或挥击，无安全出口时保留原生架势。
 		if(handle_flank(state.reserve, guarding = TRUE))
@@ -833,10 +838,16 @@
 			if(QDELETED(src))
 				return
 			needs_backup_hand = TRUE
+			// 断手、失械或武器损坏不应迫使有移动能力的角色留在攻击线内。
+			if(resting && uses_full_rest_tactics() && rest_route_step(escape_only = TRUE))
+				return
 			// 手部可能仍可触碰物品，即使当前没有可用的徒手攻击。
 			if((dummy_level && world.time < dummy_level.open_until) || enemy_attack_pending() || react_to_warnings())
 				return
-			if(length(weapon_losses) && try_recover_weapon(state.opening, first_only = TRUE))
+			if(length(weapon_losses) && try_recover_weapon(state.opening, first_only = TRUE, adjacent_only = resting && uses_full_rest_tactics()))
+				return
+			if(resting && uses_full_rest_tactics())
+				recover_in_motion(get_dist(fighter, enemy), state.reserve, enemy_attack_pending())
 				return
 			try_weapon_switch(state.opening, TRUE)
 			return
@@ -1472,7 +1483,8 @@
 	var/turf/contact = !is_searching() ? last_seen_tile : null
 	var/short_escape = purpose == "连续断线"
 	var/buffer_step = purpose == "回气加退"
-	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape || buffer_step)
+	var/detour_step = purpose == "回气绕行"
+	var/resting_step = recovering_stamina && !dummy_level?.basic && (purpose == "一步断线" || short_escape || buffer_step || detour_step)
 	var/picking_up = purpose == "拾回武器" || purpose == "争夺增益"
 	var/own
 	var/other
@@ -1495,10 +1507,13 @@
 	var/planned_exit = resting_step && uses_rest_footwork()
 	if(contact && !urgent && !planned_exit && defer_rest_entry(origin, destination))
 		return FALSE
-	if(short_escape || planned_exit || buffer_step)
+	if(short_escape || planned_exit || buffer_step || detour_step)
 		if(!has_control() || !can_observe_enemy() || fighter.pulling || evading || urgent || fighter.doing || attack_unresolved())
 			return FALSE
-		if(buffer_step)
+		if(detour_step)
+			if(!rest_detour_matches(origin, destination, contact))
+				return FALSE
+		else if(buffer_step)
 			if(!planned_exit || !rest_buffer_matches(origin, destination, contact))
 				return FALSE
 		else
@@ -1519,6 +1534,7 @@
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
 	moving = TRUE
 	var/step_revision = vision_revision
+	var/ready_before = retreat_ready()
 	door_action = push_door
 	attempted_tile = destination
 	move_actor(origin, destination)
@@ -1566,7 +1582,7 @@
 		if(urgent && !evading && !escaping_trap)
 			note_strike_escape(origin, destination)
 		if(contact)
-			note_spacing_move(origin, destination, contact, purpose, urgent, own, other, ran)
+			note_spacing_move(origin, destination, contact, purpose, urgent, own, other, ran, ready_before)
 			if(!urgent && !dummy_level?.basic && ((resting_step && !planned_exit) || purpose == "预防下一击"))
 				note_defensive_landing(origin, destination, contact, purpose, step_revision)
 		if(ran)

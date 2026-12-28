@@ -173,6 +173,8 @@
 	return TRUE
 
 /datum/z121_ai_fight/proc/can_afford_attack(mode)
+	if(rest_control_plan)
+		return rest_control_affordable(mode)
 	var/datum/intent/intent = fighter.a_intent
 	var/obj/item/weapon = fighter.get_active_held_item()
 	if(!usable_attack_intent(intent, weapon))
@@ -182,7 +184,12 @@
 		return FALSE
 	var/delay = pressed_intent ? remaining_press_windup() : attack_windup(intent)
 	var/reserve = defense_reserve(opening_time_left())
-	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay), limited_reply_budget(reserve)))
+	// 蓄力、换手或侧移后，按实际出手时两击各自的横扫范围重新预留。
+	var/datum/intent/paired
+	if(!duel && !recovering_stamina && length(opponents) >= 3)
+		paired = planned_paired_intent(weapon, FALSE, delay)
+		reserve += cleave_extra_reserve(intent) + cleave_extra_reserve(paired)
+	if(can_spend_stamina(next_attack_cost(intent, weapon, mode = mode, delay = delay, paired_intent = paired), limited_reply_budget(reserve)))
 		return TRUE
 	// 负担不起一招高消耗攻击不代表必须退出交锋。
 	if(dummy_level?.basic)

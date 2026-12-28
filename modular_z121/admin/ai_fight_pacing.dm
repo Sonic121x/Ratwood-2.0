@@ -24,6 +24,8 @@
 	var/rest_wait_total = 0
 	var/rest_resume_budget = 0
 	var/rest_completions = 0
+	// 与原地还击共用本轮机会。改道、换敌、收回控制权均不能再发一次。
+	var/rest_control_used = FALSE
 	var/rest_end_delay = 0
 	var/resume_delay = 0
 	var/datum/z121_intent_recap/resume_attacks = new
@@ -106,14 +108,23 @@
 		return FALSE
 	// 有安全退路时先撤。移动冷却或暂时不能行动都不能据此放行还击。
 	var/protect_recovery = uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
-	var/needs_exit = protect_recovery || rest_escape_priority()
+	var/full_rest = uses_full_rest_tactics()
+	var/needs_exit = full_rest || protect_recovery || rest_escape_priority()
 	if(needs_exit && rest_route_step(escape_only = TRUE))
 		return TRUE
-	if(!threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
+	if(QDELETED(src) || !recovering_stamina || is_searching())
 		return TRUE
-	// 自然回耐时完整 AI 只在持续受压、无路且已确认破绽时出手。冻结回耐沿用原应急窗口。
-	var/no_exit = !dummy_level && !rest_reply_used && !isnull(rest_no_exit_at) && rest_no_exit_at == world.time
-	if((!protect_recovery || no_exit) && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
+	var/no_exit = full_rest && !isnull(rest_no_exit_at) && rest_no_exit_at == world.time && fighter.loc == rest_escape_from && last_seen_tile == rest_escape_target && !length(rest_escape_path)
+	// 没有完成寻路、正在等移动冷却、已经脱险都不能借用突围机会。
+	if(no_exit && !rest_reply_used && !rest_control_used && !threatened && !enemy_attack_pending())
+		if(try_rest_breakout(distance) || QDELETED(src) || rest_control_used)
+			return TRUE
+	// 仍在攻击线内、退路尚未查完时也不为争夺增益改变移动目的。
+	if((!full_rest || rest_escape_check != world.time) && !threatened && !enemy_attack_pending() && !pending_counter() && try_field_position(distance, TRUE))
+		return TRUE
+	// 即使自然恢复被冻结，也不能在控制失败后追加攻击或主动贴近。
+	var/allow_reply = full_rest ? (no_exit && !rest_reply_used && !rest_control_used && rest_reply_opening()) : !protect_recovery
+	if(allow_reply && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
 		var/reason = protect_recovery ? "受压破绽快攻" : rest_reply_window(distance)
 		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason, protect_recovery))
 			return TRUE
@@ -167,6 +178,9 @@
 		rest_parry_delay += max(0, world.time - max(rest_started_at, previous_fatigue))
 
 /datum/z121_ai_fight/proc/anticipate_rest(balance, reserve)
+	// 遭追击或已经看见起手时，提前预留一次防守，不必先被打到才开始拉距。
+	if(uses_full_rest_tactics() && balance <= reserve + recent_defense_cost() && (rest_chased_recently() || (!is_searching() && enemy_attack_pending())))
+		return TRUE
 	if(balance >= fighter.max_stamina * 0.5 || isnull(defense_paid_at) || world.time > defense_paid_at + 4 SECONDS)
 		return FALSE
 	return balance - 2 * recent_defense_cost() <= reserve
@@ -251,6 +265,7 @@
 
 /datum/z121_ai_fight/proc/change_rest_phase(active)
 	finish_ranged_rest(!active)
+	rest_control_used = FALSE
 	if(active)
 		rest_round_replies = 0
 		clear_pace_hold()

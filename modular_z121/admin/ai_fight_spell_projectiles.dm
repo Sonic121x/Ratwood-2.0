@@ -45,6 +45,7 @@
 		/obj/projectile/magic/ice_burst, /obj/projectile/magic/seeker_orb,
 		/obj/projectile/energy/stygian, /obj/projectile/magic/azurean_pilum,
 		/obj/projectile/magic/skyrend_arrow, /obj/projectile/magic/leyline_arrow,
+		/obj/projectile/magic/time_bolt, /obj/projectile/chrono_singularity,
 		/obj/projectile/magic/z121_spatial_slash, /obj/projectile/magic/acidsplash,
 		/obj/projectile/energy/mini_magic_missile, /obj/projectile/energy/pain_spell_bolt,
 		/obj/projectile/energy/aphrodisiac_spell_bolt, /obj/projectile/magic/mockery_note,
@@ -102,10 +103,17 @@
 /obj/projectile/proc/z121_wake_flight_observers()
 	if(QDELETED(src) || !isturf(loc) || !z121_known_spell_flight())
 		return
+	var/chrono = istype(src, /obj/projectile/magic/time_bolt) || istype(src, /obj/projectile/chrono_singularity)
 	for(var/mob/living/carbon/human/body in range(5, src))
+		if(chrono && body.z121_combat_ai?.dummy_level)
+			continue
 		body.z121_combat_ai?.queue_warning_scan()
 
 /obj/projectile/magic/fire(angle, atom/direct_target)
+	. = ..()
+	z121_wake_flight_observers()
+
+/obj/projectile/chrono_singularity/fire(angle, atom/direct_target)
 	. = ..()
 	z121_wake_flight_observers()
 
@@ -134,6 +142,11 @@
 
 // 原生的神术和疫病魔箭不检查普通反魔法。只读本人的确定性免疫，不触发护盾或抗魔判定。
 /datum/z121_ai_fight/proc/spell_flight_harmful(obj/projectile/bolt, antimagic)
+	// 奇点箭本体是物理直击，抗魔仅抵抗定身与落地收缩。同调同时免除两段。
+	if(istype(bolt, /obj/projectile/chrono_singularity))
+		return !dummy_level && !chrono_attuned(bolt.firer, fighter)
+	if(istype(bolt, /obj/projectile/magic/time_bolt))
+		return !dummy_level && !antimagic && !chrono_attuned(bolt.firer, fighter)
 	if(istype(bolt, /obj/projectile/bullet) || istype(bolt, /obj/projectile/z121_alpha) || istype(bolt, /obj/projectile/paint_splat))
 		return TRUE
 	if(istype(bolt, /obj/projectile/magic/zizo_orb))
@@ -306,6 +319,9 @@
 	return null
 
 /datum/z121_ai_fight/proc/spell_flight_body(obj/projectile/bolt, turf/tile, list/visible, possible_splinter = FALSE)
+	// 时空弹体可以穿过同调者。不能查询旁人的同调关系，也不能把他们当成可靠掩体。
+	if(istype(bolt, /obj/projectile/magic/time_bolt) || istype(bolt, /obj/projectile/chrono_singularity))
+		return null
 	// 弧射及追踪弹不能把中间角色当成掩体，弹射后原发射者也可能被命中。
 	if((bolt.arcshot && !possible_splinter) || bolt.homing || (bolt.pass_flags & PASSMOB) || istype(bolt, /obj/projectile/magic/seeker_orb))
 		return null

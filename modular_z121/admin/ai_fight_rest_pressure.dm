@@ -24,6 +24,8 @@
 	var/critical_holds = 0
 	var/critical_resumes = 0
 	var/gain_holds = 0
+	// 只在这次突围动作的原生调用中存活。换手重建意图，不能凭同名招式沿用权限。
+	var/list/rest_control_plan
 
 /datum/z121_ai_fight/proc/forget_rest_pursuit()
 	rest_approach_at = null
@@ -115,7 +117,7 @@
 
 // 无出口只认本拍真正检查过的落点。连续追近或实付招架只是压力，另须目击仍有效的破绽。
 /datum/z121_ai_fight/proc/can_answer_rest_pressure()
-	if(dummy_level || !recovering_stamina || rest_reply_used || isnull(rest_no_exit_at) || rest_no_exit_at != world.time || length(rest_escape_path))
+	if(dummy_level || !recovering_stamina || rest_reply_used || rest_control_used || isnull(rest_no_exit_at) || rest_no_exit_at != world.time || length(rest_escape_path))
 		return FALSE
 	if(!rest_buffer_reason() || rest_gain_near() || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || is_searching() || targeting_disabled() || recovering_from_clash())
 		return FALSE
@@ -124,6 +126,114 @@
 	if(fighter.loc != rest_escape_from || enemy.loc != rest_escape_target || !can_observe_enemy() || !rest_reply_opening())
 		return FALSE
 	return !enemy_attack_pending() && !enemy_hand_may_answer() && !known_enemy_guard() && !rest_reply_exposed() && !recent_ranged_pressure()
+
+// 无路只在起手当拍有效。蓄力和踢击结算时重查现场，不能跨过换敌、接管或本人移位。
+/datum/z121_ai_fight/proc/rest_control_ready(list/plan)
+	if(!uses_full_rest_tactics() || !recovering_stamina || rest_reply_used || !has_control() || is_searching() || !ishuman(enemy) || !can_observe_enemy())
+		return FALSE
+	if(plan && (!rest_control_used || plan["control"] != control_revision || plan["vision"] != vision_revision || plan["opponent"] != enemy || plan["target"] != enemy.loc || plan["origin"] != fighter.loc))
+		return FALSE
+	if(moving || evading || !can_walk_for_combat() || fighter.doing || fighter.restrained() || fighter.resting || !(fighter.mobility_flags & MOBILITY_STAND) || !defense_available())
+		return FALSE
+	if(targeting_disabled() || enemy.buckled || enemy.anchored || enemy.throwing || !(enemy.mobility_flags & MOBILITY_STAND) || !fighter.Adjacent(enemy) || get_dist(fighter, enemy) != 1)
+		return FALSE
+	if(HAS_TRAIT(fighter, TRAIT_PACIFISM) || recovering_from_clash() || fighter.has_status_effect(/datum/status_effect/buff/clash) || fighter.has_status_effect(/datum/status_effect/buff/clash/limbguard))
+		return FALSE
+	if(pawn_ground_danger(fighter.loc) || other_trap_on(fighter.loc) || enemy_attack_pending() || enemy_hand_may_answer() || rest_reply_exposed() || recent_ranged_pressure())
+		return FALSE
+	return !plan || world.time == plan["started"] || !rest_control_exit_open()
+
+// 踢击前摇或蓄力期间出口可能重新开放。这里只重查一步，不在原生攻击调用内直接移动。
+/datum/z121_ai_fight/proc/rest_control_exit_open()
+	var/turf/origin = fighter.loc
+	var/reach = max(1, visible_enemy_reach())
+	var/datum/intent/longest = rest_longest_intent(reach)
+	if(rest_clearance(origin, reach, longest))
+		return TRUE
+	var/list/visible = turn_view()
+	var/list/shooters = ranged_contacts(visible)
+	var/shots = ranged_exposure(origin, shooters, visible)
+	var/risk = group_exposure(origin)
+	for(var/direction in GLOB.alldirs)
+		var/turf/tile = get_step(origin, direction)
+		if(!tile || pawn_ground_danger(tile) || !rest_escape_edge(origin, tile, shooters, visible, shots, risk))
+			continue
+		if(rest_clearance(tile, reach, longest) || get_dist(tile, enemy) > get_dist(origin, enemy))
+			return TRUE
+	return FALSE
+
+// 不把旁人当成撞墙机会。只有踢击能借可见实墙击倒，推搡和猛砸至少要能让出一格。
+/datum/z121_ai_fight/proc/rest_push_landing(steps, kick = FALSE)
+	var/turf/landing = enemy.loc
+	var/direction = get_dir(fighter, enemy)
+	for(var/i in 1 to steps)
+		var/turf/tile = get_step(landing, direction)
+		if(!tile || !sees(tile) || (locate(/mob/living) in tile) || pawn_ground_danger(tile) || tile.z121_automatic_transfer())
+			return
+		if(!landing.z121_walk_edge(enemy, tile))
+			if(!tile.density)
+				return
+			if(landing == enemy.loc)
+				return kick ? landing : null
+			break
+		landing = tile
+	// 拒绝把长兵对手送回其射程内。强力踢击可额外击倒，蛇尾按实际推距判断。
+	var/reach = visible_enemy_reach()
+	if((reach && get_dist(fighter, landing) > reach) || (kick && HAS_TRAIT(fighter, TRAIT_STRONGKICK) && !HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL)))
+		return landing
+
+// 控制可以动用部分储备，但按最坏失手开销逐笔预留，支付下一次防守后也不能力竭。
+/datum/z121_ai_fight/proc/rest_control_budget(delay = 0)
+	var/datum/intent/incoming = expected_enemy_strike()
+	if(incoming && rhythm_expected_at + (incoming.swingdelay_type ? incoming.swingdelay : 0) <= world.time + delay + world.tick_lag)
+		return INFINITY
+	return max(last_defense_budget(incoming), recent_defense_cost()) + 1
+
+/datum/z121_ai_fight/proc/try_rest_breakout(distance)
+	if(distance != 1 || rest_control_plan || rest_control_used || rest_reply_used || isnull(rest_no_exit_at) || rest_no_exit_at != world.time || length(rest_escape_path))
+		return FALSE
+	if(fighter.loc != rest_escape_from || enemy.loc != rest_escape_target || world.time < max(movement_ready_at(), special_recovery_until) || attack_unresolved() || fighter.is_swinging() || !rest_control_ready())
+		return FALSE
+	if(!validate() || react_to_warnings())
+		return TRUE
+	var/list/plan = rest_hand_control(TRUE)
+	if(!plan && hand_ready() && (INTENT_KICK in fighter.possible_mmb_intents) && !enemy.pulling)
+		var/datum/intent/kick/kick_type = INTENT_KICK
+		var/turf/landing = guard_kick_landing(fighter.loc)
+		if(landing && landing == rest_push_landing(HAS_TRAIT(fighter, TRAIT_LAMIAN_TAIL) ? 2 : 1, TRUE) && can_spend_stamina(max(15, initial(kick_type.misscost)), rest_control_budget(initial(kick_type.swingdelay))))
+			plan = list("kick" = TRUE, "landing" = landing, "reason" = "踢击突围")
+	if(!plan)
+		plan = rest_hand_control(FALSE)
+	if(!plan)
+		return FALSE
+	plan["opponent"] = enemy
+	plan["started"] = world.time
+	plan["origin"] = fighter.loc
+	plan["target"] = enemy.loc
+	plan["vision"] = vision_revision
+	plan["control"] = control_revision
+	rest_control_plan = plan
+	// 先扣机会再交给原生输入。被挡、挥空、中途撤销和换手失败都不能追加第二击。
+	rest_control_used = TRUE
+	note_rest_decision("尝试控制", plan["reason"])
+	if(plan["kick"])
+		try_guard_kick(visible_enemy_guard(/datum/status_effect/buff/clash), plan["landing"], breakout = TRUE)
+	else if(plan["offhand"])
+		use_offhand_counter(plan["index"], fallback_plan = plan)
+	else
+		var/datum/intent/previous = fighter.a_intent
+		if(apply_attack_intent(plan))
+			perform_rest_control(plan, plan["intent"])
+			// 未接管、未换装时才收回临时推搡或猛砸，不让下一次普通攻击沿用它。
+			if(!QDELETED(src) && !QDELETED(previous) && has_control() && plan["control"] == control_revision && !fighter.atkswinging && fighter.a_intent == plan["intent"] && previous != fighter.a_intent)
+				var/index = fighter.possible_a_intents.Find(previous)
+				if(index)
+					fighter.rog_intent_change(index)
+	if(!QDELETED(src))
+		rest_control_plan = null
+		if(pilot_can_act() && !is_searching())
+			schedule_extra_turn(urgent = TRUE)
+	return TRUE
 
 // 取最近两次独立防守实付中的较高值。实付已含过热修正，不再乘第二次。
 // 没有近期样本时至少按一次基础招架预算。

@@ -266,7 +266,7 @@
 		return INFINITY
 	if(attack_windup(pressed_intent) || !attack_lane_clear(fighter.loc, enemy.loc, pressed_intent))
 		return INFINITY
-	if((plan["critical"] || plan["pressured"]) && dual_finisher_due(fighter.get_active_held_item(), FALSE))
+	if((plan["critical"] || plan["pressured"] || uses_full_rest_tactics()) && dual_finisher_due(fighter.get_active_held_item(), FALSE))
 		return INFINITY
 	return rest_strike_budget(max(default_reserve, plan["rest_budget"]), plan["pressured"], plan["critical"], plan)
 
@@ -304,12 +304,15 @@
 	budget = rest_strike_budget(max(budget, balance - (tight ? 1 : 2) * BASE_PARRY_STAMINA_DRAIN), pressured, critical)
 	if(balance < budget)
 		return FALSE
-	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical || pressured)
+	var/full_rest = uses_full_rest_tactics()
+	var/list/reply = immediate_reply(distance, budget, resting = TRUE, single_strike = critical || pressured || full_rest)
 	if(!reply)
 		return FALSE
 	if(!secure_strike(reply) && conserve_by_binding() && prefer_bind_now())
 		defense_hold_at = world.time
 		return TRUE
+	if(full_rest && !secure_strike(reply))
+		return FALSE
 	if(!switch_to_walk())
 		return FALSE
 	if(critical)
@@ -352,6 +355,9 @@
 	else
 		acted = submit_rest_strike(reply)
 	rest_reply_active = null
+	// 松键前还需复核剩余次数。提交后即使原生动作被中断，本轮也不再尝试控制或还击。
+	if(full_rest && !QDELETED(src) && recovering_stamina)
+		rest_reply_used = TRUE
 	if(!QDELETED(src) && rest_replies.attempts > before)
 		rest_reply_serial = rest_pressure_serial
 		rest_reply_balance = balance
@@ -372,7 +378,7 @@
 	if(budget == INFINITY)
 		return FALSE
 	if(swapped)
-		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE, single_strike = critical || pressured)
+		var/list/fresh = immediate_reply(get_dist(fighter, enemy), budget, resting = TRUE, single_strike = critical || pressured || uses_full_rest_tactics())
 		if(!fresh || fresh["intent"] != swapped || fresh["mode"] != reply["mode"] || fresh["parry_risk"])
 			return FALSE
 		reply = fresh.Copy()
@@ -389,7 +395,7 @@
 	var/payment = next_attack_cost(intent, weapon, mode = reply["mode"], paired_intent = paired, per_payment = !dummy_level)
 	if(dummy_level ? !can_spend_stamina(payment, budget) : fighter.max_stamina - fighter.stamina - payment < budget)
 		return FALSE
-	if((critical || pressured) && (paired || !secure_strike(reply)))
+	if((critical || pressured || uses_full_rest_tactics()) && (paired || !secure_strike(reply)))
 		return FALSE
 	if(critical || !dummy_level)
 		selection["intent"] = intent
@@ -405,6 +411,8 @@
 	if(after <= before)
 		return TRUE
 	if(recovering_stamina && !dummy_level?.basic)
+		if(purpose == "回气绕行")
+			return rest_detour_matches(origin, step, last_seen_tile)
 		if(purpose == "回气加退")
 			return rest_buffer_matches(origin, step, last_seen_tile)
 		if(purpose == "连续断线")
@@ -431,13 +439,14 @@
 /datum/z121_ai_fight/proc/committed_threat()
 	return enemy.swing_state && observed_victim?.resolve() == fighter && enemy.is_swinging()
 
-/datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other, ran)
-	var/ready_before = retreat_ready()
+/datum/z121_ai_fight/proc/note_spacing_move(turf/origin, turf/step, turf/contact, purpose, urgent, own, other, ran, ready_before)
+	if(isnull(ready_before))
+		ready_before = retreat_ready()
 	var/from_range = get_dist(origin, contact)
 	var/to_range = get_dist(step, contact)
 	distance_changes["[from_range]→[to_range]"]++
 	var/rest_cut = purpose == "一步断线" || purpose == "连续断线"
-	var/ordinary_retreat = !urgent && purpose && !rest_cut && purpose != "回气加退" && purpose != "拾回武器" && purpose != "争夺增益" && !is_searching() && to_range > from_range
+	var/ordinary_retreat = !urgent && purpose && !rest_cut && purpose != "回气加退" && purpose != "回气绕行" && purpose != "拾回武器" && purpose != "争夺增益" && !is_searching() && to_range > from_range
 	// 落地时一次性记账。普通断线包含绕障后格距不变的情形。回气断线即使走到掩体后
 	// 刚好失去视野也保留编号，下一轮真实交锋才会重新放行。
 	if(!dummy_level?.basic && !urgent && (ishuman(enemy) || (rest_cut && uses_rest_footwork())) && (ordinary_retreat || rest_cut || (purpose == "预防下一击" && !is_searching())))

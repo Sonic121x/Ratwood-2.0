@@ -89,6 +89,16 @@
 	var/pawn_vision = uses_pawn_vision()
 	for(var/datum/z121_fight_wave/wave as anything in spell_sightings)
 		var/datum/z121_spell_sighting/event = spell_sightings[wave]
+		// 时间停滞结算时才重新检查施法距离，原地标和已离开的格子都不能继续封路。
+		if(wave.z121_cover_rule == "freeze")
+			event.tiles.Cut()
+			event.pawn_observed = FALSE
+			if(visible && world.time < wave.expected_at)
+				var/mob/living/source = wave.caster?.resolve()
+				if(group_can_see(source, visible) && !time_freeze_cover(source.loc, fighter.loc, visible))
+					event.z121_flight_from = source.loc
+					note_spell_hazard(wave, fighter.loc, wave.expected_at, "延迟")
+			continue
 		if(pawn_vision)
 			prepare_pawn_spell(event, visible)
 			continue
@@ -150,7 +160,7 @@
 			// 原生回执仅供复盘计数。
 			spell_wave_count += wave.z121_settled_hits - event.last_wave
 			event.last_wave = wave.z121_settled_hits
-		if(pawn_vision)
+		if(pawn_vision || istype(wave, /datum/z121_fight_wave/chrono))
 			for(var/deadline in wave.z121_spell_hits)
 				if(deadline >= world.time)
 					break

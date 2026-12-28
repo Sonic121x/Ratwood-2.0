@@ -96,12 +96,14 @@
 	var/list/interrupt_problems = list()
 
 // 仅凭图标能辨认的进攻法术。同图标的其他技能若不能同样打断，退回普通施法提示。
-/proc/z121_offensive_rune(obj/effect/spell_rune/rune, ranged_only = FALSE)
+/proc/z121_offensive_rune(obj/effect/spell_rune/rune, ranged_only = FALSE, limited = FALSE)
 	var/static/list/by_icon
 	var/static/list/ranged_icons
+	var/static/list/chrono_icons
 	if(!by_icon)
 		by_icon = list()
 		ranged_icons = list()
+		chrono_icons = list()
 		// 认出攻击法印只允许调整走位。是否可抢断仍由原有的独立名单和公开标记决定。
 		var/list/ranged = typecacheof(list(
 			/datum/action/cooldown/spell/projectile/arc_bolt, /datum/action/cooldown/spell/projectile/lightning_bolt,
@@ -112,8 +114,11 @@
 			/datum/action/cooldown/spell/projectile/azurean_pilum, /datum/action/cooldown/spell/projectile/gravel_blast,
 			/datum/action/cooldown/spell/projectile/stygian_efflorescence, /datum/action/cooldown/spell/projectile/frost_bolt,
 			/datum/action/cooldown/spell/projectile/z121_spatial_slash,
+			/datum/action/cooldown/spell/chrono/bolt, /datum/action/cooldown/spell/chrono/ashes,
+			/datum/action/cooldown/spell/chrono/dust,
 			/datum/action/cooldown/spell/projectile/rimecast, /datum/action/cooldown/spell/void_beam))
 		var/list/known = typecacheof(list(
+			/datum/action/cooldown/spell/chrono/freeze, /datum/action/cooldown/spell/chrono/stabilize,
 			/datum/action/cooldown/spell/void_beam, /datum/action/cooldown/spell/mass_crush,
 			/datum/action/cooldown/spell/frozen_mist, /datum/action/cooldown/spell/geas,
 			/datum/action/cooldown/spell/greater_thunderstrike, /datum/action/cooldown/spell/levinstroke,
@@ -127,6 +132,8 @@
 			if(initial(spell.hide_charge_effect) || !initial(spell.button_icon_state))
 				continue
 			var/key = "[initial(spell.button_icon)]/[initial(spell.button_icon_state)]"
+			if(ispath(spell, /datum/action/cooldown/spell/chrono))
+				chrono_icons[key] = TRUE
 			if(!ranged[spell])
 				ranged_icons[key] = FALSE
 			else if(isnull(ranged_icons[key]))
@@ -140,7 +147,10 @@
 				var/datum/action/cooldown/spell/other = by_icon[key]
 				if(initial(other.name) != initial(spell.name))
 					by_icon[key] = FALSE
-	return ranged_only ? ranged_icons["[rune.icon]/[rune.icon_state]"] : by_icon["[rune.icon]/[rune.icon_state]"]
+	var/sign_key = "[rune.icon]/[rune.icon_state]"
+	if(limited && chrono_icons[sign_key])
+		return null
+	return ranged_only ? ranged_icons[sign_key] : by_icon[sign_key]
 
 /datum/z121_ai_fight/proc/clear_cast_sightings()
 	refresh_soul_watch(null)
@@ -202,14 +212,14 @@
 			cue.display_state = rune?.icon_state
 			cue.first_seen = world.time
 			cue.volley = volley
-			var/datum/action/cooldown/spell/profile = rune ? z121_offensive_rune(rune) : null
+			var/datum/action/cooldown/spell/profile = rune ? z121_offensive_rune(rune, limited = !!dummy_level) : null
 			cue.disruptible = !!profile
 			cue.label = volley ? "万箭齐发" : (profile ? initial(profile.name) : "未辨明施法")
 			if(rune && !volley && !profile)
 				cue.classify_support(rune)
 			if(cue.staff && self_soul_lock())
 				spell_event(cue.label, "目击索魂引导", "自身收到锁定提示")
-			if(volley || (rune && z121_offensive_rune(rune, TRUE)))
+			if(volley || (rune && z121_offensive_rune(rune, TRUE, limited = !!dummy_level)))
 				observe_ranged_cue(caster, "法术", cast = cue)
 			seen_cast_names[cue.label]++
 			dummy_record?.event("目击施法", "[cue.label]·[volley ? "悬浮兵器" : (rune ? "头顶法印" : "脚下符文")]")
@@ -264,7 +274,7 @@
 
 // 多人粗选不切换 enemy 试算，不把陌生施法者加入敌人列表。
 /datum/z121_ai_fight/proc/cast_interrupt_step(mob/living/caster, datum/z121_cast_sighting/cue, reserve)
-	if(cue.stepped || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.confused || fighter.pulling || fighter.pulledby)
+	if(saving_stamina() || cue.stepped || world.time < movement_ready_at() || !can_walk_for_combat() || fighter.confused || fighter.pulling || fighter.pulledby)
 		return
 	var/turf/origin = fighter.loc
 	var/turf/best
@@ -342,7 +352,7 @@
 			return TRUE
 		if(fighter.loc != origin || !can_interrupt_cue(enemy, cue, max(0.1 SECONDS, evasion_step_interval(origin, get_dir(origin, step)))) || !interrupt_in_range(enemy, step, cue, reserve) || !safe_footwork_step(origin, step))
 			return FALSE
-		if(!switch_to_walk() || !pilot_can_act() || fighter.loc != origin || !can_observe_enemy() || live_cast_cue(enemy) != cue)
+		if(!switch_to_walk() || !pilot_can_act() || saving_stamina() || fighter.loc != origin || !can_observe_enemy() || live_cast_cue(enemy) != cue)
 			return TRUE
 		if(move_one(step, purpose = "打断补步") && !QDELETED(src))
 			cue.stepped = TRUE

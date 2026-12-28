@@ -134,6 +134,8 @@
 		return FALSE
 	if(wave.z121_cover_rule == "soul")
 		return staff_soul_cover(event.z121_flight_from, tile, visible)
+	if(wave.z121_cover_rule == "freeze")
+		return time_freeze_cover(event.z121_flight_from, tile, visible)
 	if(istype(wave, /datum/z121_fight_wave/spell_flight))
 		return spell_flight_cover(wave, tile, visible)
 	var/turf/from = wave.z121_origin

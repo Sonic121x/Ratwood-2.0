@@ -16,6 +16,18 @@
 				others |= other
 	return TRUE
 
+// 主目标闪避时不会触发顺势劈，普通预算已含一次失误。副目标闪避不占命中名额，
+// 即使横扫有命中上限，也要为其余每个可见敌人的闪避分别留耐。
+/datum/z121_ai_fight/proc/cleave_extra_reserve(datum/intent/intent)
+	if(!intent?.cleave || !intent.dodgeable_intent || !intent.misscost || duel || recovering_stamina || length(opponents) < 3)
+		return 0
+	if(is_searching() || !can_observe_enemy(turn_cache_valid() ? turn_view() : null) || get_dist(fighter, enemy) > intent.reach)
+		return 0
+	var/list/others = list()
+	if(!cleave_safe(intent.cleave, enemy, intent.cleave.get_cleave_turfs(fighter, get_turf(enemy)), others))
+		return 0
+	return max(0, length(others) - 1) * estimated_stamina_cost(intent.misscost)
+
 // 首击的击退或换位可能移动顺势劈的中心，不能沿用挥击前检查过的旧格。
 // 只包住原生顺势劈调用，不自行执行攻击、招架、伤害或扣除耐力。
 /obj/item/rogueweapon/execute_cleave(mob/living/user, turf/origin, mob/living/primary)

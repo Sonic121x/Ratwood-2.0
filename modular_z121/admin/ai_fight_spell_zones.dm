@@ -72,14 +72,127 @@
 	SIGNAL_HANDLER
 	queue_warning_scan()
 
+// 共享图案的同调、命中闪光和系绳提示没有预警凭据。只将真正画出的危险格交给观察者。
+// 施法者引用只用于排除本人及本人的同调，不提供施法目标、法力、视野外的落点或周围人员。
+/datum/z121_fight_wave/chrono
+	var/datum/weakref/wall_trigger
+
+/datum/z121_fight_wave/chrono/New(mob/living/source, delay, title = "时空预警", mob/living/trigger)
+	..(title, source, world.time, null, delay ? world.time + delay : null)
+	z121_blocked_by_antimagic = TRUE
+	if(trigger && trigger != source)
+		wall_trigger = WEAKREF(trigger)
+
+/datum/z121_fight_wave/chrono/proc/affects(mob/living/body)
+	var/mob/living/source = caster?.resolve()
+	var/mob/living/trigger = wall_trigger?.resolve()
+	return body != source && body != trigger && !chrono_attuned(source, body) && (!trigger || !chrono_attuned(trigger, body))
+
+/datum/z121_fight_wave/chrono/proc/wake_observers(turf/tile)
+	for(var/mob/living/carbon/human/body in tile)
+		var/datum/z121_ai_fight/session = body.z121_combat_ai
+		if(session && !session.dummy_level)
+			session.queue_warning_scan()
+
+/obj/effect/time_fx/var/tmp/datum/z121_fight_wave/chrono/z121_time_wave
+/obj/effect/time_field/var/tmp/datum/z121_fight_wave/chrono/z121_time_wave
+/obj/structure/chrono_mine/var/tmp/datum/z121_fight_wave/chrono/z121_time_wave
+
+// 与 time_clear 的阻挡条件一致。看不清中间格时返回未知，既不延伸危险区也不认作掩体。
+/datum/z121_ai_fight/proc/time_line_blocked(turf/center, turf/tile, list/visible)
+	if(get_dist(tile, center) <= 1)
+		return FALSE
+	for(var/turf/between in getline(center, tile))
+		if(between == center || between == tile)
+			continue
+		if(!chase_tile_visible(between, visible))
+			return null
+		if(between.density)
+			return TRUE
+		for(var/obj/barrier in between)
+			if(barrier.density && (barrier.opacity || istype(barrier, /obj/structure/time_wall) || istype(barrier, /obj/structure/mineral_door) || istype(barrier, /obj/structure/roguewindow)) && spell_visible(barrier, visible))
+				return TRUE
+	return FALSE
+
+// 只有本人收到锁定提示且亲眼看到施法者时，才尝试在定身前离开射程或切断视线。
+/datum/z121_ai_fight/proc/notice_time_freeze(mob/living/source, delay)
+	if(dummy_level || !has_control() || !group_can_see(source))
+		return
+	var/datum/z121_fight_wave/chrono/wave = new(source, delay, "时间停滞")
+	wave.z121_cover_rule = "freeze"
+	note_spell_hazard(wave, fighter.loc, wave.expected_at, "延迟")
+	queue_warning_scan()
+
+/datum/z121_ai_fight/proc/time_freeze_cover(turf/from, turf/tile, list/visible)
+	if(!from || !tile || from.z != tile.z)
+		return FALSE
+	var/datum/action/cooldown/spell/chrono/freeze/spell = /datum/action/cooldown/spell/chrono/freeze
+	return get_dist(from, tile) > initial(spell.cast_range) || time_line_blocked(from, tile, visible)
+
+// 区域边缘只证明该格有危险。只有中心本身可见时才按公开半径展开。
+/datum/z121_ai_fight/proc/observe_time_area(datum/z121_fight_wave/chrono/wave, turf/center, radius, list/visible)
+	for(var/turf/tile in RANGE_TURFS(radius, center))
+		if(!chase_tile_visible(tile, visible))
+			continue
+		var/blocked = time_line_blocked(center, tile, visible)
+		if(!isnull(blocked) && !blocked)
+			note_spell_hazard(wave, tile, -1, "持续", center)
+
 /datum/z121_ai_fight/proc/observe_spell_zones(list/visible, list/zones)
 	if(!length(zones) && !length(observed_spell_zones))
 		return
 	// anti_magic_check 会通知装备并可能扣除次数，规划只检查确定免疫。
 	if(HAS_TRAIT(fighter, TRAIT_ANTIMAGIC))
 		clear_spell_zones()
+		// 追缉战的引力坍缩在伤害被抵抗后仍会拉动角色。只保留该波的可见预警。
+		for(var/obj/effect/time_fx/mark in zones)
+			var/datum/z121_fight_wave/chrono/wave = mark.z121_time_wave
+			if(wave && !wave.z121_blocked_by_antimagic && spell_visible(mark, visible) && wave.affects(fighter))
+				note_spell_hazard(wave, mark.loc, max(world.time, wave.expected_at), "延迟")
 		return
 	var/list/current
+	for(var/obj/structure/chrono_mine/mine in zones)
+		if(!spell_visible(mine, visible))
+			continue
+		var/datum/z121_fight_wave/chrono/wave = mine.z121_time_wave
+		if(!wave || !wave.affects(fighter))
+			continue
+		// 布雷即避开一格触发区，不猜武装进度。爆炸前两格范围由独立的可见预警给出。
+		LAZYSET(current, wave, mine)
+		observe_time_area(wave, mine.loc, 1, visible)
+	var/list/harmless
+	for(var/obj/effect/time_field/field in zones)
+		if(!spell_visible(field, visible))
+			continue
+		var/datum/z121_fight_wave/chrono/wave = field.z121_time_wave
+		if(!wave || harmless?[wave])
+			continue
+		if(!current?[wave] && !wave.affects(fighter))
+			LAZYSET(harmless, wave, TRUE)
+			continue
+		if(field.well)
+			LAZYSET(current, wave, field)
+			observe_time_area(wave, field.loc, 4, visible)
+		else
+			// 稳定现实由对方松开蓄力时结算，不能提前读取其悖论值或实际松手时间。
+			if(!current?[wave])
+				LAZYSET(current, wave, field)
+			note_spell_hazard(wave, field.loc, -1, "持续")
+	for(var/obj/effect/time_fx/mark in zones)
+		if(!spell_visible(mark, visible))
+			continue
+		var/datum/z121_fight_wave/chrono/wave = mark.z121_time_wave
+		if(!wave || harmless?[wave])
+			continue
+		if(!current?[wave])
+			if(!wave.affects(fighter))
+				LAZYSET(harmless, wave, TRUE)
+				continue
+			LAZYSET(current, wave, mark)
+		if(isnull(wave.expected_at))
+			note_spell_hazard(wave, mark.loc, -1, "持续")
+		else
+			note_spell_hazard(wave, mark.loc, max(world.time, wave.expected_at), length(wave.z121_spell_hits) ? "连续" : "延迟")
 	for(var/obj/effect/frozen_mist/mist in zones)
 		var/datum/z121_fight_wave/wave = mist.z121_recap_wave
 		if(!wave || wave.resolved || !spell_visible(mist, visible))
@@ -103,7 +216,6 @@
 		for(var/turf/tile in range(blades.effect_radius, blades.loc))
 			if(tile != blades.loc)
 				note_spell_hazard(wave, tile, -1, "剑舞", blades.loc)
-	var/list/harmless
 	for(var/obj/effect/z121_lich_warning/mark in zones)
 		if(!mark.z121_lich_cast_ref || !spell_visible(mark, visible))
 			continue

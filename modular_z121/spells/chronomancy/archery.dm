@@ -130,7 +130,7 @@
 	if(!QDELETED(recoverable))
 		recoverable.forceMove(T)
 		recoverable = null
-	time_fx(T, "gravity", 2, 6)
+	time_fx(T, "gravity", 2, 6, new /datum/z121_fight_wave/chrono(firer, 6, "奇点收缩"))
 	if(world.time >= group.next_notice)
 		group.next_notice = world.time + 3
 		T.visible_message(span_danger("奇点箭将在 0.6 秒后收缩，周围两格的空间开始扭曲！"))

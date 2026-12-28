@@ -426,11 +426,12 @@
 		var/participant_count = ready_count + length(needle_dogs) + 1
 		var/list/hit_sound_state = list(FALSE, FALSE, FALSE)
 		var/turf/cue_turf
+		var/datum/z121_fight_wave/chrono/wave = new(H, 4)
 		if(body_turf)
-			time_fx(body_turf, "danger", 1, 4)
+			time_fx(body_turf, "danger", 1, 4, wave)
 			cue_turf = body_turf
 		if(victim_turf && ready_count)
-			time_fx(victim_turf, "danger", 1, 4)
+			time_fx(victim_turf, "danger", 1, 4, wave)
 			cue_turf = victim_turf
 		var/status_text = "本体与 [ready_count] 道残影参与"
 		if(length(needle_dogs))
@@ -453,7 +454,7 @@
 			if(D.needle_ready(victim_turf))
 				D.next_needle = world.time + echo_attack_cooldown()
 				var/turf/at = get_turf(D)
-				time_fx(at, "danger", 1, 4)
+				time_fx(at, "danger", 1, 4, wave)
 				D.do_attack_animation_simple(victim, ATTACK_EFFECT_BITE)
 				addtimer(CALLBACK(D, TYPE_PROC_REF(/mob/living/simple_animal/time_hound, needle_bite), H, at, round(power * 0.65), aim_zone, hit_sound_state), 4)
 		if(cue_turf)
@@ -480,7 +481,7 @@
 		echo_cooldowns -= E
 		update_presence_statuses()
 		E.forceMove(target_turf)
-		time_fx(target_turf, "danger", radius, 10)
+		time_fx(target_turf, "danger", radius, 10, new /datum/z121_fight_wave/chrono(H, 10))
 		playsound(target_turf, 'sound/magic/charged.ogg', 50, TRUE)
 		H.visible_message(span_danger("[H]的残影闪现到目标处，即将斩出闪烁灵刃！"), span_notice("我的残影闪现到目标处，即将斩出闪烁灵刃！"))
 		var/aim_zone = check_zone(H.zone_selected)
@@ -1204,6 +1205,9 @@
 	var/zone = check_zone(H.zone_selected)
 	var/list/sound_state = list(FALSE, FALSE)
 	var/turf/warning_turf
+	var/datum/z121_fight_wave/chrono/wave = new(H, 12, "千刃回响")
+	wave.z121_spell_hits = list(world.time + 12, world.time + 15, world.time + 18)
+	wave.z121_hold_until = world.time + 18
 	for(var/obj/structure/time_echo/E in participants)
 		var/turf/ET = get_turf(E)
 		if(!ET)
@@ -1214,7 +1218,7 @@
 		C.echoes -= E
 		C.echo_cooldowns -= E
 		QDEL_IN(E, 20)
-		time_fx(ET, "danger", radius, 12)
+		time_fx(ET, "danger", radius, 12, wave)
 		E.visible_message(span_danger("[H]的千刃回响即将在残影周围[radius]格爆发！"))
 		H.log_message("千刃回响在坐标 [ET.x], [ET.y], [ET.z] 周围 [radius] 格爆发", LOG_ATTACK)
 		var/blade_mult = C.weave_mult()

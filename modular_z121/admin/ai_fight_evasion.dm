@@ -402,6 +402,9 @@
 		if(istype(hazard, /obj/projectile))
 			LAZYADD(projectiles, hazard)
 			continue
+		if(!dummy_level && (istype(hazard, /obj/structure/chrono_mine) || istype(hazard, /obj/effect/time_field) || istype(hazard, /obj/effect/time_fx)))
+			LAZYADD(zones, hazard)
+			continue
 		if(istype(hazard, /obj/item))
 			var/obj/item/possible_arrow = hazard
 			if(possible_arrow.throwing?.z121_volley_wave)
@@ -1239,7 +1242,7 @@
 		var/turf/covered_step = spell_cover_step()
 		if(covered_step)
 			return covered_step
-		if(only_staff_soul())
+		if(only_tracking_spells())
 			return null
 	var/const/search_radius = 8
 	var/start_at = max(world.time, movement_ready_at())

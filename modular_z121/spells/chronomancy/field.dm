@@ -120,9 +120,10 @@
 			tiles += T
 	return tiles
 
-/obj/structure/time_wall/proc/warn_burst(radius, duration)
+/obj/structure/time_wall/proc/warn_burst(radius, duration, mob/living/trigger)
+	var/datum/z121_fight_wave/chrono/wave = new(maker, duration, "屏障碎片", trigger)
 	for(var/turf/T in burst_tiles(radius))
-		time_fx(T, "danger", 0, duration)
+		time_fx(T, "danger", 0, duration, wave)
 
 // 逆时飞弹、重构直射可能通过原生弹体伤害打碎他人的屏障。只在本次命中期间记录施法者。
 /obj/structure/time_wall/bullet_act(obj/projectile/P)
@@ -227,7 +228,7 @@
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
-/proc/time_fx(atom/center, style = "pulse", radius = 0, duration = 5)
+/proc/time_fx(atom/center, style = "pulse", radius = 0, duration = 5, datum/z121_fight_wave/chrono/wave)
 	if(!center || QDELETED(center))
 		return
 	for(var/turf/T in range(radius, center))
@@ -235,6 +236,9 @@
 			continue
 		var/obj/effect/time_fx/F = new(T)
 		F.icon_state = style
+		if(wave)
+			F.z121_time_wave = wave
+			wave.wake_observers(T)
 		QDEL_IN(F, duration)
 
 /obj/effect/time_field
@@ -280,6 +284,7 @@
 	F.expires_at = world.time + duration
 	F.armed_at = world.time + (gravity ? 0 : 10)
 	if(gravity)
+		F.z121_time_wave = new(parent, null, "引力井")
 		F.next_pulse = world.time
 		F.name = "引力井"
 		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，四格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"

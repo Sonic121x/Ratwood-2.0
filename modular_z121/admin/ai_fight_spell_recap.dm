@@ -118,6 +118,8 @@
 		event.moved = TRUE
 		if(event.wave.z121_cover_rule == "soul" && !staff_soul_cover(event.z121_flight_from, landing, turn_view()))
 			continue
+		if(event.wave.z121_cover_rule == "freeze" && !time_freeze_cover(event.z121_flight_from, landing, turn_view()))
+			continue
 		if(!isnull(event.tiles[landing]))
 			if(event.field())
 				left_fields = FALSE

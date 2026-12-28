@@ -188,7 +188,7 @@
 		return FALSE
 	if(fighter.used_intent != pressed_intent && !(fighter.dualwield_processing && fighter.dualwield_twoswing))
 		return FALSE
-	if(fighter.get_active_held_item() != weapon || !melee_intent(fighter.used_intent, weapon))
+	if(fighter.get_active_held_item() != weapon || !submitted_melee_intent(fighter.used_intent, weapon))
 		return FALSE
 	clear_guard_entry()
 	if(swing_interrupted || is_searching() || !can_observe_enemy())

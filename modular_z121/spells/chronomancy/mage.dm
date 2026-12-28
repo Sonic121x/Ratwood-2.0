@@ -185,12 +185,15 @@
 		to_chat(H, span_warning("目标超出视野或路径受阻。"))
 		cancel_casting()
 		return .
+	var/datum/z121_fight_wave/chrono/wave = new(H, null, "稳定现实预警")
 	for(var/turf/tile in view(3, T))
 		if(!time_clear(T, tile, 3))
 			continue
 		var/obj/effect/time_field/F = new(tile)
 		F.color = locked_paradox >= 160 ? "#FF4747" : "#C997FF"
 		F.alpha = 220
+		F.z121_time_wave = wave
+		wave.wake_observers(tile)
 		warning_fields += F
 
 /datum/action/cooldown/spell/chrono/stabilize/on_end_charge(success, quiet = FALSE)
@@ -300,7 +303,7 @@
 			detonate.visible_message(span_warning("物质屏障开始龟裂！"))
 			// 同一批屏障各自锁定预警时的晶尘，避免按结算顺序互相强化。
 			var/radius = detonate.burst_radius(H)
-			detonate.warn_burst(radius, 10)
+			detonate.warn_burst(radius, 10, H)
 			addtimer(CALLBACK(detonate, TYPE_PROC_REF(/obj/structure/time_wall, shatter), H, radius), 10)
 			started = TRUE
 		if(started)
@@ -318,8 +321,8 @@
 	T.visible_message(span_warning("物质分解锁定了目标格，危险区域即将引爆！"))
 	var/obj/structure/time_wall/W = locate() in T
 	if(W)
-		W.warn_burst(2, 12)
-	time_fx(T, "warning", 0, 12)
+		W.warn_burst(2, 12, H)
+	time_fx(T, "warning", 0, 12, new /datum/z121_fight_wave/chrono(H, 12))
 	playsound(T, 'sound/magic/charged.ogg', 50, TRUE)
 	addtimer(CALLBACK(src, PROC_REF(detonate), H, T), 1.2 SECONDS)
 	return TRUE
@@ -475,10 +478,11 @@
 		return FALSE
 	T.visible_message(span_warning("引力尖峰将周围生物猛然扯向中心！"))
 	var/list/turfs = list()
+	var/datum/z121_fight_wave/chrono/wave = new(H, 10)
 	for(var/turf/tile in range(2, T))
 		if(!time_clear(T, tile, 2))
 			continue
-		time_fx(tile, "gravity", 0, 10)
+		time_fx(tile, "gravity", 0, 10, wave)
 		turfs += tile
 	var/obj/effect/time_field/well
 	for(var/obj/effect/time_field/F in C.fields)
@@ -554,8 +558,9 @@
 		if(F.well && (get_turf(F) in turfs))
 			well = F
 			break
+	var/datum/z121_fight_wave/chrono/wave = new(H, 8)
 	for(var/turf/tile in turfs)
-		time_fx(tile, "danger", 0, 8)
+		time_fx(tile, "danger", 0, 8, wave)
 	addtimer(CALLBACK(src, PROC_REF(resolve_blast), H, C, start, turfs, well), 8)
 	return TRUE
 
@@ -605,10 +610,11 @@
 		return FALSE
 	T.visible_message(span_warning("引力井在目标区域展开，周围空间开始扭曲！"))
 	var/list/turfs = list()
+	var/datum/z121_fight_wave/chrono/wave = new(H, 10)
 	for(var/turf/tile in range(4, T))
 		if(!time_clear(T, tile, 4))
 			continue
-		time_fx(tile, "gravity", 0, 10)
+		time_fx(tile, "gravity", 0, 10, wave)
 		turfs += tile
 	addtimer(CALLBACK(src, PROC_REF(complete_well), H, C, T, turfs), 10)
 	return TRUE
@@ -623,6 +629,7 @@
 			continue
 		var/obj/effect/time_fx/border = new(tile)
 		border.icon_state = "gravity"
+		border.z121_time_wave = created_well.z121_time_wave
 		created_well.borders += border
 
 /datum/action/cooldown/spell/chrono/well/proc/is_well_boundary(turf/T, turf/tile, list/turfs)
@@ -654,7 +661,7 @@
 	var/turf/end = get_turf(H)
 	if(!T || !end || T.z != end.z || T == end || !(T in view(7, H)))
 		return FALSE
-	time_fx(T, "warning", 0, 5)
+	time_fx(T, "warning", 0, 5, new /datum/z121_fight_wave/chrono(H, 5, "逆时飞弹起点"))
 	for(var/turf/tile in getline(T, end))
 		time_fx(tile, "pulse")
 	T.visible_message(span_warning("逆时飞弹在起点凝聚，即将沿原路贯穿！"))
@@ -742,6 +749,7 @@
 	time_fx(L, "warning", 0, 6)
 	playsound(get_turf(L), 'sound/items/stonestone.ogg', 35, TRUE)
 	L.visible_message(span_warning("[L]脚下浮现时间停滞的预警！"), span_userdanger("你的脚下浮现时间停滞的预警！"))
+	L.z121_combat_ai?.notice_time_freeze(H, 0.6 SECONDS)
 	addtimer(CALLBACK(src, PROC_REF(freeze_target), H, L), 0.6 SECONDS)
 	return TRUE
 
