@@ -3,8 +3,6 @@
 /client/verb/keyDown(_key as text)
 	set instant = TRUE
 	set hidden = TRUE
-	if(z121_ime_w_events && _key == "W") // 自定义修改：仅在用户手动诊断期间统计实际收到的 W 按下事件。
-		z121_ime_w_events[1]++
 	press_key(_key) // 自定义修改：键盘与鼠标侧键共用按下事件处理。
 
 /client/proc/press_key(_key, exact_binding = FALSE) // 自定义修改：侧键传入按下时已解析的组合键。
@@ -45,13 +43,8 @@
 		winset(src, null, "input.focus=true ; input.text=[url_encode(_key)]")
 		return
 
-	if(z121_ime_active && keys_held[_key]) // 自定义修改：原生宏与界面重复上报按下时只触发一次。
-		return
-	if(z121_ime_active && length(keys_held) >= MAX_HELD_KEYS) // 自定义修改：淘汰旧键时也要释放动作并重算方向。
+	if(!keys_held[_key] && length(keys_held) >= MAX_HELD_KEYS) // 自定义修改：淘汰旧键时一并释放动作并重算移动方向。
 		release_key(keys_held[1])
-	else if(length(keys_held) > MAX_HELD_KEYS)
-		keys_held.Cut(1,2)
-		release_inactive_keybindings()
 
 	keys_held[_key] = TRUE
 	// Consume rotation actions while posing; the input loop repeats them.
@@ -103,7 +96,7 @@
 			if(kb.down(src) && keycount >= MAX_COMMANDS_PER_KEY)
 				break
 
-	if(z121_ime_active && !keys_held[_key]) // 自定义修改：打开输入框的动作可能已释放本次按键。
+	if(!keys_held[_key]) // 自定义修改：打开编辑框时可能已经结束本次按键。
 		return
 	holder?.key_down(_key, src)
 	mob.focus?.key_down(_key, src)
@@ -112,8 +105,6 @@
 /client/verb/keyUp(_key as text)
 	set instant = TRUE
 	set hidden = TRUE
-	if(z121_ime_w_events && _key == "W") // 自定义修改：在去重前计数，以区分未收到按下和漏掉松开。
-		z121_ime_w_events[2]++
 
 	client_keysend_amount += 1
 
@@ -147,9 +138,25 @@
 		qdel(src)
 		return
 
-	if(z121_ime_active && !keys_held[_key]) // 自定义修改：忽略进入编辑时已处理过的松键。
+	if(!keys_held[_key]) // 自定义修改：忽略进入编辑时已处理过的松键。
 		return
 	release_key(_key) // 自定义修改：物理松键与焦点切换共用释放逻辑。
+
+/client/verb/release_held_keyboard() // 自定义修改：进入文本编辑时结束键盘动作，侧键仍由鼠标松开事件处理。
+	set name = "ReleaseHeldKeyboard"
+	set hidden = TRUE
+	set instant = TRUE
+	if(!length(keys_held) || !mob)
+		return
+	var/list/mouse_keys = list()
+	for(var/button in held_mouse_side_keys)
+		mouse_keys += held_mouse_side_keys[button]
+	for(var/key in keys_held.Copy())
+		if(!(key in mouse_keys) && keys_held[key])
+			release_key(key)
+	calculate_move_dir()
+	next_move_dir_add = NONE
+	next_move_dir_sub = NONE
 
 /client/proc/release_key(_key) // 自定义修改：内部释放不重复计入客户端按键频率。
 	keys_held -= _key

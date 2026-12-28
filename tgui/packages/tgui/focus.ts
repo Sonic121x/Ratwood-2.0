@@ -12,21 +12,17 @@ const isEditing = () =>
 export const setupInputFocus = () => {
   window.addEventListener('focusin', () => {
     if (document.hasFocus() && isEditing()) {
-      Byond.command(
-        '.winset "z121_ime_target.is-visible=true ? command=Z121ImeInput"',
-      );
+      Byond.command('ReleaseHeldKeyboard'); // 自定义修改：进入编辑框时释放键盘持键，避免松键后持续移动。
     }
   });
-}; // 自定义修改：仅在原生输入法兼容开启时通知游戏释放编辑前按住的键。
+};
 
 export const focusMap = (closing = false) => {
   if (!document.hasFocus() || (!closing && isEditing())) {
     return;
   }
-  Byond.command(
-    '.winset "z121_ime_target.is-visible=true ? z121_ime_target.focus=true : mapwindow.map.focus=true"',
-  );
-}; // 自定义修改：按当前兼容状态归还焦点，延迟回调不能打断其他窗口输入。
+  Byond.winset('mapwindow.map', { focus: true }); // 自定义修改：仅在当前窗口持焦且允许离开编辑框时归还地图焦点。
+};
 
 /**
  * Moves focus to the browser window.

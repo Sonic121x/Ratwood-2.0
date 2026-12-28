@@ -819,7 +819,6 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				kb_categories[kb.category] += list(kb)
 
 			dat += "<style>label { display: inline-block; width: 200px; }</style><body>"
-			dat += z121_ime_option(TRUE) // 自定义修改：在角色偏好的键位页提供输入法兼容开关。
 
 			for (var/category in kb_categories)
 				for (var/i in kb_categories[category])
@@ -1293,7 +1292,6 @@ GLOBAL_LIST_EMPTY(chosen_names)
 	dat += "<style>label { display: inline-block; width: 200px; }</style><body>"
 
 	dat += "<center><a href='?_src_=prefs;preference=keybinds;task=close;return_to_prefs=[return_flag]'>完成</a></center><br>"
-	dat += z121_ime_option() // 自定义修改：独立按键设置窗口共用输入法兼容开关。
 	for (var/category in kb_categories)
 		for (var/i in kb_categories[category])
 			var/datum/keybinding/kb = i
@@ -1539,8 +1537,6 @@ GLOBAL_LIST_EMPTY(chosen_names)
 
 	else if(href_list["preference"] == "keybinds")
 		switch(href_list["task"])
-			if("toggle_ime")
-				z121_toggle_ime(user, text2num(href_list["in_preferences"])) // 自定义修改：切换输入法兼容后刷新原来的键位页面。
 			if("close")
 				user << browse(null, "window=keybind_setup")
 				if(text2num(href_list["return_to_prefs"]) || keybinds_return_to_prefs)
@@ -1615,7 +1611,7 @@ GLOBAL_LIST_EMPTY(chosen_names)
 				hotkeys = (choice == "确认")
 				key_bindings = (hotkeys) ? deepCopyList(GLOB.hotkey_keybinding_list_by_key) : deepCopyList(GLOB.classic_keybinding_list_by_key)
 				user.client.update_movement_keys()
-				user.client.set_hotkeys_preference() // 自定义修改：重置后同步宏集与原生输入法兼容状态。
+				user.client.set_hotkeys_preference() // 自定义修改：重置按键后同步当前宏集。
 				SetKeybinds(user)
 			else
 				SetKeybinds(user)
@@ -2789,8 +2785,6 @@ GLOBAL_LIST_EMPTY(chosen_names)
 						user.client.update_movement_keys()
 						if(previous_hotkeys != hotkeys)
 							user.client.set_hotkeys_preference()
-						else
-							user.client.z121_sync_ime()
 						load_character()
 
 				if("changeslot")

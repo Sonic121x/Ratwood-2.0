@@ -8,7 +8,8 @@
 	set hidden = TRUE
 	
 	display_typing_indicator()
-	var/message = usr.z121_chat_input("说话") // 自定义修改：说话前释放持键，提交或取消后恢复游戏焦点。
+	usr.client?.release_held_keyboard() // 自定义修改：避免说话框截走松键事件。
+	var/message = input(usr, "", "说话") as text|null
 	// If they don't type anything just drop the message.
 	clear_typing_indicator(length(message) ? "sent" : "closed input")
 	if(!length(message))
@@ -50,7 +51,8 @@
 	set hidden = TRUE
 
 	display_typing_indicator()
-	var/message = usr.z121_chat_input("动作描写") // 自定义修改：动作输入框共用原生按键释放和归焦处理。
+	usr.client?.release_held_keyboard() // 自定义修改：进入动作描写前释放键盘持键。
+	var/message = input(usr, "", "动作描写") as text|null
 	// If they don't type anything just drop the message.
 	clear_typing_indicator(length(message) ? "sent" : "closed input")		// clear it immediately!
 	if(!length(message))
@@ -83,7 +85,8 @@
 	set hidden = 1
 
 	display_typing_indicator()
-	var/message = usr.z121_chat_input("动作描写", TRUE) // 自定义修改：多行动作输入框共用原生按键释放和归焦处理。
+	usr.client?.release_held_keyboard() // 自定义修改：进入多行动作描写前释放键盘持键。
+	var/message = input(usr, "", "动作描写") as message|null
 	// If they don't type anything just drop the message.
 	clear_typing_indicator(length(message) ? "sent" : "closed input")
 	if(!length(message))
@@ -120,7 +123,8 @@
 #ifndef MATURESERVER
 	return
 #endif
-	var/message = usr.z121_chat_input("细微动作") // 自定义修改：细微动作输入框共用原生按键释放和归焦处理。
+	usr.client?.release_held_keyboard() // 自定义修改：进入细微动作输入前释放键盘持键。
+	var/message = input(usr, "", "细微动作") as text|null
 	// If they don't type anything just drop the message.
 	if(!length(message))
 		return
@@ -141,7 +145,8 @@
 #ifndef MATURESERVER
 	return
 #endif
-	var/message = usr.z121_chat_input("细微动作", TRUE) // 自定义修改：多行细微动作输入框共用原生按键释放和归焦处理。
+	usr.client?.release_held_keyboard() // 自定义修改：进入多行细微动作输入前释放键盘持键。
+	var/message = input(usr, "", "细微动作") as message|null
 	// If they don't type anything just drop the message.
 	if(!length(message))
 		return

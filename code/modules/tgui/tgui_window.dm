@@ -241,7 +241,6 @@
 	// to read the error message.
 	if(!fatally_errored)
 		client << browse(null, "window=[id]")
-		client.z121_return_ime_focus() // 自定义修改：直接关闭的窗口不会走前端挂起流程，仅在地图获得焦点时归还给原生按钮。
 
 /**
  * public

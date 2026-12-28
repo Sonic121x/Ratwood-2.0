@@ -54,14 +54,6 @@ window "mainwindow"
 		anchor2 = -1,-1
 		is-visible = false
 		saved-params = ""
-	elem "z121_ime_target"
-		type = BUTTON
-		pos = 0,0
-		size = 1x1
-		is-default = false
-		is-visible = false
-		command = ""
-		saved-params = ""
 
 window "mapwindow"
 	elem "mapwindow"
