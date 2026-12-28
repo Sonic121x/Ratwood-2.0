@@ -9,7 +9,7 @@
 /datum/action/cooldown/spell/chrono/warden/precast_requirements(mob/living/carbon/human/H, datum/component/chronomancy/C, feedback = TRUE, atom/target)
 	if(!H || !C)
 		return FALSE
-	if(requires_echo && !length(C.echoes))
+	if(requires_echo && !length(C.echoes) && !(istype(src, /datum/action/cooldown/spell/chrono/warden/weave) && length(C.dogs)))
 		if(feedback)
 			to_chat(H, span_warning("需要至少一道时间残影。"))
 		return FALSE
@@ -46,7 +46,7 @@
 
 // ---------- 残影与组件辅助 ----------
 
-/datum/component/chronomancy/proc/take_echo(obj/effect/time_echo/E)
+/datum/component/chronomancy/proc/take_echo(obj/structure/time_echo/E)
 	if(QDELETED(E))
 		return
 	echoes -= E
@@ -57,17 +57,17 @@
 /datum/component/chronomancy/proc/valid_echo_turf(turf/T)
 	if(!T || !isopenturf(T) || T.density)
 		return FALSE
-	for(var/obj/effect/time_echo/E in echoes)
+	for(var/obj/structure/time_echo/E in echoes)
 		if(!QDELETED(E) && E.loc == T)
 			return FALSE
 	return TRUE
 
-/datum/component/chronomancy/proc/spawn_echo(turf/T, mob/living/carbon/human/H)
+/datum/component/chronomancy/proc/spawn_echo(turf/T, mob/living/carbon/human/H, lifetime = CHRONO_ECHO_LIFETIME)
 	if(!T || !H || !valid_echo_turf(T))
 		return null
 	if(length(echoes) >= CHRONO_ECHO_MAX)
 		take_echo(echoes[1])
-	var/obj/effect/time_echo/E = new(T)
+	var/obj/structure/time_echo/E = new(T)
 	E.owner = H
 	E.appearance = H.appearance
 	E.name = initial(E.name)
@@ -76,7 +76,7 @@
 	E.mouse_opacity = MOUSE_OPACITY_ICON
 	time_fx(E, "pulse")
 	track(echoes, E)
-	QDEL_IN(E, CHRONO_ECHO_LIFETIME)
+	QDEL_IN(E, lifetime)
 	update_presence_statuses()
 	return E
 
@@ -229,14 +229,14 @@
 /datum/component/chronomancy/proc/echo_attack_cooldown()
 	return weaving > world.time ? CHRONO_WEAVE_COOLDOWN : CHRONO_ECHO_COOLDOWN
 
-/datum/component/chronomancy/proc/echo_attack_ready(obj/effect/time_echo/E)
+/datum/component/chronomancy/proc/echo_attack_ready(obj/structure/time_echo/E)
 	if(!E || QDELETED(E) || !(E in echoes))
 		return FALSE
 	return world.time >= (echo_cooldowns[E] || 0)
 
 /datum/component/chronomancy/proc/ready_echoes(turf/target_turf = null, reach = 7, list/skip = null)
 	var/list/result = list()
-	for(var/obj/effect/time_echo/E in echoes)
+	for(var/obj/structure/time_echo/E in echoes)
 		if(QDELETED(E) || (skip && (E in skip)))
 			continue
 		if(!echo_attack_ready(E))
@@ -256,9 +256,9 @@
 	var/turf/target_turf = get_turf(victim)
 	if(!target_turf)
 		return null
-	var/obj/effect/time_echo/best
+	var/obj/structure/time_echo/best
 	var/best_dist = 999
-	for(var/obj/effect/time_echo/E in echoes)
+	for(var/obj/structure/time_echo/E in echoes)
 		if(QDELETED(E) || (skip && (E in skip)) || !echo_attack_ready(E))
 			continue
 		var/dist = get_dist(E, victim)
@@ -271,10 +271,10 @@
 	return best
 
 /datum/component/chronomancy/proc/refresh_echo_brightness()
-	for(var/obj/effect/time_echo/E in echoes)
+	for(var/obj/structure/time_echo/E in echoes)
 		E.alpha = echo_attack_ready(E) ? 180 : 60
 
-/datum/component/chronomancy/proc/mark_echo_attack(obj/effect/time_echo/E)
+/datum/component/chronomancy/proc/mark_echo_attack(obj/structure/time_echo/E)
 	if(!E || QDELETED(E))
 		return
 	var/cooldown = echo_attack_cooldown()
@@ -304,12 +304,11 @@
 
 /datum/component/chronomancy/proc/disarm()
 	if(!QDELETED(bound))
-		UnregisterSignal(bound, list(COMSIG_PROJECTILE_BEFORE_FIRE, COMSIG_PROJECTILE_ON_HIT, COMSIG_ITEM_ATTACK_SUCCESS))
+		UnregisterSignal(bound, list(COMSIG_PROJECTILE_BEFORE_FIRE, COMSIG_ITEM_ATTACK_SUCCESS))
 	bound = null
 	primed = null
 	primed_bow = FALSE
 	remaining = 0
-	awaiting_impact = FALSE
 	repeat_participants.Cut()
 	var/mob/living/carbon/human/H = parent
 	if(H && !QDELETED(H))
@@ -325,7 +324,6 @@
 	repeat_participants.Cut()
 	prime_until = world.time + 8 SECONDS
 	remaining = istype(skill, /datum/action/cooldown/spell/chrono/warden/repeat) ? 4 : 1
-	awaiting_impact = FALSE
 	if(bow)
 		RegisterSignal(item, COMSIG_PROJECTILE_BEFORE_FIRE, PROC_REF(shoot), override = TRUE)
 	else
@@ -335,7 +333,7 @@
 		var/datum/status_effect/buff/chrono_primed/S = H.apply_status_effect(/datum/status_effect/buff/chrono_primed)
 		if(S?.linked_alert)
 			S.linked_alert.name = "[skill.name]（准备）"
-			S.linked_alert.desc = "八秒内以[bow ? "远程武器" : "近战武器"]命中敌人，触发[skill.name]。"
+			S.linked_alert.desc = bow ? "八秒内射击以触发[skill.name]。" : "八秒内近战命中以触发[skill.name]。"
 
 /datum/component/chronomancy/proc/shoot(obj/item/source, obj/projectile/arrow, atom/aim)
 	SIGNAL_HANDLER
@@ -351,29 +349,17 @@
 	var/power = round(arrow.damage)
 	var/turf/aim_turf = get_turf(aim)
 	if(istype(primed, /datum/action/cooldown/spell/chrono/warden/singularity))
-		UnregisterSignal(source, COMSIG_PROJECTILE_BEFORE_FIRE)
-		RegisterSignal(source, COMSIG_PROJECTILE_ON_HIT, PROC_REF(impact), override = TRUE)
-		prime_until = world.time + 5 SECONDS
-		awaiting_impact = TRUE
-		var/echo_mult = CHRONO_ECHO_SHOT_MULT * weave_mult()
-		var/echo_power = round(power * echo_mult)
-		var/obj/effect/time_echo/singularity_sound_echo
-		if(echo_power > 0 && aim_turf)
-			for(var/obj/effect/time_echo/A in ready_echoes(aim_turf, 7))
-				if(time_fire(H, A, aim, echo_power, kind = "piercing", pen = 0, singularity_mult = echo_mult, effect_name = "奇点箭"))
-					mark_echo_attack(A)
-					if(!singularity_sound_echo)
-						singularity_sound_echo = A
-		if(singularity_sound_echo)
-			playsound(get_turf(singularity_sound_echo), 'sound/combat/Ranged/flatbow-shot-01.ogg', 55, TRUE)
+		if(fire_singularity(arrow, aim_turf))
+			disarm()
 		return
 	if(istype(primed, /datum/action/cooldown/spell/chrono/warden/needle))
-		var/body_ray = time_ray(H, H, aim, list(power, round(power * 0.8), round(power * 0.6)), TRUE, arrow_mult = arrow.npc_simple_damage_mult)
+		var/list/landing = list()
+		var/body_ray = time_ray(H, H, aim, list(power, round(power * 0.8), round(power * 0.6)), TRUE, arrow_mult = arrow.npc_simple_damage_mult, landing = landing)
 		var/echo_ray = FALSE
 		var/turf/echo_ray_turf
 		if(aim_turf)
-			for(var/obj/effect/time_echo/E in ready_echoes(aim_turf, 7))
-				if(time_ray(H, E, aim, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = arrow.npc_simple_damage_mult))
+			for(var/obj/structure/time_echo/E in ready_echoes(aim_turf, 7))
+				if(time_ray(H, E, aim_turf, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = arrow.npc_simple_damage_mult))
 					echo_ray = TRUE
 					if(!echo_ray_turf)
 						echo_ray_turf = get_turf(E)
@@ -384,17 +370,17 @@
 		var/turf/ray_sound_turf = body_ray ? get_turf(H) : echo_ray_turf
 		if(ray_sound_turf)
 			playsound(ray_sound_turf, 'sound/magic/soulshot.ogg', 44, TRUE)
-		arrow.damage = 0
-		arrow.nodamage = TRUE
-		arrow.ammo_type = null
-		arrow.fired_from = null
-		arrow.range = 0
-		arrow.invisibility = 101
-		arrow.pass_flags |= PASSMOB
+		for(var/mob/living/simple_animal/time_hound/D in dogs)
+			if(D.needle_ready(aim_turf) && time_ray(H, D, aim_turf, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = arrow.npc_simple_damage_mult))
+				D.next_needle = world.time + echo_attack_cooldown()
+				time_fx(D, "pulse")
+		var/obj/item/recovered = chrono_convert_shot(arrow)
+		if(recovered)
+			recovered.forceMove(length(landing) ? landing[1] : get_turf(H))
 	else if(istype(primed, /datum/action/cooldown/spell/chrono/warden/repeat))
-		var/obj/effect/time_echo/repeat_sound_echo
+		var/obj/structure/time_echo/repeat_sound_echo
 		if(aim_turf)
-			for(var/obj/effect/time_echo/E in ready_echoes(aim_turf, 7))
+			for(var/obj/structure/time_echo/E in ready_echoes(aim_turf, 7))
 				if(time_fire(H, E, aim, round(power * 1.0 * weave_mult()), kind = "piercing", pen = 0, effect_name = "箭矢回响"))
 					mark_echo_attack(E)
 					if(!repeat_sound_echo)
@@ -408,24 +394,14 @@
 		return
 	if(!--remaining)
 		if(istype(primed, /datum/action/cooldown/spell/chrono/warden/repeat))
-			for(var/obj/effect/time_echo/used in repeat_participants.Copy())
+			for(var/obj/structure/time_echo/used in repeat_participants.Copy())
 				if(used in echoes)
 					take_echo(used)
 			repeat_participants.Cut()
 		disarm()
 
-/datum/component/chronomancy/proc/impact(obj/item/source, mob/living/H, atom/hit)
-	SIGNAL_HANDLER
-	if(H != parent || !primed || !istype(primed, /datum/action/cooldown/spell/chrono/warden/singularity) || world.time > prime_until)
-		return
-	var/turf/T = get_turf(hit)
-	if(T && T.z == H.z && get_dist(T, H) <= 7)
-		if(!time_singularity_pulse(H, T, 1))
-			to_chat(H, span_warning("落点附近没有可牵引的目标。"))
-	disarm()
-
 /datum/component/chronomancy/proc/strike(obj/item/source, mob/living/victim, mob/living/carbon/human/H)
-	if(H != parent || !victim || victim == H || !primed || world.time >= prime_until)
+	if(H != parent || !victim || victim == H || chrono_attuned(H, victim) || !primed || world.time >= prime_until)
 		return FALSE
 	if(H.get_active_held_item() != source || bound != source)
 		disarm()
@@ -443,8 +419,12 @@
 		var/total_echoes = length(echoes)
 		var/ready_count = length(needle_echoes)
 		var/unready_count = max(0, total_echoes - ready_count)
-		var/participant_count = ready_count + 1
-		var/list/hit_sound_state = list(FALSE, FALSE)
+		var/list/needle_dogs = list()
+		for(var/mob/living/simple_animal/time_hound/D in dogs)
+			if(D.needle_ready(victim_turf))
+				needle_dogs += D
+		var/participant_count = ready_count + length(needle_dogs) + 1
+		var/list/hit_sound_state = list(FALSE, FALSE, FALSE)
 		var/turf/cue_turf
 		if(body_turf)
 			time_fx(body_turf, "danger", 1, 4)
@@ -452,14 +432,16 @@
 		if(victim_turf && ready_count)
 			time_fx(victim_turf, "danger", 1, 4)
 			cue_turf = victim_turf
-		var/status_text = ready_count ? "本体与 [ready_count] 道残影参与（[unready_count] 道残影未就绪）" : "仅本体出手，没有就绪残影（[unready_count] 道未就绪）"
+		var/status_text = "本体与 [ready_count] 道残影参与"
+		if(length(needle_dogs))
+			status_text += "，另有 [length(needle_dogs)] 只猎犬协同"
 		H.visible_message(span_danger("[H]的针型聚焦蓄势待发：[status_text]！"), span_notice("针型聚焦：[status_text]。"))
 		H.log_message("针型聚焦命中[victim]：本体参与，残影就绪 [ready_count]/[total_echoes]，未就绪 [unready_count]", LOG_ATTACK)
-		log_game("[H]的针型聚焦触发：目标 [victim]，参与 [participant_count]（本体+[ready_count]残影），残影就绪 [ready_count]/[total_echoes]，未就绪 [unready_count]。")
+		log_game("[H]的针型聚焦触发：目标 [victim]，参与 [participant_count]（本体+[ready_count]残影+[length(needle_dogs)]猎犬），残影就绪 [ready_count]/[total_echoes]，未就绪 [unready_count]。")
 		if(body_turf)
 			addtimer(CALLBACK(src, PROC_REF(sweep), body_turf, round(power * 0.85), 1, null, H, "针型聚焦", aim_zone, hit_sound_state), 4)
 		if(victim_turf && ready_count)
-			for(var/obj/effect/time_echo/E in needle_echoes)
+			for(var/obj/structure/time_echo/E in needle_echoes)
 				var/turf/ET = get_turf(E)
 				if(ET)
 					time_fx(ET, "pulse", 0, 4)
@@ -467,13 +449,20 @@
 						E.Beam(victim_turf, time = 3)
 				mark_echo_attack(E)
 				addtimer(CALLBACK(src, PROC_REF(needle_echo_sweep), E, victim_turf, round(power * 0.65), H, aim_zone, hit_sound_state), 4)
+		for(var/mob/living/simple_animal/time_hound/D in needle_dogs)
+			if(D.needle_ready(victim_turf))
+				D.next_needle = world.time + echo_attack_cooldown()
+				var/turf/at = get_turf(D)
+				time_fx(at, "danger", 1, 4)
+				D.do_attack_animation_simple(victim, ATTACK_EFFECT_BITE)
+				addtimer(CALLBACK(D, TYPE_PROC_REF(/mob/living/simple_animal/time_hound, needle_bite), H, at, round(power * 0.65), aim_zone, hit_sound_state), 4)
 		if(cue_turf)
 			playsound(cue_turf, 'sound/items/stonestone.ogg', 40, TRUE)
 		disarm()
 		return TRUE
 	if(istype(primed, /datum/action/cooldown/spell/chrono/warden/latecut))
-		var/obj/effect/time_echo/E
-		for(var/obj/effect/time_echo/ready in ready_echoes())
+		var/obj/structure/time_echo/E
+		for(var/obj/structure/time_echo/ready in ready_echoes())
 			E = ready
 			break
 		if(!E)
@@ -486,6 +475,7 @@
 			return TRUE
 		var/radius = source.wielded ? 2 : 1
 		var/blink_power = round(power * 1.75)
+		QDEL_NULL(E.tether)
 		echoes -= E
 		echo_cooldowns -= E
 		update_presence_statuses()
@@ -500,24 +490,23 @@
 	disarm()
 	return TRUE
 
-/datum/component/chronomancy/proc/needle_echo_sweep(obj/effect/time_echo/E, turf/T, amount, mob/living/carbon/human/H, aim_zone, list/hit_sound_state)
-	if(QDELETED(src) || QDELETED(T) || QDELETED(H))
+/datum/component/chronomancy/proc/needle_echo_sweep(obj/structure/time_echo/E, turf/T, amount, mob/living/carbon/human/H, aim_zone, list/hit_sound_state)
+	if(QDELETED(src) || QDELETED(E) || QDELETED(T) || QDELETED(H))
 		return
 	if(H.stat == DEAD || H.z != T.z)
 		return
-	if(!QDELETED(E))
-		var/turf/ET = get_turf(E)
-		if(ET)
-			time_fx(ET, "hit", 0, 3)
-			if(ET.z == T.z)
-				E.Beam(T, time = 3)
+	var/turf/ET = get_turf(E)
+	if(ET)
+		time_fx(ET, "hit", 0, 3)
+		if(ET.z == T.z)
+			E.Beam(T, time = 3)
 	if(hit_sound_state && !hit_sound_state[2])
 		hit_sound_state[2] = TRUE
 		time_fx(T, "hit", 1, 3)
 	sweep(T, amount, 1, null, H, "残影·针型聚焦", aim_zone, hit_sound_state, FALSE)
 
 
-/datum/component/chronomancy/proc/blink_cut(obj/effect/time_echo/E, turf/T, power, radius, mob/living/carbon/human/H, aim_zone = null)
+/datum/component/chronomancy/proc/blink_cut(obj/structure/time_echo/E, turf/T, power, radius, mob/living/carbon/human/H, aim_zone = null)
 	if(QDELETED(src) || QDELETED(E) || !T)
 		if(!QDELETED(E))
 			qdel(E)
@@ -531,7 +520,7 @@
 	time_fx(T, "hit", radius, 3)
 	var/blink_mult = weave_mult()
 	for(var/mob/living/L in view(radius, T))
-		if(L == H || L.stat == DEAD)
+		if(L == H || chrono_attuned(H, L) || L.stat == DEAD)
 			continue
 		var/turf/lturf = get_turf(L)
 		if(!lturf || get_dist(T, lturf) > radius || !time_clear(T, lturf, radius))
@@ -552,9 +541,9 @@
 	if(show_fx)
 		time_fx(T, "hit", radius, 3)
 	for(var/mob/living/L in view(radius, T))
-		if(L == H || L.stat == DEAD)
+		if(L == H || chrono_attuned(H, L) || L.stat == DEAD)
 			continue
-		if(skip && (L in skip))
+		if((skip && (L in skip)) || (L in dogs))
 			continue
 		var/turf/lturf = get_turf(L)
 		if(!lturf || get_dist(T, lturf) > radius || !time_clear(T, lturf, radius))
@@ -566,9 +555,9 @@
 // 使用发射时的目标和伤害。落空、贯穿或被盾挡都不会再追加一发。
 /datum/component/chronomancy/proc/echo_shot(mob/living/carbon/human/H, atom/aim, base_power, aim_zone = null, list/used_echoes = null)
 	var/power = round(base_power * CHRONO_ECHO_SHOT_MULT * weave_mult())
-	if(power <= 0 || !length(echoes) || QDELETED(aim))
+	if(power <= 0 || !length(echoes) || QDELETED(aim) || chrono_attuned(H, aim))
 		return
-	var/obj/effect/time_echo/E = nearest_ready_echo(aim, 7, used_echoes, min_reach = 1)
+	var/obj/structure/time_echo/E = nearest_ready_echo(aim, 7, used_echoes, min_reach = 1)
 	if(E && time_fire(H, E, aim, power, kind = "piercing", pen = 0, effect_name = "螺旋射击", aim_zone = aim_zone))
 		playsound(get_turf(E), 'sound/combat/Ranged/flatbow-shot-01.ogg', 55, TRUE)
 		mark_echo_attack(E)
@@ -576,7 +565,7 @@
 			used_echoes += E
 
 /datum/component/chronomancy/proc/passive_echo_attack(mob/living/carbon/human/H, mob/living/victim, ranged_hit, obj/item/weapon, list/used_echoes = null, list/attack_sound = null)
-	if(passive_mode == CHRONO_PASSIVE_NONE || !length(echoes) || QDELETED(victim) || victim.stat == DEAD)
+	if(passive_mode == CHRONO_PASSIVE_NONE || !length(echoes) || QDELETED(victim) || victim.stat == DEAD || chrono_attuned(H, victim))
 		return
 	var/weave_bonus = weave_mult()
 	if(passive_mode == CHRONO_PASSIVE_SHOT)
@@ -588,7 +577,7 @@
 		if(slash_power <= 0)
 			return
 		var/slash_reach = (!ranged_hit && melee && melee == weapon && melee.wielded) ? 2 : 1
-		var/obj/effect/time_echo/slash_echo = nearest_ready_echo(victim, slash_reach, used_echoes)
+		var/obj/structure/time_echo/slash_echo = nearest_ready_echo(victim, slash_reach, used_echoes)
 		if(!slash_echo)
 			return
 		if(slash_echo.z == victim.z)
@@ -619,7 +608,7 @@
 	if(base_power <= 0)
 		return
 	var/power = round(base_power * weave_mult())
-	for(var/obj/effect/time_echo/E in echoes.Copy())
+	for(var/obj/structure/time_echo/E in echoes.Copy())
 		if(QDELETED(victim) || victim.stat == DEAD)
 			break
 		if(used_echoes && (E in used_echoes))
@@ -666,7 +655,7 @@
 	on_weapon_hit(H, victim, FALSE, source)
 
 /datum/component/chronomancy/proc/on_weapon_hit(mob/living/carbon/human/H, mob/living/victim, ranged_hit, obj/item/weapon)
-	if(QDELETED(src) || QDELETED(H) || QDELETED(victim) || victim == H || victim.stat == DEAD)
+	if(QDELETED(src) || QDELETED(H) || QDELETED(victim) || victim == H || chrono_attuned(H, victim) || victim.stat == DEAD)
 		return
 	var/list/used_echoes = list()
 	var/list/attack_sound = list("echo" = null, "dist" = 999)
@@ -674,7 +663,7 @@
 		try_crosscut(H, victim, weapon, used_echoes, attack_sound)
 	if((ranged_hit && passive_mode == CHRONO_PASSIVE_SLASH) || (!ranged_hit && passive_mode == CHRONO_PASSIVE_SHOT))
 		passive_echo_attack(H, victim, ranged_hit, weapon, used_echoes, attack_sound)
-	var/obj/effect/time_echo/echo_origin = attack_sound["echo"]
+	var/obj/structure/time_echo/echo_origin = attack_sound["echo"]
 	if(echo_origin && !QDELETED(echo_origin))
 		playsound(get_turf(echo_origin), 'sound/combat/hits/bladed/genslash (1).ogg', 48, TRUE)
 
@@ -790,6 +779,9 @@
 	SIGNAL_HANDLER
 	if(QDELETED(state) || state.passive_mode != CHRONO_PASSIVE_SHOT || QDELETED(P) || P.firer != state.parent)
 		return
+	// 已准备的齐射优先调度残影，避免射击监听器的注册顺序改变参战数量。
+	if(state.primed && state.primed_bow && state.bound == source && world.time < state.prime_until)
+		return
 	if(P.nodamage || P.damage <= 0 || !target || target == P.firer)
 		return
 	INVOKE_ASYNC(state, TYPE_PROC_REF(/datum/component/chronomancy, echo_shot), P.firer, target, round(P.damage), P.def_zone)
@@ -818,7 +810,7 @@
 			sound_state[1] = TRUE
 		playsound(origin, 'sound/combat/Ranged/flatbow-shot-01.ogg', 55, TRUE)
 
-/datum/component/chronomancy/proc/release_volley(obj/effect/chrono_volley_aim/illusion, turf/T, power, aim_zone, list/sound_state = null)
+/datum/component/chronomancy/proc/release_volley(obj/structure/time_echo/illusion, turf/T, power, aim_zone, list/sound_state = null)
 	if(QDELETED(illusion))
 		return
 	var/turf/origin = get_turf(illusion)
@@ -828,25 +820,18 @@
 		time_fx(origin, "shards", 0, 4)
 	qdel(illusion)
 
-/obj/effect/chrono_volley_aim
-	name = "万箭残影"
-	desc = "金色的身影正瞄准远处，箭离弦时便会消散。"
-	anchored = TRUE
-	density = FALSE
-	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-
 // ---------- 时空守卫技能 ----------
 
 /datum/action/cooldown/spell/chrono/warden/echo
 	invocations = list("另一个我，与我并肩！")
 	name = "时间残影"
-	desc = "在脚下留下持续三十秒的残影。最多三道，离开七格后消散；主人七格内可右键点击残影将其驱散。"
+	desc = "脚下留下残影 · 持续 30 秒 · 上限 3 道 · 耐久 50\n超出 7 格消散 · 右键驱散"
 	button_icon_state = "echo"
 	charge_time = 0.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
 	cooldown_time = 3.5 SECONDS
 	primary_resource_cost = 4
-	strain = 24
+	strain = 16
 	click_to_activate = FALSE
 	requires_echo = FALSE
 	requires_weapon = FALSE
@@ -856,7 +841,7 @@
 		return FALSE
 	if(!H || !C)
 		return FALSE
-	for(var/obj/effect/time_echo/old in C.echoes)
+	for(var/obj/structure/time_echo/old in C.echoes)
 		if(old.loc == H.loc)
 			if(feedback)
 				to_chat(H, span_warning("当前位置已经有一道时间残影。"))
@@ -872,7 +857,7 @@
 /datum/action/cooldown/spell/chrono/warden/needle
 	invocations = list("万般可能，汇于此刃！")
 	name = "针型聚焦"
-	desc = "无需残影，且不消耗残影。持远程武器：下一发变为本体与七格内全部就绪残影各自一道七格射线，对无心智且无特殊保护的简单生物沿用所射弹药的伤害倍率。本体造成本次远程伤害 100/80/60%、每道残影造成 60/45/30% 的穿刺伤害（穿透 0）。持近战武器：下一次命中时横扫本体周围一格 85% 近战威力（包含主目标），七格内全部就绪残影另在目标周围一格各进行 3×3 的 65% 近战威力横扫。两处横扫均预警 0.4 秒；参战残影攻击后进入 4 秒冷却。"
+	desc = "下一击发动射线或横扫，残影协同出手。"
 	button_icon_state = "focus"
 	charge_time = 0.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
@@ -936,14 +921,16 @@
 
 /datum/action/cooldown/spell/chrono/warden/passive/shot
 	name = "螺旋射击"
-	desc = "被动效果：选中后按 Shift+G 切换，与螺旋斩击互斥。远程投射物发射时，最近的一道就绪残影立即向同一目标射出时空箭，造成该投射物 50% 的伤害，近战命中固定按长弓基础威力 40×1.3=52 的一半即 26 造成伤害，且无需携带远程武器和弹药；参与攻击的残影冷却四秒。编织战线期间冷却缩短为两秒且伤害提高 20%。"
+	desc = "射击时追射 50% 投射物威力。近战命中时追射 26 点。"
+	fluff_desc = "最近一道就绪残影出手，穿刺，穿甲 0。"
 	button_icon_state = "helix_arrow"
 	mode = CHRONO_PASSIVE_SHOT
 	keep_at_end = TRUE
 
 /datum/action/cooldown/spell/chrono/warden/passive/slash
 	name = "螺旋斩击"
-	desc = "被动效果：选中后按 Shift+G 切换，与螺旋射击互斥。近战出手时（即使被格挡或闪避）或远程命中时，只触发目标旁一格（双手握持近战武器为两格）内距离目标最近的一道未冷却残影斩击目标，伤害为近战威力的 80%。无可用近战武器时，远程命中或空手出拳会让残影以 80% 拳伤造成钝击。参与攻击的残影冷却四秒。编织战线期间冷却缩短为两秒且伤害提高 20%。"
+	desc = "近战出手或远程命中时，附近残影追加 80% 近战威力。"
+	fluff_desc = "单手距离 1 格，双手 2 格。无可用武器改用 80% 拳伤。"
 	button_icon_state = "helix_blade"
 	mode = CHRONO_PASSIVE_SLASH
 	keep_at_end = TRUE
@@ -951,7 +938,7 @@
 /datum/action/cooldown/spell/chrono/warden/weave
 	invocations = list("昨日与明日，共赴此战！")
 	name = "编织战线"
-	desc = "需残影。十二秒内残影攻击的冷却缩短为两秒，且残影攻击力提高 20%。"
+	desc = "残影攻击冷却降至 2 秒 · 伤害 +20%\n持续 12 秒"
 	button_icon_state = "weave"
 	charge_time = 1 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
@@ -962,16 +949,18 @@
 	requires_weapon = FALSE
 
 /datum/action/cooldown/spell/chrono/warden/weave/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
-	if(!length(C.echoes))
+	if(!length(C.echoes) && !length(C.dogs))
 		return FALSE
 	var/had_weave = H.has_status_effect(/datum/status_effect/buff/chrono_weave)
 	C.weaving = world.time + 12 SECONDS
-	for(var/obj/effect/time_echo/E in C.echoes)
+	for(var/obj/structure/time_echo/E in C.echoes)
 		if((C.echo_cooldowns[E] || 0) > world.time + CHRONO_WEAVE_COOLDOWN)
 			C.echo_cooldowns[E] = world.time + CHRONO_WEAVE_COOLDOWN
 	C.refresh_echo_brightness()
 	addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, refresh_echo_brightness)), CHRONO_WEAVE_COOLDOWN)
 	var/datum/status_effect/S = H.apply_status_effect(/datum/status_effect/buff/chrono_weave)
+	if(S?.linked_alert && C.hound_path)
+		S.linked_alert.desc = "残影攻击冷却 2 秒 · 残影和猎犬伤害 +20% · 猎犬攻速 +100%"
 	if(S && !had_weave)
 		playsound(get_turf(H), 'sound/magic/buffrollelectric.ogg', 48, TRUE)
 	return TRUE
@@ -979,7 +968,8 @@
 /datum/action/cooldown/spell/chrono/warden/repeat
 	invocations = list("昨日的箭，再度离弦！")
 	name = "箭矢回响"
-	desc = "需残影与远程武器。接下来四次自身射击，每次由七格内全部就绪残影各发射一道时空箭，造成本次远程伤害 100% 的穿刺伤害（穿透 0；编织战线期间伤害变为 120% 且冷却缩短为 2 秒）。每道参战残影攻击后冷却 4 秒，第四次射击后消耗实际参战过的残影。"
+	desc = "接下来四次射击，所有就绪残影同步追射。\n100% 投射物威力 · 穿刺 · 穿甲 0"
+	fluff_desc = "第四次消耗参加过的残影。"
 	button_icon_state = "double_arrow"
 	charge_time = 1 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
@@ -1001,13 +991,14 @@
 /datum/action/cooldown/spell/chrono/warden/singularity
 	invocations = list("万物皆向此处坠落！")
 	name = "奇点箭"
-	desc = "无需残影，需持远程武器。下一发命中时牵引落点两格内除你之外的生物一格并造成 40 钝击伤害；七格内全部可攻击的残影同步发射奇点箭，直接伤害与牵引伤害均按残影倍率计算（50%，编织战线期间 60%），每道参战残影进入 4 秒冷却。"
+	desc = "下一发命中或到达落点时收缩 · 7 格\n直击 125% 穿刺 · 定身 1.5 秒\n收缩 80% 钝伤 · 牵引 2 格 · 定身 0.5 秒\n就绪残影同步发射 · 预警 0.6 秒"
+	fluff_desc = "直击继承弹药穿甲和简单生物倍率。半径两格的收缩包含直接目标，穿甲 0。残影威力 50%，编织期间 60%。每组只牵引一次。"
 	button_icon_state = "singularity"
-	charge_time = 1 SECONDS
-	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
-	cooldown_time = 14 SECONDS
-	primary_resource_cost = 14
-	strain = 14
+	charge_time = 0.5 SECONDS
+	charge_slowdown = CHARGING_SLOWDOWN_SMALL
+	cooldown_time = 10 SECONDS
+	primary_resource_cost = 10
+	strain = 10
 	click_to_activate = FALSE
 	bow_only = TRUE
 	requires_echo = FALSE
@@ -1016,9 +1007,10 @@
 	invocations = list("千弦齐鸣，万箭归一！")
 	click_to_activate = TRUE
 	name = "万箭归一"
-	desc = "需就绪残影、远程武器与弹药，点击七格内地点施放。两秒预警后全部就绪残影向该处各发射五发扇形弹幕，角度为 0°、±15°、±30°，伤害依次为本次远程伤害的 100%、60%、60%、40%、40%（穿透 0，单发基础威力上限 100），同一目标所受总伤害不设上限。参战残影会被消耗，冷却中的残影不受影响。"
+	desc = "消耗全部参战残影 · 扇形五箭\n中央 100% · 内侧 60% · 外侧 40%\n穿刺 · 穿甲 0 · 瞄准预警 0.8 秒"
+	fluff_desc = "需持远程武器并备有匹配的弹药。七格内就绪残影参战。基础威力上限 100，同一目标可被多箭命中。"
 	button_icon_state = "volley"
-	charge_time = 2 SECONDS
+	charge_time = 1.2 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_HEAVY
 	charge_swingdelay_type = SWINGDELAY_CANCEL
 	cooldown_time = 28 SECONDS
@@ -1040,7 +1032,7 @@
 		return FALSE
 	var/turf/volley_turf = target ? get_turf(target) : null
 	var/usable_echo = FALSE
-	for(var/obj/effect/time_echo/E in C.ready_echoes(volley_turf, 7))
+	for(var/obj/structure/time_echo/E in C.ready_echoes(volley_turf, 7))
 		if(!volley_turf || get_turf(E) != volley_turf)
 			usable_echo = TRUE
 			break
@@ -1059,41 +1051,33 @@
 		return FALSE
 	var/list/participants = C.ready_echoes(T, 7)
 	var/list/origins = list()
-	var/list/used_echoes = list()
-	var/list/origin_echoes = list()
-	for(var/obj/effect/time_echo/volley_echo in participants)
+	for(var/obj/structure/time_echo/volley_echo in participants)
 		var/turf/echo_turf = get_turf(volley_echo)
 		if(echo_turf && echo_turf != T)
-			if(!(echo_turf in origins))
-				origins += echo_turf
-				origin_echoes[echo_turf] = volley_echo
-			used_echoes += volley_echo
+			origins[echo_turf] = volley_echo
 	if(!length(origins))
 		return FALSE
 	var/obj/effect/time_field/F = new(T)
 	F.color = "#FF5151"
 	F.alpha = 215
 	F.name = "万箭预警"
-	QDEL_IN(F, 2 SECONDS)
-	var/list/aim_illusions = list()
+	QDEL_IN(F, 0.8 SECONDS)
+	// 保留原残影及剩余耐久。脱离待命队列后，击碎它可中断该处齐射。
 	for(var/turf/origin_turf in origins)
-		var/obj/effect/time_echo/src_echo = origin_echoes[origin_turf]
-		var/obj/effect/chrono_volley_aim/illusion = new(origin_turf)
-		if(src_echo)
-			illusion.appearance = src_echo.appearance
-		illusion.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		var/obj/structure/time_echo/illusion = origins[origin_turf]
+		QDEL_NULL(illusion.tether)
+		C.echoes -= illusion
+		C.echo_cooldowns -= illusion
+		C.fields |= illusion
 		illusion.name = "万箭残影"
-		illusion.desc = "金色的身影正瞄准远处，箭离弦时便会消散。"
+		illusion.desc = "金色的身影正瞄准远处，击碎它即可阻止这道残影放箭。"
 		illusion.dir = get_dir(origin_turf, T)
 		illusion.alpha = 185
 		illusion.color = "#FFE08A"
-		animate(illusion, alpha = 255, time = 2 SECONDS)
-		C.track(C.fields, illusion)
-		QDEL_IN(illusion, 25)
-		aim_illusions[origin_turf] = illusion
-		time_fx(origin_turf, "pulse", 0, 20)
-	for(var/obj/effect/time_echo/volley_echo in used_echoes)
-		C.take_echo(volley_echo)
+		animate(illusion, alpha = 255, time = 0.8 SECONDS)
+		QDEL_IN(illusion, 13)
+		time_fx(origin_turf, "pulse", 0, 8)
+	C.update_presence_statuses()
 	var/aim_zone = check_zone(H.zone_selected)
 	var/list/sound_state = list(FALSE)
 	for(var/turf/origin_turf in origins)
@@ -1119,14 +1103,14 @@
 				if(tile == origin_turf || (tile in warned))
 					continue
 				warned += tile
-				time_fx(tile, "pulse", 0, 20)
-		addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, release_volley), aim_illusions[origin_turf], T, power, aim_zone, sound_state), 2 SECONDS)
+				time_fx(tile, "pulse", 0, 8)
+		addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, release_volley), origins[origin_turf], T, power, aim_zone, sound_state), 0.8 SECONDS)
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/crosscut
 	parent_type = /datum/action/cooldown/spell/chrono/warden/passive
 	name = "交错斩击"
-	desc = "被动效果：选中后按 Shift+G 切换。持近战武器命中目标时，目标旁一格（单手）或两格（双手）内全部就绪残影同时追加一次 100% 近战威力的斩击（不消耗残影）。每道残影攻击后冷却四秒；编织战线期间冷却缩短为两秒并提高 20% 伤害。"
+	desc = "近战命中时，附近所有就绪残影各追加 100% 近战威力。"
 	button_icon_state = "cross"
 	var/crosscut_enabled = TRUE
 
@@ -1155,7 +1139,7 @@
 /datum/action/cooldown/spell/chrono/warden/latecut
 	invocations = list("越过此刻，取其首级！")
 	name = "闪烁灵刃"
-	desc = "需残影与近战武器。下一次近战攻击命中时选择一道就绪残影消耗（无就绪残影则不触发），残影先传送到目标点并预警一秒，随后以 175% 近战威力斩击目标及其周围一格（单手）或两格（双手）。"
+	desc = "近战命中时消耗一道就绪残影突袭\n175% 近战威力 · 预警 1 秒\n单手半径 1 格 · 双手 2 格"
 	button_icon_state = "delayed_blade"
 	charge_time = 0.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
@@ -1177,7 +1161,8 @@
 /datum/action/cooldown/spell/chrono/warden/blades
 	invocations = list("尚未落下的千刃，斩！")
 	name = "千刃回响"
-	desc = "需就绪残影、近战武器与战斗姿态。消耗全部就绪残影（不消耗冷却中的残影），各自在周围一格（单手）或两格（双手）蓄势 1.2 秒后每 0.3 秒连续三击，依次造成 60%、100%、150% 近战威力伤害。"
+	desc = "战斗姿态 · 消耗全部就绪残影\n三连击 60% / 100% / 150% 近战威力\n预警 1.2 秒 · 间隔 0.3 秒"
+	fluff_desc = "每道残影以自身为中心横扫。单手半径 1 格，双手 2 格。"
 	button_icon_state = "blades"
 	charge_time = 1 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_HEAVY
@@ -1219,12 +1204,13 @@
 	var/zone = check_zone(H.zone_selected)
 	var/list/sound_state = list(FALSE, FALSE)
 	var/turf/warning_turf
-	for(var/obj/effect/time_echo/E in participants)
+	for(var/obj/structure/time_echo/E in participants)
 		var/turf/ET = get_turf(E)
 		if(!ET)
 			continue
 		if(!warning_turf)
 			warning_turf = ET
+		QDEL_NULL(E.tether)
 		C.echoes -= E
 		C.echo_cooldowns -= E
 		QDEL_IN(E, 20)
@@ -1240,8 +1226,8 @@
 	C.update_presence_statuses()
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/warden/blades/proc/echo_sweep(datum/component/chronomancy/C, turf/ET, damage, radius, mob/living/carbon/human/H, zone, effect_name, obj/effect/time_echo/E, stage, list/sound_state)
-	if(!QDELETED(C) && !QDELETED(ET) && !QDELETED(H) && H.stat != DEAD && H.z == ET.z)
+/datum/action/cooldown/spell/chrono/warden/blades/proc/echo_sweep(datum/component/chronomancy/C, turf/ET, damage, radius, mob/living/carbon/human/H, zone, effect_name, obj/structure/time_echo/E, stage, list/sound_state)
+	if(!QDELETED(E) && !QDELETED(C) && !QDELETED(ET) && !QDELETED(H) && H.stat != DEAD && H.z == ET.z)
 		if(stage == 1 && sound_state && !sound_state[1])
 			sound_state[1] = TRUE
 			playsound(ET, 'sound/combat/hits/bladed/genslash (1).ogg', 48, TRUE)
@@ -1255,7 +1241,8 @@
 /datum/action/cooldown/spell/chrono/warden/hound
 	invocations = list("循着时流，来到我身边！")
 	name = "猎犬具现"
-	desc = "需残影。消耗最早的一道残影，在其位置生成一只持续二十八秒、生命 100 的时空猎犬。最多同时存在两只。"
+	desc = "消耗最早残影 · 召唤猎犬 28 秒\n生命 100 · 上限 2 只 · 每 2 秒撕咬\n到期返还 12 秒残影，阵亡返还 8 秒"
+	fluff_desc = "撕咬 22–28 凿伤。攻击指定猎物每 3 秒最多缩减一道残影冷却 1 秒。参与针型聚焦，编织期间攻速翻倍。"
 	button_icon_state = "hound"
 	charge_time = 1.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
@@ -1277,70 +1264,67 @@
 /datum/action/cooldown/spell/chrono/warden/hound/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
 	if(!length(C.echoes) || length(C.dogs) >= 2)
 		return FALSE
-	var/obj/effect/time_echo/E = C.echoes[1]
+	var/obj/structure/time_echo/E = C.echoes[1]
 	var/mob/living/simple_animal/time_hound/D = new(get_turf(E))
 	D.pack = C
 	time_fx(D, "pulse")
 	playsound(get_turf(D), 'sound/vo/mobs/vw/dgrowl.ogg', 35, TRUE)
 	C.track(C.dogs, D)
 	C.take_echo(E)
-	QDEL_IN(D, 28 SECONDS)
+	addtimer(CALLBACK(D, TYPE_PROC_REF(/mob/living/simple_animal/time_hound, expire)), 28 SECONDS)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/warden/hunt
-	invocations = list("追猎他的未来！")
-	click_to_activate = TRUE
+/datum/action/cooldown/chrono_hunt_command
 	name = "猎犬指令"
-	desc = "点击七格内非猎犬生物指定为猎物；选择自己或当前目标可召回猎犬并清除指令。守卫开启战斗模式并受到生物攻击时，猎犬会优先攻击该攻击者。"
+	desc = "中键点选 7 格内的生物指定猎物，点自己或当前猎物召回。战斗姿态受袭时优先反击。冷却 2 秒。"
+	button_icon = 'modular_z121/spells/chronomancy/chronomancy.dmi'
 	button_icon_state = "command"
-	charge_time = 0.5 SECONDS
-	charge_slowdown = CHARGING_SLOWDOWN_SMALL
+	check_flags = AB_CHECK_CONSCIOUS
+	click_to_activate = TRUE
+	retrigger_after_cooldown = FALSE
 	cooldown_time = 2 SECONDS
-	primary_resource_cost = 0
-	strain = 0
-	requires_echo = FALSE
-	requires_weapon = FALSE
 
-/datum/action/cooldown/spell/chrono/warden/hunt/precast_requirements(mob/living/carbon/human/H, datum/component/chronomancy/C, feedback = TRUE, atom/target)
-	if(!..())
+/datum/action/cooldown/chrono_hunt_command/InterceptClickOn(mob/living/clicker, list/modifiers, atom/aim)
+	if(istext(modifiers))
+		modifiers = params2list(modifiers)
+	if(clicker != owner || !modifiers)
 		return FALSE
-	if(!length(C.dogs))
-		if(feedback)
-			to_chat(H, span_warning("需要至少一只时空猎犬。"))
+	if(!modifiers[BUTTON_CHANGED] && modifiers[MIDDLE_CLICK] && !modifiers[LEFT_CLICK] && !modifiers[RIGHT_CLICK])
+		modifiers[BUTTON_CHANGED] = MIDDLE_CLICK
+	if(modifiers[BUTTON_CHANGED] != MIDDLE_CLICK)
 		return FALSE
-	if(target && (!isliving(target) || (target in C.dogs)))
-		if(feedback)
-			to_chat(H, span_warning("请选择一个非猎犬的生物作为目标。"))
-		return FALSE
-	if(target && target != H && get_dist(H, target) > 7)
-		if(feedback)
-			to_chat(H, span_warning("目标超出七格范围。"))
-		return FALSE
+	..(clicker, modifiers, aim)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/warden/hunt/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
-	if(!length(C.dogs) || !isliving(target) || (target in C.dogs))
+/datum/action/cooldown/chrono_hunt_command/Activate(atom/aim)
+	var/mob/living/carbon/human/H = owner
+	if(!istype(H) || !isturf(H.loc) || !IsAvailable())
 		return FALSE
-	var/turf/bark_turf = get_turf(H)
+	var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
+	if(!C?.hound_path || !length(C.dogs))
+		to_chat(H, span_warning("需要至少一只时空猎犬。"))
+		return FALSE
+	var/mob/living/prey = aim
+	if(!istype(prey) || QDELETED(prey) || prey.stat == DEAD || (prey in C.dogs))
+		to_chat(H, span_warning("请选择存活的猎物或自己。"))
+		return FALSE
+	if(prey != H && (!isturf(prey.loc) || !time_clear(H, get_turf(prey), 7)))
+		to_chat(H, span_warning("目标须在七格内，且没有遮挡。"))
+		return FALSE
+	StartCooldown()
+	if(prey == H || prey == C.prey || prey == C.auto_prey)
+		C.recall_hounds(H)
+	else
+		C.prey = prey
+		C.auto_prey = null
+		C.recalled_attacker = null
+		C.auto_recall_until = 0
+		time_fx(prey, "pulse")
+		to_chat(H, span_notice("猎犬已锁定目标：[prey]。"))
 	for(var/mob/living/simple_animal/time_hound/D in C.dogs)
 		if(!QDELETED(D) && get_turf(D))
-			bark_turf = get_turf(D)
+			playsound(D, 'sound/vo/mobs/vw/bark (1).ogg', 25, TRUE)
 			break
-	if(target == H || target == C.prey || target == C.auto_prey)
-		invocations = list("循声归队！")
-		C.recall_hounds(H)
-		if(bark_turf)
-			playsound(bark_turf, 'sound/vo/mobs/vw/bark (1).ogg', 25, TRUE)
-		return TRUE
-	invocations = list("追猎他的未来！")
-	C.prey = target
-	C.auto_prey = null
-	time_fx(target, "pulse")
-	C.recalled_attacker = null
-	C.auto_recall_until = 0
-	to_chat(H, span_notice("猎犬已锁定目标：[target]。"))
-	if(bark_turf)
-		playsound(bark_turf, 'sound/vo/mobs/vw/bark (1).ogg', 25, TRUE)
 	return TRUE
 
 /datum/component/chronomancy/proc/recall_hounds(mob/living/carbon/human/H)
@@ -1358,13 +1342,13 @@
 /datum/action/cooldown/spell/chrono/warden/summon
 	invocations = list("未曾倒下的我，回应征召！")
 	name = "守卫之召"
-	desc = "在左右两侧各召唤一道时间残影，共两道。无需已有残影；超过三道时替换最早的一道。"
+	desc = "在两侧召唤两道残影。超过三道时替换最早的一道。"
 	button_icon_state = "summon"
-	charge_time = 0.5 SECONDS
+	charge_time = 0.8 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
 	cooldown_time = 24 SECONDS
 	primary_resource_cost = 15
-	strain = 28
+	strain = 32
 	click_to_activate = FALSE
 	requires_echo = FALSE
 	requires_weapon = FALSE
@@ -1380,40 +1364,60 @@
 /datum/action/cooldown/spell/chrono/warden/guard
 	invocations = list("让另一条命运承受此击！")
 	name = "并行守护"
-	desc = "需残影，且当前没有护体灵符、延迟伤害或并行守护生效。消耗一道残影，六秒内下一次受到的伤害由残影分担 50%，最多分担 35 点。"
+	desc = "自己或同伴 · 5 格内 · 消耗一道残影\n持续 6 秒 · 分担下一次伤害的 50% · 上限 35"
+	fluff_desc = "与护体灵符和延迟伤害互斥。施法者为目标消耗一道残影。"
 	button_icon_state = "guard"
-	charge_time = 1 SECONDS
-	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
+	charge_time = 0.5 SECONDS
+	charge_slowdown = CHARGING_SLOWDOWN_SMALL
 	cooldown_time = 20 SECONDS
 	primary_resource_cost = 12
 	strain = 12
-	click_to_activate = FALSE
+	click_to_activate = TRUE
+	self_cast_possible = TRUE
+	cast_range = 5
 	requires_weapon = FALSE
 
 /datum/action/cooldown/spell/chrono/warden/guard/precast_requirements(mob/living/carbon/human/H, datum/component/chronomancy/C, feedback = TRUE, atom/target)
 	if(!..())
 		return FALSE
-	if(H.z121_fulu_ward)
+	if(!target)
+		return TRUE
+	if(!ishuman(target))
 		if(feedback)
-			to_chat(H, span_warning("已有护盾或延迟效果生效中。"))
+			to_chat(H, span_warning("请选中自己或一名活着的同伴。"))
+		return FALSE
+	var/mob/living/carbon/human/recipient = target
+	if(recipient.stat == DEAD)
+		if(feedback)
+			to_chat(H, span_warning("请选中自己或一名活着的同伴。"))
+		return FALSE
+	if(recipient.z121_fulu_ward)
+		if(feedback)
+			to_chat(H, span_warning("[recipient]已有护盾或延迟效果生效中。"))
 		return FALSE
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/guard/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
-	if(!length(C.echoes) || H.z121_fulu_ward)
+	if(!precast_requirements(H, C, TRUE, target) || !target || !ishuman(target))
 		return FALSE
-	var/had_guard = H.has_status_effect(/datum/status_effect/buff/z121_fulu_ward/time_guard)
+	var/mob/living/carbon/human/recipient = target
+	if(!length(C.echoes) || recipient.z121_fulu_ward)
+		return FALSE
+	var/datum/status_effect/S = recipient.apply_status_effect(/datum/status_effect/buff/z121_fulu_ward/time_guard)
+	if(!S)
+		return FALSE
 	C.take_echo(C.echoes[1])
-	var/datum/status_effect/S = H.apply_status_effect(/datum/status_effect/buff/z121_fulu_ward/time_guard)
-	if(S && !had_guard)
-		playsound(get_turf(H), 'sound/magic/buffrollelectric.ogg', 48, TRUE)
+	playsound(get_turf(recipient), 'sound/magic/buffrollelectric.ogg', 48, TRUE)
+	if(recipient != H)
+		to_chat(recipient, span_notice("[H]用一道时间残影为你分担下一次伤害。"))
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/tether
 	invocations = list("以此为锚，休想远离！")
 	click_to_activate = TRUE
 	name = "空间系绳"
-	desc = "点击七格内一名其他生物。浅蓝锁链连接目标与锚点。目标七格内须有可见残影，挑选最近的一道变为空间系绳并消耗该残影。一秒后生效，持续十二秒；目标离系绳超过三格时每秒受到 3×距离 的凿伤（穿透 2），单次最多 30。"
+	desc = "以残影为锚 · 持续 12 秒 · 1 秒后生效\n超过 3 格，每秒 3 × 距离凿伤\n上限 30 · 穿甲 2 · 不消耗残影"
+	fluff_desc = "锚点仍能攻击。残影被消耗或消散时系绳同时消失。"
 	button_icon_state = "tether"
 	charge_time = 1 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
@@ -1427,10 +1431,10 @@
 	var/turf/T = get_turf(target)
 	if(!T)
 		return null
-	var/obj/effect/time_echo/best
+	var/obj/structure/time_echo/best
 	var/best_dist = 999
-	for(var/obj/effect/time_echo/E in C.echoes)
-		if(QDELETED(E) || !E.loc)
+	for(var/obj/structure/time_echo/E in C.echoes)
+		if(QDELETED(E) || !E.loc || !QDELETED(E.tether))
 			continue
 		var/d = get_dist(E, target)
 		if(d > 7)
@@ -1451,7 +1455,11 @@
 		if(feedback)
 			to_chat(H, span_warning("空间系绳需要选择其他生物作为目标。"))
 		return FALSE
-	var/obj/effect/time_echo/E = find_nearest_echo(C, target)
+	if(chrono_attuned(H, target))
+		if(feedback)
+			to_chat(H, span_warning("无法束缚与你同调的人。"))
+		return FALSE
+	var/obj/structure/time_echo/E = find_nearest_echo(C, target)
 	if(!E)
 		if(feedback)
 			to_chat(H, span_warning("目标七格内没有可见的时间残影。"))
@@ -1459,35 +1467,42 @@
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/tether/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
-	if(!isliving(target) || target == H)
+	if(!isliving(target) || target == H || chrono_attuned(H, target))
 		return FALSE
-	var/obj/effect/time_echo/E = find_nearest_echo(C, target)
+	var/obj/structure/time_echo/E = find_nearest_echo(C, target)
 	if(!E)
 		return FALSE
 	var/turf/ET = get_turf(E)
 	if(!ET)
 		return FALSE
-	C.take_echo(E)
-	C.field(ET, FALSE, FALSE, target)
+	E.tether = C.field(ET, link = target)
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/mine
 	invocations = list("在此埋下破碎的距离！")
 	name = "空间地雷"
-	desc = "无需残影。在脚下布置持续四十八秒的排斥地雷，延迟一秒武装。非施法者进入一格时触发，两格内除施法者外的生物受到 40 钝击伤害并被推离最多四格，随后获得两秒位移免疫。"
+	desc = "在自己或残影脚下布置五枚排斥地雷。"
 	button_icon_state = "mine"
 	charge_time = 1 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
-	cooldown_time = 14 SECONDS
+	cooldown_time = 20 SECONDS
 	primary_resource_cost = 12
 	strain = 12
-	click_to_activate = FALSE
+	click_to_activate = TRUE
+	self_cast_possible = TRUE
+	cast_range = 7
 	requires_echo = FALSE
 	requires_weapon = FALSE
 
 /datum/action/cooldown/spell/chrono/warden/mine/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
-	C.field(get_turf(H), FALSE, FALSE, null, 4, 48 SECONDS)
-	return TRUE
+	var/turf/T = get_turf(target)
+	if(T == get_turf(H))
+		return C.lay_mines(T)
+	for(var/obj/structure/time_echo/E in C.echoes)
+		if(E.loc == T)
+			return C.lay_mines(T)
+	to_chat(H, span_warning("只能在自己或残影脚下布雷。"))
+	return FALSE
 
 // ---------- 时空猎犬 ----------
 
@@ -1508,9 +1523,69 @@
 	del_on_death = TRUE
 	var/datum/component/chronomancy/pack
 	var/next_bite = 0
+	var/next_needle = 0
+	var/next_pack_refresh = 0
+	var/empowered = FALSE
+	var/returned = FALSE
 	var/first_bite = TRUE
 	var/next_move_at = 0
 	var/move_cycle = 0
+
+/mob/living/simple_animal/time_hound/proc/needle_ready(turf/T)
+	return !stat && T && world.time >= next_needle && time_clear(src, T, 7)
+
+/mob/living/simple_animal/time_hound/proc/needle_bite(mob/living/H, turf/T, power, zone, list/sounds)
+	if(QDELETED(pack) || stat || QDELETED(H) || H.stat == DEAD || H.z != T.z)
+		return
+	if(!sounds[3])
+		sounds[3] = TRUE
+		playsound(T, 'sound/vo/mobs/vw/dgrowl.ogg', 42, TRUE)
+	time_fx(T, "hit", 1, 3)
+	for(var/mob/living/L in view(1, T))
+		if(L == H || (L in pack.dogs) || L.stat == DEAD || !time_clear(T, get_turf(L), 1))
+			continue
+		time_hit(H, L, power, "stab", 0, src, BCLASS_BITE, H, "针型聚焦·撕咬", zone)
+
+/mob/living/simple_animal/time_hound/proc/sync_weave()
+	var/active = pack.weaving > world.time
+	if(active == empowered)
+		return
+	empowered = active
+	if(active)
+		icon = 'modular_z121/spells/chronomancy/hunt_outfits.dmi'
+		icon_state = "hound"
+		color = null
+		alpha = 245
+		next_bite = min(next_bite, world.time + 1 SECONDS)
+		next_needle = min(next_needle, world.time + CHRONO_WEAVE_COOLDOWN)
+	else
+		icon = initial(icon)
+		icon_state = initial(icon_state)
+		color = initial(color)
+		alpha = initial(alpha)
+	time_fx(src, "pulse")
+
+/mob/living/simple_animal/time_hound/proc/return_echo(lifetime)
+	if(returned || QDELETED(pack) || pack.clearing)
+		return
+	returned = TRUE
+	var/mob/living/carbon/human/H = pack.parent
+	if(QDELETED(H) || H.stat == DEAD || H.z != z || get_dist(H, src) > 7)
+		return
+	var/turf/T = get_turf(src)
+	if(!pack.valid_echo_turf(T))
+		T = pack.find_echo_turf(H, get_dir(H, src), list())
+	pack.spawn_echo(T, H, lifetime)
+
+/mob/living/simple_animal/time_hound/death(gibbed)
+	if(stat != DEAD)
+		return_echo(8 SECONDS)
+	return ..()
+
+/mob/living/simple_animal/time_hound/proc/expire()
+	if(stat != DEAD)
+		return_echo(12 SECONDS)
+	qdel(src)
 
 /mob/living/simple_animal/time_hound/Initialize(mapload)
 	. = ..()
@@ -1521,6 +1596,8 @@
 	return ..()
 
 /mob/living/simple_animal/time_hound/process()
+	if(!QDELETED(pack) && !stat)
+		sync_weave()
 	if(world.time < next_move_at)
 		return TRUE
 	next_move_at = world.time + 2
@@ -1558,14 +1635,25 @@
 		else
 			step(src, get_dir(src, L))
 	else if(L != H && world.time >= next_bite)
-		next_bite = world.time + 2 SECONDS
+		next_bite = world.time + (empowered ? 1 SECONDS : 2 SECONDS)
 		if(src.loc != L.loc)
 			src.do_attack_animation_simple(L, ATTACK_EFFECT_BITE)
 		src.visible_message(span_danger("[src]扑向[L]并狠狠撕咬！"), span_danger("[src]扑向我并狠狠撕咬！"), null, COMBAT_MESSAGE_RANGE)
 		playsound(get_turf(src), pick('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg'), 55, TRUE)
 		new /obj/effect/temp_visual/spell_impact(get_turf(L), "#85DEFF", SPELL_IMPACT_LOW)
-		var/bit = time_hit(H, L, rand(22, 28), "stab", 0, src, BCLASS_BITE, src)
-		if(bit && first_bite)
+		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src)
+		if(bit && L == pack.prey && world.time >= next_pack_refresh)
+			var/obj/structure/time_echo/best
+			var/latest = world.time
+			for(var/obj/structure/time_echo/E in pack.echoes)
+				if(pack.echo_cooldowns[E] > latest)
+					best = E
+					latest = pack.echo_cooldowns[E]
+			if(best)
+				pack.echo_cooldowns[best] -= 1 SECONDS
+				next_pack_refresh = world.time + 3 SECONDS
+				pack.refresh_echo_brightness()
+		if(bit && first_bite && !QDELETED(L))
 			L.stamina_add(12)
 			first_bite = FALSE
 	return TRUE

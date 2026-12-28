@@ -19,18 +19,35 @@
 		hunt_next_cast = world.time + 30
 	return TRUE
 
+// 半血转换不依赖寻敌、挥击或选技计时。
+/mob/living/simple_animal/hostile/rogue/chrono_interferer/renegade/update_stat()
+	. = ..()
+	if(!QDELETED(src) && stat != DEAD && health > 0 && hunt_owner)
+		hunt_phase_change()
+
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_phase_change()
 	if(chapter_num != 3 || phase_two || health > maxHealth * 0.5)
 		return FALSE
 	phase_two = TRUE
 	icon_living = "renegade_fracture"
-	icon_state = "renegade_fracture"
+	icon_state = icon_living
+	desc = "裂隙从他胸口的沙漏纹章向外蔓延。他松开剑柄，正用双手撕扯眼前的时空。"
 	time_fx(src, "paradox", 1, 6)
-	playsound(get_turf(src), 'sound/magic/cosmic_expansion.ogg', 35, TRUE)
-	visible_message(span_danger("[src]说：「你知道他们为什么选择我们吗？」"))
-	visible_message(span_danger("[src]说：「因为无论我们死在哪里，对他们而言，那都已经是过去了。」"))
-	if(world.time + 30 > hunt_next_cast)
-		hunt_next_cast = world.time + 30
+	playsound(get_turf(src), 'sound/magic/cosmic_expansion.ogg', 48, TRUE)
+	visible_message(span_danger("[src]胸前的沙漏骤然裂开，周围的光线随之扭曲！"))
+	var/list/witnesses = list()
+	for(var/mob/living/L in contributors + list(hunt_owner?.parent))
+		if(L.client && is_valid_hunt_target(L))
+			witnesses |= L
+	var/question = "你知道他们为什么选择我们吗？"
+	var/answer = "因为无论我们死在哪里，对他们而言，那都已经是过去了。"
+	var/words = span_danger("[src]说：「[question]」<br>「[answer]」")
+	audible_message(words, hearing_distance = vision_range, runechat_message = "[question] [answer]", ignored_mobs = witnesses)
+	for(var/mob/living/L in witnesses)
+		to_chat(L, words)
+	log_game("[src]在 [AREACOORD(src)] 进入第二阶段，剩余生命 [health]/[maxHealth]。")
+	// 允许已经预警的攻击收尾，随后立即选用第二阶段法术。
+	hunt_next_cast = casting_until
 	return TRUE
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_specials(mob/living/L)

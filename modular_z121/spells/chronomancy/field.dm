@@ -14,14 +14,36 @@
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/chrono_tethered
 	var/obj/effect/time_field/source
 
-/obj/effect/time_echo
+// 与战阵符文一样，通过非阻路结构的标准攻击流程结算耐久。
+/obj/structure/chrono_construct
+	anchored = TRUE
+	density = FALSE
+	obj_flags = CAN_BE_HIT
+	mouse_opacity = MOUSE_OPACITY_ICON
+	attacked_sound = 'sound/magic/magic_nulled.ogg'
+	max_integrity = 50
+
+/obj/structure/chrono_construct/examine(mob/user)
+	. = ..()
+	. += span_notice("耐久 [obj_integrity]/[max_integrity]。可用武器击碎。")
+
+/obj/structure/chrono_construct/obj_destruction(damage_flag)
+	visible_message(span_notice("[src]被击碎，化作点点微光。"))
+	time_fx(src, "shards", 0, 4)
+	return ..()
+
+/obj/structure/time_echo
+	parent_type = /obj/structure/chrono_construct
 	name = "时间残影"
 	desc = "凝固在这一刻的身影，仍能替创造者挥剑或放箭。"
-	anchored = TRUE
-	mouse_opacity = MOUSE_OPACITY_ICON
 	var/mob/living/owner
+	var/obj/effect/time_field/tether
 
-/obj/effect/time_echo/proc/try_dispel(mob/user)
+/obj/structure/time_echo/Destroy()
+	QDEL_NULL(tether)
+	return ..()
+
+/obj/structure/time_echo/proc/try_dispel(mob/user)
 	if(QDELETED(src) || !owner || user != owner || !ishuman(user))
 		return FALSE
 	var/mob/living/carbon/human/H = user
@@ -34,35 +56,42 @@
 	C.take_echo(src)
 	return TRUE
 
-/obj/effect/time_echo/attack_right(mob/user)
+/obj/structure/time_echo/attack_right(mob/user)
 	return try_dispel(user)
 
-/obj/effect/time_echo/attack_hand(mob/user)
-	return TRUE
-
-/obj/effect/time_echo/examine(mob/user)
+/obj/structure/time_echo/examine(mob/user)
 	. = ..()
-	var/owner_name = (owner && !QDELETED(owner)) ? "[owner]" : "无"
-	. += span_notice("[owner_name]留下了这道残影。只有创造者能在七格内右键点击驱散它。")
+	if(ishuman(owner))
+		. += span_notice("[owner]留下了这道残影。创造者可在七格内右键驱散待命的残影。")
 
 /mob/living/carbon/human/RightClickOn(atom/A, params)
-	if(istype(A, /obj/effect/time_echo))
-		var/obj/effect/time_echo/E = A
+	if(istype(A, /obj/structure/time_echo))
+		var/obj/structure/time_echo/E = A
 		if(E.try_dispel(src))
 			return TRUE
 	return ..()
 
 /obj/structure/time_wall
 	name = "物质屏障"
-	desc = "暗紫色的晶岩在半空中紧密咬合，蓝白色的沙漏符文在石面上流转。符文转为赤红时，屏障即将爆裂，碎片会波及周围一格。"
+	desc = "暗紫色的晶岩在半空中紧密咬合。符文转红时即将爆裂。碎片与晶尘波及周围一格，屏障位于晶尘中时扩大到两格。"
 	icon = 'modular_z121/spells/chronomancy/time_wall.dmi'
 	icon_state = "wall"
 	anchored = TRUE
 	density = TRUE
 	max_integrity = 90
 	var/mob/living/maker
+	var/summoned = FALSE
 	var/detonating = FALSE
-	var/mute_fragments_sound = FALSE
+	var/mob/living/impact_caster
+
+/obj/structure/time_wall/CanPass(atom/movable/mover, turf/target)
+	if(istype(mover, /obj/projectile/magic/time_bolt/ashes))
+		return TRUE
+	if(istype(mover, /obj/projectile/magic/time_bolt))
+		var/obj/projectile/magic/time_bolt/P = mover
+		if(P.reconstruct && P.firer == maker)
+			return TRUE
+	return ..()
 
 /obj/structure/time_wall/Initialize(mapload)
 	. = ..()
@@ -74,29 +103,66 @@
 	var/detonate_state = detonating ? "正在引爆" : "尚未引爆"
 	. += span_notice("创造者：[maker_name]。")
 	. += span_notice("当前耐久：[obj_integrity]/[max_integrity]，[detonate_state]。")
+	var/radius = burst_radius()
+	. += span_notice("碎片 90 凿伤，穿甲 [radius == 2 ? 3 : 1]。爆炸与铺尘半径 [radius] 格。")
+
+/obj/structure/time_wall/proc/burst_radius(mob/living/trigger)
+	var/turf/T = get_turf(src)
+	if(chrono_dust_at(maker, T) || (trigger && trigger != maker && chrono_dust_at(trigger, T)))
+		return 2
+	return 1
+
+/obj/structure/time_wall/proc/burst_tiles(radius)
+	var/turf/center = get_turf(src)
+	var/list/tiles = list()
+	for(var/turf/T in range(radius, center))
+		if(T == center || time_clear(center, T, radius, maker))
+			tiles += T
+	return tiles
+
+/obj/structure/time_wall/proc/warn_burst(radius, duration)
+	for(var/turf/T in burst_tiles(radius))
+		time_fx(T, "danger", 0, duration)
+
+// 逆时飞弹、重构直射可能通过原生弹体伤害打碎他人的屏障。只在本次命中期间记录施法者。
+/obj/structure/time_wall/bullet_act(obj/projectile/P)
+	if(!istype(P, /obj/projectile/magic/time_bolt) || !isliving(P.firer))
+		return ..()
+	impact_caster = P.firer
+	. = ..()
+	impact_caster = null
 
 /obj/structure/time_wall/obj_destruction(damage_flag)
-	if(!detonating && !QDELETED(maker))
-		fragments(60, 4)
+	if(!QDELETED(maker) && !obj_destroyed)
+		fragments(burst_radius(impact_caster), impact_caster)
 	return ..()
 
-// time_hit 统一扣除 1 点凿伤穿透：普通破墙实际 3，主动引爆实际 2
-/obj/structure/time_wall/proc/fragments(amount, pen)
-	if(!mute_fragments_sound)
-		playsound(src, 'sound/magic/charged.ogg', 52, TRUE)
-	time_fx(src, "shards", 1, 4)
-	visible_message(span_danger("[src]轰然碎裂，时空碎片扫过周围一格！"))
-	if(!QDELETED(maker))
-		maker.log_message("屏障碎片在([src.x], [src.y], [src.z])爆裂，周围一格危险，伤害 [amount]。", LOG_ATTACK)
-	for(var/mob/living/L in view(1, src))
-		if(time_clear(src, get_turf(L), 1))
-			time_hit(maker, L, amount, "stab", pen, effect_name = "屏障碎片")
+// 先确定范围，再铺尘。time_hit 会扣除一点凿伤穿甲。
+/obj/structure/time_wall/proc/fragments(radius, mob/living/trigger)
+	var/penetration = radius == 2 ? 3 : 1
+	var/list/tiles = burst_tiles(radius)
+	// 按实际爆裂限音。即使连爆第一段提前消失，其余屏障也能正常发声。
+	var/datum/component/chronomancy/C = maker.GetComponent(/datum/component/chronomancy)
+	if(!C || world.time >= C.next_wall_sound)
+		if(C)
+			C.next_wall_sound = world.time + 2
+		playsound(get_turf(src), 'sound/combat/hits/onglass/glassbreak (2).ogg', 55, TRUE)
+	visible_message(span_danger("[maker]的[src]轰然碎裂，碎片扫过周围 [radius] 格！"))
+	maker.log_message("屏障在([x], [y], [z])爆裂，半径 [radius] 格，90 凿伤，穿甲 [penetration]。", LOG_ATTACK)
+	for(var/turf/T in tiles)
+		time_fx(T, "shards", 0, 4)
+		scatter_chrono_dust(maker, T)
+		// 碎片是范围伤害。倒地和昏迷者与站立者一样逐格结算，不走弹体碰撞。
+		for(var/mob/living/L in T)
+			if(L != maker && L != trigger && !chrono_attuned(trigger, L))
+				time_hit(maker, L, 90, "stab", penetration + 1, effect_name = "屏障碎片")
+		chrono_damage_buildings(maker, T, 90, "屏障碎片")
 
-/obj/structure/time_wall/proc/shatter()
-	if(QDELETED(src))
+/obj/structure/time_wall/proc/shatter(mob/living/trigger, radius)
+	if(QDELETED(src) || obj_destroyed)
 		return
 	if(!QDELETED(maker))
-		fragments(105, 3)
+		fragments(isnull(radius) ? burst_radius(trigger) : radius, trigger)
 	qdel(src)
 
 /proc/time_shift(turf/center, mob/living/L, pull, steps, mob/living/caster = null)
@@ -122,8 +188,12 @@
 	time_fx(center, "paradox", radius)
 	for(var/mob/M in range(radius, center))
 		M.show_message(span_danger("时空在[center]剧烈翻涌！"))
+	var/structure_damage = power >= 200 ? 100 : (power >= 160 ? 80 : (power >= 120 ? 60 : 40))
+	for(var/turf/T in range(radius, center))
+		if(time_clear(center, T, radius))
+			chrono_damage_buildings(H, T, structure_damage, "稳定现实")
 	for(var/mob/living/L in view(radius, center))
-		if(L == H || !time_clear(center, get_turf(L), radius) || L.stat == DEAD || L.anti_magic_check())
+		if(L == H || chrono_attuned(H, L) || !time_clear(center, get_turf(L), radius) || L.stat == DEAD || L.anti_magic_check())
 			continue
 		var/dmg = 30
 		var/pen = 2
@@ -179,12 +249,12 @@
 	var/mob/living/maker
 	var/mob/living/tethered
 	var/datum/beam/tether_beam
-	var/attract = FALSE
+	var/extended = FALSE
+	var/expires_at
 	var/well = FALSE
 	var/armed_at
 	var/next_pulse = 0
 	var/next_message = 0
-	var/push_distance = 2
 	var/list/borders = list()
 
 /obj/effect/time_field/Destroy()
@@ -201,30 +271,23 @@
 	tethered = null
 	return ..()
 
-/datum/component/chronomancy/proc/field(turf/T, pull = FALSE, gravity = FALSE, mob/living/link = null, push_distance = 2, duration = 12 SECONDS)
+/datum/component/chronomancy/proc/field(turf/T, gravity = FALSE, mob/living/link = null, duration = 12 SECONDS)
 	var/obj/effect/time_field/F = new(T)
 	F.mouse_opacity = MOUSE_OPACITY_ICON
 	F.maker = parent
-	F.attract = pull
 	F.well = gravity
 	F.tethered = link
-	F.push_distance = push_distance
+	F.expires_at = world.time + duration
 	F.armed_at = world.time + (gravity ? 0 : 10)
 	if(gravity)
 		F.next_pulse = world.time
 		F.name = "引力井"
-		F.desc = "井边的尘土悬在半空。除施法者外，四格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿透 +1；「逆时飞弹」伤害 +40 且穿透 +2。"
+		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，四格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
 	else if(link)
 		F.name = "空间系绳"
 		F.tether_beam = F.Beam(link, icon_state = "chain", time = duration, beam_color = "#74DBFF", alpha = 210)
 		F.desc = "时空涟漪凝成的空间系绳。目标距离系绳超过三格时每秒受伤，越远越痛。"
-	else if(pull)
-		F.name = "聚合地雷"
-		F.desc = "时空涟漪凝成的聚合地雷，触发后将附近目标拉向中心。"
-	else
-		F.name = "排斥地雷"
-		F.desc = "时空涟漪凝成的排斥地雷，触发后将附近目标推离中心。"
-	F.color = gravity ? "#8ACFFF" : (link ? "#74DBFF" : (pull ? "#B098FF" : "#FFB580"))
+	F.color = gravity ? "#8ACFFF" : "#74DBFF"
 	if(link)
 		var/datum/status_effect/debuff/chrono_tethered/TS = link.apply_status_effect(/datum/status_effect/debuff/chrono_tethered)
 		if(!TS)
@@ -234,7 +297,6 @@
 			TS.duration = world.time + 12 SECONDS
 	track(fields, F)
 	START_PROCESSING(SSfastprocess, F)
-	QDEL_IN(F, gravity ? 12 SECONDS : duration)
 	return F
 
 /datum/component/chronomancy/proc/gravity_well_covers_turf(mob/living/H, turf/T)
@@ -248,13 +310,13 @@
 	return FALSE
 
 /obj/effect/time_field/process()
-	if(QDELETED(maker) || maker.stat == DEAD || maker.z != z)
+	if(world.time >= expires_at || QDELETED(maker) || maker.stat == DEAD || maker.z != z)
 		qdel(src)
 		return
 	if(world.time < armed_at)
 		return
 	if(tethered)
-		if(QDELETED(tethered) || tethered.z != z || tethered.stat == DEAD)
+		if(QDELETED(tethered) || tethered.z != z || tethered.stat == DEAD || chrono_attuned(maker, tethered))
 			qdel(src)
 		else
 			armed_at = world.time + 10
@@ -266,7 +328,7 @@
 					tethered.visible_message(span_warning("[tethered]被空间系绳勒紧！"), span_warning("空间系绳勒紧了我！"))
 					if(!QDELETED(maker))
 						to_chat(maker, span_warning("你的空间系绳正在勒紧[tethered]。"))
-				time_hit(maker, tethered, min(30, link_dist * 3), "stab", 2, effect_name = "空间系绳")
+				time_hit(maker, tethered, min(30, link_dist * 3), "stab", 3, effect_name = "空间系绳")
 		return
 	if(well)
 		if(world.time >= next_pulse)
@@ -274,49 +336,23 @@
 			time_fx(src, "gravity")
 			var/hit_any = FALSE
 			for(var/mob/living/L in view(4, src))
-				if(L != maker && L.stat != DEAD && time_clear(src, get_turf(L), 4))
+				if(L != maker && !chrono_attuned(maker, L) && L.stat != DEAD && time_clear(src, get_turf(L), 4))
 					time_hit(maker, L, 10, "blunt", 0, effect_name = "引力井")
 					hit_any = TRUE
+			for(var/turf/T in view(4, src))
+				if(!istype(T, /turf/closed/wall) && !(locate(/obj/structure) in T))
+					continue
+				if(time_clear(src, T, 4))
+					chrono_damage_buildings(maker, T, 10, "引力井")
 			if(hit_any && world.time >= next_message)
 				next_message = world.time + 3 SECONDS
 				visible_message(span_warning("[src]向内猛拽着周围的一切！"))
 				if(!QDELETED(maker))
 					to_chat(maker, span_notice("引力井正在牵引周围的生物。"))
 		for(var/mob/living/slow_target in view(4, src))
-			if(slow_target != maker && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), 4))
+			if(slow_target != maker && !chrono_attuned(maker, slow_target) && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), 4))
 				slow_target.apply_status_effect(/datum/status_effect/z121_arrow_frost/time_drag, 1 SECONDS)
-		return
-	for(var/mob/living/trigger in view(1, src))
-		if(trigger == maker || trigger.stat == DEAD)
-			continue
-		STOP_PROCESSING(SSfastprocess, src)
-		time_fx(src, "danger", 2, 4)
-		playsound(get_turf(src), 'sound/items/stonestone.ogg', 40, TRUE)
-		var/mine_kind = attract ? "聚合" : "排斥"
-		visible_message(span_danger("[src]被[trigger]触发，将在0.4秒后爆炸，并[mine_kind]周围目标！"))
-		if(!QDELETED(maker))
-			to_chat(maker, span_warning("你布下的[src]被[trigger]触发了，将在0.4秒后爆炸，并[mine_kind]周围目标！"))
-		addtimer(CALLBACK(src, PROC_REF(detonate_mine)), 4)
-		break
 
-/obj/effect/time_field/proc/detonate_mine()
-	if(QDELETED(src))
-		return
-	if(QDELETED(maker) || maker.stat == DEAD || maker.z != z)
-		qdel(src)
-		return
-	time_fx(src, "hit", 2, 3)
-	var/mine_kind = attract ? "聚合" : "排斥"
-	visible_message(span_danger("[src]轰然爆炸，向周围释放[mine_kind]之力！"))
-	for(var/mob/living/mine_target in view(2, src))
-		if(mine_target != maker && mine_target.stat != DEAD && time_clear(src, get_turf(mine_target), 2))
-			time_hit(maker, mine_target, 40, "blunt", 0, effect_name = "空间地雷")
-			if(QDELETED(mine_target))
-				continue
-			if(time_shift(get_turf(src), mine_target, attract, push_distance, maker))
-				if(!QDELETED(mine_target))
-					mine_target.apply_status_effect(/datum/status_effect/chrono_shift_immune)
-	qdel(src)
 
 /obj/projectile/magic/time_bolt
 	name = "时流尖刺"
@@ -336,7 +372,11 @@
 	var/shared_cap = 0
 	var/base_damage = 0
 	var/penetrated_hits = 0
-	var/singularity_mult = 0
+	var/reconstruct = FALSE
+	var/building_damage = 0
+	var/turf/last_building_turf
+	var/turf/reshape_tile
+	var/was_dusty = FALSE
 
 /obj/projectile/magic/time_bolt/play_living_hitsound(atom/source)
 	if(flag != "stab" && flag != "blunt")
@@ -345,14 +385,52 @@
 		chrono_impact_sound(firer, source, flag)
 
 /obj/projectile/magic/time_bolt/prehit(atom/target)
-	if(target == firer || (shared_cap == 0 && shared_hits && (target in shared_hits)))
+	if(isliving(target))
+		var/mob/living/L = target
+		if(L.stat == DEAD)
+			return FALSE
+	if(target == firer || chrono_attuned(firer, target) || (shared_cap == 0 && shared_hits && (target in shared_hits)))
 		return FALSE
 	return ..()
+
+/obj/projectile/magic/time_bolt/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
+	if(chrono_attuned(firer, target))
+		return FALSE
+	if(reconstruct && istype(target, /obj/structure/time_wall))
+		var/obj/structure/time_wall/W = target
+		if(W.maker == firer)
+			return FALSE
+	return ..()
+
+/obj/projectile/magic/time_bolt/proc/damage_building_tile(turf/T)
+	if(building_damage <= 0 || !T || T == last_building_turf)
+		return
+	last_building_turf = T
+	var/mob/living/user = isliving(firer) ? firer : null
+	chrono_damage_buildings(user, T, building_damage, name)
+
+// 相邻生物可能在 Move 返回前触发碰撞。入格和命中共用一次晶尘判定。
+/obj/projectile/magic/time_bolt/proc/reshape_tile_dust(turf/T)
+	if(!reconstruct || !T || T == reshape_tile || !isliving(firer))
+		return
+	reshape_tile = T
+	was_dusty = !!chrono_dust_at(firer, T)
+	if(was_dusty)
+		chrono_reshape_dust(firer, T)
 
 /obj/projectile/magic/time_bolt/resolve_impact(atom/target, pointblank = FALSE)
 	if(temporary_unstoppable_movement)
 		temporary_unstoppable_movement = FALSE
 		DISABLE_BITFIELD(movement_type, UNSTOPPABLE)
+	var/turf/impact_tile = get_turf(target)
+	reshape_tile_dust(impact_tile)
+	// 原生 obj.bullet_act 会再扣一次弹体伤害，建筑命中只走专用结算。
+	if(building_damage && ((istype(target, /obj/structure) && !istype(target, /obj/structure/time_wall) && target.density) || istype(target, /turf/closed/wall)))
+		damage_building_tile(impact_tile)
+		return BULLET_ACT_HIT
+	if(reconstruct && isliving(target))
+		var/base_hit = round(base_damage * (1 - 0.25 * penetrated_hits) + 0.5)
+		damage = was_dusty ? round(base_hit * 1.25 + 0.5) : base_hit
 	if(isliving(target))
 		var/mob/living/L = target
 		if(L.anti_magic_check())
@@ -367,20 +445,19 @@
 			shared_hits[target] = dealt + damage
 		else
 			shared_hits |= target
-	var/turf/hit_turf = get_turf(target)
 	. = ..(target, FALSE)
 	if(isliving(target) && (. == BULLET_ACT_HIT || . == BULLET_ACT_FORCE_PIERCE))
 		time_fx(target, "hit")
-	if(singularity_mult > 0 && (. == BULLET_ACT_HIT || . == BULLET_ACT_FORCE_PIERCE) && isliving(firer) && !QDELETED(src))
-		var/pulse_mult = singularity_mult
-		singularity_mult = 0
-		if(hit_turf)
-			time_singularity_pulse(firer, hit_turf, pulse_mult)
 	if(. == BULLET_ACT_HIT && penetrations > 0 && isliving(target) && !QDELETED(src))
 		penetrations--
 		penetrated_hits++
 		damage = round(base_damage * max(0, 1 - 0.25 * penetrated_hits))
 		return BULLET_ACT_FORCE_PIERCE
+
+/obj/projectile/magic/time_bolt/Move(atom/newloc, dir = NONE)
+	. = ..()
+	if(. && !QDELETED(src) && fired && reconstruct)
+		reshape_tile_dust(get_turf(src))
 
 // 倒地者不一定触发碰撞。沿途和起点均走原投射物结算，沿用去重、抗魔与贯穿次数。
 /obj/projectile/magic/time_bolt/reverse
@@ -395,16 +472,17 @@
 			return ..(target, passthrough, TRUE, ignore_loc)
 	return ..()
 
-/obj/projectile/magic/time_bolt/reverse/proc/check_prone()
+/obj/projectile/magic/time_bolt/reverse/proc/check_tile(include_standing = FALSE)
 	for(var/mob/living/L in loc)
-		if(L.lying && can_hit_target(L, permutated))
+		if((include_standing || L.lying) && can_hit_target(L, permutated))
 			process_hit(get_turf(src), L)
 			return
 
 /obj/projectile/magic/time_bolt/reverse/pixel_move(trajectory_multiplier, hitscanning = FALSE)
 	if(!checked_start)
 		checked_start = TRUE
-		check_prone()
+		// 投射物从目标格内部发射，站立者也不会触发入格碰撞。
+		check_tile(TRUE)
 		if(QDELETED(src))
 			return
 	return ..()
@@ -412,37 +490,9 @@
 /obj/projectile/magic/time_bolt/reverse/Move(atom/newloc, dir = NONE)
 	. = ..()
 	if(. && !QDELETED(src) && fired)
-		check_prone()
+		check_tile()
 
-/proc/time_singularity_pulse(mob/living/H, turf/T, mult = 1)
-	if(!H || !T)
-		return FALSE
-	time_fx(T, "gravity", 2, 6)
-	for(var/mob/M in viewers(T))
-		M.show_message(span_danger("奇点箭在[T]留下预警：奇异点将在0.6秒后收缩！"))
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(time_singularity_impact), H, T, mult), 6)
-	return TRUE
-
-/proc/time_singularity_impact(mob/living/H, turf/T, mult = 1)
-	if(!H || !T || QDELETED(H) || QDELETED(T) || H.stat == DEAD || H.z != T.z)
-		return FALSE
-	var/datum/component/chronomancy/singularity_caster = isliving(H) ? H.GetComponent(/datum/component/chronomancy) : null
-	if(!singularity_caster || world.time >= singularity_caster.next_singularity_sound)
-		playsound(T, 'sound/magic/gravity.ogg', 65, TRUE)
-		if(singularity_caster)
-			singularity_caster.next_singularity_sound = world.time + 3
-	time_fx(T, "pulse", 2, 3)
-	var/affected = FALSE
-	var/dmg = max(1, round(40 * mult))
-	for(var/mob/living/L in view(2, T))
-		if(L == H || L.stat == DEAD || !time_clear(T, get_turf(L), 2))
-			continue
-		affected = TRUE
-		time_hit(H, L, dmg, "blunt", 0, effect_name = "奇点箭")
-		time_shift(T, L, TRUE, 1, H)
-	return affected
-
-/proc/time_fire(mob/living/H, atom/origin, atom/aim, amount, pierce = 0, list/hits = null, shards = FALSE, kind = "stab", pen = 2, cap = 0, angle_offset = 0, singularity_mult = 0, effect_name = null, aim_zone = null, reverse_bolt = FALSE, empowered = FALSE)
+/proc/time_fire(mob/living/H, atom/origin, atom/aim, amount, pierce = 0, list/hits = null, shards = FALSE, kind = "stab", pen = 2, cap = 0, angle_offset = 0, reconstruct = FALSE, effect_name = null, aim_zone = null, reverse_bolt = FALSE, empowered = FALSE, building_damage = 0)
 	var/turf/start = get_turf(origin)
 	if(!start || !get_turf(aim) || start == get_turf(aim) || start.z != aim.z)
 		return FALSE
@@ -459,7 +509,7 @@
 	P.name = effect_name ? effect_name : (kind == "piercing" ? "残影魔法箭" : "时流尖刺")
 	P.def_zone = check_zone(aim_zone || (ishuman(H) ? H.zone_selected : null))
 	P.true_aim = TRUE
-	if(istype(origin, /obj/effect/time_echo))
+	if(istype(origin, /obj/structure/time_echo))
 		time_fx(origin, "pulse")
 	if(cap > 0)
 		amount = min(amount, cap)
@@ -474,7 +524,8 @@
 		P.armor_penetration = max(0, P.armor_penetration - 1)
 	P.woundclass = kind == "piercing" ? BCLASS_PIERCE : BCLASS_PICK
 	P.npc_simple_damage_mult = kind == "piercing" ? 2 : 1
-	P.singularity_mult = singularity_mult
+	P.reconstruct = reconstruct
+	P.building_damage = building_damage
 	P.preparePixelProjectile(aim, start)
 	if(angle_offset)
 		P.fire(P.Angle + angle_offset)

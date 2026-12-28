@@ -1,6 +1,7 @@
 #define TRAIT_TIME_WARDEN "时空守卫"
 #define CHRONO_ICON 'modular_z121/spells/chronomancy/chronomancy.dmi'
 #define CHRONO_ECHO_MAX 3
+#define CHRONO_WALL_MAX 5
 #define CHRONO_ECHO_LIFETIME (30 SECONDS)
 #define CHRONO_ECHO_COOLDOWN (4 SECONDS)
 #define CHRONO_ECHO_SHOT_MULT 0.5
@@ -50,7 +51,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(hunt_line)
 		items += hunt_line
 	if(C.mage)
-		items += "维持中的物质屏障：[length(C.walls)]/3"
+		items += "维持中的物质屏障：[length(C.walls)] 道（具现 [C.count_summoned_walls()]/[CHRONO_WALL_MAX]）"
 	else
 		var/primed_text = "无"
 		if(C.primed)
@@ -62,6 +63,11 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		else if(C.passive_mode == CHRONO_PASSIVE_SLASH)
 			stance_text = "螺旋斩击"
 		items += "残影姿态：[stance_text]"
+	if(islist(C.attuned_until))
+		var/mines = 0
+		for(var/obj/structure/chrono_mine/M in C.fields)
+			mines++
+		items += "空间地雷：[mines] 枚 · 时空同调：[length(C.attuned_until)] 人"
 	return items
 
 /mob/living/carbon/human/proc/chrono_status()
@@ -74,6 +80,9 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/component/chronomancy
 	dupe_mode = COMPONENT_DUPE_UNIQUE
 	var/mage = FALSE
+	var/material_path = FALSE
+	var/hound_path = FALSE
+	var/datum/action/cooldown/chrono_hunt_command/hound_command
 	var/specialty
 	var/paradox = 0
 	var/paradox_max = 100
@@ -95,7 +104,6 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/datum/action/cooldown/spell/chrono/warden/primed
 	var/primed_bow = FALSE
 	var/prime_until = 0
-	var/awaiting_impact = FALSE
 	var/obj/item/bound
 	var/remaining = 0
 	var/mob/living/auto_prey
@@ -107,6 +115,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/next_paradox_heartbeat = 0
 	var/next_singularity_sound = 0
 	var/next_impact_sound = 0
+	var/next_wall_sound = 0
 
 /datum/component/chronomancy/Initialize()
 	if(!ishuman(parent))
@@ -149,6 +158,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/component/chronomancy/UnregisterFromParent()
 	STOP_PROCESSING(SSobj, src)
 	UnregisterSignal(parent, list(SIGNAL_REMOVETRAIT(TRAIT_TIME_WARDEN), COMSIG_LIVING_DEATH, COMSIG_MOVABLE_MOVED, COMSIG_ATOM_WAS_ATTACKED, COMSIG_ITEM_EQUIPPED))
+	QDEL_NULL(hound_command)
 	clear_time()
 	release_hunt()
 	remove_verb(parent, /mob/living/carbon/human/proc/chrono_status)
@@ -159,6 +169,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(clearing)
 		return
 	clearing = TRUE
+	clear_attunements()
 	disarm()
 	prey = null
 	auto_prey = null
@@ -215,7 +226,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(!length(echoes))
 		return
 	var/mob/living/H = parent
-	for(var/obj/effect/time_echo/E in echoes.Copy())
+	for(var/obj/structure/time_echo/E in echoes.Copy())
 		if(QDELETED(E) || !isturf(H.loc) || E.z != H.z || get_dist(H, E) > 7)
 			qdel(E)
 	update_presence_statuses()
@@ -248,7 +259,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		if(prime_until <= world.time)
 			to_chat(parent, span_warning("[primed.name]的准备时间已结束。"))
 			disarm()
-		else if(!awaiting_impact)
+		else
 			var/mob/living/carbon/human/H = parent
 			if(QDELETED(bound) || bound.loc != parent || H.get_active_held_item() != bound)
 				disarm()
@@ -269,6 +280,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	echo_cooldowns -= created
 	repeat_participants -= created
 	update_presence_statuses()
+
+/datum/component/chronomancy/proc/count_summoned_walls()
+	var/count = 0
+	for(var/obj/structure/time_wall/W in walls)
+		if(!QDELETED(W) && W.summoned)
+			count++
+	return count
 
 /datum/component/chronomancy/proc/owner_attacked(datum/source, atom/attacker, damage)
 	SIGNAL_HANDLER
@@ -444,11 +462,15 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/turf/aim = get_turf(cast_on)
 	if(click_to_activate)
 		var/aim_ok
-		if(istype(src, /datum/action/cooldown/spell/chrono/bolt))
+		if(istype(src, /datum/action/cooldown/spell/chrono/bolt) || istype(src, /datum/action/cooldown/spell/chrono/ashes))
 			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && aim != get_turf(H)
+		else if(istype(src, /datum/action/cooldown/spell/chrono/crystal))
+			aim_ok = aim && time_clear(H, aim, cast_range, H)
 		else if(istype(src, /datum/action/cooldown/spell/chrono/dust))
-			var/datum/action/cooldown/spell/chrono/dust/dust_action = src
-			aim_ok = aim && (dust_action.disassemble_mode || !aim.density) && time_clear(H, aim, cast_range)
+			var/datum/action/cooldown/spell/chrono/dust/D = src
+			aim_ok = aim && time_clear(H, aim, cast_range, D.disassemble_mode ? null : H)
+		else if(istype(src, /datum/action/cooldown/spell/chrono/wall))
+			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && (aim in view(cast_range, H))
 		else if(istype(src, /datum/action/cooldown/spell/chrono/reverse))
 			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && aim != get_turf(H) && (aim in view(cast_range, H))
 		else
@@ -466,7 +488,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		return FALSE
 	if(!success)
 		paradox_price = null
-		to_chat(H, span_warning("无法施展[name]。[desc]"))
+		if(!istype(src, /datum/action/cooldown/spell/chrono/wall))
+			to_chat(H, span_warning("[name]未能生效，请检查目标或所需装备。"))
 		return FALSE
 	time_fx(H)
 	H.visible_message(span_notice("[H]施展了[name]。"), span_notice("你施展了[name]。"))
@@ -478,7 +501,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	return FALSE
 
 // 动态屏障及关闭的门也会截断法术。落点允许是被选中的屏障。
-/proc/time_clear(atom/from, turf/dest, reach)
+/proc/time_clear(atom/from, turf/dest, reach, mob/living/through_own_wall = null)
 	var/turf/start = get_turf(from)
 	if(!start || !dest || start.z != dest.z || get_dist(start, dest) > reach || !(dest in view(reach, start)))
 		return FALSE
@@ -488,12 +511,16 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		if(T.density)
 			return FALSE
 		for(var/obj/O in T)
+			if(through_own_wall && istype(O, /obj/structure/time_wall))
+				var/obj/structure/time_wall/W = O
+				if(W.maker == through_own_wall)
+					continue
 			if(O.density && (O.opacity || istype(O, /obj/structure/time_wall) || istype(O, /obj/structure/mineral_door) || istype(O, /obj/structure/roguewindow)))
 				return FALSE
 	return TRUE
 
 /proc/chrono_impact_sound(mob/living/caster, atom/target, kind)
-	if(!target || (kind != "stab" && kind != "blunt"))
+	if(!target || !(kind in list("stab", "blunt", "piercing", "block", "resist")))
 		return
 	var/datum/component/chronomancy/C = caster?.GetComponent(/datum/component/chronomancy)
 	if(C)
@@ -502,16 +529,32 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		C.next_impact_sound = world.time + 2
 	if(kind == "stab")
 		playsound(target, pick('sound/combat/hits/pick/genpick (1).ogg', 'sound/combat/hits/pick/genpick (2).ogg'), 45, TRUE)
+	else if(kind == "piercing")
+		playsound(target, 'sound/combat/hits/bladed/genstab (2).ogg', 42, TRUE)
+	else if(kind == "block")
+		playsound(target, 'sound/combat/hits/armor/plate_blunt (1).ogg', 40, TRUE)
+	else if(kind == "resist")
+		playsound(target, 'sound/spellbooks/crystal.ogg', 38, TRUE)
 	else
 		playsound(target, pick('sound/combat/hits/blunt/metalblunt (1).ogg', 'sound/combat/hits/blunt/metalblunt (2).ogg'), 45, TRUE)
 
-/proc/time_hit(mob/living/H, mob/living/victim, amount, kind = "blunt", pen = 0, origin = null, wound = null, mob/living/log_attacker = null, effect_name = null, aim_zone = null)
-	if(QDELETED(victim) || victim.stat == DEAD || amount <= 0)
+// 旁观者沿用近战提示距离。看得见目标的远程施法者也能收到一次命中回报。
+/proc/chrono_hit_notice(mob/living/H, mob/living/victim, turf/impact, message, personal, caster_sees)
+	var/list/exclude = caster_sees ? list(H) : null
+	if(!QDELETED(victim))
+		victim.visible_message(span_danger(message), span_userdanger(personal), null, COMBAT_MESSAGE_RANGE, exclude)
+	else if(impact)
+		impact.visible_message(span_danger(message), null, null, COMBAT_MESSAGE_RANGE, exclude)
+	if(caster_sees)
+		to_chat(H, span_danger(message))
+
+/proc/time_hit(mob/living/H, mob/living/victim, amount, kind = "blunt", pen = 0, origin = null, wound = null, mob/living/log_attacker = null, effect_name = null, aim_zone = null, blockable_by_shield = TRUE)
+	if(QDELETED(victim) || victim.stat == DEAD || amount <= 0 || chrono_attuned(H, victim))
 		return FALSE
-	if(istype(origin, /obj/effect/time_echo) && (kind == "slash" || kind == "残影") && get_dist(origin, victim) > 2)
+	if(istype(origin, /obj/structure/time_echo) && (kind == "slash" || kind == "残影") && get_dist(origin, victim) > 2)
 		return FALSE
 	if(!effect_name)
-		if(kind == "slash" || kind == "残影" || istype(origin, /obj/effect/time_echo) || istype(H, /obj/effect/time_echo))
+		if(kind == "slash" || kind == "残影" || istype(origin, /obj/structure/time_echo) || istype(H, /obj/structure/time_echo))
 			effect_name = "残影斩击"
 		else if(kind == "piercing")
 			effect_name = "针型聚焦"
@@ -527,7 +570,14 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/hound_attack = istype(attacker, /mob/living/simple_animal/time_hound)
 	if(kind == "stab" && (!wound || wound == BCLASS_PICK))
 		pen = max(0, pen - 1)
-	if(ishuman(victim) && victim != H)
+	var/turf/impact = get_turf(victim)
+	var/down = victim.lying ? "倒地的" : ""
+	var/target_text = "[down][victim]"
+	var/caster_sees = H?.client && H != victim && (victim in view(7, H))
+	var/attack_text = "[attacker]的[effect_name]"
+	var/log_details = "基础伤害 [amount]，穿甲 [pen]，[victim.lying ? "倒地" : "站立"]"
+	var/defense
+	if(blockable_by_shield && ishuman(victim) && victim != H)
 		var/mob/living/carbon/human/V = victim
 		var/obj/projectile/time_attack = new /obj/projectile()
 		time_attack.firer = attacker
@@ -538,18 +588,20 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		var/blocked_by_shield = V.check_shields(time_attack, amount, "时空攻击", PROJECTILE_ATTACK, pen)
 		qdel(time_attack)
 		if(blocked_by_shield)
-			if(!hound_attack)
-				victim.visible_message(span_danger("[victim]的护盾挡下了[attacker]的[effect_name]！"), span_userdanger("你的护盾挡下了[attacker]的[effect_name]！"), null, COMBAT_MESSAGE_RANGE)
-			return FALSE
-	if(victim.anti_magic_check())
-		if(!hound_attack)
-			victim.visible_message(span_danger("[victim]的抗魔屏障挡下了[attacker]的[effect_name]！"), span_userdanger("你的抗魔屏障挡下了[attacker]的[effect_name]！"), null, COMBAT_MESSAGE_RANGE)
-		return FALSE
+			defense = "格挡"
+	if(!defense && victim.anti_magic_check())
+		defense = "抗魔"
 	var/def_zone = BODY_ZONE_CHEST
-	if(ishuman(H))
+	if(!defense && ishuman(H))
 		def_zone = resolve_aimed_zone(check_zone(aim_zone || H.zone_selected), H, victim, 15)
 		if(!def_zone)
-			return FALSE
+			defense = "掩体"
+	if(defense)
+		if(!hound_attack)
+			chrono_impact_sound(H, impact, defense == "抗魔" ? "resist" : "block")
+			chrono_hit_notice(H, victim, impact, "[attack_text]未能击中[target_text]（[defense]）。", "[attack_text]未能击中你（[defense]）。", caster_sees)
+		log_combat(log_attacker || H, victim, effect_name, addition = "[log_details]，[defense]，伤害 0", damtype = kind)
+		return FALSE
 	var/bclass = wound
 	if(!bclass)
 		if(kind == "stab")
@@ -568,21 +620,33 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			hunt_credit = log_attacker
 		if(hunt_credit)
 			CI.record_contribution(hunt_credit)
+	// apply_damage 返回成功标记。读取本次伤害前后的差值，避免把护甲、护盾或过量伤害算作实伤。
+	var/before = victim.getBruteLoss()
 	var/dealt = victim.apply_damage(amount, BRUTE, def_zone, block)
+	var/injury = QDELETED(victim) ? null : round(max(0, victim.getBruteLoss() - before), 0.1)
+	var/zone_text = iscarbon(victim) ? "的[parse_zone(def_zone)]" : ""
+	var/outcome
 	if(dealt && amount > block)
+		outcome = isnull(injury) ? "目标已消失" : "造成 [injury] 点伤害"
 		if(!hound_attack && !wound)
-			chrono_impact_sound(H, get_turf(victim), kind)
+			chrono_impact_sound(H, impact, kind)
+		if(!hound_attack || effect_name == "针型聚焦·撕咬")
+			var/suffix = isnull(injury) ? "！" : "，[outcome]！"
+			chrono_hit_notice(H, victim, impact, "[attack_text]击中了[target_text][zone_text][suffix]", "[attack_text]击中了你[zone_text][suffix]", caster_sees)
+	else
+		outcome = amount <= block ? "护甲挡下" : "伤害被抵消"
+		if(!hound_attack)
+			chrono_impact_sound(H, impact, amount <= block ? "block" : "resist")
+			chrono_hit_notice(H, victim, impact, "[attack_text]击中了[target_text]（[outcome]）。", "[attack_text]击中了你（[outcome]）。", caster_sees)
+	log_combat(log_attacker || H, victim, effect_name, addition = "[log_details]，护甲抵消 [block]，[outcome]", zone = def_zone, damtype = kind)
+	if(dealt && amount > block && !QDELETED(victim))
 		if(iscarbon(victim))
 			var/mob/living/carbon/C = victim
 			C.get_bodypart(check_zone(def_zone))?.bodypart_attacked_by(bclass, amount - block, H, def_zone, crit_message = TRUE, no_debuff = TRUE)
 		else
 			victim.simple_woundcritroll(bclass, amount - block, H, def_zone, crit_message = TRUE, ranged = TRUE)
-		if(!hound_attack)
-			victim.visible_message(span_danger("[attacker]的[effect_name]命中[victim]！"), span_userdanger("[attacker]的[effect_name]击中了你！"), null, COMBAT_MESSAGE_RANGE)
-		time_fx(victim, "hit")
-	else if(!hound_attack)
-		victim.visible_message(span_danger("[victim]的护甲挡下了[attacker]的[effect_name]！"), span_userdanger("你的护甲挡下了[attacker]的[effect_name]！"), null, COMBAT_MESSAGE_RANGE)
-	log_combat(log_attacker || H, victim, effect_name, addition = "基础伤害 [amount]")
+		if(!QDELETED(victim))
+			time_fx(victim, "hit")
 	return TRUE
 
 // 沿用模块原有一次伤害只结算一次的护盾入口，不改物种伤害流程。
@@ -603,18 +667,24 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/status_effect/buff/z121_fulu_ward/time_guard/delayed
 	id = "time_debt"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/chrono_delay
-	remaining = 150
+	duration = 12 SECONDS
+	tick_interval = 0.5 SECONDS
+	remaining = 225
+
+/datum/status_effect/buff/z121_fulu_ward/time_guard/delayed/tick()
+	if(linked_alert)
+		linked_alert.desc = "暂缓 50% · [round(debt, 0.1)] / [initial(remaining)]<br>预计偿还 [round(debt * 0.8, 0.1)] 钝伤（护甲前）<br>剩余 [DisplayTimeText(max(0, duration - world.time))]"
 
 /datum/status_effect/buff/z121_fulu_ward/time_guard/delayed/absorb(amount)
 	var/part = min(remaining, max(0, amount * 0.5))
-	debt = min(150, debt + part)
+	debt += part
 	remaining -= part
 	return part
 
 /datum/status_effect/buff/z121_fulu_ward/time_guard/delayed/on_remove()
 	..()
 	if(debt && !QDELETED(owner) && owner.stat != DEAD)
-		var/amount = min(debt, 150)
+		var/amount = debt * 0.8
 		var/zone = BODY_ZONE_CHEST
 		var/blocked = owner.run_armor_check(zone, "blunt", damage = amount, blade_dulling = BCLASS_BLUNT, intdamfactor = BLUNT_DEFAULT_INT_DAMAGEFACTOR)
 		to_chat(owner, span_warning("延迟的伤害如期结算！"))
@@ -657,7 +727,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			return TRUE
 	return FALSE
 
-/proc/time_ray(mob/living/H, atom/origin, atom/aim, list/amounts, magic_arrow = FALSE, aim_zone = null, preview = FALSE, arrow_mult = 1)
+/proc/time_ray(mob/living/H, atom/origin, atom/aim, list/amounts, magic_arrow = FALSE, aim_zone = null, preview = FALSE, arrow_mult = 1, list/landing = null, list/wall_radii = null)
 	aim_zone = check_zone(aim_zone || (ishuman(H) ? H.zone_selected : null))
 	var/turf/start = get_turf(origin)
 	var/turf/clicked = get_turf(aim)
@@ -675,33 +745,38 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	for(var/turf/T in ray_tiles)
 		if(++step > 7)
 			break
-		last = T
 		if(!preview && !hits && !magic_arrow && !near_well && chrono && chrono.gravity_well_covers_turf(H, T))
 			near_well = TRUE
 		time_fx(T, preview ? "warning" : (near_well ? "gravity" : "pulse"), 0, 3)
 		if(T.density)
+			if(!preview && !magic_arrow)
+				chrono_damage_buildings(H, T, 60, "土归土")
 			break
 		var/blocked = FALSE
 		for(var/obj/O in T.contents.Copy())
 			if(!O.density || !(O.opacity || istype(O, /obj/structure/time_wall) || istype(O, /obj/structure/mineral_door) || istype(O, /obj/structure/roguewindow)))
 				continue
-			if(istype(O, /obj/structure/time_wall))
+			if(!magic_arrow && istype(O, /obj/structure/time_wall))
+				var/obj/structure/time_wall/W = O
 				if(preview)
-					time_fx(T, "danger", 1, 3)
-					blocked = TRUE
-					break
-				if(!magic_arrow)
-					var/obj/structure/time_wall/W = O
-					W.shatter()
-					continue
+					var/radius = W.burst_radius(H)
+					if(wall_radii)
+						wall_radii[W] = radius
+					W.warn_burst(radius, 3)
+				else
+					W.shatter(H, wall_radii?[W])
+				continue
 			blocked = TRUE
 			break
+		if(!preview && !magic_arrow)
+			chrono_damage_buildings(H, T, 60, "土归土")
 		if(blocked)
 			break
+		last = T
 		if(preview)
 			continue
 		for(var/mob/living/L in T)
-			if(L == H || L.stat == DEAD || (L in hit_mobs))
+			if(L == H || chrono_attuned(H, L) || L.stat == DEAD || (L in hit_mobs) || (magic_arrow && chrono && (L in chrono.dogs)))
 				continue
 			hits++
 			hit_mobs += L
@@ -718,6 +793,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 				break
 		if(hits >= 3)
 			break
+	if(landing)
+		landing += last
 	if(last && !preview)
 		start.Beam(last, time = 3)
 	return TRUE
@@ -741,7 +818,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /atom/movable/screen/alert/status_effect/buff/chrono_delay
 	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy
 	name = "延迟伤害"
-	desc = "六秒内暂缓所受伤害的 50%，最多 150 点；效果结束时以钝击结算。"
+	desc = "十二秒内暂缓一半伤害，上限 225。结束时以钝伤偿还暂缓值的 80%。"
 	icon = CHRONO_ICON
 	icon_state = "defer"
 
@@ -783,14 +860,14 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /atom/movable/screen/alert/status_effect/buff/chrono_shot_stance
 	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy
 	name = "螺旋射击（被动）"
-	desc = "远程发射时，最近的就绪残影向同一目标发射时空箭（投射物伤害的 50%）。近战命中时触发，基础伤害固定为 26；该残影进入 4 秒冷却，编织战线期间冷却缩短为 2 秒且伤害 +20%。与螺旋斩击互斥。"
+	desc = "射击时或近战命中时，最近的就绪残影射出时空箭。"
 	icon = CHRONO_ICON
 	icon_state = "helix_arrow"
 
 /atom/movable/screen/alert/status_effect/buff/chrono_slash_stance
 	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy
 	name = "螺旋斩击（被动）"
-	desc = "近战出手或远程命中时，最近的就绪残影以 80% 近战威力斩击。没有可用近战武器时，改用 80% 拳伤造成钝击。残影冷却 4 秒，编织战线期间缩短为 2 秒且伤害 +20%。与螺旋射击互斥。"
+	desc = "近战出手或远程命中时，最近的就绪残影追击。"
 	icon = CHRONO_ICON
 	icon_state = "helix_blade"
 
@@ -810,8 +887,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 
 /atom/movable/screen/alert/status_effect/buff/chrono_barrier_aura
 	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy
-	name = "物质屏障 0/3"
-	desc = "场上存在由物质具现创造的屏障。"
+	name = "物质屏障 0"
+	desc = "场上存在由物质法术构筑的屏障。"
 	icon = CHRONO_ICON
 	icon_state = "wall"
 
@@ -825,7 +902,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /atom/movable/screen/alert/status_effect/debuff/chrono_tethered
 	parent_type = /atom/movable/screen/alert/status_effect/debuff/chronomancy
 	name = "空间系绳"
-	desc = "被空间系绳束缚；离系绳超过三格时，每秒受到三倍距离的凿伤（穿透 2），单次最多 30。"
+	desc = "被空间系绳束缚；离系绳超过三格时，每秒受到三倍距离的凿伤（穿甲 2），单次最多 30。"
 	icon = CHRONO_ICON
 	icon_state = "tether"
 
@@ -883,8 +960,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/mob/living/carbon/human/H = parent
 	if(!H || QDELETED(H))
 		return
-	update_presence_status(H, /datum/status_effect/buff/chrono_echo_aura, echoes, "时间残影", CHRONO_ECHO_MAX, "场上存在 %COUNT% 道时间残影，可用于守卫技艺；每道残影攻击后冷却四秒，编织战线期间冷却缩短为两秒并提高 20% 伤害；右键点击残影可将其驱散。")
-	update_presence_status(H, /datum/status_effect/buff/chrono_barrier_aura, walls, "物质屏障", 3, "场上存在 %COUNT% 道由物质具现创造的屏障。")
+	update_presence_status(H, /datum/status_effect/buff/chrono_echo_aura, echoes, "时间残影", CHRONO_ECHO_MAX, "残影 %COUNT% 道 · 右键点击可驱散。")
+	update_presence_status(H, /datum/status_effect/buff/chrono_barrier_aura, walls, "物质屏障", null, "场上存在 %COUNT% 道物质屏障。具现 [count_summoned_walls()]/[CHRONO_WALL_MAX]，重构不限数量。")
 	update_presence_status(H, /datum/status_effect/buff/chrono_hound_aura, dogs, "时空猎犬", 2, "场上有 %COUNT% 只时空猎犬听从猎犬指令。")
 
 /datum/component/chronomancy/proc/update_presence_status(mob/living/carbon/human/H, status_type, list/group, label, max_count, desc_template)
@@ -898,7 +975,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		return
 	if(S.linked_alert)
 		var/count = length(group)
-		S.linked_alert.name = "[label] [count]/[max_count]"
+		S.linked_alert.name = max_count ? "[label] [count]/[max_count]" : "[label] [count]"
 		S.linked_alert.desc = replacetext(desc_template, "%COUNT%", "[count]")
 
 /datum/component/chronomancy/proc/clear_component_statuses(mob/living/carbon/human/H)

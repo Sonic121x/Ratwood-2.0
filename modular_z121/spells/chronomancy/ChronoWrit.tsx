@@ -3,7 +3,7 @@ import { Window } from '../../../tgui/packages/tgui/layouts';
 import { parchment, divider, marginalia, marginaliaLine, marginaliaLabel, completionStamp } from '../../../tgui/packages/tgui/interfaces/QuestScroll/shared';
 
 type Chapter = { title: string; target: string; cap: number; intro: string; ending?: string };
-type Data = { invalid?: boolean; stage: number; pending: number; located: number; near: number; fighting: number; bearing?: string; compass_direction?: string; z_hint?: string; hunt_location?: string; hunt_region?: string; chapters: Chapter[] };
+type Data = { invalid?: boolean; stage: number; pending: number; located: number; near: number; trigger: number; radius: number; revealing: number; fighting: number; bearing?: string; compass_direction?: string; z_hint?: string; hunt_location?: string; hunt_region?: string; chapters: Chapter[] };
 
 const labelStyle = { fontSize: '12px', letterSpacing: '1px', opacity: 0.75, marginBottom: '4px' };
 const buttonStyle = { cursor: 'pointer', fontFamily: 'inherit', fontSize: '14px', color: '#f6f0e2', background: '#742f24', border: '1px solid #742f24', borderRadius: '2px', padding: '6px 12px' };
@@ -20,6 +20,7 @@ const renderLines = (text: string | undefined, skipTitle?: string) => {
 const statusOf = (data: Data, completed: boolean) => {
   if (completed) return '已结案';
   if (data.pending === 1) return '已可领赏';
+  if (data.revealing === 1) return '正在现身';
   if (data.fighting === 1) return '交战中';
   if (data.near === 1) return '已在近前';
   if (data.located === 1) return '已锁定地标';
@@ -59,13 +60,13 @@ export const ChronoWrit = () => {
   if (active && data.pending === 1) {
     action = { label: '领取奖励', command: 'claim' };
   } else if (active && data.fighting === 1) {
-    actionHint = '留在地标同区九格内参战并存活。';
+    actionHint = data.revealing === 1 ? '目标正在凝聚，准备迎战。' : `留在地标同层 ${data.radius} 格内参战并存活。`;
   } else if (active && data.located !== 1) {
     action = { label: '重新定位', command: 'locate' };
   } else if (active && data.near === 1) {
     action = { label: '引出目标', command: 'summon' };
   } else if (active) {
-    actionHint = '请靠近地标三格内再引出目标。';
+    actionHint = `请在同层 ${data.trigger} 格内，能看见地标所在格时引出目标。`;
   }
 
   const selectChapter = (index: number) =>

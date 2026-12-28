@@ -1,3 +1,7 @@
+#define CHRONO_HUNT_TRIGGER 7
+#define CHRONO_HUNT_RADIUS 18
+#define CHRONO_HUNT_GRACE (60 SECONDS)
+
 /datum/component/chronomancy
 	var/hunt_stage = 0
 	var/next_scroll_at = 0
@@ -86,6 +90,8 @@
 	if(!hunt_center)
 		return "[line] · 请展开卷轴定位"
 	var/state = hunt_foe ? "战斗中" : "待引出"
+	if(istype(hunt_foe?.loc, /obj/effect/quest_spawn))
+		state = "正在现身"
 	return "[line] · [hunt_target_name(n)]（[state]）· 地标：[hunt_bearing()]"
 
 /datum/component/chronomancy/proc/give_hunt_scroll(mob/living/carbon/human/H)
@@ -204,10 +210,12 @@
 		. += span_big("状态：待领（在卷轴窗口内领取本章奖励）")
 	else
 		. += span_notice("地标：[C.hunt_bearing()]")
-		if(C.hunt_foe)
-			. += span_notice("目标已现身。请在地标同区、同层九格内参战并存活至击杀。")
+		if(istype(C.hunt_foe?.loc, /obj/effect/quest_spawn))
+			. += span_notice("目标正在凝聚，准备迎战。")
+		else if(C.hunt_foe)
+			. += span_notice("目标已现身。请在地标同层[CHRONO_HUNT_RADIUS]格内参战并存活至击杀。")
 		else
-			. += span_notice("靠近地标三格内，在卷轴窗口引出目标。击杀后可在窗口领奖。")
+			. += span_notice("在同层[CHRONO_HUNT_TRIGGER]格内看见地标所在格时，在卷轴窗口引出目标。击杀后可在窗口领奖。")
 	var/reward = "奖励：悖论上限提升至[C.hunt_chapter_cap(n)]"
 	if(n == 3)
 		reward += "，自然恢复额外 +1/秒，并解锁完整档案。"

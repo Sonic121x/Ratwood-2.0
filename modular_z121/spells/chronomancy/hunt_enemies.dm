@@ -34,10 +34,9 @@
 	var/next_attack_at = 0
 	var/attack_cooldown = 15
 	var/move_cooldown = 3
-	var/attack_type = "slash"
-	var/attack_text = "挥出紊乱的时序之刃斩向"
-	var/attack_self_text = "的时序之刃斩向了我"
-	var/attack_flavor = "时序干扰"
+	base_intents = list(/datum/intent/simple/axe/chrono_blade)
+	d_type = "slash"
+	armor_penetration = 2
 	var/resolved = FALSE
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/Initialize(mapload)
@@ -48,10 +47,7 @@
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
-	for(var/obj/effect/E in hunt_images)
-		if(!QDELETED(E))
-			qdel(E)
-	hunt_images.Cut()
+	hunt_images_expire()
 	return ..()
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/on_was_attacked(datum/source, atom/attacker, damage)
@@ -74,36 +70,27 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/is_valid_hunt_target(mob/living/L)
 	if(!L || QDELETED(L) || L.stat == DEAD)
 		return FALSE
-	if(!hunt_owner)
-		return FALSE
-	var/turf/center = hunt_owner.hunt_center
-	if(!center)
-		return FALSE
-	var/turf/T = get_turf(L)
-	if(!T || T.z != center.z)
-		return FALSE
-	if(get_area(T) != get_area(center))
-		return FALSE
-	if(T.loc != center.loc)
-		return FALSE
-	if(get_dist(T, center) > 9)
-		return FALSE
-	return TRUE
+	return hunt_owner?.hunt_inside(L)
+
+/datum/intent/simple/axe/chrono_blade
+	attack_verb = list("挥出时序之刃斩向")
+	hitsound = "genslash"
+
+/datum/intent/simple/bite/chrono_hound
+	blade_class = BCLASS_BITE
+	attack_verb = list("猛扑上去撕咬")
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/attack_hunt_target(mob/living/L)
-	if(QDELETED(src) || QDELETED(L) || stat != CONSCIOUS || !Adjacent(L))
+	set waitfor = FALSE
+	if(QDELETED(src) || QDELETED(L) || stat != CONSCIOUS || swinging || !Adjacent(L) || !a_intent)
 		return
-	if(get_turf(src) != get_turf(L))
-		src.do_attack_animation_simple(L, ATTACK_EFFECT_SLASH)
-	if(chapter_num != 2)
-		playsound(get_turf(src), pick('sound/combat/hits/bladed/genslash (1).ogg', 'sound/combat/hits/bladed/genslash (2).ogg', 'sound/combat/hits/bladed/genslash (3).ogg'), 48, TRUE)
-	visible_message(span_danger("[src][attack_text][L]！"), span_userdanger("[src][attack_self_text]！"), null, COMBAT_MESSAGE_RANGE)
+	// 普攻沿用动物近战流程，含挥击延迟、闪避、招架、盾牌及护甲结算。
 	record_contribution(L)
-	time_hit(src, L, rand(melee_damage_lower, melee_damage_upper), attack_type, 2, src, (chapter_num == 2 ? BCLASS_BITE : null), null, attack_flavor)
-	time_fx(L, "pulse", 0, 3)
+	used_intent = a_intent
+	L.attack_animal(src)
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/process()
-	if(QDELETED(src) || stat != CONSCIOUS)
+	if(QDELETED(src) || stat != CONSCIOUS || !isturf(loc) || swinging)
 		return TRUE
 	if(world.time >= next_hunt_seek)
 		next_hunt_seek = world.time + 5
@@ -144,22 +131,8 @@
 			next_step = get_step(src, get_dir(src, path[2]))
 		else
 			next_step = get_step(src, get_dir(src, L))
-		if(next_step && can_hunt_step_to(next_step))
+		if(next_step && hunt_owner?.hunt_inside(next_step))
 			step(src, get_dir(src, next_step))
-	return TRUE
-
-/mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/can_hunt_step_to(turf/T)
-	if(!T || !hunt_owner)
-		return FALSE
-	var/turf/center = hunt_owner.hunt_center
-	if(!center)
-		return FALSE
-	if(T.z != center.z)
-		return FALSE
-	if(get_area(T) != get_area(center))
-		return FALSE
-	if(get_dist(T, center) > 9)
-		return FALSE
 	return TRUE
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/drop_hunt_loot()
@@ -183,16 +156,27 @@
 		else
 			new /obj/item/roguegem/green(T)
 			drop_text = "一枚翠晶"
-	visible_message(span_notice("[src]溃散后留下了[drop_text]。"))
+	if(chapter_num == 3)
+		visible_message(span_notice("[src]的身旁散落着[drop_text]。"))
+	else
+		visible_message(span_notice("[src]溃散后留下了[drop_text]。"))
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/death(gibbed)
-	if(resolved)
-		return
+	if(resolved || z121_in_star_ward())
+		return FALSE
 	resolved = TRUE
 	var/datum/component/chronomancy/C = hunt_owner
+	if(chapter_num == 3 && isturf(loc))
+		visible_message(span_danger("[src]低声说：「这一次……我能回家了吗？」"))
+		visible_message(span_notice("最后一道裂隙合拢了。一张泛黄的画像从他的衣襟里滑落，落在遗骸旁。"))
+		spawn_dust(FALSE)
 	if(C && C.finish_hunt(src))
 		drop_hunt_loot()
 	return ..()
+
+/obj/effect/decal/remains/human/chrono_renegade
+	name = "无名征召者的遗骸"
+	desc = "碎骨间压着一张折了许多次的画像。一个女人和两个孩子站在木屋前。纸背刻着四十七道短痕，最后一道划破了纸。"
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/hound
 	name = "失控的时空猎犬"
@@ -208,10 +192,8 @@
 	chapter_num = 2
 	attack_cooldown = 13
 	move_cooldown = 2
-	attack_type = "stab"
-	attack_text = "猛扑上去撕咬"
-	attack_self_text = "的时空撕咬扑向了我"
-	attack_flavor = "时空撕咬"
+	base_intents = list(/datum/intent/simple/bite/chrono_hound)
+	d_type = "stab"
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/renegade
 	name = "叛离者·无名的征召者"
@@ -221,6 +203,7 @@
 	icon_dead = "renegade"
 	health = 1500
 	maxHealth = 1500
+	remains_type = /obj/effect/decal/remains/human/chrono_renegade
 	melee_damage_lower = 32
 	melee_damage_upper = 42
 	chapter_num = 3

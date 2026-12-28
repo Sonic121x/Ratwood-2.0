@@ -102,6 +102,9 @@
 		START_PROCESSING(SSmousecharge, src)
 	if(istype(spell, /datum/action/cooldown/spell/chrono/warden) || istype(spell, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden))
 		circle.icon = 'modular_z121/spells/chronomancy/warden_circle.dmi'
+	else if(istype(spell, /datum/action/cooldown/spell/chrono/attune))
+		var/datum/component/chronomancy/C = parent.GetComponent(/datum/component/chronomancy)
+		circle.icon = C?.mage ? 'modular_z121/spells/chronomancy/mage_circle.dmi' : 'modular_z121/spells/chronomancy/warden_circle.dmi'
 	else if(istype(spell, /datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow))
 		var/datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow/regenerate = spell
 		if(istype(regenerate.parent_spell, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden))

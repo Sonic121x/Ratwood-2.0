@@ -32,7 +32,8 @@
 	maximum_possible_slots = 1
 	outfit = /datum/outfit/job/roguetown/adventurer/paradox_mage
 	traits_applied = list(TRAIT_TIME_WARDEN, TRAIT_ARCYNE, TRAIT_MAGEDEXTERITY)
-	subclass_mage_aspects = list(mastery = FALSE, major = 0, minor = 0, utilities = 6)
+	age_mod = /datum/class_age_mod/adv_mage
+	subclass_mage_aspects = list(mastery = FALSE, major = 0, minor = 1, utilities = 6)
 	subclass_stats = list(STATKEY_STR = -1, STATKEY_PER = 1, STATKEY_INT = 3, STATKEY_SPD = 1, STATKEY_CON = -1)
 	subclass_skills = list(
 		/datum/skill/magic/arcane = SKILL_LEVEL_EXPERT,
@@ -125,13 +126,13 @@
 	var/list/support
 	var/list/trailing
 	if(mage)
-		openers = list(/datum/action/cooldown/spell/chrono/bolt, /datum/action/cooldown/spell/chrono/reverse)
+		openers = list()
 		main = list(
-			"物质操纵" = list(/datum/action/cooldown/spell/chrono/dust, /datum/action/cooldown/spell/chrono/wall),
-			"引力操纵" = list(/datum/action/cooldown/spell/chrono/pull, /datum/action/cooldown/spell/chrono/well),
+			"物质操纵" = list(/datum/action/cooldown/spell/chrono/ashes, /datum/action/cooldown/spell/chrono/crystal, /datum/action/cooldown/spell/chrono/dust, /datum/action/cooldown/spell/chrono/wall),
+			"引力操纵" = list(/datum/action/cooldown/spell/chrono/bolt, /datum/action/cooldown/spell/chrono/reverse, /datum/action/cooldown/spell/chrono/pull, /datum/action/cooldown/spell/chrono/well),
 		)
 		support = list(
-			"空间折叠" = list(/datum/action/cooldown/spell/chrono/repel),
+			"空间折叠" = list(/datum/action/cooldown/spell/chrono/repel, /datum/action/cooldown/spell/chrono/attune),
 			"时间编织" = list(/datum/action/cooldown/spell/chrono/freeze, /datum/action/cooldown/spell/chrono/delay),
 		)
 		trailing = list(/datum/action/cooldown/spell/chrono/stabilize, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow)
@@ -142,9 +143,9 @@
 			"刃之编织" = list(/datum/action/cooldown/spell/chrono/warden/latecut, /datum/action/cooldown/spell/chrono/warden/blades),
 		)
 		support = list(
-			"时空猎犬" = list(/datum/action/cooldown/spell/chrono/warden/hound, /datum/action/cooldown/spell/chrono/warden/hunt),
+			"时空猎犬" = list(/datum/action/cooldown/spell/chrono/warden/hound, /datum/action/cooldown/chrono_hunt_command),
 			"守卫召唤" = list(/datum/action/cooldown/spell/chrono/warden/summon, /datum/action/cooldown/spell/chrono/warden/guard),
-			"空间折叠" = list(/datum/action/cooldown/spell/chrono/warden/tether, /datum/action/cooldown/spell/chrono/warden/mine),
+			"空间折叠" = list(/datum/action/cooldown/spell/chrono/warden/tether, /datum/action/cooldown/spell/chrono/warden/mine, /datum/action/cooldown/spell/chrono/attune),
 		)
 		trailing = list(/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden, /datum/action/cooldown/spell/chrono/warden/passive/shot, /datum/action/cooldown/spell/chrono/warden/passive/slash)
 	var/major = choose_time_group(main, "选择主修")
@@ -153,12 +154,18 @@
 		return
 	C = LoadComponent(/datum/component/chronomancy)
 	C.mage = mage
+	C.material_path = major == "物质操纵"
+	C.hound_path = minor == "时空猎犬"
 	C.sync_faith_policy()
 	if(C.hunt_stage <= 0)
 		C.paradox_max = C.paradox_base_cap()
 	C.specialty = "[major] / [minor]"
 	for(var/path in openers + main[major] + support[minor] + trailing)
-		mind.AddSpell(new path)
+		if(path == /datum/action/cooldown/chrono_hunt_command)
+			C.hound_command = new
+			C.hound_command.Grant(src)
+		else
+			mind.AddSpell(new path)
 	addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, refresh_pinned_actions)), 1)
 	to_chat(src, span_notice("你选择了[C.specialty]。回合信息自动显示时空状态，按 Shift 点击技能查看详情。"))
 
@@ -166,7 +173,7 @@
 	var/list/options = list()
 	for(var/group in groups)
 		var/list/labels = list()
-		for(var/datum/action/cooldown/spell/chrono/path as anything in groups[group])
+		for(var/datum/action/cooldown/path as anything in groups[group])
 			labels += initial(path.name)
 		options["[group]（[jointext(labels, "、")]）"] = group
 	var/choice = input(src, title, "时空技艺") as anything in options

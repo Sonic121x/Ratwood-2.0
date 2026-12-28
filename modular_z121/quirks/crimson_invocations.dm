@@ -2,6 +2,12 @@
 /proc/z121_crimson_invocation(datum/spell, original)
 	var/static/list/verses = list(
 		// 零点圣域
+		/datum/action/cooldown/spell/chrono/attune = list(
+			"愿你我同行于此刻，诸般歧途皆与你无涉。" = "以零点圣域之名，吾于无尽分岔的命运中铭刻汝之存在！纵使群星逆行，万象崩解，汝亦当与吾同行！",
+			"此刻之后，你我各循其途。" = "交织的命运啊，自此分流！吾收回铭刻于时间长河中的誓言！",
+		),
+		/datum/action/cooldown/spell/chrono/ashes = "万象皆为尘土所塑，依吾之令，碎作漫天星砂！",
+		/datum/action/cooldown/spell/chrono/crystal = "散落于昨日的万千晶屑啊，聚于此刻，刺穿吾敌！",
 		/datum/action/cooldown/spell/chrono/bolt = "自尘埃中诞生的万物啊，吾准许汝等回归最初的模样！",
 		/datum/action/cooldown/spell/chrono/reverse = "因果不过是凡人理解世界的枷锁！今日，吾先赐予汝结局！",
 		/datum/action/cooldown/spell/chrono/stabilize = "吾乃跨越昨日与明日之人，零点圣域所选中的现实裁定者！万千歧途在此断绝，唯有吾所承认的世界得以留存！",
@@ -32,10 +38,6 @@
 		/datum/action/cooldown/spell/chrono/warden/latecut = "吾的刀锋早已抵达汝身后。迟来一步的，唯有这一声宣判！",
 		/datum/action/cooldown/spell/chrono/warden/blades = "纵使逃过吾之第一剑，汝又能逃过多少个未来！千刃回响！",
 		/datum/action/cooldown/spell/chrono/warden/hound = "徘徊于岁月尽头的猎犬啊，循吾之声，跨过千年长夜！",
-		/datum/action/cooldown/spell/chrono/warden/hunt = list(
-			"追猎他的未来！" = "纵使猎物逃往昨日，也要替吾衔回它的明天！",
-			"循声归队！" = "收起獠牙，吾忠诚的猎手！循着这一声呼唤，回到吾身旁！",
-		),
 		/datum/action/cooldown/spell/chrono/warden/summon = "听见圣域的钟声了吗？千百次死里逃生的吾，来此并肩列阵！",
 		/datum/action/cooldown/spell/chrono/warden/guard = "两条命运在此交汇。纵使刀锋落下，吾亦有另一副肩膀承受！",
 		/datum/action/cooldown/spell/chrono/warden/tether = "纵汝有横渡星海之能，也休想挣开吾钉在此刻的锁链！",

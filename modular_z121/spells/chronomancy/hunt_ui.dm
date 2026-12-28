@@ -30,7 +30,7 @@
 	var/mob/living/carbon/human/H = user
 	var/stage = C.hunt_stage
 	var/located = C.hunt_site_ok()
-	var/near = located && C.hunt_inside(H) && get_dist(H, C.hunt_center) <= 3
+	var/near = located && C.hunt_can_summon(H)
 	var/fighting = C.hunt_foe && !QDELETED(C.hunt_foe) && C.hunt_foe.stat != DEAD
 	var/list/chapters = list()
 	var/max_chapter = min(stage + 1, 3)
@@ -57,6 +57,9 @@
 		"hunt_region" = track["region"],
 		"located" = !!located,
 		"near" = !!near,
+		"trigger" = CHRONO_HUNT_TRIGGER,
+		"radius" = CHRONO_HUNT_RADIUS,
+		"revealing" = fighting && istype(C.hunt_foe.loc, /obj/effect/quest_spawn),
 		"fighting" = !!fighting,
 		"chapters" = chapters
 	)
@@ -88,7 +91,7 @@
 		if("summon")
 			if(C.hunt_completed || !C.hunt_site_ok())
 				return FALSE
-			if(!C.hunt_inside(H) || get_dist(H, C.hunt_center) > 3)
+			if(!C.hunt_can_summon(H))
 				return FALSE
 			if(C.hunt_foe && !QDELETED(C.hunt_foe) && C.hunt_foe.stat != DEAD)
 				return FALSE
