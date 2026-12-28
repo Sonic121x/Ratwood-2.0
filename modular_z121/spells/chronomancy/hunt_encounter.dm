@@ -1,38 +1,13 @@
 /datum/component/chronomancy/proc/activate_hunt(mob/living/carbon/human/H)
-	if(!H || QDELETED(H) || H.stat == DEAD)
+	if(QDELETED(H) || H.stat != CONSCIOUS || hunt_disabled || hunt_stage >= 3 || hunt_completed)
 		return FALSE
-	if(hunt_disabled)
+	if(!HAS_TRAIT(H, TRAIT_TIME_WARDEN) || !hunt_can_summon(H))
 		return FALSE
-	if(hunt_stage >= 3 || hunt_completed)
+	if(!QDELETED(hunt_foe) && hunt_foe.stat != DEAD)
 		return FALSE
-	if(!HAS_TRAIT(H, TRAIT_TIME_WARDEN))
-		return FALSE
-	if(hunt_foe && !QDELETED(hunt_foe))
-		if(hunt_foe.stat == DEAD)
-			reset_hunt_encounter()
-		else
-			if(hunt_inside(H) && get_dist(H, hunt_foe) <= 3)
-				hunt_foe.target = H
-				to_chat(H, span_notice("追缉目标「[hunt_foe.name]」就在附近，战斗进行中。"))
-			else
-				to_chat(H, span_notice("追缉目标「[hunt_foe.name]」已经现身，请返回地标同区九格内参战。"))
-			return TRUE
-	var/site_existed = (hunt_site && !QDELETED(hunt_site) && hunt_site_ok())
-	if(!site_existed)
-		hunt_select()
-		if(!hunt_site || QDELETED(hunt_site) || !hunt_site_ok())
-			to_chat(H, span_warning("无法在此处锁定追缉坐标。"))
-			return FALSE
-		hunt_idle = world.time
-		to_chat(H, span_notice("追缉卷轴锁定了[hunt_bearing()]。抵达目标三格内可引出目标。"))
-	var/turf/Hturf = get_turf(H)
-	if(!Hturf || !hunt_center || !hunt_inside(H) || get_dist(Hturf, hunt_center) > 3)
-		if(site_existed)
-			to_chat(H, span_notice("追缉地标位于[hunt_bearing()]。抵达目标三格内可引出目标。"))
-		return TRUE
-	var/list/places = hunt_spawn_tiles(Hturf)
+	var/list/places = hunt_spawn_tiles(get_turf(H))
 	if(!length(places))
-		to_chat(H, span_warning("附近没有空位。地标不变，请在地标三格内换个位置再引出目标。"))
+		to_chat(H, span_warning("附近没有空位。地标不变，请在地标[CHRONO_HUNT_TRIGGER]格内换个位置再引出目标。"))
 		return FALSE
 	var/turf/spawn_turf = pick(places)
 	var/mobtype = /mob/living/simple_animal/hostile/rogue/chrono_interferer
@@ -40,14 +15,19 @@
 		mobtype = /mob/living/simple_animal/hostile/rogue/chrono_interferer/hound
 	else if(hunt_stage == 2)
 		mobtype = /mob/living/simple_animal/hostile/rogue/chrono_interferer/renegade
-	var/mob/living/simple_animal/hostile/rogue/chrono_interferer/M = new mobtype(spawn_turf)
+	// 与普通讨伐契约共用渐入预告，实体在预告结束前留在容器中。
+	var/obj/effect/quest_spawn/pod = new(spawn_turf)
+	var/mob/living/simple_animal/hostile/rogue/chrono_interferer/M = new mobtype(pod)
+	pod.contained_atom = M
 	M.hunt_owner = src
 	M.chapter_num = hunt_stage + 1
 	M.target = H
 	hunt_foe = M
 	hunt_outside_since = null
 	hunt_idle = world.time
-	to_chat(H, span_big("追缉目标「[M.name]」已在[hunt_bearing()]现身！"))
+	pod.reveal_contained()
+	playsound(spawn_turf, 'sound/magic/cosmic_expansion.ogg', 45, TRUE)
+	to_chat(H, span_big("追缉目标「[M.name]」正在凝聚，将在[DisplayTimeText(QUEST_SPAWN_REVEAL_TIME)]后现身！"))
 	return TRUE
 
 /datum/component/chronomancy/proc/hunt_spawn_tiles(turf/origin, first_only = FALSE)
@@ -55,7 +35,7 @@
 	for(var/turf/open/floor/T in view(6, hunt_center))
 		if(get_dist(T, origin) < 3 || !hunt_inside(T) || T.is_blocked_turf())
 			continue
-		if(time_clear(origin, T, 9))
+		if(time_clear(origin, T, CHRONO_HUNT_TRIGGER))
 			places += T
 			if(first_only)
 				break
@@ -85,13 +65,13 @@
 	if(!hunt_inside(hunt_foe))
 		if(isnull(hunt_outside_since))
 			hunt_outside_since = world.time
-		else if(world.time >= hunt_outside_since + 30 SECONDS)
+		else if(world.time >= hunt_outside_since + CHRONO_HUNT_GRACE)
 			reset_hunt_encounter()
-			to_chat(parent, span_warning("目标离开战场超过三十秒，已脱离追缉。可在原地标重新引出。"))
+			to_chat(parent, span_warning("目标离开战场超过[DisplayTimeText(CHRONO_HUNT_GRACE)]，已脱离追缉。可在原地标重新引出。"))
 		return
 	hunt_outside_since = null
 	var/has_living = FALSE
-	for(var/mob/living/L in range(9, hunt_center))
+	for(var/mob/living/L in GLOB.player_list)
 		if(L.stat == DEAD)
 			continue
 		if(!L.client)
@@ -102,9 +82,9 @@
 		break
 	if(has_living)
 		hunt_idle = world.time
-	else if(world.time >= hunt_idle + 30 SECONDS)
+	else if(world.time >= hunt_idle + CHRONO_HUNT_GRACE)
 		reset_hunt_encounter()
-		to_chat(parent, span_warning("战场已无人停留三十秒。目标隐去，可在原地标重新引出。"))
+		to_chat(parent, span_warning("战场已无人停留[DisplayTimeText(CHRONO_HUNT_GRACE)]。目标隐去，可在原地标重新引出。"))
 
 /datum/component/chronomancy/proc/finish_hunt(mob/living/simple_animal/hostile/rogue/chrono_interferer/M)
 	if(!M || QDELETED(M))
@@ -143,5 +123,5 @@
 		if(C.mark_hunt_completed())
 			valid = TRUE
 	if(!hunt_completed)
-		to_chat(parent, span_warning("本次追缉未结案。请亲自参战，并在目标死亡时存活且位于地标同区、同层九格内。可在原地标重试。"))
+		to_chat(parent, span_warning("本次追缉未结案。请亲自参战，并在目标死亡时存活且位于地标同层[CHRONO_HUNT_RADIUS]格内。可在原地标重试。"))
 	return valid

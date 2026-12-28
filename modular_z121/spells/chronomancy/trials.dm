@@ -13,7 +13,11 @@
 		hunt_foe = null
 		if(!QDELETED(F))
 			F.hunt_owner = null
-			qdel(F)
+			// 渐入容器销毁时一并清理尚未现身的目标和定时器。
+			if(istype(F.loc, /obj/effect/quest_spawn))
+				qdel(F.loc)
+			else
+				qdel(F)
 	hunt_idle = world.time
 
 /datum/component/chronomancy/proc/release_hunt()
@@ -31,13 +35,12 @@
 	var/turf/T = get_turf(A)
 	if(!T || T.z != hunt_center.z)
 		return FALSE
-	if(get_dist(T, hunt_center) > 9)
+	return get_dist(T, hunt_center) <= CHRONO_HUNT_RADIUS
+
+/datum/component/chronomancy/proc/hunt_can_summon(mob/living/H)
+	if(H != parent || !hunt_site_ok() || !hunt_inside(H))
 		return FALSE
-	var/area/CA = get_area(hunt_center)
-	var/area/TA = get_area(T)
-	if(!CA || !TA)
-		return FALSE
-	return CA == TA
+	return get_dist(H, hunt_center) <= CHRONO_HUNT_TRIGGER && (hunt_center in view(CHRONO_HUNT_TRIGGER, H))
 
 /datum/component/chronomancy/proc/hunt_site_ok()
 	if(!hunt_site || QDELETED(hunt_site) || !hunt_center)
@@ -121,8 +124,6 @@
 	data["distance"] = distance
 	data["direction"] = direction
 	data["compass_direction"] = "[direction][distance_text]（[distance] 格）"
-	if(distance <= 3 && !z_diff && !hunt_inside(parent))
-		data["compass_direction"] += "，请进入地标所在区域"
 	return data
 
 /datum/component/chronomancy/proc/hunt_bearing()

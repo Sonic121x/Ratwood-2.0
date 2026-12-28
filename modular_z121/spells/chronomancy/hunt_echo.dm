@@ -1,7 +1,17 @@
+/obj/structure/time_echo/hunt
+	desc = "一道短暂的残影，会配合主人出击。趁它凝聚时击碎它。"
+	alpha = 135
+	layer = MOB_LAYER
+	plane = GAME_PLANE
+
+/obj/structure/time_echo/hunt/Destroy()
+	var/mob/living/simple_animal/hostile/rogue/chrono_interferer/foe = owner
+	if(istype(foe))
+		foe.hunt_images -= src
+	return ..()
+
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_summon()
-	if(!hunt_images)
-		hunt_images = list()
-	hunt_images.Cut()
+	hunt_images_expire()
 	var/list/turf_candidates = list()
 	for(var/turf/T in view(3, src))
 		if(T.density)
@@ -20,20 +30,18 @@
 		if(!turf_candidates.len)
 			break
 		var/turf/chosen_turf = pick_n_take(turf_candidates)
-		var/obj/effect/E = new /obj/effect(chosen_turf)
-		E.icon = src.icon
-		E.icon_state = src.icon_state
-		E.alpha = 135
-		E.name = "时间残影"
+		var/obj/structure/time_echo/hunt/E = new(chosen_turf)
+		E.owner = src
+		E.icon = icon
+		E.icon_state = icon_state
 		E.dir = dir
-		E.desc = "一个短暂的时间残影，会参与敌人的攻击。"
 		hunt_images += E
 	addtimer(CALLBACK(src, PROC_REF(hunt_images_expire)), chapter_num == 2 ? 60 : 80)
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_images_expire()
 	if(!hunt_images)
 		return
-	for(var/obj/effect/E in hunt_images)
+	for(var/obj/structure/time_echo/hunt/E in hunt_images.Copy())
 		if(!QDELETED(E))
 			qdel(E)
 	hunt_images.Cut()

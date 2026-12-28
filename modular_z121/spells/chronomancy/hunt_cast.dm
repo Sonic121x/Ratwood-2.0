@@ -48,7 +48,7 @@
 	var/list/pattern = hunt_pattern(L, skill)
 	if(!pattern || !pattern.len)
 		return FALSE
-	var/turf/locked_center = get_turf(L)
+	var/turf/locked_center = skill == "千刃回响" ? get_turf(src) : get_turf(L)
 	casting_until = world.time + delay
 	visible_message("<span class='danger'>[src]开始施展[skill]！</span>")
 	for(var/turf/T in pattern)
@@ -68,7 +68,18 @@
 	for(var/turf/T in pattern)
 		if(!T)
 			continue
+		// 预警只锁定范围，残影被击碎后撤销由它提供的攻击。
+		if(skill == "千刃回响" && get_dist(locked_center, T) > 1)
+			var/has_echo = FALSE
+			for(var/obj/structure/time_echo/hunt/E in hunt_images)
+				if(!QDELETED(E) && get_dist(E, T) <= 1)
+					has_echo = TRUE
+					break
+			if(!has_echo)
+				continue
 		var/hits = pattern[T]
+		if(skill == "交错扑杀" && !length(hunt_images))
+			hits = 1
 		if(hits < 1)
 			hits = 1
 		if(hits > 2)
