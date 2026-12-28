@@ -15188,7 +15188,9 @@
 /turf/open/floor/rogue/tile/brownbrick/browner,
 /area/rogue/outdoors/exposed/under/sewer/grim)
 "bPp" = (
-/obj/structure/chair/bench/church/r,
+/obj/structure/chair/bench/church/r{
+	dir = 1
+	},
 /obj/structure/fluff/walldeco/church/line{
 	dir = 4
 	},
@@ -114062,7 +114064,9 @@
 /turf/open/floor/rogue/herringbone,
 /area/rogue/indoors/town/manor/grim)
 "nKD" = (
-/obj/structure/chair/bench/church/mid,
+/obj/structure/chair/bench/church/mid{
+	dir = 1
+	},
 /turf/open/floor/rogue/church,
 /area/rogue/indoors/town/church/chapel/grim)
 "nKH" = (
@@ -201122,7 +201126,9 @@
 /turf/open/floor/rogue/church,
 /area/rogue/under/cave/water_temple/one)
 "xWg" = (
-/obj/structure/chair/bench/church,
+/obj/structure/chair/bench/church{
+	dir = 1
+	},
 /obj/structure/fluff/walldeco/church/line{
 	dir = 8
 	},
