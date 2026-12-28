@@ -179,7 +179,7 @@
 					granted_weapon = new /obj/item/rogueweapon/spear/naginata(H)
 					qdel(H.get_item_by_slot(SLOT_BACK_R))
 					H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/gwstrap(H), SLOT_BACK_R, TRUE)
-			// 自定义修改：统一在下方发放长柄武器，避免同一件武器重复占用双手。
+			H.put_in_hands(granted_weapon)
 		if("macebearer")
 			var/mace_weapons = list("Mace", "Steel Warhammer", "Grand Mace", "Battle Axe", "Steel Greataxe")
 			var/mace_choice = input_church_loadout_display(H, mace_weapons, "选择你的武器。", "执兵而起")

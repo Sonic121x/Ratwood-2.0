@@ -682,10 +682,10 @@
 				wrists = /obj/item/clothing/wrists/roguetown/bracers/psythorns
 				shoes = /obj/item/clothing/shoes/roguetown/boots/psydonboots
 				cloak = /obj/item/clothing/cloak/psydontabard/alt
-		var/monkweapons = list("Fist Weapon", "True Unarmed, No Weapons", "Glaive", "Quarterstaff", "Sword", "Faith")
-		var/monkweapon_choice = input_heretic_loadout_display(H, monkweapons, "选择你的武器。", "执兵而起", style_choice) // 自定义修改：按流派显示实际武器，保留原始选项键以匹配发放分支。
+		var/monkweapons = list("拳套武器", "纯粹徒手，禁用武器", "长柄刀", "长杖", "剑", "信仰")
+		var/monkweapon_choice = input(H, "选择你的武器。", "执兵而起") as anything in monkweapons
 		switch(monkweapon_choice)
-			if("Fist Weapon")
+			if("拳套武器")
 				ADD_TRAIT(H, TRAIT_CRITICAL_RESISTANCE, TRAIT_GENERIC)
 				ADD_TRAIT(H, TRAIT_CIVILIZEDBARBARIAN, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, 4, TRUE)
@@ -704,7 +704,7 @@
 							beltr = /obj/item/clothing/gloves/roguetown/knuckles/psydon/old //Worse than steel or bronze knuckledusters, that's the price you pay for the drip and the natural armor.
 						else
 							beltr = /obj/item/clothing/gloves/roguetown/knuckles
-			if("True Unarmed, No Weapons")
+			if("纯粹徒手，禁用武器")
 				ADD_TRAIT(H, TRAIT_CIVILIZEDBARBARIAN, TRAIT_GENERIC)
 				ADD_TRAIT(H, TRAIT_WEAPONLESS, TRAIT_GENERIC)
 				ADD_TRAIT(H, TRAIT_IGNOREDAMAGESLOWDOWN, TRAIT_GENERIC)
@@ -720,7 +720,7 @@
 						gloves = /obj/item/clothing/gloves/roguetown/bandages/abboteer
 					else
 						gloves = /obj/item/clothing/gloves/roguetown/bandages/pugilist
-			if("Glaive")
+			if("薙刀")
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				backr = /obj/item/rogueweapon/scabbard/gwstrap
 				switch(style_choice)
@@ -728,10 +728,10 @@
 						l_hand = /obj/item/rogueweapon/spear/naginata
 					else
 						l_hand = /obj/item/rogueweapon/halberd/glaive
-			if("Quarterstaff")
+			if("钢制四分杖")
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				backr = /obj/item/rogueweapon/woodstaff/quarterstaff/steel
-			if("Sword") //Gimmicky choice. Heretic Spy called, they want their sword back.
+			if("环刀", "耐战长剑", "钢猎剑") //Gimmicky choice. Heretic Spy called, they want their sword back.
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 4, TRUE)
 				switch(style_choice)
 					if("Eastern Custodian")
@@ -743,7 +743,7 @@
 					else
 						beltr = /obj/item/rogueweapon/scabbard/sword
 						l_hand = /obj/item/rogueweapon/sword/short/messer //4 def LOL
-			if("Faith") //Even more gimmicky. Supportbot.
+			if("信仰") //Even more gimmicky. Supportbot.
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/magic/holy, 5, TRUE)
 				if(istype(H.patron, /datum/patron/divine))

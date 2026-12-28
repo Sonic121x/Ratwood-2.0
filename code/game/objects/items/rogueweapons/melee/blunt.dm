@@ -79,7 +79,7 @@
 
 
 /datum/intent/mace/rangedthrust/short
-	reach = 1; effective_range = 1 // 自定义修改：铁制握棍短刺仅及一格，避免继承双格突刺的有效距离而在近身时受罚。
+	reach = 1
 	swingdelay = 8
 	damfactor = 0.5
 

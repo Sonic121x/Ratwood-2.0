@@ -88,7 +88,7 @@
 		return input_translation_choice(user, prompt, title, values, heretic_names, TRUE)
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
-/proc/input_heretic_loadout_display(mob/user, list/values, prompt, title, style_choice)
+/proc/input_heretic_loadout_display(mob/user, list/values, prompt, title)
 	var/psydonian = HAS_TRAIT(user, TRAIT_PSYDONIAN_GRIT)
 	var/list/names = list(
 		"Longsword" = psydonian ? /obj/item/rogueweapon/sword/long/psysword::name : /obj/item/rogueweapon/sword/long::name,
@@ -99,19 +99,9 @@
 		"Traditionalist" = "传统派", "Orthodoxist" = "正统派", "Reformist" = "改革派",
 		"Itinerant Monk" = "游方武僧", "Eastern Custodian" = "东方守护者",
 		"Atgervi Shaman" = "阿特格维萨满", "Disgraced Disciple (Natural Armor)" = "蒙羞门徒（天生护甲）",
-		"Fist Weapon" = "拳套武器", "True Unarmed, No Weapons" = "纯粹徒手，禁用武器", "Faith" = "信仰",
-		"Glaive" = /obj/item/rogueweapon/halberd/glaive::name,
-		"Quarterstaff" = /obj/item/rogueweapon/woodstaff/quarterstaff/steel::name,
-		"Sword" = /obj/item/rogueweapon/sword/short/messer::name,
 		"Sickleclaw" = /obj/item/rogueweapon/handclaw/steel/graggaredged::name,
 		"Mantlebreaker" = /obj/item/rogueweapon/handclaw/steel/graggarblunt::name,
 	)
-	switch(style_choice)
-		if("Eastern Custodian")
-			names["Glaive"] = /obj/item/rogueweapon/spear/naginata::name
-			names["Sword"] = /obj/item/rogueweapon/sword/sabre/mulyeog::name
-		if("Disgraced Disciple (Natural Armor)")
-			names["Sword"] = /obj/item/rogueweapon/sword/long/oldpsysword::name
 	return input_translation_choice(user, prompt, title, values, names, TRUE)
 
 // 配装的默认名称兼作储藏键，菜单和取物提示共用对应成品的译名。
