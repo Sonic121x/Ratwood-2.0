@@ -34,6 +34,7 @@
 
 /obj/structure/time_echo
 	parent_type = /obj/structure/chrono_construct
+	max_integrity = 40
 	name = "时间残影"
 	desc = "凝固在这一刻的身影，仍能替创造者挥剑或放箭。"
 	var/mob/living/owner
@@ -73,16 +74,18 @@
 
 /obj/structure/time_wall
 	name = "物质屏障"
-	desc = "暗紫色的晶岩在半空中紧密咬合。符文转红时即将爆裂。碎片与晶尘波及周围一格，屏障位于晶尘中时扩大到两格。"
+	desc = "暗紫色的晶岩在半空中紧密咬合。只有造墙者的时空法术可引爆它，符文转红后仍可击碎以阻止爆炸。"
 	icon = 'modular_z121/spells/chronomancy/time_wall.dmi'
 	icon_state = "wall"
 	anchored = TRUE
 	density = TRUE
-	max_integrity = 90
+	max_integrity = 40
 	var/mob/living/maker
 	var/summoned = FALSE
 	var/detonating = FALSE
-	var/mob/living/impact_caster
+	var/burst_penetration
+	var/burst_radius = 1
+	var/list/burst_warnings = list()
 
 /obj/structure/time_wall/CanPass(atom/movable/mover, turf/target)
 	if(istype(mover, /obj/projectile/magic/time_bolt/ashes))
@@ -103,67 +106,90 @@
 	var/detonate_state = detonating ? "正在引爆" : "尚未引爆"
 	. += span_notice("创造者：[maker_name]。")
 	. += span_notice("当前耐久：[obj_integrity]/[max_integrity]，[detonate_state]。")
-	var/radius = burst_radius()
-	. += span_notice("碎片 90 凿伤，穿甲 [radius == 2 ? 3 : 1]。爆炸与铺尘半径 [radius] 格。")
+	var/pen = detonating ? burst_penetration : (chrono_dust_at(maker, get_turf(src)) ? 3 : 1)
+	var/area_text = detonating ? (burst_radius == 2 ? "5×5" : "3×3") : "通常 3×3，物质分解引爆时 5×5"
+	. += span_notice("碎片 90 凿伤，穿甲 [pen]。爆炸与铺尘范围[area_text]，同一目标连续受击时伤害递减。")
 
-/obj/structure/time_wall/proc/burst_radius(mob/living/trigger)
-	var/turf/T = get_turf(src)
-	if(chrono_dust_at(maker, T) || (trigger && trigger != maker && chrono_dust_at(trigger, T)))
-		return 2
-	return 1
-
-/obj/structure/time_wall/proc/burst_tiles(radius)
-	var/turf/center = get_turf(src)
-	var/list/tiles = list()
-	for(var/turf/T in range(radius, center))
-		if(T == center || time_clear(center, T, radius, maker))
-			tiles += T
-	return tiles
-
-/obj/structure/time_wall/proc/warn_burst(radius, duration, mob/living/trigger)
-	var/datum/z121_fight_wave/chrono/wave = new(maker, duration, "屏障碎片", trigger)
-	for(var/turf/T in burst_tiles(radius))
-		time_fx(T, "danger", 0, duration, wave)
-
-// 逆时飞弹、重构直射可能通过原生弹体伤害打碎他人的屏障。只在本次命中期间记录施法者。
-/obj/structure/time_wall/bullet_act(obj/projectile/P)
-	if(!istype(P, /obj/projectile/magic/time_bolt) || !isliving(P.firer))
-		return ..()
-	impact_caster = P.firer
-	. = ..()
-	impact_caster = null
-
-/obj/structure/time_wall/obj_destruction(damage_flag)
-	if(!QDELETED(maker) && !obj_destroyed)
-		fragments(burst_radius(impact_caster), impact_caster)
+/obj/structure/time_wall/Destroy()
+	QDEL_LIST(burst_warnings)
+	maker = null
 	return ..()
 
-// 先确定范围，再铺尘。time_hit 会扣除一点凿伤穿甲。
-/obj/structure/time_wall/proc/fragments(radius, mob/living/trigger)
-	var/penetration = radius == 2 ? 3 : 1
-	var/list/tiles = burst_tiles(radius)
+/obj/structure/time_wall/obj_destruction(damage_flag)
+	visible_message(span_notice("[src]被击碎，[detonating ? "引爆中止" : "晶岩随之消散"]。"))
+	time_fx(src, "shards", 0, 3)
+	return ..()
+
+// 仅从时空法术的命中路径调用。敌方法术按结构伤害拆墙，无法借用造墙者的碎片。
+/obj/structure/time_wall/proc/trigger_burst(mob/living/caster, direct = FALSE, structure_damage = 60, radius = 1)
+	if(QDELETED(src) || obj_destroyed || QDELETED(caster))
+		return FALSE
+	if(caster != maker)
+		take_damage_from(caster, structure_damage, BRUTE, "blunt", FALSE, "with 时空冲击")
+		return FALSE
+	if(detonating)
+		return FALSE
+	detonating = TRUE
+	// 仅物质分解会指定半径 2。预警与结算使用同一范围，不随晶尘变化。
+	burst_radius = radius
+	icon_state = "rupture"
+	var/turf/center = get_turf(src)
+	var/charged = !!chrono_dust_at(maker, center)
+	burst_penetration = charged ? 3 : 1
+	var/delay = (direct ? 1.5 SECONDS : 1 SECONDS) + (charged ? 0.5 SECONDS : 0)
+	visible_message(span_warning("[src]开始龟裂，[delay / 10] 秒后爆炸，波及周围 [burst_radius] 格！击碎它可阻止爆炸。"))
+	var/datum/z121_fight_wave/chrono/wave = new(maker, delay, "屏障碎片")
+	for(var/turf/T in range(burst_radius, center))
+		var/obj/effect/time_fx/F = new(T)
+		F.icon_state = "danger"
+		F.z121_time_wave = wave
+		wave.wake_observers(T)
+		burst_warnings += F
+	addtimer(CALLBACK(src, PROC_REF(fragments)), delay)
+	return TRUE
+
+// 每个造墙者单独记录各目标最近半秒内的碎片命中，不保留生物引用。
+/datum/component/chronomancy
+	var/list/wall_hits = list()
+	var/last_burst = -1
+
+/datum/component/chronomancy/proc/fragment_damage(mob/living/L)
+	if(world.time > last_burst + 5)
+		wall_hits.Cut()
+	last_burst = world.time
+	var/key = REF(L)
+	var/list/times = wall_hits[key]
+	if(!times)
+		times = list()
+		wall_hits[key] = times
+	while(length(times) && world.time > times[1] + 5)
+		times.Cut(1, 2)
+	times += world.time
+	return round(90 * max(0.25, 1 - (length(times) - 1) * 0.25) + 0.5)
+
+/obj/structure/time_wall/proc/fragments()
+	if(QDELETED(src) || obj_destroyed || QDELETED(maker) || maker.stat == DEAD)
+		return
+	var/penetration = burst_penetration
+	var/turf/center = get_turf(src)
 	// 按实际爆裂限音。即使连爆第一段提前消失，其余屏障也能正常发声。
 	var/datum/component/chronomancy/C = maker.GetComponent(/datum/component/chronomancy)
 	if(!C || world.time >= C.next_wall_sound)
 		if(C)
 			C.next_wall_sound = world.time + 2
 		playsound(get_turf(src), 'sound/combat/hits/onglass/glassbreak (2).ogg', 55, TRUE)
-	visible_message(span_danger("[maker]的[src]轰然碎裂，碎片扫过周围 [radius] 格！"))
-	maker.log_message("屏障在([x], [y], [z])爆裂，半径 [radius] 格，90 凿伤，穿甲 [penetration]。", LOG_ATTACK)
-	for(var/turf/T in tiles)
+	visible_message(span_danger("[maker]的[src]轰然碎裂，碎片扫过周围 [burst_radius] 格！"))
+	maker.log_message("屏障在([x], [y], [z])爆裂，半径 [burst_radius] 格，基础 90 凿伤，穿甲 [penetration]。", LOG_ATTACK)
+	for(var/turf/T in range(burst_radius, center))
 		time_fx(T, "shards", 0, 4)
 		scatter_chrono_dust(maker, T)
 		// 碎片是范围伤害。倒地和昏迷者与站立者一样逐格结算，不走弹体碰撞。
 		for(var/mob/living/L in T)
-			if(L != maker && L != trigger && !chrono_attuned(trigger, L))
-				time_hit(maker, L, 90, "stab", penetration + 1, effect_name = "屏障碎片")
+			if(L == maker || L.stat == DEAD || chrono_attuned(maker, L))
+				continue
+			var/amount = C ? C.fragment_damage(L) : 90
+			time_hit(maker, L, amount, "stab", penetration + 1, effect_name = "屏障碎片")
 		chrono_damage_buildings(maker, T, 90, "屏障碎片")
-
-/obj/structure/time_wall/proc/shatter(mob/living/trigger, radius)
-	if(QDELETED(src) || obj_destroyed)
-		return
-	if(!QDELETED(maker))
-		fragments(isnull(radius) ? burst_radius(trigger) : radius, trigger)
 	qdel(src)
 
 /proc/time_shift(turf/center, mob/living/L, pull, steps, mob/living/caster = null)
@@ -287,7 +313,7 @@
 		F.z121_time_wave = new(parent, null, "引力井")
 		F.next_pulse = world.time
 		F.name = "引力井"
-		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，四格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
+		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，[CHRONO_WELL_RADIUS] 格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
 	else if(link)
 		F.name = "空间系绳"
 		F.tether_beam = F.Beam(link, icon_state = "chain", time = duration, beam_color = "#74DBFF", alpha = 210)
@@ -310,7 +336,7 @@
 	for(var/obj/effect/time_field/F in fields)
 		if(QDELETED(F) || !F.well || F.maker != H)
 			continue
-		if(time_clear(F, T, 4))
+		if(time_clear(F, T, CHRONO_WELL_RADIUS))
 			return TRUE
 	return FALSE
 
@@ -340,22 +366,22 @@
 			next_pulse = world.time + 10
 			time_fx(src, "gravity")
 			var/hit_any = FALSE
-			for(var/mob/living/L in view(4, src))
-				if(L != maker && !chrono_attuned(maker, L) && L.stat != DEAD && time_clear(src, get_turf(L), 4))
+			for(var/mob/living/L in view(CHRONO_WELL_RADIUS, src))
+				if(L != maker && !chrono_attuned(maker, L) && L.stat != DEAD && time_clear(src, get_turf(L), CHRONO_WELL_RADIUS))
 					time_hit(maker, L, 10, "blunt", 0, effect_name = "引力井")
 					hit_any = TRUE
-			for(var/turf/T in view(4, src))
+			for(var/turf/T in view(CHRONO_WELL_RADIUS, src))
 				if(!istype(T, /turf/closed/wall) && !(locate(/obj/structure) in T))
 					continue
-				if(time_clear(src, T, 4))
+				if(time_clear(src, T, CHRONO_WELL_RADIUS))
 					chrono_damage_buildings(maker, T, 10, "引力井")
 			if(hit_any && world.time >= next_message)
 				next_message = world.time + 3 SECONDS
 				visible_message(span_warning("[src]向内猛拽着周围的一切！"))
 				if(!QDELETED(maker))
 					to_chat(maker, span_notice("引力井正在牵引周围的生物。"))
-		for(var/mob/living/slow_target in view(4, src))
-			if(slow_target != maker && !chrono_attuned(maker, slow_target) && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), 4))
+		for(var/mob/living/slow_target in view(CHRONO_WELL_RADIUS, src))
+			if(slow_target != maker && !chrono_attuned(maker, slow_target) && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), CHRONO_WELL_RADIUS))
 				slow_target.apply_status_effect(/datum/status_effect/z121_arrow_frost/time_drag, 1 SECONDS)
 
 

@@ -2,6 +2,7 @@
 #define CHRONO_ICON 'modular_z121/spells/chronomancy/chronomancy.dmi'
 #define CHRONO_ECHO_MAX 3
 #define CHRONO_WALL_MAX 5
+#define CHRONO_WELL_RADIUS 4
 #define CHRONO_ECHO_LIFETIME (30 SECONDS)
 #define CHRONO_ECHO_COOLDOWN (4 SECONDS)
 #define CHRONO_ECHO_SHOT_MULT 0.5
@@ -43,9 +44,10 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	C.refresh()
 	var/list/items = list()
 	var/cap = C.paradox_cap()
-	var/status = C.paradox >= cap ? "崩溃" : (C.paradox >= 90 ? "濒临崩溃" : (C.paradox >= 70 ? "不稳定" : "稳定"))
+	var/percent = C.paradox_percent()
+	var/status = percent >= 100 ? "崩溃" : (percent >= 90 ? "濒临崩溃" : (percent >= 70 ? "不稳定" : "稳定"))
 	items += "时空专修：[C.specialty || "尚未专修"]"
-	items += "悖论：[C.paradox]/[cap]（[status]）"
+	items += "悖论：[C.paradox]/[cap]（[round(percent)]% · [status]）"
 	items += "自然恢复：[C.paradox_regen_rate()]/秒"
 	var/hunt_line = C.hunt_status()
 	if(hunt_line)
@@ -63,11 +65,11 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		else if(C.passive_mode == CHRONO_PASSIVE_SLASH)
 			stance_text = "螺旋斩击"
 		items += "残影姿态：[stance_text]"
-	if(islist(C.attuned_until))
+	if(islist(C.attuned_allies))
 		var/mines = 0
 		for(var/obj/structure/chrono_mine/M in C.fields)
 			mines++
-		items += "空间地雷：[mines] 枚 · 时空同调：[length(C.attuned_until)] 人"
+		items += "空间地雷：[mines] 枚 · 时空同调：[length(C.attuned_allies)]/2 · 上限 [C.full_paradox_cap()] −[20 * length(C.attuned_allies)]%"
 	return items
 
 /mob/living/carbon/human/proc/chrono_status()
@@ -237,9 +239,12 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/mob/living/carbon/human/H = parent
 	if(H)
 		for(var/datum/action/A in H.actions)
+			if(istype(A, /datum/action/cooldown/spell/chrono/attune))
+				var/datum/action/cooldown/spell/chrono/attune/link_spell = A
+				link_spell.sync_release_mode()
 			if(istype(A, /datum/action/cooldown/spell/chrono) || istype(A, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow) || istype(A, /datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow))
 				A.build_all_button_icons(UPDATE_BUTTON_STATUS)
-	if(paradox > 80 && world.time >= next_paradox_fx)
+	if(paradox_percent() >= 80 && world.time >= next_paradox_fx)
 		time_fx(parent, "paradox")
 		next_paradox_fx = world.time + 2 SECONDS
 	sync_weapon_watch()
@@ -253,7 +258,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		var/ticks = 1 + FLOOR((world.time - recover_at) / 10, 1)
 		paradox = max(0, paradox - ticks * paradox_regen_rate())
 		recover_at += ticks * 10
-	if(paradox <= 75)
+	if(paradox_percent() <= 75)
 		paradox_heartbeat_armed = TRUE
 	if(primed)
 		if(prime_until <= world.time)
@@ -316,9 +321,15 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/component/chronomancy/proc/paradox_base_regen()
 	return 2
 
-/datum/component/chronomancy/proc/paradox_cap()
+/datum/component/chronomancy/proc/full_paradox_cap()
 	var/base = paradox_base_cap()
 	return clamp(paradox_max, base, base + 50)
+
+/datum/component/chronomancy/proc/paradox_cap(extra_links = 0)
+	return round(full_paradox_cap() * (100 - 20 * (length(attuned_allies) + extra_links)) / 100)
+
+/datum/component/chronomancy/proc/paradox_percent(value = null)
+	return 100 * (isnull(value) ? paradox : value) / paradox_cap()
 
 /datum/component/chronomancy/proc/paradox_regen_rate()
 	return paradox_base_regen() + paradox_regen_bonus
@@ -331,11 +342,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	paradox = clamp(paradox + amount, 0, cap)
 	if(amount > 0)
 		recover_at = world.time + (mage ? 100 : 50)
-	if((old < cap && paradox >= cap) || (old < 70 && paradox >= 70))
+	var/percent = paradox_percent()
+	var/previous = paradox_percent(old)
+	if((old < cap && paradox >= cap) || (previous < 70 && percent >= 70))
 		to_chat(parent, span_warning("现实正在崩解！悖论 [paradox]/[cap]。"))
-	if(paradox <= 75)
+	if(percent <= 75)
 		paradox_heartbeat_armed = TRUE
-	if(old <= 80 && paradox > 80)
+	if(previous < 80 && percent >= 80)
 		time_fx(parent, "paradox")
 		next_paradox_fx = world.time + 2 SECONDS
 		if(paradox_heartbeat_armed && world.time >= next_paradox_heartbeat)
@@ -380,7 +393,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/action/cooldown/spell/chrono/get_adjusted_cost(base_cost)
 	var/datum/component/chronomancy/C = owner?.GetComponent(/datum/component/chronomancy)
 	var/p = isnum(paradox_price) ? paradox_price : C?.paradox
-	return ..(base_cost * (p >= 90 ? 1.3 : (p >= 70 ? 1.15 : 1)))
+	var/percent = C ? C.paradox_percent(p) : 0
+	return ..(base_cost * (percent >= 90 ? 1.3 : (percent >= 70 ? 1.15 : 1)))
 
 /datum/action/cooldown/spell/chrono/check_cost(feedback = TRUE)
 	. = ..()
@@ -443,9 +457,9 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		if(feedback)
 			to_chat(H, span_warning("正在引导另一项时空技艺。"))
 		return FALSE
-	if(strain > 0 && C.paradox >= C.paradox_cap())
+	if(strain > 0 && C.paradox + strain > C.paradox_cap())
 		if(feedback)
-			to_chat(H, span_warning("悖论已达上限，暂时无法干涉时间。"))
+			to_chat(H, span_warning("此次施法会超过悖论上限。"))
 		return FALSE
 	return precast_requirements(H, C, feedback, null)
 
@@ -456,7 +470,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		paradox_price = null
 		return FALSE
 	C.refresh()
-	if(strain > 0 && C.paradox >= C.paradox_cap())
+	if(strain > 0 && C.paradox + strain > C.paradox_cap())
 		paradox_price = null
 		return FALSE
 	var/turf/aim = get_turf(cast_on)
@@ -567,7 +581,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/atom/movable/attacker = H
 	if(isliving(origin))
 		attacker = origin
-	var/hound_attack = istype(attacker, /mob/living/simple_animal/time_hound)
+	var/hound_attack = wound == BCLASS_BITE && istype(attacker, /mob/living/simple_animal/time_hound)
 	if(kind == "stab" && (!wound || wound == BCLASS_PICK))
 		pen = max(0, pen - 1)
 	var/turf/impact = get_turf(victim)
@@ -577,7 +591,15 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/attack_text = "[attacker]的[effect_name]"
 	var/log_details = "基础伤害 [amount]，穿甲 [pen]，[victim.lying ? "倒地" : "站立"]"
 	var/defense
-	if(blockable_by_shield && ishuman(victim) && victim != H)
+	if(hound_attack)
+		var/mob/living/simple_animal/time_hound/dog = attacker
+		if(dog.a_intent && (victim.checkmiss(dog) || victim.checkdefense(dog.a_intent, dog)))
+			return FALSE
+		if(ishuman(victim))
+			var/mob/living/carbon/human/defender = victim
+			if(defender.check_shields(dog, amount, "猎犬撕咬", MELEE_ATTACK, pen))
+				defense = "格挡"
+	else if(blockable_by_shield && ishuman(victim) && victim != H)
 		var/mob/living/carbon/human/V = victim
 		var/obj/projectile/time_attack = new /obj/projectile()
 		time_attack.firer = attacker
@@ -727,7 +749,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			return TRUE
 	return FALSE
 
-/proc/time_ray(mob/living/H, atom/origin, atom/aim, list/amounts, magic_arrow = FALSE, aim_zone = null, preview = FALSE, arrow_mult = 1, list/landing = null, list/wall_radii = null)
+/proc/time_ray(mob/living/H, atom/origin, atom/aim, list/amounts, magic_arrow = FALSE, aim_zone = null, preview = FALSE, arrow_mult = 1, list/landing = null)
 	aim_zone = check_zone(aim_zone || (ishuman(H) ? H.zone_selected : null))
 	var/turf/start = get_turf(origin)
 	var/turf/clicked = get_turf(aim)
@@ -761,13 +783,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 				continue
 			if(!magic_arrow && istype(O, /obj/structure/time_wall))
 				var/obj/structure/time_wall/W = O
-				if(preview)
-					var/radius = W.burst_radius(H)
-					if(wall_radii)
-						wall_radii[W] = radius
-					W.warn_burst(radius, 3, H)
-				else
-					W.shatter(H, wall_radii?[W])
+				if(!preview)
+					W.trigger_burst(H)
 				continue
 			blocked = TRUE
 			break

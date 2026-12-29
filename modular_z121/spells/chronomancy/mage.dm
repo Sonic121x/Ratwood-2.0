@@ -77,7 +77,7 @@
 	invocations = list("尘归尘，土归土！")
 	name = "土归土"
 	desc = "射线 7 格 · 最多 3 人\n80 / 60 / 40 凿伤 · 穿甲 1\n穿井首击 120 凿伤 · 穿甲 2"
-	fluff_desc = "首击前穿过自有引力井才强化。引爆沿途屏障，不占用命中次数。对建筑造成 60 钝伤。"
+	fluff_desc = "首击前穿过自有引力井才强化。延时引爆沿途自有屏障，不占用命中次数。对建筑造成 60 钝伤。"
 	button_icon_state = "dust"
 	cooldown_time = 6 SECONDS
 	strain = 4
@@ -92,16 +92,15 @@
 	var/turf/dest = get_turf(target)
 	if(!start || !dest || start.z != dest.z)
 		return FALSE
-	var/list/wall_radii = list()
-	if(!time_ray(H, start, dest, list(80, 60, 40), preview = TRUE, wall_radii = wall_radii))
+	if(!time_ray(H, start, dest, list(80, 60, 40), preview = TRUE))
 		return FALSE
-	addtimer(CALLBACK(src, PROC_REF(fire_delayed), H, start, dest, wall_radii), 3)
+	addtimer(CALLBACK(src, PROC_REF(fire_delayed), H, start, dest), 3)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/bolt/proc/fire_delayed(mob/living/carbon/human/H, turf/start, turf/dest, list/wall_radii)
+/datum/action/cooldown/spell/chrono/bolt/proc/fire_delayed(mob/living/carbon/human/H, turf/start, turf/dest)
 	if(QDELETED(H) || H.stat == DEAD || H.z != start.z)
 		return
-	if(time_ray(H, start, dest, list(80, 60, 40), wall_radii = wall_radii))
+	if(time_ray(H, start, dest, list(80, 60, 40)))
 		playsound(start, 'sound/magic/soulshot.ogg', 45, TRUE)
 
 /datum/action/cooldown/spell/chrono/stabilize
@@ -238,10 +237,10 @@
 	name = "物质重构"
 	desc = "直射重塑沿途晶尘，或引爆相连的自有屏障。"
 	button_icon_state = "split"
-	cooldown_time = 12 SECONDS
-	strain = 10
+	cooldown_time = 18 SECONDS
+	strain = 16
 	cast_range = 6
-	primary_resource_cost = 14
+	primary_resource_cost = 22
 	charge_required = TRUE
 	charge_time = 1 SECONDS
 	charge_swingdelay_type = SWINGDELAY_PENALTY
@@ -259,7 +258,7 @@
 
 /datum/action/cooldown/spell/chrono/dust/proc/apply_dust_mode()
 	name = disassemble_mode ? "物质分解" : initial(name)
-	desc = disassemble_mode ? "先铺晶尘，再引爆目标格屏障并拆解建筑。" : initial(desc)
+	desc = disassemble_mode ? "先铺晶尘，引爆同格自有屏障（5×5）并拆解建筑。" : initial(desc)
 	invocations = list(disassemble_mode ? "解开维系万物的丝线！" : "形骸破碎，万象重铸！")
 	if(disassemble_mode)
 		button_icon = 'modular_z121/spells/chronomancy/time_fx.dmi'
@@ -296,16 +295,8 @@
 					cluster += other
 		var/started = FALSE
 		for(var/obj/structure/time_wall/detonate as anything in cluster)
-			if(QDELETED(detonate) || detonate.detonating)
-				continue
-			detonate.detonating = TRUE
-			detonate.icon_state = "rupture"
-			detonate.visible_message(span_warning("物质屏障开始龟裂！"))
-			// 同一批屏障各自锁定预警时的晶尘，避免按结算顺序互相强化。
-			var/radius = detonate.burst_radius(H)
-			detonate.warn_burst(radius, 10, H)
-			addtimer(CALLBACK(detonate, TYPE_PROC_REF(/obj/structure/time_wall, shatter), H, radius), 10)
-			started = TRUE
+			if(!QDELETED(detonate) && detonate.trigger_burst(H, TRUE))
+				started = TRUE
 		if(started)
 			playsound(get_turf(H), 'sound/magic/heraldzap.ogg', 56, TRUE)
 		return started
@@ -319,9 +310,6 @@
 	if(!T || !H || QDELETED(H) || H.stat || H.anti_magic_check())
 		return FALSE
 	T.visible_message(span_warning("物质分解锁定了目标格，危险区域即将引爆！"))
-	var/obj/structure/time_wall/W = locate() in T
-	if(W)
-		W.warn_burst(2, 12, H)
 	time_fx(T, "warning", 0, 12, new /datum/z121_fight_wave/chrono(H, 12))
 	playsound(T, 'sound/magic/charged.ogg', 50, TRUE)
 	addtimer(CALLBACK(src, PROC_REF(detonate), H, T), 1.2 SECONDS)
@@ -335,8 +323,8 @@
 	time_fx(T, "shards")
 	scatter_chrono_dust(H, T, 1)
 	var/obj/structure/time_wall/W = locate() in T
-	if(W)
-		W.shatter(H)
+	if(W?.maker == H)
+		W.trigger_burst(H, direct = TRUE, radius = 2)
 	T.visible_message(span_warning("物质分解在目标格轰然引爆！"))
 	log_game("[H]引爆了物质分解（[T.x],[T.y],[T.z]）。")
 	for(var/mob/living/L in T)
@@ -344,7 +332,7 @@
 			continue
 		time_hit(H, L, 80, kind = "stab", pen = 4, effect_name = "物质分解", blockable_by_shield = FALSE)
 	for(var/obj/structure/S in T)
-		if(QDELETED(S) || istype(S, /obj/structure/time_wall))
+		if(QDELETED(S) || (S == W && W.maker == H))
 			continue
 		S.take_damage_from(H, 200, BRUTE, "blunt", cause = "with 物质分解")
 		if(QDELETED(S))
@@ -358,8 +346,8 @@
 /datum/action/cooldown/spell/chrono/wall
 	invocations = list("虚无凝形，晶岩成壁！")
 	name = "物质具现"
-	desc = "射程 5 格 · 一排最多五段 · 持续 18 秒\n每段耐久 90 · 可覆盖生物与门口\n爆炸 90 凿伤 · 3×3 穿甲 1 · 晶尘中 5×5 穿甲 3"
-	fluff_desc = "碎片不伤造墙者，仍波及未同调的友军。爆炸范围内留下 12 秒晶尘，移动延迟增加 20%。自然消失不引爆。具现最多维持五道，重构不受此限。"
+	desc = "射程 5 格 · 一排最多五段 · 持续 18 秒\n每段耐久 40 · 可覆盖生物与门口\n通常 3×3，分解 5×5 · 90 凿伤 · 普通穿甲 1 · 晶尘穿甲 3"
+	fluff_desc = "只有你的时空法术能引爆屏障。击碎或到期会取消爆炸。重构连爆预警 1.5 秒，其他间接引爆预警 1 秒，晶尘中额外延长 0.5 秒。物质分解先铺尘，再预警 2 秒，仅引爆目标格屏障。碎片留下 12 秒晶尘，同一目标连续受击时伤害递减。"
 	button_icon_state = "wall"
 	cooldown_time = 16 SECONDS
 	strain = 18
@@ -611,8 +599,8 @@
 	T.visible_message(span_warning("引力井在目标区域展开，周围空间开始扭曲！"))
 	var/list/turfs = list()
 	var/datum/z121_fight_wave/chrono/wave = new(H, 10)
-	for(var/turf/tile in range(4, T))
-		if(!time_clear(T, tile, 4))
+	for(var/turf/tile in range(CHRONO_WELL_RADIUS, T))
+		if(!time_clear(T, tile, CHRONO_WELL_RADIUS))
 			continue
 		time_fx(tile, "gravity", 0, 10, wave)
 		turfs += tile
@@ -633,7 +621,7 @@
 		created_well.borders += border
 
 /datum/action/cooldown/spell/chrono/well/proc/is_well_boundary(turf/T, turf/tile, list/turfs)
-	if(get_dist(T, tile) >= 4)
+	if(get_dist(T, tile) >= CHRONO_WELL_RADIUS)
 		return TRUE
 	for(var/d in list(NORTH, SOUTH, EAST, WEST, NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST))
 		var/turf/neighbor = get_step(tile, d)

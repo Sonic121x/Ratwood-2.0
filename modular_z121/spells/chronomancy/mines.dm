@@ -59,7 +59,7 @@
 /obj/structure/chrono_mine
 	parent_type = /obj/structure/chrono_construct
 	name = "空间地雷"
-	desc = "除布雷者及其同调者外，接近一格就会引爆，波及两格内的生物。预警期间击碎也能解除。"
+	desc = "除布雷者及其同调者外，踩中后 0.6 秒爆炸，波及周围一格。预警期间击碎也能解除。"
 	icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	icon_state = "mine"
 	var/datum/chrono_mine_group/group
@@ -80,16 +80,16 @@
 		return
 	if(world.time < armed_at)
 		return
-	for(var/mob/living/L in view(1, src))
-		if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(src, get_turf(L), 1))
+	for(var/mob/living/L in loc)
+		if(L == H || chrono_attuned(H, L) || L.stat == DEAD)
 			continue
 		STOP_PROCESSING(SSfastprocess, src)
-		time_fx(src, "danger", 2, 4, new /datum/z121_fight_wave/chrono(H, 4, "地雷爆炸"))
+		time_fx(src, "danger", 1, 6, new /datum/z121_fight_wave/chrono(H, 6, "地雷爆炸"))
 		if(world.time >= group.next_warning)
 			group.next_warning = world.time + 4
 			playsound(src, 'sound/items/stonestone.ogg', 45, TRUE)
-			visible_message(span_danger("[L]触发了[src]，0.4 秒后爆炸！"))
-		addtimer(CALLBACK(src, PROC_REF(explode_mine)), 4)
+			visible_message(span_danger("[L]触发了[src]，0.6 秒后爆炸！"))
+		addtimer(CALLBACK(src, PROC_REF(explode_mine)), 6)
 		return
 
 /obj/structure/chrono_mine/proc/explode_mine()
@@ -105,7 +105,7 @@
 		scatter_chrono_dust(H, T, 1)
 	else if(caster.mage)
 		for(var/obj/effect/time_field/F in caster.fields)
-			if(!F.well || F.expires_at <= world.time || !time_clear(F, T, 4))
+			if(!F.well || F.expires_at <= world.time || !time_clear(F, T, CHRONO_WELL_RADIUS))
 				continue
 			distance = 3
 			if(!F.extended)
@@ -123,16 +123,16 @@
 			caster.echo_cooldowns -= best
 			caster.refresh_echo_brightness()
 			time_fx(best, "pulse")
-	time_fx(T, "hit", 2, 3)
+	time_fx(T, "hit", 1, 3)
 	if(world.time >= group.next_sound)
 		group.next_sound = world.time + 4
 		playsound(T, 'sound/magic/gravity.ogg', 52, TRUE)
 		visible_message(span_danger("[src]爆发，周围的空间骤然扭曲！"))
-	for(var/turf/tile in range(2, T))
-		if(time_clear(T, tile, 2) && group.allow_hit(tile))
+	for(var/turf/tile in range(1, T))
+		if(time_clear(T, tile, 1) && group.allow_hit(tile))
 			chrono_damage_buildings(H, tile, caster.mage ? 50 : 40, name)
-	for(var/mob/living/L in view(2, T))
-		if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(T, get_turf(L), 2) || !group.allow_hit(L))
+	for(var/mob/living/L in view(1, T))
+		if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(T, get_turf(L), 1) || !group.allow_hit(L))
 			continue
 		if(!time_hit(H, L, caster.mage ? 50 : 40, "blunt", 0, effect_name = name) || QDELETED(L) || L.stat == DEAD)
 			continue

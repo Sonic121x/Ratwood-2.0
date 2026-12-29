@@ -13,8 +13,10 @@
 	return recovered
 
 /datum/chrono_singularity_group
-	var/list/pulled = list()
-	var/next_notice = 0
+	// 本体和残影的飞行距离可能不同，等同批弹体落地后统一预警。
+	var/pending = 1
+	var/list/impacts = list()
+	var/list/struck_mimics = list()
 
 /datum/component/chronomancy/proc/fire_singularity(obj/projectile/P, turf/aim)
 	var/mob/living/H = parent
@@ -37,18 +39,20 @@
 			continue
 		mark_echo_attack(E)
 		time_fx(E, "pulse")
-		group.launch(H, origin, aim, P, power * CHRONO_ECHO_SHOT_MULT * weave_mult())
+		group.launch(H, origin, aim, P, power * 0.4 * weave_mult(), echo = TRUE)
+	group.finish_flight(H)
 	return TRUE
 
-/datum/chrono_singularity_group/proc/launch(mob/living/H, turf/start, turf/aim, obj/projectile/P, power, obj/item/ammo)
+/datum/chrono_singularity_group/proc/launch(mob/living/H, turf/start, turf/aim, obj/projectile/P, power, obj/item/ammo = null, echo = FALSE)
 	var/obj/projectile/chrono_singularity/S = new(start)
 	S.group = src
+	pending++
 	S.firer = H
 	S.destination = aim
 	S.damage = round(power * 1.25 + 0.5)
 	S.pulse_damage = round(power * 0.8 + 0.5)
 	S.armor_penetration = P.armor_penetration
-	S.npc_simple_damage_mult = P.npc_simple_damage_mult
+	S.npc_simple_damage_mult = echo ? min(3, P.npc_simple_damage_mult) : P.npc_simple_damage_mult
 	S.def_zone = check_zone(H.zone_selected)
 	S.true_aim = TRUE
 	S.recoverable = ammo
@@ -79,6 +83,8 @@
 	if(!QDELETED(recoverable) && get_turf(src))
 		recoverable.forceMove(get_turf(src))
 	recoverable = null
+	if(!resolved && group)
+		group.finish_flight(firer)
 	group = null
 	return ..()
 
@@ -130,33 +136,49 @@
 	if(!QDELETED(recoverable))
 		recoverable.forceMove(T)
 		recoverable = null
-	time_fx(T, "gravity", 2, 6, new /datum/z121_fight_wave/chrono(firer, 6, "奇点收缩"))
-	if(world.time >= group.next_notice)
-		group.next_notice = world.time + 3
-		T.visible_message(span_danger("奇点箭将在 0.6 秒后收缩，周围两格的空间开始扭曲！"))
-	addtimer(CALLBACK(group, TYPE_PROC_REF(/datum/chrono_singularity_group, pulse), firer, T, pulse_damage, struck), 6)
+	group.impacts[T] = max(group.impacts[T], pulse_damage)
+	if(istype(struck, /mob/living/simple_animal/hostile/retaliate/rogue/mimic))
+		group.struck_mimics |= struck
+	group.finish_flight(firer)
 
-/datum/chrono_singularity_group/proc/pulse(mob/living/H, turf/T, amount, atom/struck)
-	// 伪装中死亡的宝箱怪仍在使用宝箱图集。
-	if(istype(struck, /mob/living/simple_animal/hostile/retaliate/rogue/mimic) && !QDELETED(struck))
-		var/mob/living/simple_animal/hostile/retaliate/rogue/mimic/M = struck
-		if(M.stat == DEAD && M.icon != initial(M.icon))
+/datum/chrono_singularity_group/proc/finish_flight(mob/living/H)
+	if(--pending || !length(impacts) || QDELETED(H))
+		return
+	var/turf/first = impacts[1]
+	first.visible_message(span_danger("奇点箭将在 0.6 秒后收缩，周围两格的空间开始扭曲！"))
+	var/datum/z121_fight_wave/chrono/wave = new(H, 6, "奇点收缩")
+	for(var/turf/T as anything in impacts)
+		time_fx(T, "gravity", 2, 6, wave)
+	addtimer(CALLBACK(src, PROC_REF(pulse), H), 6)
+
+/datum/chrono_singularity_group/proc/pulse(mob/living/H)
+	for(var/mob/living/simple_animal/hostile/retaliate/rogue/mimic/M in struck_mimics)
+		if(!QDELETED(M) && M.stat == DEAD && M.icon != initial(M.icon))
 			M.undisguise()
-	if(QDELETED(H) || H.stat == DEAD || !T || H.z != T.z)
+	if(QDELETED(H) || H.stat == DEAD)
 		return
 	var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
 	if(!C)
 		return
-	if(world.time >= C.next_singularity_sound)
-		playsound(T, 'sound/magic/gravity.ogg', 58, TRUE)
-		C.next_singularity_sound = world.time + 3
-	time_fx(T, "pulse", 2, 3)
-	for(var/mob/living/L in view(2, T))
-		if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(T, get_turf(L), 2))
+	// 先按收缩前的位置找出每个目标受到的最强一击，避免牵引导致重复命中。
+	var/list/strongest = list()
+	for(var/turf/T as anything in impacts)
+		if(H.z != T.z)
 			continue
-		if(!time_hit(H, L, amount, "blunt", 0, effect_name = "奇点收缩") || QDELETED(L) || L.stat == DEAD || (L in pulled))
+		if(world.time >= C.next_singularity_sound)
+			playsound(T, 'sound/magic/gravity.ogg', 58, TRUE)
+			C.next_singularity_sound = world.time + 3
+		time_fx(T, "pulse", 2, 3)
+		for(var/mob/living/L in view(2, T))
+			if(L == H || chrono_attuned(H, L) || L.stat == DEAD || !time_clear(T, get_turf(L), 2))
+				continue
+			var/turf/previous = strongest[L]
+			if(!previous || impacts[T] > impacts[previous])
+				strongest[L] = T
+	for(var/mob/living/L as anything in strongest)
+		var/turf/T = strongest[L]
+		if(!time_hit(H, L, impacts[T], "blunt", 0, effect_name = "奇点收缩") || QDELETED(L) || L.stat == DEAD)
 			continue
 		if(time_shift(T, L, TRUE, 2, H))
-			pulled |= L
 			L.Immobilize(0.5 SECONDS)
 			L.apply_status_effect(/datum/status_effect/chrono_shift_immune)

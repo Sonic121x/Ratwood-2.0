@@ -1,7 +1,7 @@
 // 晶尘按施法者区分。刷新同格的到期时间，不叠加图层或另开处理循环。
 /obj/effect/chrono_dust
 	name = "晶尘"
-	desc = "细小的晶屑浮在地表，强化创造者的物质法术，使未与创造者同调的其他生物陷入时滞。"
+	desc = "细小的晶屑浮在地表，强化创造者的物质法术，也能被重塑为屏障。"
 	icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	icon_state = "dust"
 	anchored = TRUE
@@ -10,32 +10,7 @@
 	var/mob/living/maker
 	var/expires
 
-// 铺尘和踏入时立即生效。只有格内存在目标时才持续刷新，离开后沿用时滞自身的倒计时。
-/obj/effect/chrono_dust/proc/apply_drag(mob/living/L)
-	if(world.time >= expires || QDELETED(maker) || maker.stat == DEAD || maker.z != z)
-		return FALSE
-	if(QDELETED(L) || L == maker || L.stat == DEAD || L.loc != loc)
-		return FALSE
-	// 留在晶尘中的同调者仍算占格，解除或到期后无需重新踏入。
-	if(!chrono_attuned(maker, L) && !L.anti_magic_check())
-		L.apply_status_effect(/datum/status_effect/z121_arrow_frost/time_drag, 1 SECONDS)
-	return TRUE
-
-/obj/effect/chrono_dust/Crossed(atom/movable/AM, oldloc)
-	. = ..()
-	if(isliving(AM) && apply_drag(AM))
-		START_PROCESSING(SSfastprocess, src)
-
-/obj/effect/chrono_dust/process()
-	var/occupied = FALSE
-	for(var/mob/living/L in loc)
-		if(apply_drag(L))
-			occupied = TRUE
-	if(!occupied)
-		return PROCESS_KILL
-
 /obj/effect/chrono_dust/Destroy()
-	STOP_PROCESSING(SSfastprocess, src)
 	maker = null
 	return ..()
 
@@ -67,9 +42,6 @@
 		D.maker = H
 		D.expires = world.time + dust_duration
 		addtimer(CALLBACK(D, TYPE_PROC_REF(/obj/effect/chrono_dust, expire)), dust_duration)
-		for(var/mob/living/L in T)
-			if(D.apply_drag(L))
-				START_PROCESSING(SSfastprocess, D)
 
 /// 物质屏障落点检查：允许可通行结构（如门）与无碰撞装饰，阻挡实体墙和密集障碍。
 /proc/chrono_barrier_tile_blocked(turf/T)
@@ -106,8 +78,8 @@
 
 /datum/action/cooldown/spell/chrono/ashes
 	name = "尘归尘"
-	desc = "慢速贯穿 7 格 · 晶尘持续 12 秒 · 移动延迟 +20%\n120 / 90 / 60 凿伤 · 穿甲 2\n已有晶尘　伤害 +25% · 穿甲 3\n建筑 60 钝伤"
-	fluff_desc = "沿途破坏屏障与建筑，不消耗贯穿次数，不削减威力。可命中倒地者。先判定晶尘加成，再铺尘。"
+	desc = "慢速贯穿 7 格 · 晶尘持续 12 秒\n120 / 90 / 60 凿伤 · 穿甲 2\n已有晶尘　伤害 +25% · 穿甲 3\n建筑 60 钝伤"
+	fluff_desc = "延时引爆自有屏障，破坏沿途建筑，不消耗贯穿次数，不削减威力。可命中倒地者。先判定晶尘加成，再铺尘。"
 	invocations = list("万象崩解，尘归尘！")
 	button_icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	button_icon_state = "ashes"
@@ -166,7 +138,7 @@
 	was_dusty = !!chrono_dust_at(firer, T)
 	if(!T.density)
 		var/obj/structure/time_wall/W = locate() in T
-		W?.shatter(firer)
+		W?.trigger_burst(firer)
 		scatter_chrono_dust(firer, T)
 
 /obj/projectile/magic/time_bolt/ashes/resolve_impact(atom/target, pointblank = FALSE)
@@ -190,8 +162,8 @@
 
 /datum/action/cooldown/spell/chrono/crystal
 	name = "聚尘成锋"
-	desc = "射程 7 格 · 预警 0.4 秒\n普通　单格 90 凿伤 · 穿甲 1\n晶尘　中心 165 · 周围八格 55 · 穿甲 2"
-	fluff_desc = "预警时锁定自有晶尘。中心受 110 直击和 55 范围伤害。晶锋无法用盾牌格挡，会击碎范围内的屏障，不伤自身，仍波及未同调的友军。建筑受 60 钝伤，强化后中心 90、外围 30。"
+	desc = "射程 7 格 · 预警 0.7 秒\n普通　单格 90 凿伤 · 穿甲 1\n晶尘　中心 110 · 周围八格 55 · 穿甲 2"
+	fluff_desc = "预警时锁定自有晶尘。中心只受 110 直击，外围各受 55 范围伤害。晶锋无法用盾牌格挡，会延时引爆范围内的自有屏障，不伤自身，仍波及未同调的友军。建筑受 60 钝伤，强化后中心 90、外围 30。"
 	invocations = list("聚尘成锋，破土而出！")
 	button_icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	button_icon_state = "spire"
@@ -215,16 +187,11 @@
 		for(var/turf/tile in range(1, T))
 			if(tile != T && time_clear(T, tile, 1))
 				tiles += tile
-	var/list/wall_radii = list()
-	var/datum/z121_fight_wave/chrono/wave = new(H, 4)
+	var/datum/z121_fight_wave/chrono/wave = new(H, 7)
 	for(var/turf/tile in tiles)
-		time_fx(tile, "danger", 0, 4, wave)
-		var/obj/structure/time_wall/W = locate() in tile
-		if(W)
-			wall_radii[W] = W.burst_radius(H)
-			W.warn_burst(wall_radii[W], 4, H)
+		time_fx(tile, "danger", 0, 7, wave)
 	playsound(T, 'sound/items/stonestone.ogg', 38, TRUE)
-	addtimer(CALLBACK(src, PROC_REF(erupt), H, T, check_zone(H.zone_selected), tiles, enhanced, wall_radii), 4)
+	addtimer(CALLBACK(src, PROC_REF(erupt), H, T, check_zone(H.zone_selected), tiles, enhanced), 7)
 	return TRUE
 
 /obj/effect/time_fx/crystal_spire
@@ -233,7 +200,7 @@
 	layer = ABOVE_ALL_MOB_LAYER
 	pixel_y = -6
 
-/datum/action/cooldown/spell/chrono/crystal/proc/erupt(mob/living/H, turf/T, zone, list/tiles, enhanced, list/wall_radii)
+/datum/action/cooldown/spell/chrono/crystal/proc/erupt(mob/living/H, turf/T, zone, list/tiles, enhanced)
 	if(QDELETED(H) || H.stat == DEAD || !T || T.z != H.z || owner != H)
 		return
 	var/eruption_text = enhanced ? "晶尘沸腾，成片晶锋破土而出！" : "一簇晶锋刺穿地面！"
@@ -250,11 +217,11 @@
 				continue
 			if(tile == T)
 				time_hit(H, L, enhanced ? 110 : 90, "stab", enhanced ? 3 : 2, effect_name = name, aim_zone = zone, blockable_by_shield = FALSE)
-			if(enhanced)
+			else if(enhanced)
 				time_hit(H, L, 55, "stab", 3, effect_name = "晶尘爆裂", aim_zone = zone, blockable_by_shield = FALSE)
 		var/obj/structure/time_wall/W = locate() in tile
 		if(W)
-			W.shatter(H, wall_radii[W])
+			W.trigger_burst(H, structure_damage = enhanced ? (tile == T ? 90 : 30) : 60)
 		chrono_damage_buildings(H, tile, enhanced ? (tile == T ? 90 : 30) : 60, name)
 
 // 范围法术每格各结算一次，不伤地板、掉落物、地雷或其他物质屏障。
