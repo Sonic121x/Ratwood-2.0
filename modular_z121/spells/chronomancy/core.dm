@@ -522,16 +522,23 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	for(var/turf/T in getline(start, dest))
 		if(T == start || T == dest)
 			continue
-		if(T.density)
+		if(chrono_path_blocked(T, through_own_wall))
 			return FALSE
-		for(var/obj/O in T)
-			if(through_own_wall && istype(O, /obj/structure/time_wall))
-				var/obj/structure/time_wall/W = O
-				if(W.maker == through_own_wall)
-					continue
-			if(O.density && (O.opacity || istype(O, /obj/structure/time_wall) || istype(O, /obj/structure/mineral_door) || istype(O, /obj/structure/roguewindow)))
-				return FALSE
 	return TRUE
+
+/proc/chrono_path_blocked(turf/T, mob/living/through_own_wall = null)
+	if(!T || T.density)
+		return TRUE
+	for(var/obj/O in T)
+		if(!O.density)
+			continue
+		if(through_own_wall && istype(O, /obj/structure/time_wall))
+			var/obj/structure/time_wall/W = O
+			if(W.maker == through_own_wall)
+				continue
+		if(O.opacity || istype(O, /obj/structure/time_wall) || istype(O, /obj/structure/mineral_door) || istype(O, /obj/structure/roguewindow))
+			return TRUE
+	return FALSE
 
 /proc/chrono_impact_sound(mob/living/caster, atom/target, kind)
 	if(!target || !(kind in list("stab", "blunt", "piercing", "block", "resist")))
@@ -589,7 +596,6 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/target_text = "[down][victim]"
 	var/caster_sees = H?.client && H != victim && (victim in view(7, H))
 	var/attack_text = "[attacker]的[effect_name]"
-	var/log_details = "基础伤害 [amount]，穿甲 [pen]，[victim.lying ? "倒地" : "站立"]"
 	var/defense
 	if(hound_attack)
 		var/mob/living/simple_animal/time_hound/dog = attacker
@@ -621,8 +627,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(defense)
 		if(!hound_attack)
 			chrono_impact_sound(H, impact, defense == "抗魔" ? "resist" : "block")
-			chrono_hit_notice(H, victim, impact, "[attack_text]未能击中[target_text]（[defense]）。", "[attack_text]未能击中你（[defense]）。", caster_sees)
-		log_combat(log_attacker || H, victim, effect_name, addition = "[log_details]，[defense]，伤害 0", damtype = kind)
+		chrono_hit_notice(H, victim, impact, "[attack_text]未能击中[target_text]（[defense]）。", "[attack_text]未能击中我（[defense]）。", caster_sees)
+		log_combat(log_attacker || H, victim, effect_name, addition = defense, damtype = kind)
 		return FALSE
 	var/bclass = wound
 	if(!bclass)
@@ -642,25 +648,21 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			hunt_credit = log_attacker
 		if(hunt_credit)
 			CI.record_contribution(hunt_credit)
-	// apply_damage 返回成功标记。读取本次伤害前后的差值，避免把护甲、护盾或过量伤害算作实伤。
-	var/before = victim.getBruteLoss()
+	// 与原生命中提示一致，在结算前记录实际部位，避免致命一击后再读取目标。
+	var/limb_hit = victim.check_limb_hit(def_zone)
+	var/zone_text = victim.has_limbs && limb_hit ? "的[parse_zone(limb_hit)]" : ""
 	var/dealt = victim.apply_damage(amount, BRUTE, def_zone, block)
-	var/injury = QDELETED(victim) ? null : round(max(0, victim.getBruteLoss() - before), 0.1)
-	var/zone_text = iscarbon(victim) ? "的[parse_zone(def_zone)]" : ""
 	var/outcome
 	if(dealt && amount > block)
-		outcome = isnull(injury) ? "目标已消失" : "造成 [injury] 点伤害"
 		if(!hound_attack && !wound)
 			chrono_impact_sound(H, impact, kind)
-		if(!hound_attack || effect_name == "针型聚焦·撕咬")
-			var/suffix = isnull(injury) ? "！" : "，[outcome]！"
-			chrono_hit_notice(H, victim, impact, "[attack_text]击中了[target_text][zone_text][suffix]", "[attack_text]击中了你[zone_text][suffix]", caster_sees)
 	else
 		outcome = amount <= block ? "护甲挡下" : "伤害被抵消"
 		if(!hound_attack)
 			chrono_impact_sound(H, impact, amount <= block ? "block" : "resist")
-			chrono_hit_notice(H, victim, impact, "[attack_text]击中了[target_text]（[outcome]）。", "[attack_text]击中了你（[outcome]）。", caster_sees)
-	log_combat(log_attacker || H, victim, effect_name, addition = "[log_details]，护甲抵消 [block]，[outcome]", zone = def_zone, damtype = kind)
+	var/suffix = outcome ? "（[outcome]）。" : "！"
+	chrono_hit_notice(H, victim, impact, "[attack_text]击中了[target_text][zone_text][suffix]", "[attack_text]击中了我[zone_text][suffix]", caster_sees)
+	log_combat(log_attacker || H, victim, effect_name, addition = outcome, zone = limb_hit, damtype = kind)
 	if(dealt && amount > block && !QDELETED(victim))
 		if(iscarbon(victim))
 			var/mob/living/carbon/C = victim

@@ -120,6 +120,38 @@
 	time_fx(src, "shards", 0, 3)
 	return ..()
 
+/obj/structure/time_wall/proc/blocks_fragments(turf/tile)
+	if(chrono_path_blocked(tile))
+		return TRUE
+	var/obj/structure/fence/door/gate = locate() in tile
+	return gate?.density
+
+// 碎片可以打中掩体本身，但不能穿过掩体伤到后方。
+// 半径最多两格。斜向跨两行一列时检查射线穿过的两个中间格，正对墙角时不能穿过封死的夹角。
+/obj/structure/time_wall/proc/burst_reaches(turf/center, turf/target)
+	if(!target || target.z != center.z || get_dist(center, target) > burst_radius)
+		return FALSE
+	var/dx = target.x - center.x
+	var/dy = target.y - center.y
+	if(abs(dx) != abs(dy))
+		if(abs(dx) == 2 || abs(dy) == 2)
+			var/step_x = abs(dx) == 2 ? SIGN(dx) : 0
+			var/step_y = abs(dy) == 2 ? SIGN(dy) : 0
+			var/turf/first = locate(center.x + step_x, center.y + step_y, center.z)
+			var/turf/last = locate(target.x - step_x, target.y - step_y, center.z)
+			return !blocks_fragments(first) && (first == last || !blocks_fragments(last))
+		return TRUE
+	var/turf/previous = center
+	for(var/turf/tile in getline(center, target))
+		if(tile == center)
+			continue
+		if(tile != target && blocks_fragments(tile))
+			return FALSE
+		if(blocks_fragments(locate(tile.x, previous.y, center.z)) && blocks_fragments(locate(previous.x, tile.y, center.z)))
+			return FALSE
+		previous = tile
+	return TRUE
+
 // 仅从时空法术的命中路径调用。敌方法术按结构伤害拆墙，无法借用造墙者的碎片。
 /obj/structure/time_wall/proc/trigger_burst(mob/living/caster, direct = FALSE, structure_damage = 60, radius = 1)
 	if(QDELETED(src) || obj_destroyed || QDELETED(caster))
@@ -140,6 +172,8 @@
 	visible_message(span_warning("[src]开始龟裂，[delay / 10] 秒后爆炸，波及周围 [burst_radius] 格！击碎它可阻止爆炸。"))
 	var/datum/z121_fight_wave/chrono/wave = new(maker, delay, "屏障碎片")
 	for(var/turf/T in range(burst_radius, center))
+		if(!burst_reaches(center, T))
+			continue
 		var/obj/effect/time_fx/F = new(T)
 		F.icon_state = "danger"
 		F.z121_time_wave = wave
@@ -172,6 +206,14 @@
 		return
 	var/penetration = burst_penetration
 	var/turf/center = get_turf(src)
+	// 只复核预警过的格子。先锁定整片范围，再破坏建筑，避免同次爆炸打穿遮挡。
+	var/list/affected = list()
+	for(var/obj/effect/time_fx/mark in burst_warnings)
+		if(QDELETED(mark))
+			continue
+		var/turf/tile = get_turf(mark)
+		if(burst_reaches(center, tile))
+			affected += tile
 	// 按实际爆裂限音。即使连爆第一段提前消失，其余屏障也能正常发声。
 	var/datum/component/chronomancy/C = maker.GetComponent(/datum/component/chronomancy)
 	if(!C || world.time >= C.next_wall_sound)
@@ -179,8 +221,8 @@
 			C.next_wall_sound = world.time + 2
 		playsound(get_turf(src), 'sound/combat/hits/onglass/glassbreak (2).ogg', 55, TRUE)
 	visible_message(span_danger("[maker]的[src]轰然碎裂，碎片扫过周围 [burst_radius] 格！"))
-	maker.log_message("屏障在([x], [y], [z])爆裂，半径 [burst_radius] 格，基础 90 凿伤，穿甲 [penetration]。", LOG_ATTACK)
-	for(var/turf/T in range(burst_radius, center))
+	maker.log_message("屏障在([x], [y], [z])爆裂，半径 [burst_radius] 格。", LOG_ATTACK)
+	for(var/turf/T in affected)
 		time_fx(T, "shards", 0, 4)
 		scatter_chrono_dust(maker, T)
 		// 碎片是范围伤害。倒地和昏迷者与站立者一样逐格结算，不走弹体碰撞。

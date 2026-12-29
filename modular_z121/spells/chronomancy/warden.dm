@@ -1639,10 +1639,9 @@
 		next_bite = world.time + (empowered ? 1 SECONDS : 2 SECONDS)
 		if(src.loc != L.loc)
 			src.do_attack_animation_simple(L, ATTACK_EFFECT_BITE)
-		src.visible_message(span_danger("[src]扑向[L]并狠狠撕咬！"), span_danger("[src]扑向我并狠狠撕咬！"), null, COMBAT_MESSAGE_RANGE)
 		playsound(get_turf(src), pick('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg'), 55, TRUE)
 		new /obj/effect/temp_visual/spell_impact(get_turf(L), "#85DEFF", SPELL_IMPACT_LOW)
-		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src)
+		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src, "撕咬")
 		if(bit && L == pack.prey && world.time >= next_pack_refresh)
 			var/obj/structure/time_echo/best
 			var/latest = world.time
