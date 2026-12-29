@@ -69,7 +69,17 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_cast_resolve(list/pattern, turf/locked_center, skill, dmg, kind, pen, pull)
 	if(QDELETED(src) || stat == DEAD || !hunt_owner)
 		return
-	var/any_hit = FALSE
+	var/impact = "shards"
+	switch(skill)
+		if("千刃回响", "交错扑杀", "时序撕裂")
+			impact = "hit"
+		if("针型聚焦", "土归土")
+			impact = "pulse"
+		if("引力坍缩")
+			impact = "gravity"
+		if("破碎的明日")
+			impact = "paradox"
+	var/resolved = FALSE
 	var/list/seen = list()
 	for(var/turf/T in pattern)
 		if(!T)
@@ -83,6 +93,11 @@
 					break
 			if(!has_echo)
 				continue
+		// 只在通过残影存活检查的格子播放，即使玩家及时躲开也能看到攻击。
+		time_fx(T, impact, 0, 5)
+		if(!resolved)
+			resolved = TRUE
+			playsound(T, pull ? 'sound/magic/gravity.ogg' : 'sound/magic/blade_burst.ogg', 45, TRUE)
 		var/hits = pattern[T]
 		if(skill == "交错扑杀" && !length(hunt_images))
 			hits = 1
@@ -98,10 +113,9 @@
 					break
 				record_contribution(H)
 				time_hit(src, H, dmg, kind, pen, src, null, null, skill)
-				any_hit = TRUE
 			seen += H
 			if(pull && locked_center && H && !QDELETED(H) && H.stat != DEAD && is_valid_hunt_target(H) && get_turf(H) != locked_center)
 				step_towards(H, locked_center)
-	if(any_hit)
+	if(resolved)
 		visible_message("<span class='danger'>[src]的[skill]在锁定区域爆发！</span>")
 	casting_until = 0

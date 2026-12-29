@@ -123,15 +123,15 @@
 		return FALSE
 	return B.magazine.caliber ? A.caliber == B.magazine.caliber : A.type == B.magazine.ammo_type
 
-/datum/component/chronomancy/proc/find_held_ranged(mob/living/carbon/human/H)
+/datum/component/chronomancy/proc/find_volley_weapon(mob/living/carbon/human/H)
 	if(!H)
 		return null
-	var/obj/item/active = H.get_active_held_item()
-	if(chrono_ranged_weapon(active))
-		return active
-	var/obj/item/inactive = H.get_inactive_held_item()
-	if(chrono_ranged_weapon(inactive))
-		return inactive
+	// 优先双手，再查随身的武器，跳过没有匹配弹药的武器。
+	var/list/weapons = list(H.get_active_held_item(), H.get_inactive_held_item())
+	weapons |= H.get_contents()
+	for(var/obj/item/gun/ballistic/B in weapons)
+		if(chrono_ranged_weapon(B) && find_ready_ammo(H, B))
+			return B
 	return null
 
 /datum/component/chronomancy/proc/find_ready_ammo(mob/living/carbon/human/H, obj/item/gun/ballistic/B)
@@ -170,7 +170,7 @@
 
 /datum/component/chronomancy/proc/echo_volley_power()
 	var/mob/living/carbon/human/H = parent
-	var/obj/item/gun/ballistic/B = find_held_ranged(H)
+	var/obj/item/gun/ballistic/B = find_volley_weapon(H)
 	if(!B)
 		return 0
 	var/obj/item/ammo_casing/A = find_ready_ammo(H, B)
@@ -359,7 +359,7 @@
 		var/turf/echo_ray_turf
 		if(aim_turf)
 			for(var/obj/structure/time_echo/E in ready_echoes(aim_turf, 7))
-				if(time_ray(H, E, aim_turf, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = arrow.npc_simple_damage_mult))
+				if(time_ray(H, E, aim_turf, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = min(3, arrow.npc_simple_damage_mult)))
 					echo_ray = TRUE
 					if(!echo_ray_turf)
 						echo_ray_turf = get_turf(E)
@@ -371,7 +371,7 @@
 		if(ray_sound_turf)
 			playsound(ray_sound_turf, 'sound/magic/soulshot.ogg', 44, TRUE)
 		for(var/mob/living/simple_animal/time_hound/D in dogs)
-			if(D.needle_ready(aim_turf) && time_ray(H, D, aim_turf, list(round(power * 0.6), round(power * 0.45), round(power * 0.3)), TRUE, arrow_mult = arrow.npc_simple_damage_mult))
+			if(D.needle_ready(aim_turf) && time_ray(H, D, aim_turf, list(round(power * 0.45), round(power * 0.3375), round(power * 0.225)), TRUE, arrow_mult = min(3, arrow.npc_simple_damage_mult)))
 				D.next_needle = world.time + echo_attack_cooldown()
 				time_fx(D, "pulse")
 		var/obj/item/recovered = chrono_convert_shot(arrow)
@@ -826,7 +826,7 @@
 /datum/action/cooldown/spell/chrono/warden/echo
 	invocations = list("另一个我，与我并肩！")
 	name = "时间残影"
-	desc = "脚下留下残影 · 持续 30 秒 · 上限 3 道 · 耐久 50\n超出 7 格消散 · 右键驱散"
+	desc = "脚下留下残影 · 持续 30 秒 · 上限 3 道 · 耐久 40\n超出 7 格消散 · 右键驱散"
 	button_icon_state = "echo"
 	charge_time = 0.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
@@ -993,13 +993,13 @@
 	invocations = list("万物皆向此处坠落！")
 	name = "奇点箭"
 	desc = "下一发命中或到达落点时收缩 · 7 格\n直击 125% 穿刺 · 定身 1.5 秒\n收缩 80% 钝伤 · 牵引 2 格 · 定身 0.5 秒\n就绪残影同步发射 · 预警 0.6 秒"
-	fluff_desc = "直击继承弹药穿甲和简单生物倍率。半径两格的收缩包含直接目标，穿甲 0。残影威力 50%，编织期间 60%。每组只牵引一次。"
+	fluff_desc = "直击继承弹药穿甲与简单生物倍率。残影威力 40%，编织期间 48%，对简单生物倍率最高 3 倍。落点周围两格收缩，穿甲 0，同一目标只受最强一次收缩。"
 	button_icon_state = "singularity"
 	charge_time = 0.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_SMALL
-	cooldown_time = 10 SECONDS
+	cooldown_time = 12 SECONDS
 	primary_resource_cost = 10
-	strain = 10
+	strain = 14
 	click_to_activate = FALSE
 	bow_only = TRUE
 	requires_echo = FALSE
@@ -1008,8 +1008,8 @@
 	invocations = list("千弦齐鸣，万箭归一！")
 	click_to_activate = TRUE
 	name = "万箭归一"
-	desc = "消耗全部参战残影 · 扇形五箭\n中央 100% · 内侧 60% · 外侧 40%\n穿刺 · 穿甲 0 · 瞄准预警 0.8 秒"
-	fluff_desc = "需持远程武器并备有匹配的弹药。七格内就绪残影参战。基础威力上限 100，同一目标可被多箭命中。"
+	desc = "消耗全部参战残影 · 扇形五箭\n中央 100% · 内侧 60% · 外侧 40%\n穿刺 · 穿甲 0 · 瞄准预警 1 秒"
+	fluff_desc = "携带远程武器和匹配弹药即可，无需手持。七格内就绪残影参战。基础威力上限 100，同一目标可被多箭命中。"
 	button_icon_state = "volley"
 	charge_time = 1.2 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_HEAVY
@@ -1022,14 +1022,9 @@
 /datum/action/cooldown/spell/chrono/warden/volley/precast_requirements(mob/living/carbon/human/H, datum/component/chronomancy/C, feedback = TRUE, atom/target)
 	if(!..())
 		return FALSE
-	var/obj/item/gun/ballistic/B = C.find_held_ranged(H)
-	if(!B)
+	if(!C.find_volley_weapon(H))
 		if(feedback)
-			to_chat(H, span_warning("需要手持远程武器。"))
-		return FALSE
-	if(!C.find_ready_ammo(H, B))
-		if(feedback)
-			to_chat(H, span_warning("需要可用的弹药。"))
+			to_chat(H, span_warning("需要携带远程武器和匹配的弹药。"))
 		return FALSE
 	var/turf/volley_turf = target ? get_turf(target) : null
 	var/usable_echo = FALSE
@@ -1062,7 +1057,7 @@
 	F.color = "#FF5151"
 	F.alpha = 215
 	F.name = "万箭预警"
-	QDEL_IN(F, 0.8 SECONDS)
+	QDEL_IN(F, 1 SECONDS)
 	// 保留原残影及剩余耐久。脱离待命队列后，击碎它可中断该处齐射。
 	for(var/turf/origin_turf in origins)
 		var/obj/structure/time_echo/illusion = origins[origin_turf]
@@ -1075,9 +1070,9 @@
 		illusion.dir = get_dir(origin_turf, T)
 		illusion.alpha = 185
 		illusion.color = "#FFE08A"
-		animate(illusion, alpha = 255, time = 0.8 SECONDS)
-		QDEL_IN(illusion, 13)
-		time_fx(origin_turf, "pulse", 0, 8)
+		animate(illusion, alpha = 255, time = 1 SECONDS)
+		QDEL_IN(illusion, 15)
+		time_fx(origin_turf, "pulse", 0, 10)
 	C.update_presence_statuses()
 	var/aim_zone = check_zone(H.zone_selected)
 	var/list/sound_state = list(FALSE)
@@ -1104,8 +1099,8 @@
 				if(tile == origin_turf || (tile in warned))
 					continue
 				warned += tile
-				time_fx(tile, "pulse", 0, 8)
-		addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, release_volley), origins[origin_turf], T, power, aim_zone, sound_state), 0.8 SECONDS)
+				time_fx(tile, "pulse", 0, 10)
+		addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, release_volley), origins[origin_turf], T, power, aim_zone, sound_state), 1 SECONDS)
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/warden/crosscut
@@ -1162,7 +1157,7 @@
 /datum/action/cooldown/spell/chrono/warden/blades
 	invocations = list("尚未落下的千刃，斩！")
 	name = "千刃回响"
-	desc = "战斗姿态 · 消耗全部就绪残影\n三连击 60% / 100% / 150% 近战威力\n预警 1.2 秒 · 间隔 0.3 秒"
+	desc = "战斗姿态 · 消耗全部就绪残影\n三连击 60% / 100% / 150% 近战威力\n预警 1.2 秒 · 间隔 0.5 秒"
 	fluff_desc = "每道残影以自身为中心横扫。单手半径 1 格，双手 2 格。"
 	button_icon_state = "blades"
 	charge_time = 1 SECONDS
@@ -1206,8 +1201,8 @@
 	var/list/sound_state = list(FALSE, FALSE)
 	var/turf/warning_turf
 	var/datum/z121_fight_wave/chrono/wave = new(H, 12, "千刃回响")
-	wave.z121_spell_hits = list(world.time + 12, world.time + 15, world.time + 18)
-	wave.z121_hold_until = world.time + 18
+	wave.z121_spell_hits = list(world.time + 12, world.time + 17, world.time + 22)
+	wave.z121_hold_until = world.time + 22
 	for(var/obj/structure/time_echo/E in participants)
 		var/turf/ET = get_turf(E)
 		if(!ET)
@@ -1217,14 +1212,14 @@
 		QDEL_NULL(E.tether)
 		C.echoes -= E
 		C.echo_cooldowns -= E
-		QDEL_IN(E, 20)
+		QDEL_IN(E, 25)
 		time_fx(ET, "danger", radius, 12, wave)
 		E.visible_message(span_danger("[H]的千刃回响即将在残影周围[radius]格爆发！"))
 		H.log_message("千刃回响在坐标 [ET.x], [ET.y], [ET.z] 周围 [radius] 格爆发", LOG_ATTACK)
 		var/blade_mult = C.weave_mult()
 		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 0.60 * blade_mult), radius, H, zone, "千刃回响", E, 1, sound_state), 12)
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.00 * blade_mult), radius, H, zone, "千刃回响", E, 2, sound_state), 15)
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.50 * blade_mult), radius, H, zone, "千刃回响", E, 3, sound_state), 18)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.00 * blade_mult), radius, H, zone, "千刃回响", E, 2, sound_state), 17)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.50 * blade_mult), radius, H, zone, "千刃回响", E, 3, sound_state), 22)
 	if(warning_turf)
 		playsound(warning_turf, 'sound/magic/charged.ogg', 50, TRUE)
 	C.update_presence_statuses()
@@ -1246,7 +1241,7 @@
 	invocations = list("循着时流，来到我身边！")
 	name = "猎犬具现"
 	desc = "消耗最早残影 · 召唤猎犬 28 秒\n生命 100 · 上限 2 只 · 每 2 秒撕咬\n到期返还 12 秒残影，阵亡返还 8 秒"
-	fluff_desc = "撕咬 22–28 凿伤。攻击指定猎物每 3 秒最多缩减一道残影冷却 1 秒。参与针型聚焦，编织期间攻速翻倍。"
+	fluff_desc = "撕咬 22–28 凿伤，可闪避或格挡。攻击指定猎物每 3 秒最多缩减一道残影冷却 1 秒。参与针型聚焦，编织期间攻速翻倍。"
 	button_icon_state = "hound"
 	charge_time = 1.5 SECONDS
 	charge_slowdown = CHARGING_SLOWDOWN_MEDIUM
@@ -1522,6 +1517,7 @@
 	can_have_ai = FALSE
 	AIStatus = AI_OFF
 	wander = FALSE
+	base_intents = list(/datum/intent/simple/bite/chrono_hound)
 	maxHealth = 100
 	health = 100
 	del_on_death = TRUE
@@ -1593,6 +1589,7 @@
 
 /mob/living/simple_animal/time_hound/Initialize(mapload)
 	. = ..()
+	used_intent = a_intent
 	START_PROCESSING(SSfastprocess, src)
 
 /mob/living/simple_animal/time_hound/Destroy()
@@ -1642,10 +1639,9 @@
 		next_bite = world.time + (empowered ? 1 SECONDS : 2 SECONDS)
 		if(src.loc != L.loc)
 			src.do_attack_animation_simple(L, ATTACK_EFFECT_BITE)
-		src.visible_message(span_danger("[src]扑向[L]并狠狠撕咬！"), span_danger("[src]扑向我并狠狠撕咬！"), null, COMBAT_MESSAGE_RANGE)
 		playsound(get_turf(src), pick('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg'), 55, TRUE)
 		new /obj/effect/temp_visual/spell_impact(get_turf(L), "#85DEFF", SPELL_IMPACT_LOW)
-		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src)
+		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src, "撕咬")
 		if(bit && L == pack.prey && world.time >= next_pack_refresh)
 			var/obj/structure/time_echo/best
 			var/latest = world.time
