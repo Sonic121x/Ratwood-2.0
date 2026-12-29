@@ -105,12 +105,12 @@
 	else if(istype(src, /datum/action/cooldown/spell/chrono/dust))
 		var/datum/action/cooldown/spell/chrono/dust/D = src
 		var/list/rebuild = list("直射 <b>90/68/45 凿伤</b> · 穿甲 2 · 晶尘 +25%", "直射重塑沿途晶尘 · 自有屏障逐段连爆，每段 3×3 · 预警 0.8 秒，晶尘中 1.2 秒")
-		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 先铺 3×3 晶尘", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "同格自有屏障再预警 1.2 秒 · 5×5 爆炸 · <b>90 凿伤</b> · 穿甲 3")
+		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 铺尘范围 5×5 去四角", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "同格自有屏障爆炸 · 最多 21 格 · <b>90 凿伤</b>", "普通 0.8 秒 / 穿甲 1 · 已有晶尘 1.2 秒 / 穿甲 3")
 		rebuild += "每段基础 <b>90 凿伤</b> · 普通穿甲 1 · 晶尘穿甲 3"
 		lines += (D.disassemble_mode ? breakdown : rebuild)
 		lines += "[cast_range] 格 · Shift+G 切换 · 共用冷却"
 		rebuild += "最多命中三人，建筑受 60 钝伤。沿途自有晶尘转为屏障，不占具现名额。引爆会沿相邻的自有屏障传递。"
-		breakdown += "只引爆同格自有屏障，不引爆相邻屏障。无屏障时仅结算单格伤害和初始铺尘。"
+		breakdown += "只引爆同格自有屏障，不连锁。爆炸后按实际命中范围铺尘，本次铺尘不强化爆炸。没有屏障时仍在去角范围内铺尘，伤害仅限目标格。"
 		chrono_mode_details(notes, "物质重构", !D.disassemble_mode, rebuild)
 		chrono_mode_details(notes, "物质分解", D.disassemble_mode, breakdown)
 		notes += "<b>屏障爆炸</b>"

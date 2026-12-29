@@ -258,7 +258,7 @@
 
 /datum/action/cooldown/spell/chrono/dust/proc/apply_dust_mode()
 	name = disassemble_mode ? "物质分解" : initial(name)
-	desc = disassemble_mode ? "先铺晶尘，引爆同格自有屏障（5×5）并拆解建筑。" : initial(desc)
+	desc = disassemble_mode ? "拆解目标格，引爆同格自有屏障后在 5×5 去角范围铺尘。" : initial(desc)
 	invocations = list(disassemble_mode ? "解开维系万物的丝线！" : "形骸破碎，万象重铸！")
 	if(disassemble_mode)
 		button_icon = 'modular_z121/spells/chronomancy/time_fx.dmi'
@@ -321,16 +321,20 @@
 	if(!H || QDELETED(H) || H.stat == DEAD)
 		return
 	time_fx(T, "shards")
-	scatter_chrono_dust(H, T, 1)
 	var/obj/structure/time_wall/W = locate() in T
-	if(W?.maker == H)
-		W.trigger_burst(H, direct = TRUE, radius = 2)
+	// 只有引爆前已存在的晶尘能强化爆炸。屏障自行在碎片结算后铺尘。
+	var/armed = W?.maker == H && W.trigger_burst(H, direct = TRUE, radius = 2)
 	T.visible_message(span_warning("物质分解在目标格轰然引爆！"))
 	log_game("[H]引爆了物质分解（[T.x],[T.y],[T.z]）。")
 	for(var/mob/living/L in T)
 		if(L == H || chrono_attuned(H, L) || QDELETED(L) || L.stat == DEAD)
 			continue
 		time_hit(H, L, 80, kind = "stab", pen = 4, effect_name = "物质分解", blockable_by_shield = FALSE)
+	if(!armed)
+		// 没有引爆屏障时也能铺尘，直接伤害仍只作用于目标格。
+		for(var/turf/tile in range(2, T))
+			if(chrono_burst_reaches(T, tile, 2))
+				scatter_chrono_dust(H, tile)
 	for(var/obj/structure/S in T)
 		if(QDELETED(S) || (S == W && W.maker == H))
 			continue
@@ -346,8 +350,8 @@
 /datum/action/cooldown/spell/chrono/wall
 	invocations = list("虚无凝形，晶岩成壁！")
 	name = "物质具现"
-	desc = "射程 5 格 · 一排最多五段 · 持续 18 秒\n每段耐久 40 · 可覆盖生物与门口\n通常 3×3，分解 5×5 · 90 凿伤 · 普通穿甲 1 · 晶尘穿甲 3"
-	fluff_desc = "只有你的时空法术能引爆屏障。击碎或到期会取消爆炸。主动引爆预警 0.8 秒，晶尘中 1.2 秒。间接引爆预警 1 秒，晶尘中 1.5 秒。物质分解先铺尘，只引爆目标格屏障。碎片留下 12 秒晶尘，同一目标连续受击时伤害递减。"
+	desc = "射程 5 格 · 一排最多五段 · 持续 18 秒\n每段耐久 40 · 可覆盖生物与门口\n通常 3×3，分解 5×5 去四角 · 90 凿伤 · 普通穿甲 1 · 晶尘穿甲 3"
+	fluff_desc = "只有你的时空法术能引爆屏障。击碎或到期会取消爆炸。主动引爆预警 0.8 秒，晶尘中 1.2 秒。间接引爆预警 1 秒，晶尘中 1.5 秒。物质分解只引爆目标格屏障，爆炸后再铺尘。碎片留下 12 秒晶尘，同一目标连续受击时伤害递减。"
 	button_icon_state = "wall"
 	cooldown_time = 16 SECONDS
 	strain = 18
