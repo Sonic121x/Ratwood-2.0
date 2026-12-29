@@ -1,7 +1,7 @@
 // 晶尘按施法者区分。刷新同格的到期时间，不叠加图层或另开处理循环。
 /obj/effect/chrono_dust
 	name = "晶尘"
-	desc = "细小的晶屑浮在地表，强化创造者的物质法术，也能被重塑为屏障。"
+	desc = "细小的晶屑浮在地表，强化创造者的物质法术，使未与创造者同调的其他生物陷入时滞，速度 −2。"
 	icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	icon_state = "dust"
 	anchored = TRUE
@@ -10,7 +10,32 @@
 	var/mob/living/maker
 	var/expires
 
+// 铺尘和踏入时立即生效。只有格内存在目标时才持续刷新，离开后沿用时滞自身的倒计时。
+/obj/effect/chrono_dust/proc/apply_drag(mob/living/L)
+	if(world.time >= expires || QDELETED(maker) || maker.stat == DEAD || maker.z != z)
+		return FALSE
+	if(QDELETED(L) || L == maker || L.stat == DEAD || L.loc != loc)
+		return FALSE
+	// 留在晶尘中的同调者仍算占格，解除后无需重新踏入。
+	if(!chrono_attuned(maker, L) && !L.anti_magic_check())
+		L.apply_status_effect(/datum/status_effect/debuff/chrono_drag, 1 SECONDS)
+	return TRUE
+
+/obj/effect/chrono_dust/Crossed(atom/movable/AM, oldloc)
+	. = ..()
+	if(isliving(AM) && apply_drag(AM))
+		START_PROCESSING(SSfastprocess, src)
+
+/obj/effect/chrono_dust/process()
+	var/occupied = FALSE
+	for(var/mob/living/L in loc)
+		if(apply_drag(L))
+			occupied = TRUE
+	if(!occupied)
+		return PROCESS_KILL
+
 /obj/effect/chrono_dust/Destroy()
+	STOP_PROCESSING(SSfastprocess, src)
 	maker = null
 	return ..()
 
@@ -42,6 +67,9 @@
 		D.maker = H
 		D.expires = world.time + dust_duration
 		addtimer(CALLBACK(D, TYPE_PROC_REF(/obj/effect/chrono_dust, expire)), dust_duration)
+		for(var/mob/living/L in T)
+			if(D.apply_drag(L))
+				START_PROCESSING(SSfastprocess, D)
 
 /// 物质屏障落点检查：允许可通行结构（如门）与无碰撞装饰，阻挡实体墙和密集障碍。
 /proc/chrono_barrier_tile_blocked(turf/T)
@@ -78,7 +106,7 @@
 
 /datum/action/cooldown/spell/chrono/ashes
 	name = "尘归尘"
-	desc = "慢速贯穿 7 格 · 晶尘持续 12 秒\n120 / 90 / 60 凿伤 · 穿甲 2\n已有晶尘　伤害 +25% · 穿甲 3\n建筑 60 钝伤"
+	desc = "慢速贯穿 7 格 · 晶尘 12 秒 · 时滞（速度 −2）\n120 / 90 / 60 凿伤 · 穿甲 2\n已有晶尘　伤害 +25% · 穿甲 3\n建筑 60 钝伤"
 	fluff_desc = "延时引爆自有屏障，破坏沿途建筑，不消耗贯穿次数，不削减威力。可命中倒地者。先判定晶尘加成，再铺尘。"
 	invocations = list("万象崩解，尘归尘！")
 	button_icon = 'modular_z121/spells/chronomancy/crystal.dmi'

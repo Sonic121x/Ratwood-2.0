@@ -99,12 +99,13 @@
 			lines += span_danger("反噬　自身损失 40 体力，眩晕 1 秒")
 		notes += "建筑钝伤　悖论 40/120/160/200 时为 40/60/80/100。"
 		notes += "按开始引导时的悖论结算。达到 200 时反噬。"
+		notes += "时滞使速度降低 2 点，与晶尘和引力井的时滞不叠加。"
 		for(var/i in 1 to length(tiers))
 			notes += "[40 * (i - 1)]+　[tiers[i]]"
 	else if(istype(src, /datum/action/cooldown/spell/chrono/dust))
 		var/datum/action/cooldown/spell/chrono/dust/D = src
-		var/list/rebuild = list("直射 <b>90/68/45 凿伤</b> · 穿甲 2 · 晶尘 +25%", "直射重塑沿途晶尘 · 自有屏障逐段连爆，每段 3×3 · 预警 1.5 秒，晶尘中 2 秒")
-		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 先铺 3×3 晶尘", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "同格自有屏障再预警 2 秒 · 5×5 爆炸 · <b>90 凿伤</b> · 穿甲 3")
+		var/list/rebuild = list("直射 <b>90/68/45 凿伤</b> · 穿甲 2 · 晶尘 +25%", "直射重塑沿途晶尘 · 自有屏障逐段连爆，每段 3×3 · 预警 0.8 秒，晶尘中 1.2 秒")
+		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 先铺 3×3 晶尘", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "同格自有屏障再预警 1.2 秒 · 5×5 爆炸 · <b>90 凿伤</b> · 穿甲 3")
 		rebuild += "每段基础 <b>90 凿伤</b> · 普通穿甲 1 · 晶尘穿甲 3"
 		lines += (D.disassemble_mode ? breakdown : rebuild)
 		lines += "[cast_range] 格 · Shift+G 切换 · 共用冷却"
@@ -115,7 +116,7 @@
 		notes += "<b>屏障爆炸</b>"
 		notes += "预警期间击碎屏障可阻止爆炸。"
 		notes += "同一目标 0.5 秒内依次承受 100%、75%、50%、25% 碎片伤害，最低 25%。"
-		notes += "每段对建筑造成 90 钝伤，留下 12 秒晶尘。不伤自身，仍波及未同调的友军。"
+		notes += "每段对建筑造成 90 钝伤，留下 12 秒晶尘，施加时滞（速度 −2）。不伤自身，仍波及未同调的友军。"
 	else if(istype(src, /datum/action/cooldown/spell/chrono/pull))
 		var/datum/action/cooldown/spell/chrono/pull/G = src
 		var/list/pull_lines = list("半径 2 格 · 预警 1 秒 · 向中心牵引 2 格", "<b>75 钝伤</b> · 耗井后井心 2 格内改为 <b>80 凿伤 · 穿甲 3</b>")
@@ -149,7 +150,7 @@
 			lines += "[cast_range] 格 · Shift+G 切换 · 共用冷却"
 			chrono_mode_details(notes, "排斥", M.mine_mode == 1, repel)
 			chrono_mode_details(notes, "聚合", M.mine_mode == 2, attract)
-			var/path_effect = C.material_path ? "爆炸留下 3×3 晶尘 · 持续 12 秒" : "井内位移 3 格 · 引力井延长 2 秒（限一次）"
+			var/path_effect = C.material_path ? "爆炸留下 3×3 晶尘 · 12 秒 · 时滞（速度 −2）" : "井内位移 3 格 · 引力井延长 2 秒（限一次）"
 			lines += path_effect
 			notes += "<b>共有效果</b>"
 			notes += common

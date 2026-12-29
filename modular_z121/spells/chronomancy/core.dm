@@ -854,7 +854,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /atom/movable/screen/alert/status_effect/debuff/chrono_drag
 	parent_type = /atom/movable/screen/alert/status_effect/debuff/chronomancy
 	name = "时滞"
-	desc = "时空乱流拖慢了我的行动。"
+	desc = "时空乱流使我的速度降低 2 点。重复受到时滞只会延长持续时间。"
 	icon = CHRONO_ICON
 	icon_state = "stop"
 
@@ -1012,6 +1012,6 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	H.remove_status_effect(/datum/status_effect/buff/z121_fulu_ward/time_guard)
 	H.remove_status_effect(/datum/status_effect/buff/z121_fulu_ward/time_guard/delayed)
 	H.remove_status_effect(/datum/status_effect/time_return)
-	H.remove_status_effect(/datum/status_effect/z121_arrow_frost/time_drag)
+	H.remove_status_effect(/datum/status_effect/debuff/chrono_drag)
 	H.remove_status_effect(/datum/status_effect/chrono_shift_immune)
 	H.remove_status_effect(/datum/status_effect/buff/z121_spatial_barrier)

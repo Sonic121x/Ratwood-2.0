@@ -1,7 +1,17 @@
-/datum/status_effect/z121_arrow_frost/time_drag
+// 三种时滞来源共用一份速度修正，短暂的场地刷新不会截断稳定现实的时滞。
+/datum/status_effect/debuff/chrono_drag
 	id = "chrono_drag"
+	duration = 1 SECONDS
+	tick_interval = -1
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/chrono_drag
-	slow_factor = 1.2
+	effectedstats = list(STATKEY_SPD = -2)
+
+/datum/status_effect/debuff/chrono_drag/on_creation(mob/living/new_owner, drag_duration = 1 SECONDS)
+	duration = drag_duration
+	return ..()
+
+/datum/status_effect/debuff/chrono_drag/refresh(mob/living/new_owner, drag_duration = 1 SECONDS)
+	duration = max(duration, world.time + drag_duration)
 
 /datum/status_effect/chrono_shift_immune
 	id = "chrono_shift_immune"
@@ -168,7 +178,9 @@
 	var/turf/center = get_turf(src)
 	var/charged = !!chrono_dust_at(maker, center)
 	burst_penetration = charged ? 3 : 1
-	var/delay = (direct ? 1.5 SECONDS : 1 SECONDS) + (charged ? 0.5 SECONDS : 0)
+	var/delay = charged ? 1.5 SECONDS : 1 SECONDS
+	if(direct)
+		delay = charged ? 1.2 SECONDS : 0.8 SECONDS
 	visible_message(span_warning("[src]开始龟裂，[delay / 10] 秒后爆炸，波及周围 [burst_radius] 格！击碎它可阻止爆炸。"))
 	var/datum/z121_fight_wave/chrono/wave = new(maker, delay, "屏障碎片")
 	for(var/turf/T in range(burst_radius, center))
@@ -283,7 +295,7 @@
 			stamina = 20
 		L.stamina_add(stamina)
 		if(power < 80 || power >= 120)
-			L.apply_status_effect(/datum/status_effect/z121_arrow_frost/time_drag, power >= 120 ? 3 SECONDS : 2 SECONDS)
+			L.apply_status_effect(/datum/status_effect/debuff/chrono_drag, power >= 120 ? 3 SECONDS : 2 SECONDS)
 		time_hit(H, L, dmg, "stab", pen, effect_name = "稳定现实")
 		if(power >= 200)
 			L.OffBalance(1 SECONDS)
@@ -355,7 +367,7 @@
 		F.z121_time_wave = new(parent, null, "引力井")
 		F.next_pulse = world.time
 		F.name = "引力井"
-		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，[CHRONO_WELL_RADIUS] 格内的生物会持续减速，每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
+		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，[CHRONO_WELL_RADIUS] 格内的生物会陷入时滞（速度 −2），每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
 	else if(link)
 		F.name = "空间系绳"
 		F.tether_beam = F.Beam(link, icon_state = "chain", time = duration, beam_color = "#74DBFF", alpha = 210)
@@ -424,7 +436,7 @@
 					to_chat(maker, span_notice("引力井正在牵引周围的生物。"))
 		for(var/mob/living/slow_target in view(CHRONO_WELL_RADIUS, src))
 			if(slow_target != maker && !chrono_attuned(maker, slow_target) && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), CHRONO_WELL_RADIUS))
-				slow_target.apply_status_effect(/datum/status_effect/z121_arrow_frost/time_drag, 1 SECONDS)
+				slow_target.apply_status_effect(/datum/status_effect/debuff/chrono_drag, 1 SECONDS)
 
 
 /obj/projectile/magic/time_bolt
