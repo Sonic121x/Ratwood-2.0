@@ -27,6 +27,7 @@
 
 #define ITEM_CAT_VALUABLES_RINGS "贵重物品（戒指）"
 #define ITEM_CAT_VALUABLES_HOLY "贵重物品（圣物与护符）"
+#define ITEM_CAT_VALUABLES_JEWELLERY "Valuables (Jewellery)"
 
 #define ITEM_CAT_DECORATION "装饰品"
 #define ITEM_CAT_POTTERY "陶器与瓷器"

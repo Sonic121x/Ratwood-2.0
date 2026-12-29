@@ -268,7 +268,7 @@
 			target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 			target.ignite_mob()
 			playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
-			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "财富碾磨", culprit = user, adminlog = FALSE)
 			return
 		if(totalvalue >=1001) //THE POWER OF MY STAND: 'EXPLODE AND DIE INSTANTLY'
 			target.visible_message(span_danger("[target]的皮肤开始骇人地剥落并燃烧，亮得宛如熔化的金属！"), span_userdanger("我的四肢在痛苦中燃烧......"))
@@ -279,13 +279,13 @@
 			target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 			target.ignite_mob()
 			playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
-			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "财富碾磨", culprit = user, adminlog = FALSE)
 			sleep(80)
 
 			target.visible_message(span_danger("[target]的肢体撕裂成金币与宝石！"), span_userdanger("财富。力量。我最后所见，是一张龙口将我撕成两半。我的脏腑尽化金银。"))
 			playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
 			playsound(user, 'sound/magic/whiteflame.ogg', 100, TRUE)
-			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+			explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "财富碾磨", culprit = user, adminlog = FALSE)
 			new /obj/item/roguecoin/silver/pile(target.loc)
 			new /obj/item/roguecoin/gold/pile(target.loc)
 			new /obj/item/roguegem/random(target.loc)

@@ -57,6 +57,7 @@ function load_emote_state() {
 var changelogUnread = false;
 var verbsReceived = false;
 var tickets = [];
+var unhandledTickets = 0;
 var sdql2 = [];
 var permanent_tabs = []; // tabs that won't be cleared by wipes
 var turfcontents = [];
@@ -92,6 +93,11 @@ function run_after_focus(callback) {
   setTimeout(callback, 0);
 }
 
+function update_ticket_badge(button) {
+  if (unhandledTickets) button.dataset.count = unhandledTickets;
+  else delete button.dataset.count;
+}
+
 function createStatusTab(name) {
   if (name.indexOf('.') != -1) {
     var splitName = name.split('.');
@@ -114,6 +120,7 @@ function createStatusTab(name) {
   button.textContent = name === turfname ? name : statPanelLabel(name);
   button.className = 'button';
   if (name == 'OOC' && changelogUnread) button.classList.add('unread');
+  if (name == 'Tickets') update_ticket_badge(button);
   //ORDERING ALPHABETICALLY
   button.style.order =
     { 'Round Info': 1, Stats: 2, MC: 3 }[name] || name.charCodeAt(0);
@@ -1057,8 +1064,7 @@ function filterVerbs() {
     .getElementsByClassName('grid-item');
   for (var i = 0; i < items.length; i++) {
     var label = items[i].getAttribute('data-label') || items[i].textContent;
-    var show = !q || label.toLowerCase().indexOf(q) !== -1 || items[i].textContent.toLowerCase().indexOf(q) !== -1 ||
-      (window.z121Pinyin && (window.z121Pinyin(label, q) || window.z121Pinyin(items[i].textContent, q))); // 自定义修改：按指令和表情显示名匹配拼音
+    var show = !q || label.toLowerCase().indexOf(q) !== -1 || items[i].textContent.toLowerCase().indexOf(q) !== -1 || (window.z121Pinyin && (window.z121Pinyin(label, q) || window.z121Pinyin(items[i].textContent, q))); // 自定义修改：按指令和表情显示名匹配拼音
     if (
       show &&
       emoteFavouritesOnly &&
@@ -1127,17 +1133,12 @@ function restoreFocus() {
     return;
   }
   run_after_focus(() => {
-    if (!document.hasFocus() || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
+    if (!document.hasFocus() || (document.activeElement && document.activeElement.tagName === 'INPUT'))
+      return;
     Byond.winset('map', { focus: true }); // 自定义修改：仅在面板仍持有焦点且未编辑时将焦点归还地图。
   });
 }
-
-document.addEventListener('focusin', (event) => {
-  if (document.hasFocus() && event.target.tagName === 'INPUT') {
-    Byond.command('ReleaseHeldKeyboard'); // 自定义修改：进入搜索框时释放键盘持键，避免松键后持续移动。
-  }
-});
-
+document.addEventListener('focusin', (event) => { if (document.hasFocus() && event.target.tagName === 'INPUT') { Byond.command('ReleaseHeldKeyboard'); } }); // 自定义修改：进入搜索框时释放键盘持键，避免松键后持续移动。
 function getCookie(cname) {
   var name = cname + '=';
   var ca = document.cookie.split(';');
@@ -1394,6 +1395,12 @@ Byond.subscribeTo('update_tickets', (T) => {
   if (current_tab == 'Tickets') {
     draw_tickets();
   }
+});
+
+Byond.subscribeTo('update_unhandled_tickets', (count) => {
+  unhandledTickets = count;
+  var button = document.getElementById('Tickets');
+  if (button) update_ticket_badge(button);
 });
 
 Byond.subscribeTo('remove_listedturf', remove_listedturf);

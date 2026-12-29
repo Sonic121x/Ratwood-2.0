@@ -535,7 +535,7 @@ Traitors and the like can also be revived with the previous role mostly intact.
 			if (alert(src, "确定要这样做吗？这会造成严重卡顿。", "确认", "是", "否") == "否")
 				return
 
-		explosion(O, devastation, heavy, light, flash, null, null,flames)
+		explosion(O, devastation, heavy, light, flash, null, null,flames, cause = "管理员爆炸", culprit = usr)
 		log_admin("[key_name(usr)] created an explosion ([devastation],[heavy],[light],[flames]) at [AREACOORD(O)]")
 		message_admins("[key_name_admin(usr)] 在 [AREACOORD(O)] 制造了爆炸 ([devastation],[heavy],[light],[flames])")
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Explosion") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!

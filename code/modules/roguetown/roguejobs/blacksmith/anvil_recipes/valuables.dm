@@ -249,6 +249,439 @@
 	display_category = ITEM_CAT_VALUABLES_HOLY
 	craftdiff = 1
 
+//Ornaments, teapots and jewellery
+
+/datum/anvil_recipe/valuables/goldwork
+	abstract_type = /datum/anvil_recipe/valuables/goldwork
+	req_bar = /obj/item/ingot/gold
+	display_category = ITEM_CAT_DECORATION
+	craftdiff = SKILL_LEVEL_EXPERT
+
+/datum/anvil_recipe/valuables/goldwork/volf
+	name = "黄金沃尔夫头像，另需1块金锭"
+	additional_items = list(/obj/item/ingot/gold)
+	created_item = /obj/item/roguestatue/ornament/gold/volf
+
+/datum/anvil_recipe/valuables/goldwork/urn
+	name = "黄金瓮，另需1块金锭"
+	additional_items = list(/obj/item/ingot/gold)
+	created_item = /obj/item/roguestatue/ornament/gold/urn
+
+/datum/anvil_recipe/valuables/goldwork/vasefancy
+	name = "华美金花瓶，另需1块金锭"
+	additional_items = list(/obj/item/ingot/gold)
+	created_item = /obj/item/roguestatue/ornament/gold/vasefancy
+
+/datum/anvil_recipe/valuables/goldwork/vase
+	name = "金花瓶"
+	created_item = /obj/item/roguestatue/ornament/gold/vase
+
+/datum/anvil_recipe/valuables/goldwork/bust
+	name = "黄金半身像"
+	created_item = /obj/item/roguestatue/ornament/gold/bust
+
+/datum/anvil_recipe/valuables/goldwork/obelisk
+	name = "黄金方尖碑"
+	created_item = /obj/item/roguestatue/ornament/gold/obelisk
+
+/datum/anvil_recipe/valuables/goldwork/totem
+	name = "黄金图腾"
+	created_item = /obj/item/roguestatue/ornament/gold/totem
+
+/datum/anvil_recipe/valuables/goldwork/tablet
+	name = "黄金铭板"
+	created_item = /obj/item/roguestatue/ornament/gold/tablet
+
+/datum/anvil_recipe/valuables/goldwork/finger
+	name = "竖中指的黄金手雕像，另需2块金锭"
+	additional_items = list(/obj/item/ingot/gold, /obj/item/ingot/gold)
+	created_item = /obj/item/roguestatue/ornament/gold/finger
+
+/datum/anvil_recipe/valuables/goldwork/comb
+	name = "金梳 ×2"
+	created_item = /obj/item/roguestatue/ornament/gold/comb
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/goldwork/figurine
+	name = "黄金人偶 ×2"
+	created_item = /obj/item/roguestatue/ornament/gold/figurine
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/goldwork/cameo
+	name = "黄金浮雕像 ×2"
+	created_item = /obj/item/roguestatue/ornament/gold/cameo
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/goldwork/fish
+	name = "黄金鱼形摆件 ×2"
+	created_item = /obj/item/roguestatue/ornament/gold/fish
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/goldwork/teapot
+	name = "金茶壶"
+	created_item = /obj/item/reagent_containers/glass/bucket/pot/teapot/gold
+
+/datum/anvil_recipe/valuables/goldwork/diadem
+	name = "金冠冕"
+	created_item = /obj/item/clothing/head/roguetown/circlet/diadem_gold
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/headdress
+	name = "泽纳金币头饰"
+	created_item = /obj/item/clothing/head/roguetown/circlet/headdress_gold
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/tiara
+	name = "华丽金冠"
+	created_item = /obj/item/clothing/head/roguetown/circlet/tiara
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/tears_amulet
+	name = "爱之泪护符，另需1颗多佩尔石"
+	additional_items = list(/obj/item/roguegem/diamond)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/tears
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/nosechain
+	name = "金鼻链 ×2"
+	created_item = /obj/item/clothing/mask/rogue/nosechain/gold
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/chainveil
+	name = "金链面纱"
+	created_item = /obj/item/clothing/mask/rogue/chainveil/gold
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/bracelets
+	name = "金手镯 ×2"
+	created_item = /obj/item/clothing/wrists/roguetown/metalbracelet/gold
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/amulet
+	name = "金护符 ×2"
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_HOLY
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet
+	abstract_type = /datum/anvil_recipe/valuables/goldwork/gem_amulet
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/amber
+	name = "金琥珀护符，另需1颗琥珀"
+	additional_items = list(/obj/item/roguegem/amber)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/amber
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/onyxa
+	name = "金缟玛瑙护符，另需1颗奥尼克萨"
+	additional_items = list(/obj/item/roguegem/onyxa)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/onyxa
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/jade
+	name = "金玉护符，另需1块玉"
+	additional_items = list(/obj/item/roguegem/jade)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/jade
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/rose
+	name = "金玫瑰石护符，另需1颗玫瑰石"
+	additional_items = list(/obj/item/carvedgem/rose/rawrose)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/rose
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/shell
+	name = "金贝壳护符，另需1片蛤壳"
+	additional_items = list(/obj/item/carvedgem/shell/rawshell)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/shell
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/coral
+	name = "金心石护符，另需1颗心石"
+	additional_items = list(/obj/item/roguegem/coral)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/coral
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/opal
+	name = "金欧泊护符，另需1颗欧泊"
+	additional_items = list(/obj/item/roguegem/opal)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/opal
+
+/datum/anvil_recipe/valuables/goldwork/gem_amulet/turq
+	name = "金天青石护符，另需1颗蔚青石"
+	additional_items = list(/obj/item/roguegem/turq)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/gold/gem/turq
+
+/datum/anvil_recipe/valuables/goldwork/weddingband
+	name = "金婚戒 ×2"
+	created_item = /obj/item/clothing/ring/band/gold
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_RINGS
+
+/datum/anvil_recipe/valuables/goldwork/circlet
+	name = "金色头环"
+	created_item = /obj/item/clothing/head/roguetown/circlet
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/halfmask
+	name = "金色半面具"
+	created_item = /obj/item/clothing/mask/rogue/lordmask
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/goldwork/halfmask_left
+	name = "金色左半面具"
+	created_item = /obj/item/clothing/mask/rogue/lordmask/l
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork
+	abstract_type = /datum/anvil_recipe/valuables/silverwork
+	req_bar = /obj/item/ingot/silver
+	display_category = ITEM_CAT_DECORATION
+	craftdiff = SKILL_LEVEL_EXPERT
+
+/datum/anvil_recipe/valuables/silverwork/volf
+	name = "白银沃尔夫头像，另需1块银锭"
+	additional_items = list(/obj/item/ingot/silver)
+	created_item = /obj/item/roguestatue/ornament/silver/volf
+
+/datum/anvil_recipe/valuables/silverwork/urn
+	name = "白银瓮，另需1块银锭"
+	additional_items = list(/obj/item/ingot/silver)
+	created_item = /obj/item/roguestatue/ornament/silver/urn
+
+/datum/anvil_recipe/valuables/silverwork/vasefancy
+	name = "华美银花瓶，另需1块银锭"
+	additional_items = list(/obj/item/ingot/silver)
+	created_item = /obj/item/roguestatue/ornament/silver/vasefancy
+
+/datum/anvil_recipe/valuables/silverwork/vase
+	name = "银花瓶"
+	created_item = /obj/item/roguestatue/ornament/silver/vase
+
+/datum/anvil_recipe/valuables/silverwork/bust
+	name = "白银半身像"
+	created_item = /obj/item/roguestatue/ornament/silver/bust
+
+/datum/anvil_recipe/valuables/silverwork/obelisk
+	name = "白银方尖碑"
+	created_item = /obj/item/roguestatue/ornament/silver/obelisk
+
+/datum/anvil_recipe/valuables/silverwork/totem
+	name = "白银图腾"
+	created_item = /obj/item/roguestatue/ornament/silver/totem
+
+/datum/anvil_recipe/valuables/silverwork/tablet
+	name = "白银铭板"
+	created_item = /obj/item/roguestatue/ornament/silver/tablet
+
+/datum/anvil_recipe/valuables/silverwork/finger
+	name = "竖中指的白银手雕像，另需2块银锭"
+	additional_items = list(/obj/item/ingot/silver, /obj/item/ingot/silver)
+	created_item = /obj/item/roguestatue/ornament/silver/finger
+
+/datum/anvil_recipe/valuables/silverwork/comb
+	name = "银梳 ×2"
+	created_item = /obj/item/roguestatue/ornament/silver/comb
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/silverwork/figurine
+	name = "白银人偶 ×2"
+	created_item = /obj/item/roguestatue/ornament/silver/figurine
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/silverwork/cameo
+	name = "白银浮雕像 ×2"
+	created_item = /obj/item/roguestatue/ornament/silver/cameo
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/silverwork/fish
+	name = "白银鱼形摆件 ×2"
+	created_item = /obj/item/roguestatue/ornament/silver/fish
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/silverwork/teapot
+	name = "银茶壶"
+	created_item = /obj/item/reagent_containers/glass/bucket/pot/teapot/silver
+
+/datum/anvil_recipe/valuables/silverwork/diadem
+	name = "银冠冕"
+	created_item = /obj/item/clothing/head/roguetown/circlet/diadem_silver
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/headdress
+	name = "兹利夸银币头饰"
+	created_item = /obj/item/clothing/head/roguetown/circlet/headdress_silver
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/nosechain
+	name = "银鼻链 ×2"
+	created_item = /obj/item/clothing/mask/rogue/nosechain/silver
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/chainveil
+	name = "银链面纱"
+	created_item = /obj/item/clothing/mask/rogue/chainveil/silver
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/monocle
+	name = "银单片眼镜 ×2"
+	created_item = /obj/item/clothing/mask/rogue/spectacles/monocle
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/bracelets
+	name = "银手镯 ×2"
+	created_item = /obj/item/clothing/wrists/roguetown/metalbracelet/silver
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/amulet
+	name = "银护符 ×2"
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_HOLY
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet
+	abstract_type = /datum/anvil_recipe/valuables/silverwork/gem_amulet
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/amber
+	name = "银琥珀护符，另需1颗琥珀"
+	additional_items = list(/obj/item/roguegem/amber)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/amber
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/onyxa
+	name = "银缟玛瑙护符，另需1颗奥尼克萨"
+	additional_items = list(/obj/item/roguegem/onyxa)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/onyxa
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/jade
+	name = "银玉护符，另需1块玉"
+	additional_items = list(/obj/item/roguegem/jade)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/jade
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/rose
+	name = "银玫瑰石护符，另需1颗玫瑰石"
+	additional_items = list(/obj/item/carvedgem/rose/rawrose)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/rose
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/shell
+	name = "银贝壳护符，另需1片蛤壳"
+	additional_items = list(/obj/item/carvedgem/shell/rawshell)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/shell
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/coral
+	name = "银心石护符，另需1颗心石"
+	additional_items = list(/obj/item/roguegem/coral)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/coral
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/opal
+	name = "银欧泊护符，另需1颗欧泊"
+	additional_items = list(/obj/item/roguegem/opal)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/opal
+
+/datum/anvil_recipe/valuables/silverwork/gem_amulet/turq
+	name = "银天青石护符，另需1颗蔚青石"
+	additional_items = list(/obj/item/roguegem/turq)
+	created_item = /obj/item/clothing/neck/roguetown/metalamulet/silver/gem/turq
+
+/datum/anvil_recipe/valuables/silverwork/weddingband
+	name = "银婚戒 ×2"
+	created_item = /obj/item/clothing/ring/band
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_RINGS
+
+/datum/anvil_recipe/valuables/bronzework
+	abstract_type = /datum/anvil_recipe/valuables/bronzework
+	req_bar = /obj/item/ingot/bronze
+	display_category = ITEM_CAT_DECORATION
+
+/datum/anvil_recipe/valuables/bronzework/statue
+	name = "青铜雕像"
+	created_item = /obj/item/roguestatue/bronze
+
+/datum/anvil_recipe/valuables/bronzework/volf
+	name = "青铜沃尔夫头像，另需1块青铜锭"
+	additional_items = list(/obj/item/ingot/bronze)
+	created_item = /obj/item/roguestatue/ornament/bronze/volf
+
+/datum/anvil_recipe/valuables/bronzework/urn
+	name = "青铜瓮，另需1块青铜锭"
+	additional_items = list(/obj/item/ingot/bronze)
+	created_item = /obj/item/roguestatue/ornament/bronze/urn
+
+/datum/anvil_recipe/valuables/bronzework/vasefancy
+	name = "华美青铜花瓶，另需1块青铜锭"
+	additional_items = list(/obj/item/ingot/bronze)
+	created_item = /obj/item/roguestatue/ornament/bronze/vasefancy
+
+/datum/anvil_recipe/valuables/bronzework/vase
+	name = "青铜花瓶"
+	created_item = /obj/item/roguestatue/ornament/bronze/vase
+
+/datum/anvil_recipe/valuables/bronzework/bust
+	name = "青铜半身像"
+	created_item = /obj/item/roguestatue/ornament/bronze/bust
+
+/datum/anvil_recipe/valuables/bronzework/obelisk
+	name = "青铜方尖碑"
+	created_item = /obj/item/roguestatue/ornament/bronze/obelisk
+
+/datum/anvil_recipe/valuables/bronzework/totem
+	name = "青铜图腾"
+	created_item = /obj/item/roguestatue/ornament/bronze/totem
+
+/datum/anvil_recipe/valuables/bronzework/tablet
+	name = "青铜铭板"
+	created_item = /obj/item/roguestatue/ornament/bronze/tablet
+
+/datum/anvil_recipe/valuables/bronzework/comb
+	name = "青铜梳 ×2"
+	created_item = /obj/item/roguestatue/ornament/bronze/comb
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/bronzework/figurine
+	name = "青铜人偶 ×2"
+	created_item = /obj/item/roguestatue/ornament/bronze/figurine
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/bronzework/cameo
+	name = "青铜浮雕像 ×2"
+	created_item = /obj/item/roguestatue/ornament/bronze/cameo
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/bronzework/fish
+	name = "青铜鱼形摆件 ×2"
+	created_item = /obj/item/roguestatue/ornament/bronze/fish
+	createditem_num = 2
+
+/datum/anvil_recipe/valuables/bronzework/teapot
+	name = "青铜茶壶"
+	created_item = /obj/item/reagent_containers/glass/bucket/pot/teapot/bronze
+
+/datum/anvil_recipe/valuables/bronzework/weddingband
+	name = "青铜婚戒 ×2"
+	created_item = /obj/item/clothing/ring/band/bronze
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_RINGS
+
+/datum/anvil_recipe/valuables/bronzework/ring
+	name = "青铜戒指 ×2"
+	created_item = /obj/item/clothing/ring/bronze
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_RINGS
+
+/datum/anvil_recipe/valuables/tin_mask
+	name = "装饰用锡面具"
+	req_bar = /obj/item/ingot/tin
+	created_item = /obj/item/clothing/mask/rogue/facemask/silver/decorative
+	display_category = ITEM_CAT_VALUABLES_JEWELLERY
+
+/datum/anvil_recipe/valuables/weddingband_ancient
+	name = "远古婚戒 ×2"
+	req_bar = /obj/item/ingot/gilbranze
+	created_item = /obj/item/clothing/ring/band/ancient
+	createditem_num = 2
+	display_category = ITEM_CAT_VALUABLES_RINGS
+
 //blacksteel Rings
 /datum/anvil_recipe/valuables/emeringbs
 	name = "黑钢绿宝石戒指，另需1颗翠晶"

@@ -134,7 +134,7 @@ export const AdminTicketPanel = (props) => {
   const tickets = getTickets();
 
   return (
-    <Window width={1200} height={800} title={`Admin Ticket Panel (${active_tickets.length} active)`} display_title={`管理员求助面板（${active_tickets.length} 条待处理）`}>
+    <Window width={1200} height={800} title={`Admin Ticket Panel (${active_tickets.length} active)`} display_title={`管理员求助面板（${active_tickets.length} 条未结）`}>
       <Window.Content>
         <Stack fill>
           {/* Left Panel - Ticket List */}
@@ -145,7 +145,7 @@ export const AdminTicketPanel = (props) => {
                   selected={tabIndex === 0}
                   onClick={() => setTabIndex(0)}
                 >
-                  待处理 ({active_tickets.length})
+                  未结 ({active_tickets.length})
                 </Tabs.Tab>
                 <Tabs.Tab
                   selected={tabIndex === 1}
@@ -192,7 +192,7 @@ export const AdminTicketPanel = (props) => {
                         </Stack.Item>
                         <Stack.Item>
                           <Box color={getStatusColor(ticket.state)}>
-                            {{ ACTIVE: '待处理', CLOSED: '已关闭', RESOLVED: '已解决' }[ticket.state] || ticket.state}
+                            {{ ACTIVE: '未结', CLOSED: '已关闭', RESOLVED: '已解决' }[ticket.state] || ticket.state}
                           </Box>
                           {!ticket.initiator_connected && (
                             <Box color="bad" fontSize="0.8em">
@@ -341,6 +341,17 @@ export const AdminTicketPanel = (props) => {
                               }
                             >
                               PQ
+                            </Button>
+                            <Button
+                              compact
+                              tooltip="备注 - 查看此玩家的管理员备注和消息。"
+                              onClick={() =>
+                                act('ticket_notes', {
+                                  ticket_id: selected_ticket.ticket_id,
+                                })
+                              }
+                            >
+                              备注
                             </Button>
                             <Button
                               compact

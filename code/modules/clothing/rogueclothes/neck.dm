@@ -1353,6 +1353,25 @@
 	slot_flags = ITEM_SLOT_NECK
 	sellprice = 25
 
+/obj/item/clothing/neck/roguetown/carved/porcelainamulet
+	name = "瓷护符"
+	desc = "一枚用细瓷制成的小巧护符。"
+	icon_state = "amulet_porcelain"
+	obj_flags = CAN_BE_HIT|UNIQUE_RENAME
+	pottery_fragile = TRUE
+	worn_sprite_sex = MALE
+	sellprice = 40
+
+/obj/item/clothing/neck/roguetown/carved/porcelainamulet/throw_impact(atom/hit_atom, datum/thrownthing/thrownthing)
+	if(pottery_throw_shatter(hit_atom, thrownthing))
+		return
+	return ..()
+
+/obj/item/clothing/neck/roguetown/carved/porcelainamulet/attackby(obj/item/I, mob/living/carbon/human/user)
+	if(porcelain_glaze(I, user))
+		return
+	return ..()
+
 /obj/item/clothing/neck/roguetown/carved/chitinamulet
 	name = "甲壳护符"
 	desc = "一枚由甲虫甲壳雕成的护符。"
@@ -1438,3 +1457,143 @@
 	icon_state = "ruffle"
 	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/neck.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/neck.dmi'
+
+/obj/item/clothing/neck/roguetown/metalamulet
+	worn_sprite_sex = MALE
+	name = "金属护符"
+	slot_flags = ITEM_SLOT_NECK
+	dropshrink = 0.75
+	anvilrepair = /datum/skill/craft/armorsmithing
+	resistance_flags = FIRE_PROOF
+	nudist_approved = TRUE
+	grid_width = 32
+	grid_height = 32
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold
+	name = "金护符"
+	desc = "一枚式样简朴的金护符。"
+	icon_state = "amuletg"
+	item_state = "amuletg"
+	sellprice = 60
+	is_gold = TRUE
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem
+	name = "金嵌宝护符"
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/amber
+	name = "金琥珀护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的琥珀。"
+	icon_state = "gold_amber"
+	sellprice = 120 + SELLPRICE_AMBER
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/onyxa
+	name = "金缟玛瑙护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的缟玛瑙。"
+	icon_state = "gold_onyxa"
+	sellprice = 120 + SELLPRICE_ONYXA
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/jade
+	name = "金玉护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的玉。"
+	icon_state = "gold_jade"
+	sellprice = 120 + SELLPRICE_JADE
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/rose
+	name = "金玫瑰石护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的玫瑰石。"
+	icon_state = "gold_rose"
+	sellprice = 120 + SELLPRICE_ROSESTONE
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/shell
+	name = "金贝壳护符"
+	desc = "一枚奢华的金护符，镶着一片打磨光洁的贝壳。"
+	icon_state = "gold_shell"
+	sellprice = 120 + SELLPRICE_CLAMSHELL
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/coral
+	name = "金心石护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的心石。"
+	icon_state = "gold_coral"
+	sellprice = 120 + SELLPRICE_HEARTSTONE
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/opal
+	name = "金欧泊护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的欧泊。"
+	icon_state = "gold_opal"
+	sellprice = 120 + SELLPRICE_OPAL
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/gem/turq
+	name = "金天青石护符"
+	desc = "一枚奢华的金护符，镶着一块打磨光洁的天青石。"
+	icon_state = "gold_turq"
+	sellprice = 120 + SELLPRICE_CERULITE
+
+/obj/item/clothing/neck/roguetown/metalamulet/gold/tears
+	name = "爱之泪护符"
+	desc = "一件镶有黑钻石的首饰，象征着幸福与安宁的表象之下深藏的痛苦和悲伤。"
+	icon_state = "loveamulet"
+	sellprice = 120 + SELLPRICE_DORPEL
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver
+	name = "银护符"
+	desc = "一枚式样简朴的银护符。"
+	icon_state = "amulets"
+	item_state = "amulets"
+	sellprice = 45
+	is_silver = TRUE
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem
+	name = "银嵌宝护符"
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/amber
+	name = "银琥珀护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的琥珀。"
+	icon_state = "silver_amber"
+	sellprice = 90 + SELLPRICE_AMBER
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/onyxa
+	name = "银缟玛瑙护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的缟玛瑙。"
+	icon_state = "silver_onyxa"
+	sellprice = 90 + SELLPRICE_ONYXA
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/jade
+	name = "银玉护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的玉。"
+	icon_state = "silver_jade"
+	sellprice = 90 + SELLPRICE_JADE
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/rose
+	name = "银玫瑰石护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的玫瑰石。"
+	icon_state = "silver_rose"
+	sellprice = 90 + SELLPRICE_ROSESTONE
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/shell
+	name = "银贝壳护符"
+	desc = "一枚奢华的银护符，镶着一片打磨光洁的贝壳。"
+	icon_state = "silver_shell"
+	sellprice = 90 + SELLPRICE_CLAMSHELL
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/coral
+	name = "银心石护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的心石。"
+	icon_state = "silver_coral"
+	sellprice = 90 + SELLPRICE_HEARTSTONE
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/opal
+	name = "银欧泊护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的欧泊。"
+	icon_state = "silver_opal"
+	sellprice = 90 + SELLPRICE_OPAL
+
+/obj/item/clothing/neck/roguetown/metalamulet/silver/gem/turq
+	name = "银天青石护符"
+	desc = "一枚奢华的银护符，镶着一块打磨光洁的天青石。"
+	icon_state = "silver_turq"
+	sellprice = 90 + SELLPRICE_CERULITE

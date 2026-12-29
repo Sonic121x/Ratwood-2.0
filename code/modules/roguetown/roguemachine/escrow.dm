@@ -65,10 +65,8 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 	return TRUE
 
 /datum/escrow_order/proc/try_accept_item(obj/item/I)
-	if(I.GetComponent(/datum/component/conjured_item)) // 自定义修改：拒绝将召唤物计入委托交付数量
-		return "conjured"
-	if(I.max_integrity > 0 && I.obj_integrity < I.max_integrity * ESCROW_DURABILITY_FLOOR)
-		return "damaged"
+	if(I.GetComponent(/datum/component/conjured_item)) return "conjured" // 自定义修改：拒绝将召唤物计入委托交付数量
+	if(I.max_integrity > 0 && I.obj_integrity < I.max_integrity * ESCROW_DURABILITY_FLOOR) return "damaged"
 	var/list/needed = required_result_counts()
 	for(var/path in needed)
 		if(I.type != path)
@@ -153,6 +151,7 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 		ITEM_CAT_TOOLS_ROGUE,
 		ITEM_CAT_VALUABLES_RINGS,
 		ITEM_CAT_VALUABLES_HOLY,
+		ITEM_CAT_VALUABLES_JEWELLERY,
 		ITEM_CAT_COMPONENTS,
 		ITEM_CAT_SMITHING_MISC,
 		ITEM_CAT_ENG_MACHINERY,
@@ -379,7 +378,7 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 /obj/structure/roguemachine/escrow/proc/recipe_category(datum/recipe)
 	if(istype(recipe, /datum/anvil_recipe))
 		var/datum/anvil_recipe/AR = recipe
-		return AR.display_category || ITEM_CAT_SMITHING_MISC
+		return get_recipe_category_display_name(AR.display_category || ITEM_CAT_SMITHING_MISC)
 	if(istype(recipe, /datum/crafting_recipe))
 		var/datum/crafting_recipe/CR = recipe
 		return CR.display_category || ITEM_CAT_MISCELLANEOUS
@@ -513,10 +512,7 @@ GLOBAL_LIST_EMPTY(escrow_machines)
 	for(var/datum/escrow_order/O in orders)
 		if(O.status != "claimed" || O.smith_name != key)
 			continue
-		var/result = O.try_accept_item(I)
-		if(result == "conjured") // 自定义修改：告知交付者召唤物被拒收
-			to_chat(user, span_warning("[src]拒收[I]。召唤物无法用于交付委托。"))
-			return
+		var/result = O.try_accept_item(I); if(result == "conjured") { to_chat(user, span_warning("[src]拒收[I]。召唤物无法用于交付委托。")); return } // 自定义修改：告知交付者召唤物被拒收
 		if(result == "damaged")
 			to_chat(user, span_warning("[src]拒收[I] - 成品损坏过重，无法交付。请先修好。"))
 			return

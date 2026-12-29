@@ -75,6 +75,8 @@
 /obj/item/clothing/mask/rogue/spectacles/onyxa_lesser_summoned
 	name = "召唤的烟色缟玛瑙眼镜"
 	icon_state = "sglasses"
+	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/masks.dmi'
+	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/masks.dmi'
 	desc = "死亡已经来到你的小镇，治安官。你可以置之不理，也可以帮我阻止它。" //KEEPING IT, ITS PEAK SIRE
 
 // Golden spectacles summonable lesser varient - with no mechanical effects

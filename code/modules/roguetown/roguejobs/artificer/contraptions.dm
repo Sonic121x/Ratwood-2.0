@@ -114,7 +114,7 @@
 
 /obj/item/contraption/proc/misfire_result(atom/A, mob/living/user)
 	misfiring = TRUE
-	explosion(src, light_impact_range = 3, flame_range = 1, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'))
+	explosion(src, light_impact_range = 3, flame_range = 1, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'), culprit = user, adminlog = FALSE)
 	qdel(src)
 
 /obj/item/contraption/proc/charge_deduction(atom/A, mob/living/user, deduction)
@@ -307,14 +307,14 @@
 		misfire(O, user)
 	return
 
-/obj/item/contraption/wood_metalizer/misfire_result()
+/obj/item/contraption/wood_metalizer/misfire_result(atom/A, mob/living/user)
 	misfiring = TRUE
 	for(var/obj/object in oview(3, src))
 		if(object.metalizer_result)  // Check if the object is within the flame range
 			new object.metalizer_result(get_turf(object))
 			playsound(object, 'sound/magic/swap.ogg', 100, TRUE)
 			qdel(object)
-	explosion(src, light_impact_range = 3, flame_range = 1, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'))
+	explosion(src, light_impact_range = 3, flame_range = 1, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'), culprit = user, adminlog = FALSE)
 	qdel(src)
 
 /obj/item/contraption/smelter
@@ -330,7 +330,7 @@
 	charge_per_source = 10
 	max_stored_charge = 20
 
-/obj/item/contraption/smelter/misfire_result()
+/obj/item/contraption/smelter/misfire_result(atom/A, mob/living/user)
 	misfiring = TRUE
 	for(var/obj/object in oview(3, src))
 		if(object.smeltresult)  // Check if the object is within the flame range
@@ -344,7 +344,7 @@
 				continue
 			object.popcorn_smelt()
 
-	explosion(src, flame_range = 3, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'))
+	explosion(src, flame_range = 3, smoke = TRUE, soundin = pick('sound/misc/explode/bottlebomb (1).ogg','sound/misc/explode/bottlebomb (2).ogg'), culprit = user, adminlog = FALSE)
 	qdel(src)
 
 /obj/proc/popcorn_smelt()
@@ -572,7 +572,7 @@
 				S.set_up(1, 1, front)
 				S.start()
 				user.mind.add_sleep_experience(/datum/skill/craft/engineering, (user.STAINT)) // Only imprinting gives EXP
-				message_admins("[user] has used [name] to change the lock of [O] to [stored_lock_id] hash [stored_lock_hash] in [ADMIN_VERBOSEJMP(front)]")
+				message_admins("[user]在 [ADMIN_VERBOSEJMP(front)] 使用[name]更换了[O]的锁，新锁编号为 [stored_lock_id]，哈希值为 [stored_lock_hash]。")
 				log_game("[user] has used [name] to change the lock of [O] to [stored_lock_id] hash [stored_lock_hash] in [ADMIN_VERBOSEJMP(front)]")
 				if(!skill && prob(sneaky_misfire_chance))
 					misfire(O, user)
@@ -583,12 +583,12 @@
 					O.locked = FALSE
 					playsound(user, 'sound/foley/doors/unlock.ogg', 150, TRUE)
 					playsound(user, 'sound/foley/doors/lockrattlemetal.ogg', 100, TRUE)
-					message_admins("[user] has used [name] to unlock [O] in [ADMIN_VERBOSEJMP(front)]")
+					message_admins("[user]在 [ADMIN_VERBOSEJMP(front)] 使用[name]打开了[O]的锁。")
 					log_game("[user] has used [name] to unlock [O] in [ADMIN_VERBOSEJMP(front)]")
 				else
 					O.locked = TRUE
 					playsound(user, 'sound/foley/doors/lock.ogg', 150, TRUE)
-					message_admins("[user] has used [name] to lock [O] in [ADMIN_VERBOSEJMP(front)]")
+					message_admins("[user]在 [ADMIN_VERBOSEJMP(front)] 使用[name]锁上了[O]。")
 					log_game("[user] has used [name] to lock [O] in [ADMIN_VERBOSEJMP(front)]")
 				user.visible_message(span_notice("[user]把[name]贴近[O.name]，顿时火花四溅！"))
 				var/datum/effect_system/spark_spread/S = new()

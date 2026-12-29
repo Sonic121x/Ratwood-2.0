@@ -107,7 +107,7 @@
 					to_chat(src, msg)
 				return
 			else if(msg) // you want to continue if there's no message instead of returning now
-				current_ticket.MessageNoRecipient(msg)
+				current_ticket.MessageNoRecipient(sanitize_preserve_newlines(msg))
 				return
 
 		//get message text, limit it's length.and clean/escape html
@@ -124,8 +124,11 @@
 			if(!recipient)
 				if(holder)
 					to_chat(src, span_danger("错误：管理员私信未找到客户端。"))
+				else if(current_ticket)
+					current_ticket.MessageNoRecipient(sanitize_preserve_newlines(msg))
 				else
-					current_ticket.MessageNoRecipient(msg)
+					to_chat(src, span_danger("已无法回复此次求助。如有需要，请使用管理员求助命令创建新的求助。"))
+					to_chat(src, span_notice("消息：[sanitize_preserve_newlines(msg)]"))
 				return
 
 	if (src.handle_spam_prevention(msg,MUTE_ADMINHELP))
@@ -133,7 +136,7 @@
 
 	//clean the message if it's not sent by a high-rank admin
 	if(!check_rights(R_SERVER|R_DEBUG,0)||irc)//no sending html to the poor bots
-		msg = trim(sanitize(copytext(msg,1,MAX_MESSAGE_LEN)))
+		msg = trim(sanitize_preserve_newlines(copytext(msg,1,MAX_MESSAGE_LEN)))
 		if(!msg)
 			return
 
@@ -147,8 +150,9 @@
 	if(irc)
 		to_chat(src, type = MESSAGE_TYPE_ADMINPM, html = span_notice("发送给<b>管理员</b>的私信：<span class='linkify'>[rawmsg]</span>"))
 		var/datum/admin_help/AH = admin_ticket_log(src, "<font color='red'><b>[key_name(src, TRUE, TRUE)]</b> 发给 <i>IRC</i> 的私信回复: [keywordparsedmsg]</font>")
+		AH?.add_pm(src, msg)
 		ircreplyamount--
-		send2irc("[AH ? "#[AH.id] " : ""]Reply: [ckey]", rawmsg)
+		send2irc("[AH ? "#[AH.id] " : ""]回复：[ckey]", rawmsg)
 	else
 		if(recipient.holder)
 			if(holder)	//both are admins
@@ -158,12 +162,15 @@
 				//omg this is dumb, just fill in both their tickets
 				var/interaction_message = "<font color='purple'><b>[key_name(src, recipient, 1)]</b> 发给 <b>[key_name(recipient, src, 1)]</b> 的私信: [keywordparsedmsg]</font>"
 				admin_ticket_log(src, interaction_message)
+				current_ticket?.add_pm(src, msg)
 				if(recipient != src)	//reeee
 					admin_ticket_log(recipient, interaction_message)
+					recipient.current_ticket?.add_pm(src, msg)
 
 			else		//recipient is an admin but sender is not
 				var/replymsg = "来自<b>[key_name(src, recipient, 1)]</b>的私信回复: <span class='linkify'>[keywordparsedmsg]</span>"
 				admin_ticket_log(src, "<font color='red'>[replymsg]</font>")
+				current_ticket?.add_pm(src, msg)
 				to_chat(recipient, type = MESSAGE_TYPE_ADMINPM, html = span_danger("[replymsg]"))
 				to_chat(src, type = MESSAGE_TYPE_ADMINPM, html = span_notice("发送给<b>管理员</b>的私信：<span class='linkify'>[msg]</span>"))
 
@@ -177,6 +184,7 @@
 				created_ticket = new /datum/admin_help(msg, recipient, TRUE)
 			else
 				created_ticket = recipient.current_ticket
+				created_ticket.add_pm(src, msg)
 
 			to_chat(recipient, type = MESSAGE_TYPE_ADMINPM, html = "<font color='red' size='4'><b>-- 管理员私信 --</b></font>")
 			to_chat(recipient, type = MESSAGE_TYPE_ADMINPM, html = span_adminsay("来自<b>[key_name(src, recipient, 0)]</b>的管理员私信：<span class='linkify'>[msg]</span>"))
@@ -308,6 +316,7 @@
 	to_chat(C, span_adminsay("<i>点击管理员的名字即可回复。</i>"))
 
 	admin_ticket_log(C, "<font color='purple'>来自 [irc_tagged] 的私信: [msg]</font>")
+	ticket?.add_admin_message(adminname, msg)
 
 	window_flash(C, ignorepref = TRUE)
 	//always play non-admin recipients the adminhelp sound

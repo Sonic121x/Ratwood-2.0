@@ -115,9 +115,10 @@
 	for(var/obj/structure/trap/bogtrap/BT in T)
 		qdel(BT)
 
-/obj/effect/proc_holder/spell/targeted/pioneer/plant_bogtrap_delayed/proc/_spawn_bogtrap(turf/T, trap_path)
+/obj/effect/proc_holder/spell/targeted/pioneer/plant_bogtrap_delayed/proc/_spawn_bogtrap(turf/T, trap_path, mob/living/user)
 	if(!T || !trap_path) return
 	var/obj/structure/trap/bogtrap/B = new trap_path(T)
+	B.add_fingerprint(user)
 	B.armed = TRUE
 	B.alpha = 100
 	B.update_icon()
@@ -181,7 +182,7 @@
 		return FALSE
 
 	_clear_existing_bogtrap(T)
-	_spawn_bogtrap(T, trap_path)
+	_spawn_bogtrap(T, trap_path, user)
 
 	user.visible_message(
 		span_warning("[user]脚下传来一声机关暗扣就位的轻响！"),
@@ -189,7 +190,7 @@
 	)
 	playsound(T, 'sound/misc/chains.ogg', 50, TRUE)
 
-	message_admins("[user.real_name]([key_name(user)]) has planted a trap, [ADMIN_JMP(user)]")
+	message_admins("[user.real_name]（[key_name(user)]）布设了陷阱。[ADMIN_JMP(user)]")
 	log_admin("[user.real_name]([key_name(user)]) has planted a trap")
 
 	pending = FALSE

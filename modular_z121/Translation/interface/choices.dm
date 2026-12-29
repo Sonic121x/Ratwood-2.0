@@ -83,6 +83,7 @@
 
 /proc/get_recipe_category_display_name(category)
 	var/static/list/labels = list(
+		ITEM_CAT_VALUABLES_JEWELLERY = "贵重物品（珠宝首饰）",
 		LIBRARY_SECTION_GUIDES = "指南", LIBRARY_SECTION_CRAFTING = "制作配方",
 		ENCYCLOPEDIA_CAT_INSTRUCTIONS = "说明", ENCYCLOPEDIA_CAT_OTHER = "其他",
 		FOOD_CAT_COMBINATION = "组合料理", FOOD_CAT_CAKES = "蛋糕", FOOD_CAT_BAKED = "烘焙食品",

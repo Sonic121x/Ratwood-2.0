@@ -82,7 +82,7 @@
 				vamp_prob -= 59
 			if(prob(vamp_prob))
 				L.visible_message("<span class='warning'>[L] 被 内克拉 之握翻搅撕裂！", "<span class='danger'>我被 内克拉 之握翻搅撕裂了！")
-				explosion(get_turf(L), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+				explosion(get_turf(L), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "翻搅亡骸", culprit = user, adminlog = FALSE)
 				L.Stun(50)
 			else
 				L.visible_message(span_warning("[L] 抵住了翻搅之力！"), span_userdanger("我抵住了翻搅之力！"))

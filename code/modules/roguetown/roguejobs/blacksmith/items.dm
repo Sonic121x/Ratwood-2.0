@@ -86,6 +86,258 @@
 /obj/item/roguestatue/blacksteel/Initialize(mapload)
 	. = ..()
 	icon_state = "bsstatue[pick(1,2)]"
+/obj/item/roguestatue/bronze
+	name = "青铜雕像"
+	desc = "一尊打磨得锃亮的青铜雕像，仍可见风霜留下的痕迹。"
+	icon_state = "bstatue1"
+	smeltresult = /obj/item/ingot/bronze
+	sellprice = 20
+
+/obj/item/roguestatue/ornament
+	name = "摆件"
+	icon = 'icons/roguetown/items/precious_objects.dmi'
+
+/obj/item/roguestatue/ornament/gold
+	smeltresult = /obj/item/ingot/gold
+	sellprice = 120
+	is_gold = TRUE
+
+/obj/item/roguestatue/ornament/gold/volf
+	name = "黄金沃尔夫头像"
+	desc = "一尊用黄金铸成的沃尔夫头像。"
+	icon_state = "volf_gold"
+	dropshrink = 0.7
+	sellprice = 240
+
+/obj/item/roguestatue/ornament/gold/urn
+	name = "黄金瓮"
+	desc = "一只用作摆设的大金瓮。"
+	icon_state = "urn_gold"
+	sellprice = 240
+
+/obj/item/roguestatue/ornament/gold/vasefancy
+	name = "华美金花瓶"
+	desc = "一只用作摆设的大金花瓶。好生华丽！"
+	icon_state = "fancyvase_gold"
+	sellprice = 240
+
+/obj/item/roguestatue/ornament/gold/vase
+	name = "金花瓶"
+	desc = "一只用作摆设的大金花瓶。"
+	icon_state = "vase_gold"
+
+/obj/item/roguestatue/ornament/gold/bust
+	name = "黄金半身像"
+	desc = "一尊用黄金铸成的半身像。"
+	icon_state = "bust_gold"
+
+/obj/item/roguestatue/ornament/gold/obelisk
+	name = "黄金方尖碑"
+	desc = "一座用黄金铸成的方尖碑。"
+	icon_state = "obelisk_gold"
+
+/obj/item/roguestatue/ornament/gold/totem
+	name = "黄金图腾"
+	desc = "一尊用黄金铸成的精灵图腾。"
+	icon_state = "elven_gold"
+
+/obj/item/roguestatue/ornament/gold/tablet
+	name = "黄金铭板"
+	desc = "一块用黄金制成的铭板。"
+	icon_state = "tablet_gold"
+
+/obj/item/roguestatue/ornament/gold/finger
+	name = "黄金手雕像"
+	desc = "一只黄金铸就的人手，正竖着中指。这是赛利克斯信徒惯用的嘲弄手势。这么件冒犯人的玩意儿也值不了几个钱。"
+	icon_state = "finger_gold"
+	sellprice = 1
+
+/obj/item/roguestatue/ornament/gold/comb
+	name = "金梳"
+	desc = "一把梳头再好用不过的金梳。没头发也能梳。"
+	icon_state = "comb_gold"
+	smeltresult = null
+	sellprice = 60
+
+/obj/item/roguestatue/ornament/gold/figurine
+	name = "黄金人偶"
+	desc = "一尊用黄金铸成的小人偶。大人喜欢拿它当摆设，孩子喜欢拿它当玩具。"
+	icon_state = "figurine_gold"
+	smeltresult = null
+	sellprice = 60
+
+/obj/item/roguestatue/ornament/gold/cameo
+	name = "黄金浮雕像"
+	desc = "一枚黄金浮雕，上面刻着……谁来着？你觉得像谁就是谁吧。"
+	icon_state = "cameo_gold"
+	smeltresult = null
+	sellprice = 60
+
+/obj/item/roguestatue/ornament/gold/fish
+	name = "黄金鱼形摆件"
+	desc = "一尾用黄金铸成的小鱼。"
+	icon_state = "fish_gold"
+	smeltresult = null
+	sellprice = 60
+
+/obj/item/roguestatue/ornament/silver
+	smeltresult = /obj/item/ingot/silver
+	sellprice = 90
+	is_silver = TRUE
+
+/obj/item/roguestatue/ornament/silver/volf
+	name = "白银沃尔夫头像"
+	desc = "一尊用白银铸成的沃尔夫头像。"
+	icon_state = "volf_silv"
+	dropshrink = 0.7
+	sellprice = 180
+
+/obj/item/roguestatue/ornament/silver/urn
+	name = "白银瓮"
+	desc = "一只用作摆设的大银瓮。"
+	icon_state = "urn_silv"
+	sellprice = 180
+
+/obj/item/roguestatue/ornament/silver/vasefancy
+	name = "华美银花瓶"
+	desc = "一只用作摆设的大银花瓶。好生华丽！"
+	icon_state = "fancyvase_silv"
+	sellprice = 180
+
+/obj/item/roguestatue/ornament/silver/vase
+	name = "银花瓶"
+	desc = "一只用作摆设的大银花瓶。"
+	icon_state = "vase_silv"
+
+/obj/item/roguestatue/ornament/silver/bust
+	name = "白银半身像"
+	desc = "一尊用白银铸成的半身像。"
+	icon_state = "bust_silv"
+
+/obj/item/roguestatue/ornament/silver/obelisk
+	name = "白银方尖碑"
+	desc = "一座用白银铸成的方尖碑。"
+	icon_state = "obelisk_silv"
+
+/obj/item/roguestatue/ornament/silver/totem
+	name = "白银图腾"
+	desc = "一尊用白银铸成的精灵图腾。"
+	icon_state = "elven_silv"
+
+/obj/item/roguestatue/ornament/silver/tablet
+	name = "白银铭板"
+	desc = "一块用白银制成的铭板。"
+	icon_state = "tablet_silv"
+
+/obj/item/roguestatue/ornament/silver/finger
+	name = "白银手雕像"
+	desc = "一只白银铸就的人手，正竖着中指。这是赛利克斯信徒惯用的嘲弄手势。这么件冒犯人的玩意儿也值不了几个钱。"
+	icon_state = "finger_silv"
+	sellprice = 1
+
+/obj/item/roguestatue/ornament/silver/comb
+	name = "银梳"
+	desc = "一把梳头再好用不过的银梳。没头发也能梳。"
+	icon_state = "comb_silv"
+	smeltresult = null
+	sellprice = 45
+
+/obj/item/roguestatue/ornament/silver/figurine
+	name = "白银人偶"
+	desc = "一尊用白银铸成的小人偶。大人喜欢拿它当摆设，孩子喜欢拿它当玩具。"
+	icon_state = "figurine_silv"
+	smeltresult = null
+	sellprice = 45
+
+/obj/item/roguestatue/ornament/silver/cameo
+	name = "白银浮雕像"
+	desc = "一枚白银浮雕，上面刻着……谁来着？你觉得像谁就是谁吧。"
+	icon_state = "cameo_silv"
+	smeltresult = null
+	sellprice = 45
+
+/obj/item/roguestatue/ornament/silver/fish
+	name = "白银鱼形摆件"
+	desc = "一尾用白银铸成的小鱼。"
+	icon_state = "fish_silv"
+	smeltresult = null
+	sellprice = 45
+
+/obj/item/roguestatue/ornament/bronze
+	smeltresult = /obj/item/ingot/bronze
+	sellprice = 20
+
+/obj/item/roguestatue/ornament/bronze/volf
+	name = "青铜沃尔夫头像"
+	desc = "一尊用青铜铸成的沃尔夫头像。"
+	icon_state = "volf_bronze"
+	dropshrink = 0.7
+	sellprice = 40
+
+/obj/item/roguestatue/ornament/bronze/urn
+	name = "青铜瓮"
+	desc = "一只用作摆设的大青铜瓮。"
+	icon_state = "urn_bronze"
+	sellprice = 40
+
+/obj/item/roguestatue/ornament/bronze/vasefancy
+	name = "华美青铜花瓶"
+	desc = "一只用作摆设的大青铜花瓶。好生华丽！"
+	icon_state = "fancyvase_bronze"
+	sellprice = 40
+
+/obj/item/roguestatue/ornament/bronze/vase
+	name = "青铜花瓶"
+	desc = "一只用作摆设的大青铜花瓶。"
+	icon_state = "vase_bronze"
+
+/obj/item/roguestatue/ornament/bronze/bust
+	name = "青铜半身像"
+	desc = "一尊用青铜铸成的半身像。"
+	icon_state = "bust_bronze"
+
+/obj/item/roguestatue/ornament/bronze/obelisk
+	name = "青铜方尖碑"
+	desc = "一座用青铜铸成的方尖碑。"
+	icon_state = "obelisk_bronze"
+
+/obj/item/roguestatue/ornament/bronze/totem
+	name = "青铜图腾"
+	desc = "一尊用青铜铸成的精灵图腾。"
+	icon_state = "elven_bronze"
+
+/obj/item/roguestatue/ornament/bronze/tablet
+	name = "青铜铭板"
+	desc = "一块用青铜制成的铭板。"
+	icon_state = "tablet_bronze"
+
+/obj/item/roguestatue/ornament/bronze/comb
+	name = "青铜梳"
+	desc = "一把梳头再好用不过的青铜梳。没头发也能梳。"
+	icon_state = "comb_bronze"
+	smeltresult = null
+	sellprice = 10
+
+/obj/item/roguestatue/ornament/bronze/figurine
+	name = "青铜人偶"
+	desc = "一尊用青铜铸成的小人偶。大人喜欢拿它当摆设，孩子喜欢拿它当玩具。"
+	icon_state = "figurine_bronze"
+	smeltresult = null
+	sellprice = 10
+
+/obj/item/roguestatue/ornament/bronze/cameo
+	name = "青铜浮雕像"
+	desc = "一枚青铜浮雕，上面刻着……谁来着？你觉得像谁就是谁吧。"
+	icon_state = "cameo_bronze"
+	smeltresult = null
+	sellprice = 10
+
+/obj/item/roguestatue/ornament/bronze/fish
+	name = "青铜鱼形摆件"
+	desc = "一尾用青铜铸成的小鱼。"
+	icon_state = "fish_bronze"
+	smeltresult = null
+	sellprice = 10
 //000000000000000000000000000--
 
 /obj/item/var/polished = FALSE

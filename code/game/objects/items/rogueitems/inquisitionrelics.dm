@@ -350,7 +350,7 @@ Inquisitorial armory down here
 	. = ..()	//We smashed a guy with it turned on. Bad idea!
 	if(ismob(A) && on && (user.used_intent.type == /datum/intent/mace/smash/flail/golgotha) && user.cmode)
 		user.visible_message(span_warningbig("[user]猛砸露出的[src]，将其中的 彗星西昂 碎片击得粉碎！"))
-		explosion(get_turf(A),devastation_range = 2, heavy_impact_range = 3, light_impact_range = 4, flame_range = 2, flash_range = 4, smoke = FALSE)
+		explosion(get_turf(A),devastation_range = 2, heavy_impact_range = 3, light_impact_range = 4, flame_range = 2, flash_range = 4, smoke = FALSE, cause = src, culprit = user)
 		fuel = 0
 		turn_off()
 		icon_state = "psycenser-broken"
@@ -1296,7 +1296,7 @@ Inquisitorial armory down here
 				playsound(src, 'sound/items/blackmirror_active.ogg', 100, FALSE)
 				openstate = "active"
 				addtimer(CALLBACK(src, PROC_REF(donefixating)), 2 MINUTES, TIMER_UNIQUE)
-				message_admins("SCRYING: [user.real_name] ([user.ckey]) has fixated on [target.real_name] ([target.ckey]) via black mirror.")
+				message_admins("窥视：[user.real_name]（[user.ckey]）通过黑镜锁定了 [target.real_name]（[target.ckey]）。")
 				log_game("SCRYING: [user.real_name] ([user.ckey]) has fixated on [target.real_name] ([target.ckey]) via black mirror.")
 				soundloop.start()
 				return update_icon()

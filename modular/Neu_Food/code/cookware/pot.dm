@@ -152,6 +152,8 @@
 	obj_flags = CAN_BE_HIT|UNIQUE_RENAME
 	volume = 120
 	sellprice = 20
+	/// Whether a dye brush can glaze this into the fancy ceramic teapot
+	var/glazeable = TRUE
 
 /obj/item/reagent_containers/glass/bucket/pot/teapot/getonmobprop(tag)
 	if(tag)
@@ -240,10 +242,11 @@
 
 /obj/item/reagent_containers/glass/bucket/pot/teapot/examine()
 	. = ..()
-	. += span_info("可以用染色刷为它上釉。")
+	if(glazeable)
+		. += span_info("可以用染色刷为它上釉。")
 
 /obj/item/reagent_containers/glass/bucket/pot/teapot/attackby(obj/item/I, mob/living/carbon/human/user)
-	if(istype(I, /obj/item/dye_brush))
+	if(glazeable && istype(I, /obj/item/dye_brush))
 		if(reagents.total_volume)
 			to_chat(user, span_notice("茶壶里还有液体时，我没法给它上釉。"))
 			return
@@ -257,6 +260,38 @@
 /obj/item/reagent_containers/glass/bucket/pot/teapot/fancy
 	icon_state = "teapot_fancy"
 	sellprice = 24
+
+/obj/item/reagent_containers/glass/bucket/pot/teapot/gold
+	name = "金茶壶"
+	desc = "一把精巧的金茶壶，最适合在贵族的茶会上使用。"
+	icon = 'icons/roguetown/items/precious_objects.dmi'
+	icon_state = "teapot_gold"
+	dropshrink = 1
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+	glazeable = FALSE
+	is_gold = TRUE
+
+/obj/item/reagent_containers/glass/bucket/pot/teapot/silver
+	name = "银茶壶"
+	desc = "一把精巧的银茶壶，最适合在贵族的茶会上使用。"
+	icon = 'icons/roguetown/items/precious_objects.dmi'
+	icon_state = "teapot_silv"
+	dropshrink = 1
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+	glazeable = FALSE
+	is_silver = TRUE
+
+/obj/item/reagent_containers/glass/bucket/pot/teapot/bronze
+	name = "青铜茶壶"
+	desc = "一把精巧的青铜茶壶，最适合在贵族的茶会上使用。"
+	icon = 'icons/roguetown/items/precious_objects.dmi'
+	icon_state = "teapot_bronze"
+	dropshrink = 1
+	sellprice = 20
+	smeltresult = /obj/item/ingot/bronze
+	glazeable = FALSE
 
 /obj/item/reagent_containers/glass/bucket/pot/teapot/update_icon(dont_fill=FALSE)
 	return FALSE // There's no filling for teapot

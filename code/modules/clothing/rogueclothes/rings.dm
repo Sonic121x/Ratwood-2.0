@@ -35,6 +35,7 @@
 	name = "青铜戒指"
 	desc = "一枚坚韧的青铜戒指。"
 	icon_state = "ring_b"
+	sellprice = 10
 
 /obj/item/clothing/ring/gold
 	is_gold = TRUE
@@ -46,6 +47,24 @@
 	name = "黑钢戒指"
 	icon_state = "ring_bs"
 	sellprice = 70
+
+/obj/item/clothing/ring/porcelain
+	name = "瓷戒"
+	desc = "一枚光泽莹润的瓷戒。"
+	icon_state = "ring_porcelain"
+	obj_flags = CAN_BE_HIT|UNIQUE_RENAME
+	pottery_fragile = TRUE
+	sellprice = 30
+
+/obj/item/clothing/ring/porcelain/throw_impact(atom/hit_atom, datum/thrownthing/thrownthing)
+	if(pottery_throw_shatter(hit_atom, thrownthing))
+		return
+	return ..()
+
+/obj/item/clothing/ring/porcelain/attackby(obj/item/I, mob/living/carbon/human/user)
+	if(porcelain_glaze(I, user))
+		return
+	return ..()
 
 /obj/item/clothing/ring/jade
 	name = "玉戒指"
@@ -349,6 +368,19 @@
 	name = "青铜婚戒"
 	desc = "一枚坚韧的青铜婚戒，上面精雕着恋人的名字纹样。"
 	icon_state = "b_ring_wedding"
+	is_silver = FALSE
+
+/obj/item/clothing/ring/band/gold
+	name = "金婚戒"
+	desc = "一枚精美的金婚戒，戒身上用华丽的花体字刻着爱人的名字。"
+	icon_state = "g_ring_wedding"
+	is_silver = FALSE
+	is_gold = TRUE
+
+/obj/item/clothing/ring/band/ancient
+	name = "远古婚戒"
+	desc = "一枚用抛光吉尔青铜打造的迷人婚戒，戒身上用华丽的花体字刻着爱人的名字。"
+	icon_state = "a_ring_wedding"
 	is_silver = FALSE
 
 //blacksteel rings

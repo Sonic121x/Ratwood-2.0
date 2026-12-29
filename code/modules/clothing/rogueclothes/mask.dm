@@ -34,6 +34,12 @@
 	if(is_snoutable())
 		. += span_notice("Alt+右键可为吻部腾出空间。")
 
+/// Swaps the side of the face the item is worn on. Needs mirrored "_rev" sprites
+/obj/item/clothing/mask/rogue/proc/swap_side()
+	icon_state = icon_state == initial(icon_state) ? "[icon_state]_rev" : initial(icon_state)
+	update_icon()
+	update_slot_icon()
+
 /obj/item/clothing/mask/rogue/spectacles
 	name = "眼镜"
 	icon_state = "glasses"
@@ -529,6 +535,38 @@
 	max_integrity = ARMOR_INT_MASK_GOLD
 	sellprice = 100
 	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/mask/rogue/facemask/silver
+	name = "银面具"
+	desc = "一张冷峻的白银面孔，额前三枚尖饰可以折起。忏悔者戴上它来遮羞，猎人则用它来驱退畏惧白银的邪物。"
+	icon_state = "silvermask"
+	toggle_icon_state = FALSE
+	max_integrity = ARMOR_INT_MASK_STEEL
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+	is_silver = TRUE
+
+/obj/item/clothing/mask/rogue/facemask/silver/examine(mob/user)
+	. = ..()
+	. += span_notice("右键点击可收起或展开尖饰。")
+
+/// Folds the prongs in or out. Looks only, protection stays the same
+/obj/item/clothing/mask/rogue/facemask/silver/attack_right(mob/user)
+	..()
+	var/folding = icon_state == initial(icon_state)
+	icon_state = folding ? "silvermask_rimless" : initial(icon_state)
+	playsound(src, folding ? 'sound/items/indexer_shut.ogg' : 'sound/items/indexer_open.ogg', 65, TRUE)
+	update_icon()
+	update_slot_icon()
+
+/obj/item/clothing/mask/rogue/facemask/silver/decorative
+	name = "锡面具"
+	desc = "薄锡片压成一张冷峻的面孔，打磨得宛如白银，额前三枚尖饰可以折起。它能遮住面容，却挡不住刀刃，也吓不退吸血鬼。"
+	armor = list("blunt" = 0, "slash" = 0, "stab" = 0, "piercing" = 0, "fire" = 0, "acid" = 0)
+	block2add = null
+	sellprice = 3
+	smeltresult = null
+	is_silver = FALSE
 
 /obj/item/clothing/mask/rogue/facemask/yoruku_oni
 	name = "鬼面具"
@@ -1065,12 +1103,26 @@
 /obj/item/clothing/mask/rogue/spectacles/fancy/dark
 	name = "精致染色眼镜"
 	desc = "异国制造的精巧薄镜片眼镜，工艺胜过大多数本地货品。这一款的镜片颜色更深。"
-	icon_state = "glassesb_dark"
+	icon_state = "glasses_dark"
 
 /obj/item/clothing/mask/rogue/spectacles/monocle
 	name = "银单片眼镜"
+	desc = "一枚镶着银边的镜片，系在一条细链上。鉴价师很喜欢它，想装成鉴价师的人也一样。"
 	icon_state = "monocle"
+	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/masks.dmi'
+	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/masks.dmi'
 	max_integrity = 35
+	sellprice = 3
+	is_silver = TRUE
+	toggle_icon_state = FALSE
+
+/obj/item/clothing/mask/rogue/spectacles/monocle/examine(mob/user)
+	. = ..()
+	. += span_notice("右键点击可换到另一只眼睛上。")
+
+/obj/item/clothing/mask/rogue/spectacles/monocle/attack_right(mob/user)
+	..()
+	swap_side()
 
 /obj/item/clothing/mask/rogue/lordmask/naledi/lesser
 	name = "纳莱迪符文面具"
@@ -1202,3 +1254,63 @@
 	max_integrity = 200
 	icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/masks.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing_port/roguetown/clothing/onmob/masks.dmi'
+
+/obj/item/clothing/mask/rogue/nosechain
+	name = "鼻链"
+	desc = "一条时髦的鼻链，两端各有一枚圆环。"
+	toggle_icon_state = FALSE
+	anvilrepair = /datum/skill/craft/armorsmithing
+	sewrepair = FALSE
+	resistance_flags = FIRE_PROOF
+	nudist_approved = TRUE
+	grid_width = 32
+	grid_height = 32
+
+/obj/item/clothing/mask/rogue/nosechain/examine(mob/user)
+	. = ..()
+	. += span_notice("右键点击可换到另一侧佩戴。")
+
+/obj/item/clothing/mask/rogue/nosechain/attack_right(mob/user)
+	..()
+	swap_side()
+
+/obj/item/clothing/mask/rogue/nosechain/gold
+	name = "金鼻链"
+	icon_state = "nosechain_g"
+	item_state = "nosechain_g"
+	sellprice = 60
+	is_gold = TRUE
+
+/obj/item/clothing/mask/rogue/nosechain/silver
+	name = "银鼻链"
+	icon_state = "nosechain_s"
+	item_state = "nosechain_s"
+	sellprice = 45
+	is_silver = TRUE
+
+/obj/item/clothing/mask/rogue/chainveil
+	name = "链式面纱"
+	flags_inv = HIDEFACE
+	anvilrepair = /datum/skill/craft/armorsmithing
+	sewrepair = FALSE
+	resistance_flags = FIRE_PROOF
+	grid_width = 32
+	grid_height = 32
+
+/obj/item/clothing/mask/rogue/chainveil/gold
+	name = "金链面纱"
+	desc = "一袭由金链串成的面纱。"
+	icon_state = "veil_g"
+	item_state = "veil_g"
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+	is_gold = TRUE
+
+/obj/item/clothing/mask/rogue/chainveil/silver
+	name = "银链面纱"
+	desc = "一袭由银链串成的面纱。"
+	icon_state = "veil_s"
+	item_state = "veil_s"
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+	is_silver = TRUE

@@ -26,7 +26,7 @@
 	for(var/i in 1 to rand(5,maxi))
 		if(turfs.len) //Pick a turf to spawn at if we can
 			var/turf/T = pick_n_take(turfs)
-			message_admins("VINES at [ADMIN_VERBOSEJMP(T)]")
+			message_admins("[ADMIN_VERBOSEJMP(T)] 出现了泣藤。")
 			new /datum/vine_controller(T, event = src) //spawn a controller at turf
 
 /datum/vine_mutation
@@ -126,7 +126,7 @@
 		QDEL_IN(holder, 5)
 
 /datum/vine_mutation/explosive/on_death(obj/structure/vine/holder, mob/hitter, obj/item/I)
-	explosion(holder.loc, 0, 0, severity, 0, 0)
+	explosion(holder.loc, 0, 0, severity, 0, 0, cause = holder)
 
 /datum/vine_mutation/fire_proof
 	name = "fire proof"

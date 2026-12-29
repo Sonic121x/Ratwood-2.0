@@ -105,4 +105,4 @@
 		location.visible_message(span_danger("溶液猛烈爆炸了！"), \
 								span_hear("我听见了一声爆炸！"))
 
-	dyn_explosion(location, amount, flashing_factor)
+	dyn_explosion(location, amount, flashing_factor, cause = "试剂爆炸")

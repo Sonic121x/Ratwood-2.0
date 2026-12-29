@@ -57,8 +57,7 @@ GLOBAL_PROTECT(admin_verbs_default)
 GLOBAL_LIST_INIT(admin_verbs_admin, world.AVerbsAdmin())
 GLOBAL_PROTECT(admin_verbs_admin)
 /world/proc/AVerbsAdmin()
-	return list(
-	/client/proc/manage_rts_commanders, // 自定义修改：允许管理员管理怪物指挥授权。
+	return list(/client/proc/manage_rts_commanders, // 自定义修改：允许管理员管理怪物指挥授权。
 	/client/proc/adjusttriumph,
 	/client/proc/triumphs_panel,
 	/client/proc/end_party,
@@ -182,8 +181,7 @@ GLOBAL_PROTECT(admin_verbs_spawn)
 GLOBAL_LIST_INIT(admin_verbs_server, world.AVerbsServer())
 GLOBAL_PROTECT(admin_verbs_server)
 /world/proc/AVerbsServer()
-	return list(
-	/client/proc/z121_reload_guide_catalog, //鼠木编辑 - 指南
+	return list(/client/proc/z121_reload_guide_catalog, //鼠木编辑 - 指南
 	/datum/admins/proc/startnow,
 	/datum/admins/proc/restart,
 	/datum/admins/proc/end_round,
@@ -360,10 +358,8 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		if(rights & R_SPAWN)
 			add_verb(src, GLOB.admin_verbs_spawn)
 		refresh_rts_access() // 自定义修改：恢复管理权限时同步怪物指挥入口。
-
 /client/proc/remove_admin_verbs()
-	QDEL_NULL(z121_game_panel) // 自定义修改：撤销管理员指令时关闭游戏面板并释放地图点选。
-	remove_verb(src, list(
+	QDEL_NULL(z121_game_panel); remove_verb(src, list( // 自定义修改：撤销管理员指令时关闭游戏面板并释放地图点选。
 		GLOB.admin_verbs_default,
 		/client/proc/togglebuildmodeself,
 		GLOB.admin_verbs_admin,
@@ -718,13 +714,13 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 		if(null)
 			return 0
 		if("小型爆炸 (1, 2, 3, 3)")
-			explosion(epicenter, 1, 2, 3, 3, TRUE, TRUE)
+			explosion(epicenter, 1, 2, 3, 3, TRUE, TRUE, cause = "管理员炸弹", culprit = usr)
 		if("中型爆炸 (2, 3, 4, 4)")
-			explosion(epicenter, 2, 3, 4, 4, TRUE, TRUE)
+			explosion(epicenter, 2, 3, 4, 4, TRUE, TRUE, cause = "管理员炸弹", culprit = usr)
 		if("大型爆炸 (3, 5, 7, 5)")
-			explosion(epicenter, 3, 5, 7, 5, TRUE, TRUE)
+			explosion(epicenter, 3, 5, 7, 5, TRUE, TRUE, cause = "管理员炸弹", culprit = usr)
 		if("爆炸上限")
-			explosion(epicenter, GLOB.MAX_EX_DEVESTATION_RANGE, GLOB.MAX_EX_HEAVY_RANGE, GLOB.MAX_EX_LIGHT_RANGE, GLOB.MAX_EX_FLASH_RANGE)
+			explosion(epicenter, GLOB.MAX_EX_DEVESTATION_RANGE, GLOB.MAX_EX_HEAVY_RANGE, GLOB.MAX_EX_LIGHT_RANGE, GLOB.MAX_EX_FLASH_RANGE, cause = "管理员炸弹", culprit = usr)
 		if("自定义爆炸")
 			var/devastation_range = input("毁灭范围（格）：") as null|num
 			if(devastation_range == null)
@@ -742,7 +738,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 				if(alert("爆炸规模超过上限。继续吗？",,"是","否") != "是")
 					return
 			epicenter = mob.loc //We need to reupdate as they may have moved again
-			explosion(epicenter, devastation_range, heavy_impact_range, light_impact_range, flash_range, TRUE, TRUE)
+			explosion(epicenter, devastation_range, heavy_impact_range, light_impact_range, flash_range, TRUE, TRUE, cause = "管理员炸弹", culprit = usr)
 	message_admins("[ADMIN_LOOKUPFLW(usr)] 在 [epicenter.loc] 制造了管理员爆炸。")
 	log_admin("[key_name(usr)] created an admin explosion at [epicenter.loc].")
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Drop Bomb") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
@@ -755,7 +751,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 	var/ex_power = input("爆炸威力：") as null|num
 	var/turf/epicenter = mob.loc
 	if(ex_power && epicenter)
-		dyn_explosion(epicenter, ex_power)
+		dyn_explosion(epicenter, ex_power, cause = "管理员炸弹", culprit = usr)
 		message_admins("[ADMIN_LOOKUPFLW(usr)] 在 [epicenter.loc] 制造了管理员爆炸。")
 		log_admin("[key_name(usr)] created an admin explosion at [epicenter.loc].")
 		SSblackbox.record_feedback("tally", "admin_verb", 1, "Drop Dynamic Bomb") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
@@ -1108,8 +1104,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 	var/dat = {"
 	<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
 	<html>
-		<head>
-			<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><!-- 自定义修改：让书籍管理器按 UTF-8 显示归档书籍的中文正文。 -->
+		<head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><!-- 自定义修改：让书籍管理器按 UTF-8 显示归档书籍的中文正文。 -->
 			<style type=\"text/css\">
 				body {
 					background-image:url('book.png');

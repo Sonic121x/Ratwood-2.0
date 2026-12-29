@@ -87,7 +87,7 @@
 		if (HAS_TRAIT(target, TRAIT_SIMPLE_WOUNDS))
 			var/mob/living/simple_animal/simple_target = target
 			simple_target.simple_bleeding += 10
-			simple_target.visible_message(span_danger("[src] tears into [target]!"), span_userdanger("[src] tears into you, causing violent bleeding!"))
+			simple_target.visible_message(span_danger("[src]撕开了[target]的血肉！"), span_userdanger("[src]撕开了我的血肉，鲜血喷涌而出！"))
 			return
 		var/mob/living/carbon/carbon_target = target
 		var/obj/item/bodypart/victim_limb = pick(carbon_target.bodyparts)
@@ -697,7 +697,7 @@
 		target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 		target.Stun(20)
 		target.ignite_mob()
-		explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+		explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "齐佐的剥皮浩劫", culprit = user, adminlog = FALSE)
 		playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
 		return TRUE
 
@@ -708,7 +708,7 @@
 		target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 		target.ignite_mob()
 		target.Stun(40)
-		explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE)
+		explosion(get_turf(target), light_impact_range = 1, flame_range = 1, smoke = FALSE, cause = "齐佐的剥皮浩劫", culprit = user, adminlog = FALSE)
 		playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
 		return TRUE
 
@@ -721,7 +721,7 @@
 		target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 		target.ignite_mob()
 		playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
-		explosion(get_turf(target), heavy_impact_range = 2, light_impact_range = 3, flame_range = 4, smoke = FALSE)
+		explosion(get_turf(target), heavy_impact_range = 2, light_impact_range = 3, flame_range = 4, smoke = FALSE, cause = "齐佐的剥皮浩劫", culprit = user, adminlog = FALSE)
 		sleep(80)
 		return TRUE
 
@@ -734,7 +734,7 @@
 		target.adjust_fire_stacks(9, /datum/status_effect/fire_handler/fire_stacks/divine)
 		target.ignite_mob()
 		playsound(user, 'sound/magic/churn.ogg', 100, TRUE)
-		explosion(get_turf(target), heavy_impact_range = 2, light_impact_range = 3, flame_range = 4, smoke = FALSE)
+		explosion(get_turf(target), heavy_impact_range = 2, light_impact_range = 3, flame_range = 4, smoke = FALSE, cause = "齐佐的剥皮浩劫", culprit = user, adminlog = FALSE)
 		return TRUE
 
 

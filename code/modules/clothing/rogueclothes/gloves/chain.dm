@@ -23,7 +23,7 @@
 	name = "远古锁子护手"
 	desc = "抛光的吉尔布兰兹环精巧相连，织成连指护手。那条丝线已经断裂，再也无法愈合; 齐佐的升格已注定如此。在她门徒之手中，阻碍世界得救的最后障碍将被拆毁: 生命。"
 	icon_state = "acgloves"
-	smeltresult = /obj/item/ingot/aaslag
+	smeltresult = /obj/item/alch/irondust
 	chunkcolor = "#532e25"
 
 /obj/item/clothing/gloves/roguetown/chain/ancient/decrepit

@@ -112,7 +112,25 @@
 		/obj/item/clothing/head/roguetown/rosa/five = /datum/loadout_item/head_roguetown_rosa_five::name,
 		/obj/item/clothing/head/roguetown/rosa/six = /datum/loadout_item/head_roguetown_rosa_six::name,
 		/obj/item/clothing/head/roguetown/scarf/windy = /datum/loadout_item/windyscarf::name,
+		/obj/item/clothing/head/roguetown/circlet/tiara = /datum/loadout_item/tiara::name,
+		/obj/item/clothing/mask/rogue/spectacles/monocle = /datum/loadout_item/monocle::name,
+		/obj/item/clothing/ring/band/gold = /datum/loadout_item/gold_wedding_band::name,
+		/obj/item/clothing/ring/band/ancient = /datum/loadout_item/ancient_wedding_band::name,
+		/obj/item/clothing/ring/porcelain = /datum/loadout_item/porcelain_ring::name,
+		/obj/item/clothing/neck/roguetown/carved/porcelainamulet = /datum/loadout_item/porcelain_amulet::name,
+		/obj/item/clothing/head/roguetown/circlet/diadem_gold = /datum/loadout_item/tri_gold_diadem::name,
+		/obj/item/clothing/head/roguetown/circlet/diadem_silver = /datum/loadout_item/tri_silver_diadem::name,
+		/obj/item/clothing/neck/roguetown/metalamulet/gold = /datum/loadout_item/tri_gold_amulet::name,
+		/obj/item/clothing/wrists/roguetown/metalbracelet/gold = /datum/loadout_item/tri_gold_bracelets::name,
+		/obj/item/clothing/mask/rogue/nosechain/gold = /datum/loadout_item/tri_gold_nosechain::name,
+		/obj/item/clothing/mask/rogue/chainveil/gold = /datum/loadout_item/tri_gold_face_veil::name,
+		/obj/item/clothing/neck/roguetown/metalamulet/silver = /datum/loadout_item/tri_silver_amulet::name,
+		/obj/item/clothing/wrists/roguetown/metalbracelet/silver = /datum/loadout_item/tri_silver_bracelets::name,
+		/obj/item/clothing/mask/rogue/nosechain/silver = /datum/loadout_item/tri_silver_nosechain::name,
+		/obj/item/clothing/mask/rogue/chainveil/silver = /datum/loadout_item/tri_silver_face_veil::name,
 	)
+	if(item_path == /obj/item/clothing/mask/rogue/facemask/silver/decorative && key == /datum/loadout_item/decorative_silver_mask::name)
+		return "锡面具（装饰用）"
 	if(key && loadout_keys[item_path] == key)
 		return initial(item_path.name) || key
 	return key

@@ -67,6 +67,50 @@
 	resistance_flags = FIRE_PROOF
 	sellprice = 50
 
+/obj/item/clothing/head/roguetown/circlet/diadem_gold
+	name = "金冠冕"
+	desc = "一顶用黄金打造的奢华冠冕，常让人想起格伦泽尔霍夫特帝国早期的贵族。"
+	icon_state = "diadem_g"
+	item_state = "diadem_g"
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/head/roguetown/circlet/diadem_silver
+	name = "银冠冕"
+	desc = "一顶用白银打造的奢华冠冕，常让人想起格伦泽尔霍夫特帝国早期的贵族。"
+	icon_state = "diadem_s"
+	item_state = "diadem_s"
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+	is_gold = FALSE
+	is_silver = TRUE
+
+/obj/item/clothing/head/roguetown/circlet/tiara
+	name = "华丽金冠"
+	desc = "一顶精巧的金冠，似乎象征着高贵与美貌。相传戴上它的人会得到阿斯特拉塔圣光的祝福。"
+	icon_state = "tiara"
+	item_state = "tiara"
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/head/roguetown/circlet/headdress_gold
+	name = "泽纳金币头饰"
+	desc = "一件用泽纳金币串成的华美头饰，轻巧又时髦，深受兹班图贵妇的喜爱。"
+	icon_state = "headdress_g"
+	item_state = "headdress_g"
+	sellprice = 120
+	smeltresult = /obj/item/ingot/gold
+
+/obj/item/clothing/head/roguetown/circlet/headdress_silver
+	name = "兹利夸银币头饰"
+	desc = "一件用兹利夸银币串成的华美头饰，轻巧又时髦，深受兹班图贵妇的喜爱。"
+	icon_state = "headdress_s"
+	item_state = "headdress_s"
+	sellprice = 90
+	smeltresult = /obj/item/ingot/silver
+	is_gold = FALSE
+	is_silver = TRUE
+
 /obj/item/clothing/head/roguetown/circlet/carvedgem
 	name = "通用雕刻宝石头环"
 	desc = "你本不该看到这个。"

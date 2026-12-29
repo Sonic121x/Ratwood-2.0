@@ -82,22 +82,21 @@
 				var/current_direction = dir
 				var/list/directionlist = list("北" = "NORTH", "南" = "SOUTH", "东" = "EAST", "西" = "WEST")
 				var/direction_choice = input("方向", "选择一个方向") as anything in directionlist
-				var/direction = directionlist[direction_choice]
-				var/texttodirection = text2dir(direction)
+				var/texttodirection = text2dir(directionlist[direction_choice])
 				if(busy)
 					to_chat(user, "<span class='warning'>现在有别人在使用这台投石机。</span>")
 					return
 				playsound(src, pick("modular_helmsguard/sound/catapult/aim.ogg", "modular_helmsguard/sound/catapult/aim2.ogg"),  100)
-				user.visible_message("<span class='notice'>[user] 试着将 [src] 转向 [direction]。</span>")
+				user.visible_message("<span class='notice'>[user] 试着将 [src] 转向 [direction_choice]。</span>")
 				if(texttodirection != current_direction)
 					busy = 1
 					if(do_after(user, 30, src))
 						dir = texttodirection
-						user.visible_message("<span class='notice'>[user] 将 [src] 的发射方向设为 [direction]。</span>",
+						user.visible_message("<span class='notice'>[user] 将 [src] 的发射方向设为 [direction_choice]。</span>",
 						"<span class='notice'>你完成了 [src] 的发射方向调整。</span>")
 						busy = 0
 					else
-						user.visible_message("<span class='notice'>[src] 本来就朝向 [direction]。</span>")
+						user.visible_message("<span class='notice'>[src] 本来就朝向 [direction_choice]。</span>")
 						busy = 0
 						return
 				else
@@ -258,7 +257,7 @@
 
 
 /obj/item/boulder/proc/delayed_burst()
-	explosion(get_turf(src), 1, -1, 2, 0)
+	explosion(get_turf(src), 1, -1, 2, 0, cause = src)
 	do_shrapnel_effect(get_turf(src))
 	qdel(src)
 

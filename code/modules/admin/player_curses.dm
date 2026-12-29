@@ -306,7 +306,7 @@
 				return
 			ambush_mob_at_target(L, M, easy = FALSE)*/
 		if("explode")
-			explosion(get_turf(L), 1, 2, 3, 0, TRUE, TRUE)
+			explosion(get_turf(L), 1, 2, 3, 0, TRUE, TRUE, cause = "施加在 [key_name(L)] 身上的玩家诅咒")
 			notify_player_of_effect(arg)
 		if("shapeshift")
 			spawn(0)

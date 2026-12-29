@@ -1157,8 +1157,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 /client/proc/update_movement_keys()
 	if(!prefs?.key_bindings)
 		return
-	release_held_keyboard() // 自定义修改：替换移动键位前按原绑定结束持键动作。
-	movement_keys = list()
+	release_held_keyboard(); movement_keys = list() // 自定义修改：替换移动键位前按原绑定结束持键动作。
 	for(var/key in prefs.key_bindings)
 		for(var/kb_name in prefs.key_bindings[key])
 			switch(kb_name)
@@ -1171,7 +1170,6 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 				if("South")
 					movement_keys[key] = SOUTH
 	calculate_move_dir() // 自定义修改：更新仍按住的鼠标侧键对应的移动方向。
-
 /client/proc/change_view(new_size)
 	if (isnull(new_size))
 		CRASH("change_view called without argument.")
@@ -1335,6 +1333,7 @@ GLOBAL_LIST_EMPTY(external_rsc_urls)
 			verbstoprocess += thing.verbs
 	panel_tabs.Cut() // panel_tabs get reset in init_verbs on JS side anyway
 	statbrowser_split_tabs = FALSE
+	statbrowser_unhandled_tickets = null
 	for(var/procpath/verb_to_init as anything in verbstoprocess)
 		if(!verb_to_init)
 			continue

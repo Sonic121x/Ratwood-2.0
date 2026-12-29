@@ -92,7 +92,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 //Tickets statpanel
 /datum/admin_help_tickets/proc/stat_entry()
 	SHOULD_CALL_PARENT(TRUE)
-	var/label = "打开求助管理（[active_tickets.len] 条待处理）"
+	var/label = "打开求助管理（[active_tickets.len] 条未结）"
 	return list(list("", "[astatclick.update(label)]", null, REF(astatclick)))
 
 //Reassociate still open ticket if one exists
@@ -109,6 +109,13 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		C.current_ticket.AddInteraction("玩家已断开连接。")
 		C.current_ticket.initiator = null
 		C.current_ticket = null
+
+/// Returns how many active tickets no admin has replied to or marked as being handled.
+/datum/admin_help_tickets/proc/count_unhandled()
+	. = 0
+	for(var/datum/admin_help/ticket as anything in active_tickets)
+		if(!ticket.handled)
+			.++
 
 //Get a ticket given a ckey
 /datum/admin_help_tickets/proc/CKey2ActiveTicket(ckey)
@@ -221,7 +228,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 				return FALSE
 
 
-			ticket.AddInteraction("<font color='blue'>来自 [key_name_ahelp(user)] 的私信: [message]</font>")
+			ticket.add_admin_message(key_name_ahelp(user), message)
 
 			// Send to player if connected
 			if(ticket.initiator)
@@ -441,6 +448,16 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			check_pq_menu(ticket.initiator_ckey)
 			return TRUE
 
+		if("ticket_notes")
+			var/ticket_id = params["ticket_id"]
+			var/datum/admin_help/ticket = TicketByID(ticket_id)
+			if(!ticket || !ticket.initiator_ckey)
+				return FALSE
+			if(!check_rights(R_BAN))
+				return FALSE
+			browse_messages(target_ckey = ticket.initiator_ckey, agegate = TRUE)
+			return TRUE
+
 		if("ticket_gm")
 			var/ticket_id = params["ticket_id"]
 			var/datum/admin_help/ticket = TicketByID(ticket_id)
@@ -492,7 +509,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			if(embed_type != "image" && embed_type != "video")
 				return FALSE
 			var/prefix = embed_type == "image" ? "EMBED_IMAGE:" : "EMBED_VIDEO:"
-			ticket.AddInteraction("<font color='blue'>来自 [key_name_ahelp(user)] 的私信: [prefix][url]</font>")
+			ticket.add_admin_message(key_name_ahelp(user), "[prefix][url]")
 			// Notify the player if connected
 			if(ticket.initiator)
 				to_chat(ticket.initiator, span_adminhelp("<b>[key_name_ahelp(user)]在你的求助记录中嵌入了[list("image" = "图片", "video" = "视频")[embed_type] || "媒体"]。</b>"))
@@ -543,8 +560,10 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	var/initiator_ckey
 	var/initiator_key_name
 	var/heard_by_no_admins = FALSE
+	/// Whether an admin has replied to this ticket or marked it as being handled
+	var/handled = FALSE
 
-	var/list/_interactions	//use AddInteraction() or, preferably, admin_ticket_log()
+	var/list/_interactions	//use AddInteraction()
 
 	var/obj/effect/statclick/ahelp/statclick
 
@@ -563,7 +582,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	id = ++ticket_counter
 	opened_at = world.time
 
-	name = copytext_char(msg, 1, 100)
+	name = copytext_char(replacetext(msg, "<br>", " "), 1, 100)
 
 	initiator = C
 	initiator_mob = WEAKREF(C.mob)
@@ -581,7 +600,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	_interactions = list()
 
 	if(is_bwoink)
-		AddInteraction("<font color='blue'>来自 [key_name_ahelp(usr)] 的私信: [msg]</font>")
+		add_pm(usr?.client, msg)
 		message_admins("<font color='blue'>已创建求助 [TicketHref("#[id]")]</font>")
 	else
 		// Add a clean initial message for the player's view
@@ -617,6 +636,19 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	_interactions += "[time_stamp()]: [formatted_message]"
 	// Update any open TGUI windows
 	SStgui.update_uis(src)
+
+/// Adds a private message from sender to the ticket conversation, as a player reply if they opened the ticket and as an admin message otherwise.
+/datum/admin_help/proc/add_pm(client/sender, msg)
+	msg = sanitize_preserve_newlines(html_decode(replacetext(msg, "<br>", "\n")))
+	if(sender == initiator)
+		AddInteraction("<font color='red'>[LinkedReplyName()]: [msg]</font>")
+	else
+		add_admin_message(key_name_ahelp(sender), msg)
+
+/// Adds an already sanitized admin message to the ticket conversation and marks the ticket as handled.
+/datum/admin_help/proc/add_admin_message(author, msg)
+	handled = TRUE
+	AddInteraction("<font color='blue'>来自 [author] 的私信: [msg]</font>")
 
 //Removes the ahelp verb and returns it after 2 minutes
 /datum/admin_help/proc/TimeoutVerb()
@@ -681,11 +713,11 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 //Reopen a closed ticket
 /datum/admin_help/proc/Reopen()
 	if(state == AHELP_ACTIVE)
-		to_chat(usr, span_warning("此求助已处于待处理状态。"))
+		to_chat(usr, span_warning("此求助尚未结案。"))
 		return
 
 	if(GLOB.ahelp_tickets.CKey2ActiveTicket(initiator_ckey))
-		to_chat(usr, span_warning("此玩家已有待处理的求助，无法重新打开此条。"))
+		to_chat(usr, span_warning("此玩家已有未结的求助，无法重新打开此条。"))
 		return
 
 	statclick = new(null, src)
@@ -804,6 +836,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	msg = "[key_name] 正在处理求助 [TicketHref("#[id]")]"
 	message_admins(msg)
 	log_admin_private(msg)
+	handled = TRUE
 	AddInteraction("[display_name]正在处理此次求助")
 
 //Show the ticket panel
@@ -968,11 +1001,11 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		// Detect embedded media — EMBED_IMAGE: and EMBED_VIDEO: are 12 chars each,
 		// so the URL starts at position 13.
 		var/raw_msg = msg_data["message"]
-		if(raw_msg && findtext(raw_msg, "EMBED_IMAGE:") == 1)
+		if(msg_data["is_admin"] && findtext(raw_msg, "EMBED_IMAGE:") == 1)
 			msg_data["embed_type"] = "image"
 			msg_data["embed_url"] = copytext(raw_msg, 13)
 			msg_data["message"] = "（嵌入图片）"
-		else if(raw_msg && findtext(raw_msg, "EMBED_VIDEO:") == 1)
+		else if(msg_data["is_admin"] && findtext(raw_msg, "EMBED_VIDEO:") == 1)
 			msg_data["embed_type"] = "video"
 			msg_data["embed_url"] = copytext(raw_msg, 13)
 			msg_data["message"] = "（嵌入视频）"
@@ -1021,7 +1054,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 			if(embed_type != "image" && embed_type != "video")
 				return FALSE
 			var/prefix = embed_type == "image" ? "EMBED_IMAGE:" : "EMBED_VIDEO:"
-			AddInteraction("<font color='blue'>来自 [key_name_ahelp(usr)] 的私信: [prefix][url]</font>")
+			add_admin_message(key_name_ahelp(usr), "[prefix][url]")
 			if(initiator)
 				to_chat(initiator, span_adminhelp("<b>[key_name_ahelp(usr)]在你的求助记录中嵌入了[list("image" = "图片", "video" = "视频")[embed_type] || "媒体"]。</b>"))
 			log_admin_private("Ticket #[id]: [key_name(usr)] embedded [embed_type]: [url]")

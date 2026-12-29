@@ -162,7 +162,7 @@
 	if(attachment_component)
 		AddComponent(attachment_component)
 
-/obj/item/clothing/gloves/roguetown/get_mechanics_examine(mob/user)
+/obj/item/clothing/shoes/get_mechanics_examine(mob/user)
 	. = ..()
 	. += span_notice("可装入无护甲的鞋子，改变穿戴外观。")
 

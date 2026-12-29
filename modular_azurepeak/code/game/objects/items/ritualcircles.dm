@@ -1155,6 +1155,9 @@
 	if(!target.mind) // run the revive, but in ritual form!
 		to_chat(user, "此人已无反应。")
 		return
+	if(HAS_TRAIT(target, TRAIT_DNR))
+		to_chat(user, span_danger("此人周身泛起惨白的微光。其灵魂并不洁净，已无缘重返人世。"))
+		return
 	if(!target.mind.active)
 		to_chat(user, "内克拉还没有放过[target]。")
 		return

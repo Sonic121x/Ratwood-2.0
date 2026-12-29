@@ -8,7 +8,7 @@
 		to_chat(usr, "此指令只能用于 /mob/living 类型的实例")
 		return
 
-	explosion(target.loc, 0, 0, 0, 0)
+	explosion(target.loc, 0, 0, 0, 0, cause = "蓝空间火炮", culprit = usr)
 
 	var/turf/open/floor/T = get_turf(target)
 	if(istype(T))

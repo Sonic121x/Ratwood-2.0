@@ -558,7 +558,6 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 			antag_obj_count++
 
 	if(window)
-		// Send a complete HTML document so the browser recognizes HTML and honors UTF-8.
 		recipient << browse("<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8'></head><body>[output]</body></html>","window=memory")
 	else if(all_objectives.len || memory || personal_objectives.len)
 		to_chat(recipient, "<i>[output]</i>")
@@ -1163,9 +1162,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 			if(item)
 				if(user.Adjacent(host_object))
 					if(user.mind.special_items[item])
-						var/path2item = user.mind.special_items[item]
-						if(path2item == /obj/item/storage/backpack/rogue/satchel/hawk_war_chest && !GLOB.hawk_band?.claim_war_chest(user, item)) // 自定义修改：确认取物时校验团长身份并登记一次性军费
-							return
+						var/path2item = user.mind.special_items[item]; if(path2item == /obj/item/storage/backpack/rogue/satchel/hawk_war_chest && !GLOB.hawk_band?.claim_war_chest(user, item)) return // 自定义修改：确认取物时校验团长身份并登记一次性军费
 						user.mind.special_items -= item
 						var/obj/item/I = new path2item(user.loc)
 						user.mind.forfeit_spawn_triumph_refund(TRUE)
@@ -1198,6 +1195,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 
 							// Make quality suck
 							I.item_quality = ITEM_QUALITY_CRUDE 
+							I.sellprice = round(I.get_real_price() * ITEM_QUALITY_MULT(I.item_quality), 1)
 
 							// Make items smelt to ash instead of original materials
 							I.smeltresult = /obj/item/ash

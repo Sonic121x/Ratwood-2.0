@@ -640,3 +640,26 @@
 /obj/item/clothing/wrists/roguetown/artificedbracers/ComponentInitialize()
 	. = ..()
 	AddComponent(/datum/component/holster, /obj/item/rogueweapon/huntingknife, null, list(/obj/item/rogueweapon/huntingknife/idagger/stake, /obj/item/rogueweapon/huntingknife/idagger/silver/stake))
+
+/obj/item/clothing/wrists/roguetown/metalbracelet
+	name = "金属手镯"
+	anvilrepair = /datum/skill/craft/armorsmithing
+	sewrepair = FALSE
+	resistance_flags = FIRE_PROOF
+	nudist_approved = TRUE
+
+/obj/item/clothing/wrists/roguetown/metalbracelet/gold
+	name = "金手镯"
+	desc = "一对金手镯。"
+	icon_state = "braceletg"
+	item_state = "braceletg"
+	sellprice = 60
+	is_gold = TRUE
+
+/obj/item/clothing/wrists/roguetown/metalbracelet/silver
+	name = "银手镯"
+	desc = "一对银手镯。"
+	icon_state = "bracelets"
+	item_state = "bracelets"
+	sellprice = 45
+	is_silver = TRUE

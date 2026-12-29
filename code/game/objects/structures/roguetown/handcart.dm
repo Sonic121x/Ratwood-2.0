@@ -213,7 +213,7 @@
 	if(!has_unstable_upgrade())
 		return FALSE
 	if(istype(cog, /obj/item/roguegear/wood/basic) && prob(15))
-		visible_message(span_warning("The steel handcart's metal cracks and spits electricity as [cog] shatters!"))
+		visible_message(span_warning("[cog]崩碎的瞬间，钢制手推车的车身裂开，迸出道道电弧！"))
 		qdel(cog)
 		playsound(src, pick('sound/items/Upgradefail1.ogg', 'sound/items/Upgradefail2.ogg'), 100, FALSE)
 		Shake(2, 2, 3)
@@ -244,9 +244,9 @@
 	qdel(cog)
 	delete_stored_items()
 	if(severe)
-		explosion(epicenter, heavy_impact_range = 2, light_impact_range = 3, flash_range = 3, smoke = TRUE, soundin = pick('sound/misc/explode/explosionclose (1).ogg', 'sound/misc/explode/explosionclose (2).ogg', 'sound/misc/explode/explosionclose (3).ogg'))
+		explosion(epicenter, heavy_impact_range = 2, light_impact_range = 3, flash_range = 3, smoke = TRUE, soundin = pick('sound/misc/explode/explosionclose (1).ogg', 'sound/misc/explode/explosionclose (2).ogg', 'sound/misc/explode/explosionclose (3).ogg'), cause = src, culprit = user)
 	else
-		explosion(epicenter, light_impact_range = 2, flash_range = 2, smoke = TRUE, soundin = pick('sound/misc/explode/explosionclose (1).ogg', 'sound/misc/explode/explosionclose (2).ogg', 'sound/misc/explode/explosionclose (3).ogg'))
+		explosion(epicenter, light_impact_range = 2, flash_range = 2, smoke = TRUE, soundin = pick('sound/misc/explode/explosionclose (1).ogg', 'sound/misc/explode/explosionclose (2).ogg', 'sound/misc/explode/explosionclose (3).ogg'), cause = src, culprit = user)
 	var/installer_in_heavy_range = apply_cog_explosion_effects(epicenter, severe, user)
 	if(isliving(user))
 		var/mob/living/initiator = user
@@ -396,7 +396,7 @@
 			return
 		if(!install_upgrade(cog, upgrade_slot))
 			cog.forceMove(user.loc)
-			to_chat(user, span_warning("[src] has no room for another upgrade."))
+			to_chat(user, span_warning("[src]已经没有空间安装更多升级部件了。"))
 			return
 		playsound(src, pick('sound/combat/hits/onwood/fence_hit1.ogg', 'sound/combat/hits/onwood/fence_hit2.ogg', 'sound/combat/hits/onwood/fence_hit3.ogg'), 100, FALSE)
 		shake_camera(user, 1, 1)
@@ -434,7 +434,7 @@
 			playsound(hammer, pick('sound/items/bsmith1.ogg','sound/items/bsmith2.ogg','sound/items/bsmith3.ogg','sound/items/bsmith4.ogg'), 100, FALSE)
 		else
 			playsound(hammer, pick('sound/items/hammerwood1.ogg','sound/items/hammerwood2.ogg','sound/items/hammerwood3.ogg','sound/items/hammerwood4.ogg','sound/items/hammerwood5.ogg'), 100, FALSE)
-		user.visible_message(span_info("[user] repairs [src]!"))
+		user.visible_message(span_info("[user]修好了[src]！"))
 	return TRUE
 
 /obj/structure/handcart/proc/repair_with_kit(obj/item/repair_kit/metal/kit, mob/living/user)

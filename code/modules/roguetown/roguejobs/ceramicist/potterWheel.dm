@@ -481,6 +481,14 @@
 	name = "生坯瓷饰物"
 	result_type = /obj/item/natural/clay/porcelain/bauble
 
+/datum/pottery_wheel_recipe/porcelain/advanced/ring
+	name = "生坯瓷戒"
+	result_type = /obj/item/natural/clay/porcelain/ring
+
+/datum/pottery_wheel_recipe/porcelain/advanced/amulet
+	name = "生坯瓷护符"
+	result_type = /obj/item/natural/clay/porcelain/amulet
+
 /datum/pottery_wheel_recipe/porcelain/advanced/rungu
 	name = "生坯瓷伦古棍"
 	result_type = /obj/item/natural/clay/porcelain/rungu
