@@ -4753,11 +4753,11 @@
 	pixel_y = 32
 	},
 /obj/structure/table/finestone,
-/obj/item/roguegear{
+/obj/item/roguegear/bronze{
 	pixel_x = 1;
 	pixel_y = 6
 	},
-/obj/item/roguegear{
+/obj/item/roguegear/bronze{
 	pixel_x = 1;
 	pixel_y = 10
 	},
