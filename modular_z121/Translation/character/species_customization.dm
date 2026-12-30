@@ -38,6 +38,9 @@
 
 /proc/get_species_customization_display_name(internal_name)
 	var/static/list/display_names = list(
+		"Avali Stripe" = "羽毛条纹", "Avali Trim" = "羽毛镶边", "Avali Double Trim" = "羽毛双镶边", "Avali Talons" = "爪足",
+		"Avali Stripe Detail" = "羽毛条纹副色", "Avali Trim Detail" = "羽毛镶边副色", "Avali Double Trim Detail" = "羽毛双镶边副色",
+		"Avali Striped Plumage" = "条纹羽色", "Avali Edged Plumage" = "镶边羽色", "Avali Double Edged Plumage" = "双镶边羽色", "Avali Layered Plumage" = "条纹与镶边",
 		"+1 STR" = "+1 [get_stat_display_name(STATKEY_STR)]", "+1 FOR" = "+1 [get_stat_display_name(STATKEY_LCK)]", "+1 INT" = "+1 [get_stat_display_name(STATKEY_INT)]", "+1 CON" = "+1 [get_stat_display_name(STATKEY_CON)]", "+1 WIL" = "+1 [get_stat_display_name(STATKEY_WIL)]", "+1 PER" = "+1 [get_stat_display_name(STATKEY_PER)]", "+1 SPD" = "+1 [get_stat_display_name(STATKEY_SPD)]",
 		"a tangled lineage" = "错综复杂的血统", "bastardized" = "混杂血统", "disputed" = "存疑血统",
 		"Abyss" = "深渊", "Abyssal" = "深渊之裔", "Ashen" = "灰烬", "Beach" = "沙滩", "Bone" = "骨白", "Ghost" = "幽魂",
@@ -97,3 +100,76 @@
 			display_name = "[display_name] ([internal_name])"
 		display_options[display_name] = options[internal_name]
 	return display_options
+
+// 斑纹选项以英文名称索引存档。中文只在菜单和列表中显示。
+/proc/get_body_marking_display_name(internal_name)
+	if(istext(internal_name) && findtext(internal_name, "Avali ") == 1)
+		return get_species_customization_display_name(internal_name)
+	return internal_name
+
+/proc/input_body_marking_name(mob/user, prompt, list/candidates)
+	if(!length(candidates))
+		return
+	var/list/options = list()
+	var/list/counts = list()
+	for(var/key in candidates)
+		options[avoid_assoc_duplicate_keys(get_body_marking_display_name(key), counts)] = key
+	var/selection = input(user, prompt, "角色偏好") as null|anything in options
+	return selection ? options[selection] : null
+
+// 沿用原版页面和链接，只替换斑纹链接中可见的文字。
+/datum/preferences/print_body_markings_page()
+	. = ..()
+	if(!istype(pref_species, /datum/species/avali))
+		return
+	for(var/i in 1 to length(.))
+		var/row = .[i]
+		var/start = findtextEx(row, ">Avali ")
+		if(!start)
+			continue
+		var/end = findtextEx(row, "</a>", start)
+		if(end)
+			var/key = copytext(row, start + 1, end)
+			.[i] = "[copytext(row, 1, start + 1)][get_body_marking_display_name(key)][copytext(row, end)]"
+
+// 原版三个输入框直接使用存档键。只有阿瓦利需要在这些选择框里转换显示名。
+/datum/preferences/handle_body_markings_topic(mob/user, href_list)
+	var/action = href_list["preference"]
+	if(!istype(pref_species, /datum/species/avali) || !(action in list("use_preset", "add_marking", "change_marking")))
+		return ..()
+	var/datum/species/species = pref_species
+	if(action == "use_preset")
+		if(alert(user, "确定使用预设吗？这会清除你现有的斑纹。", "斑纹预设", "是", "否") != "是" || pref_species != species)
+			return
+		var/list/presets = marking_sets_for_species(species)
+		var/preset = input_body_marking_name(user, "选择新的身体斑纹：", presets)
+		if(preset && pref_species == species)
+			body_markings = assemble_body_markings_from_set(presets[preset], features, species)
+		return
+	var/zone = href_list["key"]
+	if(!GLOB.body_markings_per_limb[zone])
+		return
+	var/replacing = action == "change_marking"
+	var/old_key = href_list["name"]
+	var/list/current = body_markings[zone]
+	if(replacing ? !current?[old_key] : length(current) >= MAXIMUM_MARKINGS_PER_LIMB)
+		return
+	var/list/candidates = marking_list_of_zone_for_species(zone, species)
+	for(var/key in current)
+		candidates -= key
+	var/choice = input_body_marking_name(user, replacing ? "选择用于替换当前斑纹的斑纹：" : "选择要添加的新斑纹：", candidates)
+	if(!choice || pref_species != species || body_markings[zone] != current || current?[choice])
+		return
+	if(replacing)
+		var/position = current.Find(old_key)
+		if(!position)
+			return
+		current -= old_key
+		current.Insert(position, choice)
+	else if(length(current) >= MAXIMUM_MARKINGS_PER_LIMB)
+		return
+	else if(!current)
+		current = list()
+		body_markings[zone] = current
+	var/datum/body_marking/marking = candidates[choice]
+	current[choice] = marking.get_default_color(features, species)

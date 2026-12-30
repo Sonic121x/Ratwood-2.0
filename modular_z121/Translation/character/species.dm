@@ -25,6 +25,7 @@
 		"Ooze" = "软泥",
 		"Axian" = "阿克西安",
 		"Wild-Kin" = "兽裔",
+		"Avali" = "阿瓦利",
 		"Critterkin" = "小兽裔",
 		"Half-Kin" = "半兽裔",
 		"Arachnid" = "蛛形族",
@@ -209,3 +210,43 @@
 		display_options[display_name] = internal_name
 	var/choice = input(user, message, display_title) as null|anything in display_options
 	return display_options[choice]
+
+// 原版这三个入口直接把种族存档键交给 input。统一使用显示映射，取消时不变更选择。
+/obj/item/debug/human_spawner/attack_self(mob/user)
+	if(SEND_SIGNAL(src, COMSIG_ITEM_ATTACK_SELF, user) & COMPONENT_NO_INTERACT)
+		return
+	interact(user)
+	var/choice = input_species_display_name(user, "选择一个种族", "人类生成器", GLOB.species_list)
+	if(choice)
+		selected_species = GLOB.species_list[choice]
+
+/mob/living/carbon/human/vv_do_topic(list/href_list)
+	if(!href_list[VV_HK_SET_SPECIES])
+		return ..()
+	// 只接管种族选择，其他 VV 操作仍走原处理链。
+	var/list/other_actions = href_list.Copy()
+	other_actions -= VV_HK_SET_SPECIES
+	. = ..(other_actions)
+	if(!check_rights(R_SPAWN))
+		return
+	var/choice = input_species_display_name(usr, "请选择新的种族", "种族", GLOB.species_list)
+	if(choice && !QDELETED(src) && check_rights(R_SPAWN))
+		admin_ticket_log("[key_name_admin(usr)] 将 [src] 的种族改为 [get_species_display_name(choice)]")
+		set_species(GLOB.species_list[choice])
+
+/datum/admins/Secrets_topic(item, href_list)
+	if(item != "allspecies")
+		return ..()
+	if(!check_rights(R_FUN))
+		return
+	var/choice = input_species_display_name(usr, "请选择新的种族", "种族", GLOB.species_list)
+	if(choice && check_rights(R_FUN))
+		SSblackbox.record_feedback("nested tally", "admin_secrets_fun_used", 1, list("Mass Species Change", "[choice]"))
+		var/display_name = get_species_display_name(choice)
+		log_admin("[key_name(usr)] 将所有人类变为 [display_name]", 1)
+		message_admins("\blue [key_name_admin(usr)] 将所有人类变为 [display_name]")
+		var/newtype = GLOB.species_list[choice]
+		for(var/mob/living/carbon/human/H as anything in GLOB.human_list)
+			H.set_species(newtype)
+	if(usr)
+		log_admin("[key_name(usr)] 使用了秘密功能 [item]")
