@@ -1,6 +1,6 @@
 /datum/action/qingyun_communion
 	name = "与青云剑交流"
-	desc = "感应剑灵，查看剑身与剑招、献上修复材料或循迹突破。"
+	desc = "感应剑灵，查看剑身与剑招、献上材料、循迹突破或研习宗门传承。"
 	button_icon = 'modular_z121/qingyun/sword_arts.dmi'
 	button_icon_state = "communion"
 	check_flags = AB_CHECK_CONSCIOUS
@@ -72,6 +72,10 @@
 		sprites = list("sword" = icon2base64(icon('modular_z121/qingyun/qingyun_jian.dmi', "qingyun_jian")))
 		for(var/datum/action/cooldown/qingyun/art as anything in arts)
 			sprites[art.button_icon_state] = icon2base64(icon(art.button_icon, art.button_icon_state))
+		for(var/list/options in inheritance_steps)
+			for(var/id in options)
+				var/datum/action/cooldown/spell/z121/qingyun/spell_path = options[id]
+				sprites["spell_[id]"] = icon2base64(icon(initial(spell_path.button_icon), initial(spell_path.button_icon_state)))
 	return list("sprites" = sprites, "stages" = stage_names, "portraits" = portrait_names)
 
 /datum/qingyun_covenant/ui_data(mob/user)
@@ -79,7 +83,9 @@
 		"stage" = stage,
 		"affinity" = affinity,
 		"scar" = scars[stage + 1],
-		"reduction" = stage * 5,
+		"senior" = is_senior,
+		"reduction" = art_reduction(),
+		"inheritance" = inheritance_data(),
 		"oneHand" = 14 + 3 * stage,
 		"twoHand" = 17 + 4 * stage,
 		"sword" = null,
@@ -114,6 +120,8 @@
 	if((action in list("offer", "trial", "locate")) && z121_sling_blocks_ability(ui.user))
 		return FALSE
 	switch(action)
+		if("learn")
+			return learn_inheritance(ui.user, params["rank"], params["id"])
 		if("begin_scene", "advance_scene", "answer_scene", "review_scene")
 			return dialogue_action(action, params)
 		if("open_chapter", "turn_chapter", "close_chapter")

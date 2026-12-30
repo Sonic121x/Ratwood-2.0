@@ -10,7 +10,7 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 /datum/advclass/qingyun
 	name = "青云宗弟子"
 	tutorial = "你来自信义的青云山。巨兽踏碎山门的那一夜，青云剑耗尽本源，将你挪移到万里之外。如今青云宗只剩你一人。你是当代剑主，手中残剑是唯一还记得故人的声音。"
-	extra_context = "每局一名剑主。起步时只有二级剑术和一柄残剑。与剑灵交谈，搜集材料，完成六次突破，终有一日可以重对灭宗之兽。"
+	extra_context = "每局一名剑主，携残剑入世。普通弟子起步时剑术二级，入场时有5%的机会成为剑术五级的青云宗大师兄。与剑灵交谈，搜集材料，完成六次突破，习得宗门传承，重对灭宗之兽。"
 	category_tags = list(CTAG_ADVENTURER)
 	class_select_category = CLASS_CAT_NOMAD
 	maximum_possible_slots = 1
@@ -27,11 +27,30 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 
 /datum/advclass/qingyun/post_equip(mob/living/carbon/human/H)
 	. = ..()
-	if(!H.mind || GLOB.qingyun_covenant)
+	if(!H.mind || H.mind.current != H || GLOB.qingyun_covenant)
 		return
-	GLOB.qingyun_covenant = new(H.mind)
+	// 仅在实际入场、建立剑契时判定。剑契被移除也不会腾出本局的首席名额。
+	var/static/senior_spawned = FALSE
+	var/senior = !senior_spawned && prob(5)
+	if(senior)
+		senior_spawned = TRUE
+	GLOB.qingyun_covenant = new(H.mind, senior)
+	if(senior)
+		equip_senior(H)
 	GLOB.qingyun_covenant.recall(H)
 	to_chat(H, span_notice("剑柄在掌心轻颤。使用「与青云剑交流」听听它的声音；失剑时可用「召剑」唤它归来。"))
+
+/datum/advclass/qingyun/proc/equip_senior(mob/living/carbon/human/H)
+	H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
+	H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
+	H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_JOURNEYMAN, TRUE)
+	var/obj/item/old_robe = H.wear_armor
+	if(old_robe?.type == /obj/item/clothing/suit/roguetown/shirt/robe/qingyun && H.temporarilyRemoveItemFromInventory(old_robe))
+		qdel(old_robe)
+	var/obj/item/clothing/suit/roguetown/shirt/robe/qingyun/senior/robe = new(get_turf(H))
+	if(!H.equip_to_slot_if_possible(robe, SLOT_ARMOR, disable_warning = TRUE, bypass_equip_delay_self = TRUE, initial = TRUE))
+		H.put_in_hands(robe)
+	to_chat(H, span_nicegreen("你是<b>青云宗大师兄</b>。山门倾覆那夜，你护着同门退到最后，醒来时身边只剩这柄残剑。青云仍记得你的剑意，好感起始为20。修剑至醒灵、分光、归宗时，你可兼得两门法术。归宗之日，剑术亦可臻于传奇。"))
 
 /datum/outfit/job/roguetown/adventurer/qingyun
 	armor = /obj/item/clothing/suit/roguetown/shirt/robe/qingyun
@@ -46,8 +65,19 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 	desc = "袖口仍有当夜的焦痕，衣襟上的青云纹已洗得发白。"
 	color = "#9cb6ac"
 
+/obj/item/clothing/suit/roguetown/shirt/robe/qingyun/senior
+	name = "青云首席法袍"
+	desc = "深青法袍内衬层层密织的软甲。袖口的青云纹早已洗白，衣襟上仍留着山门倾覆那夜的焦痕。"
+	color = "#527f80"
+	slot_flags = ITEM_SLOT_ARMOR
+	armor = ARMOR_PADDED
+	armor_class = ARMOR_CLASS_LIGHT
+	max_integrity = ARMOR_INT_CHEST_LIGHT_MASTER
+
 /datum/qingyun_covenant
 	var/datum/mind/master
+	var/is_senior = FALSE
+	var/legendary_sword_granted = FALSE
 	var/datum/action/qingyun_communion/communion
 	var/obj/item/rogueweapon/sword/qingyun/blade
 	var/stage = 0
@@ -65,9 +95,12 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 	var/saved_integrity = 80
 	var/saved_broken = FALSE
 
-/datum/qingyun_covenant/New(datum/mind/swordmaster)
+/datum/qingyun_covenant/New(datum/mind/swordmaster, senior = FALSE)
 	..()
 	master = swordmaster
+	is_senior = senior
+	if(is_senior)
+		affinity = 20
 	communion = new(master)
 	communion.Grant(master.current)
 	for(var/art_type in art_types)
@@ -96,6 +129,11 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 	grant_arts()
 
 /datum/qingyun_covenant/proc/grant_arts()
+	// 若试炼结算时剑主暂离身体，待原主回来再传授。技能本身会随心智转移。
+	if(is_senior && stage == 6 && !legendary_sword_granted && ishuman(master.current) && master.current.mind == master)
+		legendary_sword_granted = TRUE
+		master.current.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_LEGENDARY, TRUE)
+		to_chat(master.current, span_nicegreen("万剑归宗，你的剑术已臻传奇。"))
 	for(var/datum/action/cooldown/qingyun/art as anything in arts)
 		if(!cultivation_suspended && ishuman(master.current) && art.rank <= stage && (!art.rank || affinity >= thresholds[art.rank]))
 			unlocked_arts[art.button_icon_state] = TRUE
@@ -152,18 +190,31 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 	offered.Cut()
 	stage++
 	affinity = min(100, affinity + 10)
-	if(!QDELETED(blade))
+	if(stage == 5)
+		// 破虚时重铸剑身，连打磨损失的锋利上限也一并恢复。失剑时保留这次重铸。
+		saved_edge_cap = initial(saved_edge_cap) + 50 * stage
+		saved_edge = saved_edge_cap
+		saved_integrity = initial(saved_integrity) + 50 * stage
+		saved_broken = FALSE
+		if(!QDELETED(blade))
+			blade.max_blade_int = saved_edge_cap
+			blade.blade_int = saved_edge
+			blade.max_integrity = saved_integrity
+			blade.obj_integrity = saved_integrity
+			blade.shoddy_repair = FALSE
+	else if(!QDELETED(blade))
 		blade.max_blade_int += 50
 		blade.blade_int += 50
 		blade.max_integrity += 50
 		blade.obj_integrity += 50
-		if(blade.obj_broken && blade.obj_integrity > blade.max_integrity * blade.integrity_failure)
-			blade.obj_fix(master.current, FALSE)
-		blade.sync_power()
 	else
 		saved_edge_cap += 50
 		saved_edge += 50
 		saved_integrity += 50
+	if(!QDELETED(blade))
+		if(blade.obj_broken && blade.obj_integrity > blade.max_integrity * blade.integrity_failure)
+			blade.obj_fix(master.current, FALSE)
+		blade.sync_power()
 	grant_arts()
 	reward_cultivation()
 
@@ -181,6 +232,10 @@ GLOBAL_DATUM(qingyun_covenant, /datum/qingyun_covenant)
 	var/datum/qingyun_covenant/contract
 
 /obj/item/rogueweapon/sword/qingyun/proc/sync_power()
+	// 剑身的变化取决于剑契阶段，离开剑主之手也不会消失。
+	if(contract?.stage >= 5)
+		resistance_flags |= INDESTRUCTIBLE
+		sharpness_mod = 0
 	var/rank = 0
 	if(contract && ((loc == contract.master.current && contract.master.current?.mind == contract.master) || istype(loc, /obj/effect/qingyun_flight)))
 		rank = contract.stage

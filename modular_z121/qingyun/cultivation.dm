@@ -36,6 +36,7 @@
 /datum/qingyun_covenant/proc/sync_cultivation(mob/living/body, remove = FALSE)
 	if(QDELETED(body))
 		return
+	sync_inheritance(body, remove)
 	for(var/rank in 1 to stage)
 		for(var/stat_key in cultivation_steps[rank])
 			var/index = "qingyun_[REF(src)]_[rank]_[stat_key]"
@@ -144,6 +145,7 @@
 	to_chat(body, span_notice("青云剑突破至「[stage_names[stage + 1]]」。[feedback[stage]]"))
 	breakthrough_whisper(stage)
 	to_chat(body, span_nicegreen("修为提升　[jointext(cultivation_labels(stage), "、")]　·　剑心旧事《[chapter_title(stage)]》已解锁。"))
+	announce_inheritance(body)
 
 // 纯视觉剑气随剑主移动，独立于万剑归宗的攻击与调度。
 /obj/effect/temp_visual/qingyun_aura

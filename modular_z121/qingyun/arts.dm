@@ -5,8 +5,12 @@
 	var/rank = 0
 	var/casting = FALSE
 
+/datum/qingyun_covenant/proc/art_reduction(is_sword_art = TRUE)
+	// 先算境界，再将持剑招式的剩余冷却缩短两成。召剑只享受境界减免。
+	return is_senior && is_sword_art ? 20 + 4 * stage : 5 * stage
+
 /datum/action/cooldown/qingyun/proc/cast_delay(datum/qingyun_covenant/contract)
-	return cooldown_time * (100 - 5 * contract.stage) / 100
+	return cooldown_time * (100 - contract.art_reduction(rank)) / 100
 
 /datum/action/cooldown/qingyun/proc/art_data(datum/qingyun_covenant/contract, mob/living/carbon/human/user)
 	var/required_affinity = rank ? contract.thresholds[rank] : 0

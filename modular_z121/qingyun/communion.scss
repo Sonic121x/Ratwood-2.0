@@ -38,6 +38,7 @@
   }
   .qy-identity {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.7rem;
     align-items: center;
   }
@@ -252,6 +253,11 @@
   .qy-record .qy-stats {
     padding: 0.6rem 0 0.7rem 0.3rem;
   }
+  .qy-senior {
+    padding: 0.6rem 0.3rem;
+    border-top: 1px solid var(--qy-line);
+    color: #ecd09c;
+  }
   .qy-cultivation {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -274,6 +280,71 @@
   }
   .qy-bonuses span {
     white-space: nowrap;
+  }
+  .qy-lessons {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+  }
+  .qy-lessons li {
+    border-top: 1px solid var(--qy-line);
+    padding: 0.7rem 0.8rem;
+  }
+  .qy-lessons .qy-pending {
+    background: #193029;
+    box-shadow: inset 3px 0 var(--qy-jade);
+  }
+  .qy-lesson-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    font-size: 0.9em;
+  }
+  .qy-lesson-head h3 {
+    color: #ecd09c;
+    margin: 0;
+  }
+  .qy-spells {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.4rem;
+  }
+  .qy-spells button {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    align-items: center;
+    gap: 0.15rem 0.4rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .qy-spells button:disabled {
+    opacity: 1;
+    background: #162924;
+    border-color: var(--qy-line);
+  }
+  .qy-spells button.qy-learned,
+  .qy-spells button[aria-pressed='true'] {
+    background: #284c3c;
+    border-color: var(--qy-jade);
+  }
+  .qy-spells span {
+    color: var(--qy-jade);
+    font-size: 0.9em;
+  }
+  .qy-spells small {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+  .qy-confirm {
+    margin-top: 0.65rem;
+  }
+  .qy-confirm small {
+    color: #f1d499;
   }
   .qy-portrait {
     position: relative;
@@ -505,8 +576,16 @@
     font-size: 0.85em;
   }
   @media (max-width: 600px) {
-    .qy-cultivation {
+    .qy-cultivation,
+    .qy-spells {
       grid-template-columns: 1fr;
+    }
+    nav {
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    nav button {
+      padding-inline: 0.5rem;
     }
     .qy-arts li {
       display: grid;
@@ -535,11 +614,8 @@
     .qy-answers {
       padding-inline: 0.9rem;
     }
-    nav {
-      gap: 0;
-    }
     nav button {
-      flex: 1;
+      flex: 1 0 50%;
       padding-inline: 0.25rem;
     }
     .qy-identity {
