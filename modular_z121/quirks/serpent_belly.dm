@@ -294,7 +294,7 @@
 		if(current[key] > 0)
 			return
 	reset_ledger()
-	to_chat(prey, span_notice("那些留在血肉深处的侵蚀终于平息了，我的躯体重新归于完整。"))
+	to_chat(prey, span_notice("皮肤上最后一道被胃液蚀出的红痕也褪尽了。"))
 
 // 完整治疗可能在上层继续恢复器官或肢体，因此仍延后核实最终身体状态。
 /datum/component/z121_serpent_digestion/proc/on_fully_healed(datum/source, admin_revive)
@@ -354,10 +354,22 @@
 	var/datum/z121_serpent_audio/action_audio
 	// 开关属于宿主，空腹时也能预先设置，换一名猎物不会自动重置。
 	var/digestion_enabled = TRUE
+	// 完全消化：人形猎物连骨架也一并化尽，不留残骸；动物仍按屠宰残余处理。
+	var/full_digestion = FALSE
 	// 胃袋失效时暂停消化，只在刚失效时提示一次。
 	var/stomach_halt_warned = FALSE
 	// 蛇腹自己塞进宿主体内的肚子，原本已有腹部器官时不重复插入。
 	var/obj/item/organ/belly/added_belly
+	// 互动状态：双手托着肚子时减速减半，失去空闲手就自动放下。
+	var/belly_held = FALSE
+	// 托着肚子时占住双手的握持物，与提衣摆同理：松手、被打掉都会解除托举。
+	var/list/hold_grips = list()
+	// 揉按带来的消化加速窗口，以及各互动的冷却。
+	var/kneading_until = 0
+	var/next_knead = 0
+	var/next_press = 0
+	// 抚摸、晃动、托起共用一段短冷却，避免连着点出一串动作与音效。
+	var/next_gesture = 0
 
 /datum/component/z121_serpent_belly/Initialize()
 	if(!ishuman(parent))
@@ -375,6 +387,8 @@
 	RegisterSignal(host, COMSIG_MOB_APPLY_DAMGE, PROC_REF(on_damage_applied))
 	RegisterSignal(host, COMSIG_MOB_ORGAN_REMOVED, PROC_REF(on_organ_removed))
 	RegisterSignal(host, COMSIG_CARBON_PRE_VOMIT, PROC_REF(on_pre_vomit))
+	// 变形、夺舍、看管等会让心智离开这具身体，腹中猎物必须先放出来。
+	RegisterSignal(host, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF, PROC_REF(on_mind_left))
 
 // 腹中容量以一份为底：体质到 12 再多一份，宿主本身是大块头则另添一份。
 /datum/component/z121_serpent_belly/proc/belly_capacity()
@@ -398,8 +412,6 @@
 
 /datum/component/z121_serpent_belly/proc/space_taken()
 	var/used = 0
-	if(!length(stomachs))
-		return used
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
 		if(QDELETED(belly) || QDELETED(belly.captive))
 			continue
@@ -414,27 +426,19 @@
 // 腹中猎物入腹时的完整分量之和：不随消化缩水，用来判断何时撑破衣物。
 /datum/component/z121_serpent_belly/proc/total_size()
 	var/size = 0
-	if(!length(stomachs))
-		return size
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
 		if(QDELETED(belly) || QDELETED(belly.captive) || !belly.digestion)
 			continue
 		size += belly.digestion.size_factor
 	return size
 
+// 每份猎物至少占一份余地，所以「还有猎物」与「占用了空间」是同一件事。
 /datum/component/z121_serpent_belly/proc/has_captive()
-	if(!length(stomachs))
-		return FALSE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
-		if(!QDELETED(belly) && !QDELETED(belly.captive))
-			return TRUE
-	return FALSE
+	return space_taken() > 0
 
 // 腹中正在消化、且有未蚀尽血肉的第一只容器，负责呈现与吐出的提示。
 // 已蚀成白骨的容器不再抢占呈现，否则排在后面的猎物会一直没有进度条与腹鸣提示。
 /datum/component/z121_serpent_belly/proc/active_stomach()
-	if(!length(stomachs))
-		return null
 	var/obj/effect/z121_serpent_stomach/fallback
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
 		if(QDELETED(belly) || QDELETED(belly.captive))
@@ -447,8 +451,6 @@
 
 /datum/component/z121_serpent_belly/proc/total_mass()
 	var/mass = 0
-	if(!length(stomachs))
-		return mass
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
 		if(!QDELETED(belly))
 			mass += belly.remaining_mass()
@@ -461,8 +463,12 @@
 		return
 	var/mass = total_mass()
 	if(mass > 0)
-		host.add_movespeed_modifier("z121_serpent_belly", multiplicative_slowdown = mass, override = TRUE)
+		// 双手托着肚子时分担一半负担；放下或腾不出手就恢复原本的沉重。
+		host.add_movespeed_modifier("z121_serpent_belly", multiplicative_slowdown = belly_held ? mass * 0.5 : mass, override = TRUE)
 	else
+		// 腹中吐空后托举自然解除，免得下次吞人时白得一份减负。
+		belly_held = FALSE
+		clear_hold_grips()
 		host.remove_movespeed_modifier("z121_serpent_belly")
 
 // 腹中一旦有分量，就显出鼓起的肚子并撑破上衣；吐空后把自己加的那份肚子收回去。
@@ -502,23 +508,327 @@
 	SIGNAL_HANDLER
 	var/mob/living/carbon/human/host = parent
 	if(!QDELETED(host))
-		add_verb(host, /mob/living/carbon/human/proc/z121_serpent_toggle_digestion)
+		add_verb(host, list(
+			/mob/living/carbon/human/proc/z121_serpent_toggle_digestion,
+			/mob/living/carbon/human/proc/z121_serpent_toggle_full_digestion,
+			/mob/living/carbon/human/proc/z121_serpent_pat,
+			/mob/living/carbon/human/proc/z121_serpent_shake,
+			/mob/living/carbon/human/proc/z121_serpent_knead,
+			/mob/living/carbon/human/proc/z121_serpent_press,
+			/mob/living/carbon/human/proc/z121_serpent_hold,
+		))
 
+// 取组件；动词只可能残留在旧面板里，取不到时给一句提示即可。
+/mob/living/carbon/human/proc/z121_serpent_belly_component()
+	var/datum/component/z121_serpent_belly/ability = GetComponent(/datum/component/z121_serpent_belly)
+	if(!ability)
+		to_chat(src, span_warning("我的身体构造不允许这样做！"))
+	return ability
+
+// 互动动词统一挂在「蛇腹选项」分类下，只有带蛇腹者怪癖的角色才有这一页。
 /mob/living/carbon/human/proc/z121_serpent_toggle_digestion()
 	set name = "消化开关"
-	set category = "IC"
+	// 归入「蛇腹选项」分类：状态面板会据此生成一个独立的蛇腹选项标签页，后续互动也放这里。
+	set category = "蛇腹选项"
 	set desc = "让腹中的消化暂歇，或继续尚未完成的消化。"
 	set hidden = FALSE
-	var/datum/component/z121_serpent_belly/ability = GetComponent(/datum/component/z121_serpent_belly)
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
 	if(!ability)
 		return
 	ability.digestion_enabled = !ability.digestion_enabled
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in ability.stomachs)
 		belly.update_presentation()
 	if(ability.digestion_enabled)
-		to_chat(src, span_notice("消化已开启。我放任腹中的饥饿苏醒，继续蚀去尚未消融的血肉。"))
+		to_chat(src, span_notice("我不再压着腹中的饥饿，任由它一层层蚀下去。"))
 	else
-		to_chat(src, span_notice("消化已停止。我收敛腹中的饥饿，让其中的血肉暂得喘息。"))
+		to_chat(src, span_notice("我把腹中的饥饿按了回去，让它暂且伏在血肉深处。"))
+
+/mob/living/carbon/human/proc/z121_serpent_toggle_full_digestion()
+	set name = "蚀骨开关"
+	set category = "蛇腹选项"
+	set desc = "开启后，人形猎物的骨肉会被一并化尽，不留骨架；动物仍按屠宰残余处理。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	if(!ability)
+		return
+	ability.full_digestion = !ability.full_digestion
+	if(ability.full_digestion)
+		to_chat(src, span_notice("我不再收着胃里的酸液——此后吞下的人形，连骨头也留不下。"))
+	else
+		to_chat(src, span_notice("胃里的酸液重新安稳下来——此后吞下的人形，终归会剩下一副骨架。"))
+
+/mob/living/carbon/human/proc/z121_serpent_pat()
+	set name = "摸肚子"
+	set category = "蛇腹选项"
+	set desc = "隔着肚皮轻轻抚摸腹中的动静。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	ability?.pat_belly()
+
+/mob/living/carbon/human/proc/z121_serpent_shake()
+	set name = "晃肚子"
+	set category = "蛇腹选项"
+	set desc = "扶着腹部晃一晃，听一听里面的动静。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	ability?.shake_belly()
+
+/mob/living/carbon/human/proc/z121_serpent_knead()
+	set name = "揉肚子"
+	set category = "蛇腹选项"
+	set desc = "缓缓揉按腹部；消化开启时会催快腹中的灼蚀。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	ability?.knead_belly()
+
+/mob/living/carbon/human/proc/z121_serpent_press()
+	set name = "压肚子"
+	set category = "蛇腹选项"
+	set desc = "用力压下鼓胀的腹部，让其中的猎物喘不上气。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	ability?.press_belly()
+
+/mob/living/carbon/human/proc/z121_serpent_hold()
+	set name = "托起肚子"
+	set category = "蛇腹选项"
+	set desc = "用双手从腹下托住肚子，减轻负担；需要双手空着。"
+	set hidden = FALSE
+	var/datum/component/z121_serpent_belly/ability = z121_serpent_belly_component()
+	ability?.toggle_hold()
+
+// 让腹中所有活着的猎物都收到同一句感受。
+/datum/component/z121_serpent_belly/proc/notify_captives(message)
+	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
+		if(!QDELETED(belly) && !QDELETED(belly.captive))
+			to_chat(belly.captive, message)
+
+// 揉按带来的加速窗口是否仍在生效。
+/datum/component/z121_serpent_belly/proc/kneading()
+	return world.time < kneading_until
+
+// 互动时的躯体小动作：只挪贴图像素，不改变所在格，收尾一律回到原位置。
+/datum/component/z121_serpent_belly/proc/play_belly_anim(kind)
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	var/ox = host.pixel_x
+	var/oy = host.pixel_y
+	switch(kind)
+		if("pat")
+			animate(host, pixel_y = oy - 2, time = 2)
+			animate(pixel_y = oy, time = 2)
+			animate(pixel_y = oy - 2, time = 2)
+			animate(pixel_y = oy, time = 2)
+		if("shake")
+			// 左右连着荡两下，像是被腹里的分量带着晃。
+			animate(host, pixel_x = ox - 2, time = 1)
+			animate(pixel_x = ox + 2, time = 2)
+			animate(pixel_x = ox - 1, time = 1)
+			animate(pixel_x = ox, time = 1)
+		if("knead")
+			// 慢慢往下压、再慢慢抬起，节奏与揉按一致。
+			animate(host, pixel_y = oy - 2, time = 3)
+			animate(pixel_y = oy, time = 3)
+		if("press")
+			// 猛地沉一下再弹回，配合重压的手感。
+			animate(host, pixel_y = oy - 5, time = 5)
+			animate(pixel_y = oy, time = 1)
+		if("hold")
+			// 先微微下沉蓄力，再把肚子往上托起一点，最后缓缓落回自然的姿态。
+			animate(host, pixel_y = oy - 1, time = 2)
+			animate(pixel_y = oy + 3, time = 2)
+			animate(pixel_y = oy + 1, time = 2)
+			animate(pixel_y = oy, time = 4, easing = SINE_EASING)
+		if("release")
+			// 手一松，肚子先往下坠一截，再慢慢回正，留一点沉甸甸的余韵。
+			animate(host, pixel_y = oy - 3, time = 2)
+			animate(pixel_y = oy - 1, time = 3)
+			animate(pixel_y = oy, time = 6, easing = SINE_EASING)
+
+// 摸肚子：纯互动，旁人与腹中猎物都看得见。
+/datum/component/z121_serpent_belly/proc/pat_belly()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	if(space_taken() <= 0)
+		to_chat(host, span_warning("我的腹中空空荡荡，没什么可摸的。"))
+		return
+	if(world.time < next_gesture)
+		to_chat(host, span_warning("手还没停下来，先缓一缓。"))
+		return
+	next_gesture = world.time + 3 SECONDS
+	host.visible_message(span_notice("[host]用手掌轻轻抚过隆起的腹部。"), span_notice("我用手掌轻轻抚过隆起的腹部，掌下的温热动了动。"))
+	playsound(host, z121_vore_sound("squish"), 25, TRUE)
+	play_belly_anim("pat")
+	notify_captives(span_notice("外间有只手掌缓缓抚过肉壁，温热而有节奏。"))
+
+// 晃肚子：纯互动。
+/datum/component/z121_serpent_belly/proc/shake_belly()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	if(space_taken() <= 0)
+		to_chat(host, span_warning("我的腹中空空荡荡，没什么可晃的。"))
+		return
+	if(world.time < next_gesture)
+		to_chat(host, span_warning("腹部还没静下来，先缓一缓。"))
+		return
+	next_gesture = world.time + 3 SECONDS
+	host.visible_message(span_notice("[host]扶着腹部晃了晃，肚皮荡起一阵波纹。"), span_notice("我扶着腹部晃了晃，里面传来闷闷的晃荡声。"))
+	playsound(host, z121_vore_sound("walkslosh"), 35, TRUE)
+	play_belly_anim("shake")
+	notify_captives(span_notice("整具身躯被晃得左右荡开，肉壁一阵翻搅。"))
+
+// 揉肚子：消化开着就把灼蚀催得更急，关着只作安抚。
+/datum/component/z121_serpent_belly/proc/knead_belly()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	if(world.time < next_knead)
+		to_chat(host, span_warning("手上还留着余力，先缓一缓再揉。"))
+		return
+	if(space_taken() <= 0)
+		to_chat(host, span_warning("我的腹中空空荡荡，没什么可揉的。"))
+		return
+	next_knead = world.time + 5 SECONDS
+	if(digestion_enabled && stomach_functional())
+		kneading_until = world.time + 30 SECONDS
+		// 揉按每一下只削掉十秒等待，凑够一轮才真的落下灼蚀，不会一下就抹平首烧的缓冲。
+		hasten_digestion()
+		host.visible_message(span_notice("[host]双手按着腹部缓缓揉动，肚皮下透出一阵不寻常的燥热。"), span_notice("我双手按着腹部缓缓揉动，把腹中的灼蚀推得更急。"))
+		playsound(host, z121_vore_sound("squish"), 35, TRUE)
+		playsound(host, z121_vore_sound("growl"), 30, TRUE)
+		play_belly_anim("knead")
+		notify_captives(span_userdanger("腹外的揉按把蚀痛搅得更急，皮肉一阵阵发烫。"))
+	else
+		host.visible_message(span_notice("[host]双手按着腹部缓缓揉动。"), span_notice("我双手按着腹部缓缓揉动，里面的动静慢慢平息下去。"))
+		playsound(host, z121_vore_sound("squish"), 35, TRUE)
+		play_belly_anim("knead")
+		notify_captives(span_notice("外间的手掌缓缓揉过肉壁，闷闷的，倒带着些安抚。"))
+
+// 揉一下把"开始消化"往前挪十秒：欠着的等待缩短一段，攒满一轮才落下灼蚀。
+/datum/component/z121_serpent_belly/proc/hasten_digestion()
+	var/burn_interval = kneading() ? 5 SECONDS : 10 SECONDS
+	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
+		if(QDELETED(belly) || !belly.captive || !belly.digestion)
+			continue
+		if(belly.digestion.fully_skeletonized())
+			continue
+		belly.burn_accum += 10 SECONDS
+		belly.settle_burns(burn_interval)
+		belly.advance_digestion()
+		return TRUE
+	return FALSE
+
+// 压肚子：给腹中猎物一记耐力上的重压，有使用间隔。
+/datum/component/z121_serpent_belly/proc/press_belly()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	if(space_taken() <= 0)
+		to_chat(host, span_warning("我的腹中空空荡荡，没什么可压的。"))
+		return
+	if(world.time < next_press)
+		to_chat(host, span_warning("刚压过一回，得等腹部缓一缓。"))
+		return
+	next_press = world.time + 8 SECONDS
+	host.visible_message(span_notice("[host]双手重重压了一下鼓胀的腹部。"), span_notice("我双手压着鼓胀的腹部往下按，里面的挣动一下子乱了。"))
+	playsound(host, z121_vore_sound("struggle"), 40, TRUE)
+	play_belly_anim("press")
+	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
+		if(QDELETED(belly) || QDELETED(belly.captive))
+			continue
+		belly.captive.stamina_add(rand(20, 35))
+		to_chat(belly.captive, span_userdanger("外间的力道隔着血肉狠狠压下来，四肢一阵酸软。"))
+
+// 托起肚子：双手捧住腹下，减速减半；腾不出手就自动放下。
+/datum/component/z121_serpent_belly/proc/toggle_hold()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return
+	if(belly_held)
+		release_hold("我放下托着腹部的手，那团分量又沉沉坠了回来。")
+		return
+	if(space_taken() <= 0)
+		to_chat(host, span_warning("我的腹中空空荡荡，没什么需要托着的。"))
+		return
+	if(world.time < next_gesture)
+		to_chat(host, span_warning("刚托过一回，先缓一缓。"))
+		return
+	// 双手都空着才能托：和提衣摆一样，往两只手里塞握持物把手占住。
+	var/list/free = z121_serpent_free_hands(host)
+	if(length(free) < 2)
+		to_chat(host, span_warning("我得腾出双手，才能从下头把肚子托起来。"))
+		return
+	var/list/grips = list()
+	for(var/i in 1 to 2)
+		var/obj/item/z121_belly_grip/grip = new(host)
+		grip.controller = src
+		if(!host.put_in_hand(grip, free[i]))
+			grip.controller = null
+			qdel(grip)
+			for(var/obj/item/z121_belly_grip/placed as anything in grips)
+				placed.controller = null
+				qdel(placed)
+			to_chat(host, span_warning("我腾不出双手，托不住这副肚子。"))
+			return
+		grips += grip
+	hold_grips = grips
+	next_gesture = world.time + 3 SECONDS
+	belly_held = TRUE
+	refresh_speed()
+	host.visible_message(span_notice("[host]双手从腹下托住了沉甸甸的肚子。"), span_notice("我双手从腹下托住肚子，脚步顿时轻了些。"))
+	playsound(host, z121_vore_sound("squish"), 30, TRUE)
+	play_belly_anim("hold")
+
+// 解除托举：先撤掉占手的握持物，再恢复原本的沉重。握持物被拿掉时也会走这里。
+/datum/component/z121_serpent_belly/proc/release_hold(message)
+	var/mob/living/carbon/human/host = parent
+	clear_hold_grips()
+	if(!belly_held)
+		return
+	belly_held = FALSE
+	refresh_speed()
+	if(QDELETED(host))
+		return
+	host.visible_message(span_notice("[host]放下了托着腹部的手。"), span_notice(message))
+	playsound(host, z121_vore_sound("squish"), 25, TRUE)
+	play_belly_anim("release")
+
+// 收回占手的托腹握持物，不与握持物自身的松手回调互相递归。
+/datum/component/z121_serpent_belly/proc/clear_hold_grips()
+	var/list/grips = hold_grips
+	hold_grips = list()
+	for(var/obj/item/z121_belly_grip/grip as anything in grips)
+		if(QDELETED(grip))
+			continue
+		grip.controller = null
+		qdel(grip)
+
+// 双手是否还握着那两只托腹握持物；被换成别的东西就算失手。
+/datum/component/z121_serpent_belly/proc/hold_intact()
+	var/mob/living/carbon/human/host = parent
+	if(QDELETED(host))
+		return FALSE
+	var/found = 0
+	for(var/obj/item/held as anything in host.held_items)
+		if(istype(held, /obj/item/z121_belly_grip) && (held in hold_grips))
+			found++
+	return found >= 2
+
+// 一次倒空腹中所有容器：只让主容器（或第一个）出声与提示，其余静默释放。
+/datum/component/z121_serpent_belly/proc/flush_stomachs(obj/effect/z121_serpent_stomach/primary, silent = FALSE)
+	if(!length(stomachs))
+		return
+	var/first = TRUE
+	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
+		if(QDELETED(belly))
+			continue
+		belly.quiet_release = primary ? belly != primary : !first
+		belly.silent_release = silent
+		first = FALSE
+		qdel(belly)
 
 // 呕吐前放出腹中之物。改用信号，不再覆写核心的 human/vomit。
 /datum/component/z121_serpent_belly/proc/on_pre_vomit(datum/source)
@@ -526,31 +836,28 @@
 	if(!has_captive())
 		return
 	// 一次呕吐会把腹中的所有容器连同残渣一并倒出来，只让第一个出声。
-	var/first = TRUE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = !first
-		first = FALSE
-		qdel(belly)
+	flush_stomachs()
 
 /datum/component/z121_serpent_belly/Destroy()
 	interrupted = TRUE
 	QDEL_NULL(action_audio)
 	clear_channel_signals()
-	var/first = TRUE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = !first
-		first = FALSE
-		belly.silent_release = TRUE
-		qdel(belly)
-	stomachs = null
+	belly_held = FALSE
+	clear_hold_grips()
+	flush_stomachs(null, TRUE)
+	stomachs = list()
 	if(parent && !QDELETED(parent))
 		var/mob/host = parent
-		UnregisterSignal(host, list(COMSIG_LIVING_DEATH, COMSIG_QDELETING, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_MOB_LOGIN, COMSIG_MOB_APPLY_DAMGE, COMSIG_MOB_ORGAN_REMOVED, COMSIG_CARBON_PRE_VOMIT))
-		remove_verb(host, /mob/living/carbon/human/proc/z121_serpent_toggle_digestion)
+		UnregisterSignal(host, list(COMSIG_LIVING_DEATH, COMSIG_QDELETING, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_MOB_LOGIN, COMSIG_MOB_APPLY_DAMGE, COMSIG_MOB_ORGAN_REMOVED, COMSIG_CARBON_PRE_VOMIT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF))
+		remove_verb(host, list(
+			/mob/living/carbon/human/proc/z121_serpent_toggle_digestion,
+			/mob/living/carbon/human/proc/z121_serpent_toggle_full_digestion,
+			/mob/living/carbon/human/proc/z121_serpent_pat,
+			/mob/living/carbon/human/proc/z121_serpent_shake,
+			/mob/living/carbon/human/proc/z121_serpent_knead,
+			/mob/living/carbon/human/proc/z121_serpent_press,
+			/mob/living/carbon/human/proc/z121_serpent_hold,
+		))
 		REMOVE_TRAIT(host, "蛇腹者", REF(src))
 		host.mob_spell_list -= belly_spell
 	QDEL_NULL(belly_spell)
@@ -561,13 +868,18 @@
 	SIGNAL_HANDLER
 	interrupted = TRUE
 	QDEL_NULL(action_audio)
-	var/first = TRUE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = !first
-		first = FALSE
-		qdel(belly)
+	belly_held = FALSE
+	clear_hold_grips()
+	flush_stomachs()
+
+// 心智离开这具身体（变形、夺舍、幽灵化等）：先把猎物吐出来。
+// 否则腹中的分量会跟着原身被封进兽形或载体里，动员词、负重与受击判定都落在原身上，形同困死。
+/datum/component/z121_serpent_belly/proc/on_mind_left(datum/source)
+	SIGNAL_HANDLER
+	if(!has_captive())
+		return
+	to_chat(source, span_warning("这副躯壳即将脱出我的心神，腹中的分量被一并挤了出去。"))
+	on_host_lost()
 
 // 胃袋是否还能工作：缺失、标记损坏、或损伤已满都视为失效。
 /datum/component/z121_serpent_belly/proc/stomach_functional()
@@ -586,23 +898,11 @@
 	if(QDELETED(host))
 		return
 	if(host.stat == DEAD)
-		var/first = TRUE
-		for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-			if(QDELETED(belly))
-				continue
-			belly.quiet_release = !first
-			first = FALSE
-			qdel(belly)
+		flush_stomachs()
 		return
 	to_chat(host, span_warning("胃袋被摘去了，腹中的分量再也留不住……"))
 	// 先自己清空：宿主若带毒素之爱，vomit 会在发出 PRE_VOMIT 前就返回，猎物会被困住。
-	var/first = TRUE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = !first
-		first = FALSE
-		qdel(belly)
+	flush_stomachs()
 	// 呕吐只作表现，允许它自己睡眠，所以异步。
 	INVOKE_ASYNC(host, TYPE_PROC_REF(/mob/living/carbon, vomit))
 
@@ -783,6 +1083,22 @@
 	to_chat(host, span_warning("我正忙着，分不出余力。"))
 	return TRUE
 
+// 吞入与吞咽共用同一套读条状态：记录伤害快照，并把移动视为打断。
+/datum/component/z121_serpent_belly/proc/begin_channel(mob/living/target)
+	channeling = TRUE
+	interrupted = FALSE
+	channel_target = target
+	damage_snapshot = read_damage()
+	RegisterSignal(parent, COMSIG_MOVABLE_MOVED, PROC_REF(on_channel_move))
+	if(target)
+		RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_channel_move))
+
+/datum/component/z121_serpent_belly/proc/end_channel()
+	channeling = FALSE
+	gulping = FALSE
+	damage_snapshot = null
+	clear_channel_signals()
+
 // 吞咽：读条压下腹中翻搅的恶心，受伤、移动或失能都会打断。
 /datum/component/z121_serpent_belly/proc/gulp()
 	var/mob/living/carbon/human/host = parent
@@ -793,25 +1109,19 @@
 	if(host.disgust <= 0)
 		to_chat(host, span_notice("腹中并无翻涌的恶心，无需强咽。"))
 		return FALSE
-	channeling = TRUE
 	gulping = TRUE
-	interrupted = FALSE
-	channel_target = null
-	damage_snapshot = read_damage()
-	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_channel_move))
+	begin_channel()
 	to_chat(host, span_notice("我收拢喉腹，慢慢把那股翻涌咽回去。"))
 	var/completed = do_mob(host, host, (3 SECONDS), extra_checks = CALLBACK(src, PROC_REF(gulp_valid)))
-	channeling = FALSE
-	gulping = FALSE
-	damage_snapshot = null
-	clear_channel_signals()
+	end_channel()
 	if(QDELETED(src))
 		return FALSE
 	if(!completed)
 		if(!QDELETED(host))
 			to_chat(host, span_warning("喉间的翻搅没能压下去。"))
 		return FALSE
-	host.adjust_disgust(-25)
+	// 与猎物一侧同步削弱：一次吞咽只能压回一小截，来回拉锯而不是一键清空。
+	host.adjust_disgust(-18)
 	playsound(host, z121_vore_sound("squish"), 35, TRUE)
 	to_chat(host, span_notice("我咽下喉间的翻涌，腹中的搅动平息了些。"))
 	host.visible_message(span_warning("[host]喉间艰难地滚动了一下，像是把什么强咽了回去。"))
@@ -839,15 +1149,10 @@
 		else
 			to_chat(host, span_warning("我须握牢近旁的血肉；彼此都得脱离座椅、坐骑或藏身之处。"))
 		return FALSE
-	channeling = TRUE
-	interrupted = FALSE
-	channel_target = target
 	channel_size = target.mob_size
 	channel_big = !!HAS_TRAIT(target, TRAIT_BIGGUY)
 	var/factor = z121_serpent_size(target)
-	damage_snapshot = read_damage()
-	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_channel_move))
-	RegisterSignal(target, COMSIG_MOVABLE_MOVED, PROC_REF(on_channel_move))
+	begin_channel(target)
 	for(var/obj/item/grabbing/grab in host.held_items)
 		if(grab.grabbed == target)
 			channel_grabs += grab
@@ -861,9 +1166,7 @@
 	if(QDELETED(src))
 		return FALSE
 	completed = completed && channel_valid(target)
-	channeling = FALSE
-	damage_snapshot = null
-	clear_channel_signals()
+	end_channel()
 	QDEL_NULL(action_audio)
 	if(!completed)
 		if(!QDELETED(host))
@@ -936,6 +1239,33 @@
 			return TRUE
 	return FALSE
 
+// 吐出的读条：站定、失能或附加条件失效都会中断；结束后统一恢复状态。
+/datum/component/z121_serpent_belly/proc/run_release_bar(delay, datum/callback/valid)
+	var/mob/living/carbon/human/host = parent
+	releasing = TRUE
+	interrupted = FALSE
+	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_release_move))
+	// 固定时长，不检查受伤或换手，也不受通用动作的速度倍率影响。
+	var/start_time = world.time
+	var/end_time = start_time + delay
+	var/datum/progressbar/bar = new(host, delay, host)
+	host.doing = TRUE
+	var/completed = TRUE
+	while(world.time < end_time)
+		stoplag(1)
+		if(QDELETED(src) || !host.doing || interrupted || (valid && !valid.Invoke()))
+			completed = FALSE
+			break
+		bar.update(world.time - start_time)
+	if(!QDELETED(host))
+		host.doing = FALSE
+	qdel(bar)
+	if(QDELETED(src))
+		return FALSE
+	UnregisterSignal(host, COMSIG_MOVABLE_MOVED)
+	releasing = FALSE
+	return completed
+
 // 一次把腹中所有容器一并吐出：主容器负责提示与音效，其余静默释放。
 /datum/component/z121_serpent_belly/proc/release()
 	var/mob/living/host = parent
@@ -950,43 +1280,19 @@
 	if(!primary)
 		return release_remains()
 	var/mass = total_mass()
-	var/delay = max(1 SECONDS, (4 SECONDS) * mass)
-	releasing = TRUE
-	interrupted = FALSE
-	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_release_move))
 	primary.release_message(mass, FALSE)
 	primary.release_sound_mass = mass
 	action_audio = new(host, mass, FALSE)
-	// 固定时长，不检查受伤或换手，也不受通用动作的速度倍率影响。
-	var/end_time = world.time + delay
-	var/start_time = world.time
-	var/datum/progressbar/bar = new(host, delay, host)
-	host.doing = TRUE
-	var/completed = TRUE
-	while(world.time < end_time)
-		stoplag(1)
-		if(QDELETED(src) || !release_valid() || !host.doing)
-			completed = FALSE
-			break
-		bar.update(world.time - start_time)
-	if(!QDELETED(host))
-		host.doing = FALSE
-	qdel(bar)
+	var/completed = run_release_bar(max(1 SECONDS, (4 SECONDS) * mass), CALLBACK(src, PROC_REF(release_valid)))
 	if(QDELETED(src))
 		return FALSE
-	completed = completed && release_valid()
-	UnregisterSignal(host, COMSIG_MOVABLE_MOVED)
-	releasing = FALSE
 	QDEL_NULL(action_audio)
+	completed = completed && release_valid()
 	if(!completed)
 		if(!QDELETED(host) && has_captive())
 			to_chat(host, span_warning("翻涌卡在喉间，我得停稳身子，重新顺过这口气。"))
 		return FALSE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = belly != primary
-		qdel(belly)
+	flush_stomachs(primary)
 	return TRUE
 
 // 腹中只剩猎物遗留的物品与残骸：同样需要站定吐出，倒空后容器随之消失。
@@ -1003,38 +1309,12 @@
 	if(!length(stomachs))
 		return TRUE
 	var/obj/effect/z121_serpent_stomach/primary = stomachs[1]
-	releasing = TRUE
-	interrupted = FALSE
-	RegisterSignal(host, COMSIG_MOVABLE_MOVED, PROC_REF(on_release_move))
 	primary.release_message(0, TRUE)
-	var/delay = 2 SECONDS
-	var/start_time = world.time
-	var/end_time = start_time + delay
-	var/datum/progressbar/bar = new(host, delay, host)
-	host.doing = TRUE
-	var/completed = TRUE
-	while(world.time < end_time)
-		stoplag(1)
-		if(QDELETED(src) || interrupted || !host.doing)
-			completed = FALSE
-			break
-		bar.update(world.time - start_time)
-	if(!QDELETED(host))
-		host.doing = FALSE
-	qdel(bar)
-	if(QDELETED(src))
-		return FALSE
-	UnregisterSignal(host, COMSIG_MOVABLE_MOVED)
-	releasing = FALSE
-	if(!completed)
-		if(!QDELETED(host) && length(stomachs))
+	if(!run_release_bar(2 SECONDS))
+		if(!QDELETED(src) && !QDELETED(host) && length(stomachs))
 			to_chat(host, span_warning("翻涌卡在喉间，我得停稳身子，重新顺过这口气。"))
 		return FALSE
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs.Copy())
-		if(QDELETED(belly))
-			continue
-		belly.quiet_release = belly != primary
-		qdel(belly)
+	flush_stomachs(primary)
 	if(!QDELETED(host))
 		playsound(host, z121_vore_sound("escape"), 35, TRUE)
 		to_chat(host, span_notice("我把腹中的残渣和猎物遗留的东西一并吐了出来。"))
@@ -1055,6 +1335,7 @@
 	var/last_tick_time
 	var/burn_accum = 0
 	var/effect_accum = 0
+	// 挣扎的间隔与「挣脱」自带的点击冷却一致，只在直接调用时兜底。
 	var/next_struggle = 0
 	var/next_auto_struggle
 	var/last_stage = 0
@@ -1088,7 +1369,10 @@
 	var/bed_notice_sent = FALSE
 	// 下一次补入睡计数的时刻，按床铺的节奏推进。
 	var/next_sleep_boost = 0
-	// 腹内的循环闷响：direct 模式的短片段重发，灵魂离体后不再重发，声音自然结束。
+	// 宿主被剖开肚子时，腹中猎物每次手术步骤只提示一次，避免重复刷屏。
+	var/surgery_seen = FALSE
+	var/surgery_notice_index = 0
+	// 腹内的循环闷响：挂在猎物坐标上的短片段重发，灵魂离体后不再重发，声音自然结束。
 	var/datum/looping_sound/z121_serpent_loop/belly_loop
 
 /obj/effect/z121_serpent_stomach/Initialize(mapload, datum/component/z121_serpent_belly/new_controller)
@@ -1121,6 +1405,30 @@
 /obj/effect/z121_serpent_stomach/proc/is_primary()
 	return !QDELETED(controller) && controller.active_stomach() == src
 
+// 只有「在胃部进行器官处理」这一步才算胃开始被切除；胸腹其他手术不惊动腹中猎物。
+/obj/effect/z121_serpent_stomach/proc/surgery_removing_stomach()
+	if(QDELETED(host) || !length(host.surgeries))
+		return FALSE
+	return istype(host.surgeries[BODY_ZONE_PRECISE_STOMACH], /datum/surgery_step/manipulate_organs)
+
+// 胃被剖开翻找、准备摘下时，腹中的猎物会顺着肉壁感到这些动作；每一步只提示一次。
+/obj/effect/z121_serpent_stomach/proc/surgery_notice()
+	if(!surgery_removing_stomach())
+		surgery_seen = FALSE
+		return
+	if(surgery_seen || QDELETED(captive) || captive.stat == DEAD)
+		return
+	surgery_seen = TRUE
+	var/static/list/notices = list(
+		"有利器剖开外层的血肉，冷气顺着缝隙渗进来，我缩得更紧了些。",
+		"一只手探进我栖身的黑暗，攥住了四周的血肉，把我挤得几乎喘不上气。",
+		"外头的动作就落在我身边，血肉被牵开又合拢，我听见沉闷的水声。",
+		"四面忽然透进光来，又很快被合拢的血肉吞没，我能感觉到有人正看着我这里。",
+	)
+	var/text = notices[(surgery_notice_index % length(notices)) + 1]
+	surgery_notice_index++
+	to_chat(captive, span_warning(text))
+
 /obj/effect/z121_serpent_stomach/proc/admit(mob/living/target)
 	captive = target
 	digestion = target.GetComponent(/datum/component/z121_serpent_digestion)
@@ -1139,7 +1447,7 @@
 	// 首次灼烧需等满 60 秒，之后每十秒结算一次。
 	burn_accum = -(50 SECONDS)
 	effect_accum = 0
-	next_auto_struggle = world.time + 10 SECONDS
+	next_auto_struggle = world.time + 5 SECONDS
 	next_digest_sound = world.time + rand(10 SECONDS, 25 SECONDS)
 	last_stage = FLOOR(digestion.progress() * 5, 1)
 	// 不施加失能或窒息；仅暂停外部寻路、战斗与会提前销毁尸体的流程。
@@ -1164,7 +1472,7 @@
 	update_presentation()
 	schedule_tick()
 	if(target.stat != DEAD)
-		to_chat(target, span_userdanger("光亮在身后合拢，温热而狭窄的黑暗裹住了我……我还能【抵抗】，试着撑开束缚；若要呼救，恐怕也只有吞下我的那个人听得清。"))
+		to_chat(target, span_userdanger("光亮在身后合拢，温热而狭窄的黑暗把我裹住了。我还能【抵抗】，试着把这层软肉撑开；若要呼救，声音大概只有吞下我的那个人听得见。"))
 
 /obj/effect/z121_serpent_stomach/proc/block_move()
 	SIGNAL_HANDLER
@@ -1215,6 +1523,12 @@
 
 /obj/effect/z121_serpent_stomach/proc/remaining_mass()
 	return digestion ? digestion.size_factor * (1 - digestion.progress()) : 0
+
+// 把积攒的时长换成灼烧：攒够一轮就烧一次，自然计时与揉按加速共用这一处节奏。
+/obj/effect/z121_serpent_stomach/proc/settle_burns(burn_interval)
+	while(burn_accum >= burn_interval && digestion && !digestion.fully_skeletonized())
+		burn_accum -= burn_interval
+		burn_prey()
 
 // 营养只在尚未骨化完毕时按烧伤进度结算，进度本身不再由时间推动。
 /obj/effect/z121_serpent_stomach/proc/advance_digestion()
@@ -1338,32 +1652,42 @@
 		if(progress_client)
 			progress_client.images |= progress_image
 
+// 分量还小时，上衣或护甲遮得住胸腹，旁人看不出肚子；撑满一份半以后衣料再也盖不住。
+/obj/effect/z121_serpent_stomach/proc/belly_hidden_from(mob/user)
+	if(user == host || QDELETED(host) || !ishuman(host))
+		return FALSE
+	var/size = QDELETED(controller) ? remaining_mass() : controller.total_size()
+	if(size >= 1.5)
+		return FALSE
+	return !is_human_part_visible(host, HIDEBOOB|HIDEJUMPSUIT)
+
 /obj/effect/z121_serpent_stomach/proc/on_examine(datum/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER
 	if(cleaning_up || !captive || !is_primary())
 		return
+	// 肚子还小又被衣物盖住时，旁人只当是寻常身形，看不出异样。
+	if(belly_hidden_from(user))
+		return
 	// 全身皆是义体或构装体：本就没有可消化的血肉，不能说成已经消化完。
 	if(iscarbon(captive) && !length(z121_serpent_digestible_parts(captive)))
-		examine_list += span_notice("腹部沉甸甸地坠着，里面没有一丝可供消化的血肉。")
+		examine_list += span_userdanger("腹部沉甸甸地坠着，里面没有一丝可供消化的血肉。")
 		return
 	// 全身尽成白骨即消化完成，腹部不再有血肉的分量。
 	if(digestion?.fully_skeletonized())
-		examine_list += span_notice("腹部沉甸甸地坠着，其中只剩一具被消化完的骨架。")
+		examine_list += span_userdanger("腹部沉甸甸地坠着，其中只剩一具被消化完的骨架。")
 		return
-	// 腹部隆起的程度按腹中所有猎物的残余合并计算。
+	// 腹部隆起的程度按腹中所有猎物的残余合并计算；色阶沿用提示色：普通→加粗→危险→强烈危险。
 	var/mass = QDELETED(controller) ? remaining_mass() : controller.total_mass()
-	var/description
-	if(mass <= 0.25)
-		description = "腹部少许隆起。"
-	else if(mass <= 0.5)
-		description = "腹部微微鼓起。"
-	else if(mass <= 1)
-		description = "腹部明显鼓胀。"
-	else if(mass <= 1.5)
-		description = "腹部沉重地坠起。"
-	else
-		description = "腹部鼓得满满当当，沉甸甸地垂坠着。"
-	examine_list += span_notice(description)
+	var/static/list/belly_lines = list(
+		list(0.5, "notice", "腹部少许隆起。"),
+		list(1, "boldnotice", "腹部微微鼓起。"),
+		list(1.5, "danger", "腹部明显鼓胀。"),
+		list(INFINITY, "userdanger", "腹部鼓得满满当当，沉甸甸地垂坠着。"),
+	)
+	for(var/list/line as anything in belly_lines)
+		if(mass <= line[1])
+			examine_list += "<span class='[line[2]]'>[line[3]]</span>"
+			break
 
 /obj/effect/z121_serpent_stomach/proc/release_message(mass, completed)
 	if(QDELETED(host))
@@ -1404,63 +1728,213 @@
 	if(carbon_host.stat == DEAD || carbon_host.InCritical())
 		break_free(carbon_host)
 		return
+	// 右键意图定力道：收力只打个照面，强力更费力气也更容易得手；中键意图定行为：咬、跳、踢。
+	var/datum/rmb_intent/intent = user.rmb_intent
+	var/soft = istype(intent, /datum/rmb_intent/weak)
+	var/hard = istype(intent, /datum/rmb_intent/strong)
+	var/datum/intent/action_intent = user.mmb_intent
+	var/act = "plain"
+	if(istype(action_intent, INTENT_BITE))
+		act = "bite"
+	else if(istype(action_intent, INTENT_JUMP))
+		act = "jump"
+	else if(istype(action_intent, INTENT_KICK))
+		act = "kick"
+	var/word = soft ? pick("轻轻", "缓缓", "柔柔", "慢慢") : z121_serpent_force_word(act)
 	if(world.time < next_struggle)
 		to_chat(user, span_warning("方才那阵挣动还未平息，我得缓一缓，才能再使上力气。"))
 		return
-	next_struggle = world.time + 10 SECONDS
+	// 收力不花力气，也不受力竭限制；其余意图每挣一次都要掉一截体力。
+	if(!soft && user.stamina >= user.max_stamina)
+		to_chat(user, span_warning("我力竭得厉害，手脚软得使不上劲，只能贴在肉壁上喘气。"))
+		return
+	// 与「挣脱」自带的点击冷却同一段间隔：腹中挣扎不再另加一档等待，
+	// 玩家按正常节奏点击即可，不会在点击冷却结束后还被拦一次。
+	next_struggle = world.time + CLICK_CD_RESIST
+	if(soft)
+		// 收力是互动：不消耗体力、不惹恶心，也不会真的伤到吞噬者，只是隔着血肉打个招呼。
+		switch(act)
+			if("bite")
+				to_chat(user, span_notice(pick(list(
+					"我用唇齿[word]叼住一块软肉，只留下一片温热的湿痕。",
+					"我[word]含住身边的软壁，像在试探这具身躯的温度。",
+				))))
+				to_chat(carbon_host, span_notice(pick(list(
+					"腹中被什么轻轻含了一下，湿润又温热。",
+					"内里传来一阵细细的吮咬，痒得人心里发软。",
+				))))
+			if("jump")
+				to_chat(user, span_notice(pick(list(
+					"我顺着软壁[word]一纵，像在厚垫上蹭了一下。",
+					"我[word]撑起身子往上探了探，又落回温热的深处。",
+				))))
+				to_chat(carbon_host, span_notice(pick(list(
+					"腹中轻轻一荡，像有谁在里头翻了个身。",
+					"内里被[word]顶了顶，痒痒的，并不难受。",
+				))))
+			if("kick")
+				to_chat(user, span_notice(pick(list(
+					"我脚掌抵住肉壁[word]推了推，像在伸个懒腰。",
+					"我[word]蹬了一下，脚心陷进软肉里又慢慢松开。",
+				))))
+				to_chat(carbon_host, span_notice(pick(list(
+					"腹中被慢慢推了一下，软软的一股力道。",
+					"内里传来一阵舒展似的撑动，倒像是在伸懒腰。",
+				))))
+			else
+				to_chat(user, span_notice(pick(list(
+					"我贴住温热的肉壁，[word]蹭了蹭，像是同这具身躯打个照面。",
+					"我把掌心按在软肉上，[word]推了推，听着四周细细的回应。",
+					"我[word]蜷起身子，让脊背顺着肉壁缓缓滑过。",
+				))))
+				to_chat(carbon_host, span_notice(pick(list(
+					"腹中传来一阵细碎的摩挲，软软的，并不叫人难受。",
+					"内里被[word]推了推，像是有谁在里头换了个姿势。",
+					"腹中有些温吞的动静，听着倒像是在撒娇。",
+				))))
+		return
+	// 跳与踢要拼上双倍力气，咬着与寻常挣动一样，右键选强力时再多耗一截。
+	switch(act)
+		if("jump", "kick")
+			user.stamina_add(rand(20, 40))
+		else
+			user.stamina_add(hard ? rand(16, 28) : rand(8, 18))
 	// 挣动透过血肉传开，正常音效范围内都能听见。
 	playsound(host, z121_vore_sound("struggle"), 25, TRUE)
 	// 力量对抗体质：挣不脱，但会让宿主翻起恶心；体质越高，恶心越轻。
-	// 用 d20 拉开随机性，并给拼死挣扎的猎物 +3 补偿，属性差 2 点时胜率约六成。
-	var/prey_roll = captive.STASTR + rand(1, 20)
+	// 用 d20 拉开随机性，差值不为负才算得手；右键选强力时额外 +5。
+	var/prey_roll = captive.STASTR + rand(1, 20) + (hard ? 5 : 0)
 	var/host_roll = carbon_host.STACON + rand(1, 20)
 	var/margin = prey_roll - host_roll
-	if(margin < -3)
-		to_chat(user, span_warning(pick(list(
-			"一阵徒劳的挣动过后，四周依旧紧紧裹着我。",
-			"我用力挣了几下，肉壁只是稍稍退开，随即又贴了回来。",
-			"我拼死一撑，四周却纹丝不动，力气都被那层温热吞掉了。",
-			"我扭动身躯想要挤出去，黑暗却把我抱得更紧。",
-		))))
-		to_chat(carbon_host, span_notice(pick(list(
-			"腹中传来一阵无力的顶撞，很快便平息了。",
-			"腹里轻轻动了两下，很快就没了动静。",
-			"内里传来几下微弱的反抗，转眼便被血肉的温暖压了下去。",
-			"腹中挣了一阵，终究没能撼动分毫。",
-		))))
-		// 挣动会透过血肉显形，旁人能看见吞噬者的腹部起伏。
-		host.visible_message(span_warning("[host]的腹部轻轻起伏了几下，随即平静下来。"), ignored_mobs = list(host))
+	if(margin < 0)
+		z121_serpent_struggle_failure(user, carbon_host, act, word)
 		return
-	var/disgust = clamp(round(6 + max(0, margin) * 25 / max(10, carbon_host.STACON)), 6, 25)
+	// 拉扯式对抗：单次挣动的恶心量压低，变成来回消长的拉锯，而不是几下就分出结果。
+	var/disgust = clamp(round(4 + max(0, margin) * 20 / max(10, carbon_host.STACON)), 4, 18)
+	// 寻常挣动没有咬那样的后手，全靠纯粹的蛮力翻搅，恶心比咬更足。
+	if(act == "plain")
+		disgust = clamp(round(disgust * 1.25), 4, 22)
+	// 踢踹专攻恶心，翻搅得比寻常挣动厉害得多，但同样收在拉锯范围内。
+	if(act == "kick")
+		disgust = clamp(round(disgust * 1.5), 4, 26)
 	carbon_host.adjust_disgust(disgust)
-	// 颜色即结果：猎物绿=压制、黄=勉强得手、红=失败；宿主红=强烈、橙=轻微、黄=无感。
-	if(margin >= 0)
-		to_chat(user, span_green(pick(list(
-			"我拼尽力气一撑，四周的肉壁猛地一颤，外间传来一声压不住的干呕。",
-			"我将脊背抵住四周，狠狠一顶，绷紧的血肉随之一颤。",
-			"我猛然撑开双臂，逼得四周一阵痉挛，外间传来压抑的干呕。",
-		))))
-		to_chat(carbon_host, span_danger(pick(list(
-			"腹中猛地一顶，一阵翻搅般的恶心涌上喉头。",
-			"内里被狠狠顶了一下，酸水直往喉头翻。",
-			"腹中一阵乱撞，搅得胃里翻江倒海。",
-		))))
-		host.visible_message(span_warning("[host]的腹部猛地鼓起一块，有什么在里头剧烈挣动。"), ignored_mobs = list(host))
-	else
-		to_chat(user, span_notice(pick(list(
-			"我拼死一撑，总算在软壁上撬开一线，腹中随之翻起酸潮。",
-			"力气几乎耗尽，我仍勉强蹬出一脚，叫那副身躯一阵反胃。",
-			"我抵死挣扎，虽未占上风，也让四周的肉壁抽搐了一下。",
-		))))
-		to_chat(carbon_host, span_warning(pick(list(
-			"腹中一阵虚弱却执拗的顶撞，搅起一丝难忍的恶心。",
-			"内里被轻轻顶了一下，酸水泛上喉头，又被压了回去。",
-			"有什么在腹中无力地撑撞，惹得胃里一阵翻涌。",
-		))))
-		host.visible_message(span_warning("[host]的腹部起伏了几下，像是有什么在里头翻动。"), ignored_mobs = list(host))
+	// 颜色即结果：猎物绿=得手、红=失败；宿主红=强烈、橙=轻微、黄=无感。
+	z121_serpent_struggle_success(user, carbon_host, act, margin, word)
 	log_combat(user, carbon_host, "在蛇腹中挣扎，令其恶心")
 
-// 在正常广播前截获，原文不进入普通广播、气泡及普通无线电转发。
+// 挣扎得手：按行为意图结算额外效果。差值 15 以上才算大成功，否则只是普通得手。
+/proc/z121_serpent_struggle_success(mob/living/user, mob/living/carbon/human/carbon_host, act, margin, word)
+	var/big = margin >= 15
+	switch(act)
+		if("bite")
+			to_chat(user, span_green(pick(list(
+				"我[word]咬住包裹周身的软肉，齿间渗出一丝腥甜。",
+				"我把牙关深深嵌进四周的血肉，听见外间一声闷哼。",
+			))))
+			to_chat(carbon_host, span_danger(pick(list(
+				"腹中猛地一咬，一阵尖锐的疼痛从里面钻出来。",
+				"内里被狠狠咬住，痛得我险些弯下腰。",
+			))))
+			if(big)
+				to_chat(carbon_host, span_userdanger("那一口几乎撕下一块肉来，痛得眼前发白。"))
+			z121_serpent_bite_host(carbon_host, big ? 25 : 8)
+			carbon_host.visible_message(span_warning("[carbon_host]的腹部猛地一颤，像是被什么狠狠咬了一口。"), ignored_mobs = list(carbon_host))
+		if("jump")
+			to_chat(user, span_green(pick(list(
+				"我[word]蹬住软壁纵身一撞，外间整个人晃了一下。",
+				"我撑住四周发力一纵，把那具身躯撞得偏了开去。",
+			))))
+			var/turf/landing = get_ranged_target_turf(carbon_host, pick(NORTH, SOUTH, EAST, WEST), 1)
+			if(landing)
+				carbon_host.throw_at(landing, 1, 3)
+			if(big)
+				to_chat(carbon_host, span_userdanger("腹中猛地一撞，我整个人被掀得翻倒在地！"))
+				carbon_host.Knockdown(3 SECONDS)
+				carbon_host.visible_message(span_warning("[carbon_host]的腹部猛地一鼓，整个人被掀得摔在地上！"), ignored_mobs = list(carbon_host))
+			else
+				to_chat(carbon_host, span_danger("腹中猛地一撞，我脚下一空，踉跄着挪了半步。"))
+				carbon_host.Immobilize(2 SECONDS)
+				carbon_host.visible_message(span_warning("[carbon_host]的腹部猛地一鼓，整个人踉跄着挪了半步。"), ignored_mobs = list(carbon_host))
+		if("kick")
+			to_chat(user, span_green(pick(list(
+				"我[word]一脚踹在软壁上，四周的肉猛地缩紧。",
+				"我屈膝发力，[word]踹开，外间传来一声干呕。",
+			))))
+			to_chat(carbon_host, span_danger(pick(list(
+				"腹中挨了一记重踹，胃里翻江倒海，恶心直冲喉头。",
+				"内里被[word]蹬了一脚，酸水直往上顶。",
+			))))
+			carbon_host.visible_message(span_warning("[carbon_host]的腹部猛地一鼓，有什么在里头狠狠蹬了一脚。"), ignored_mobs = list(carbon_host))
+		else
+			to_chat(user, span_green(pick(list(
+				"我[word]一撑，四周的肉壁猛地一颤，外间传来一声压不住的干呕。",
+				"我将脊背抵住四周，[word]一顶，绷紧的血肉随之一颤。",
+				"我[word]撑开双臂，逼得四周一阵痉挛，外间传来压抑的干呕。",
+			))))
+			to_chat(carbon_host, span_danger(pick(list(
+				"腹中[word]一顶，一阵翻搅般的恶心涌上喉头。",
+				"内里被[word]顶了一下，酸水直往喉头翻。",
+				"腹中一阵乱撞，[word]地搅得胃里翻江倒海。",
+			))))
+			carbon_host.visible_message(span_warning("[carbon_host]的腹部猛地鼓起一块，有什么在里头剧烈挣动。"), ignored_mobs = list(carbon_host))
+
+// 彻底失败：力气都被那层温热吞掉，只有一点余波。
+/proc/z121_serpent_struggle_failure(mob/living/user, mob/living/carbon/human/carbon_host, act, word)
+	switch(act)
+		if("bite")
+			to_chat(user, span_warning(pick(list(
+				"我[word]咬下去，只咬到自己发酸的牙关。",
+				"四周软滑得厉害，我的牙齿没能挂住任何东西。",
+			))))
+			to_chat(carbon_host, span_notice("腹中一阵徒劳的啃咬，很快就停了。"))
+		if("jump")
+			to_chat(user, span_warning(pick(list(
+				"我[word]蹬出去，脚下一滑，什么也没撞到。",
+				"我发力一纵，软壁只是把我弹了回去。",
+			))))
+			to_chat(carbon_host, span_notice("腹中只是空顶了一下，没什么力道。"))
+		if("kick")
+			to_chat(user, span_warning(pick(list(
+				"我[word]踢出去，脚掌陷进软肉里，使不上劲。",
+				"我抬膝一顶，软壁厚得像棉，力道尽数被吞了。",
+			))))
+			to_chat(carbon_host, span_notice("腹中传来一下闷响，随即没了动静。"))
+		else
+			to_chat(user, span_warning(pick(list(
+				"一阵徒劳的挣动过后，四周依旧紧紧裹着我。",
+				"我[word]挣了几下，肉壁只是稍稍退开，随即又贴了回来。",
+				"我[word]一撑，四周却纹丝不动，力气都被那层温热吞掉了。",
+				"我[word]地扭动身躯，黑暗却把我抱得更紧。",
+			))))
+			to_chat(carbon_host, span_notice(pick(list(
+				"腹中传来一阵[word]的顶撞，很快便平息了。",
+				"腹里[word]动了两下，很快就没了动静。",
+				"内里传来几下[word]的反抗，转眼便被血肉的温暖压了下去。",
+				"腹中挣了一阵，终究没能撼动分毫。",
+			))))
+	carbon_host.visible_message(span_warning("[carbon_host]的腹部轻轻起伏了几下，随即平静下来。"), ignored_mobs = list(carbon_host))
+
+// 力道取词：咬、跳、踢拼尽全力，寻常挣动用中等力度；收力另在调用处取词。
+/proc/z121_serpent_force_word(act)
+	if(act != "plain")
+		return pick("狠狠", "拼命", "死死", "使尽力气")
+	return pick("用力", "使劲", "奋力", "狠命")
+
+// 腹中的啃咬不再落在皮肉上，而是伤在贴着猎物的胃：胃伤到极限时消化会暂时停摆。
+/proc/z121_serpent_bite_host(mob/living/carbon/human/host, amount)
+	if(QDELETED(host))
+		return
+	var/obj/item/organ/gut = host.getorganslot(ORGAN_SLOT_STOMACH)
+	if(!gut)
+		return
+	gut.applyOrganDamage(amount)
+	// 剧痛的即时表现，本身不构成外伤。
+	host.emote("pain")
+	if(amount >= 15)
+		host.Immobilize(1 SECONDS)
+
+// 截获腹中的说话：按原范围放出去会从宿主身上直接传七格，声音太大了。
+// 这里只截走原话，再用标准说话通道以耳语音量重新分发，格式仍是原版的「某人低声道」。
 /obj/effect/z121_serpent_stomach/proc/on_speech(mob/living/speaker, list/speech_args)
 	SIGNAL_HANDLER
 	if(speaker != captive || cleaning_up)
@@ -1473,13 +1947,10 @@
 	if(language && (initial(language.flags) & SIGNLANG))
 		to_chat(speaker, span_warning("我在黑暗中比划，却没有一双眼睛能看见。"))
 		return
-	to_chat(speaker, span_notice("我向外唤道：“[message]”"))
-	host.show_message(span_notice("我腹中传来一阵闷闷的话语：“[message]”"), MSG_AUDIBLE)
-	// 腹中的话语当作悄悄话传递：两格内的人能听清字句，再远便什么也听不见。
-	for(var/mob/listener in get_hearers_in_view(2, host))
-		if(listener == host || listener == speaker)
-			continue
-		listener.show_message(span_notice("从[host]腹中传来一阵闷闷的话语：“[message]”"), MSG_AUDIBLE)
+	// 原话不在腹中按七格范围直接播出去；改以宿主所在位置为声源，按耳语的距离重新交给标准说话通道。
+	// 这样格式、听者判定、失聪与语言处理都走原版管线，只是声音传得很近。
+	var/list/spans = speech_args[SPEECH_SPANS] || list()
+	speaker.send_speech(message, 1, host, speaker.bubble_icon, spans, language, MODE_WHISPER, message)
 
 // 所有表情都经由 /datum/emote/run_emote 分发：腹中猎物改用私密转达，其余情况原样交回上游。
 /datum/emote/run_emote(mob/user, params, type_override, intentional = FALSE, targetted = FALSE, anthro_noise = FALSE, travel = null, erp = FALSE)
@@ -1513,18 +1984,26 @@
 	var/has_audio = emote_sound && emote_sound.file && (!emote.only_forced_audio || !intentional)
 	if(has_audio)
 		host.playsound_local(get_turf(host), null, emote.snd_vol, FALSE, speaker.get_emote_pitch(), S = emote_sound, muffled = SOUND_MUFFLE_SOFT)
-	if(has_audio || emote.emote_type == EMOTE_AUDIBLE)
-		// 去掉句末的句号，方便把动作描述嵌进"听着像是……"。
-		var/flavor = message
-		if(length(flavor) && copytext(flavor, length(flavor)) == "。")
-			flavor = copytext(flavor, 1, length(flavor))
-		for(var/mob/listener in get_hearers_in_view(2, host))
-			if(listener == host || listener == speaker)
-				continue
-			if(has_audio)
-				// 旁人听到的闷响音量减半，同样做闷化处理。
-				listener.playsound_local(get_turf(listener), null, round(emote.snd_vol * 0.5), FALSE, speaker.get_emote_pitch(), S = emote_sound, muffled = SOUND_MUFFLE_SOFT)
-			listener.show_message(span_notice("从[host]腹中隐约传出一阵闷响，听着像是[flavor]。"), MSG_AUDIBLE)
+	// 同腹中的其他人始终能感知这具身体里的动静，纯动作表情也看得见；
+	// 腹外的人只在有声或带音效时才会察觉，免得隔着血肉把动作也看穿。
+	var/audible = has_audio || emote.emote_type == EMOTE_AUDIBLE
+	for(var/mob/listener in get_hearers_in_view(2, host))
+		if(listener == host || listener == speaker)
+			continue
+		var/same_belly = FALSE
+		if(istype(listener.loc, /obj/effect/z121_serpent_stomach))
+			var/obj/effect/z121_serpent_stomach/found_belly = listener.loc
+			same_belly = found_belly.host == host
+		if(!same_belly && !audible)
+			continue
+		if(has_audio)
+			// 旁人听到的闷响音量减半，同样做闷化处理。
+			listener.playsound_local(get_turf(listener), null, round(emote.snd_vol * 0.5), FALSE, speaker.get_emote_pitch(), S = emote_sound, muffled = SOUND_MUFFLE_SOFT)
+		if(same_belly)
+			var/kind = audible ? "一阵闷响" : "一阵轻微的动静"
+			listener.show_message(span_notice("身旁传来[kind]：<b>[speaker]</b> [message]"), MSG_AUDIBLE)
+		else
+			listener.show_message(span_notice("从[host]腹中隐约传出一阵闷响：<b>[speaker]</b> [message]"), MSG_AUDIBLE)
 	return TRUE
 
 /obj/effect/z121_serpent_stomach/proc/pause_ai()
@@ -1624,6 +2103,11 @@
 	advance_rot()
 	// 灵魂离体或死亡后循环音会留在旧客户端上，每秒对一次账。
 	sync_loop_sound()
+	// 宿主正被开刀时，腹中的猎物会隔着血肉感到外头的动作。
+	surgery_notice()
+	// 托着肚子的手一旦被占用，托举立刻失效，旁人能看到放下动作。
+	if(controller?.belly_held && !controller.hold_intact())
+		controller.release_hold("手一松，腹中的分量又沉沉坠了下来。")
 	// 暂停期间不累积灼烧与腐食计时，恢复后也不会补算。
 	if(controller?.digestion_enabled && controller.stomach_functional())
 		controller.stomach_halt_warned = FALSE
@@ -1648,9 +2132,8 @@
 				to_chat(host, span_warning("我的胃徒劳地痉挛着，里面全是金属，没有可以消化的血肉。我得把它吐出去。"))
 		else if(!digestion.fully_skeletonized())
 			burn_accum += elapsed
-			while(burn_accum >= 10 SECONDS && digestion && !digestion.fully_skeletonized())
-				burn_accum -= 10 SECONDS
-				burn_prey()
+			// 揉按期间蚀得更急：灼烧间隔由十秒缩短到五秒。
+			settle_burns(controller?.kneading() ? 5 SECONDS : 10 SECONDS)
 			advance_digestion()
 		else if(!digestion.completed)
 			// 血肉已被蚀尽：消化完成，此后不再提供营养，也不自动排出。
@@ -1668,10 +2151,17 @@
 				holding_remains = TRUE
 				qdel(captive)
 				return
+			// 完全消化：人形连骨架也一并化尽，连尸体都不留，随身物品仍收在腹中。
+			if(controller?.full_digestion && ishuman(captive))
+				to_chat(host, span_notice("连那副骨架也在酸液里化开了，腹中再没剩下什么，只剩一堆随身之物。"))
+				save_items()
+				holding_remains = TRUE
+				qdel(captive)
+				return
 			if(z121_serpent_has_metal_limbs(captive))
 				to_chat(host, span_warning("血肉蚀尽了，剩下的只有蚀不掉的金属义体。真是扫兴，该把它吐出去了。"))
 			else
-				to_chat(host, span_notice("我的肚子发出一声满足的咕噜，这一餐吃干净了。是时候把残骸排出去。"))
+				to_chat(host, span_notice("我的肚子发出一声满足的咕噜，是时候把残骸排出去。"))
 			if(!QDELETED(captive) && captive.stat != DEAD)
 				to_chat(captive, span_userdanger("最后一丝血肉也被蚀尽，我只剩一副支撑着意识的骨架。"))
 		// 消化期间腹部偶尔发出腹鸣，周围的人也听得见。
@@ -1689,8 +2179,8 @@
 			to_chat(captive, span_userdanger("黑暗更深地侵入血肉，躯体边缘传来的感觉正一点点变得陌生。"))
 	update_presentation()
 	if(world.time >= next_auto_struggle)
-		next_auto_struggle += 10 SECONDS
-		// 无账号的非玩家心智仍可自动挣扎；玩家掉线或离魂后不自动接管。
+		next_auto_struggle += 5 SECONDS
+		// 无账号的非玩家心智仍可自动挣扎，每五秒挣一次；玩家掉线或离魂后不自动接管。
 		if(!digestion.has_player_owner() && captive.stat != DEAD)
 			container_resist(captive)
 			if(QDELETED(src) || cleaning_up)
@@ -1706,7 +2196,6 @@
 		if(!bed_notice_sent && napper.eyesclosed && napper.stat != DEAD)
 			bed_notice_sent = TRUE
 			to_chat(napper, span_notice("我很快就要睡着了，真是一张舒服又奇怪的床……"))
-		// 引擎把"躺在地上"的入睡门槛设成 25、床铺是 12；这里每两秒补 2 点，约十四秒就能越线。
 		// 腹部直接视作床铺：重甲与"裸睡者"在引擎里会拒绝的地面入睡，这里不再拦截。
 		if(napper.eyesclosed && napper.stat != DEAD && world.time >= next_sleep_boost)
 			next_sleep_boost = world.time + 2 SECONDS
@@ -1746,19 +2235,17 @@
 
 /obj/effect/z121_serpent_stomach/proc/on_captive_deleted()
 	SIGNAL_HANDLER
-	// 消化完成后的销毁：物品已收进腹中，容器继续保管残骸，等待宿主吐出。
-	if(holding_remains)
-		unregister_captive()
-		captive = null
-		digestion = null
-		// 猎物已化尽，只余残骸；减速随之按剩下的分量重算。
-		controller?.refresh_speed()
-		return
 	// 外部删除只保全物品，不补发尚未消化的营养，也不递归删除正在销毁的角色。
-	save_items()
+	var/remains = holding_remains
+	if(!remains)
+		save_items()
 	unregister_captive()
 	captive = null
 	digestion = null
+	// 消化完成后的销毁：物品已收进腹中，容器继续保管残骸；减速随之按剩下的分量重算。
+	if(remains)
+		controller?.refresh_speed()
+		return
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(qdel), src), 0)
 
 /obj/effect/z121_serpent_stomach/proc/unregister_captive()
@@ -1768,13 +2255,15 @@
 // 腹内循环闷响：一次只播一个片段，按片段长度重发；灵魂离体后没人再发，声音自然停下。
 /datum/looping_sound/z121_serpent_loop
 	mid_sounds = 'modular_z121/sound/vore/prey/loop.ogg'
-	volume = 30
+	// 贴身处最清楚，隔开几格就只剩隐约的闷响；不再直接推给客户端，所以音量按场地音来定。
+	volume = 100
 	reserve_random_channel = TRUE
 	never_native_repeat = TRUE
 
-/datum/looping_sound/z121_serpent_loop/New(mob/living/_parent)
-	// direct 模式只把声音送给父对象本人；_direct 必须显式传入，New 会用参数覆盖类型默认值。
-	. = ..(_parent, FALSE, TRUE)
+/datum/looping_sound/z121_serpent_loop/New(atom/_parent)
+	// 不用 direct：声音挂在角色所在的位置由服务端播放，随角色移动、离开或销毁自然收束，
+	// 不会像客户端直推那样在灵魂离体后留下没人停的残留频道。
+	. = ..(_parent, FALSE, FALSE)
 	// 重发间隔取片段本身的长度，rustg 取不到时退回 10 秒。
 	var/length = SSsounds.get_sound_length(mid_sounds)
 	if(!length)
@@ -1788,7 +2277,7 @@
 	belly_loop.stop(TRUE)
 	QDEL_NULL(belly_loop)
 
-// 循环音跟着灵魂走：活着且有客户端就播放，死亡或离体就停。
+// 循环音照着腹中角色所在的位置播放：活着且有客户端就响，死亡、离体或容器销毁就停。
 /obj/effect/z121_serpent_stomach/proc/sync_loop_sound()
 	if(QDELETED(captive))
 		return
@@ -2000,6 +2489,47 @@
 			listener.mob?.stop_sound_channel(channel)
 		SSsounds.free_datum_channels(src)
 	source_ref = null
+	return ..()
+
+// 找出两只空手，用来托住腹部；断手与缺失的手不算。
+/proc/z121_serpent_free_hands(mob/living/carbon/human/host)
+	var/list/free = list()
+	for(var/index in 1 to length(host.held_items))
+		if(host.held_items[index])
+			continue
+		if(!host.has_hand_for_held_index(index))
+			continue
+		free += index
+		if(length(free) >= 2)
+			break
+	return free
+
+// 托着肚子时占住双手的握持物，与提衣摆的 hem_grip 同理：松手即解除托举。
+/obj/item/z121_belly_grip
+	name = "腹下"
+	desc = "托着沉甸甸腹部的一双手。"
+	icon = 'icons/mob/roguehudgrabs.dmi'
+	icon_state = "grabbing"
+	item_state = "grabbing"
+	item_flags = ABSTRACT | NOBLUDGEON
+	w_class = WEIGHT_CLASS_HUGE
+	resistance_flags = INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | UNACIDABLE | ACID_PROOF
+	no_effect = TRUE
+	experimental_inhand = FALSE
+	experimental_onhip = FALSE
+	drop_sound = 'sound/blank.ogg'
+	pickup_sound = 'sound/blank.ogg'
+	var/datum/component/z121_serpent_belly/controller
+
+/obj/item/z121_belly_grip/dropped(mob/user)
+	. = ..()
+	if(!QDELETED(controller))
+		controller.release_hold("手一松，腹中的分量又沉沉坠了下来。")
+	if(!QDELETED(src))
+		qdel(src)
+
+/obj/item/z121_belly_grip/Destroy()
+	controller = null
 	return ..()
 
 #include "serpent_belly_magic.dm"
