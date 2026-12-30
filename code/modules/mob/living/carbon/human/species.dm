@@ -1444,7 +1444,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 		var/message_hit_area = ""
 		if(selzone)
 			message_hit_area = "的[span_userdanger(parse_zone(selzone, affecting))]"
-		var/attack_message = "[user] [message_verb] [target][message_hit_area]!"
+		var/attack_message = "[user][message_verb][target][message_hit_area]！"
 		var/attack_message_local = "[user][message_verb]我[message_hit_area]！"
 		target.visible_message(span_danger("[attack_message][target.next_attack_msg.Join()]"),\
 			span_danger("[attack_message_local][target.next_attack_msg.Join()]"), null, COMBAT_MESSAGE_RANGE)
@@ -1752,7 +1752,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 				target.visible_message(span_danger("[user.name]一脚踢退了[target.name]！"),
 				span_danger("我被[user.name]一脚踢退了！"), span_hear("我听到激烈的扭打声，随后是一声重响！"), COMBAT_MESSAGE_RANGE, user)
 				to_chat(user, span_danger("我一脚踢退了[target.name]！"))
-				log_combat(user, target, "踢击了", "将其击退")
+				log_combat(user, target, "踢击了", addition = "（目标被击退）")
 
 			else
 				if((stander && target.stamina >= target.max_stamina) || target.IsOffBalanced()) //if you are kicked while fatigued, you are knocked down no matter what
@@ -1766,7 +1766,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 						target.visible_message(span_danger("[user.name]把[target.name]拽倒在地！"),
 						span_danger("[user.name]的尾巴把我拽倒了！"), span_hear("我听到激烈的扭打声，随后是一声重响！"), COMBAT_MESSAGE_RANGE, user)
 						to_chat(user, span_danger("我把[target.name]拽倒在地！"))
-					log_combat(user, target, "踢击了", "将其击倒")
+					log_combat(user, target, "踢击了", addition = "（目标倒地）")
 
 		if(shove_blocked && !target.is_shove_knockdown_blocked() && !target.buckled)
 			var/directional_blocked = FALSE
@@ -1792,7 +1792,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 					target.visible_message(span_danger("[user.name]用尾巴扫倒了[target.name]！"),
 									span_danger("我被[user.name]的尾巴扫倒了！"), span_hear("我听到激烈的扭打声，随后是一声重响！"), COMBAT_MESSAGE_RANGE, user)
 					to_chat(user, span_danger("我用尾巴扫倒了[target.name]！"))
-				log_combat(user, target, "踢击了", "将其击倒")
+				log_combat(user, target, "踢击了", addition = "（目标倒地）")
 			else if(target_table)
 				target.Knockdown(SHOVE_KNOCKDOWN_TABLE)
 				target.drop_all_held_items()
@@ -1806,7 +1806,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 									span_danger("[user.name]用尾巴把我推到了[target_table]上！"), span_hear("我听到激烈的扭打声，随后是一声重响！"), COMBAT_MESSAGE_RANGE, user)
 					to_chat(user, span_danger("我用尾巴把[target.name]推到了[target_table]上！"))
 					target.throw_at(target_table, 1, 1, null, FALSE) //1 speed throws with no spin are basically just forcemoves with a hard collision check
-				log_combat(user, target, "踢击了", "将其踢到 [target_table]（桌子）上")
+				log_combat(user, target, "踢击了", addition = "（目标被踢到[target_table]上）")
 			else if(target_collateral_mob)
 				target.Knockdown(SHOVE_KNOCKDOWN_HUMAN)
 				target.drop_all_held_items()
@@ -1819,7 +1819,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 					target.visible_message(span_danger("[user.name]的尾巴把[target.name]扫向了[target_collateral_mob.name]！"),
 						span_danger("[user.name]的尾巴把我扫向了[target_collateral_mob.name]！"), span_hear("我听到激烈的扭打声，随后是一声重响！"), COMBAT_MESSAGE_RANGE, user)
 					to_chat(user, span_danger("我用尾巴把[target.name]扫向了[target_collateral_mob.name]！"))
-				log_combat(user, target, "踢击了", "使其撞向 [target_collateral_mob.name]")
+				log_combat(user, target, "踢击了", addition = "（目标撞上了[target_collateral_mob.name]）")
 		else
 			if(!HAS_TRAIT(user, TRAIT_LAMIAN_TAIL))
 				target.visible_message(span_danger("[user.name]踢中了[target.name]！"),
@@ -1894,7 +1894,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 /datum/species/proc/spec_attacked_by(obj/item/I, mob/living/user, obj/item/bodypart/affecting, intent, mob/living/carbon/human/H, selzone)
 	// Allows you to put in item-specific reactions based on species
 	if(user != H)
-		if(H.check_shields(I, I.force, "the [I.name]", MELEE_ATTACK, I.armor_penetration))
+		if(H.check_shields(I, I.force, "[I.name]", MELEE_ATTACK, I.armor_penetration))
 			return 0
 	if(H.check_block())
 		H.visible_message(span_warning("[H]挡住了[I]！"), \
@@ -2023,13 +2023,13 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 					H.emote("embed")
 					H.Stun(10)
 					playsound(H.loc, "genblunt", 100, FALSE, -1)
-					user.visible_message(span_notice("[user]将[I]刺入了[H]的[affecting.name]！"), span_notice("我将[I]刺入了[H]的[affecting.name]。"))
+					user.visible_message(span_notice("[user]将[I]刺入了[H]的[affecting.get_limb_display_name()]！"), span_notice("我将[I]刺入了[H]的[affecting.get_limb_display_name()]。"))
 					var/list/targets = list(H)
 					if(do_after_mob(user,targets, 10, progress = 0, uninterruptible = 1, required_mobility_flags = null))
 						affecting.receive_damage(I.embedding.embedded_unsafe_removal_pain_multiplier*I.w_class) //It hurts to rip it out, get surgery you dingus.
 						H.emote("paincrit", forced = TRUE)
 						playsound(H, 'sound/foley/flesh_rem.ogg', 100, TRUE, -2)
-						user.visible_message(span_notice("[user]从[H]的[affecting.name]中猛地拔出了[I]！"), span_notice("我从[H]的[affecting.name]中猛地拔出了[I]。"))
+						user.visible_message(span_notice("[user]从[H]的[affecting.get_limb_display_name()]中猛地拔出了[I]！"), span_notice("我从[H]的[affecting.get_limb_display_name()]中猛地拔出了[I]。"))
 			I.do_special_attack_effect(user, affecting, intent, H, selzone)
 			if(user.mind)
 				user.dodgetime = (clamp(user.dodgetime - 2, 0, CLICK_CD_DODGE))

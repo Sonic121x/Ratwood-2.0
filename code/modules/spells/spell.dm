@@ -290,10 +290,10 @@ GLOBAL_LIST_INIT(spells, typesof(/obj/effect/proc_holder/spell)) //needed for th
 	if(skill_level > 0)
 		var/skill_mod = chargetime * skill_level * CHARGE_REDUCTION_PER_SKILL
 		if(skill_mod > 0)
-			breakdown += span_smallgreen("  技能：-[DisplayTimeText(skill_mod)]")
+			breakdown += span_smallgreen("  技能：-[DisplayTimeText(skill_mod, chinese = TRUE)]")
 	var/magedex_mult = user.get_magedex_penalty_mult()
 	if(magedex_mult > 0)
-		breakdown += span_smallred("  护甲不合身：+[DisplayTimeText(chargetime * magedex_mult)]")
+		breakdown += span_smallred("  护甲不合身：+[DisplayTimeText(chargetime * magedex_mult, chinese = TRUE)]")
 	if(HAS_TRAIT(user, TRAIT_LEYLINE_HASTE))
 		breakdown += span_smallgreen("  <font color='#00e1ff'>地脉 (-25%)</font>")
 	return breakdown
@@ -303,11 +303,11 @@ GLOBAL_LIST_INIT(spells, typesof(/obj/effect/proc_holder/spell)) //needed for th
 	if(user.STAINT > SPELL_SCALING_THRESHOLD)
 		var/diff = min(user.STAINT, user.get_int_scaling_cap()) - SPELL_SCALING_THRESHOLD
 		var/int_mod = initial(recharge_time) * diff * COOLDOWN_REDUCTION_PER_INT
-		breakdown += span_smallgreen("  智力：-[DisplayTimeText(int_mod)]")
+		breakdown += span_smallgreen("  智力：-[DisplayTimeText(int_mod, chinese = TRUE)]")
 	else if(user.STAINT < SPELL_SCALING_THRESHOLD)
 		var/diffy = SPELL_SCALING_THRESHOLD - user.STAINT
 		var/int_mod = initial(recharge_time) * diffy * COOLDOWN_REDUCTION_PER_INT
-		breakdown += span_smallred("  智力：+[DisplayTimeText(int_mod)]")
+		breakdown += span_smallred("  智力：+[DisplayTimeText(int_mod, chinese = TRUE)]")
 	return breakdown
 
 /obj/effect/proc_holder/spell/proc/get_fatigue_breakdown(mob/living/user)
@@ -365,22 +365,22 @@ GLOBAL_LIST_INIT(spells, typesof(/obj/effect/proc_holder/spell)) //needed for th
 	if(base_ct > 0)
 		var/dynamic_ct = user ? calculate_chargetime(user) : base_ct
 		if(dynamic_ct != base_ct)
-			stats += span_info("蓄力时间：[DisplayTimeText(base_ct)]（当前：[DisplayTimeText(dynamic_ct)]）")
+			stats += span_info("蓄力时间：[DisplayTimeText(base_ct, chinese = TRUE)]（当前：[DisplayTimeText(dynamic_ct, chinese = TRUE)]）")
 			if(user)
 				stats += get_chargetime_breakdown(user)
 		else
-			stats += span_info("蓄力时间：[DisplayTimeText(base_ct)]")
+			stats += span_info("蓄力时间：[DisplayTimeText(base_ct, chinese = TRUE)]")
 	else
 		stats += span_info("蓄力时间：无")
 	var/base_cd = initial(recharge_time)
 	if(base_cd)
 		var/dynamic_cd = user ? calculate_cooldown(user) : base_cd
 		if(dynamic_cd != base_cd)
-			stats += span_info("冷却时间：[DisplayTimeText(base_cd)]（当前：[DisplayTimeText(dynamic_cd)]）")
+			stats += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]（当前：[DisplayTimeText(dynamic_cd, chinese = TRUE)]）")
 			if(user)
 				stats += get_cooldown_breakdown(user)
 		else
-			stats += span_info("冷却时间：[DisplayTimeText(base_cd)]")
+			stats += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]")
 	var/base_fd = releasedrain
 	if(base_fd > 0)
 		var/dynamic_fd = user ? calculate_fatigue_drain(user) : base_fd

@@ -41,7 +41,7 @@
 
 /datum/action/cooldown/spell/frozen_mist/get_spell_statistics(mob/living/user)
 	var/list/stats = ..()
-	stats += span_info("伤害：每秒 5–[tick_damage] 点灼伤（在雾中最多持续 [DisplayTimeText(mist_duration)]）")
+	stats += span_info("伤害：每秒 5–[tick_damage] 点灼伤（在雾中最多持续 [DisplayTimeText(mist_duration, chinese = TRUE)]）")
 	return stats
 
 /datum/action/cooldown/spell/frozen_mist/cast(atom/cast_on)

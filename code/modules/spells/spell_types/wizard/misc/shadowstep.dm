@@ -72,7 +72,7 @@
 /obj/effect/proc_holder/spell/invoked/shadowstep/proc/tp(mob/user)
 	if(destination_turf)
 		if(do_teleport(user, destination_turf, no_effects=TRUE))
-			log_admin("[user.real_name]([key_name(user)] Shadowstepped from X:[user_turf.x] Y:[user_turf.y] Z:[user_turf.z] to X:[destination_turf.x] Y:[destination_turf.y] Z:[destination_turf.z] in area: [get_area(destination_turf)]")
+			log_admin("[user.real_name]([key_name(user)]) 使用影踏从 X:[user_turf.x] Y:[user_turf.y] Z:[user_turf.z] 移动至 X:[destination_turf.x] Y:[destination_turf.y] Z:[destination_turf.z]，所在区域：[get_building_area_display(destination_turf) || get_area(destination_turf)]")
 			if(user.m_intent == MOVE_INTENT_SNEAK)
 				playsound(user_turf, 'sound/magic/shadowstep.ogg', 20, FALSE)
 				playsound(destination_turf, 'sound/magic/shadowstep.ogg', 20, FALSE)

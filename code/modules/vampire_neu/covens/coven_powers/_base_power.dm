@@ -1,8 +1,8 @@
 /datum/coven_power
 	/// Name of the Discipline power
-	var/name = "Discipline power name"
+	var/name = "血族异能名称"
 	/// Description of the Discipline power
-	var/desc = "Discipline power description"
+	var/desc = "血族异能说明"
 
 	/* BASIC INFORMATION */
 	/// What rank of the Discipline this Discipline power belongs to.
@@ -86,7 +86,7 @@
 	src.discipline = discipline
 
 	desc += "\n\n消耗：[vitae_cost] 命髓"
-	desc += "\n冷却时间：[cooldown_length > 0 ? DisplayTimeText(cooldown_length) : "无"]"
+	desc += "\n冷却时间：[cooldown_length > 0 ? DisplayTimeText(cooldown_length, chinese = TRUE) : "无"]"
 	desc += "\n右键点击切换此盟会的能力等级，按住 Alt 右键点击可反向切换。"
 
 /**
@@ -203,7 +203,7 @@
 					return FALSE
 			if (found_power.get_cooldown())
 				if (alert)
-					to_chat(owner, span_warning("你必须等到[found_power]的冷却结束才能启用[src]，还需[DisplayTimeText(found_power.get_cooldown())]。"))
+					to_chat(owner, span_warning("你必须等到[found_power]的冷却结束才能启用[src]，还需[DisplayTimeText(found_power.get_cooldown(), chinese = TRUE)]。"))
 				return FALSE
 
 	//the user cannot afford the power's vitae expenditure
@@ -215,7 +215,7 @@
 	//the power's cooldown has not elapsed
 	if (get_cooldown())
 		if (alert)
-			to_chat(owner, span_warning("[src]仍在冷却中，还需[DisplayTimeText(get_cooldown())]！"))
+			to_chat(owner, span_warning("[src]仍在冷却中，还需[DisplayTimeText(get_cooldown(), chinese = TRUE)]！"))
 		return FALSE
 
 	//status checks
@@ -601,7 +601,7 @@
  * Overridable proc handling the combat log created by using this power.
  */
 /datum/coven_power/proc/do_logging(target)
-	log_combat(owner, target ? target : owner, "casted the power [src.name] of the Discipline [discipline.name] on")
+	log_combat(owner, target ? target : owner, "施法影响了", null, "（血族异能：[discipline.name]，能力：[src.name]）")
 
 /**
  * Overridable proc handling the power's duration, which is a timer that triggers the
@@ -951,20 +951,20 @@
 	if(owner)
 		to_chat(owner, span_boldnotice("你获得了[amount]点[discipline.name]经验，原因：[reason]"))
 
-	log_admin("[key_name(usr)] granted [amount] XP to [key_name(owner)] in [discipline.name] for: [reason]")
+	log_admin("[key_name(usr)]给予了[key_name(owner)][amount]点[discipline.name]经验，原因：[reason]")
 
 /// Admin proc to view XP statistics
 /datum/coven_power/proc/admin_view_xp_stats()
 	if(!discipline)
-		return "No discipline found"
+		return "未找到对应的血族异能"
 
 	var/stats = ""
-	stats += "=== XP STATISTICS FOR [discipline.name] ===\n"
-	stats += "Current Level: [discipline.level]/[discipline.max_level]\n"
-	stats += "Experience: [discipline.experience]/[discipline.experience_needed]\n"
-	stats += "Research Points: [discipline.research_points]\n"
-	stats += "Powers Known: [length(discipline.known_powers)]\n"
-	stats += "Last Action Context: [last_action_context || "None"]\n"
-	stats += "Last Critical: [last_use_was_critical ? "Yes" : "No"]\n"
+	stats += "=== [discipline.name]经验统计 ===\n"
+	stats += "当前等级：[discipline.level]/[discipline.max_level]\n"
+	stats += "经验值：[discipline.experience]/[discipline.experience_needed]\n"
+	stats += "研究点数：[discipline.research_points]\n"
+	stats += "已掌握的能力数量：[length(discipline.known_powers)]\n"
+	stats += "上次行动类型：[get_coven_action_context_display(last_action_context)]\n"
+	stats += "上次是否大成功：[last_use_was_critical ? "是" : "否"]\n"
 
 	return stats

@@ -321,7 +321,7 @@
 		if(user.buckled)
 			user.buckled.unbuckle_mob(user, TRUE)
 		if(do_teleport(user, destination_turf, no_effects=TRUE))
-			log_admin("[user.real_name]([key_name(user)]) 使用暗影步从 X:[user_turf.x] Y:[user_turf.y] Z:[user_turf.z] 移动至 X:[destination_turf.x] Y:[destination_turf.y] Z:[destination_turf.z]，所在区域：[get_area(destination_turf)]")
+			log_admin("[user.real_name]([key_name(user)]) 使用遁逸从 X:[user_turf.x] Y:[user_turf.y] Z:[user_turf.z] 移动至 X:[destination_turf.x] Y:[destination_turf.y] Z:[destination_turf.z]，所在区域：[get_building_area_display(destination_turf) || get_area(destination_turf)]")
 			if(user.m_intent == MOVE_INTENT_SNEAK)
 				playsound(user_turf, pick(sounds), 20, TRUE)
 				playsound(destination_turf, pick(sounds), 20, TRUE)
@@ -498,13 +498,13 @@
 		playsound(get_turf(src), 'sound/magic/decoylaugh.ogg', 20, TRUE, -6)
 		qdel(active_dummy)
 		active_dummy_ref = null
-		to_chat(user, span_notice("你停用了 \the [src]。"))
+		to_chat(user, span_notice("你停用了[src]。"))
 		new /obj/effect/temp_visual/gravpush(get_turf(src))
 	else
 		playsound(get_turf(src), 'sound/magic/decoylaugh.ogg', 20, TRUE, -6)
 		var/obj/effect/dummy/parlor_trick/C = new/obj/effect/dummy/parlor_trick(user.drop_location())
 		C.activate(user, saved_appearance, src)
-		to_chat(user, span_notice("你启用了 \the [src]。"))
+		to_chat(user, span_notice("你启用了[src]。"))
 		new /obj/effect/temp_visual/gravpush(get_turf(src))
 
 /obj/item/melee/touch_attack/parlor_trick/proc/disrupt(delete_dummy = 1)

@@ -366,7 +366,7 @@
 			return FALSE
 		// snowflake check for blocking mouthgrabs on biting deadites
 		if(L.zone_selected == BODY_ZONE_PRECISE_MOUTH && istype(mouth, /obj/item/grabbing/bite))
-			to_chat(L, span_warning("[src]正在咬着什么东西时，你没法去抓[src.p_their()]的嘴！"))
+			to_chat(L, span_warning("[src]正咬着东西，我没法抓住[src.p_their()]嘴！"))
 			return FALSE
 	return TRUE
 
@@ -1515,7 +1515,7 @@
 // Override if a certain type of mob should be behave differently when stripping items (can't, for example)
 /mob/living/stripPanelUnequip(obj/item/what, mob/who, where)
 	if(!what.canStrip(who))
-		to_chat(src, span_warning("我没法取下\the [what.name]，它似乎卡住了！"))
+		to_chat(src, span_warning("我没法取下[what.name]，它似乎卡住了！"))
 		return
 
 	if(!has_active_hand()) //can't attack without a hand.
@@ -1531,7 +1531,7 @@
 		return
 
 	if(istype(src, /mob/living/carbon/spirit))
-		to_chat(src, span_warning("我的手直接穿过了\the [what]！"))
+		to_chat(src, span_warning("我的手直接穿过了[what]！"))
 		return
 
 	var/surrender_mod = 1
@@ -1539,7 +1539,7 @@
 	if(isliving(who))
 		var/mob/living/L = who
 		if(L.cmode && L.mobility_flags & MOBILITY_STAND && !L.restrained())
-			to_chat(src, span_warning("我没法把\the [what]脱下来，对方绷得太紧了！"))
+			to_chat(src, span_warning("我没法把[what]脱下来，对方绷得太紧了！"))
 			return
 		if(L.compliance || L.surrendering)
 			surrender_mod = 0.5
@@ -1583,7 +1583,7 @@
 /mob/living/stripPanelEquip(obj/item/what, mob/who, where)
 	what = src.get_active_held_item()
 	if(what && (HAS_TRAIT(what, TRAIT_NODROP)))
-		to_chat(src, span_warning("我没法把\the [what.name]穿到[who]身上，它粘在我手上了！"))
+		to_chat(src, span_warning("我没法把[what.name]穿到[who]身上，它粘在我手上了！"))
 		return
 	if(what)
 		var/list/where_list
@@ -1596,7 +1596,7 @@
 			final_where = where
 
 		if(!what.mob_can_equip(who, src, final_where, TRUE, TRUE))
-			to_chat(src, span_warning("\The [what.name]不适合穿在那个位置！"))
+			to_chat(src, span_warning("[what.name]不适合穿在那个位置！"))
 			return
 
 		var/surrender_mod = 1
@@ -1604,7 +1604,7 @@
 		if(isliving(who))
 			var/mob/living/L = who
 			if(L.cmode && L.mobility_flags & MOBILITY_STAND)
-				to_chat(src, span_warning("我没法把\the [what]穿到对方身上，他们绷得太紧了！"))
+				to_chat(src, span_warning("我没法把[what]穿到对方身上，他们绷得太紧了！"))
 				return
 			if(L.compliance || L.surrendering)
 				surrender_mod = 0.5

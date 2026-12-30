@@ -453,7 +453,7 @@
 	M.swinging = TRUE
 	M.face_atom(src)
 	if(M.melee_damage_upper == 0)
-		visible_message(span_notice("\The [M] [pick(M.a_intent.attack_verb)] [src]."), \
+		visible_message(span_notice("[M][pick(M.a_intent.attack_verb)][src]！"), \
 						span_notice("[M][pick(M.a_intent.attack_verb)]我！"), null, COMBAT_MESSAGE_RANGE)
 		return FALSE
 	if(HAS_TRAIT(M, TRAIT_PACIFISM))
@@ -516,7 +516,7 @@
 	else
 		adjustStaminaLoss(shock_damage)
 	visible_message(
-		span_danger("[src]被[source]电击了！"), \
+		span_danger("[src]被[combat_shock_source_display(source)]电击了！"), \
 		span_danger("我感到一股强大的电流穿过全身！"), \
 		span_hear("我听到一声响亮的电流爆裂声。") \
 	)

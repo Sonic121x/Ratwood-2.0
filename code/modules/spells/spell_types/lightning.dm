@@ -52,7 +52,7 @@
 	Snd=sound(null, repeat = 0, wait = 1, channel = Snd.channel) //byond, why you suck?
 	playsound(get_turf(user),Snd,50,FALSE)// Sorry MrPerson, but the other ways just didn't do it the way i needed to work, this is the only way.
 	if(get_dist(user,target)>range)
-		to_chat(user, span_warning("[target.p_theyre(TRUE)]离得太远了！"))
+		to_chat(user, span_warning("[target.p_they(TRUE)]离得太远了！"))
 		Reset(user)
 		return
 

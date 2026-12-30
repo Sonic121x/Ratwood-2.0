@@ -66,7 +66,7 @@
 							var/obj/item/bodypart/part = X
 							if(item_to_retrieve in part.embedded_objects)
 								part.remove_embedded_object(item_to_retrieve)
-								to_chat(C, span_warning("嵌在你[part.name]里的[item_to_retrieve]神秘地消失了。真是走运！"))
+								to_chat(C, span_warning("嵌在你[part.get_limb_display_name()]里的[item_to_retrieve]神秘地消失了。真是走运！"))
 								break
 					else if(isliving(M))
 						var/mob/living/simple_holder = M

@@ -74,7 +74,7 @@
 		for(var/obj/item/I in held_items)
 			if(I.force >= 10)
 				ADD_TRAIT(I, TRAIT_NODROP, "frenzy")
-	log_combat(src, src, "enters frenzy!")
+	log_combat(src, src, "进入狂乱")
 	beast_take_over()
 	GLOB.frenzy_list += src
 
@@ -86,7 +86,7 @@
 	for(var/obj/item/I in held_items)
 		REMOVE_TRAIT(I, TRAIT_NODROP, "frenzy")
 	beast_release()
-	log_combat(src, src, "exits frenzy!")
+	log_combat(src, src, "退出狂乱")
 	GLOB.frenzy_list -= src
 	clear_frenzy_cache()
 	last_frenzy_check = world.time

@@ -49,7 +49,7 @@
 	if(steady_aim)
 		. += span_info("这件武器具有<b>稳定瞄准</b>：我瞄准四肢、手脚或面部，与瞄准胸口一样轻松。")
 	if(chambered)
-		. += span_info("里面装着\a [chambered.name]。")
+		. += span_info("枪膛里装着一颗[chambered.name]。")
 	if(special)
 		. += special.get_examine()
 

@@ -58,7 +58,7 @@
 					var/obj/item/organ/organ = item_to_retrieve
 					if(organ.owner)
 						// If this code ever runs I will be happy
-						log_combat(L, organ.owner, "magically removed [organ.name] from", addition="INTENT: [uppertext(L.a_intent)]")
+						log_combat(L, organ.owner, "用魔法摘除了", addition="（器官：[organ.name]）", intent=L.a_intent?.name)
 						organ.Remove(organ.owner)
 			else
 				while(!isturf(item_to_retrieve.loc) && infinite_recursion < 10) //if it's in something you get the whole thing.
@@ -75,7 +75,7 @@
 								var/obj/item/bodypart/part = X
 								if(item_to_retrieve in part.embedded_objects)
 									part.remove_embedded_object(item_to_retrieve)
-									to_chat(C, span_warning("嵌在你[L]身上的[item_to_retrieve]神秘地消失了。真是走运！"))
+									to_chat(C, span_warning("嵌在你[part.get_limb_display_name()]里的[item_to_retrieve]神秘地消失了。真是走运！"))
 									break
 						item_to_retrieve = item_to_retrieve.loc
 					infinite_recursion += 1

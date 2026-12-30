@@ -107,7 +107,7 @@
 	icon_state = "[initial(icon_state)][armed]"
 
 /obj/item/restraints/legcuffs/beartrap/suicide_act(mob/user)
-	user.visible_message("<span class='suicide'>[user]正把[user.p_their()]脑袋往[src.name]里塞！看起来[user.p_theyre()]是想自杀！</span>")
+	user.visible_message("<span class='suicide'>[user]正把自己的脑袋往[src.name]里塞！看起来[user.p_they()]是想自杀！</span>")
 	playsound(loc, 'sound/blank.ogg', 50, TRUE, -1)
 	return (BRUTELOSS)
 
@@ -197,7 +197,7 @@
 		return
 	for(var/obj/structure/fluff/traveltile/TT in range(1, src)) // don't allow armed traps to be placed near travel tiles
 		close_trap(FALSE)
-		log_combat(user, src, "armed and dropped [src] near travel tiles")
+		log_combat(user, src, "在旅行点附近放下了已上夹的")
 		break
 
 /obj/item/restraints/legcuffs/beartrap/after_throw(datum/callback/callback)
@@ -206,7 +206,7 @@
 		return
 	for(var/obj/structure/fluff/traveltile/TT in range(1, src)) // don't allow armed traps to be placed near travel tiles
 		close_trap()
-		log_combat(src, null, "[src] was kicked towards travel tiles")
+		log_combat(src, null, "被踢向了旅行点")
 		break
 
 // When craftable beartraps get added, make these the ones crafted.

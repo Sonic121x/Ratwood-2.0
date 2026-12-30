@@ -82,7 +82,7 @@
 		to_remove = right_leg
 	
 	if(to_remove)
-		C.visible_message(span_userdanger("[C]的[to_remove.name]被触须撕下了！"))
+		C.visible_message(span_userdanger("[C]的[to_remove.get_limb_display_name()]被触须撕下了！"))
 		to_remove.dismember(damage = 999)
 
 		var/obj/effect/temp_visual/dir_setting/bloodsplatter/splatter = new(get_turf(C), pick(GLOB.cardinals))

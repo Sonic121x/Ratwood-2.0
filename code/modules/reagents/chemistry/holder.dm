@@ -89,14 +89,14 @@
 
 	var/list/data = list()
 	if(external_list)
-		for(var/r in external_list)
-			data += "[r] ([round(external_list[r], 0.1)]u)"
+		for(var/datum/reagent/r as anything in external_list)
+			data += "[get_stat_display_name(initial(r.name))]（[r]，[round(external_list[r], 0.1)]单位）"
 	else
 		for(var/r in reagent_list) //no reagents will be left behind
 			var/datum/reagent/R = r
-			data += "[R.type] ([round(R.volume, 0.1)]u)"
+			data += "[get_stat_display_name(R.name)]（[R.type]，[round(R.volume, 0.1)]单位）"
 			//Using types because SOME chemicals (I'm looking at you, chlorhydrate-beer) have the same names as other chemicals.
-	return english_list(data)
+	return english_list(data, "无试剂", "和", "、")
 
 /datum/reagents/proc/remove_any(amount = 1)
 	var/list/cached_reagents = reagent_list
@@ -237,7 +237,7 @@
 
 	if(transfered_by && target_atom)
 		target_atom.add_hiddenprint(transfered_by) //log prints so admins can figure out who touched it last.
-		log_combat(transfered_by, target_atom, "transferred reagents ([log_list(transfer_log)]) from [my_atom] to")
+		log_combat(transfered_by, target_atom, "转移了试剂，目标为", addition = "（来源：[my_atom]，试剂：[log_list(transfer_log)]）")
 		record_forensic_transfer(target_atom, transfer_log, transfered_by, method, prepend)
 
 	update_total()
@@ -336,12 +336,12 @@
 						if(R.volume >= R.overdose_threshold && !R.overdosed)
 							R.overdosed = 1
 							need_mob_update += R.overdose_start(C)
-							log_game("[key_name(C)] has started overdosing on [R.name] at [R.volume] units.")
+							log_game("[key_name(C)]体内的[get_stat_display_name(R.name)]达到[R.volume]单位，出现过量反应。")
 					if(R.addiction_threshold)
 						if(R.volume >= R.addiction_threshold && !is_type_in_list(R, cached_addictions))
 							var/datum/reagent/new_reagent = new R.type()
 							cached_addictions.Add(new_reagent)
-							log_game("[key_name(C)] has become addicted to [R.name] at [R.volume] units.")
+							log_game("[key_name(C)]体内的[get_stat_display_name(R.name)]达到[R.volume]单位，产生了依赖。")
 					if(R.overdosed)
 						need_mob_update += R.overdose_process(C)
 					if(is_type_in_list(R,cached_addictions))

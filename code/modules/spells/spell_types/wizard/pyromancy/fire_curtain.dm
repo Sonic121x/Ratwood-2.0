@@ -50,7 +50,7 @@
 
 /datum/action/cooldown/spell/fire_curtain/get_spell_statistics(mob/living/user)
 	var/list/stats = ..()
-	stats += span_info("伤害：每秒 [CURTAIN_TICK_DAMAGE] 点灼伤（火中最多持续 [DisplayTimeText(curtain_life)]）")
+	stats += span_info("伤害：每秒 [CURTAIN_TICK_DAMAGE] 点灼伤（火中最多持续 [DisplayTimeText(curtain_life, chinese = TRUE)]）")
 	stats += span_info("灼烧：每次烧灼叠加 [CURTAIN_SCORCH_PER_TICK] 层")
 	return stats
 

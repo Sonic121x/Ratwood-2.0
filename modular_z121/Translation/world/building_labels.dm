@@ -411,6 +411,9 @@
 		return "嵌合心兽"
 	return ..()
 
+/obj/structure/roguemachine/chimeric_heart_beast/proc/heart_display_name()
+	return building_label_display("name", name)
+
 /obj/structure/roguemachine/ministry_bureau/building_label_display(field, value)
 	if((field == "name" && value == initial(name)) || (field == "desc" && value == initial(desc)))
 		return get_building_display(value)

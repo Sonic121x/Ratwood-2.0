@@ -305,7 +305,7 @@
 		N = R.result[1]
 	else
 		N = R.result
-	result_name = N.name
+	result_name = z121_game_catalog_display(N, N.name, TRUE)
 	if(isopenturf(T) && R.wallcraft)
 		to_chat(user, span_warning("这东西得靠着墙制作。"))
 		return
@@ -350,7 +350,7 @@
 			var/str
 			if(ispath(R.structurecraft, /obj/))
 				var/obj/O = R.structurecraft
-				str = initial(O.name)
+				str = z121_game_catalog_display(O, initial(O.name), TRUE)
 			to_chat(user, span_warning("我缺少所需的设施：<b>[str]</b>"))
 			return
 	if(check_contents(R, contents))
@@ -438,9 +438,9 @@
 									else
 										CI.apply_quality(user, R.skillcraft)
 							I.add_fingerprint(user)
-					user.visible_message(span_notice("[user] [R.verbage]了[result_name]!"), \
-										span_notice("我[R.verbage_simple]了[result_name]!"))
-					user.log_message("crafted [result_name] ([R.type])", LOG_GAME)
+					user.visible_message(span_notice("[user][R.verbage]了[result_name]！"), \
+										span_notice("我[R.verbage_simple]了[result_name]！"))
+					user.log_message("制作了[result_name]（[R.type]）", LOG_GAME)
 					if(user.mind && R.skillcraft)
 						if(isliving(user))
 							var/mob/living/L = user
@@ -463,10 +463,10 @@
 				for(var/i = 1, i<=toollen, i++)
 					if(ispath(R.tools[i], /obj/))
 						var/obj/O = R.tools[i]
-						str += "[initial(O.name)][(i != toollen) ? ", " : ""]"
+						str += "[z121_game_catalog_display(O, initial(O.name), TRUE)][(i != toollen) ? "、" : ""]"
 			else
 				for(var/obj/O as anything in R.tools)
-					str += "[initial(O.name)]"
+					str += "[z121_game_catalog_display(O, initial(O.name), TRUE)]"
 		to_chat(usr, span_warning("我缺少工具。我需要：<b>[str]</b>"))
 		return FALSE
 	return FALSE
@@ -743,7 +743,7 @@
 		//We just need the name, so cheat-typecast to /atom for speed (even tho Reagents are /datum they DO have a "name" var)
 		//Also these are typepaths so sadly we can't just do "[a]"
 		var/atom/A = a
-		req_text += " [R.reqs[A]] [get_stat_display_name(initial(A.name))],"
+		req_text += " [R.reqs[A]] [get_stat_display_name(z121_game_catalog_display(A, initial(A.name), TRUE))],"
 	req_text = replacetext(req_text,",","",-1)
 	data["req_text"] = req_text
 
@@ -756,7 +756,7 @@
 	for(var/a in R.tools)
 		if(ispath(a, /obj/item))
 			var/obj/item/b = a
-			tool_text += " [initial(b.name)],"
+			tool_text += " [z121_game_catalog_display(b, initial(b.name), TRUE)],"
 		else
 			tool_text += " [a],"
 	tool_text = replacetext(tool_text,",","",-1)

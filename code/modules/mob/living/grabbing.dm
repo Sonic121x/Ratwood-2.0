@@ -464,10 +464,10 @@
 	var/damage = user.get_punch_dmg()
 	var/armor_block = C.run_armor_check(limb_grabbed, "slash", armor_penetration = PEN_NONE, damage = damage)
 	if(grabbed == user && limb_grabbed.status == BODYPART_ROBOTIC)	//removing ones own prosthetic should not be violent, nor damaging
-		C.visible_message(span_notice("[user]开始扭动自己的[limb_grabbed]，试图将其从接口上卸下！"), span_notice("我开始扭动自己的[limb_grabbed]，准备将其卸下。"))
+		C.visible_message(span_notice("[user]开始扭动自己的[limb_grabbed.get_limb_display_name()]，试图将其从接口上卸下！"), span_notice("我开始扭动自己的[limb_grabbed.get_limb_display_name()]，准备将其卸下。"))
 		playsound(user, 'sound/misc/blackbag2.ogg', 100)
 		if(do_after(user, 60, target = src))
-			C.visible_message(span_notice("[user]扭动自己的[limb_grabbed]，将其从接口上卸了下来！"), span_notice("我将自己的[limb_grabbed]从接口上卸了下来。"))
+			C.visible_message(span_notice("[user]扭动自己的[limb_grabbed.get_limb_display_name()]，将其从接口上卸了下来！"), span_notice("我将自己的[limb_grabbed.get_limb_display_name()]从接口上卸了下来。"))
 			limb_grabbed.drop_limb()
 		return
 	playsound(C.loc, "genblunt", 100, FALSE, -1)
@@ -480,11 +480,11 @@
 		armor_block = C.run_armor_check(limb_grabbed, "blunt")
 		C.apply_damage(damage, BRUTE, limb_grabbed, armor_block)
 	limb_grabbed.bodypart_attacked_by(BCLASS_TWIST, damage, user, sublimb_grabbed, crit_message = TRUE)
-	C.visible_message(span_danger("[user]扭动了[C]的[parse_zone(sublimb_grabbed)]![C.next_attack_msg.Join()]"), \
-					span_userdanger("[user]扭动了我的[parse_zone(sublimb_grabbed)]![C.next_attack_msg.Join()]"), span_hear("我听见一阵令人牙酸的扭打声!"), COMBAT_MESSAGE_RANGE, user)
-	to_chat(user, span_warning("我扭动了[C]的[parse_zone(sublimb_grabbed)].[C.next_attack_msg.Join()]"))
+	C.visible_message(span_danger("[user]扭动了[C]的[parse_zone(sublimb_grabbed)]！[C.next_attack_msg.Join()]"), \
+					span_userdanger("[user]扭动了我的[parse_zone(sublimb_grabbed)]！[C.next_attack_msg.Join()]"), span_hear("我听见一阵令人牙酸的扭打声！"), COMBAT_MESSAGE_RANGE, user)
+	to_chat(user, span_warning("我扭动了[C]的[parse_zone(sublimb_grabbed)]。[C.next_attack_msg.Join()]"))
 	C.next_attack_msg.Cut()
-	log_combat(user, C, "扭伤了（义肢）[sublimb_grabbed] ")
+	log_combat(user, C, "扭伤了", addition = limb_grabbed.status == BODYPART_ROBOTIC ? "（义肢）" : null, zone = sublimb_grabbed)
 	if(limb_grabbed.status == BODYPART_ROBOTIC && armor_block == 0) //Twisting off prosthetics.
 		C.visible_message(span_danger("[C]的义体[parse_zone(sublimb_grabbed)]被拧下来了！[C.next_attack_msg.Join()]"), \
 					span_userdanger("我的义体[parse_zone(sublimb_grabbed)]被拧下来了！[C.next_attack_msg.Join()]"), span_hear("我听到令人牙酸的搏斗声！"), COMBAT_MESSAGE_RANGE, user)
@@ -722,11 +722,11 @@
 		playsound(C.loc, "smashlimb", 100, FALSE, -1)
 	else
 		C.next_attack_msg += VISMSG_ARMOR_BLOCKED
-	C.visible_message(span_danger("[user]将[C]的[limb_grabbed]猛砸向[A]！[C.next_attack_msg.Join()]"), \
-					span_userdanger("[user]将我的[limb_grabbed]猛砸向[A]！[C.next_attack_msg.Join()]"), span_hear("我听到令人牙酸的搏斗声！"), COMBAT_MESSAGE_RANGE, user)
-	to_chat(user, span_warning("我将[C]的[limb_grabbed]猛砸向[A]。[C.next_attack_msg.Join()]"))
+	C.visible_message(span_danger("[user]将[C]的[grabbed_limb_display()]猛砸向[A.building_label_display("name", A.name)]！[C.next_attack_msg.Join()]"), \
+					span_userdanger("[user]将我的[grabbed_limb_display()]猛砸向[A.building_label_display("name", A.name)]！[C.next_attack_msg.Join()]"), span_hear("我听到令人牙酸的搏斗声！"), COMBAT_MESSAGE_RANGE, user)
+	to_chat(user, span_warning("我将[C]的[grabbed_limb_display()]猛砸向[A.building_label_display("name", A.name)]。[C.next_attack_msg.Join()]"))
 	C.next_attack_msg.Cut()
-	log_combat(user, C, "猛砸了 [limb_grabbed]，目标为")
+	log_combat(user, C, "猛砸了", addition = "（部位：[grabbed_limb_display()]）")
 	if(ishuman(user) && user.mind)
 		var/text = "[bodyzone2readablezone(user.zone_selected)]..."
 		user.filtered_balloon_alert(TRAIT_COMBAT_AWARE, text, show_self = FALSE)

@@ -40,9 +40,9 @@
 
 /obj/item/flashlight/suicide_act(mob/living/carbon/human/user)
 	if (user.eye_blind)
-		user.visible_message("<span class='suicide'>[user]把[src]凑到[user.p_their()]眼前并打开了它……可[user.p_theyre()]早就瞎了！</span>")
+		user.visible_message("<span class='suicide'>[user]把[src]凑到自己眼前并打开了它……可[user.p_they()]早就瞎了！</span>")
 		return SHAME
-	user.visible_message("<span class='suicide'>[user]把[src]凑到[user.p_their()]眼前并打开了它！看起来[user.p_theyre()]是想自杀！</span>")
+	user.visible_message("<span class='suicide'>[user]把[src]凑到自己眼前并打开了它！看起来[user.p_they()]是想自杀！</span>")
 	return (FIRELOSS)
 
 /obj/item/flashlight/attack(mob/living/carbon/M, mob/living/carbon/human/user)
@@ -91,8 +91,8 @@
 
 /obj/item/flashlight/flare/ignition_effect(atom/A, mob/user)
 	if(fuel && on)
-		. = "<span class='notice'>[user] lights [A] with [src] like a real \
-			badass.</span>"
+		. = "<span class='notice'>[user]用[src]点燃了[A]，\
+			十足的硬汉派头。</span>"
 	else
 		. = ""
 

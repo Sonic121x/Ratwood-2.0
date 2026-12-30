@@ -277,7 +277,7 @@
 		target_soil = locate(/obj/structure/soil) in target_turf
 	if(target_soil)
 		if(target_soil.blessed_time > 0 && !seed_source)
-			to_chat(user, span_warning("这片土壤已经受过祝福了。要等到 [DisplayTimeText(target_soil.blessed_time)] 后才能再次施祝。"))
+			to_chat(user, span_warning("这片土壤已经受过祝福了。要等到 [DisplayTimeText(target_soil.blessed_time, chinese = TRUE)] 后才能再次施祝。"))
 			revert_cast(user)
 			return FALSE
 		if(seed_source)
@@ -776,7 +776,7 @@
 		return FALSE
 	var/mob/living/carbon/human/H = user
 	if(world.time < death_cooldown_until)
-		to_chat(H, span_warning("我与灵魂绑定之树的联系还不稳定。必须再等 [DisplayTimeText(death_cooldown_until - world.time)]，我才能召出下一只树妖。"))
+		to_chat(H, span_warning("我与灵魂绑定之树的联系还不稳定。必须再等 [DisplayTimeText(death_cooldown_until - world.time, chinese = TRUE)]，我才能召出下一只树妖。"))
 		revert_cast()
 		return FALSE
 

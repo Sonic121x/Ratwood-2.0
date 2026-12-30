@@ -174,7 +174,7 @@
 //			return TRUE
 //		stop_pulling()
 	if(AM.pulledby)
-		log_combat(AM, AM.pulledby, "pulled from", src)
+		log_combat(AM, AM.pulledby, "脱离了抓握，原抓握者为", addition = "（接手者：[src]）")
 		AM.pulledby.stop_pulling() //an object can't be pulled by two mobs at once.
 	if(AM != src)
 		pulling = AM
@@ -182,12 +182,12 @@
 	setGrabState(state)
 	if(ismob(AM))
 		var/mob/M = AM
-		log_combat(src, M, "grabbed", addition="passive grab")
+		log_combat(src, M, "抓住了", addition="普通抓握")
 		if(M.doing)
 			M.doing = FALSE
 		if(!supress_message)
-			M.visible_message("<span class='warning'>[src] 抓住了 [M]。</span>", \
-				"<span class='danger'>[src] 抓住了你。</span>")
+			M.visible_message("<span class='warning'>[src]抓住了[M]。</span>", \
+				"<span class='danger'>[src]抓住了我。</span>")
 	if(istype(AM, /mob/living/simple_animal))
 		var/mob/living/simple_animal/simple_animal = AM
 		simple_animal.toggle_ai(AI_ON)

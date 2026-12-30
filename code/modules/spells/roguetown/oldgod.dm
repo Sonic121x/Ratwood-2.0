@@ -70,7 +70,7 @@
 							to_chat(H, span_notice("你感到自己的伤口正悄然消逝。"))
 						else
 							to_chat(H, span_danger("你感到一阵撕裂，仿佛有一缕灵辉被替换掉了！"))
-						C_caster.visible_message(span_danger("扭动的银色灵辉之线在[C_caster]的皮肉上绽开，将[targetwound]转移到了[C_caster.p_their()]的[c_BP.name]上！"), span_boldwarning("你的[c_BP.name]上骤然裂开一道[targetwound]，令你痛得浑身颤抖！"))
+						C_caster.visible_message(span_danger("扭动的银色灵辉之线在[C_caster]的皮肉上绽开，将[targetwound]转移到了[C_caster.p_their()][c_BP?.get_limb_display_name() || "皮肤"]上！"), span_boldwarning("你的[c_BP?.get_limb_display_name() || "皮肤"]上骤然裂开一道[targetwound]，令你痛得浑身颤抖！"))
 					new /obj/effect/temp_visual/psyheal_rogue(get_turf(H), "#487e97")
 					new /obj/effect/temp_visual/psyheal_rogue(get_turf(user), "#487e97")
 					C_target.Beam(C_caster, icon_state="heal_psycross", icon='modular_azurepeak/icons/effects/miracle-healing.dmi', time = 5)
@@ -86,7 +86,7 @@
 			to_chat(H, span_notice("我感到血液重新流回了体内。"))
 		else
 			to_chat(H, span_warning("随着血液得到补充，我感到自己的灵辉一阵战栗！"))
-		user.visible_message(span_warning("一阵苍白骤然笼罩了[user]，[user.p_their()]的命髓从毛孔中涌出，流入[H]体内！"), span_warning("你感到自己的血液流入[H]体内！"))
+		user.visible_message(span_warning("一阵苍白骤然笼罩了[user]，[user.p_their()]命髓从毛孔中涌出，流入[H]体内！"), span_warning("你感到自己的血液流入[H]体内！"))
 		new /obj/effect/temp_visual/psyheal_rogue(get_turf(H), "#487e97")
 		new /obj/effect/temp_visual/psyheal_rogue(get_turf(user), "#487e97")
 

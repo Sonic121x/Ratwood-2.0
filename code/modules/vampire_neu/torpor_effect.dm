@@ -515,7 +515,7 @@
 		if(TORPOR_PHASE_RESTING)
 			return null
 		if(TORPOR_PHASE_DORMANT)
-			return "我无法睁开双眼。休眠还将困住我[DisplayTimeText(dormant_time_left(), 1)]。"
+			return "我无法睁开双眼。休眠还将困住我[DisplayTimeText(dormant_time_left(), 1, chinese = TRUE)]。"
 	if(!can_rise())
 		return get_blocker() || "我的身体仍然伤得太重，无法复起。"
 	return null
@@ -593,7 +593,7 @@
 		if(TORPOR_PHASE_RESTING)
 			return span_artery("[they]正在休眠中休养。")
 		if(TORPOR_PHASE_DORMANT)
-			return span_artery("[they]陷入了<b>死亡休眠</b>，正在沉眠。[DisplayTimeText(dormant_time_left(), 1)]后将开始恢复。")
+			return span_artery("[they]陷入了<b>死亡休眠</b>，正在沉眠。[DisplayTimeText(dormant_time_left(), 1, chinese = TRUE)]后将开始恢复。")
 		if(TORPOR_PHASE_REGROWING)
 			if(owner.get_bodypart(BODY_ZONE_HEAD))
 				return span_artery("[they]陷入了<b>死亡休眠</b>，新的大脑正在颅腔中生长。")

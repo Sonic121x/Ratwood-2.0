@@ -320,14 +320,14 @@
 				BP.receive_damage(damage_per_target)
 
 				if(world.time > next_message)
-					C.visible_message(span_danger("圣火切开了[C]的[BP.name]！"))
+					C.visible_message(span_danger("圣火切开了[C]的[BP.get_limb_display_name()]！"))
 					next_message = world.time + message_cooldown
 				target.update_damage_overlays()
 
 				// Dismember limb if damage exceeds max
 				if(BP.brute_dam >= BP.max_damage)
 					BP.dismember()
-					C.visible_message(span_danger("锋利的火焰猛烈地斩断了[C]的[BP.name]！"))
+					C.visible_message(span_danger("锋利的火焰猛烈地斩断了[C]的[BP.get_limb_display_name()]！"))
 		else
 			// Simple brute damage for non-carbons
 			target.adjustBruteLoss(damage_per_target * simple_mob_bonus)

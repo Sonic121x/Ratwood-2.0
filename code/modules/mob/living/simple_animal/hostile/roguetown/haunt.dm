@@ -223,8 +223,8 @@
 	if(. && prob(10) && iscarbon(target))
 		var/mob/living/carbon/C = target
 		C.Immobilize(50)
-		C.visible_message(span_danger("\The [src]让\the [C]在恐惧中动弹不得！"), \
-				span_danger("\The [src]让我动弹不得！"))
+		C.visible_message(span_danger("[src]吓得[C]动弹不得！"), \
+				span_danger("[src]吓得我动弹不得！"))
 		emote("laugh")
 
 /datum/intent/simple/slash

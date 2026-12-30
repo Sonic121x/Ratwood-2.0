@@ -483,7 +483,7 @@
 		SEND_SIGNAL(fired_from, COMSIG_PROJECTILE_BEFORE_FIRE, src, original)
 	//If no angle needs to resolve it from xo/yo!
 	if(!log_override && firer && original)
-		log_combat(firer, original, "开火射向了", src, "来自 [get_area_name(src, TRUE)]")
+		log_combat(firer, original, "开火射向了", src, "（发射位置：[format_text(get_building_area_display(src) || get_area_name(src))]）")
 	if(direct_target)
 		if(prehit(direct_target))
 			if(!continue_after_direct_hit(direct_target)) // 自定义修改：由命中结果决定同格弹丸是否结束。

@@ -862,7 +862,7 @@
 				var/amount = input(usr, "选择添加量。", "选择数量", reagents.maximum_volume) as num|null
 				if(amount)
 					reagents.add_reagent(chosen_id, amount)
-					log_admin("[key_name(usr)] has added [amount] units of [chosen_id] to [src]")
+					log_admin("[key_name(usr)]向[src]添加了[amount]单位的[chosen_id]。")
 					message_admins("<span class='notice'>[key_name(usr)] 向 [src] 添加了 [amount] 单位的 [chosen_id]</span>")
 	if(href_list[VV_HK_TRIGGER_EXPLOSION] && check_rights(R_FUN))
 		usr.client.cmd_admin_explosion(src)
@@ -1078,7 +1078,7 @@
 /// Helper for logging chat messages or other logs with arbitrary inputs (e.g. announcements)
 /atom/proc/log_talk(message, message_type, tag=null, log_globally=TRUE, forced_by=null)
 	var/prefix = tag ? "([tag]) " : ""
-	var/suffix = forced_by ? " FORCED by [forced_by]" : ""
+	var/suffix = forced_by ? "（由[forced_by]强制发言）" : ""
 	log_message("[prefix]\"[message]\"[suffix]", message_type, log_globally=log_globally)
 
 /// Helper for logging of messages with only one sender and receiver
@@ -1087,9 +1087,9 @@
 		stack_trace("Unspecified tag for private message")
 		tag = "UNKNOWN"
 
-	source.log_talk(message, message_type, tag="[tag] to [key_name(target)]")
+	source.log_talk(message, message_type, tag="[tag] 发给[key_name(target)]")
 	if(source != target)
-		target.log_talk(message, message_type, tag="[tag] from [key_name(source)]", log_globally=FALSE)
+		target.log_talk(message, message_type, tag="[tag] 来自[key_name(source)]", log_globally=FALSE)
 
 /**
  * Log a combat message in the attack log
@@ -1102,25 +1102,25 @@
  * severe marks crits, dismemberment and death so they are colour coded in the individual log panel
  */
 /proc/log_combat(atom/user, atom/target, what_done, atom/object=null, addition=null, log_seen = TRUE, zone=null, intent=null, damtype=null, severe = FALSE)
-	var/ssource = key_name(user)
-	var/starget = key_name(target)
+	var/ssource = combat_log_participant_display(user)
+	var/starget = combat_log_participant_display(target)
 
 	var/mob/living/living_target = target
-	var/hp = istype(living_target) ? " (NEWHP: [living_target.health]) " : ""
+	var/hp = istype(living_target) ? "（剩余生命值：[living_target.health]）" : ""
 
 	var/sobject = ""
 	if(object)
-		sobject = " with [object]"
+		sobject = "（使用：[object]）"
 	var/saddition = ""
 	if(addition)
-		saddition = " [addition]"
-	var/sintent = intent ? " (INTENT: [uppertext(intent)])" : ""
-	var/sdamtype = damtype ? " (DAMTYPE: [uppertext(damtype)])" : ""
-	var/szone = zone ? " (ZONE: [uppertext(zone)])" : ""
+		saddition = combat_log_detail_display(what_done, addition)
+	var/sintent = intent ? "（意图：[intent]）" : ""
+	var/sdamtype = damtype ? "（伤害类型：[admin_damage_display(damtype)]）" : ""
+	var/szone = zone ? "（部位：[parse_zone(zone)]）" : ""
 
-	var/postfix = what_done == "poisoned" ? format_poison_log_details(living_target, addition, sobject, "[sintent][sdamtype][szone]") : "[sobject][saddition][sintent][sdamtype][szone][hp]"
+	var/postfix = "[sobject][saddition][sintent][sdamtype][szone][hp]"
 
-	var/message = what_done == "poisoned" ? "给[starget][ismob(target) ? "下了毒" : "涂上了毒"][postfix]" : "has [what_done] [starget][postfix]"
+	var/message = "[combat_log_action_display(what_done, starget, target)][postfix]"
 	// one id shared by all three writes below, so the panels can tell three renderings of one hit from three hits.
 	// Keep these server generated, never built from player input
 	var/static/combat_event_counter = 0
@@ -1137,7 +1137,7 @@
 		log_seen_viewers(user, target, message, SEEN_LOG_ATTACK, event = event_id)
 
 	if(user != target)
-		var/reverse_message = what_done == "poisoned" ? "被[ssource][ismob(target) ? "下毒" : "涂上了毒"][postfix]" : "has been [what_done] by [ssource][postfix]"
+		var/reverse_message = "[combat_log_action_display(what_done, ssource, target, TRUE)][postfix]"
 		target?.log_message(reverse_message, LOG_ATTACK, color = severe ? LOG_COLOR_SEVERE : LOG_COLOR_RECEIPT, log_globally=FALSE, meta = list(LOG_META_EVENT = event_id, LOG_META_ATTACKER = user_ckey, LOG_META_RECEIPT = TRUE))
 
 /// Numpad direction from witness to event: 8 north, 6 east, 3 southeast. One char, appended to a name like ^ v ~

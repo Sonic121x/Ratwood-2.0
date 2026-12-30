@@ -141,7 +141,7 @@
 	if(!valid_turfs.len)
 		return
 
-	heart_beast.visible_message(span_warning("[heart_beast]浑身一颤，喷出一团五彩分泌物！"))
+	heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]浑身一颤，喷出一团五彩分泌物！"))
 
 	var/num_projectiles = rand(3, 6)
 	for(var/i = 1 to num_projectiles)
@@ -198,7 +198,7 @@
 	happiness = max(happiness - (max_happiness * 0.05), 0)
 
 	if(happiness <= 20 && prob(20))
-		heart_beast.visible_message(span_warning("[heart_beast]显得有些不满……"))
+		heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]显得有些不满……"))
 
 /datum/component/chimeric_heart_beast/proc/update_blood_overlay()
 	var/blood_percent = blood_pool / max_blood_pool
@@ -226,13 +226,13 @@
 		heart_beast.say(current_task.question)
 		playsound(heart_beast, 'sound/misc/machinetalk.ogg', 100, FALSE, -1)
 		set_current_listener(user)
-		heart_beast.visible_message(span_warning("[heart_beast]的触须专注地朝[user]伸了过去！"))
+		heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]的触须专注地朝[user]伸了过去！"))
 	else if (!satisfied)
 		playsound(heart_beast, 'sound/misc/machineno.ogg', 100, FALSE, -1)
-		heart_beast.visible_message(span_warning("[heart_beast]现在脾气太差，不想学习……也许它得先要点别的东西。"))
+		heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]现在脾气太差，不想学习……也许它得先要点别的东西。"))
 	else if (!current_task)
 		playsound(heart_beast, 'sound/misc/machineno.ogg', 100, FALSE, -1)
-		heart_beast.visible_message(span_warning("[heart_beast]看起来累了，挥动触须把你赶开。"))
+		heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]看起来累了，挥动触须把你赶开。"))
 
 /datum/component/chimeric_heart_beast/proc/on_item_interact(datum/source, obj/item/I, mob/user)
 	SIGNAL_HANDLER
@@ -278,7 +278,7 @@
 /datum/component/chimeric_heart_beast/proc/clear_listener()
 	current_listener = null
 	listener_timeout_time = 0
-	heart_beast.visible_message(span_notice("[heart_beast]的触须缩了回去，不再专注于任何人。"))
+	heart_beast.visible_message(span_notice("[heart_beast.heart_display_name()]的触须缩了回去，不再专注于任何人。"))
 
 /datum/component/chimeric_heart_beast/proc/on_hear(datum/source, mob/speaker, raw_message)
 	SIGNAL_HANDLER
@@ -381,7 +381,7 @@
 /datum/component/chimeric_heart_beast/proc/upgrade_language_tier()
 	if(current_language_progress >= max_language_progress && language_tier != max_language_tier)
 		language_tier++
-		heart_beast.visible_message(span_notice("[heart_beast]似乎因新获得的理解而共鸣起来！"))
+		heart_beast.visible_message(span_notice("[heart_beast.heart_display_name()]似乎因新获得的理解而共鸣起来！"))
 		playsound(heart_beast, 'sound/misc/machinelong.ogg', 100, FALSE, -1)
 		current_language_progress = 0
 
@@ -393,11 +393,11 @@
 	if(prob(language_tier * 25))
 		switch(score)
 			if(0 to 49)
-				heart_beast.visible_message(span_warning("[heart_beast]看起来只是勉强满意。"))
+				heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]看起来只是勉强满意。"))
 			if(50 to 74)
-				heart_beast.visible_message(span_notice("[heart_beast]轻轻搏动着，似乎很满意。"))
+				heart_beast.visible_message(span_notice("[heart_beast.heart_display_name()]轻轻搏动着，似乎很满意。"))
 			if(75 to 100)
-				heart_beast.visible_message(span_cult("[heart_beast]强烈地搏动着，显得无比满足！"))
+				heart_beast.visible_message(span_cult("[heart_beast.heart_display_name()]强烈地搏动着，显得无比满足！"))
 
 	switch(language_tier)
 		if(1)

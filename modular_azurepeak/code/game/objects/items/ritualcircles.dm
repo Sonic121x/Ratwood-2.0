@@ -338,10 +338,10 @@
 	switch(riteselection) // put ur rite selection here
 		if("下位狼之仪式")
 			if(do_after(user, 50))
-				user.say("RRRGH GRRRHHHG GRRRRRHH!!")
+				user.say("呜……呜呜……嗷呜！！")
 				playsound(loc, 'sound/vo/mobs/vw/idle (1).ogg', 100, FALSE, -1)
 				if(do_after(user, 50))
-					user.say("GRRRR GRRRRHHHH!!")
+					user.say("呜呜……嗷呜呜！！")
 					playsound(loc, 'sound/vo/mobs/vw/idle (4).ogg', 100, FALSE, -1)
 					if(do_after(user, 50))
 						loc.visible_message(span_warning("[user]冲着符文龇牙低吼。涎水顺着唇边淌落......"))
@@ -1899,7 +1899,7 @@
 	H.drop_all_held_items()
 
 	var/helmets = list("VICIOUS HELMET", "VICIOUS SKULLHELM")
-	var/helmet_choice = input(H, "Choose your helmet.", "GRAGGAR'S ARMAMENTS") as anything in helmets
+	var/helmet_choice = input_translation_choice(H, "选择你的头盔。", "格拉加尔的武备", helmets, required = TRUE)
 	switch(helmet_choice)
 		if("VICIOUS HELMET")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/graggar
@@ -1907,7 +1907,7 @@
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/graggar/skull
 
 	var/armors = list("MEDIUM ARMOR", "HEAVY ARMOR")
-	var/armor_choice = input(H, "Choose your armor.", "GRAGGAR'S ARMAMENTS") as anything in armors
+	var/armor_choice = input_translation_choice(H, "选择你的护甲。", "格拉加尔的武备", armors, required = TRUE)
 	switch(armor_choice)
 		if("MEDIUM ARMOR")
 			armor = /obj/item/clothing/suit/roguetown/armor/plate/fluted/graggar
@@ -1929,7 +1929,7 @@
 			mask = /obj/item/clothing/mask/rogue/facemask/steel/graggar
 
 	var/weapons = list("Sanguis - (tomahawk and targe)", "Carnifex - (two-handed greataxe)")
-	var/weapon_choice = input(H, "Choose your ARMS.", "ARMS OF VIOLENCE") as anything in weapons
+	var/weapon_choice = input_translation_choice(H, "选择你的武器。", "暴力之刃", weapons, required = TRUE)
 	switch(weapon_choice)
 		if("Sanguis - (tomahawk and targe)")
 			r_hand = /obj/item/rogueweapon/stoneaxe/woodcut/steel/graggar
@@ -2327,7 +2327,7 @@
 			if(!target || QDELETED(target) || target.loc != loc)
 				return
 			if(do_after(user, 5 SECONDS))
-				to_chat(user, span_warning("你伸出手，握住[user.p_their()]的灵辉……"))
+				to_chat(user, span_warning("你伸出手，握住[user.p_their()]灵辉……"))
 				if(do_after(user, 5 SECONDS))
 					to_chat(user, span_warning("我开始四处翻找，寻找污染的痕迹..."))
 					if(do_after(user, 5 SECONDS))
@@ -2353,7 +2353,7 @@
 			if(!target || QDELETED(target) || target.loc != loc)
 				return
 			if(do_after(user, 5 SECONDS))
-				to_chat(user, span_warning("你伸出手，握住[user.p_their()]的灵辉……"))
+				to_chat(user, span_warning("你伸出手，握住[user.p_their()]灵辉……"))
 				if(do_after(user, 5 SECONDS))
 					to_chat(user, span_warning("你拉扯着那份恶念……"))
 					if(do_after(user, 5 SECONDS))

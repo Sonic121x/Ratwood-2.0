@@ -57,7 +57,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	else
 		var/primed_text = "无"
 		if(C.primed)
-			primed_text = "[C.primed.name]（剩余 [DisplayTimeText(max(0, C.prime_until - world.time))]）"
+			primed_text = "[C.primed.name]（剩余 [DisplayTimeText(max(0, C.prime_until - world.time), chinese = TRUE)]）"
 		items += "残影：[length(C.echoes)]/[CHRONO_ECHO_MAX] · 猎犬：[length(C.dogs)]/2 · 就绪武技：[primed_text]"
 		var/stance_text = "未启用"
 		if(C.passive_mode == CHRONO_PASSIVE_SHOT)
@@ -697,7 +697,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 
 /datum/status_effect/buff/z121_fulu_ward/time_guard/delayed/tick()
 	if(linked_alert)
-		linked_alert.desc = "暂缓 50% · [round(debt, 0.1)] / [initial(remaining)]<br>预计偿还 [round(debt * 0.8, 0.1)] 钝伤（护甲前）<br>剩余 [DisplayTimeText(max(0, duration - world.time))]"
+		linked_alert.desc = "暂缓 50% · [round(debt, 0.1)] / [initial(remaining)]<br>预计偿还 [round(debt * 0.8, 0.1)] 钝伤（护甲前）<br>剩余 [DisplayTimeText(max(0, duration - world.time), chinese = TRUE)]"
 
 /datum/status_effect/buff/z121_fulu_ward/time_guard/delayed/absorb(amount)
 	var/part = min(remaining, max(0, amount * 0.5))

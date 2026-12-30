@@ -1692,10 +1692,10 @@
 	// Charge time
 	if(display_charge > 0)
 		if(magedex_charge > 0)
-			stats += span_info("蓄力时间：[DisplayTimeText(display_charge)]（当前：[DisplayTimeText(display_charge + magedex_charge)]）")
-			stats += span_smallred("	护甲不合身：+[DisplayTimeText(magedex_charge)]")
+			stats += span_info("蓄力时间：[DisplayTimeText(display_charge, chinese = TRUE)]（当前：[DisplayTimeText(display_charge + magedex_charge, chinese = TRUE)]）")
+			stats += span_smallred("	护甲不合身：+[DisplayTimeText(magedex_charge, chinese = TRUE)]")
 		else
-			stats += span_info("蓄力时间：[DisplayTimeText(display_charge)]")
+			stats += span_info("蓄力时间：[DisplayTimeText(display_charge, chinese = TRUE)]")
 		if(HAS_TRAIT(user, TRAIT_LEYLINE_HASTE))
 			stats += span_info(" <font color='#00e1ff'>地脉法阵（-25%）</font>")
 	else
@@ -1704,7 +1704,7 @@
 			stats += span_info(" <font color='#8c00ff'>（迅捷施法）</font>")
 
 	if(display_charge > 0 && has_hold_cap())
-		stats += span_info("维持：前 [DisplayTimeText(hold_grace_time)] 不额外消耗，之后逐渐失稳并加速消耗，至 [DisplayTimeText(hold_max_time)] 时失控")
+		stats += span_info("维持：前 [DisplayTimeText(hold_grace_time, chinese = TRUE)] 不额外消耗，之后逐渐失稳并加速消耗，至 [DisplayTimeText(hold_max_time, chinese = TRUE)] 时失控")
 
 	// Cooldown
 	stats += get_cooldown_stat_lines(user)
@@ -1765,17 +1765,17 @@
 		return lines
 	var/dynamic_cd = user ? get_adjusted_cooldown() : base_cd
 	if(abs(dynamic_cd - base_cd) > 0.5) // Meaningful change threshold
-		lines += span_info("冷却时间：[DisplayTimeText(base_cd)]（当前：[DisplayTimeText(dynamic_cd)]）")
+		lines += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]（当前：[DisplayTimeText(dynamic_cd, chinese = TRUE)]）")
 		if(user)
 			var/list/cd_breakdown = get_cooldown_breakdown(user)
 			if(length(cd_breakdown))
 				lines += cd_breakdown
 	else
-		lines += span_info("冷却时间：[DisplayTimeText(base_cd)]")
+		lines += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]")
 	// Show remaining cooldown if on cooldown
 	var/time_left = max(next_use_time - world.time, 0)
 	if(time_left > 0)
-		lines += span_warning("剩余：[DisplayTimeText(time_left)]")
+		lines += span_warning("剩余：[DisplayTimeText(time_left, chinese = TRUE)]")
 	return lines
 
 /// Breakdown of cooldown modifiers for examine.
@@ -1786,25 +1786,25 @@
 	var/stat_label = get_stat_label()
 	if((primary_resource_type == SPELL_COST_DEVOTION || secondary_resource_type == SPELL_COST_DEVOTION) && !ispath(user.patron.associated_faith, /datum/faith/old_god) && !ispath(GLOB.dominant_faith_tracker.dominant_faith, /datum/faith/old_god))
 		if(user.patron.associated_faith == GLOB.dominant_faith_tracker.dominant_faith)
-			breakdown += span_smallgreen("	主导信仰：-[DisplayTimeText(base * DOMINANT_FAITH_ADJUST)]")
+			breakdown += span_smallgreen("	主导信仰：-[DisplayTimeText(base * DOMINANT_FAITH_ADJUST, chinese = TRUE)]")
 		else
-			breakdown += span_smallred("	受压制信仰：+[DisplayTimeText(base * DOMINANT_FAITH_ADJUST)]")
+			breakdown += span_smallred("	受压制信仰：+[DisplayTimeText(base * DOMINANT_FAITH_ADJUST, chinese = TRUE)]")
 	if(stat_value > SPELL_SCALING_THRESHOLD)
 		var/diff = min(stat_value, get_positive_scaling_cap(user)) - SPELL_SCALING_THRESHOLD
 		var/stat_mod = base * diff * COOLDOWN_REDUCTION_PER_INT
-		breakdown += span_smallgreen("	[stat_label]: -[DisplayTimeText(stat_mod)]")
+		breakdown += span_smallgreen("	[stat_label]: -[DisplayTimeText(stat_mod, chinese = TRUE)]")
 	else if(stat_value < SPELL_SCALING_THRESHOLD)
 		var/diff = SPELL_SCALING_THRESHOLD - stat_value
 		var/stat_mod = base * diff * COOLDOWN_REDUCTION_PER_INT
-		breakdown += span_smallred("	[stat_label]: +[DisplayTimeText(stat_mod)]")
+		breakdown += span_smallred("	[stat_label]: +[DisplayTimeText(stat_mod, chinese = TRUE)]")
 	if(!user.check_armor_skill())
 		var/armor_mod = base * UNTRAINED_ARMOR_CD_PENALTY
-		breakdown += span_smallred("	不熟悉的护甲：+[DisplayTimeText(armor_mod)]")
+		breakdown += span_smallred("	不熟悉的护甲：+[DisplayTimeText(armor_mod, chinese = TRUE)]")
 	var/armor_mult = get_armor_cd_multiplier(user)
 	if(armor_mult > 0)
 		var/armor_mod = base * armor_mult
 		var/armor_label = user.check_armor_skill() ? "护甲重量" : "不熟悉的护甲"
-		breakdown += span_smallred("	[armor_label]: +[DisplayTimeText(armor_mod)]")
+		breakdown += span_smallred("	[armor_label]: +[DisplayTimeText(armor_mod, chinese = TRUE)]")
 	if(HAS_TRAIT(user, TRAIT_LEYLINE_HASTE))
 		breakdown += span_smallgreen("	<font color='#00e1ff'>地脉法阵（-25%）</font>")
 	return breakdown

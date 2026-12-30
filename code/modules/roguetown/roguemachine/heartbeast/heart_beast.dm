@@ -148,16 +148,16 @@
 			to_chat(user, span_warning("这头巨兽似乎不喜欢这块沾满灰尘的肉……"))
 			return ..()
 		if(being_fed)
-			to_chat(user, span_warning("已经有人在给[src]喂食了！"))
+			to_chat(user, span_warning("已经有人在给[heart_display_name()]喂食了！"))
 			return TRUE
 
 		var/datum/component/chimeric_heart_beast/heart_component = GetComponent(/datum/component/chimeric_heart_beast)
 		if(heart_component && heart_component.happiness >= heart_component.max_happiness * 0.9)
-			to_chat(user, span_warning("[src]看起来已经很满足了，对食物毫无兴趣。"))
+			to_chat(user, span_warning("[heart_display_name()]看起来已经很满足了，对食物毫无兴趣。"))
 			return TRUE
 
 		being_fed = TRUE
-		user.visible_message(span_notice("[user]开始给[src]喂[I]。"), span_notice("我开始给[src]喂[I]。"))
+		user.visible_message(span_notice("[user]开始给[heart_display_name()]喂[I]。"), span_notice("我开始给[heart_display_name()]喂[I]。"))
 		if(!do_after(user, 3 SECONDS, target = src))
 			being_fed = FALSE
 			return TRUE
@@ -175,7 +175,7 @@
 
 	heart_component.happiness = min(heart_component.happiness + (heart_component.max_happiness * 0.2), heart_component.max_happiness)
 
-	visible_message(span_notice("[user]把[meat]喂给了[src]。它看起来很满意！"))
+	visible_message(span_notice("[user]把[meat]喂给了[heart_display_name()]。它看起来很满意！"))
 	playsound(src, 'sound/misc/eat.ogg', 100, TRUE)
 	qdel(meat)
 	heart_component.update_blood_output()

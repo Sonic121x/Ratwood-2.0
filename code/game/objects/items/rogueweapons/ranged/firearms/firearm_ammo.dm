@@ -676,9 +676,9 @@
 /obj/item/quiver/twilight_bullet/runicbag/attackby(obj/item/A, mob/user, params)
 	if((has_types && istype(A, ammo_type2)) || istype(A, ammo_type1))
 		if(eatarrow(A, user))
-			to_chat(user, span_notice("你将\the [A]放入\the [src]。"))
+			to_chat(user, span_notice("你将[A]放入了[src]。"))
 		else
-			to_chat(user, span_warning("\The [src]已经装满了！"))
+			to_chat(user, span_warning("[src]已经装满了！"))
 		return TRUE
 	return ..()
 

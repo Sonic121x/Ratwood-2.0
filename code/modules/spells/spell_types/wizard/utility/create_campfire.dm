@@ -72,6 +72,6 @@
 
 /obj/machinery/light/rogue/campfire/create_campfire/onkick(mob/user)
 	var/mob/living/L = user
-	L.visible_message(span_info("[L]踢了\the [src]一脚，奥术火焰随之消散。"))
+	L.visible_message(span_info("[L]踢了[src]一脚，奥术火焰随之消散。"))
 	burn_out()
 	qdel(src)

@@ -106,11 +106,11 @@
 		if(prob(feedback_chance))
 			switch(beast.language_tier)
 				if(2)
-					heart_beast.visible_message(span_warning("[heart_beast]显得被冒犯了！"))
+					heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]显得被冒犯了！"))
 				if(3)
-					heart_beast.visible_message(span_warning("[heart_beast]看起来受到了极大的冒犯！"))
+					heart_beast.visible_message(span_warning("[heart_beast.heart_display_name()]看起来受到了极大的冒犯！"))
 				if(4)
-					heart_beast.visible_message(span_cultlarge("[heart_beast]散发出不悦的气息！"))
+					heart_beast.visible_message(span_cultlarge("[heart_beast.heart_display_name()]散发出不悦的气息！"))
 
 	return effects
 
@@ -213,9 +213,9 @@
 		if(prob(feedback_chance))
 			switch(beast.language_tier)
 				if(3)
-					beast.heart_beast.visible_message(span_warning("[beast.heart_beast]发出轻蔑的冷笑！"))
+					beast.heart_beast.visible_message(span_warning("[beast.heart_beast.heart_display_name()]发出轻蔑的冷笑！"))
 				if(4)
-					beast.heart_beast.visible_message(span_cultlarge("[beast.heart_beast]轻蔑地嗤了一声！"))
+					beast.heart_beast.visible_message(span_cultlarge("[beast.heart_beast.heart_display_name()]轻蔑地嗤了一声！"))
 
 	return effects
 
@@ -342,7 +342,7 @@
 			if(L.stat == DEAD)
 				if(!iscarbon(L))
 					L.gib()
-					beast.heart_beast.visible_message(span_danger("[beast.heart_beast]把[L]撕成了碎片！它看起来……无比满足。"))
+					beast.heart_beast.visible_message(span_danger("[beast.heart_beast.heart_display_name()]把[L]撕成了碎片！它看起来……无比满足。"))
 					beast.heart_beast.recently_fed = TRUE
 				continue
 			var/has_meat = FALSE
@@ -372,7 +372,7 @@
 			break
 
 /datum/flesh_quirk/territorial/proc/trigger_territorial_attack(mob/living/target, datum/component/chimeric_heart_beast/beast, grace_period = FALSE)
-	beast.heart_beast.visible_message(span_userdanger("[beast.heart_beast]的触须猛地抽向[target]！"))
+	beast.heart_beast.visible_message(span_userdanger("[beast.heart_beast.heart_display_name()]的触须猛地抽向[target]！"))
 	playsound(beast.heart_beast, 'sound/misc/murderbeast.ogg', 100, FALSE)
 	var/happiness_percent = round((beast.happiness / beast.max_happiness) * 100)
 	var/attack_prob = 100 - happiness_percent
@@ -391,7 +391,7 @@
 
 /datum/flesh_quirk/territorial/proc/delayed_territorial_attack(mob/living/target, datum/component/chimeric_heart_beast/beast, cooldown)
 	if(get_dist(beast.heart_beast, target) > 2)
-		beast.heart_beast.visible_message(span_infection("[beast.heart_beast]的触须险些够到[target]！真是惊险……"))
+		beast.heart_beast.visible_message(span_infection("[beast.heart_beast.heart_display_name()]的触须险些够到[target]！真是惊险……"))
 		base_attack_time = max(5, base_attack_time - 10)
 		return
 	target.apply_status_effect(/datum/status_effect/territorial_rage, beast.heart_beast)

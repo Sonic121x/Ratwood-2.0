@@ -34,8 +34,8 @@
 				/obj/item/ingot/iron = 1,
 				/obj/item/natural/glass = 1,
 				/obj/item/roguegear/bronze = 2)
-	verbage_simple = "engineer"
-	verbage = "engineers"
+	verbage_simple = "装配"
+	verbage = "装配"
 	skillcraft = /datum/skill/craft/engineering
 	craftdiff = 4
 	display_category = ITEM_CAT_ENG_MACHINERY
@@ -47,8 +47,8 @@
 				/obj/item/ingot/iron = 1,
 				/obj/item/natural/glass = 2,
 				/obj/item/roguegear/bronze = 2)
-	verbage_simple = "engineer"
-	verbage = "engineers"
+	verbage_simple = "装配"
+	verbage = "装配"
 	skillcraft = /datum/skill/craft/engineering
 	craftdiff = 4
 	display_category = ITEM_CAT_ENG_MACHINERY

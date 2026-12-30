@@ -2,13 +2,13 @@ GLOBAL_VAR_INIT(curse_of_madness_triggered, FALSE)
 
 /proc/curse_of_madness(mob/user, message)
 	if(user) //in this case either someone holding a spellbook or a badmin
-		to_chat(user, span_warning("我已送出一则附带信息“[message]”的疯狂诅咒！"))
-		message_admins("[ADMIN_LOOKUPFLW(user)] sent a curse of madness with the message \"[message]\"!")
-		log_game("[key_name(user)] sent a curse of madness with the message \"[message]\"!")
+		to_chat(user, span_warning("我已降下癫狂之咒，附言为“[message]”！"))
+		message_admins("[ADMIN_LOOKUPFLW(user)]降下了癫狂之咒，附言为\"[message]\"！")
+		log_game("[key_name(user)]降下了癫狂之咒，附言为\"[message]\"！")
 
 	GLOB.curse_of_madness_triggered = message // So latejoiners are also afflicted.
 
-	deadchat_broadcast("<span class='name'>疯狂诅咒</span> 已降临此地，那可怖的秘密击碎了他们的心智：\"<span class='big hypnophrase'>[message]</span>\"")
+	deadchat_broadcast("<span class='name'>癫狂之咒</span>已降临此地，那可怖的秘密击碎了他们的心智：\"<span class='big hypnophrase'>[message]</span>\"")
 
 	for(var/mob/living/carbon/human/H in GLOB.player_list)
 		if(H.stat == DEAD)

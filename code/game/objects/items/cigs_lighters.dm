@@ -158,7 +158,7 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	var/list/list_reagents = list(/datum/reagent/drug/nicotine = 15)
 
 /obj/item/clothing/mask/cigarette/suicide_act(mob/user)
-	user.visible_message(span_suicide("[user]正拼命猛吸[src]！看起来[user.p_theyre()]是想把[user.p_them()]自己活活抽出病来。"))
+	user.visible_message(span_suicide("[user]正拼命猛吸[src]！看起来[user.p_they()]是想把自己活活抽出病来。"))
 	return (TOXLOSS|OXYLOSS)
 
 /obj/item/clothing/mask/cigarette/Initialize(mapload)
@@ -814,11 +814,11 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 
 /obj/item/lighter/suicide_act(mob/living/carbon/user)
 	if (lit)
-		user.visible_message(span_suicide("[user]开始把[src]的火焰举到[user.p_their()]脸前！看起来[user.p_theyre()]是想自杀！"))
+		user.visible_message(span_suicide("[user]把[src]的火焰举到自己脸前！看起来[user.p_they()]是想自杀！"))
 		playsound(src, 'sound/blank.ogg', 50, TRUE)
 		return FIRELOSS
 	else
-		user.visible_message(span_suicide("[user]开始拿[src]猛敲[user.p_them()]自己！看起来[user.p_theyre()]是想自杀！"))
+		user.visible_message(span_suicide("[user]开始拿[src]猛敲自己！看起来[user.p_they()]是想自杀！"))
 		return BRUTELOSS
 
 /obj/item/lighter/update_icon()
@@ -874,7 +874,7 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 				else
 					var/hitzone = user.held_index_to_dir(user.active_hand_index) == "r" ? BODY_ZONE_PRECISE_R_HAND : BODY_ZONE_PRECISE_L_HAND
 					user.apply_damage(5, BURN, hitzone)
-					user.visible_message(span_warning("尝试几次后，[user]总算点着了[src]，但[user.p_they()]也顺手烫到了[user.p_their()]的手指。"), span_warning("我点打火机时把自己烫着了！"))
+					user.visible_message(span_warning("尝试几次后，[user]总算点着了[src]，却也烫到了自己的手指。"), span_warning("我点打火机时把自己烫着了！"))
 
 		else
 			set_lit(FALSE)
@@ -887,8 +887,8 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 
 /obj/item/lighter/attack(mob/living/carbon/M, mob/living/carbon/user)
 	if(lit && M.ignite_mob())
-		message_admins("[ADMIN_LOOKUPFLW(user)] set [key_name_admin(M)] on fire with [src] at [AREACOORD(user)]")
-		log_game("[key_name(user)] set [key_name(M)] on fire with [src] at [AREACOORD(user)]")
+		message_admins("[ADMIN_LOOKUPFLW(user)]在[admin_html_coords(user)]用[src]点燃了[key_name_admin(M)]。")
+		log_game("[key_name(user)]在[admin_html_coords(user)]用[src]点燃了[key_name(M)]。")
 	var/obj/item/clothing/mask/cigarette/cig = help_light_cig(M)
 	if(lit && cig && user.used_intent.type == INTENT_HELP)
 		if(cig.lit)
@@ -899,7 +899,7 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 			if(fancy)
 				cig.light(span_rose("[user]唰地抽出[name]递向[M]。连[user.p_their(TRUE)]手臂都稳如那簇不曾摇曳的火焰，[user.p_they()]就这样点燃了[cig]。"))
 			else
-				cig.light(span_notice("[user]把[name]递向[M]，点着了[M.p_their()]的[cig.name]。"))
+				cig.light(span_notice("[user]把[name]递向[M]，点着了[M.p_their()][cig.name]。"))
 	else
 		..()
 

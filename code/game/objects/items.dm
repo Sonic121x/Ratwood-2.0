@@ -1102,7 +1102,7 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 
 	if(M.is_eyes_covered())
 		// you can't stab someone in the eyes wearing a mask!
-		to_chat(user, span_warning("我得先把[M.p_their()]的护眼装备摘掉！"))
+		to_chat(user, span_warning("我得先把[M.p_their()]护眼装备摘掉！"))
 		return
 
 	if(isbrain(M))
@@ -1120,7 +1120,7 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 							span_danger("[user]用[src]刺中了你的眼睛！"))
 	else
 		user.visible_message( \
-			span_danger("[user]用[src]刺中了[user.p_them()]自己的眼睛！"), \
+			span_danger("[user]用[src]刺中了自己的眼睛！"), \
 			span_danger("我用[src]刺中了自己的眼睛！") \
 		)
 	if(is_human_victim)
@@ -1130,7 +1130,7 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 	else
 		M.take_bodypart_damage(7)
 
-	log_combat(user, M, "攻击", "血族始祖", "(INTENT: [uppertext(user.used_intent)])")
+	log_combat(user, M, "刺中了", src, "（部位：眼睛）", intent = user.used_intent?.name)
 
 	var/obj/item/organ/eyes/eyes = M.getorganslot(ORGAN_SLOT_EYES)
 	if (!eyes)

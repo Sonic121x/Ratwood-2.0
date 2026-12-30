@@ -14,9 +14,9 @@
 			var/force = IM ? get_complex_damage(IM, src) : get_punch_dmg()
 			var/armor_block = H.run_armor_check(BODY_ZONE_PRECISE_MOUTH, "blunt", armor_penetration = PEN_NONE, damage = force)
 			if(IM)
-				visible_message(span_suicide("[src]挡住[H]的啃咬，将[IM]猛砸向[H.p_their()]的嘴！"))
+				visible_message(span_suicide("[src]挡住[H]的啃咬，将[IM]猛砸向[H.p_their()]嘴！"))
 			else
-				visible_message(span_suicide("[src]挡住[H]的啃咬，一拳猛砸向[H.p_their()]的嘴！"))
+				visible_message(span_suicide("[src]挡住[H]的啃咬，一拳猛砸向[H.p_their()]嘴！"))
 			if(affecting && H.apply_damage(force, BRUTE, affecting, armor_block))
 				affecting.bodypart_attacked_by(BCLASS_BLUNT, force, crit_message = TRUE, weapon = IM, zone_precise = BODY_ZONE_PRECISE_MOUTH)
 			H.apply_status_effect(/datum/status_effect/debuff/exposed, 3 SECONDS)

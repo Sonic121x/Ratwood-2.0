@@ -72,14 +72,14 @@
 			if(chomp_roll > C.STACON)
 				C.Knockdown(20)
 				C.visible_message(
-					span_danger("\The [src]咬住了\the [C]的腿，将其扑倒在地！"),
-					span_danger("\The [src]把我拽倒在地！我喘不上气了！")
+					span_danger("[src]咬住了[C]的腿，将其拽倒在地！"),
+					span_danger("[src]把我拽倒在地！我喘不上气了！")
 				)
 				C.adjustOxyLoss(10) //less punishing than zfall bc simplemob
 				C.emote("gasp")
 				playsound(C, 'sound/foley/zfall.ogg', 100, FALSE)
 			else
-				C.visible_message(span_danger("\The [src]没能把\the [C]拽倒！"))
+				C.visible_message(span_danger("[src]没能把[C]拽倒！"))
 			chomp_cd = world.time //this goes here i think? ...sure
 
 /mob/living/simple_animal/hostile/retaliate/rogue/ooze_blob/Initialize(mapload)

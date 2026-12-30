@@ -24,6 +24,6 @@
 	. = ..()
 	var/obj/item/weapon = get_strike_weapon(H)
 	if(blade_class == BCLASS_BLUNT)
-		H.visible_message(span_danger("[H]将[weapon ? "\the [weapon.name]" : "重击"]砸向地面，震波向外扩散！"))
+		H.visible_message(span_danger("[H][weapon ? "抡起[weapon.name]" : "猛地"]砸向地面，震波向外扩散！"))
 	else
-		H.visible_message(span_danger("[H]以[weapon ? "\the [weapon.name]" : "低扫"]贴地横扫，收割[H.p_them()]周围的一切！"))
+		H.visible_message(span_danger("[H][weapon ? "挥动[weapon.name]" : "俯身"]贴地横扫，席卷周围的一切！"))

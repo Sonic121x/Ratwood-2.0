@@ -264,7 +264,7 @@
 					if(!M.dead)
 						walk_towards(src, M, 1)
 						sleep(3)
-						visible_message("<span class='notice'>\The [src]杀死了老鼠！</span>")
+						visible_message("<span class='notice'>[src]杀死了老鼠！</span>")
 						M.obj_destruction()
 						stop_automated_movement = 0
 						break

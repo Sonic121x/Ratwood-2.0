@@ -235,14 +235,14 @@
 	var/datum/status_effect/buff/clash/guard = L.has_status_effect(/datum/status_effect/buff/clash)
 	if(guard)
 		guard.guard_disrupted()
-		to_chat(user, span_notice("我打乱了[L.p_their()]的架势！"))
+		to_chat(user, span_notice("我打乱了[L.p_their()]架势！"))
 		perc = 100
 
 	perc = CLAMP(perc, 10, 90)
 
 	if(L.has_status_effect(/datum/status_effect/buff/clash))
 		L.remove_status_effect(/datum/status_effect/buff/clash)
-		to_chat(user, span_notice("[L.p_their(TRUE)]的防御被打乱了！"))
+		to_chat(user, span_notice("[L.p_their(TRUE)]防御被打乱了！"))
 		newcd = ((BASE_RCLICK_CD + 10 SECONDS))
 		perc = 100
 
@@ -274,7 +274,7 @@
 		user.changeMaxDodge(2)
 	user.changeNext_move(CLICK_CD_FAST)	//We don't want the feint effect to be popped instantly.
 	to_chat(user, span_notice("[L.p_they(TRUE)]中了我的佯攻！"))
-	to_chat(L, span_danger("我中了[user.p_their()]的佯攻！"))
+	to_chat(L, span_danger("我中了[user.p_their()]佯攻！"))
 	playsound(user, 'sound/combat/riposte.ogg', 100, TRUE)
 
 

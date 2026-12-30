@@ -131,7 +131,7 @@
 		to_chat(user, span_warning("你探过帷幕，却一无所获。这个世界不存在地脉。"))
 		return FALSE
 
-	user.visible_message(span_notice("[user]闭上[user.p_their()]的双眼，向帷幕之外探寻……"), span_notice("我闭上双眼，协调帷幕的流动……"))
+	user.visible_message(span_notice("[user]闭上双眼，向帷幕之外探寻……"), span_notice("我闭上双眼，协调帷幕的流动……"))
 	if(!do_after(user, 2 SECONDS, target = user))
 		to_chat(user, span_warning("你的专注被打断了。"))
 		return FALSE
@@ -255,9 +255,9 @@
 				if(!cig.lit)
 					M.spark_act()
 					if(M == user)
-						cig.light(span_notice("[user]打响[user.p_their()]的手指，唤出火花点燃[user.p_their()]的[cig.name]。"))
+						cig.light(span_notice("[user]打了个响指，用迸出的火花点燃了自己嘴里的[cig.name]。"))
 					else
-						cig.light(span_notice("[user]打响[user.p_their()]的手指，唤出火花点燃[M]的[cig.name]。"))
+						cig.light(span_notice("[user]打了个响指，用迸出的火花点燃了[M]嘴里的[cig.name]。"))
 				return TRUE
 		thing.spark_act()
 		user.visible_message(span_notice("[user]打了个响指，一点火星直跃向[thing]！"), span_notice("我唤出一点细小火星，并将它引向[thing]。"))
@@ -269,7 +269,7 @@
 
 	if(istype(target, /obj/effect/decal/cleanable))
 		if(!should_clean_rune(target))
-			user.visible_message(span_notice("[user]向\the [target.name]做出手势……活跃符文的奥术力量却斥退了[user.p_them()]！"), span_notice("我试图以奥术擦去\the [target.name]，但正在进行的仪式阻止了我！"))
+			user.visible_message(span_notice("[user]向[target.name]做出手势……活跃符文的奥术力量却斥退了[user.p_them()]！"), span_notice("我试图以奥术擦去[target.name]，但正在进行的仪式阻止了我！"))
 			return FALSE
 		user.visible_message(span_notice("[user]朝[target.name]施了个手势。奥术之力正缓缓将其抹去......"), span_notice("我开始用奥术之力将[target.name]一点点抹除......"))
 		if(do_after(user, src.cleanspeed, target = target))
@@ -283,7 +283,7 @@
 			return TRUE
 		return FALSE
 	else
-		var/clean_name = isturf(target) ? "地面" : "\the [target.name]"
+		var/clean_name = isturf(target) ? "地面" : "[target.name]"
 		user.visible_message(span_notice("[user]向[clean_name]做出手势，细小的奥术微粒涌过其表面……"), span_notice("我开始以奥术清洁[clean_name]……"))
 		if(do_after(user, src.cleanspeed, target = target))
 			var/turf/T = get_turf(target)

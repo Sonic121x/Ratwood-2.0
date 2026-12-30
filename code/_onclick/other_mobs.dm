@@ -105,7 +105,7 @@
 				changeNext_move(CLICK_CD_MELEE)
 				var/verbu = pick(used_intent.attack_verb)
 				log_combat(src, I, "挥拳攻击了")
-				visible_message(span_danger("[src] [verbu] [I]!"))
+				visible_message(span_danger("[src][verbu][I]！"))
 				var/tempsound = used_intent.hitsound
 				playsound(loc,  tempsound, 100, FALSE, -1) 
 		else
@@ -183,7 +183,7 @@
 		if(offered_item == item_to_offer)
 			user.cancel_offering_item()
 		else
-			to_chat(user, span_notice("我已经在递出\the [item_to_offer]了！"))
+			to_chat(user, span_notice("我已经在递出[item_to_offer]了！"))
 		return
 
 	if(HAS_TRAIT(item_to_offer, TRAIT_NODROP))
@@ -287,8 +287,8 @@
 //		src.emote("attackgrunt")
 		playsound(get_turf(src), used_intent.miss_sound, 100, FALSE)
 		if(used_intent.miss_text)
-			visible_message(span_warning("[src] [used_intent.miss_text]!"), \
-							span_warning("I [used_intent.miss_text]!"))
+			visible_message(span_warning("[src][combat_miss_display(used_intent.miss_text)]"), \
+							span_warning("我[combat_miss_display(used_intent.miss_text)]"))
 		aftermiss()
 
 //	if(isturf(A) && get_dist(src,A) <= 1) //move this to grab inhand item being used on an empty tile

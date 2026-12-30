@@ -160,7 +160,7 @@
 			if(armor > 0)
 				next_attack_msg += VISMSG_ARMOR_BLOCKED
 			attack_threshold_check(damage, hitlim, armorcheck = armor)
-			log_combat(M, src, "attacked")
+			log_combat(M, src, "攻击了")
 			updatehealth()
 			simple_woundcritroll(M.used_intent.blade_class, damage, M, hitlim)
 			visible_message(span_danger("[M] [atk_verb]了[src]![next_attack_msg.Join()]"),\
@@ -216,26 +216,26 @@
 						target.visible_message(span_danger("[user.name]推搡了[target.name]！"),
 										span_danger("我被[user.name]推搡了！"), span_hear("你听到激烈的推搡声，随后是一声闷响！"), COMBAT_MESSAGE_RANGE, user)
 						to_chat(user, span_danger("我推搡了[target.name]！"))
-						log_combat(user, target, "shoved", null, "knocking them down")
+						log_combat(user, target, "推搡了", null, "（目标倒地）")
 					else if(target_table)
 						target.Stun(10)
-						target.visible_message(span_danger("[user.name]把[target.name]推搡到\the [target_table]上！"),
-									span_danger("我被[user.name]推搡到\the [target_table]上了！"), span_hear("你听到激烈的推搡声，随后是一声闷响！"), COMBAT_MESSAGE_RANGE, user)
-						to_chat(user, span_danger("我把[target.name]推搡到\the [target_table]上了！"))
+						target.visible_message(span_danger("[user.name]把[target.name]推到[target_table]上！"),
+									span_danger("我被[user.name]推到[target_table]上了！"), span_hear("你听到激烈的推搡声，随后是一声闷响！"), COMBAT_MESSAGE_RANGE, user)
+						to_chat(user, span_danger("我把[target.name]推到[target_table]上了！"))
 						target.throw_at(target_table, 1, 1, null, FALSE) //1 speed throws with no spin are basically just forcemoves with a hard collision check
-						log_combat(user, target, "shoved", null, "onto [target_table] (table)")
+						log_combat(user, target, "推搡了", null, "（目标被推到[target_table]上）")
 					else if(target_collateral_mob)
 						target.Stun(10)
 						target_collateral_mob.Stun(SHOVE_KNOCKDOWN_COLLATERAL)
 						target.visible_message(span_danger("[user.name]把[target.name]推搡到[target_collateral_mob.name]身上！"),
 							span_danger("我被[user.name]推搡到[target_collateral_mob.name]身上！"), span_hear("你听到激烈的推搡声，随后是一声闷响！"), COMBAT_MESSAGE_RANGE, user)
 						to_chat(user, span_danger("我把[target.name]推搡到[target_collateral_mob.name]身上！"))
-						log_combat(user, target, "shoved", null, "into [target_collateral_mob.name]")
+						log_combat(user, target, "推搡了", null, "（目标撞上了[target_collateral_mob.name]）")
 				else
 					target.visible_message(span_danger("[user.name]推搡了[target.name]！"),
 								span_danger("我被[user.name]推搡了！"), span_hear("你听到激烈的推搡声！"), COMBAT_MESSAGE_RANGE, user)
 					to_chat(user, span_danger("我推搡了[target.name]！"))
-					log_combat(user, target, "shoved")
+					log_combat(user, target, "推搡了")
 			return TRUE
 
 	if(M.used_intent.unarmed)
@@ -254,7 +254,7 @@
 		if(armor > 0)
 			next_attack_msg += VISMSG_ARMOR_BLOCKED
 		attack_threshold_check(damage, hitlim, armorcheck = armor)
-		log_combat(M, src, "attacked")
+		log_combat(M, src, "攻击了")
 		updatehealth()
 		simple_woundcritroll(M.used_intent.blade_class, damage, M, hitlim)
 		visible_message(span_danger("[M] [atk_verb]了[src]![next_attack_msg.Join()]"),\
@@ -275,8 +275,8 @@
 		attack_threshold_check(damage, hitlim, M.melee_damage_type, armor)
 		simple_woundcritroll(M.a_intent.blade_class, damage, M, hitlim)
 		got_attacked_effects(null, M)
-		visible_message(span_danger("\The [M] [pick(M.a_intent.attack_verb)]了[src]![next_attack_msg.Join()]"), \
-					span_danger("\The [M] [pick(M.a_intent.attack_verb)]了我![next_attack_msg.Join()]"), null, COMBAT_MESSAGE_RANGE)
+		visible_message(span_danger("[M][pick(M.a_intent.attack_verb)]了[src]！[next_attack_msg.Join()]"), \
+					span_danger("[M][pick(M.a_intent.attack_verb)]了我！[next_attack_msg.Join()]"), null, COMBAT_MESSAGE_RANGE)
 		next_attack_msg.Cut()
 
 /mob/living/simple_animal/onbite(mob/living/carbon/human/user)
@@ -344,7 +344,7 @@
 		target.visible_message(span_danger("[user.name]踢了[target.name]！"),
 						span_danger("我被[user.name]踢了！"), span_hear("你听到激烈的推搡声！"), COMBAT_MESSAGE_RANGE, user)
 		to_chat(user, span_danger("我踢了[target.name]！"))
-		log_combat(user, target, "kicked")
+		log_combat(user, target, "踢击了")
 		playsound(target, 'sound/combat/hits/kick/kick.ogg', 100, TRUE, -1)
 		target.lastattacker = user.real_name
 		target.lastattackerckey = user.ckey

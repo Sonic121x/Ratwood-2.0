@@ -61,16 +61,16 @@
 
 /mob/living/simple_animal/hostile/rogue/ghost/wraith/attacked_by(obj/item/I, mob/living/user)
 	if(I && istype(I, /obj/item) && !I.is_silver)
-		user.visible_message(span_danger("\The [I.name] 穿过了 [src.name]！"))
+		user.visible_message(span_danger("[I.name]穿过了[src.name]！"))
 		return // Ignore attacks from weapons that are not silver
 	..()
 
 /mob/living/simple_animal/hostile/rogue/ghost/wraith/throw_impact(obj/item/I, mob/living/user)
 	if(I)
-		user.visible_message(span_danger("\The [I.name] 穿过了 [src.name]！"))
+		user.visible_message(span_danger("[I.name]穿过了[src.name]！"))
 		return // Ignore thrown items
 	if(I && istype(I, /obj/item/rogueweapon) && I.is_silver)
-		user.visible_message(span_danger("\The [I.name] 击中了 [src.name]，对其造成了伤害！"))
+		user.visible_message(span_danger("[I.name]击中了[src.name]，对其造成了伤害！"))
 		return ..() // Resume parent procedure if hit by a rogueweapon with is_silver
 	..()
 
@@ -78,10 +78,10 @@
 /mob/living/simple_animal/hostile/rogue/ghost/wraith/Bump(obj/item/I)
 	. = ..()
 	if(I)
-		src.visible_message(span_danger("\The [I.name] 穿过了 [src.name]！"))
+		src.visible_message(span_danger("[I.name]穿过了[src.name]！"))
 		return // Ignore thrown items
 	if(I && istype(I, /obj/item/rogueweapon) && I.is_silver)
-		src.visible_message(span_danger("\The [I.name] 击中了 [src.name]，对其造成了伤害！"))
+		src.visible_message(span_danger("[I.name]击中了[src.name]，对其造成了伤害！"))
 		return ..() // Resume parent procedure if hit by a rogueweapon with is_silver
 	..()
 
@@ -90,16 +90,16 @@
 	if(AM && istype(AM, /obj/item) && istype(AM, /obj/item/rogueweapon))
 		var/obj/item/rogueweapon/thrown = AM
 		if(thrown.is_silver)
-			visible_message(span_danger("\The [AM.name] 击中了 [src.name]，对其造成了伤害！"))
+			visible_message(span_danger("[AM.name]击中了[src.name]，对其造成了伤害！"))
 			return ..() // Resume parent procedure if hit by a rogueweapon with is_silver
 		else
-			visible_message(span_danger("\The [AM.name] 穿过了 [src.name]！"))
+			visible_message(span_danger("[AM.name]穿过了[src.name]！"))
 			return
 
 
 /mob/living/simple_animal/hostile/rogue/ghost/wraith/bullet_act(obj/projectile/P)
 	if(P)
-		P.visible_message(span_danger("\The [P.name] 穿过了 [src.name]！"))
+		P.visible_message(span_danger("[P.name]穿过了[src.name]！"))
 		return FALSE // Ignore projectiles
 	..()
 
@@ -192,13 +192,13 @@
 	if(!buckled)
 		if(. && prob(60) && iscarbon(C))
 			C.Immobilize(50)
-			C.visible_message(span_danger("\The [src] 以恐惧使 \the [C] 动弹不得！"), 
-			span_danger("\The [src] 令我动弹不得！"))
+			C.visible_message(span_danger("[src]吓得[C]动弹不得！"),
+			span_danger("[src]吓得我动弹不得！"))
 			emote("aggro")
 		if(prob(10) && iscarbon(C))
 			emote("aggro")
 			Immobilize(2 SECONDS) // Immobilize the wraith for 2 seconds
-			visible_message(span_danger("\The [src] 发出了一声刺耳的尖啸！"))
+			visible_message(span_danger("[src]发出一声刺耳的尖啸！"))
 			for(var/mob/living/carbon/target in view(5, src))// Check for other carbon mobs in view
 				if(target.stat == CONSCIOUS)
 					shake_camera(target, 3 SECONDS, 3) // Shake the camera of the target
@@ -215,25 +215,25 @@
 	if(buckled == C) // If the wraith is buckled to a carbon mob
 		var/success_chance = C.STACON
 		var/success_check = rand(1,2)
-		C.visible_message(span_danger("\The [C] 正奋力挣脱 \the [src] 的束缚！"))
+		C.visible_message(span_danger("[C]正奋力挣脱[src]的束缚！"))
 		if(success_chance >= success_check)
 			var/turf/throw_range = get_ranged_target_turf(C, C.dir, rand(3, 5))
-			C.visible_message(span_danger("\The [C] 成功挣脱了 \the [src] 的束缚！"))
+			C.visible_message(span_danger("[C]成功挣脱了[src]的束缚！"))
 			C.unbuckle_all_mobs()
 			Immobilize(3 SECONDS)
 			Stun(3 SECONDS) // Stun the wraith for a short time after being thrown
 			src.throw_at(throw_range, 1, 7)
 			// Immobilize the wraith for a short time after being thrown
 		else
-			C.visible_message(span_danger("\The [C] 拼命挣扎，却没能挣脱 \the [src] 的束缚！"))
+			C.visible_message(span_danger("[C]拼命挣扎，却没能挣脱[src]的束缚！"))
 			return
 
 
 
 /mob/living/simple_animal/hostile/rogue/ghost/wraith/proc/grapples(mob/living/carbon/C)
 	C.buckle_mob(src, TRUE, TRUE, FALSE, 0, 0) // Buckle the wraith to the target
-	C.visible_message(span_danger("\The [src] 用冰冷的鬼手死死扼住 \the [C]！"), \
-	span_danger("\The [src] 正用冰冷的鬼手扼住我！"))
+	C.visible_message(span_danger("[src]用冰冷的鬼手死死扼住了[C]！"), \
+	span_danger("[src]正用冰冷的鬼手扼住我！"))
 
 
 /datum/intent/simple/claw/wraith

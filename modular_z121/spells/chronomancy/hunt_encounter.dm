@@ -27,7 +27,7 @@
 	hunt_idle = world.time
 	pod.reveal_contained()
 	playsound(spawn_turf, 'sound/magic/cosmic_expansion.ogg', 45, TRUE)
-	to_chat(H, span_big("追缉目标「[M.name]」正在凝聚，将在[DisplayTimeText(QUEST_SPAWN_REVEAL_TIME)]后现身！"))
+	to_chat(H, span_big("追缉目标「[M.name]」正在凝聚，将在[DisplayTimeText(QUEST_SPAWN_REVEAL_TIME, chinese = TRUE)]后现身！"))
 	return TRUE
 
 /datum/component/chronomancy/proc/hunt_spawn_tiles(turf/origin, first_only = FALSE)
@@ -67,7 +67,7 @@
 			hunt_outside_since = world.time
 		else if(world.time >= hunt_outside_since + CHRONO_HUNT_GRACE)
 			reset_hunt_encounter()
-			to_chat(parent, span_warning("目标离开战场超过[DisplayTimeText(CHRONO_HUNT_GRACE)]，已脱离追缉。可在原地标重新引出。"))
+			to_chat(parent, span_warning("目标离开战场超过[DisplayTimeText(CHRONO_HUNT_GRACE, chinese = TRUE)]，已脱离追缉。可在原地标重新引出。"))
 		return
 	hunt_outside_since = null
 	var/has_living = FALSE
@@ -84,7 +84,7 @@
 		hunt_idle = world.time
 	else if(world.time >= hunt_idle + CHRONO_HUNT_GRACE)
 		reset_hunt_encounter()
-		to_chat(parent, span_warning("战场已无人停留[DisplayTimeText(CHRONO_HUNT_GRACE)]。目标隐去，可在原地标重新引出。"))
+		to_chat(parent, span_warning("战场已无人停留[DisplayTimeText(CHRONO_HUNT_GRACE, chinese = TRUE)]。目标隐去，可在原地标重新引出。"))
 
 /datum/component/chronomancy/proc/finish_hunt(mob/living/simple_animal/hostile/rogue/chrono_interferer/M)
 	if(!M || QDELETED(M))

@@ -266,7 +266,7 @@
 				doctor.visible_message(span_notice("[doctor]缝合了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"), span_notice("我缝合了[patient]的[affecting.get_limb_display_name()]上的[target_wound.name]。"))
 			else
 				doctor.visible_message(span_notice("[doctor]缝合了[patient]身上的[target_wound.name]。"), span_notice("我缝合了[patient]身上的[target_wound.name]。"))
-		log_combat(doctor, patient, "sew", "needle")
+		log_combat(doctor, patient, "缝合伤口", src)
 		return TRUE
 	return FALSE
 

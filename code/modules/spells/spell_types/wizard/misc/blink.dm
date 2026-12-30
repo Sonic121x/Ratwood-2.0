@@ -73,7 +73,7 @@
 		to_chat(owner, span_warning(path_err))
 		return FALSE
 
-	owner.visible_message(span_warning("<b>[owner]的身体开始闪烁奥术光芒，[owner.p_they()]正准备[owner.p_s()]闪现！</b>"),
+	owner.visible_message(span_warning("<b>[owner]身上泛起奥术光芒，[owner.p_they()]正准备闪现！</b>"),
 					span_notice("<b>我凝聚奥术能量，准备穿越空间闪现！</b>"))
 
 	var/obj/spot_one = new phase(start, owner.dir)
@@ -100,7 +100,7 @@
 	if(ignore_blink_barriers) // 自定义修改：管理员闪现直接移动到指定格，绕过禁传区域与传送拦截，并保留移动日志及视角复位。
 		if(!owner.forceMove(T))
 			return FALSE
-		log_game("[key_name(owner)] has teleported from [loc_name(start)] to [loc_name(T)]")
+		log_game("[key_name(owner)]从[loc_name(start)]传送到了[loc_name(T)]。")
 		owner.cancel_camera()
 	else
 		do_teleport(owner, T, channel = TELEPORT_CHANNEL_MAGIC)

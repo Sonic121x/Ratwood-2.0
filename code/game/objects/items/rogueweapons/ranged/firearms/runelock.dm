@@ -151,7 +151,7 @@
 				if(do_after(H, adj_load_time, src))
 					H.stamina_add(reload_stamina_cost)
 					playsound(H, 'sound/magic/charged.ogg', 100, FALSE)
-					user.visible_message(span_notice("[user]向\the [src]上的符文注入魔力。"))
+					user.visible_message(span_notice("[user]向[src]上的符文注入魔力。"))
 					cocked = TRUE
 			else
 				to_chat(H, span_warning("我完全不知道该怎么用这东西！"))

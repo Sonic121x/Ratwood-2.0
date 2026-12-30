@@ -124,8 +124,8 @@
 			C.Immobilize(50)
 			C.Stun(100)
 			C.Knockdown(100)
-			C.visible_message(span_danger("\The [src] 用它巨大而血肉模糊的利爪将 \the [C] 按倒在地！"), \
-					span_danger("\The [src] 用它巨大而血肉模糊的利爪把我按倒在地！"))
+			C.visible_message(span_danger("[src]用血肉模糊的巨爪把[C]按倒在地！"), \
+					span_danger("[src]用血肉模糊的巨爪把我按倒在地！"))
 			emote("aggro")
 
 

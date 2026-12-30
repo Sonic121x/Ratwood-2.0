@@ -135,7 +135,7 @@
 			if(!user.used_intent.noaa)
 				playsound(get_turf(src), pick(swingsound), 100, FALSE, -1)
 			if(user.used_intent.no_attack) //BYE!!!
-				log_combat(user, M, "used a non-damaging intent on", src.name, "(INTENT: [uppertext(user.used_intent.name)])", log_seen = FALSE)
+				log_combat(user, M, "以非伤害性意图作用于", src.name, log_seen = FALSE, intent = user.used_intent.name)
 				add_fingerprint(user)
 				return
 	else
@@ -283,7 +283,7 @@
 		else
 			playsound(M.loc, "nodmg", 100, FALSE, -1)
 
-	log_combat(user, M, "攻击", src.name, "(INTENT: [uppertext(user.used_intent.name)]) (DAMTYPE: [uppertext(damtype)]) (AIMED: [uppertext(parse_zone(user.zone_selected))])")
+	log_combat(user, M, "攻击了", src.name, "（瞄准：[parse_zone(user.zone_selected)]）", intent = user.used_intent.name, damtype = damtype)
 
 	execute_cleave(user, get_turf(M), M)
 
@@ -359,7 +359,7 @@
 			var/tempsound = user.used_intent?.hitsound
 			if(tempsound)
 				playsound(L.loc, tempsound, 100, FALSE, -1)
-			log_combat(user, L, "cleaved", src.name, zone = user.zone_selected, intent = user.used_intent.name)
+			log_combat(user, L, "劈砍了", src.name, zone = user.zone_selected, intent = user.used_intent.name)
 	cleave_sharpness_mult = 1
 
 /atom/movable/proc/attacked_by()
@@ -532,9 +532,9 @@
 				do_melt = TRUE
 				need_scrap = TRUE
 		if(do_melt)
-			user.visible_message(span_warningbig("[user]开始用[I]熔化并使\the [src]变形！"))
+			user.visible_message(span_warningbig("[user]开始用[I]将[building_label_display("name", name)]熔至变形！"))
 			if(do_after(user, 8 SECONDS, TRUE, target = src, same_direction = TRUE, no_interrupt = TRUE))
-				var/target_name = "\the [src]"
+				var/target_name = building_label_display("name", name)
 				obj_destruction(need_scrap ? BRUTE : BURN)
 				if(QDELETED(src))
 					user.visible_message(span_warning("[user]用[I]摧毁了[target_name]！"))
@@ -553,17 +553,17 @@
 		return 0
 	if(user.used_intent.no_attack)
 		return 0
-	log_combat(user, src, "attacked", I)
-	var/verbu = "hits"
+	log_combat(user, src, "攻击了", I)
+	var/verbu = "击打"
 	verbu = pick(user.used_intent.attack_verb)
 	if(newforce > 1)
 		if(user.stamina_add(5))
-			user.visible_message(span_danger("[user]用[I][verbu][src]！"))
+			user.visible_message(span_danger("[user]用[I][verbu][building_label_display("name", name)]！"))
 		else
-			user.visible_message(span_warning("[user]用[I][verbu][src]！"))
+			user.visible_message(span_warning("[user]用[I][verbu][building_label_display("name", name)]！"))
 			newforce = 1
 	else
-		user.visible_message(span_warning("[user]用[I][verbu][src]！"))
+		user.visible_message(span_warning("[user]用[I][verbu][building_label_display("name", name)]！"))
 	take_damage(newforce, I.damtype, I.d_type, 1)
 	if(newforce > 1)
 		I.take_damage(1, BRUTE, I.d_type)
@@ -606,17 +606,17 @@
 	if(user.used_intent.no_attack)
 		return 0
 	user.changeNext_move(CLICK_CD_INTENTCAP)
-	log_combat(user, src, "attacked", I)
-	var/verbu = "hits"
+	log_combat(user, src, "攻击了", I)
+	var/verbu = "击打"
 	verbu = pick(user.used_intent.attack_verb)
 	if(newforce > 1)
 		if(user.stamina_add(5))
-			user.visible_message(span_danger("[user]用[I][verbu][src]！"))
+			user.visible_message(span_danger("[user]用[I][verbu][building_label_display("name", name)]！"))
 		else
-			user.visible_message(span_warning("[user]用[I][verbu][src]！"))
+			user.visible_message(span_warning("[user]用[I][verbu][building_label_display("name", name)]！"))
 			newforce = 1
 	else
-		user.visible_message(span_warning("[user]用[I][verbu][src]！"))
+		user.visible_message(span_warning("[user]用[I][verbu][building_label_display("name", name)]！"))
 
 	if(multiplier)
 		newforce = newforce * multiplier

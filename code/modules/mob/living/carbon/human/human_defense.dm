@@ -284,7 +284,7 @@
 		else
 			if(ismob(I.get_thrownby()))
 				retaliate(I.get_thrownby())
-	if(check_shields(AM, throwpower, "\the [AM.name]", THROWN_PROJECTILE_ATTACK))
+	if(check_shields(AM, throwpower, "[AM.name]", THROWN_PROJECTILE_ATTACK))
 		hitpush = FALSE
 		skipcatch = TRUE
 		blocked = TRUE

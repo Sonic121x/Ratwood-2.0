@@ -304,7 +304,7 @@ Also this is later going to the siege mode. But for now, brigands. Woohoo!!!!
 				shake_camera(M, 3, 1)
 			addtimer(CALLBACK(src, PROC_REF(shell_apex), cannonball, T), travel_time) //What goes up
 
-			var/msg = "[key_name(user)] fired a bombard, aiming at: X[xinput], Y[yinput], Z[zdial] | (Offset: X[xdial], Y[ydial])"
+			var/msg = "[key_name(user)]发射了臼炮，目标坐标为 X[xinput]、Y[yinput]、Z[zdial]（修正值为 X[xdial]、Y[ydial]）"
 			message_admins(msg)
 			log_admin(msg)
 			xdial = 0//Reset after each shot. Post logging.

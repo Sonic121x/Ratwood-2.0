@@ -218,7 +218,7 @@
 		lastattacker_weakref = WEAKREF(user)
 		if(mind)
 			mind.attackedme[user.real_name] = world.time
-		log_combat(user, src, "bit")
+		log_combat(user, src, "咬住了")
 	return TRUE
 
 // Checking if the unit can bite
@@ -379,7 +379,7 @@
 					span_userdanger("[user]咬住了我的[parse_zone(sublimb_grabbed)]！[C.next_attack_msg.Join()]"), span_hear("我听见令人作呕的咀嚼声！"), COMBAT_MESSAGE_RANGE, user)
 	to_chat(user, span_danger("我咬住了[C]的[parse_zone(sublimb_grabbed)]。[C.next_attack_msg.Join()]"))
 	C.next_attack_msg.Cut()
-	log_combat(user, C, "limb chewed [sublimb_grabbed] ")
+	log_combat(user, C, "啃咬了", zone = sublimb_grabbed)
 
 /obj/item/grabbing/bite/proc/drinklimb(mob/living/user)
 	if(sippy)

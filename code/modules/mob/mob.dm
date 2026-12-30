@@ -520,17 +520,17 @@ GLOBAL_VAR_INIT(mobids, 1)
 		return
 
 	if(isliving(src) && src.m_intent != MOVE_INTENT_SNEAK && src.stat != DEAD)
-		var/target = "\the [A]"
+		var/target = A.building_label_display("name", A.name)
 		var/message = "[src]注视着"
 		if(!isturf(A))
 			if(A == src)
 				message = "[src]打量着"
 				target = "自己"
 			if(A.loc == src)
-				target = "[src.p_their()] [A.name]"
+				target = "[src.p_their()][A.name]"
 			if(A.loc?.loc == src)
 				message = "[src]查看着"
-				target = "[src.p_their()] [A.loc.name]"
+				target = "[src.p_their()][A.loc.name]"
 			if(isliving(A))
 				var/mob/living/T = A
 				var/hitzone = T.simple_limb_hit(zone_selected)
@@ -549,7 +549,7 @@ GLOBAL_VAR_INIT(mobids, 1)
 							if(G.sublimb_grabbed == zone_selected)
 								grabbing = TRUE
 				if(!ishuman(T) && hitzone)
-					target = "[T.name]的[hitzone]"
+					target = "[T.name]的[parse_zone(hitzone)]"
 				else if(ishuman(T))
 					var/mob/living/carbon/human/target_human = T
 					if(target_human.getorganslot(ORGAN_SLOT_PENIS))
@@ -561,10 +561,10 @@ GLOBAL_VAR_INIT(mobids, 1)
 					if(T == src)
 						var/parsed_zone = parse_zone_fancy(zone_selected, cmode, cmode, Adjacent(T), behind, T.resting, grabbing, fixedeye, uncovered, penised, pussied, strcheck, TRUE)
 						if(parsed_zone)
-							target = "[src.p_their()] [parsed_zone]"
+							target = "[src.p_their()][parsed_zone]"
 					else
 						target = "[T.name]的[parse_zone_fancy(zone_selected, cmode, T.cmode, Adjacent(T), behind, T.resting, grabbing, fixedeye, uncovered, penised, pussied, strcheck)]"
-			visible_message(span_emote("[message] [target]."))
+			visible_message(span_emote("[message][target]。"))
 
 	var/list/result = A.examine(src)
 	if(result)

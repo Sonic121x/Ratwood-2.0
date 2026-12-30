@@ -58,7 +58,7 @@
 	if(!base_cd)
 		return lines
 	if(!user)
-		lines += span_info("冷却时间：[DisplayTimeText(base_cd)]")
+		lines += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]")
 		return lines
 
 	empowering_self = TRUE
@@ -67,22 +67,22 @@
 	var/ally_cd = get_adjusted_cooldown()
 	empowering_self = FALSE
 
-	lines += span_info("冷却时间：[DisplayTimeText(base_cd)]")
+	lines += span_info("冷却时间：[DisplayTimeText(base_cd, chinese = TRUE)]")
 	if(!self_cast_possible)
 		// Ally-only augmentation - self_cd is never reachable, so show one figure.
 		if(abs(ally_cd - base_cd) > 0.5)
-			lines += span_info("&nbsp;&nbsp;当前：[DisplayTimeText(ally_cd)]")
+			lines += span_info("&nbsp;&nbsp;当前：[DisplayTimeText(ally_cd, chinese = TRUE)]")
 	else if(abs(ally_cd - self_cd) > 0.5)
-		lines += span_info("&nbsp;&nbsp;对自身施放：[DisplayTimeText(self_cd)]")
-		lines += span_info("&nbsp;&nbsp;对盟友施放：[DisplayTimeText(ally_cd)]")
+		lines += span_info("&nbsp;&nbsp;对自身施放：[DisplayTimeText(self_cd, chinese = TRUE)]")
+		lines += span_info("&nbsp;&nbsp;对盟友施放：[DisplayTimeText(ally_cd, chinese = TRUE)]")
 	else if(abs(self_cd - base_cd) > 0.5)
-		lines += span_info("&nbsp;&nbsp;当前：[DisplayTimeText(self_cd)]")
+		lines += span_info("&nbsp;&nbsp;当前：[DisplayTimeText(self_cd, chinese = TRUE)]")
 	var/list/cd_breakdown = get_cooldown_breakdown(user)
 	if(length(cd_breakdown))
 		lines += cd_breakdown
 	var/time_left = max(next_use_time - world.time, 0)
 	if(time_left > 0)
-		lines += span_warning("剩余：[DisplayTimeText(time_left)]")
+		lines += span_warning("剩余：[DisplayTimeText(time_left, chinese = TRUE)]")
 	return lines
 
 /datum/action/cooldown/spell/augment_buff/get_spell_statistics(mob/living/user)

@@ -41,7 +41,7 @@
 				if(!affecting)
 					affecting = get_bodypart(BODY_ZONE_CHEST)
 				apply_damage(damage, BRUTE, affecting)
-				log_combat(M, src, "attacked")
+				log_combat(M, src, "攻击了")
 
 			else
 				playsound(loc, 'sound/blank.ogg', 25, TRUE, -1)
@@ -60,7 +60,7 @@
 				if (prob(25))
 					Paralyze(40)
 					playsound(loc, 'sound/blank.ogg', 50, TRUE, -1)
-					log_combat(M, src, "pushed")
+					log_combat(M, src, "推倒了")
 					visible_message(span_danger("[M]推倒了[src]！"), \
 									span_danger("[M]推倒了我！"), span_hear("我听到了激烈的搏斗声，随后传来一声重响！"), null, M)
 					to_chat(M, span_danger("我推倒了[src]！"))

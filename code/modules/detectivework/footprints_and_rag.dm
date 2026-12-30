@@ -27,16 +27,16 @@
 	if(iscarbon(A) && A.reagents && reagents.total_volume)
 		var/mob/living/carbon/C = A
 		var/reagentlist = pretty_string_from_reagent_list(reagents)
-		var/log_object = "containing [reagentlist]"
+		var/log_object = "（所含试剂：[reagentlist]）"
 		if(user.used_intent.type == INTENT_HARM && !C.is_mouth_covered())
 			reagents.trans_to(C, reagents.total_volume, transfered_by = user, method = INGEST)
 			C.visible_message(span_danger("[user]用[src]捂住了[C]的口鼻！"), span_danger("[user]用[src]捂住了我的口鼻！"), span_hear("我听到一阵挣扎声和含糊的惊叫。"))
-			log_combat(user, C, "smothered", src, log_object)
+			log_combat(user, C, "捂住了", src, "（部位：口鼻）[log_object]")
 		else
 			reagents.reaction(C, TOUCH)
 			reagents.clear_reagents()
 			C.visible_message(span_notice("[user]用[src]碰了碰[C]。"))
-			log_combat(user, C, "touched", src, log_object)
+			log_combat(user, C, "触碰了", src, log_object)
 
 	else if(istype(A) && (src in user))
 		user.visible_message(span_notice("[user]开始用[src]擦拭[A]！"), span_notice("我开始用[src]擦拭[A]..."))
