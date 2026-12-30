@@ -3,7 +3,7 @@
 	name = "蛇腹者"
 	desc = "蛇蜕去旧皮，你却将它的饥饿留在了血肉里。你的喉腹懂得一种古老的进食方式，连尚未止息的心跳，也能藏进温热的黑暗。"
 	point_cost = 3
-	custom_text = "获得【蛇腹】法术。选中后，用替代模式快捷键（默认 Shift+G）切换吞入、吞咽或吐出，中键施放；吐出则在IC面板的【吐出】里。握牢近旁的血肉，耐心完成吞咽；对方若还站着与你僵持，须先使其倒下或就缚才吞得下去。越是庞大的猎物，越难下咽，也越令步履沉重。"
+	custom_text = "获得【蛇腹】法术。选中后，用替代模式快捷键（默认 Shift+G）切换至吞入、吞咽或吐出，再按中键施放。握牢近旁的血肉，耐心完成吞咽；对方若还站着与你僵持，须先使其倒下或就缚才吞得下去。越是庞大的猎物，越难下咽，也越令步履沉重。"
 
 /datum/quirk/serpent_belly/apply_to_human(mob/living/carbon/human/recipient)
 	. = ..()
@@ -49,23 +49,36 @@
 	var/list/pool = pools[category]
 	return pool ? pick(pool) : null
 
-// 账本在离腹后保留，只有在外真正治愈并恢复消融部位才开始新的周期。
+// 用穿过防护的烧伤量作为进度单位，避免分数轮和百分比取整积累误差。
+#define SERPENT_BURN_PER_ROUND 40
+#define SERPENT_LIMB_COST (5 * SERPENT_BURN_PER_ROUND)
+#define SERPENT_CORE_COST (13 * SERPENT_BURN_PER_ROUND)
+
+// 同一具身体离腹后保留进度和已发营养，完全恢复后才开始新的周期。
 /datum/component/z121_serpent_digestion
 	dupe_mode = COMPONENT_DUPE_UNIQUE
 	var/size_factor
+	var/digested = 0
+	var/digestion_goal = 0
+	// 队首为当前肢体，已骨化的部位出队。中途缺肢时只跳过该部位未完成的份额。
+	var/list/limb_zones
+	var/limb_progress = 0
+	// 只追踪本次被胃液灼烧的部位和被消化的器官，不要求治好无关旧伤。
+	var/list/burn_baseline
+	var/list/consumed_organs
+	var/animal_baseline
 	var/nutrition_spent = 0
 	var/completed = FALSE
 	var/inside = TRUE
 	var/recovery_seen = FALSE
 	var/list/recovery_snapshot
 	var/recovery_timer
-	// 离腹后长期未被再次吞入，账本自动消失，避免组件一直挂在角色身上。
+	// 离腹后清除表面痕迹，未恢复的进度继续随身体保留。
 	var/idle_timer
 	var/idle_timeout = 5 MINUTES
 	// 胃液痕迹对外可见，用来判断这名角色离上次被吞过了多久。
 	var/last_exit_time = 0
-	// 非碳基猎物（动物）的所有伤害都会被引擎折进外伤并封顶，只能自行累计灼烧量来推进度。
-	var/animal_damage = 0
+	var/acid_visible = FALSE
 
 /datum/component/z121_serpent_digestion/Initialize()
 	if(!isliving(parent))
@@ -98,7 +111,7 @@
 
 // 只有血肉肢体参与消化；金属义体与构装体的肢体蚀不动，一律跳过。
 /proc/z121_serpent_digestible(obj/item/bodypart/part, mob/living/prey)
-	if(!part || !part.is_organic_limb())
+	if(QDELETED(part) || !part.is_organic_limb())
 		return FALSE
 	return !prey?.construct
 
@@ -111,7 +124,7 @@
 	for(var/zone in z121_serpent_limbs())
 		var/obj/item/bodypart/part = body.get_bodypart(zone)
 		if(z121_serpent_digestible(part, body))
-			parts += part
+			parts |= part
 	return parts
 
 // 是否还留着蚀不动的金属义体；构装体被整具视为金铁。
@@ -125,45 +138,54 @@
 			return TRUE
 	return FALSE
 
-// 消化不再按时间推进，而是按全身各部位的烧伤程度衡量；缺失或蚀不动的肢体不参与计算，避免缺肢猎物被瞬间判定为消化完毕。
-/datum/component/z121_serpent_digestion/proc/progress()
+// 只在新一轮消化开始时确定阶段。换宿主时不能将本轮已经骨化的四肢再扣一次。
+/datum/component/z121_serpent_digestion/proc/begin_cycle()
 	var/mob/living/prey = parent
+	size_factor = z121_serpent_size(prey)
 	if(!iscarbon(prey))
-		// 非碳基猎物没有可骨化的部位：累计灼烧满两份生命值上限才算消化殆尽。
-		// 动物的外伤上限就是生命值上限，死后无法再扣血，必须靠这里的累计量推进。
-		return clamp(animal_damage / max(1, prey.maxHealth * 2), 0, 1)
-	var/list/parts = z121_serpent_digestible_parts(prey)
-	if(!length(parts))
-		return 0
-	var/sum = 0
-	for(var/obj/item/bodypart/part as anything in parts)
-		sum += part.skeletonized ? 1 : clamp(part.burn_dam / max(1, part.max_damage), 0, 1)
-	return sum / length(parts)
+		digestion_goal = max(1, prey.maxHealth * 2)
+		animal_baseline = prey.getBruteLoss() + prey.getFireLoss()
+		return
+	limb_zones = list()
+	burn_baseline = list()
+	consumed_organs = list()
+	var/has_core = FALSE
+	for(var/obj/item/bodypart/part as anything in z121_serpent_digestible_parts(prey))
+		if(part.skeletonized)
+			continue
+		if(part.body_zone == BODY_ZONE_HEAD || part.body_zone == BODY_ZONE_CHEST)
+			has_core = TRUE
+		else
+			limb_zones += part.body_zone
+	digestion_goal = length(limb_zones) * SERPENT_LIMB_COST + (has_core ? SERPENT_CORE_COST : 0)
+
+/datum/component/z121_serpent_digestion/proc/progress()
+	return digestion_goal ? min(1, digested / digestion_goal) : 0
 
 /datum/component/z121_serpent_digestion/proc/has_progress()
-	var/mob/living/prey = parent
-	if(!iscarbon(prey))
-		return animal_damage > 0
-	for(var/obj/item/bodypart/part as anything in z121_serpent_digestible_parts(prey))
-		if(part.burn_dam > 0 || part.skeletonized)
+	return digested > 0
+
+// 重新吞入时，原来的目标可能已在腹外变成白骨或换成义体。保留账本，不补发进度。
+/datum/component/z121_serpent_digestion/proc/can_burn()
+	if(completed || digested >= digestion_goal)
+		return FALSE
+	if(!iscarbon(parent))
+		return TRUE
+	var/mob/living/carbon/body = parent
+	for(var/zone in limb_zones)
+		var/obj/item/bodypart/part = body.get_bodypart(zone)
+		if(z121_serpent_digestible(part, body) && !part.skeletonized)
+			return TRUE
+	for(var/zone in list(BODY_ZONE_HEAD, BODY_ZONE_CHEST))
+		var/obj/item/bodypart/part = body.get_bodypart(zone)
+		if(z121_serpent_digestible(part, body) && !part.skeletonized)
 			return TRUE
 	return FALSE
-
-/datum/component/z121_serpent_digestion/proc/fully_skeletonized()
-	var/mob/living/prey = parent
-	if(!iscarbon(prey))
-		return progress() >= 1
-	// 可消化的部位都已骨化即完成；没有可消化的血肉时同样视为完成（真空成立）。
-	// 注意这与 progress() 对空列表返回 0 不同：全义体猎物请先用 z121_serpent_digestible_parts 判断有没有血肉，再决定文案。
-	for(var/obj/item/bodypart/part as anything in z121_serpent_digestible_parts(prey))
-		if(!part.skeletonized)
-			return FALSE
-	return TRUE
 
 /datum/component/z121_serpent_digestion/proc/on_examine(datum/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER
 	// 腹外的胃液随时间变干，旁人据此大致判断这名角色离开腹部多久。
-	if(!inside)
+	if(!inside && acid_visible)
 		var/elapsed = max(0, world.time - last_exit_time)
 		var/acid
 		if(elapsed < 1 MINUTES)
@@ -179,7 +201,7 @@
 	if(current_progress <= 0)
 		return
 	// 全身骨化即消化完成，检视时直接给出结论。
-	if(fully_skeletonized())
+	if(completed && iscarbon(parent))
 		examine_list += span_warning("这具躯体只剩一副白骨，看上去已经被完全消化了。")
 		return
 	// 蚀痕跟随猎物账本保留；检视只读取进度，不推进消化或触发治疗结算。
@@ -193,23 +215,27 @@
 	)
 	examine_list += span_warning(descriptions[clamp(FLOOR(current_progress * 5, 1) + 1, 1, 5)])
 
+// 按部位比较相对本次受伤前的烧伤，避免其他旧伤、缺肢或外伤影响恢复。
 /datum/component/z121_serpent_digestion/proc/read_recovery()
 	var/mob/living/prey = parent
-	var/list/state = list("蛮力" = prey.getBruteLoss(), "灼烧" = prey.getFireLoss(), "毒素" = prey.getToxLoss(), "氧气" = prey.getOxyLoss(), "克隆" = prey.getCloneLoss())
-	for(var/datum/wound/wound as anything in prey.get_wounds())
-		state["伤口[REF(wound)]"] = max(1, wound.whp)
-	if(iscarbon(prey))
-		var/mob/living/carbon/body = prey
-		for(var/obj/item/organ/organ as anything in body.internal_organs)
-			state["器官[organ.slot]"] = organ.damage
-		for(var/zone in z121_serpent_limbs())
-			var/obj/item/bodypart/part = body.get_bodypart(zone)
-			state["肢体[zone]"] = part ? (part.skeletonized ? 1 : 0) : 1
+	if(!iscarbon(prey))
+		return list("animal" = prey.getBruteLoss() + prey.getFireLoss() - animal_baseline)
+	var/mob/living/carbon/body = prey
+	var/list/state = list()
+	for(var/zone in burn_baseline)
+		var/obj/item/bodypart/part = body.get_bodypart(zone)
+		if(!z121_serpent_digestible(part, body) || part.skeletonized)
+			state[zone] = INFINITY
+		else
+			state[zone] = part.burn_dam - burn_baseline[zone]
+	for(var/slot in consumed_organs)
+		state["organ_[slot]"] = body.getorganslot(slot) ? 0 : 1
 	return state
 
 /datum/component/z121_serpent_digestion/proc/leave_belly()
 	inside = FALSE
 	last_exit_time = world.time
+	acid_visible = TRUE
 	recovery_seen = FALSE
 	recovery_snapshot = read_recovery()
 	arm_idle_timer()
@@ -231,54 +257,42 @@
 	idle_timer = null
 	if(QDELETED(src) || inside)
 		return
-	// 蚀伤或骨化尚未痊愈时保留账本，否则这具半消化的躯体再被吞入会重复结算营养。
-	if(has_progress())
-		arm_idle_timer()
-		return
-	qdel(src)
+	acid_visible = FALSE
+	check_recovery()
+	if(!has_progress())
+		qdel(src)
 
-// 用水或肥皂清洗会洗掉胃液，账本也随之移除；烧痕未愈也不必一直挂着组件。
+// 清洗只移除胃液，不清空消化记录。
 /datum/component/z121_serpent_digestion/proc/on_clean_act(datum/source, strength)
 	SIGNAL_HANDLER
-	if(inside || strength < CLEAN_MEDIUM)
+	if(inside || !acid_visible || strength < CLEAN_MEDIUM)
 		return
-	var/mob/living/prey = parent
+	acid_visible = FALSE
 	if(has_progress())
-		to_chat(prey, span_notice("表面的胃液被冲净了，可渗进伤口的蚀痕一时还洗不掉。"))
+		to_chat(parent, span_notice("表面的胃液被冲净了，可渗进伤口的蚀痕一时还洗不掉。"))
 	else
-		to_chat(prey, span_notice("清水冲去了皮肤上黏腻的胃液。"))
-	qdel(src)
+		to_chat(parent, span_notice("清水冲去了皮肤上黏腻的胃液。"))
 
 /datum/component/z121_serpent_digestion/proc/queue_recovery_check()
 	SIGNAL_HANDLER
-	if(inside)
+	if(inside || !has_progress() || recovery_timer)
 		return
-	if(!has_progress())
-		// 烧伤与骨化都已复原，本轮账本随之清空，重新被吞时从头计算。
-		recovery_snapshot = null
-		reset_ledger()
-		return
-	// 每次变化都留痕，但只在本轮治疗结束后判定；同一拍先受伤再治好也不丢失依据。
-	observe_recovery()
-	if(recovery_timer)
-		return
-	// 等治疗、断肢和器官更新调用栈完成，不在半更新状态中重置。
+	// 等一次治疗中所有部位和器官更新完毕后再核实。
 	recovery_timer = addtimer(CALLBACK(src, PROC_REF(check_recovery)), 0, TIMER_STOPPABLE)
 
 // 侵蚀痊愈后清空本轮账本，重新被吞时按当时体型从头结算。
 /datum/component/z121_serpent_digestion/proc/reset_ledger()
+	digested = 0
+	digestion_goal = 0
 	nutrition_spent = 0
 	completed = FALSE
 	recovery_seen = FALSE
-	size_factor = z121_serpent_size(parent)
-
-/datum/component/z121_serpent_digestion/proc/observe_recovery()
-	var/list/current = read_recovery()
-	for(var/key in recovery_snapshot)
-		if(recovery_snapshot[key] > current[key])
-			recovery_seen = TRUE
-	recovery_snapshot = current
-	return current
+	recovery_snapshot = null
+	limb_zones = null
+	limb_progress = 0
+	burn_baseline = null
+	consumed_organs = null
+	animal_baseline = null
 
 /datum/component/z121_serpent_digestion/proc/check_recovery()
 	if(recovery_timer)
@@ -287,13 +301,19 @@
 	var/mob/living/prey = parent
 	if(inside || QDELETED(prey) || istype(prey.loc, /obj/effect/z121_serpent_stomach) || !has_progress())
 		return
-	var/list/current = observe_recovery()
-	if(!recovery_seen || prey.stat == DEAD)
-		return
+	var/list/current = read_recovery()
+	var/restored = TRUE
 	for(var/key in current)
+		if(current[key] < recovery_snapshot[key])
+			recovery_seen = TRUE
 		if(current[key] > 0)
-			return
+			restored = FALSE
+	recovery_snapshot = current
+	if(!restored || !recovery_seen || prey.stat == DEAD)
+		return
 	reset_ledger()
+	if(!idle_timer)
+		arm_idle_timer()
 	to_chat(prey, span_notice("皮肤上最后一道被胃液蚀出的红痕也褪尽了。"))
 
 // 完整治疗可能在上层继续恢复器官或肢体，因此仍延后核实最终身体状态。
@@ -304,34 +324,14 @@
 	recovery_seen = TRUE
 	queue_recovery_check()
 
-/datum/wound/heal_wound(heal_amount)
-	var/mob/living/patient = owner ? owner : bodypart_owner?.owner
-	. = ..()
-	if(patient && . > 0)
-		var/datum/component/z121_serpent_digestion/digestion = patient.GetComponent(/datum/component/z121_serpent_digestion)
-		if(digestion && !digestion.inside)
-			digestion.recovery_seen = TRUE
-		digestion?.queue_recovery_check()
-
 /obj/item/bodypart/attach_limb(mob/living/carbon/C, special)
 	. = ..()
 	var/datum/component/z121_serpent_digestion/digestion = C?.GetComponent(/datum/component/z121_serpent_digestion)
 	digestion?.queue_recovery_check()
 
-// 器官自然恢复不一定触发整个人物的生命值更新，也需要在结算后核实。
-// 只有伤害真的下降时才广播，避免每次 on_life 的无效调用都做一遍全身快照。
-/obj/item/organ/applyOrganDamage(d, maximum = maxHealth)
-	var/before = damage
-	. = ..()
-	if(damage >= before)
-		return
-	var/datum/component/z121_serpent_digestion/digestion = owner?.GetComponent(/datum/component/z121_serpent_digestion)
-	digestion?.queue_recovery_check()
-
-// 参与燃烧的全身部位，按固定顺序记录，便于进度与恢复账本共用。
-// 列表只读复用，避免每次调用都重新分配。
+// 整体按腿、臂、头胸依次处理。部分体型的两条腿可能指向同一个部位。
 /proc/z121_serpent_limbs()
-	var/static/list/zones = list(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)
+	var/static/list/zones = list(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM, BODY_ZONE_HEAD, BODY_ZONE_CHEST)
 	return zones
 
 /datum/component/z121_serpent_belly
@@ -365,6 +365,7 @@
 	// 托着肚子时占住双手的握持物，与提衣摆同理：松手、被打掉都会解除托举。
 	var/list/hold_grips = list()
 	// 揉按带来的消化加速窗口，以及各互动的冷却。
+	var/kneading_since = 0
 	var/kneading_until = 0
 	var/next_knead = 0
 	var/next_press = 0
@@ -443,7 +444,7 @@
 	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
 		if(QDELETED(belly) || QDELETED(belly.captive))
 			continue
-		if(belly.digestion && !belly.digestion.fully_skeletonized())
+		if(belly.digestion?.can_burn())
 			return belly
 		if(!fallback)
 			fallback = belly
@@ -475,19 +476,18 @@
 // 复用「臃肿」与卵生所用的同一个腹部器官与贴图，避免另做一套外观。
 /datum/component/z121_serpent_belly/proc/refresh_belly_visual()
 	var/mob/living/carbon/human/host = parent
-	if(!istype(host) || QDELETED(host) || host.stat == DEAD)
+	if(!istype(host) || QDELETED(host))
 		return
-	if(space_taken() <= 0)
-		if(!QDELETED(added_belly))
-			var/obj/item/organ/belly/gone = added_belly
-			added_belly = null
-			gone.Remove(host)
-			qdel(gone)
+	if(host.stat == DEAD || !has_captive())
+		if(!QDELETED(added_belly) && added_belly.owner == host)
+			QDEL_NULL(added_belly)
 			host.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
 		return
 	// 卵生、臃肿等来源已经给了腹部器官，就直接沿用，不再叠加一层。
 	if(!host.getorganslot(ORGAN_SLOT_BELLY))
 		added_belly = new()
+		// 临时外观不能作为手术材料取出，已有的真实器官不受影响。
+		added_belly.organ_flags |= ORGAN_SURGERY_HIDDEN | ORGAN_INTERNAL_ONLY
 		added_belly.Insert(host)
 		added_belly.build_colors_for_accessory(null)
 		host.queue_icon_update(PENDING_UPDATE_BODY_REDRAW)
@@ -603,9 +603,9 @@
 		if(!QDELETED(belly) && !QDELETED(belly.captive))
 			to_chat(belly.captive, message)
 
-// 揉按带来的加速窗口是否仍在生效。
-/datum/component/z121_serpent_belly/proc/kneading()
-	return world.time < kneading_until
+// 只将本次计时与加速窗口重合的时长再计一次，避免揉按瞬间补烧。
+/datum/component/z121_serpent_belly/proc/kneading_bonus(elapsed)
+	return max(0, min(world.time, kneading_until) - max(world.time - elapsed, kneading_since))
 
 // 互动时的躯体小动作：只挪贴图像素，不改变所在格，收尾一律回到原位置。
 /datum/component/z121_serpent_belly/proc/play_belly_anim(kind)
@@ -683,7 +683,7 @@
 // 揉肚子：消化开着就把灼蚀催得更急，关着只作安抚。
 /datum/component/z121_serpent_belly/proc/knead_belly()
 	var/mob/living/carbon/human/host = parent
-	if(QDELETED(host))
+	if(QDELETED(host) || host.incapacitated())
 		return
 	if(world.time < next_knead)
 		to_chat(host, span_warning("手上还留着余力，先缓一缓再揉。"))
@@ -693,9 +693,9 @@
 		return
 	next_knead = world.time + 5 SECONDS
 	if(digestion_enabled && stomach_functional())
+		if(world.time >= kneading_until)
+			kneading_since = world.time
 		kneading_until = world.time + 30 SECONDS
-		// 揉按每一下只削掉十秒等待，凑够一轮才真的落下灼蚀，不会一下就抹平首烧的缓冲。
-		hasten_digestion()
 		host.visible_message(span_notice("[host]双手按着腹部缓缓揉动，肚皮下透出一阵不寻常的燥热。"), span_notice("我双手按着腹部缓缓揉动，把腹中的灼蚀推得更急。"))
 		playsound(host, z121_vore_sound("squish"), 35, TRUE)
 		playsound(host, z121_vore_sound("growl"), 30, TRUE)
@@ -707,24 +707,10 @@
 		play_belly_anim("knead")
 		notify_captives(span_notice("外间的手掌缓缓揉过肉壁，闷闷的，倒带着些安抚。"))
 
-// 揉一下把"开始消化"往前挪十秒：欠着的等待缩短一段，攒满一轮才落下灼蚀。
-/datum/component/z121_serpent_belly/proc/hasten_digestion()
-	var/burn_interval = kneading() ? 5 SECONDS : 10 SECONDS
-	for(var/obj/effect/z121_serpent_stomach/belly as anything in stomachs)
-		if(QDELETED(belly) || !belly.captive || !belly.digestion)
-			continue
-		if(belly.digestion.fully_skeletonized())
-			continue
-		belly.burn_accum += 10 SECONDS
-		belly.settle_burns(burn_interval)
-		belly.advance_digestion()
-		return TRUE
-	return FALSE
-
 // 压肚子：给腹中猎物一记耐力上的重压，有使用间隔。
 /datum/component/z121_serpent_belly/proc/press_belly()
 	var/mob/living/carbon/human/host = parent
-	if(QDELETED(host))
+	if(QDELETED(host) || host.incapacitated())
 		return
 	if(space_taken() <= 0)
 		to_chat(host, span_warning("我的腹中空空荡荡，没什么可压的。"))
@@ -833,8 +819,6 @@
 // 呕吐前放出腹中之物。改用信号，不再覆写核心的 human/vomit。
 /datum/component/z121_serpent_belly/proc/on_pre_vomit(datum/source)
 	SIGNAL_HANDLER
-	if(!has_captive())
-		return
 	// 一次呕吐会把腹中的所有容器连同残渣一并倒出来，只让第一个出声。
 	flush_stomachs()
 
@@ -847,6 +831,9 @@
 	flush_stomachs(null, TRUE)
 	stomachs = list()
 	if(parent && !QDELETED(parent))
+		// 组件正在销毁时，容器的 Destroy 会跳过对组件的回调。
+		refresh_speed()
+		refresh_belly_visual()
 		var/mob/host = parent
 		UnregisterSignal(host, list(COMSIG_LIVING_DEATH, COMSIG_QDELETING, COMSIG_LIVING_HEALTH_UPDATE, COMSIG_MOB_LOGIN, COMSIG_MOB_APPLY_DAMGE, COMSIG_MOB_ORGAN_REMOVED, COMSIG_CARBON_PRE_VOMIT, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF))
 		remove_verb(host, list(
@@ -872,11 +859,10 @@
 	clear_hold_grips()
 	flush_stomachs()
 
-// 心智离开这具身体（变形、夺舍、幽灵化等）：先把猎物吐出来。
-// 否则腹中的分量会跟着原身被封进兽形或载体里，动员词、负重与受击判定都落在原身上，形同困死。
+// 心智转移到其他身体时释放猎物和残骸，避免它们被留在旧躯壳里。
 /datum/component/z121_serpent_belly/proc/on_mind_left(datum/source)
 	SIGNAL_HANDLER
-	if(!has_captive())
+	if(!length(stomachs))
 		return
 	to_chat(source, span_warning("这副躯壳即将脱出我的心神，腹中的分量被一并挤了出去。"))
 	on_host_lost()
@@ -892,7 +878,7 @@
 // 胃袋被摘除时，腹中的分量留不住，会连同胃里的东西一起吐出来。
 /datum/component/z121_serpent_belly/proc/on_organ_removed(datum/source, obj/item/organ/removed, special, drop_if_replaced)
 	SIGNAL_HANDLER
-	if(!istype(removed, /obj/item/organ/stomach) || !has_captive())
+	if(!istype(removed, /obj/item/organ/stomach) || !length(stomachs))
 		return
 	var/mob/living/carbon/human/host = parent
 	if(QDELETED(host))
@@ -1192,6 +1178,10 @@
 	for(var/obj/item/grabbing/grab as anything in target.grabbedby?.Copy())
 		qdel(grab)
 	belly.admit(target)
+	if(QDELETED(belly) || !belly.captive_valid())
+		if(!QDELETED(belly))
+			qdel(belly)
+		return FALSE
 	// 第一份猎物落腹即显出肚子，并撑破上衣。
 	refresh_belly_visual()
 	swallow_message(host, target, factor, "完成")
@@ -1295,6 +1285,11 @@
 	flush_stomachs(primary)
 	return TRUE
 
+// 读条期间也可能发生呕吐或摘胃，不再重复结算已经排空的残骸。
+/datum/component/z121_serpent_belly/proc/remains_release_valid(obj/effect/z121_serpent_stomach/primary)
+	var/mob/living/host = parent
+	return !QDELETED(src) && !QDELETED(host) && !host.incapacitated() && !QDELETED(primary) && (primary in stomachs)
+
 // 腹中只剩猎物遗留的物品与残骸：同样需要站定吐出，倒空后容器随之消失。
 /datum/component/z121_serpent_belly/proc/release_remains()
 	var/mob/living/carbon/human/host = parent
@@ -1309,11 +1304,12 @@
 	if(!length(stomachs))
 		return TRUE
 	var/obj/effect/z121_serpent_stomach/primary = stomachs[1]
-	primary.release_message(0, TRUE)
-	if(!run_release_bar(2 SECONDS))
+	primary.release_message(0, FALSE)
+	if(!run_release_bar(2 SECONDS, CALLBACK(src, PROC_REF(remains_release_valid), primary)))
 		if(!QDELETED(src) && !QDELETED(host) && length(stomachs))
 			to_chat(host, span_warning("翻涌卡在喉间，我得停稳身子，重新顺过这口气。"))
 		return FALSE
+	primary.release_message(0, TRUE)
 	flush_stomachs(primary)
 	if(!QDELETED(host))
 		playsound(host, z121_vore_sound("escape"), 35, TRUE)
@@ -1333,12 +1329,12 @@
 	var/turf/last_turf
 	var/digestion_timer
 	var/last_tick_time
+	var/first_burn_remaining = 60 SECONDS
 	var/burn_accum = 0
 	var/effect_accum = 0
 	// 挣扎的间隔与「挣脱」自带的点击冷却一致，只在直接调用时兜底。
 	var/next_struggle = 0
 	var/next_auto_struggle
-	var/last_stage = 0
 	var/cleaning_up = FALSE
 	var/releasing_captive = FALSE
 	var/image/progress_image
@@ -1434,22 +1430,18 @@
 	digestion = target.GetComponent(/datum/component/z121_serpent_digestion)
 	if(!digestion)
 		digestion = target.AddComponent(/datum/component/z121_serpent_digestion)
-		// 捞到时已有的烧伤或骨化不算这次消化的成果，只对之后新烧出的部分结算营养。
-		digestion.nutrition_spent = 500 * digestion.size_factor * digestion.progress()
 	else
 		digestion.check_recovery()
 	if(!digestion.has_progress())
-		digestion.size_factor = z121_serpent_size(target)
+		digestion.begin_cycle()
 	digestion.inside = TRUE
 	digestion.cancel_idle_timer()
-	digestion.completed = digestion.fully_skeletonized()
 	last_tick_time = world.time
-	// 首次灼烧需等满 60 秒，之后每十秒结算一次。
-	burn_accum = -(50 SECONDS)
+	first_burn_remaining = 60 SECONDS
+	burn_accum = 0
 	effect_accum = 0
 	next_auto_struggle = world.time + 5 SECONDS
 	next_digest_sound = world.time + rand(10 SECONDS, 25 SECONDS)
-	last_stage = FLOOR(digestion.progress() * 5, 1)
 	// 不施加失能或窒息；仅暂停外部寻路、战斗与会提前销毁尸体的流程。
 	pause_ai()
 	RegisterSignal(target, COMSIG_COMPONENT_ADDED, PROC_REF(on_component_added))
@@ -1459,6 +1451,8 @@
 	RegisterSignal(target, COMSIG_CARBON_HANDLE_SLEEP, PROC_REF(on_captive_sleep))
 	capture_rot(target.GetComponent(/datum/component/rot))
 	target.forceMove(src)
+	if(!captive_valid())
+		return
 	// 猎物被吞入时躺下，像被裹进一层温热的被褥。
 	if(iscarbon(target))
 		target.resting = TRUE
@@ -1485,19 +1479,23 @@
 // 腹中如同裹着床单与被褥：恢复强于普通床铺（sleepy = 3），略逊于奥罗拉圣床（4），入睡也更快。
 /obj/effect/z121_serpent_stomach/proc/on_captive_sleep()
 	SIGNAL_HANDLER
+	if(cleaning_up || QDELETED(captive) || captive.loc != src || captive.stat == DEAD)
+		return
+	// 基础治疗和额外治疗使用同一次判定，消化暂停、胃袋失效或已蚀尽时恢复正常。
+	var/can_mend = !(controller?.digestion_enabled && controller.stomach_functional() && digestion?.can_burn())
 	// 恢复流程里的 energy_add 在体力见底时会触发表情等阻塞调用，交给异步线程，处理器立即返回。
-	INVOKE_ASYNC(src, PROC_REF(apply_sleep_recovery))
+	INVOKE_ASYNC(src, PROC_REF(apply_sleep_recovery), can_mend)
+	if(!can_mend)
+		return COMPONENT_BLOCK_SLEEP_MENDING
 
-/obj/effect/z121_serpent_stomach/proc/apply_sleep_recovery()
-	if(QDELETED(src) || QDELETED(captive) || captive.stat == DEAD)
+/obj/effect/z121_serpent_stomach/proc/apply_sleep_recovery(can_mend)
+	if(QDELETED(src) || QDELETED(captive) || captive.loc != src || captive.stat == DEAD)
 		return
 	var/mob/living/carbon/body = captive
 	if(!istype(body))
 		return
 	var/delta = 3.5
-	// 消化进行时，胃液不断蚀咬血肉，睡眠也不再生肌长肉；消化停工或已蚀尽才照常治疗。
 	// 体力、失血、毒素与体温的恢复不受这条影响，两种状态完全一样。
-	var/can_mend = !(controller?.digestion_enabled && controller.stomach_functional()) || digestion?.fully_skeletonized()
 	var/doesnt_hunger = HAS_TRAIT(body, TRAIT_NOHUNGER)
 	if(body.nutrition > 0 || doesnt_hunger)
 		body.energy_add(delta * 15)
@@ -1524,81 +1522,217 @@
 /obj/effect/z121_serpent_stomach/proc/remaining_mass()
 	return digestion ? digestion.size_factor * (1 - digestion.progress()) : 0
 
-// 把积攒的时长换成灼烧：攒够一轮就烧一次，自然计时与揉按加速共用这一处节奏。
-/obj/effect/z121_serpent_stomach/proc/settle_burns(burn_interval)
-	while(burn_accum >= burn_interval && digestion && !digestion.fully_skeletonized())
-		burn_accum -= burn_interval
-		burn_prey()
+// 受伤、死亡、掉落物品和器官回调都可能同步释放猎物或删除容器。
+/obj/effect/z121_serpent_stomach/proc/captive_valid()
+	return !QDELETED(src) && !cleaning_up && !releasing_captive && !QDELETED(host) && !QDELETED(controller) && !QDELETED(captive) && captive.loc == src && !QDELETED(digestion) && digestion.parent == captive
 
-// 营养只在尚未骨化完毕时按烧伤进度结算，进度本身不再由时间推动。
+/obj/effect/z121_serpent_stomach/proc/settle_burns(elapsed)
+	// 每只猎物独立等待首烧。之后按正常节奏积攒时间，揉按只加快后续积累。
+	if(first_burn_remaining > 0)
+		var/waited = min(first_burn_remaining, elapsed)
+		first_burn_remaining -= waited
+		elapsed -= waited
+		if(first_burn_remaining > 0)
+			return
+		burn_accum = 10 SECONDS
+	burn_accum += elapsed + controller.kneading_bonus(elapsed)
+	while(burn_accum >= 10 SECONDS)
+		burn_accum -= 10 SECONDS
+		var/previous = digestion.digested
+		burn_prey()
+		if(!captive_valid())
+			return
+		if(digestion.digested > previous)
+			advance_digestion()
+			if(captive_valid() && captive.stat != DEAD)
+				to_chat(captive, span_userdanger("一阵灼痛从胃液浸透的地方传来！"))
+		if(!captive_valid())
+			return
+		if(digestion.digested >= digestion.digestion_goal)
+			finish_digestion_body()
+			return
+		if(!controller.digestion_enabled || !controller.stomach_functional())
+			burn_accum = 0
+			return
+
+// 只发放超过历史最高结算值的部分，饱腹或死亡也不能让旧进度重复提供营养。
 /obj/effect/z121_serpent_stomach/proc/advance_digestion()
-	if(QDELETED(captive) || !digestion)
-		return
 	var/earned = 500 * digestion.size_factor * digestion.progress()
-	var/gain = max(0, earned - digestion.nutrition_spent)
-	// 即使宿主已饱腹或正在死亡，猎物提供的这一份营养也已经消耗。
+	var/gain = earned - digestion.nutrition_spent
+	if(gain <= 0)
+		return
 	digestion.nutrition_spent = earned
-	if(!QDELETED(host) && host.stat != DEAD && gain > 0)
+	if(host.stat != DEAD)
 		host.adjust_nutrition(gain)
 
-// 每十秒把一份灼烧落到随机一个仍有功能的部位上；烧至残废便跳过，等全身尽废再一并骨化。
-/obj/effect/z121_serpent_stomach/proc/burn_prey()
-	if(QDELETED(captive) || !digestion)
-		return
-	// 体型越大，单次灼烧越少，整体消化更慢；普通体型全身蚀尽约五分钟。
-	var/amount = round(40 / max(0.25, digestion.size_factor), 0.1)
-	if(!iscarbon(captive))
-		// 非碳基猎物的伤害会被引擎折算成外伤并封顶，进度只能靠这里单独累计；死后仍要继续推进。
-		digestion.animal_damage += amount
-		captive.adjustFireLoss(amount)
-		return
-	var/mob/living/carbon/body = captive
-	// 只把仍有功能、且尚未骨化的血肉部位放进候选表；残废的肢体不再分摊灼烧。
-	var/list/candidates = list()
-	for(var/obj/item/bodypart/candidate as anything in z121_serpent_digestible_parts(body))
-		if(!candidate.skeletonized && candidate.disabled == BODYPART_NOT_DISABLED)
-			candidates += candidate
-	if(!length(candidates))
-		// 全身血肉肢体都已残废：一并骨化、掏空脏器，再了结这具躯体。
-		finish_digestion_body()
-		return
-	var/obj/item/bodypart/part = pick(candidates)
-	if(captive.stat != DEAD)
-		to_chat(captive, span_userdanger("原先的温热变作灼痛，湿黏的刺疼又一次漫过皮肤！"))
-	part.receive_damage(0, amount)
-	if(QDELETED(part) || part.skeletonized)
-		return
-	if(part.disabled == BODYPART_NOT_DISABLED)
-		return
-	if(!QDELETED(captive) && captive.stat != DEAD)
-		to_chat(captive, span_userdanger("一段肢体彻底失去了知觉，沉甸甸地垂着，再也使不上力气。"))
-	// 这是最后一段还能动的血肉：当场一并骨化，了结这具躯体。
-	if(length(candidates) <= 1)
-		finish_digestion_body()
-		return
-	if(!QDELETED(host))
-		to_chat(host, span_notice("腹中的挣动弱了几分，一截肢体已经被彻底蚀废。"))
+/obj/effect/z121_serpent_stomach/proc/burn_part(obj/item/bodypart/part, amount)
+	if(!z121_serpent_digestible(part, captive) || part.skeletonized || part.owner != captive)
+		return 0
+	var/zone = part.body_zone
+	var/previous = part.burn_dam
+	var/penetrated = part.z121_serpent_burn(amount)
+	if(!captive_valid() || QDELETED(part) || part.owner != captive || penetrated <= 0)
+		return 0
+	if(isnull(digestion.burn_baseline[zone]))
+		digestion.burn_baseline[zone] = previous
+	return penetrated
 
-// 全身血肉肢体都已残废：一并骨化，销毁体内脏器，再让猎物死去。
-/obj/effect/z121_serpent_stomach/proc/finish_digestion_body()
-	if(QDELETED(captive) || !iscarbon(captive))
+/obj/effect/z121_serpent_stomach/proc/skeletonize_part(obj/item/bodypart/part)
+	if(QDELETED(part) || part.owner != captive || part.skeletonized)
 		return
+	var/part_name = part.get_limb_display_name()
+	if(isnull(digestion.burn_baseline[part.body_zone]))
+		digestion.burn_baseline[part.body_zone] = part.burn_dam
+	part.skeletonize(FALSE)
+	if(!captive_valid() || QDELETED(part) || part.owner != captive)
+		return
+	part.update_disabled()
+	if(!captive_valid() || QDELETED(part) || part.owner != captive)
+		return
+	if(part.held_index && part.disabled)
+		var/obj/item/held = captive.get_item_for_held_index(part.held_index)
+		if(held)
+			captive.dropItemToGround(held)
+			if(!captive_valid())
+				return
+	if(captive.stat != DEAD)
+		to_chat(captive, span_userdanger("我的[part_name]已被蚀成白骨！"))
+	to_chat(host, span_notice("腹中猎物的[part_name]已被消化得只剩白骨。"))
+
+/obj/effect/z121_serpent_stomach/proc/burn_prey()
+	var/amount = round(SERPENT_BURN_PER_ROUND / max(0.25, digestion.size_factor), DAMAGE_PRECISION)
+	if(!iscarbon(captive))
+		// 普通动物的 adjustHealth 返回减伤后、生命值封顶前的伤害，死亡后也可继续结算。
+		if(captive.z121_has_spatial_barrier() || (captive.status_flags & GODMODE))
+			return
+		var/applied = captive.adjustFireLoss(amount)
+		if(captive_valid() && applied > 0)
+			digestion.digested = min(digestion.digestion_goal, digestion.digested + applied)
+		return
+
 	var/mob/living/carbon/body = captive
-	for(var/obj/item/bodypart/part as anything in z121_serpent_digestible_parts(body))
-		if(!part.skeletonized)
-			part.skeletonize(FALSE)
-	if(!QDELETED(captive) && captive.stat != DEAD)
-		to_chat(captive, span_userdanger("血肉被尽数蚀空，连脏腑也一并消融，意识随即沉了下去。"))
-		captive.death()
-	if(QDELETED(captive))
-		return
-	// 脏器随血肉一同化尽；金属义体造的脏器蚀不动，留在原处。
-	for(var/obj/item/organ/organ as anything in body.internal_organs.Copy())
-		if(organ.organ_flags & ORGAN_SYNTHETIC)
+	// 小体型或部分防护可能让同一次灼烧跨过阶段。把尚未用掉的伤害交给下一部位。
+	while(amount > 0 && digestion.digested < digestion.digestion_goal)
+		if(!length(digestion.limb_zones))
+			burn_core(body, amount)
+			return
+		var/obj/item/bodypart/part = body.get_bodypart(digestion.limb_zones[1])
+		var/remaining = SERPENT_LIMB_COST - digestion.limb_progress
+		if(!z121_serpent_digestible(part, body) || part.skeletonized)
+			digestion.limb_zones.Cut(1, 2)
+			digestion.limb_progress = 0
+			digestion.digestion_goal -= remaining
+			// 分母缩小时不补发旧进度产生的营养差额。
+			digestion.nutrition_spent = max(digestion.nutrition_spent, 500 * digestion.size_factor * digestion.progress())
 			continue
-		qdel(organ)
-	if(!QDELETED(host))
-		to_chat(host, span_notice("腹中彻底安静下来，最后一点生气也散了。"))
+		// 这里只估算达到阈值需投入的原始伤害。护盾消耗及进度均以实际命中结果为准。
+		var/share = min(amount, part.z121_serpent_burn_budget(remaining))
+		if(share <= 0)
+			return
+		var/penetrated = min(remaining, burn_part(part, share))
+		if(!captive_valid())
+			return
+		digestion.digested = round(digestion.digested + penetrated, DAMAGE_PRECISION)
+		digestion.limb_progress = round(digestion.limb_progress + penetrated, DAMAGE_PRECISION)
+		if(digestion.limb_progress < SERPENT_LIMB_COST)
+			return
+		digestion.limb_zones.Cut(1, 2)
+		digestion.limb_progress = 0
+		skeletonize_part(part)
+		if(!captive_valid())
+			return
+		amount = round(amount - share, DAMAGE_PRECISION)
+
+/obj/effect/z121_serpent_stomach/proc/burn_core(mob/living/carbon/body, amount)
+	var/obj/item/bodypart/head = body.get_bodypart(BODY_ZONE_HEAD)
+	var/obj/item/bodypart/chest = body.get_bodypart(BODY_ZONE_CHEST)
+	var/has_head = z121_serpent_digestible(head, body) && !head.skeletonized
+	var/has_chest = z121_serpent_digestible(chest, body) && !chest.skeletonized
+	if(!has_head && !has_chest)
+		return
+	var/head_share = has_head ? (has_chest ? round(amount * 0.4, DAMAGE_PRECISION) : amount) : 0
+	var/penetrated = 0
+	if(head_share)
+		penetrated = burn_part(head, head_share)
+		if(!captive_valid())
+			return
+	if(has_chest && !QDELETED(chest) && chest.owner == body)
+		penetrated += burn_part(chest, amount - head_share)
+		if(!captive_valid())
+			return
+	digestion.digested = min(digestion.digestion_goal, round(digestion.digested + penetrated, DAMAGE_PRECISION))
+
+// 只有原猎物确实死亡且仍在这里，才进行不可逆的器官与残骸处理。
+/obj/effect/z121_serpent_stomach/proc/finish_digestion_body()
+	if(!captive_valid() || digestion.completed || !digestion.digestion_goal)
+		return
+	if(captive.stat != DEAD)
+		if(!(captive.status_flags & GODMODE) && !HAS_TRAIT(captive, TRAIT_NODEATH))
+			captive.death()
+		if(!captive_valid())
+			return
+		if(captive.stat != DEAD)
+			to_chat(host, span_warning("腹中的猎物仍有生机，消化暂时停了下来。"))
+			return
+	digestion.completed = TRUE
+	burn_accum = 0
+	drop_progress_image()
+	stop_loop_sound()
+	host.playsound_local(host, z121_vore_sound("death"), 50, TRUE)
+	if(!iscarbon(captive))
+		save_items()
+		if(!captive_valid())
+			return
+		drop_butcher_remains(captive)
+		if(!captive_valid())
+			return
+		to_chat(host, span_notice("腹中的猎物已消融殆尽，只剩些骨头与毛皮。"))
+		holding_remains = TRUE
+		qdel(captive)
+		return
+
+	var/mob/living/carbon/body = captive
+	var/dissolve_bones = controller.full_digestion && ishuman(body)
+	for(var/obj/item/bodypart/part as anything in z121_serpent_digestible_parts(body))
+		skeletonize_part(part)
+		if(!captive_valid() || body.stat != DEAD)
+			return
+	for(var/obj/item/organ/organ as anything in body.internal_organs.Copy())
+		if(QDELETED(organ) || organ.owner != body)
+			continue
+		if((organ.organ_flags & ORGAN_SYNTHETIC) || organ.status == ORGAN_ROBOTIC)
+			if(!dissolve_bones)
+				continue
+			organ.Remove(body, special = TRUE)
+			if(captive_valid() && !QDELETED(organ))
+				organ.forceMove(src)
+		else
+			if(organ.slot)
+				digestion.consumed_organs |= organ.slot
+			qdel(organ)
+		if(!captive_valid() || body.stat != DEAD)
+			return
+	if(!dissolve_bones)
+		to_chat(host, span_notice(z121_serpent_has_metal_limbs(body) ? "血肉已蚀尽，只剩骨架和金属义肢。" : "腹中的血肉已蚀尽，只剩一副骨架。"))
+		return
+
+	// 蚀骨只消耗骨架，先将装备、合成器官和金属义肢转移到容器。
+	save_items()
+	if(!captive_valid() || body.stat != DEAD)
+		return
+	for(var/obj/item/bodypart/part as anything in body.bodyparts.Copy())
+		if(QDELETED(part) || part.is_organic_limb())
+			continue
+		part.drop_limb(special = TRUE)
+		if(!captive_valid() || body.stat != DEAD)
+			return
+		if(!QDELETED(part) && !part.owner && part.loc != src)
+			part.forceMove(src)
+			if(!captive_valid() || body.stat != DEAD)
+				return
+	to_chat(host, span_notice("连最后的骨架也化开了，只有无法消化的物品留在腹中。"))
+	holding_remains = TRUE
+	qdel(body)
 
 // 消化殆尽后按屠宰列表留下残余：血肉与脂肪都化尽了，只把骨头、毛皮、筋腱之类收进腹中。
 /obj/effect/z121_serpent_stomach/proc/drop_butcher_remains(mob/living/prey)
@@ -1637,7 +1771,7 @@
 	controller?.refresh_speed()
 	// 腹中尚有分量时，重新穿上的上衣也会被撑破。
 	controller?.refresh_belly_visual()
-	if(!is_primary())
+	if(!captive_valid() || !is_primary())
 		drop_progress_image()
 		return
 	if(progress_client != host.client)
@@ -1645,7 +1779,7 @@
 		progress_client = host.client
 	if(progress_image)
 		// 消化完成后进度条不再有意义，直接从宿主画面移除，避免残留在角色身上。
-		if(digestion.completed || digestion.fully_skeletonized())
+		if(!digestion.can_burn())
 			drop_progress_image()
 			return
 		progress_image.icon_state = "prog_bar_[FLOOR(digestion.progress() * 100, 5)]"
@@ -1668,14 +1802,14 @@
 	// 肚子还小又被衣物盖住时，旁人只当是寻常身形，看不出异样。
 	if(belly_hidden_from(user))
 		return
-	// 全身皆是义体或构装体：本就没有可消化的血肉，不能说成已经消化完。
-	if(iscarbon(captive) && !length(z121_serpent_digestible_parts(captive)))
-		examine_list += span_userdanger("腹部沉甸甸地坠着，里面没有一丝可供消化的血肉。")
-		return
-	// 全身尽成白骨即消化完成，腹部不再有血肉的分量。
-	if(digestion?.fully_skeletonized())
+	if(digestion?.completed)
 		examine_list += span_userdanger("腹部沉甸甸地坠着，其中只剩一具被消化完的骨架。")
 		return
+	if(!digestion?.can_burn())
+		examine_list += span_userdanger("腹部沉甸甸地坠着，里面的消化已经停了下来。")
+		return
+	if(user == host && digestion)
+		examine_list += span_notice("当前消化进度为 [round(digestion.progress() * 100, 0.01)]%。")
 	// 腹部隆起的程度按腹中所有猎物的残余合并计算；色阶沿用提示色：普通→加粗→危险→强烈危险。
 	var/mass = QDELETED(controller) ? remaining_mass() : controller.total_mass()
 	var/static/list/belly_lines = list(
@@ -1740,6 +1874,8 @@
 		act = "jump"
 	else if(istype(action_intent, INTENT_KICK))
 		act = "kick"
+	if((act == "jump" || act == "kick") && !user.get_num_legs())
+		act = "plain"
 	var/word = soft ? pick("轻轻", "缓缓", "柔柔", "慢慢") : z121_serpent_force_word(act)
 	if(world.time < next_struggle)
 		to_chat(user, span_warning("方才那阵挣动还未平息，我得缓一缓，才能再使上力气。"))
@@ -1933,24 +2069,24 @@
 	if(amount >= 15)
 		host.Immobilize(1 SECONDS)
 
-// 截获腹中的说话：按原范围放出去会从宿主身上直接传七格，声音太大了。
-// 这里只截走原话，再用标准说话通道以耳语音量重新分发，格式仍是原版的「某人低声道」。
+// 只更改发言模式，让原生 say 继续处理发声资格、耳语日志、遗言和濒死判定。
 /obj/effect/z121_serpent_stomach/proc/on_speech(mob/living/speaker, list/speech_args)
 	SIGNAL_HANDLER
-	if(speaker != captive || cleaning_up)
-		return
-	var/message = speech_args[SPEECH_MESSAGE]
-	speech_args[SPEECH_MESSAGE] = null
-	if(!length(message) || !speaker.can_speak_vocal(message))
+	if(speaker != captive || speaker.loc != src || cleaning_up || !speech_args[SPEECH_MESSAGE])
 		return
 	var/datum/language/language = speech_args[SPEECH_LANGUAGE]
 	if(language && (initial(language.flags) & SIGNLANG))
+		speech_args[SPEECH_MESSAGE] = null
 		to_chat(speaker, span_warning("我在黑暗中比划，却没有一双眼睛能看见。"))
 		return
-	// 原话不在腹中按七格范围直接播出去；改以宿主所在位置为声源，按耳语的距离重新交给标准说话通道。
-	// 这样格式、听者判定、失聪与语言处理都走原版管线，只是声音传得很近。
-	var/list/spans = speech_args[SPEECH_SPANS] || list()
-	speaker.send_speech(message, 1, host, speaker.bubble_icon, spans, language, MODE_WHISPER, message)
+	speech_args[SPEECH_MODE] = MODE_WHISPER
+
+// 声音从宿主所在位置传出，发言者身份仍是腹中角色。
+/mob/living/proc/z121_serpent_speech_host()
+	var/obj/effect/z121_serpent_stomach/stomach = loc
+	if(istype(stomach) && stomach.captive == src && !stomach.cleaning_up && !QDELETED(stomach.host))
+		return stomach.host
+	return null
 
 // 所有表情都经由 /datum/emote/run_emote 分发：腹中猎物改用私密转达，其余情况原样交回上游。
 /datum/emote/run_emote(mob/user, params, type_override, intentional = FALSE, targetted = FALSE, anthro_noise = FALSE, travel = null, erp = FALSE)
@@ -2095,12 +2231,14 @@
 
 /obj/effect/z121_serpent_stomach/proc/digest_tick()
 	digestion_timer = null
-	if(cleaning_up || QDELETED(captive) || captive.loc != src)
+	if(!captive_valid())
 		qdel(src)
 		return
 	var/elapsed = max(0, world.time - last_tick_time)
 	last_tick_time = world.time
 	advance_rot()
+	if(!captive_valid())
+		return
 	// 灵魂离体或死亡后循环音会留在旧客户端上，每秒对一次账。
 	sync_loop_sound()
 	// 宿主正被开刀时，腹中的猎物会隔着血肉感到外头的动作。
@@ -2111,79 +2249,53 @@
 	// 暂停期间不累积灼烧与腐食计时，恢复后也不会补算。
 	if(controller?.digestion_enabled && controller.stomach_functional())
 		controller.stomach_halt_warned = FALSE
+		var/can_burn = digestion.can_burn()
 		effect_accum += elapsed
 		if(effect_accum >= 10 SECONDS)
 			effect_accum -= 10 SECONDS
 			// 血肉蚀尽后只剩白骨，腐味也随之散去：消化完成就不再恶心。
-			if(is_tainted() && !digestion?.fully_skeletonized() && !HAS_TRAIT(host, TRAIT_ROT_EATER) && !HAS_TRAIT(host, TRAIT_NASTY_EATER))
+			if(can_burn && is_tainted() && !HAS_TRAIT(host, TRAIT_ROT_EATER) && !HAS_TRAIT(host, TRAIT_NASTY_EATER))
 				// 腐尸与不死之物在腹中翻搅，如同一口口咽下腐肉：毒素渗入，恶心也会慢慢积起来。
 				host.adjustToxLoss(2)
+				if(!captive_valid())
+					return
 				host.add_nausea(15)
+				if(!captive_valid())
+					return
 				if(!rot_taste_warned)
 					rot_taste_warned = TRUE
 					host.add_stress(/datum/stressevent/rotfood)
 					to_chat(host, span_warning("腹中那股腐坏的气味直往上涌，像嚼了一口烂肉……"))
-				if(QDELETED(src) || cleaning_up)
+				if(!captive_valid())
 					return
-		if(iscarbon(captive) && !length(z121_serpent_digestible_parts(captive)))
-			// 全是金属义体或构装体：没有可供灼烧的血肉，提示一次后不再重复。
-			if(!no_flesh_warned)
-				no_flesh_warned = TRUE
-				to_chat(host, span_warning("我的胃徒劳地痉挛着，里面全是金属，没有可以消化的血肉。我得把它吐出去。"))
-		else if(!digestion.fully_skeletonized())
-			burn_accum += elapsed
-			// 揉按期间蚀得更急：灼烧间隔由十秒缩短到五秒。
-			settle_burns(controller?.kneading() ? 5 SECONDS : 10 SECONDS)
-			advance_digestion()
-		else if(!digestion.completed)
-			// 血肉已被蚀尽：消化完成，此后不再提供营养，也不自动排出。
-			digestion.completed = TRUE
-			burn_accum = 0
-			// 消化完成的音效只回给宿主本人。
-			if(!QDELETED(host))
-				host.playsound_local(host, z121_vore_sound("death"), 50, TRUE)
-			if(!iscarbon(captive))
-				// 非碳基猎物没有残骸可留：蚀到生命值 -100% 便彻底化尽，只把骨头、毛皮之类的残余留在腹中。
-				to_chat(host, span_notice("腹中的猎物已消融殆尽，只剩些骨头与毛皮留在了腹中。"))
-				// 先把猎物身上的物品收进腹中，再留下屠宰残余，尸体销毁后这些东西仍由腹部保管。
-				save_items()
-				drop_butcher_remains(captive)
-				holding_remains = TRUE
-				qdel(captive)
-				return
-			// 完全消化：人形连骨架也一并化尽，连尸体都不留，随身物品仍收在腹中。
-			if(controller?.full_digestion && ishuman(captive))
-				to_chat(host, span_notice("连那副骨架也在酸液里化开了，腹中再没剩下什么，只剩一堆随身之物。"))
-				save_items()
-				holding_remains = TRUE
-				qdel(captive)
-				return
-			if(z121_serpent_has_metal_limbs(captive))
-				to_chat(host, span_warning("血肉蚀尽了，剩下的只有蚀不掉的金属义体。真是扫兴，该把它吐出去了。"))
-			else
-				to_chat(host, span_notice("我的肚子发出一声满足的咕噜，是时候把残骸排出去。"))
-			if(!QDELETED(captive) && captive.stat != DEAD)
-				to_chat(captive, span_userdanger("最后一丝血肉也被蚀尽，我只剩一副支撑着意识的骨架。"))
+		if(can_burn)
+			settle_burns(elapsed)
+		else if(!digestion.completed && digestion.digestion_goal && digestion.digested >= digestion.digestion_goal)
+			// 免死生效后只等待实际死亡，不反复强制死亡或清除活体器官。
+			if(captive.stat == DEAD)
+				finish_digestion_body()
+		else if(!no_flesh_warned && !digestion.completed)
+			no_flesh_warned = TRUE
+			to_chat(host, span_warning("腹中没有可以消化的血肉，我得把它吐出去。"))
+		if(!captive_valid())
+			return
 		// 消化期间腹部偶尔发出腹鸣，周围的人也听得见。
-		if(!digestion.completed && !QDELETED(host) && world.time >= next_digest_sound)
+		if(can_burn && !digestion.completed && !QDELETED(host) && world.time >= next_digest_sound)
 			next_digest_sound = world.time + rand(15 SECONDS, 20 SECONDS)
 			playsound(host, z121_vore_sound("growl"), 40, TRUE)
 	else if(controller?.digestion_enabled && !controller.stomach_halt_warned)
 		// 胃袋废掉后消化停摆，但腹中的猎物仍被关着，需要玩家自行吐出。
 		controller.stomach_halt_warned = TRUE
 		to_chat(host, span_warning("我的肚子沉甸甸地坠着，却没有半点消化的动静。"))
-	var/stage = FLOOR(digestion.progress() * 5, 1)
-	if(stage > last_stage)
-		last_stage = stage
-		if(captive.stat != DEAD)
-			to_chat(captive, span_userdanger("黑暗更深地侵入血肉，躯体边缘传来的感觉正一点点变得陌生。"))
 	update_presentation()
+	if(!captive_valid())
+		return
 	if(world.time >= next_auto_struggle)
 		next_auto_struggle += 5 SECONDS
 		// 无账号的非玩家心智仍可自动挣扎，每五秒挣一次；玩家掉线或离魂后不自动接管。
 		if(!digestion.has_player_owner() && captive.stat != DEAD)
 			container_resist(captive)
-			if(QDELETED(src) || cleaning_up)
+			if(!captive_valid())
 				return
 	// 腹中躺下时先占住入睡计数，跳过引擎那句"有张床会更舒服"；真正闭眼后才提示一次。
 	if(iscarbon(captive) && !captive.IsSleeping() && !(captive.mobility_flags & MOBILITY_STAND))
@@ -2240,11 +2352,14 @@
 	if(!remains)
 		save_items()
 	unregister_captive()
+	drop_progress_image()
+	stop_loop_sound()
 	captive = null
 	digestion = null
 	// 消化完成后的销毁：物品已收进腹中，容器继续保管残骸；减速随之按剩下的分量重算。
 	if(remains)
 		controller?.refresh_speed()
+		controller?.refresh_belly_visual()
 		return
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(qdel), src), 0)
 
@@ -2531,5 +2646,9 @@
 /obj/item/z121_belly_grip/Destroy()
 	controller = null
 	return ..()
+
+#undef SERPENT_BURN_PER_ROUND
+#undef SERPENT_LIMB_COST
+#undef SERPENT_CORE_COST
 
 #include "serpent_belly_magic.dm"

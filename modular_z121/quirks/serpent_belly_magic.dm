@@ -68,7 +68,8 @@
 	return ..()
 
 /datum/action/cooldown/spell/PreActivate(atom/target)
-	if(z121_sling_blocks_ability(owner))
+	// 弹幕等持续施法在离腹后仍须等原引导退出，不能借用旧上下文再次激活。
+	if(z121_serpent_cast || z121_sling_blocks_ability(owner))
 		return FALSE
 	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
 	if(!stomach)
@@ -77,8 +78,6 @@
 		if(!. && !QDELETED(src) && owner?.client && z121_sling_blocks_ability(owner, FALSE))
 			UnregisterSignal(owner.client, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEUP))
 		return
-	if(z121_serpent_cast)
-		return FALSE
 	z121_serpent_cast = new(stomach, owner, src)
 	var/mob/living/host = z121_serpent_cast.host()
 	if(!host || z121_serpent_cast.blocks(host))
@@ -88,6 +87,9 @@
 	. = ..(host)
 	if(!QDELETED(src))
 		z121_serpent_cast = null
+		// 中断或切换技能时，原生蓄力收尾和失败分支可能重新注册本法术的鼠标信号。
+		if(click_to_activate && owner?.client && (owner.click_intercept != src || z121_sling_blocks_ability(owner, FALSE)))
+			UnregisterSignal(owner.client, list(COMSIG_CLIENT_MOUSEDOWN, COMSIG_CLIENT_MOUSEUP))
 
 /datum/action/cooldown/spell/projectile/cast(atom/cast_on)
 	if(!z121_serpent_cast)
@@ -147,12 +149,24 @@
 		qdel(src)
 
 
-// 腹内点按法术按钮即可锁定宿主，使用原生施法链统一结算。
+// 冷却结束时原生 retrigger 会在没有选中技能时调用 Trigger。腹内只恢复已选法术的监听。
+/datum/action/cooldown/spell/retrigger()
+	if(!QDELETED(src) && !QDELETED(owner) && !owner.click_intercept && z121_serpent_inside())
+		UnregisterSignal(owner, COMSIG_MOB_SPELL_ACTIVATED)
+		return
+	return ..()
+
+// 首次点按通过原生入口选中法术，使替代模式快捷键可用。再次点按仍直接施放。
 /datum/action/cooldown/spell/Trigger(trigger_flags, atom/target)
 	var/obj/effect/z121_serpent_stomach/stomach = z121_serpent_inside()
-	if(!stomach)
+	if(!stomach || !click_to_activate || npc_controlled())
 		return ..()
-	if(!IsAvailable() || currently_charging || !can_cast_spell(TRUE))
+	if(currently_charging || z121_serpent_cast)
+		return FALSE
+	if(owner.click_intercept != src)
+		if(!..(trigger_flags, null) || owner?.click_intercept != src)
+			return FALSE
+	else if(!IsAvailable(TRUE) || (SEND_SIGNAL(src, COMSIG_ACTION_TRIGGER, src) & COMPONENT_ACTION_BLOCK_TRIGGER))
 		return FALSE
 	INVOKE_ASYNC(src, PROC_REF(PreActivate), stomach.host)
 	return TRUE
@@ -161,17 +175,27 @@
 /datum/action/cooldown/spell/before_cast(atom/cast_on)
 	if(z121_casting_blocked(owner, src) || z121_xray_blocks_casting(owner, TRUE))
 		return SPELL_CANCEL_CAST
-	if(z121_serpent_cast && charge_required && click_to_activate)
+	if(z121_serpent_cast && charge_required && click_to_activate && !npc_controlled())
 		var/mob/living/caster = owner
+		var/duration = get_magedex_charge_time()
+		if(HAS_TRAIT(caster, TRAIT_SWIFTCAST))
+			duration = 0
+		else if(HAS_TRAIT(caster, TRAIT_LEYLINE_HASTE))
+			duration *= 0.75
+		RegisterSignal(caster, list(COMSIG_MOB_DEATH, COMSIG_MOB_KICKED_SUCCESSFUL, COMSIG_CARBON_SWAPHANDS), PROC_REF(signal_cancel))
+		RegisterSignal(caster, COMSIG_MOB_LOGOUT, PROC_REF(signal_cancel_full))
 		on_start_charge()
 		charge_started_at = world.time
-		charge_target_time = charge_time
+		charge_target_time = duration * caster.do_after_coefficent()
 		apply_charge_intent()
-		var/completed = do_after(caster, charge_time, target = caster, needhand = FALSE, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), caster, cast_on))
+		var/completed = !duration || do_after(caster, duration, target = caster, needhand = FALSE, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), caster, cast_on))
 		if(QDELETED(src))
 			return SPELL_CANCEL_CAST
+		completed = completed && currently_charging && owner == caster && caster?.client && z121_serpent_cast?.host() == cast_on && !z121_serpent_cast.blocks(cast_on)
 		on_end_charge(completed)
-		if(!completed || !z121_serpent_cast?.host() || z121_serpent_cast.blocks(cast_on))
+		// 腹内已经过 PreActivate，无需再等中键选点，也不能把已结算的施法当作取消。
+		charged = FALSE
+		if(!completed)
 			return SPELL_CANCEL_CAST
 	. = ..()
 	if(!(. & SPELL_CANCEL_CAST) && z121_casting_blocked(owner, src))

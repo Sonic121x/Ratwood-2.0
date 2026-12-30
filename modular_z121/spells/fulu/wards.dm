@@ -125,7 +125,7 @@
 		defender.shield_hit_time = world.time
 
 // 电击、坠落等也可直接损伤肢体，绕开物种的 apply_damage。
-/obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)
+/obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null, list/burn_result = null)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
 	if(owner?.z121_fulu_ward && !(owner.status_flags & GODMODE) && (!required_status || status == required_status))
@@ -139,6 +139,21 @@
 		if(owner.z121_dummy_safety.before_injury())
 			owner.z121_dummy_safety.before_training_part(src)
 	return ..()
+
+// 跨部位时为当前肢体分配刚好够用的一份。只读剩余护盾，不预扣也不试打。
+/obj/item/bodypart/proc/z121_serpent_burn_budget(remaining)
+	var/mult = CONFIG_GET(number/damage_multiplier)
+	if(mult <= 0)
+		return 0
+	return CEILING((remaining + burn_reduction + owner?.z121_fulu_ward?.remaining) / mult, DAMAGE_PRECISION)
+
+// 每次灼烧独立记录。若屏障或免疫提前拦截，结果保留为零。
+/obj/item/bodypart/proc/z121_serpent_burn(amount)
+	if(amount <= 0 || QDELETED(src) || QDELETED(owner))
+		return 0
+	var/list/burn_result = list(BURN = 0)
+	receive_damage(burn = amount, required_status = BODYPART_ORGANIC, burn_result = burn_result)
+	return burn_result[BURN]
 
 // 此处已过种族的毒性反转和免疫判定，同样保留治疗与直接设置生命状态的语义。
 /datum/status_effect/buff/z121_fulu_ward/proc/remaining_loss(amount)

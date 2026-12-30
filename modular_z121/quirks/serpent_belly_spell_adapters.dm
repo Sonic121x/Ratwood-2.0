@@ -14,6 +14,54 @@
 /datum/action/cooldown/spell/ultio
 	z121_serpent_offensive = TRUE
 
+// 只有本次施法的原持有者仍在原容器中，后续连射和弹幕才可继续。
+/datum/z121_serpent_cast/proc/channel_target(datum/action/cooldown/spell/spell, mob/living/caster)
+	if(QDELETED(spell) || QDELETED(caster) || spell.owner != caster || caster_ref.resolve() != caster || caster.stat != CONSCIOUS)
+		return null
+	var/mob/living/target = host()
+	if(!target || blocks(target))
+		return null
+	return target
+
+// 原生连射要求站在地面。首发后施法动作即返回，余下各发必须保留同一次施法的来源和弹种。
+/datum/action/cooldown/spell/projectile/arcyne_volley/fire_stream(atom/target)
+	var/datum/z121_serpent_cast/context = z121_serpent_cast
+	if(!context)
+		return ..()
+	var/mob/living/caster = owner
+	var/bolt_type = projectile_type
+	for(var/i in 1 to flurry_shots)
+		var/mob/living/host = context.channel_target(src, caster)
+		if(!host || host != target)
+			return
+		var/obj/projectile/bolt = new bolt_type(caster.loc)
+		ready_projectile(bolt, host, caster, i)
+		bolt.z121_serpent_cast = context
+		bolt.fire()
+		if(i < flurry_shots)
+			sleep(flurry_shot_delay)
+
+// 弹幕保留原生引导、中断及冷却。腹外开始的弹幕在被吞入时也要停止向外发射。
+/datum/action/cooldown/spell/projectile/arcyne_barrage/channel_valid(mob/living/carbon/human/H)
+	if(!..())
+		return FALSE
+	if(!z121_serpent_cast)
+		return !z121_serpent_inside()
+	return !!z121_serpent_cast.channel_target(src, H)
+
+// 原生弹幕直接创建箭矢，跳过 ready_projectile。腹内逐弹写入来源，交给统一的内部命中流程。
+/datum/action/cooldown/spell/projectile/arcyne_barrage/fire_barrage_bolt(mob/living/carbon/human/H, angle)
+	if(!z121_serpent_cast)
+		return ..()
+	var/mob/living/host = z121_serpent_cast.host()
+	if(!host || owner != H)
+		return
+	var/obj/projectile/magic/arcyne_barrage_bolt/bolt = new(get_turf(H))
+	ready_projectile(bolt, host, H, 1)
+	bolt.spell_impact_intensity = SPELL_IMPACT_MEDIUM
+	bolt.setAngle(angle)
+	bolt.fire()
+
 // 延迟回调保留当次来源，只调用一次原生效果；离腹或宿主免疫则不产生内部命中。
 /datum/z121_serpent_cast/proc/resolve_native(datum/action/cooldown/spell/spell, effect_proc, list/extra_args, as_line = FALSE)
 	var/mob/living/target = host()

@@ -427,6 +427,10 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 
 /mob/living/send_speech(message, message_range = 6, obj/source = src, bubble_type = bubble_icon, list/spans, datum/language/message_language=null, message_mode, original_message)
 	var/static/list/eavesdropping_modes = list(MODE_WHISPER = TRUE, MODE_WHISPER_CRIT = TRUE)
+	var/mob/living/serpent_host = z121_serpent_speech_host() // 自定义修改：发言者留在蛇腹中时用宿主定位声源
+	if(serpent_host) // 自定义修改：将腹内发言限制为一格耳语
+		source = serpent_host // 自定义修改：听者距离按宿主位置计算
+		message_range = 1 // 自定义修改：保持蛇腹的耳语距离
 	var/eavesdrop_range = 0
 	var/Zs_too = FALSE
 	var/Zs_all = FALSE
@@ -440,10 +444,10 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 	if(speaker_ceiling)
 		if(istransparentturf(speaker_ceiling))
 			speaker_has_ceiling = FALSE
-	if(eavesdropping_modes[message_mode])
+	if(!serpent_host && eavesdropping_modes[message_mode]) // 自定义修改：腹内耳语不额外扩大窃听范围
 		eavesdrop_range = EAVESDROP_EXTRA_RANGE
 
-	if(message_mode != MODE_WHISPER)
+	if(!serpent_host && message_mode != MODE_WHISPER) // 自定义修改：腹内濒死耳语不因感叹号传至远处或其他楼层
 		Zs_too = TRUE
 		if(say_test(message) == "2")	//CIT CHANGE - ditto
 			message_range += 10
@@ -460,7 +464,7 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		Zs_all = FALSE
 	
 	// AZURE EDIT: thaumaturgical loudness (from orisons)
-	if (has_status_effect(/datum/status_effect/thaumaturgy))
+	if (!serpent_host && has_status_effect(/datum/status_effect/thaumaturgy)) // 自定义修改：蛇腹耳语不通过扩音术传到远处
 		spans |= SPAN_REALLYBIG
 		var/datum/status_effect/thaumaturgy/buff = locate() in status_effects
 		message_range += (5 + buff.potency) // maximum 12 tiles extra, which is a lot!
@@ -556,7 +560,7 @@ GLOBAL_LIST_INIT(department_radio_keys, list(
 		if(istype(AM, /obj/item/listeningdevice)) // Very evil snowflake code.
 			hearall = TRUE
 		listener_has_ceiling = listener_ceiling && !istransparentturf(listener_ceiling)
-		if(!hearall && !Zs_too && !admin_listeners[AM] && AM.z != src.z)
+		if(!hearall && !Zs_too && !admin_listeners[AM] && (serpent_host ? listener_turf?.z != speaker_turf?.z : AM.z != src.z)) // 自定义修改：腹内耳语按宿主和听者所在地图层过滤
 			continue
 		var/keenears = HAS_TRAIT(AM, TRAIT_KEENEARS)
 		if(!hearall && Zs_too && listener_turf.z != speaker_turf.z && !Zs_all)

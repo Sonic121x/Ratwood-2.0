@@ -77,7 +77,7 @@
 	finish(H)
 
 // 肢体结算包含护盾、减伤和部位上限。返回值表示图标变化，不能用它判断实际受伤量。
-/obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)
+/obj/item/bodypart/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null, list/burn_result = null)
 	var/mob/living/carbon/human/H = owner
 	if(!istype(H) || !H.avali_stasis)
 		return ..()

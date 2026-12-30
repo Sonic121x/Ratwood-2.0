@@ -667,7 +667,7 @@ GLOBAL_LIST_INIT(ballmer_windows_me_msg, list("Yo man, what if, we like, uh, put
 		return
 	//Healing while sleeping in a bed
 	if(IsSleeping())
-		SEND_SIGNAL(src, COMSIG_CARBON_HANDLE_SLEEP)
+		var/block_mending = SEND_SIGNAL(src, COMSIG_CARBON_HANDLE_SLEEP) & COMPONENT_BLOCK_SLEEP_MENDING // 自定义修改：让蛇腹在消化时阻止睡眠自愈，保留其他恢复
 		var/sleepy_mod = 0.5
 		var/doesnt_hunger = HAS_TRAIT(src, TRAIT_NOHUNGER)
 		if(HAS_TRAIT(src, TRAIT_BETTER_SLEEP))
@@ -675,7 +675,7 @@ GLOBAL_LIST_INIT(ballmer_windows_me_msg, list("Yo man, what if, we like, uh, put
 		if(buckled?.sleepy)
 			sleepy_mod = buckled.sleepy
 		//OV edit
-		if(HAS_TRAIT(src, TRAIT_REGROW_LIMBS))
+		if(!block_mending && HAS_TRAIT(src, TRAIT_REGROW_LIMBS)) // 自定义修改：蛇腹消化期间暂停睡眠再生肢体
 			var/list/limb_list = list(BODY_ZONE_R_ARM, BODY_ZONE_L_ARM, BODY_ZONE_R_LEG, BODY_ZONE_L_LEG)
 			for(var/zone in limb_list)
 				var/obj/item/bodypart/limb = get_bodypart(zone)
@@ -701,7 +701,7 @@ GLOBAL_LIST_INIT(ballmer_windows_me_msg, list("Yo man, what if, we like, uh, put
 		if(hydration > 0 || doesnt_hunger)
 			if(!bleed_rate)
 				set_blood_volume(min(blood_volume + (4 * sleepy_mod), BLOOD_VOLUME_NORMAL))
-			for (var/obj/item/bodypart/affecting in bodyparts)
+			for (var/obj/item/bodypart/affecting in (block_mending ? null : bodyparts)) // 自定义修改：蛇腹消化期间跳过肢体和伤口的基础睡眠治疗
 				if (!affecting)
 					continue
 

@@ -453,6 +453,7 @@
 
 //Bed
 #define COMSIG_CARBON_HANDLE_SLEEP "carbon_handle_sleep" //from /mob/living/carbon/proc/handle_sleep() when IsSleeping(): ()
+	#define COMPONENT_BLOCK_SLEEP_MENDING (1<<0) // 自定义修改：仅阻止睡眠中的肢体再生、伤害及伤口自愈
 
 //Gibs
 #define COMSIG_GIBS_STREAK "gibs_streak"						// from base of /obj/effect/decal/cleanable/blood/gibs/streak(): (list/directions, list/diseases)

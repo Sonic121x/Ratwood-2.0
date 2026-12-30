@@ -354,7 +354,7 @@
 //Applies brute and burn damage to the organ. Returns 1 if the damage-icon states changed at all.
 //Damage will not exceed max_damage using this proc
 //Cannot apply negative damage
-/obj/item/bodypart/proc/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null)
+/obj/item/bodypart/proc/receive_damage(brute = 0, burn = 0, stamina = 0, blocked = 0, updating_health = TRUE, required_status = null, list/burn_result = null) // 自定义修改：允许蛇腹读取本次烧伤，保留原有图标变化返回值
 	update_HP()
 	var/old_brute_dam = brute_dam
 	var/old_burn_dam = burn_dam
@@ -373,6 +373,8 @@
 	stamina = round(max(stamina * dmg_mlt, 0),DAMAGE_PRECISION)
 	brute = max(0, brute - brute_reduction)
 	burn = max(0, burn - burn_reduction)
+	if(burn_result)
+		burn_result[BURN] = burn // 自定义修改：记录防护和减伤结算后、肢体伤害封顶前的烧伤量
 	//No stamina scaling.. for now..
 
 	if(!brute && !burn && !stamina)

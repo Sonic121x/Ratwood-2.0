@@ -89,7 +89,7 @@
 
 /mob/living/carbon/human/send_speech(message, message_range = 6, obj/source = src, bubble_type = bubble_icon, list/spans, datum/language/message_language = null, message_mode, original_message)
 	var/obj/item/bodypart/head/live_head = get_harmless_live_head_source()
-	if(live_head)
+	if(live_head && !z121_serpent_speech_host())
 		// 顶着活体头颅时，把说话整体转交给头颅处理（其内含独立的头颅嗓音逻辑）。
 		return live_head.send_speech(message, message_range, live_head, bubble_type, spans, message_language, message_mode, original_message)
 	// 无活体头颅：本覆盖取代了核心 human/send_speech 与 xylix 拟声术的同名覆盖，

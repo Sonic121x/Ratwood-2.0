@@ -324,7 +324,7 @@
 /datum/species/dullahan/proc/on_say_postprocess(datum/source, list/speech_args)
 	var/mob/living/carbon/human/human = my_head.original_owner
 
-	if(!headless)
+	if(!headless || human?.z121_serpent_speech_host()) // 自定义修改：腹内发言保留宿主声源和原生濒死处理，避免改由离体头颅广播
 		return
 
 	var/message_mode = speech_args[SPEECH_MODE]
