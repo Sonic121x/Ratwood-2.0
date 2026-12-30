@@ -25,6 +25,13 @@ SS14 Starlight 项目及贡献者的 [种族设定](https://github.com/ss14Starl
 
 OpenAI Codex 将原始 PNG 图层转换为 BYOND DMI，按 Ratwood 的分肢和染色方式拆分、组合并对齐各方向的图层，适配动作帧、骨化和义肢。伤痕与绷带沿用 Ratwood 现有的普通体型图层。
 
+## 装备穿戴图
+
+以下两份四向图集由 OpenAI Codex 根据 Ratwood 项目贡献者的原装备贴图和上述阿瓦利分肢轮廓制作，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。原装备取自本仓库提交 `54f9e81947e9edefe5d9bb1d4b7b7f5ef3a8e645`。
+
+- `icons/footwear.dmi` 参考 [鞋靴和踝饰](../../../icons/roguetown/clothing/onmob/feet.dmi)及[精致凉鞋](../../../modular_rmh/icons/clothing/valentyi/onmob/toga_sandals.dmi)的款式和配色，按前后错开的双足重绘，并分别提供单腿状态。
+- `icons/outerwear.dmi` 从 [裤装](../../../icons/roguetown/clothing/onmob/pants.dmi)、[裤管](../../../icons/roguetown/clothing/onmob/helpers/sleeves_pants.dmi)、[护甲和长袍](../../../icons/roguetown/clothing/onmob/armor.dmi)、[衬衣](../../../icons/roguetown/clothing/onmob/shirts.dmi)及[腰带](../../../icons/roguetown/clothing/onmob/belts.dmi)取色和延伸衣缘，用于覆盖侧腰、裤腿及袍摆的空隙。
+
 ## 本地制作的资源
 
 - 特效图集 `icons/effects.dmi` 由 OpenAI Codex 为本模块绘制和编排。

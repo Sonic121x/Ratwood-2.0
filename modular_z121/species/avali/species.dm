@@ -49,8 +49,8 @@
 
 /datum/species/avali/New()
 	. = ..()
-	// 身高差由分肢贴图承担，只将沿用人形锚点的头部装备和面部配件下移。
-	for(var/feature in list(OFFSET_HEAD, OFFSET_HEAD_F, OFFSET_FACEMASK, OFFSET_FACEMASK_F, OFFSET_GLASSES, OFFSET_FACE, OFFSET_FACE_F, OFFSET_MOUTH, OFFSET_MOUTH_F))
+	// 护头巾等装备可戴在头部或颈部，两处沿用相同偏移，避免换槽时盖住眼睛和吻部。
+	for(var/feature in list(OFFSET_HEAD, OFFSET_HEAD_F, OFFSET_NECK, OFFSET_NECK_F, OFFSET_FACEMASK, OFFSET_FACEMASK_F, OFFSET_GLASSES, OFFSET_FACE, OFFSET_FACE_F, OFFSET_MOUTH, OFFSET_MOUTH_F))
 		offset_features[feature] = list(0, -2)
 
 /datum/species/avali/check_roundstart_eligible()
@@ -71,6 +71,7 @@
 	if(ishuman(C))
 		var/mob/living/carbon/human/H = C
 		RegisterSignal(H, COMSIG_MOB_SAY, PROC_REF(handle_speech))
+		RegisterSignal(H, COMSIG_ITEM_DROPPED, PROC_REF(on_avali_item_dropped))
 		setup_avali_appearance(H)
 		grant_avali_abilities(H)
 
@@ -79,4 +80,5 @@
 		remove_avali_abilities(C)
 		clear_avali_appearance(C)
 		UnregisterSignal(C, COMSIG_MOB_SAY)
+		UnregisterSignal(C, COMSIG_ITEM_DROPPED)
 	return ..()

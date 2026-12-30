@@ -27,7 +27,7 @@
 	if(!(body_part & LEGS) || !istype(owner?.dna?.species, /datum/species/avali))
 		return
 	var/mob/living/carbon/human/H = owner
-	if(!istype(H) || !(H.shoes?.body_parts_covered & FEET))
+	if(!istype(H) || !H.avali_uses_boot_legs())
 		return
 	for(var/mutable_appearance/part as anything in .)
 		if(part.icon_state == "claw_[body_zone]")
@@ -37,10 +37,18 @@
 // 沿用原来的叠放顺序和染色，仅让手部羽纹随同侧翼手运动，仍由手套和袖口遮挡。
 /obj/item/bodypart/get_specific_markings_overlays(list/specific_markings, aux = FALSE, mob/living/carbon/human/human_owner, override_color)
 	. = ..()
-	if(!aux || (aux_zone != BODY_ZONE_PRECISE_L_HAND && aux_zone != BODY_ZONE_PRECISE_R_HAND))
+	if(aux_zone != BODY_ZONE_PRECISE_L_HAND && aux_zone != BODY_ZONE_PRECISE_R_HAND)
 		return
 	var/datum/species/avali/species = human_owner?.dna?.species
-	if(!istype(species) || !species.can_show_avali_wing(src) || (NO_BODYPART_FEATURES in species.species_traits))
+	if(!istype(species))
+		return
+	// 上臂羽纹随手臂本体绘制。原版默认沿用手背图层，会让羽纹盖到衬衣、护腕和甲片之上。
+	if(!aux)
+		for(var/mutable_appearance/part as anything in .)
+			if(part.icon == 'modular_z121/species/avali/icons/markings.dmi')
+				part.layer = -BODY_ADJ_LAYER
+		return
+	if(!species.can_show_avali_wing(src) || (NO_BODYPART_FEATURES in species.species_traits))
 		return
 	if(!length(bodypart_features) || !(locate(/datum/bodypart_feature/avali_wing) in bodypart_features))
 		return

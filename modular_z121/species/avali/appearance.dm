@@ -147,6 +147,9 @@
 
 /datum/species/avali
 	var/avali_wings_open = FALSE
+	var/avali_boot_legs = FALSE
+	var/avali_arm_sleeves_hidden = FALSE
+	var/avali_shoe_sleeves_hidden = FALSE
 	var/avali_pose
 	var/avali_fold_timer
 	var/list/avali_wing_styles
@@ -235,19 +238,73 @@
 	left_arm?.set_render_dirty()
 	right_arm?.set_render_dirty()
 
-// 原版侧身时双足前后错开。穿上通用鞋靴后收拢脚踝，不改动鞋靴的共享图标。
+// 专属穿戴图和窄版袖片沿用原物品的血迹图，但按实际穿戴轮廓裁切。
+/obj/item/proc/avali_blood_overlay(worn_file, state, worn_layer)
+	var/static/list/blood_icons = list()
+	var/key = "[worn_file]|[state]|[bloody_icon]|[bloody_icon_state]"
+	if(!blood_icons[key])
+		var/icon/mask = icon(worn_file, state)
+		mask.Blend("#fff", ICON_ADD)
+		mask.Blend(icon(bloody_icon, bloody_icon_state), ICON_MULTIPLY)
+		blood_icons[key] = fcopy_rsc(mask)
+	var/mutable_appearance/blood = mutable_appearance(blood_icons[key], layer = worn_layer)
+	blood.name = BLOOD_OVERLAY_NAME
+	return blood
+
+// 换鞋时同时刷新双腿的姿态和爪色，包括从封闭鞋靴换到踝饰的情况。
 /mob/living/carbon/human/update_inv_shoes()
 	. = ..()
-	if(!istype(dna?.species, /datum/species/avali))
+	var/datum/species/avali/species = dna?.species
+	if(!istype(species))
 		return
+	var/boot_legs = avali_uses_boot_legs()
+	if(species.avali_boot_legs == boot_legs)
+		return
+	species.avali_boot_legs = boot_legs
 	var/obj/item/bodypart/left_leg = get_bodypart(BODY_ZONE_L_LEG)
 	var/obj/item/bodypart/right_leg = get_bodypart(BODY_ZONE_R_LEG)
 	left_leg?.set_render_dirty()
 	right_leg?.set_render_dirty()
+	avali_refresh_fitted_clothing()
+
+// 接回和再生四肢只保证身体重绘，装备仍可能保留断肢时的单侧图。
+// 衣甲的遮挡改变时也要重绘下层袖片。沿用原版队列合并同一批的装备更新。
+/mob/living/carbon/update_body_parts(redraw = FALSE)
+	var/full_redraw = redraw || (pending_icon_updates & PENDING_UPDATE_BODY_REDRAW)
+	. = ..()
+	var/datum/species/avali/species = dna?.species
+	var/mob/living/carbon/human/H = src
+	if(!istype(species) || !istype(H))
+		return
+	var/arms_hidden = H.should_hide_sleeves_for_layer(WRISTSLEEVE_LAYER)
+	var/shoes_hidden = H.should_hide_sleeves_for_layer(SHOESLEEVE_LAYER)
+	if(full_redraw || species.avali_arm_sleeves_hidden != arms_hidden)
+		species.avali_arm_sleeves_hidden = arms_hidden
+		if(H.wear_wrists)
+			H.update_inv_wrists()
+		else if(H.gloves)
+			H.update_inv_gloves()
+	if(full_redraw || species.avali_shoe_sleeves_hidden != shoes_hidden)
+		species.avali_shoe_sleeves_hidden = shoes_hidden
+		if(H.shoes)
+			H.update_inv_shoes()
+	if(full_redraw)
+		H.avali_refresh_fitted_clothing()
+
+// 裤管、甲片和长袍的补片跟随腿型及肢体变化。
+/mob/living/carbon/human/proc/avali_refresh_fitted_clothing()
+	if(wear_pants)
+		update_inv_pants()
+	if(wear_armor)
+		update_inv_armor()
+	if(wear_shirt)
+		update_inv_shirt()
+	if(istype(cloak, /obj/item/clothing/suit/roguetown/shirt/robe))
+		update_inv_cloak()
 
 /mob/living/carbon/human/render_bodypart(obj/item/bodypart/BP)
 	. = ..()
-	if(!(BP.body_part & LEGS) || !(shoes?.body_parts_covered & FEET) || !istype(dna?.species, /datum/species/avali))
+	if(!(BP.body_part & LEGS) || !istype(dna?.species, /datum/species/avali) || !avali_uses_boot_legs())
 		return
 	if(BP.species_id != dna.species.limbs_id || !(BP.species_icon == dna.species.limbs_icon_m || BP.species_icon == dna.species.limbs_icon_f))
 		return
@@ -255,10 +312,13 @@
 		return
 	// get_limb_icon() 先放腿部本体，再放前景腿部。后面的羽纹、伤痕和装饰保持原状态。
 	var/image/leg = .[1]
+	if(leg.icon != BP.species_icon || !icon_exists(leg.icon, "[leg.icon_state]_boot"))
+		return
 	leg.icon_state = "[leg.icon_state]_boot"
 	if(BP.aux_zone && !BP.aux_hidden && length(.) >= 2)
 		var/image/foreground = .[2]
-		foreground.icon_state = "[foreground.icon_state]_boot"
+		if(foreground.icon == BP.species_icon && icon_exists(foreground.icon, "[foreground.icon_state]_boot"))
+			foreground.icon_state = "[foreground.icon_state]_boot"
 
 /datum/species/avali/proc/avali_wing_pose()
 	if(avali_pose)
