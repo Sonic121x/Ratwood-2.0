@@ -422,6 +422,21 @@ const ContractCard = (props: { contract: Contract }) => {
       {c.objective && (
         <div className="ContractLedger__CardObjective">{c.objective}</div>
       )}
+      {c.type === 'Notorious Bounty' && (
+        <div
+          style={{
+            color: '#8b1a1a',
+            fontWeight: 'bold',
+            lineHeight: 1.35,
+            textAlign: 'center',
+          }}
+        >
+          【PvP 警告】
+          <br />
+          头目可能由其他玩家操控，请做好与其他玩家交战的准备后再接取！
+        </div>
+      )}
+      {/* 自定义修改：在签署恶名悬赏前提示头目可能由玩家操控。 */}
       <div className="ContractLedger__CardFooter">
         <button
           type="button"
