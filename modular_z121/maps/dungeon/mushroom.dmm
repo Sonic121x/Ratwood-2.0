@@ -1,0 +1,516 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/indoors/rest)
+"b" = (
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"c" = (
+/obj/structure/flora/rogueshroom,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"d" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"e" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"f" = (
+/obj/structure/flora/rogueshroom,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"g" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"h" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"i" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"j" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliagetall.dmi';
+	icon_state = "mush2";
+	name = "幼菇";
+	desc = "还没张开的菌盖上挂着细小的水珠。";
+	pixel_x = -16;
+	color = "#c0d0ad"
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/indoors/rest)
+"k" = (
+/obj/structure/closet/crate/chest/wicker{
+	name = "采收筐";
+	desc = "柳条缝里粘着些泥，手柄上还绕着一圈柔软的树皮。"
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"l" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/rest)
+"m" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"n" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/rest)
+"o" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"p" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"q" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"r" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"s" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"t" = (
+/obj/effect/decal/mossy,
+/obj/structure/table/wood/poor,
+/obj/item/reagent_containers/food/snacks/rogue/crackerscooked,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"u" = (
+/obj/machinery/light/rogue/candle/green,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"v" = (
+/obj/machinery/light/rogue/candle/green,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"w" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"x" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/rest)
+"y" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"z" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"A" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"C" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"D" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"E" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"F" = (
+/obj/structure/rack/rogue,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/rest)
+"G" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"H" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"I" = (
+/obj/structure/table/wood/poor,
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "woodbucket";
+	name = "沥水桶";
+	desc = "桶底凿了一圈小孔，提梁上还沾着菌丝。"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+"J" = (
+/obj/machinery/light/rogue/candle,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/rest)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+s
+e
+e
+b
+f
+f
+b
+d
+f
+b
+a
+"}
+(3,1,1) = {"
+a
+e
+e
+q
+e
+b
+d
+j
+l
+d
+g
+b
+a
+"}
+(4,1,1) = {"
+a
+v
+e
+e
+e
+l
+b
+b
+b
+j
+d
+c
+a
+"}
+(5,1,1) = {"
+m
+m
+m
+m
+m
+m
+m
+m
+b
+g
+d
+b
+a
+"}
+(6,1,1) = {"
+w
+m
+n
+n
+n
+n
+n
+m
+b
+k
+b
+b
+a
+"}
+(7,1,1) = {"
+m
+m
+m
+m
+m
+m
+n
+m
+d
+d
+g
+d
+a
+"}
+(8,1,1) = {"
+a
+p
+t
+p
+p
+m
+n
+m
+d
+e
+h
+e
+a
+"}
+(9,1,1) = {"
+a
+a
+p
+r
+p
+m
+n
+m
+d
+e
+i
+a
+a
+"}
+(10,1,1) = {"
+a
+a
+u
+p
+p
+m
+m
+m
+d
+e
+e
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+m
+o
+m
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+p
+p
+p
+D
+B
+x
+x
+x
+x
+x
+x
+a
+"}
+(3,1,2) = {"
+a
+I
+p
+G
+p
+B
+x
+x
+x
+x
+x
+x
+a
+"}
+(4,1,2) = {"
+a
+J
+H
+H
+e
+e
+y
+x
+x
+x
+x
+x
+a
+"}
+(5,1,2) = {"
+a
+x
+x
+x
+E
+e
+z
+x
+x
+x
+x
+x
+a
+"}
+(6,1,2) = {"
+a
+x
+x
+x
+F
+C
+A
+x
+x
+x
+x
+x
+a
+"}
+(7,1,2) = {"
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+"}
+(8,1,2) = {"
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+"}
+(9,1,2) = {"
+a
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+a
+"}
+(11,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

@@ -1,0 +1,481 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/cave/wet)
+"b" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"c" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave/wet)
+"d" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"e" = (
+/turf/closed/wall/mineral/rogue/decostone/mossy,
+/area/rogue/under/tomb/cave/wet)
+"f" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"g" = (
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave/wet)
+"h" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"i" = (
+/obj/machinery/light/rogue/firebowl/standing{
+	desc = "灯罩上积着厚厚的石灰，火焰却还亮着。转过弯去，石阶就干了。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"j" = (
+/turf/open/floor/rogue/blocks/paving/vert,
+/area/rogue/under/tomb/cave/wet)
+"k" = (
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/cave/wet)
+"l" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/cave/wet)
+"m" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"n" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/cave/wet)
+"o" = (
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/cave/wet)
+"p" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/cave/wet)
+"q" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"r" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/cave/wet)
+"s" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"t" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/wet)
+"u" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave/wet)
+"v" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/wet)
+"w" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/wet)
+"x" = (
+/obj/effect/decal/cleanable/debris/stony,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/wet)
+"y" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/wet)
+"z" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/cave/wet)
+"A" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/cave/wet)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/cave/wet)
+"C" = (
+/obj/structure/fluff/walldeco/vinez{
+	desc = "藤尖悬着一颗水珠。脚下石洼里传来一声轻响，很快又凝出一颗。"
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/cave/wet)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/cave/wet)
+"E" = (
+/obj/effect/decal/cleanable/debris/stony,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/cave/wet)
+
+(1,1,1) = {"
+a
+a
+a
+a
+b
+m
+b
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+b
+b
+b
+b
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+o
+h
+j
+j
+f
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+r
+o
+o
+k
+k
+g
+b
+a
+a
+"}
+(5,1,1) = {"
+a
+s
+o
+o
+o
+j
+j
+g
+d
+a
+a
+"}
+(6,1,1) = {"
+b
+b
+h
+o
+n
+k
+l
+h
+b
+b
+a
+"}
+(7,1,1) = {"
+t
+b
+p
+k
+p
+n
+k
+b
+e
+b
+a
+"}
+(8,1,1) = {"
+b
+b
+p
+k
+p
+n
+h
+i
+f
+a
+a
+"}
+(9,1,1) = {"
+a
+a
+a
+e
+q
+f
+b
+b
+a
+a
+a
+"}
+(10,1,1) = {"
+a
+a
+a
+a
+f
+a
+c
+c
+c
+c
+a
+"}
+(11,1,1) = {"
+a
+c
+c
+c
+c
+c
+c
+c
+c
+c
+a
+"}
+(12,1,1) = {"
+a
+c
+c
+c
+c
+c
+c
+c
+c
+c
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+u
+u
+C
+k
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+u
+u
+D
+n
+y
+v
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+u
+u
+u
+E
+A
+v
+v
+a
+a
+"}
+(5,1,2) = {"
+a
+u
+u
+u
+u
+u
+B
+v
+w
+a
+a
+"}
+(6,1,2) = {"
+a
+u
+u
+u
+u
+u
+u
+z
+x
+u
+a
+"}
+(7,1,2) = {"
+a
+u
+u
+u
+u
+u
+u
+u
+e
+u
+a
+"}
+(8,1,2) = {"
+a
+u
+u
+u
+u
+u
+u
+u
+u
+a
+a
+"}
+(9,1,2) = {"
+a
+a
+a
+e
+u
+u
+u
+u
+a
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+a
+a
+u
+a
+c
+c
+c
+c
+a
+"}
+(11,1,2) = {"
+a
+c
+c
+c
+c
+c
+c
+c
+c
+c
+a
+"}
+(12,1,2) = {"
+a
+c
+c
+c
+c
+c
+c
+c
+c
+c
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

@@ -1,0 +1,843 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/wilds)
+"b" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"d" = (
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"e" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliagetall.dmi';
+	icon_state = "t1stump";
+	name = "断裂的树根";
+	desc = "湿泥里露出一圈裂开的年轮。";
+	pixel_x = -16
+	},
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"f" = (
+/obj/structure/flora/roguetree/stump,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"g" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"h" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"i" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"j" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/wilds)
+"k" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"l" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/wilds)
+"m" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/wilds)
+"n" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds)
+"o" = (
+/obj/item/alch/calendula,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds)
+"p" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds)
+"q" = (
+/obj/structure/flora/roguetree/stump,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds)
+"r" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds)
+"s" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"t" = (
+/obj/structure/fluff/statue/aasimar{
+	desc = "石像从腰间断开。指缝里的根须紧紧缠着半截剑柄。"
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/wilds)
+"u" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"v" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/wilds)
+"w" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/wilds)
+"x" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "fibermat_round";
+	name = "磨破的草垫";
+	desc = "朝向石像背面的那一侧已经磨穿了。"
+	},
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/wilds)
+"y" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"z" = (
+/obj/machinery/light/rogue/candle/green,
+/turf/open/floor/rogue/grass,
+/area/rogue/under/tomb/wilds)
+"A" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds)
+"B" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/wilds)
+"C" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"E" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"F" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"G" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"H" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"I" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"J" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"K" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/wilds)
+"L" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"M" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"N" = (
+/obj/structure/chair/bench/church{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"O" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+"P" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/wilds)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+s
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+d
+d
+d
+b
+b
+b
+d
+d
+d
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+i
+d
+e
+d
+b
+b
+b
+d
+k
+d
+d
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+i
+d
+y
+d
+d
+k
+b
+b
+b
+d
+d
+d
+f
+d
+a
+a
+"}
+(5,1,1) = {"
+a
+d
+d
+d
+d
+b
+b
+b
+j
+b
+b
+b
+b
+d
+d
+d
+a
+"}
+(6,1,1) = {"
+a
+z
+d
+d
+d
+b
+m
+b
+b
+b
+b
+l
+b
+d
+d
+d
+a
+"}
+(7,1,1) = {"
+a
+d
+d
+d
+w
+w
+w
+n
+n
+q
+n
+b
+b
+g
+d
+d
+a
+"}
+(8,1,1) = {"
+b
+b
+b
+b
+w
+w
+w
+v
+r
+l
+o
+b
+b
+b
+b
+b
+b
+"}
+(9,1,1) = {"
+A
+b
+b
+j
+j
+j
+w
+l
+t
+l
+n
+b
+j
+h
+b
+b
+c
+"}
+(10,1,1) = {"
+b
+b
+b
+b
+w
+x
+w
+r
+l
+r
+p
+b
+b
+b
+b
+b
+b
+"}
+(11,1,1) = {"
+a
+z
+d
+d
+w
+w
+w
+q
+n
+n
+n
+b
+b
+d
+d
+d
+a
+"}
+(12,1,1) = {"
+a
+i
+d
+d
+d
+b
+l
+b
+b
+b
+b
+m
+b
+d
+e
+d
+a
+"}
+(13,1,1) = {"
+a
+d
+d
+d
+k
+b
+b
+b
+j
+b
+b
+b
+b
+d
+d
+d
+a
+"}
+(14,1,1) = {"
+a
+a
+d
+d
+f
+d
+d
+b
+b
+b
+g
+d
+d
+i
+d
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+i
+d
+d
+d
+b
+b
+b
+d
+d
+e
+d
+a
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+a
+d
+d
+d
+b
+b
+b
+d
+d
+d
+a
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+u
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+E
+I
+E
+C
+B
+B
+B
+B
+B
+B
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+E
+E
+F
+C
+B
+B
+B
+B
+B
+B
+B
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+N
+L
+J
+E
+E
+C
+B
+B
+B
+B
+B
+B
+B
+B
+a
+a
+"}
+(5,1,2) = {"
+a
+O
+L
+E
+E
+E
+D
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(6,1,2) = {"
+a
+P
+L
+E
+E
+G
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(7,1,2) = {"
+a
+M
+M
+F
+E
+H
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(8,1,2) = {"
+a
+B
+B
+K
+D
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(9,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(10,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(11,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(12,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(13,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(14,1,2) = {"
+a
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+a
+a
+"}
+(16,1,2) = {"
+a
+a
+a
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+a
+a
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

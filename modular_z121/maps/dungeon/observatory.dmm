@@ -1,0 +1,721 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/decostone,
+/area/rogue/under/tomb/indoors/magic)
+"b" = (
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/magic)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/magic)
+"d" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/magic)
+"e" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"f" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"g" = (
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"h" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"i" = (
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"j" = (
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/indoors/magic)
+"k" = (
+/turf/open/floor/rogue/tile/masonic/suntile,
+/area/rogue/under/tomb/indoors/magic)
+"l" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"m" = (
+/obj/structure/fluff/clutter/tablecloth/sun{
+	anchored = 1
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"n" = (
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/magic)
+"o" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"p" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/magic)
+"q" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "pillar";
+	name = "空石座";
+	desc = "四个铜榫只剩断茬。圆座上的灰尘里留着一圈干净的月牙。";
+	density = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"r" = (
+/obj/effect/decal/cleanable/debris/stony{
+	name = "撬痕";
+	desc = "凿痕沿着东侧石缝延伸，到了月纹砖上又折向东北。"
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"s" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/magic)
+"t" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/indoors/magic)
+"u" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/tile/checkeralt,
+/area/rogue/under/tomb/indoors/magic)
+"v" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"w" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"x" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"y" = (
+/obj/structure/table/wood/poor,
+/obj/structure/fluff/clutter/tablecloth{
+	anchored = 1
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"z" = (
+/obj/structure/table/wood/poor/alt,
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "scroll";
+	name = "散开的抄本";
+	desc = "纸上的铜环一层套一层，最外圈标着月亮升起的时刻。"
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"A" = (
+/obj/machinery/light/rogue/candle/blue,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"B" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/magic)
+"C" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"E" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"F" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"G" = (
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"H" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/magic)
+"I" = (
+/obj/structure/chair/stool/rogue,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"J" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"K" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/structure/fluff/clutter/books{
+	anchored = 1
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"L" = (
+/obj/structure/table/wood/fancy/royalblack,
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "scrollwrite";
+	name = "缺角的星图";
+	desc = "针孔连成星座。绘着铜环的那一角刚被撕走，桌后还露出一点铜光。"
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"M" = (
+/obj/machinery/light/rogue/candle,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"N" = (
+/obj/item/roguecoin/copper,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"O" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+"P" = (
+/obj/structure/bookcase,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/magic)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+b
+p
+b
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+d
+e
+e
+e
+b
+b
+b
+e
+e
+e
+d
+d
+a
+"}
+(3,1,1) = {"
+a
+d
+d
+e
+e
+f
+b
+b
+b
+e
+e
+e
+d
+d
+a
+"}
+(4,1,1) = {"
+a
+e
+e
+a
+g
+g
+b
+b
+b
+g
+g
+a
+e
+e
+a
+"}
+(5,1,1) = {"
+a
+e
+e
+l
+i
+j
+b
+n
+b
+j
+i
+g
+e
+e
+a
+"}
+(6,1,1) = {"
+a
+e
+y
+g
+j
+j
+j
+j
+j
+j
+j
+g
+f
+e
+a
+"}
+(7,1,1) = {"
+a
+e
+z
+w
+j
+j
+k
+o
+n
+j
+b
+b
+b
+b
+b
+"}
+(8,1,1) = {"
+a
+A
+e
+g
+n
+j
+o
+q
+o
+j
+k
+b
+b
+b
+c
+"}
+(9,1,1) = {"
+a
+e
+e
+g
+j
+j
+s
+r
+k
+j
+b
+b
+b
+b
+b
+"}
+(10,1,1) = {"
+a
+e
+e
+g
+j
+u
+t
+j
+j
+j
+j
+g
+e
+e
+a
+"}
+(11,1,1) = {"
+a
+e
+e
+g
+i
+t
+j
+k
+j
+j
+i
+g
+e
+e
+a
+"}
+(12,1,1) = {"
+a
+e
+e
+x
+v
+g
+g
+g
+g
+g
+l
+a
+e
+e
+a
+"}
+(13,1,1) = {"
+a
+A
+e
+e
+f
+e
+e
+e
+e
+m
+e
+h
+d
+d
+a
+"}
+(14,1,1) = {"
+a
+e
+e
+e
+e
+a
+e
+e
+e
+e
+e
+e
+d
+d
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+d
+d
+B
+B
+B
+B
+B
+B
+B
+B
+B
+d
+d
+a
+"}
+(3,1,2) = {"
+a
+d
+d
+B
+B
+B
+B
+B
+B
+B
+B
+B
+d
+d
+a
+"}
+(4,1,2) = {"
+a
+B
+B
+a
+B
+B
+B
+B
+B
+B
+B
+a
+B
+B
+a
+"}
+(5,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(6,1,2) = {"
+a
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(7,1,2) = {"
+a
+M
+F
+C
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(8,1,2) = {"
+a
+G
+K
+I
+B
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(9,1,2) = {"
+a
+N
+L
+n
+H
+B
+B
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(10,1,2) = {"
+a
+G
+G
+n
+n
+F
+C
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(11,1,2) = {"
+a
+G
+G
+G
+G
+G
+D
+B
+B
+B
+B
+B
+B
+B
+a
+"}
+(12,1,2) = {"
+a
+G
+G
+J
+G
+G
+D
+B
+B
+B
+B
+a
+B
+B
+a
+"}
+(13,1,2) = {"
+a
+O
+G
+G
+G
+G
+D
+B
+B
+B
+B
+B
+d
+d
+a
+"}
+(14,1,2) = {"
+a
+P
+G
+G
+G
+G
+E
+B
+B
+B
+B
+B
+d
+d
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

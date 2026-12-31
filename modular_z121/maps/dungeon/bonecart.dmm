@@ -1,0 +1,563 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/turf/open/floor/rogue/blocks/paving/vert,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/natural.dmi';
+	icon_state = "bone";
+	name = "断骨";
+	desc = "断口嵌着木刺。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "cart-full";
+	name = "运骨车";
+	desc = "车轴已经折断。灰白的碎骨从车板缝里漏出来，一路撒向东边。";
+	deconstructible = 0;
+	density = 1;
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/obj/effect/decal{
+	icon = 'icons/effects/blood.dmi';
+	icon_state = "tracks";
+	dir = 4;
+	name = "车辙";
+	desc = "两道浅沟从车轮底下一直延伸到东边的岔路。";
+	color = "#a98e72";
+	alpha = 145
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/natural.dmi';
+	icon_state = "bonestack2";
+	name = "成捆的腿骨";
+	desc = "麻线早已烂透，骨头上还留着捆扎的勒痕。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/obj/effect/decal{
+	icon = 'icons/effects/blood.dmi';
+	icon_state = "remains";
+	name = "散骨";
+	desc = "一地碎骨，已被车轮反复碾过。"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/obj/structure/fluff/iconsign/skullsign,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"B" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"C" = (
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"D" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"E" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "winch";
+	name = "吊车绞盘";
+	desc = "木柄磨得发亮，铁钩上积了厚厚的灰。";
+	deconstructible = 0;
+	density = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"F" = (
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"G" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains3";
+	name = "残链";
+	desc = "铁链绞成一团，缝里塞满了灰白的骨粉。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"H" = (
+/obj/structure/fluff/iconsign/skullsign,
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+b
+h
+v
+s
+m
+l
+k
+h
+b
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+e
+b
+l
+t
+o
+m
+l
+b
+e
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+b
+b
+h
+u
+p
+n
+h
+i
+b
+a
+a
+a
+"}
+(5,1,1) = {"
+b
+b
+b
+i
+j
+b
+b
+p
+b
+b
+j
+b
+b
+b
+b
+"}
+(6,1,1) = {"
+w
+b
+d
+d
+j
+d
+d
+p
+d
+d
+j
+d
+d
+b
+c
+"}
+(7,1,1) = {"
+b
+b
+b
+b
+j
+i
+b
+p
+b
+b
+j
+b
+b
+b
+b
+"}
+(8,1,1) = {"
+a
+a
+a
+f
+b
+h
+b
+p
+b
+h
+b
+f
+a
+a
+a
+"}
+(9,1,1) = {"
+a
+a
+a
+g
+g
+g
+b
+q
+b
+g
+g
+g
+a
+a
+a
+"}
+(10,1,1) = {"
+a
+a
+a
+g
+g
+g
+b
+b
+b
+g
+g
+g
+a
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+a
+b
+r
+b
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+y
+B
+C
+G
+E
+u
+C
+B
+y
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+z
+B
+C
+l
+l
+l
+C
+B
+z
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+a
+A
+A
+A
+l
+l
+l
+A
+A
+A
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+x
+x
+x
+x
+x
+H
+F
+D
+x
+x
+x
+x
+x
+a
+"}
+(6,1,2) = {"
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+"}
+(7,1,2) = {"
+a
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+a
+"}
+(8,1,2) = {"
+a
+a
+a
+x
+x
+h
+x
+x
+x
+h
+x
+x
+a
+a
+a
+"}
+(9,1,2) = {"
+a
+a
+a
+g
+g
+g
+x
+x
+x
+g
+g
+g
+a
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+a
+g
+g
+g
+x
+x
+x
+g
+g
+g
+a
+a
+a
+"}
+(11,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

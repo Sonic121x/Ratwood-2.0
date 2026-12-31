@@ -134,3 +134,142 @@
 	mappath = "modular_z121/maps/dungeon/supper.dmm"
 	north_offset = 5
 	south_offset = 5
+
+/datum/map_template/dungeon/room/z121_archive
+	name = "浸水档案库"
+	id = "z121_tomb_archive"
+	mappath = "modular_z121/maps/dungeon/archive.dmm"
+	north_offset = 7
+	east_offset = 6
+
+/datum/map_template/dungeon/room/z121_dyeworks
+	name = "荒废染坊"
+	id = "z121_tomb_dyeworks"
+	mappath = "modular_z121/maps/dungeon/dyeworks.dmm"
+	north_offset = 8
+	south_offset = 8
+	east_offset = 6
+
+/datum/map_template/dungeon/room/z121_roots
+	name = "断根庭院"
+	id = "z121_tomb_roots"
+	mappath = "modular_z121/maps/dungeon/roots.dmm"
+	north_offset = 8
+	south_offset = 8
+	east_offset = 8
+	west_offset = 8
+
+/datum/map_template/dungeon/room/z121_observatory
+	name = "失窃的星象室"
+	id = "z121_tomb_observatory"
+	mappath = "modular_z121/maps/dungeon/observatory.dmm"
+	south_offset = 7
+	west_offset = 7
+
+/datum/map_template/dungeon/hallway/z121_drip
+	name = "漏雨石阶"
+	id = "z121_tomb_drip"
+	mappath = "modular_z121/maps/dungeon/drip.dmm"
+	north_offset = 6
+	west_offset = 5
+
+/datum/map_template/dungeon/hallway/z121_chainbridge
+	name = "断链吊桥"
+	id = "z121_tomb_chainbridge"
+	mappath = "modular_z121/maps/dungeon/chainbridge.dmm"
+	south_offset = 7
+	east_offset = 6
+
+/datum/map_template/dungeon/hallway/z121_bonecart
+	name = "运骨岔道"
+	id = "z121_tomb_bonecart"
+	mappath = "modular_z121/maps/dungeon/bonecart.dmm"
+	north_offset = 5
+	south_offset = 5
+	east_offset = 7
+
+/datum/map_template/dungeon/hallway/z121_saltlamp
+	name = "盐灯岔口"
+	id = "z121_tomb_saltlamp"
+	mappath = "modular_z121/maps/dungeon/saltlamp.dmm"
+	north_offset = 6
+	south_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/hallway/z121_oldwell
+	name = "旧井十字廊"
+	id = "z121_tomb_oldwell"
+	mappath = "modular_z121/maps/dungeon/oldwell.dmm"
+	north_offset = 7
+	south_offset = 7
+	east_offset = 7
+	west_offset = 7
+
+/datum/map_template/dungeon/rest/z121_charcoal
+	name = "炭工歇脚处"
+	id = "z121_tomb_charcoal"
+	mappath = "modular_z121/maps/dungeon/charcoal.dmm"
+	east_offset = 4
+	west_offset = 4
+
+/datum/map_template/dungeon/rest/z121_mushroom
+	name = "地下菌圃"
+	id = "z121_tomb_mushroom"
+	mappath = "modular_z121/maps/dungeon/mushroom.dmm"
+	north_offset = 5
+	east_offset = 6
+
+/datum/map_template/dungeon/rest/z121_pilgrim
+	name = "朝圣者避难所"
+	id = "z121_tomb_pilgrim"
+	mappath = "modular_z121/maps/dungeon/pilgrim.dmm"
+	south_offset = 6
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/sluice
+	name = "地下水闸"
+	id = "z121_tomb_sluice"
+	mappath = "modular_z121/maps/dungeon/sluice.dmm"
+	east_offset = 7
+	west_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/balance
+	name = "亡者天平"
+	id = "z121_tomb_balance"
+	mappath = "modular_z121/maps/dungeon/balance.dmm"
+	north_offset = 8
+	south_offset = 8
+	east_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/discs
+	name = "联动石盘"
+	id = "z121_tomb_discs"
+	mappath = "modular_z121/maps/dungeon/discs.dmm"
+	north_offset = 9
+	south_offset = 9
+	west_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/gallery
+	name = "沉没射廊"
+	id = "z121_tomb_gallery"
+	mappath = "modular_z121/maps/dungeon/gallery.dmm"
+	north_offset = 9
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/falsevault
+	name = "虚假宝库"
+	id = "z121_tomb_falsevault"
+	mappath = "modular_z121/maps/dungeon/falsevault.dmm"
+	south_offset = 8
+	west_offset = 8
+
+/datum/map_template/dungeon/room/z121_interactive/bog
+	name = "沼泽巨魔巢"
+	id = "z121_tomb_bog"
+	mappath = "modular_z121/maps/dungeon/bog.dmm"
+	north_offset = 11
+	south_offset = 11
+	east_offset = 9
+	west_offset = 9

@@ -1,0 +1,1170 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/wilds/bog)
+"b" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"d" = (
+/obj/structure/flora/rock/pile,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"e" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"f" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliage.dmi';
+	icon_state = "mushroomcluster";
+	name = "沼菇";
+	desc = "一簇小菇贴着潮湿的石壁生长。"
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"g" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"h" = (
+/turf/open/floor/rogue/grass/nospawn,
+/area/rogue/under/tomb/wilds/bog)
+"i" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/grass/nospawn,
+/area/rogue/under/tomb/wilds/bog)
+"j" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"k" = (
+/obj/structure/fluff/walldeco/vinez{
+	name = "垂根";
+	desc = "粗根沿石缝垂落，根须上缠着被扯断的皮带。"
+	},
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/wilds/bog)
+"l" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"m" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds/bog)
+"n" = (
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/wilds/bog)
+"o" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"p" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"q" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliage.dmi';
+	icon_state = "mushroomcluster";
+	name = "沼菇";
+	desc = "一簇小菇贴着潮湿的石壁生长。"
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"r" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds/bog)
+"s" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/grass/nospawn,
+/area/rogue/under/tomb/wilds/bog)
+"t" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliage.dmi';
+	icon_state = "mushroomcluster";
+	name = "沼菇";
+	desc = "一簇小菇贴着潮湿的石壁生长。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds/bog)
+"u" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"v" = (
+/obj/structure/fluff/walldeco/wallshield{
+	name = "碎盾";
+	desc = "盾缘已被扯碎。三道深凹从盾心贯到边缘，像是被一只巨手攥过。"
+	},
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/wilds/bog)
+"w" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliagetall.dmi';
+	icon_state = "t1stump";
+	pixel_x = -16;
+	name = "折断的木桩";
+	desc = "木桩齐腰折断，尖锐的木茬全朝着外廊。泥滩上还留着巨大的足印。"
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"x" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "猎人的路标";
+	desc = "泥岸有巨魔。沿石壁走干路，莫凭木桩挡它。若能杀了它，北岸的石台下还有我们的兵甲。"
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"y" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"z" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"A" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds/bog)
+"B" = (
+/obj/effect/z121_tomb_guard_post,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"C" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/wilds/bog)
+"D" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"E" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/wilds/bog)
+"F" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/foliage.dmi';
+	icon_state = "mushroomcluster";
+	name = "沼菇";
+	desc = "一簇小菇贴着潮湿的石壁生长。"
+	},
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/grass/nospawn,
+/area/rogue/under/tomb/wilds/bog)
+"G" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/grass/nospawn,
+/area/rogue/under/tomb/wilds/bog)
+"H" = (
+/obj/effect/z121_tomb_controller/encounter/bog,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/wilds/bog)
+"I" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"J" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"K" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/wilds/bog)
+"L" = (
+/obj/structure/fluff/walldeco/vinez{
+	name = "垂根";
+	desc = "垂根下方是通往干地的折道。"
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"M" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"N" = (
+/obj/effect/decal/mossy,
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/wilds/bog)
+"O" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/wilds/bog)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+b
+z
+b
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+d
+b
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+b
+f
+h
+b
+h
+b
+b
+b
+b
+f
+b
+e
+j
+b
+b
+a
+a
+"}
+(4,1,1) = {"
+a
+b
+d
+b
+b
+i
+b
+w
+y
+b
+x
+e
+b
+g
+h
+f
+b
+b
+a
+"}
+(5,1,1) = {"
+a
+b
+b
+I
+a
+a
+a
+k
+b
+b
+v
+a
+a
+a
+a
+b
+e
+b
+a
+"}
+(6,1,1) = {"
+a
+d
+b
+b
+a
+a
+q
+l
+m
+A
+r
+l
+h
+a
+k
+h
+b
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+b
+e
+a
+a
+h
+a
+l
+u
+m
+m
+o
+l
+a
+e
+b
+d
+a
+"}
+(8,1,1) = {"
+a
+f
+h
+b
+a
+a
+a
+a
+a
+k
+a
+m
+p
+l
+a
+b
+b
+b
+a
+"}
+(9,1,1) = {"
+a
+b
+b
+j
+a
+a
+a
+E
+m
+n
+n
+r
+h
+l
+a
+b
+f
+b
+a
+"}
+(10,1,1) = {"
+a
+b
+b
+g
+k
+b
+b
+F
+n
+n
+n
+s
+m
+m
+a
+b
+b
+e
+a
+"}
+(11,1,1) = {"
+b
+b
+b
+b
+a
+l
+m
+n
+n
+m
+n
+n
+n
+a
+a
+b
+b
+b
+b
+"}
+(12,1,1) = {"
+J
+b
+b
+b
+a
+H
+r
+n
+m
+B
+h
+m
+n
+n
+a
+b
+b
+b
+c
+"}
+(13,1,1) = {"
+b
+b
+b
+b
+a
+a
+b
+n
+n
+s
+b
+l
+n
+n
+a
+b
+b
+b
+b
+"}
+(14,1,1) = {"
+a
+b
+b
+h
+a
+l
+h
+n
+n
+C
+m
+t
+l
+l
+k
+b
+g
+b
+a
+"}
+(15,1,1) = {"
+a
+b
+e
+b
+k
+q
+h
+m
+n
+n
+l
+j
+a
+a
+a
+e
+b
+b
+a
+"}
+(16,1,1) = {"
+a
+b
+f
+b
+a
+h
+A
+n
+a
+a
+k
+a
+a
+a
+a
+i
+b
+b
+a
+"}
+(17,1,1) = {"
+a
+b
+b
+b
+a
+l
+G
+m
+r
+o
+l
+a
+q
+a
+a
+b
+b
+d
+a
+"}
+(18,1,1) = {"
+a
+b
+b
+e
+a
+a
+l
+l
+m
+m
+m
+u
+h
+a
+a
+f
+b
+b
+a
+"}
+(19,1,1) = {"
+a
+b
+b
+I
+a
+a
+a
+a
+k
+b
+b
+v
+a
+a
+a
+e
+h
+b
+a
+"}
+(20,1,1) = {"
+a
+b
+b
+b
+b
+i
+h
+b
+x
+b
+y
+w
+e
+j
+h
+g
+b
+b
+a
+"}
+(21,1,1) = {"
+a
+a
+b
+d
+b
+e
+b
+f
+b
+b
+b
+b
+b
+h
+b
+b
+b
+a
+a
+"}
+(22,1,1) = {"
+a
+a
+a
+b
+b
+b
+d
+b
+b
+b
+b
+b
+b
+b
+b
+b
+a
+a
+a
+"}
+(23,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+b
+D
+b
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+a
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+a
+b
+I
+L
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(6,1,2) = {"
+a
+a
+f
+m
+b
+a
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+a
+"}
+(7,1,2) = {"
+a
+a
+g
+m
+b
+a
+K
+a
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(8,1,2) = {"
+a
+a
+b
+r
+b
+a
+a
+a
+a
+a
+a
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(9,1,2) = {"
+a
+a
+a
+m
+b
+a
+a
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+b
+m
+M
+K
+K
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(11,1,2) = {"
+a
+a
+b
+m
+M
+K
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+a
+"}
+(12,1,2) = {"
+a
+a
+j
+m
+N
+K
+K
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(13,1,2) = {"
+a
+a
+b
+m
+b
+a
+K
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(14,1,2) = {"
+a
+a
+g
+m
+M
+K
+K
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+m
+M
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+a
+a
+"}
+(16,1,2) = {"
+a
+a
+b
+r
+M
+K
+K
+K
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(17,1,2) = {"
+a
+a
+b
+m
+M
+K
+K
+K
+K
+K
+K
+a
+K
+a
+a
+a
+a
+a
+a
+"}
+(18,1,2) = {"
+a
+a
+f
+O
+b
+a
+K
+K
+K
+K
+K
+K
+K
+a
+a
+a
+a
+a
+a
+"}
+(19,1,2) = {"
+a
+a
+b
+I
+L
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(20,1,2) = {"
+a
+a
+a
+b
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(21,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(22,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(23,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

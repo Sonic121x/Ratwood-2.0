@@ -212,3 +212,161 @@
 	piece.visible_message(span_notice("[piece.name][piece.setting ? "燃起幽绿的火光" : "悄然熄灭"]。"))
 	playsound(piece, 'sound/foley/lever.ogg', 30, FALSE)
 	check_pairs()
+
+// 地下水闸。每段有两个出口，只有连续接通的渠段会亮起。
+/obj/effect/z121_tomb_controller/puzzle/sluice/prepare_puzzle()
+	var/list/route = shuffle(list(TRUE, FALSE, pick(TRUE, FALSE)))
+	for(var/i in 1 to pair_count)
+		var/obj/structure/z121_tomb_piece/plan = clues[i]
+		plan.setting = route[i]
+		plan.name = "第[i]段水路图"
+		plan.desc = "石渠自西向东分作三段。第[i]道闸须向[plan.setting ? "东" : "西"]分水。让三段水流汇入蓄水池，便可升起中央铁栅。"
+		plan.show_emblem('icons/roguetown/misc/structure.dmi', "leverfloor[plan.setting]")
+		var/obj/structure/z121_tomb_piece/lever = controls[i]
+		lever.name = "第[i]道闸杆"
+		set_lever(lever, FALSE)
+	update_flow()
+
+/obj/effect/z121_tomb_controller/puzzle/sluice/proc/set_lever(obj/structure/z121_tomb_piece/lever, eastward)
+	lever.setting = eastward
+	lever.icon_state = "leverfloor[eastward]"
+	lever.desc = "闸杆朝[lever.setting ? "东" : "西"]。空手扳动可调转水流。循梯登上南边的栈道，那里刻着三段水路图。"
+
+/obj/effect/z121_tomb_controller/puzzle/sluice/proc/update_flow()
+	var/connected = 0
+	for(var/i in 1 to pair_count)
+		var/obj/structure/z121_tomb_piece/plan = clues[i]
+		var/obj/structure/z121_tomb_piece/lever = controls[i]
+		if(connected == i - 1 && lever.setting == plan.setting)
+			connected++
+			lever.set_light(2, 0.8, 1, l_color = "#64dafa")
+		else
+			lever.set_light(0)
+	return connected
+
+/obj/effect/z121_tomb_controller/puzzle/sluice/touch_piece(obj/structure/z121_tomb_piece/piece)
+	set_lever(piece, !piece.setting)
+	playsound(piece, 'sound/foley/lever.ogg', 30, FALSE)
+	var/connected = update_flow()
+	if(connected < pair_count)
+		piece.visible_message(span_notice("[piece.name]转向[piece.setting ? "东" : "西"]，水流在第[connected + 1]道闸前打起了旋。"))
+		return
+	playsound(piece, 'sound/foley/water_land2.ogg', 45, FALSE)
+	piece.visible_message(span_notice("三股水流灌满蓄水池，绞盘带着铁链缓缓转动。"))
+	open_gate()
+
+// 亡者天平。砝码固定在槽内，编号也是重量。只校验总重，允许同一题有多种解法。
+/obj/effect/z121_tomb_controller/puzzle/balance
+	pair_count = 4
+	var/target_left = 0
+
+/obj/effect/z121_tomb_controller/puzzle/balance/prepare_puzzle()
+	// 四枚砝码总重十，目标排除全在同一侧的摆法。
+	var/arrangement = rand(1, 14)
+	for(var/i in 1 to pair_count)
+		if(arrangement & (1 << (i - 1)))
+			target_left += i
+	var/difference = 2 * target_left - 10
+	var/epitaph = difference ? "[difference > 0 ? "左" : "右"]盘须重[abs(difference)]两" : "两盘须等重"
+	var/list/ingots = list("ingotcop", "ingotiron", "ingotsilv", "ingotgold")
+	for(var/i in 1 to pair_count)
+		var/obj/structure/z121_tomb_piece/stone = clues[i]
+		stone.name = "司秤人的墓碑·第[i]块"
+		stone.desc = "「亡者无名，惟以分量辨之。」第[i]枚砝码重[i]两。碑脚刻着遗愿：[epitaph]。"
+		stone.show_emblem('icons/roguetown/items/ore.dmi', ingots[i])
+		var/obj/structure/z121_tomb_piece/weight = controls[i]
+		weight.show_emblem('icons/roguetown/items/ore.dmi', ingots[i])
+		set_weight(weight, FALSE)
+
+/obj/effect/z121_tomb_controller/puzzle/balance/proc/set_weight(obj/structure/z121_tomb_piece/weight, on_left)
+	weight.setting = on_left
+	weight.name = "[weight.puzzle_slot]两砝码（[on_left ? "左" : "右"]盘）"
+	weight.desc = "砝码固定在滑槽内，空手轻推即可移到另一盘。楼上的墓碑记着司秤人的遗愿。"
+	weight.pixel_x = on_left ? -5 : 5
+
+/obj/effect/z121_tomb_controller/puzzle/balance/touch_piece(obj/structure/z121_tomb_piece/piece)
+	set_weight(piece, !piece.setting)
+	var/left_total = 0
+	for(var/obj/structure/z121_tomb_piece/weight as anything in controls)
+		if(weight.setting)
+			left_total += weight.puzzle_slot
+	playsound(piece, 'sound/foley/stone_scrape.ogg', 35, FALSE)
+	piece.visible_message(span_notice("砝码滑入[piece.setting ? "左" : "右"]盘。秤针停下，左盘重[left_total]两，右盘重[10 - left_total]两。"))
+	if(left_total == target_left)
+		open_gate()
+
+// 联动石盘。沿一排转动本盘和相邻盘，首尾不相接。
+/obj/effect/z121_tomb_controller/puzzle/discs
+	pair_count = 4
+	var/static/list/motif_names = list("日轮", "弦月", "星涡")
+	var/static/list/motif_icons = list("suntile", "moontile_bw", "masonicspiral")
+
+/obj/effect/z121_tomb_controller/puzzle/discs/prepare_puzzle()
+	for(var/i in 1 to pair_count)
+		var/obj/structure/z121_tomb_piece/chart = clues[i]
+		chart.setting = rand(1, 3)
+		chart.name = "第[i]幅星纹"
+		chart.desc = "第[i]盘应显出[motif_names[chart.setting]]。楼下石盘由北向南依次排列，转动一盘会带动紧邻的石盘。"
+		chart.show_emblem('icons/turf/roguefloor.dmi', motif_icons[chart.setting])
+		var/obj/structure/z121_tomb_piece/disc = controls[i]
+		disc.setting = chart.setting
+		disc.icon = 'icons/roguetown/misc/forge.dmi'
+		disc.icon_state = "grindwheel"
+
+	// 从目标逆转至少两组不同的石盘，玩家可按相反的步骤还原。
+	var/list/order = shuffle(list(1, 2, 3, 4))
+	var/turns = rand(2, pair_count)
+	for(var/i in 1 to turns)
+		turn_discs(order[i], pick(1, 2))
+	update_discs()
+
+/obj/effect/z121_tomb_controller/puzzle/discs/proc/turn_discs(center, steps)
+	for(var/i in max(1, center - 1) to min(pair_count, center + 1))
+		var/obj/structure/z121_tomb_piece/disc = controls[i]
+		disc.setting = (disc.setting - 1 + steps) % 3 + 1
+
+/obj/effect/z121_tomb_controller/puzzle/discs/proc/update_discs()
+	var/list/pattern = list()
+	for(var/obj/structure/z121_tomb_piece/disc as anything in controls)
+		var/motif = motif_names[disc.setting]
+		disc.name = "第[disc.puzzle_slot]座石盘（[motif]）"
+		disc.desc = "空手转动会带动紧邻的石盘。日轮、弦月、星涡，周而复始。楼上四幅星纹记着各盘应有的图案。"
+		disc.show_emblem('icons/turf/roguefloor.dmi', motif_icons[disc.setting])
+		pattern += motif
+	return jointext(pattern, "、")
+
+/obj/effect/z121_tomb_controller/puzzle/discs/touch_piece(obj/structure/z121_tomb_piece/piece)
+	turn_discs(piece.puzzle_slot, 1)
+	var/pattern = update_discs()
+	playsound(piece, 'sound/foley/stone_scrape.ogg', 45, FALSE)
+	piece.visible_message(span_notice("石盘咬合转动，由北向南依次显出[pattern]。"))
+	check_pairs()
+
+// 机关房的奖箱只生成各自的随葬品，不再抽取通用宝箱内容。
+/obj/structure/closet/crate/chest/z121_puzzle
+	anchored = TRUE
+
+/obj/structure/closet/crate/chest/z121_puzzle/sluice
+	name = "守闸人的工具箱"
+
+/obj/structure/closet/crate/chest/z121_puzzle/sluice/PopulateContents()
+	..()
+	new /obj/effect/spawner/lootdrop/roguetown/dungeon/medical(src)
+	new /obj/effect/spawner/lootdrop/roguetown/dungeon/tools(src)
+
+/obj/structure/closet/crate/chest/z121_puzzle/balance
+	name = "司秤人的银匣"
+
+/obj/structure/closet/crate/chest/z121_puzzle/balance/PopulateContents()
+	..()
+	new /obj/item/ingot/silver(src)
+
+/obj/structure/closet/crate/chest/z121_puzzle/discs
+	name = "观星者的宝箱"
+	icon_state = "chest3"
+	base_icon_state = "chest3"
+
+/obj/structure/closet/crate/chest/z121_puzzle/discs/PopulateContents()
+	..()
+	var/prize_type = pick(/obj/item/ingot/gold, /obj/item/clothing/ring/ruby, /obj/item/clothing/ring/diamond)
+	new prize_type(src)

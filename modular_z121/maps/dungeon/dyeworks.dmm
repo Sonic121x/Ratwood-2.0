@@ -1,0 +1,879 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"aa" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"ab" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"ac" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"ad" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"ae" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"af" = (
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors)
+"ag" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"ah" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"ai" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aj" = (
+/obj/structure/table/wood/poor,
+/obj/structure/fluff/clutter/sewing{
+	anchored = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"ak" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"al" = (
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"am" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "woodbucket";
+	name = "漏底的空桶";
+	desc = "桶箍松了，底板之间透得过光。"
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"an" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "dyestation";
+	name = "裂开的染缸";
+	desc = "缸底裂开一道细缝，砖缝里还嵌着暗红的茜根。";
+	density = 1;
+	color = "#e4b29e"
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"ao" = (
+/obj/structure/rack/rogue,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"ap" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/indoors)
+"aq" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#833e34";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"ar" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#b8644f";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"as" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#df9770";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"at" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"au" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors)
+"av" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aw" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"ax" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#394a77";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"ay" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#5973a0";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"az" = (
+/obj/structure/curtain{
+	name = "晾晒的布匹";
+	desc = "悬在横杆上的布边还留着一圈硬结的染料。";
+	color = "#91b1cc";
+	open = 0;
+	opacity = 1;
+	icon_state = "curtain-closed"
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aA" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"aB" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "dyestation";
+	name = "干涸的染缸";
+	desc = "靛青染料结成了一层薄壳，壳上留着指尖划过的痕迹。";
+	density = 1;
+	color = "#a9c3ec"
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"aC" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"aD" = (
+/obj/structure/rack/rogue,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aE" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "woodbucket";
+	name = "漏底的空桶";
+	desc = "桶箍松了，底板之间透得过光。"
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"aF" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aG" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aH" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"aI" = (
+/obj/effect/decal/cleanable/dirt/dust,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"aJ" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"aK" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"aL" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#73372f"
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aM" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#a25646"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aN" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#ce7b62"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aO" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#dbad8d"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aP" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aQ" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aR" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aS" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aT" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"aU" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aV" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aW" = (
+/obj/structure/rack/rogue,
+/obj/item/natural/cloth,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aX" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aY" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"aZ" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#384b72"
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"ba" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#4d648f"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"bb" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#708ab1"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"bc" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "curtain-closed";
+	name = "褪色的晾布";
+	desc = "布匹按浸染次数挂在这里，每一次下缸都比前一匹深一分。";
+	density = 1;
+	color = "#adc0cc"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"bd" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,1) = {"
+aa
+aF
+ad
+ad
+ap
+ad
+ai
+ad
+ap
+ad
+ai
+ad
+aa
+"}
+(3,1,1) = {"
+aa
+ad
+ad
+av
+ax
+ad
+aj
+ad
+aq
+ad
+aj
+ad
+aa
+"}
+(4,1,1) = {"
+aa
+aG
+aD
+ad
+ay
+ad
+ad
+ad
+ar
+ad
+ad
+ad
+aa
+"}
+(5,1,1) = {"
+aa
+ad
+ai
+ad
+az
+ad
+ad
+ad
+as
+ad
+ad
+ad
+aa
+"}
+(6,1,1) = {"
+aa
+ad
+ad
+ad
+ap
+ad
+av
+ad
+ap
+ad
+ak
+ad
+aa
+"}
+(7,1,1) = {"
+aa
+ae
+ae
+ae
+ae
+ae
+ae
+ae
+ae
+ae
+ae
+ae
+aa
+"}
+(8,1,1) = {"
+ab
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+af
+ab
+"}
+(9,1,1) = {"
+aJ
+ae
+ae
+ae
+ae
+ae
+af
+ae
+ae
+ae
+ae
+ae
+ac
+"}
+(10,1,1) = {"
+ab
+ae
+ae
+ae
+ae
+ae
+af
+ae
+ae
+ae
+ae
+ae
+ab
+"}
+(11,1,1) = {"
+aa
+aA
+aE
+aA
+aA
+ae
+af
+ae
+ag
+ag
+ag
+ag
+aa
+"}
+(12,1,1) = {"
+aa
+aH
+al
+aB
+al
+ae
+af
+ae
+al
+an
+al
+ag
+aa
+"}
+(13,1,1) = {"
+aa
+aA
+al
+al
+al
+ae
+af
+ae
+al
+al
+al
+ag
+aa
+"}
+(14,1,1) = {"
+aa
+aA
+aA
+aA
+aA
+ae
+af
+ae
+at
+ag
+am
+ag
+aa
+"}
+(15,1,1) = {"
+aa
+aI
+aA
+aC
+aA
+ae
+ae
+ae
+au
+ao
+ag
+ag
+aa
+"}
+(16,1,1) = {"
+aa
+aA
+aA
+aA
+aA
+ae
+ae
+ae
+ag
+ag
+ag
+ah
+aa
+"}
+(17,1,1) = {"
+aa
+aa
+aa
+aa
+aa
+ab
+aw
+ab
+aa
+aa
+aa
+aa
+aa
+"}
+
+(1,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}
+(2,1,2) = {"
+aa
+aK
+aK
+aK
+ap
+aK
+aK
+aK
+ap
+aK
+aK
+aK
+aa
+"}
+(3,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(4,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(5,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(6,1,2) = {"
+aa
+aK
+aK
+aK
+ap
+aK
+aK
+aK
+ap
+aK
+aK
+aK
+aa
+"}
+(7,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(8,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(9,1,2) = {"
+aa
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(10,1,2) = {"
+aa
+aZ
+aQ
+aW
+aU
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(11,1,2) = {"
+aa
+ba
+aP
+aP
+aV
+aK
+aK
+aK
+aK
+aK
+aK
+aK
+aa
+"}
+(12,1,2) = {"
+aa
+bb
+aP
+aP
+aV
+aK
+aK
+aK
+aK
+aR
+aQ
+aL
+aa
+"}
+(13,1,2) = {"
+aa
+bc
+aP
+aP
+aV
+aK
+aK
+aK
+aK
+aS
+aP
+aM
+aa
+"}
+(14,1,2) = {"
+aa
+aP
+aP
+aP
+ad
+aT
+aT
+aT
+aT
+aP
+aP
+aN
+aa
+"}
+(15,1,2) = {"
+aa
+bd
+aP
+aX
+ad
+ad
+ad
+ad
+ad
+aP
+aP
+aO
+aa
+"}
+(16,1,2) = {"
+aa
+aP
+aY
+aP
+ad
+ad
+ad
+ad
+ak
+aP
+aP
+aP
+aa
+"}
+(17,1,2) = {"
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+"}

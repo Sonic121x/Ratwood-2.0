@@ -1,0 +1,786 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/newstone,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/blocks/newstone,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/turf/open/floor/rogue/blocks/newstone,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "well";
+	name = "封死的旧井";
+	desc = "一块整石塞住了井口，石缝里又灌了铅。井沿上有四道刻痕，正对四条路。";
+	deconstructible = 0;
+	density = 1
+	},
+/turf/open/floor/rogue/blocks/newstone,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains2";
+	name = "残链";
+	desc = "井链的一端还挂在横梁上，另一端已浇进封石的铅缝里。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/blocks/newstone,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"B" = (
+/obj/structure/ladder,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"C" = (
+/obj/effect/decal/cleanable/debris/stony,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"E" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"F" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"G" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"H" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/indoors)
+"I" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"J" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"K" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"L" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "winch";
+	name = "井架上的辘轳";
+	desc = "轮槽里缠着几缕烂麻，铁轴早已锈死。";
+	deconstructible = 0;
+	density = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"M" = (
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"N" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"O" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"P" = (
+/obj/effect/decal/cleanable/debris/woody,
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"Q" = (
+/obj/structure/ladder,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"R" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors)
+"S" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"T" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains1";
+	name = "残链";
+	desc = "木梁下还挂着一截锈链。";
+	deconstructible = 0
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"U" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"V" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains8";
+	name = "残链";
+	desc = "铁环上结着灰绿色的水垢。";
+	deconstructible = 0
+	},
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"W" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+b
+s
+b
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+b
+b
+b
+b
+b
+a
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+a
+m
+b
+d
+d
+d
+b
+b
+a
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+a
+l
+f
+g
+h
+g
+k
+j
+a
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+a
+b
+i
+f
+g
+g
+h
+g
+g
+f
+e
+b
+a
+a
+"}
+(6,1,1) = {"
+a
+b
+b
+f
+g
+g
+g
+n
+o
+g
+g
+f
+b
+b
+a
+"}
+(7,1,1) = {"
+b
+b
+d
+g
+g
+g
+v
+q
+p
+g
+g
+g
+d
+b
+b
+"}
+(8,1,1) = {"
+y
+b
+d
+h
+h
+n
+w
+t
+q
+n
+h
+h
+d
+b
+c
+"}
+(9,1,1) = {"
+b
+b
+d
+g
+g
+o
+v
+q
+r
+g
+g
+g
+d
+b
+b
+"}
+(10,1,1) = {"
+a
+b
+b
+f
+x
+g
+o
+n
+g
+g
+g
+f
+b
+b
+a
+"}
+(11,1,1) = {"
+a
+a
+b
+e
+f
+g
+g
+h
+g
+g
+k
+i
+b
+a
+a
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+j
+f
+g
+h
+g
+f
+l
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+b
+b
+d
+d
+d
+b
+m
+a
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+a
+a
+a
+b
+b
+b
+b
+b
+a
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+b
+u
+b
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+a
+z
+z
+z
+z
+z
+a
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+a
+z
+z
+z
+z
+z
+z
+z
+a
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+a
+a
+Q
+A
+z
+z
+z
+z
+z
+a
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+a
+z
+z
+R
+N
+z
+z
+z
+z
+z
+z
+z
+a
+a
+"}
+(6,1,2) = {"
+a
+z
+z
+z
+S
+O
+J
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(7,1,2) = {"
+a
+z
+z
+z
+T
+O
+K
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(8,1,2) = {"
+a
+z
+z
+z
+U
+O
+L
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(9,1,2) = {"
+a
+z
+z
+z
+V
+O
+K
+z
+z
+z
+z
+z
+z
+z
+a
+"}
+(10,1,2) = {"
+a
+z
+z
+z
+U
+O
+M
+H
+E
+z
+z
+z
+z
+z
+a
+"}
+(11,1,2) = {"
+a
+a
+z
+z
+U
+F
+F
+F
+F
+C
+A
+z
+z
+a
+a
+"}
+(12,1,2) = {"
+a
+a
+a
+a
+W
+P
+I
+I
+G
+D
+B
+a
+a
+a
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+z
+z
+z
+z
+z
+z
+z
+a
+a
+a
+a
+"}
+(14,1,2) = {"
+a
+a
+a
+a
+a
+z
+z
+z
+z
+z
+a
+a
+a
+a
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

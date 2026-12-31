@@ -28,6 +28,21 @@
 	guard_count = 5
 	reward_type = /obj/structure/closet/crate/chest/loot_chest/z121_tomb/brood
 
+/obj/effect/z121_tomb_controller/encounter/gallery
+	guard_type = /mob/living/simple_animal/hostile/rogue/deepone/spit
+	guard_count = 1
+	reward_type = /obj/structure/closet/crate/chest/gold/z121_guard/gallery
+
+/obj/effect/z121_tomb_controller/encounter/falsevault
+	guard_type = /mob/living/simple_animal/hostile/retaliate/rogue/mimic
+	guard_count = 1
+	reward_type = /obj/structure/closet/crate/chest/gold/z121_guard/falsevault
+
+/obj/effect/z121_tomb_controller/encounter/bog
+	guard_type = /mob/living/simple_animal/hostile/retaliate/rogue/troll/bog
+	guard_count = 1
+	reward_type = /obj/structure/closet/crate/chest/gold/z121_guard/bog
+
 /obj/effect/z121_tomb_controller/encounter/bind_room(list/room_tiles)
 	if(remaining_guards || !guard_count || !guard_type || !reward_type)
 		return FALSE
@@ -129,3 +144,38 @@
 		/obj/item/carvedgem/onyxa/spider,
 		/obj/item/ingot/gold,
 	)
+
+// 单守卫房只发一件奖品，使用普通宝箱避开 loot_chest 的额外抽取。
+/obj/structure/closet/crate/chest/gold/z121_guard
+	anchored = TRUE
+
+/obj/structure/closet/crate/chest/gold/z121_guard/gallery
+	name = "射廊卫兵的盾箱"
+
+/obj/structure/closet/crate/chest/gold/z121_guard/gallery/PopulateContents()
+	..()
+	new /obj/item/rogueweapon/shield/wood(src)
+
+/obj/structure/closet/crate/chest/gold/z121_guard/falsevault
+	name = "司库的戒匣"
+
+/obj/structure/closet/crate/chest/gold/z121_guard/falsevault/PopulateContents()
+	..()
+	new /obj/item/clothing/ring/silver(src)
+
+/obj/structure/closet/crate/chest/gold/z121_guard/bog
+	name = "猎魔人的遗物箱"
+
+/obj/structure/closet/crate/chest/gold/z121_guard/bog/PopulateContents()
+	..()
+	var/prize_type = pick(
+		/obj/item/clothing/suit/roguetown/armor/plate/half,
+		/obj/item/rogueweapon/spear/silver,
+		/obj/item/rogueweapon/mace/warhammer/steel/silver,
+	)
+	new prize_type(src)
+
+// 虚假宝库里与宝箱怪外观相同的真箱。
+/obj/structure/closet/crate/chest/z121_rations/PopulateContents()
+	..()
+	new /obj/item/reagent_containers/food/snacks/rogue/crackerscooked(src)

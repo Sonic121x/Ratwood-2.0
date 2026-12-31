@@ -1,0 +1,555 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/rest)
+"b" = (
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"d" = (
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"e" = (
+/turf/closed/wall/mineral/rogue/decostone,
+/area/rogue/under/tomb/indoors/rest)
+"f" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"g" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"h" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"i" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"j" = (
+/turf/open/floor/rogue/tile/masonic/suntile,
+/area/rogue/under/tomb/indoors/rest)
+"k" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/rest)
+"l" = (
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"m" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"n" = (
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/rest)
+"o" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"p" = (
+/obj/structure/table/wood/poor/alt,
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"q" = (
+/obj/structure/table/wood/poor{
+	name = "残破的供桌";
+	desc = "供桌缺了一角，桌沿刻着一行小字。「登梯去取，伤口包好，余下的留给后来人。」"
+	},
+/obj/structure/fluff/clutter/tablecloth/sun{
+	anchored = 1
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"r" = (
+/obj/structure/table/wood/poor/alt_alt,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"s" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"t" = (
+/obj/machinery/light/rogue/candle,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"u" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "psycrosschurch";
+	name = "朝圣者的铜十字架";
+	desc = "十字架的底座早已和残破的石台连成一体，边缘刻满了朝圣者的名字。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"v" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/rest)
+"w" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/rest)
+"x" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"y" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"z" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"A" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/rest)
+"C" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"E" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/rest)
+"F" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"G" = (
+/obj/structure/table/wood/poor,
+/obj/item/natural/cloth/bandage,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"H" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+b
+i
+b
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+d
+d
+d
+b
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+s
+l
+m
+l
+d
+f
+d
+b
+a
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+l
+m
+l
+l
+d
+f
+d
+h
+a
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+t
+d
+d
+d
+d
+f
+d
+b
+g
+e
+b
+a
+"}
+(6,1,1) = {"
+a
+f
+p
+f
+f
+f
+f
+f
+d
+d
+d
+d
+b
+"}
+(7,1,1) = {"
+a
+u
+q
+n
+f
+f
+j
+f
+f
+f
+f
+d
+c
+"}
+(8,1,1) = {"
+a
+f
+r
+f
+f
+f
+f
+f
+d
+d
+d
+d
+b
+"}
+(9,1,1) = {"
+a
+t
+d
+d
+d
+d
+f
+d
+b
+g
+e
+b
+a
+"}
+(10,1,1) = {"
+a
+l
+l
+o
+l
+d
+f
+d
+h
+a
+a
+a
+a
+"}
+(11,1,1) = {"
+a
+v
+l
+l
+l
+d
+f
+d
+b
+a
+a
+a
+a
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+a
+d
+d
+d
+b
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+b
+k
+b
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+a
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+w
+w
+w
+w
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+w
+w
+w
+w
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+F
+D
+z
+w
+w
+w
+w
+w
+w
+e
+w
+a
+"}
+(6,1,2) = {"
+a
+G
+f
+A
+w
+w
+w
+w
+w
+w
+w
+w
+a
+"}
+(7,1,2) = {"
+a
+u
+f
+B
+w
+w
+w
+w
+w
+w
+w
+w
+a
+"}
+(8,1,2) = {"
+a
+H
+f
+f
+x
+w
+w
+w
+w
+w
+w
+w
+a
+"}
+(9,1,2) = {"
+a
+d
+d
+d
+y
+w
+w
+w
+w
+w
+e
+w
+a
+"}
+(10,1,2) = {"
+a
+d
+d
+C
+y
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(11,1,2) = {"
+a
+d
+E
+d
+y
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(12,1,2) = {"
+a
+a
+a
+a
+a
+w
+w
+w
+w
+a
+a
+a
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

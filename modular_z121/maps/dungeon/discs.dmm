@@ -1,0 +1,984 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/magic)
+"b" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"d" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"e" = (
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/magic)
+"f" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"g" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/magic)
+"h" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/magic)
+"i" = (
+/obj/structure/fluff/statue/gargoyle/candles,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"j" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains3";
+	name = "锈死的链条";
+	desc = "铁环锈成了一整块，链尾没入石壁。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/churchbrick,
+/area/rogue/under/tomb/indoors/magic)
+"k" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"l" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 4
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"m" = (
+/turf/open/floor/rogue/tile/masonic,
+/area/rogue/under/tomb/indoors/magic)
+"n" = (
+/turf/open/floor/rogue/tile/masonic/suntile,
+/area/rogue/under/tomb/indoors/magic)
+"o" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"p" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/indoors/magic)
+"q" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains3";
+	name = "锈死的链条";
+	desc = "铁环锈成了一整块，链尾没入石壁。";
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"r" = (
+/turf/open/floor/rogue/tile/masonic/single,
+/area/rogue/under/tomb/indoors/magic)
+"s" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/tile/masonic/single,
+/area/rogue/under/tomb/indoors/magic)
+"t" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/indoors/magic)
+"u" = (
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/indoors/magic)
+"v" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"w" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"x" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"y" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"z" = (
+/obj/effect/z121_tomb_controller/puzzle/discs,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"A" = (
+/obj/structure/z121_tomb_gate,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"B" = (
+/obj/structure/closet/crate/chest/z121_puzzle/discs,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/magic)
+"C" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"D" = (
+/obj/structure/z121_tomb_piece{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"E" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/magic)
+"F" = (
+/turf/open/floor/rogue/tile/masonic/inverted,
+/area/rogue/under/tomb/indoors/magic)
+"G" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/tile/masonic/inverted,
+/area/rogue/under/tomb/indoors/magic)
+"H" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/magic)
+"I" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/tile/masonic/inverted,
+/area/rogue/under/tomb/indoors/magic)
+"J" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 4
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"K" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/tile/masonic/inverted,
+/area/rogue/under/tomb/indoors/magic)
+"L" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 3
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"M" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/tile/masonic/inverted,
+/area/rogue/under/tomb/indoors/magic)
+"N" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 2
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+"O" = (
+/obj/structure/z121_tomb_piece/clue{
+	puzzle_slot = 1
+	},
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/magic)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+b
+y
+b
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+b
+k
+b
+b
+b
+k
+b
+b
+b
+k
+b
+b
+b
+k
+b
+b
+a
+"}
+(3,1,1) = {"
+a
+b
+b
+D
+b
+q
+b
+C
+b
+b
+b
+v
+b
+q
+b
+l
+b
+b
+a
+"}
+(4,1,1) = {"
+a
+b
+b
+b
+b
+r
+r
+r
+b
+b
+b
+r
+r
+r
+b
+b
+b
+b
+a
+"}
+(5,1,1) = {"
+a
+b
+f
+b
+b
+r
+r
+r
+b
+b
+b
+r
+r
+r
+b
+b
+f
+b
+a
+"}
+(6,1,1) = {"
+a
+b
+b
+b
+b
+s
+r
+r
+b
+z
+b
+r
+r
+s
+b
+b
+b
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+b
+m
+b
+t
+b
+b
+t
+t
+t
+b
+b
+t
+b
+m
+b
+b
+a
+"}
+(8,1,1) = {"
+a
+b
+b
+m
+b
+b
+m
+b
+t
+t
+t
+b
+m
+b
+b
+m
+b
+b
+a
+"}
+(9,1,1) = {"
+b
+d
+b
+m
+b
+d
+m
+d
+t
+t
+t
+d
+m
+d
+b
+m
+b
+d
+b
+"}
+(10,1,1) = {"
+E
+d
+b
+n
+b
+d
+u
+d
+d
+A
+d
+d
+u
+d
+b
+n
+b
+d
+c
+"}
+(11,1,1) = {"
+b
+d
+b
+m
+b
+d
+t
+t
+t
+m
+t
+t
+t
+d
+b
+m
+b
+d
+b
+"}
+(12,1,1) = {"
+a
+b
+b
+b
+k
+b
+t
+d
+d
+r
+d
+d
+t
+b
+k
+b
+b
+b
+a
+"}
+(13,1,1) = {"
+a
+b
+b
+b
+o
+t
+t
+w
+d
+r
+d
+w
+t
+t
+o
+b
+b
+b
+a
+"}
+(14,1,1) = {"
+a
+e
+g
+e
+b
+b
+t
+d
+d
+r
+d
+d
+t
+b
+b
+e
+g
+e
+a
+"}
+(15,1,1) = {"
+a
+e
+h
+e
+b
+b
+t
+d
+d
+r
+d
+d
+t
+b
+b
+e
+h
+e
+a
+"}
+(16,1,1) = {"
+a
+e
+i
+e
+b
+b
+t
+d
+x
+B
+x
+d
+t
+b
+b
+e
+i
+e
+a
+"}
+(17,1,1) = {"
+a
+e
+e
+e
+p
+b
+t
+d
+d
+d
+d
+d
+t
+b
+p
+e
+e
+e
+a
+"}
+(18,1,1) = {"
+a
+e
+j
+e
+b
+b
+t
+t
+t
+t
+t
+t
+t
+b
+b
+e
+j
+e
+a
+"}
+(19,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+F
+K
+O
+F
+F
+K
+N
+F
+F
+K
+L
+F
+F
+K
+J
+F
+F
+a
+"}
+(3,1,2) = {"
+a
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+a
+"}
+(4,1,2) = {"
+a
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+a
+"}
+(5,1,2) = {"
+a
+F
+I
+F
+F
+F
+F
+F
+F
+M
+F
+F
+F
+F
+F
+F
+I
+F
+a
+"}
+(6,1,2) = {"
+a
+G
+G
+G
+G
+F
+G
+G
+F
+F
+F
+G
+G
+F
+G
+G
+G
+G
+a
+"}
+(7,1,2) = {"
+a
+H
+H
+H
+H
+t
+H
+H
+t
+t
+t
+H
+H
+t
+H
+H
+H
+H
+a
+"}
+(8,1,2) = {"
+a
+H
+H
+H
+H
+H
+H
+H
+t
+t
+t
+H
+H
+H
+H
+H
+H
+H
+a
+"}
+(9,1,2) = {"
+a
+H
+H
+H
+H
+H
+H
+H
+t
+t
+t
+H
+H
+H
+H
+H
+H
+H
+a
+"}
+(10,1,2) = {"
+a
+H
+H
+H
+H
+H
+H
+H
+H
+t
+H
+H
+H
+H
+H
+H
+H
+H
+a
+"}
+(11,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(12,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(13,1,2) = {"
+a
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+a
+"}
+(14,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(15,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(16,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(17,1,2) = {"
+a
+H
+H
+H
+t
+H
+t
+t
+t
+t
+t
+t
+t
+H
+t
+H
+H
+H
+a
+"}
+(18,1,2) = {"
+a
+H
+H
+H
+H
+H
+t
+t
+t
+t
+t
+t
+t
+H
+H
+H
+H
+H
+a
+"}
+(19,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

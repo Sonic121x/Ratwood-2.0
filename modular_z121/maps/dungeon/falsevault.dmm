@@ -1,0 +1,811 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/royal)
+"b" = (
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/royal)
+"c" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/royal)
+"d" = (
+/turf/closed/wall/mineral/rogue/decostone,
+/area/rogue/under/tomb/indoors/royal)
+"e" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"f" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"g" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"h" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"i" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "司库的告诫";
+	desc = "两只箱子，一只存了口粮，另一只昨夜又挪了地方。先循西墙的梯子上去，看清地上的印子。"
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"j" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"k" = (
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"l" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"m" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"n" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"o" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobble,
+/area/rogue/under/tomb/indoors/royal)
+"p" = (
+/obj/effect/z121_tomb_controller/encounter/falsevault,
+/turf/open/floor/rogue/tile/masonic/spiral{
+	name = "空石座";
+	desc = "石座中央刻着一枚戒指。细密的接缝围着刻痕转了一圈。"
+	},
+/area/rogue/under/tomb/indoors/royal)
+"q" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"r" = (
+/obj/effect/decal{
+	icon = 'icons/effects/blood.dmi';
+	icon_state = "trails_1";
+	dir = 4;
+	color = "#734637";
+	name = "拖痕";
+	desc = "两道深痕并排犁过积灰，到了东侧的箱子前忽然收住。"
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"s" = (
+/obj/effect/decal{
+	icon = 'icons/effects/footprints.dmi';
+	icon_state = "bloodclaw1";
+	dir = 1;
+	color = "#942f1f";
+	name = "爪痕";
+	desc = "磨得发白的地砖上留着几道弯钩般的爪痕，木箱怎么会长脚？"
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"t" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"u" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"v" = (
+/obj/structure/closet/crate/chest/z121_rations,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"w" = (
+/obj/effect/z121_tomb_guard_post,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"x" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"y" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"z" = (
+/obj/structure/fluff/walldeco/psybanner/red,
+/turf/open/floor/rogue/hexstone,
+/area/rogue/under/tomb/indoors/royal)
+"A" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"B" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"C" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"D" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "看台边的刻字";
+	desc = "那东西会张嘴。我的火烧不伤它。我把戒指藏在石座下了。"
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"E" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"F" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"G" = (
+/obj/structure/chair/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"H" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/royal)
+"I" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"J" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+o
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+e
+e
+e
+e
+e
+e
+e
+e
+e
+f
+e
+e
+e
+d
+a
+"}
+(3,1,1) = {"
+a
+e
+h
+g
+u
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+e
+a
+"}
+(4,1,1) = {"
+a
+e
+e
+j
+e
+e
+i
+e
+e
+e
+e
+e
+e
+e
+g
+e
+a
+"}
+(5,1,1) = {"
+a
+a
+a
+a
+d
+g
+g
+d
+a
+a
+a
+a
+a
+e
+g
+e
+a
+"}
+(6,1,1) = {"
+a
+d
+y
+k
+k
+m
+m
+k
+k
+k
+n
+k
+a
+e
+g
+f
+a
+"}
+(7,1,1) = {"
+a
+q
+k
+x
+g
+m
+m
+q
+k
+d
+k
+k
+a
+e
+g
+e
+a
+"}
+(8,1,1) = {"
+a
+k
+z
+g
+v
+m
+m
+k
+k
+k
+k
+l
+a
+e
+g
+e
+b
+"}
+(9,1,1) = {"
+a
+k
+k
+x
+g
+m
+r
+k
+g
+k
+k
+k
+a
+e
+g
+e
+c
+"}
+(10,1,1) = {"
+a
+n
+m
+m
+t
+m
+r
+m
+g
+m
+m
+m
+d
+e
+g
+e
+b
+"}
+(11,1,1) = {"
+a
+k
+d
+m
+m
+m
+r
+g
+p
+g
+m
+m
+g
+i
+g
+e
+a
+"}
+(12,1,1) = {"
+a
+n
+m
+m
+m
+m
+r
+m
+g
+m
+m
+m
+g
+e
+g
+e
+a
+"}
+(13,1,1) = {"
+a
+k
+k
+x
+g
+m
+s
+k
+g
+k
+l
+k
+d
+e
+g
+e
+a
+"}
+(14,1,1) = {"
+a
+k
+z
+g
+w
+s
+m
+k
+k
+k
+k
+k
+a
+j
+g
+e
+a
+"}
+(15,1,1) = {"
+a
+q
+k
+x
+g
+m
+t
+q
+k
+d
+k
+k
+a
+e
+h
+e
+a
+"}
+(16,1,1) = {"
+a
+d
+y
+k
+k
+m
+m
+k
+k
+k
+n
+k
+a
+e
+e
+d
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+J
+A
+A
+A
+G
+A
+A
+A
+a
+a
+a
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+A
+A
+I
+A
+A
+A
+A
+B
+a
+a
+a
+a
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+A
+B
+A
+A
+A
+A
+x
+A
+a
+a
+a
+a
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+e
+g
+e
+a
+a
+a
+a
+a
+a
+a
+"}
+(6,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+C
+a
+a
+a
+a
+a
+a
+a
+"}
+(7,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+e
+a
+a
+a
+a
+a
+a
+a
+"}
+(8,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+E
+e
+a
+a
+a
+a
+a
+a
+a
+"}
+(9,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+f
+a
+a
+a
+a
+a
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+e
+a
+a
+a
+a
+a
+a
+a
+"}
+(11,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+e
+a
+a
+a
+a
+a
+a
+a
+"}
+(12,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+D
+a
+a
+a
+a
+a
+a
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+F
+g
+f
+a
+a
+a
+a
+a
+a
+a
+"}
+(14,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+H
+H
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(16,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
