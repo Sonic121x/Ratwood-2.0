@@ -422,6 +422,7 @@
 #include "account_perks/account_perks.dm"
 // 按账号赠礼：账号 Sonic121 进入游戏即自动获得自定义特性【温暖力场】（向周围玩家持续散发情绪增益）
 #include "account_perks/warm_power_field.dm"
+#include "account_perks/avaliraim_dragon/_load.dm"
 #include "species/wide_tails.dm"
 #include "species/hair.dm"
 #include "species/accessory_gradients.dm"
