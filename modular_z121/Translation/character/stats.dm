@@ -1,15 +1,22 @@
 /// Attribute keys stay identical to upstream; translate only at display boundaries.
 /proc/get_stat_display_name(stat_key)
-	var/static/list/display_names = list(
-		STATKEY_STR = "力量",
-		STATKEY_PER = "感知",
-		STATKEY_INT = "智力",
-		STATKEY_CON = "体质",
-		STATKEY_WIL = "意志",
-		STATKEY_SPD = "速度",
-		STATKEY_LCK = "幸运"
-	)
-	return display_names[stat_key] || stat_key
+	// 启动时构建配方材料和催化剂文本，不能依赖尚未就绪的静态列表。
+	switch(stat_key)
+		if(STATKEY_STR)
+			return "力量"
+		if(STATKEY_PER)
+			return "感知"
+		if(STATKEY_INT)
+			return "智力"
+		if(STATKEY_CON)
+			return "体质"
+		if(STATKEY_WIL)
+			return "意志"
+		if(STATKEY_SPD)
+			return "速度"
+		if(STATKEY_LCK)
+			return "幸运"
+	return stat_key
 
 /// Native input returns a label; callers must resolve it through this list before applying stats.
 /proc/get_stat_display_options(list/stat_keys)

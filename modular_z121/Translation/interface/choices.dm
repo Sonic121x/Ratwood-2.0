@@ -66,19 +66,29 @@
 // 制作菜单按原名合并同名配方的可制作状态。仅为需要独立查询键的配方附加原名，
 // 让配方书、委托和旧版菜单继续使用配方的中文显示名。
 /datum/crafting_recipe/proc/z121_recipe_ui_data()
-	var/static/list/keys = list(
-		/datum/crafting_recipe/roguetown/leather/armor/horsey/corset = "harness corset",
-		/datum/crafting_recipe/roguetown/leather/armor/horsey/armharness = "arm harness",
-		/datum/crafting_recipe/roguetown/leather/armor/horsey/legharness = "leg harness",
-		/datum/crafting_recipe/roguetown/leather/armor/horsey/headbit = "head bit",
-		/datum/crafting_recipe/roguetown/leather/armor/horsey/blinders = "head blinders",
-		/datum/crafting_recipe/roguetown/sewing/windyscarf = "windy scarf (1 fibers, 1 cloth)",
-		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa = "obsidian hat",
-		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_three = "velvet hat",
-		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_five = "sable hat",
-		/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_six = "maroon hat",
-	)
-	var/key = keys[type]
+	// 首次构建配方缓存时，过程内的静态列表可能尚未初始化。
+	var/key
+	switch(type)
+		if(/datum/crafting_recipe/roguetown/leather/armor/horsey/corset)
+			key = "harness corset"
+		if(/datum/crafting_recipe/roguetown/leather/armor/horsey/armharness)
+			key = "arm harness"
+		if(/datum/crafting_recipe/roguetown/leather/armor/horsey/legharness)
+			key = "leg harness"
+		if(/datum/crafting_recipe/roguetown/leather/armor/horsey/headbit)
+			key = "head bit"
+		if(/datum/crafting_recipe/roguetown/leather/armor/horsey/blinders)
+			key = "head blinders"
+		if(/datum/crafting_recipe/roguetown/sewing/windyscarf)
+			key = "windy scarf (1 fibers, 1 cloth)"
+		if(/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa)
+			key = "obsidian hat"
+		if(/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_three)
+			key = "velvet hat"
+		if(/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_five)
+			key = "sable hat"
+		if(/datum/crafting_recipe/roguetown/weaving/head_roguetown_rosa_six)
+			key = "maroon hat"
 	return key ? list("craftability_key" = key) : list()
 
 /proc/get_recipe_category_display_name(category)
