@@ -653,6 +653,8 @@
 #include "maps/dungeon/guards.dm"
 #include "maps/dungeon/templates.dm"
 
+#include "wild_ambush/_load.dm"
+
 #include "inland/surface.dm"
 #include "inland/edges.dm"
 #include "ocean/ocean.dm"
