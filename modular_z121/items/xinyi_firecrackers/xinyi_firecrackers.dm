@@ -88,10 +88,14 @@
 	qdel(src)
 
 // 鞭炮首响与礼花出筒各触发一次，只播放耳鸣音效，不改变听力状态。
-/proc/xinyi_brief_ringing(turf/center, message)
+/proc/xinyi_brief_ringing(turf/center, message, merge_fireworks = FALSE)
 	for(var/mob/living/listener in get_hearers_in_view(1, center, RECURSIVE_CONTENTS_CLIENT_MOBS))
 		if(listener.stat == DEAD || listener.get_ear_protection() > 0 || !listener.can_hear())
 			continue
+		if(merge_fireworks)
+			if(TIMER_COOLDOWN_RUNNING(listener, "z121_xinyi_firework_ringing"))
+				continue
+			TIMER_COOLDOWN_START(listener, "z121_xinyi_firework_ringing", 1 SECONDS)
 		listener.playsound_local(null, 'modular_z121/sound/xinyi_firecrackers/ring.ogg', 30, FALSE)
 		to_chat(listener, span_warning(message))
 
