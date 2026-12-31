@@ -109,7 +109,7 @@
 /proc/pathflatten(path)
 	return replacetext(path, "/", "_")
 
-#define MUSIC_MAX_SIZE (500 * 1024) // 自定义修改：保留本地乐器和音乐盒共用的 500 KiB 上传上限
+#define MUSIC_MAX_SIZE (800 * 1024) // 自定义修改：保留本地乐器和音乐盒共用的 800 KiB 上传上限
 #define MUSIC_MAX_LENGTH (15 MINUTES)
 
 /proc/music_upload(mob/user, atom/source, path, max_size = MUSIC_MAX_SIZE)
