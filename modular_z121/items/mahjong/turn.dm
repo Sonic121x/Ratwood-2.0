@@ -6,8 +6,7 @@
 	if(drawn)
 		draw_options(player, options)
 	var/can_declare = drawn && !player.riichi && player.points >= 1000 && wall.len >= 4 && player.closed_hand()
-	var/list/checked = list()
-	var/list/tenpai = list()
+	var/list/waits_by_kind = new/list(34)
 	for(var/tile in player.hand)
 		if(player.riichi && tile != drawn)
 			continue
@@ -17,12 +16,12 @@
 		options += list(mj_option("discard", list(tile)))
 		if(!can_declare)
 			continue
-		if(!(kind in checked))
-			checked += kind
-			if(length(player.waits_for(player.hand - tile)))
-				tenpai += kind
-		if(kind in tenpai)
+		if(isnull(waits_by_kind[kind]))
+			waits_by_kind[kind] = player.waits_for(player.hand - tile)
+		if(length(waits_by_kind[kind]))
 			options += list(mj_option("riichi", list(tile)))
+	if(player.status == "human")
+		add_wait_previews(player, options, waits_by_kind)
 	ask_player(player, options)
 
 /datum/mj_game/proc/discard_tile(datum/mj_seat/player, tile, declare)

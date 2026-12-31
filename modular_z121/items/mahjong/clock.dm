@@ -9,19 +9,15 @@
 		timer = null
 
 /datum/mj_game/proc/ai_answer(datum/mj_seat/player)
-	var/list/visible = indicators.Copy()
 	var/list/threats = list()
 	for(var/datum/mj_seat/other as anything in seats)
+		if(!other.riichi || other == player)
+			continue
 		var/list/safe = list()
 		for(var/list/entry as anything in other.river)
-			if(!entry["taken"])
-				visible += entry["tile"]
-			if(other.riichi)
-				safe |= mj_kind(entry["tile"])
-		if(other.riichi && other != player)
-			threats += list(safe)
-		visible += other.tiles_in_melds()
-	return mj_ai_choose(player.hand, player.melds, player.choices, visible, threats, player.wind, round_wind, indicators)
+			safe |= mj_kind(entry["tile"])
+		threats += list(safe)
+	return mj_ai_choose(player.hand, player.melds, player.choices, visible_tiles(), threats, player.wind, round_wind, indicators)
 
 /datum/mj_game/proc/timed_out(datum/mj_seat/player)
 	return base_time && world.time >= player.asked_at + base_time + player.bank

@@ -21,6 +21,7 @@ export type Choice = {
   type: 'discard' | 'riichi' | 'tsumo' | 'ron' | 'pass' | 'chi' | 'pon' | 'kan' | 'ankan' | 'kakan' | 'abort';
   tiles: number[];
   called?: number;
+  waits?: { kind: number; remaining: number; no_yaku: number }[];
 };
 
 export type Meld = {

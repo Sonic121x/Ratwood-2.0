@@ -32,6 +32,9 @@
 	player.body = WEAKREF(user)
 	player.label = user.name
 	player.revision++
+	// 接管电脑或托管座位时沿用当前选项和倒计时。
+	if(phase == "discard" && player.id == active && player.choices.len)
+		add_wait_previews(player, player.choices)
 	RegisterSignal(user, list(COMSIG_MOB_LOGOUT, COMSIG_LIVING_DEATH, COMSIG_QDELETING, COMSIG_MOB_MIND_TRANSFERRED_OUT_OF), PROC_REF(on_lost))
 	RegisterSignal(user, COMSIG_MOVABLE_MOVED, PROC_REF(on_move))
 	start_clock()

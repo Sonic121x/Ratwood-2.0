@@ -115,6 +115,16 @@
 	if(host_id)
 		start_clock()
 
+/datum/mj_game/proc/visible_tiles()
+	var/list/visible = indicators.Copy()
+	for(var/datum/mj_seat/other as anything in seats)
+		for(var/list/entry as anything in other.river)
+			// 被吃、碰、杠走的牌已经包含在面子里。
+			if(!entry["taken"])
+				visible += entry["tile"]
+		visible += other.tiles_in_melds()
+	return visible
+
 /datum/mj_game/proc/clear_pending()
 	generation++
 	for(var/datum/mj_seat/player as anything in seats)

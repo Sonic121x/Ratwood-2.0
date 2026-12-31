@@ -610,6 +610,39 @@
     flex-shrink: 0;
     background: linear-gradient(#14443e, #0b2b29);
   }
+  .mj-waits {
+    --mj-tile: clamp(18px, 3vh, 27px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px clamp(4px, 1.2vw, 12px);
+    width: fit-content;
+    max-width: calc(100% - 8px);
+    margin: 6px auto 0;
+    padding: 6px 12px;
+    border: 1px solid var(--mj-line);
+    border-radius: 6px;
+    background: #092b28;
+    font-size: 12px;
+    text-align: center;
+    color: var(--mj-sub);
+  }
+  .mj-wait-title {
+    align-self: center;
+    padding-right: 10px;
+    border-right: 1px solid var(--mj-line);
+    strong { display: block; color: var(--mj-gold); font-size: 15px; }
+  }
+  .mj-wait {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    b { color: var(--mj-gold); }
+    .mj-tile { margin-bottom: 2px; }
+    &.mj-exhausted .mj-tile { filter: grayscale(1); opacity: 0.55; }
+  }
   .mj-decisions, .mj-status, .mj-actions {
     display: flex;
     align-items: center;
@@ -757,6 +790,8 @@
     .mj-wind { font-size: 14px; }
     .mj-river .mj-row { min-width: 0; gap: 1px; }
     .mj-centre { font-size: 12px; gap: 2px; padding: 5px 1px; }
+    .mj-waits { gap: 4px 3px; margin-top: 4px; padding: 4px; font-size: 11px; }
+    .mj-wait-title { padding-right: 4px; }
     .mj-decisions { padding: 4px 8px 0; min-height: 34px; }
     .mj-actions button { font-size: 13px; padding: 2px 6px; min-height: 30px; min-width: 43px; }
     .mj-hand { padding: 11px 4px 8px; }

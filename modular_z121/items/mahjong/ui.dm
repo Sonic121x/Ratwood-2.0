@@ -53,6 +53,35 @@
 		return "[generation]-0"
 	return "[generation]-[player.id]-[player.revision]"
 
+// 预览只随本人本轮的出牌选项发送。立直与普通舍牌共用听牌牌形，分别缓存判役结果。
+/datum/mj_game/proc/add_wait_previews(datum/mj_seat/player, list/options, list/waits_by_kind = new/list(34))
+	var/list/normal = new/list(34)
+	var/list/declared = new/list(34)
+	var/list/known
+	var/list/context = list("seat" = player.wind, "round" = round_wind, "tsumo" = FALSE, "dora" = list())
+	for(var/list/option as anything in options)
+		var/declare = option["type"] == "riichi"
+		if(!declare && option["type"] != "discard")
+			continue
+		var/tile = option["tiles"][1]
+		var/kind = mj_kind(tile)
+		var/list/cache = declare ? declared : normal
+		if(isnull(cache[kind]))
+			var/list/concealed = player.hand - tile
+			if(isnull(waits_by_kind[kind]))
+				waits_by_kind[kind] = player.waits_for(concealed)
+			var/list/preview = list()
+			for(var/wait_kind in waits_by_kind[kind])
+				// 拟舍牌从手中移到牌河，可见总数不变。
+				if(!known)
+					known = mj_counts(player.hand + visible_tiles())
+				// 按普通荣和模拟，不受振听或偶发役影响。每种牌的第 4 张一定不是赤五。
+				var/no_yaku = !declare && !player.riichi && !mj_score(concealed, player.melds, wait_kind * 4, context)
+				preview += list(list("kind" = wait_kind, "remaining" = 4 - known[wait_kind], "no_yaku" = no_yaku))
+			cache[kind] = preview
+		if(length(cache[kind]))
+			option["waits"] = cache[kind]
+
 /datum/mj_game/proc/data_for(mob/user)
 	var/ghost = isobserver(user)
 	var/return_blocked = !ghost && !!ghost_viewers[user.ckey]

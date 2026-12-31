@@ -51,8 +51,10 @@ export function Controls({ data, send, selected, select }: TableProps & {
   const drawn = data.drawn;
   const hand = orderedHand(data.hand, drawn);
   const canDiscard = discards.size > 0;
+  const selectedIndex = discards.get(selected);
+  const waits = selectedIndex ? options[selectedIndex - 1].waits : undefined;
   const hint = selected
-    ? discards.has(selected)
+    ? selectedIndex
       ? '再点一次' + (declare ? '立直并打出' : '打出') + tileName(selected)
       : '查看' + tileName(selected) + ' · 再点一次取消'
     : declare ? '选择立直的宣言牌'
@@ -63,13 +65,24 @@ export function Controls({ data, send, selected, select }: TableProps & {
       select(tile);
       return;
     }
-    const index = discards.get(tile);
-    if (index) send('choose', { index });
+    if (selectedIndex) send('choose', { index: selectedIndex });
     select(0);
   }
 
   return (
     <div className="mj-panel">
+      {!!waits?.length && (
+        <div className="mj-waits" role="status">
+          <span className="mj-wait-title">打{tileName(selected)}<strong>听牌</strong></span>
+          {waits.map((wait) => (
+            <span key={wait.kind} className={'mj-wait' + (wait.remaining === 0 ? ' mj-exhausted' : '')}>
+              <Tile tile={wait.kind * 4} />
+              <span>剩余 <b>{wait.remaining}</b> 张</span>
+              {!!wait.no_yaku && <span className="mj-tag mj-alert">无役</span>}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mj-decisions">
         <div className="mj-status">
           {!!data.furiten && <span className="mj-tag mj-alert" title="振听期间只能自摸">振听</span>}
