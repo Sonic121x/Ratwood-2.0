@@ -34,6 +34,11 @@
 #include "food/cuisine_feast.dm"
 #include "food/cuisine_cooking.dm"
 #include "food/cuisine_catalog.dm"
+// 神奇餐盘与单人份菜单
+#include "food/magic_platter.dm"
+#include "food/magic_platter_meals.dm"
+#include "food/magic_platter_specials.dm"
+#include "food/magic_platter_soups.dm"
 // 腔内蒸馏装置：配方、人工器官、工匠台制作及专用胸部手术。
 #include "food/internal_distiller_recipes.dm"
 #include "food/saigamilk_brewing.dm"
