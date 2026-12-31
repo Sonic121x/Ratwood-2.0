@@ -289,7 +289,7 @@
 		if(id == TRAIT_PETITE)
 			body += "<p>潜行判定提高 1 级，最高为传奇，不改变已积累的经验。「小体型」美德和缩小法术各自另有速度 +1 的效果，速度加成不由特性本身提供。</p>"
 		if(id == TRAIT_Z121_CUISINE)
-			body += "<p>手持《风味美食录》研读 10 秒即可掌握。各道菜的投料顺序、用量和火候见「烹饪」中的「信义料理」。</p>"
+			body += "<p>手持《风味美食录》研读 10 秒即可掌握。各道菜的投料顺序、用量和火候见「烹饪」中的「信义菜」。</p>"
 		if(length(limits))
 #ifdef USES_TRAIT_SKILL_GATING
 			body += lines("技能上限", limits)

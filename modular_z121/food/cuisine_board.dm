@@ -207,6 +207,9 @@
 	prep.preparation_step++
 	if(prep.preparation_step > length(recipe.steps))
 		var/obj/item/reagent_containers/food/snacks/result = new recipe.result_type(src)
+		// 洗净的米自带 1 单位生面粉。米粒加工完再扣除，保留另加的成分和污染。
+		if(recipe.base_type == /obj/item/reagent_containers/food/snacks/rogue/ricewet)
+			prep.reagents.remove_reagent(/datum/reagent/floure, 1)
 		z121_cuisine_transfer(prep, result, TRUE)
 		food = result
 		recipe = null

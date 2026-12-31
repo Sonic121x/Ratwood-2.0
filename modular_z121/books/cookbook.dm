@@ -54,13 +54,15 @@
 		<label for="category">栏目</label><select id="category" onchange="filterEntries()">
 	"}
 	for(var/category in categories)
-		html += "<option value='[html_encode(category)]'[category == current_category ? " selected" : ""]>[html_encode(category)]</option>"
+		html += "<option value='[html_encode(category)]'[category == current_category ? " selected" : ""]>[html_encode(get_recipe_category_display_name(category))]</option>"
 	html += "</select><label for='search'>搜索名称或材料</label><input id='search' type='text' maxlength='100' value='[html_encode(search_query)]' oninput='filterEntries()' onkeyup='filterEntries()' placeholder='输入食物、饮品或材料名称'>"
 	for(var/category in catalog.sections)
-		html += "<div class='section' data-category='[html_encode(category)]'><h2>[html_encode(category)]</h2>"
+		var/section_label = get_recipe_category_display_name(category)
+		var/section_terms = section_label == category ? "" : " [html_encode(category)] [html_encode(section_label)]"
+		html += "<div class='section' data-category='[html_encode(category)]'><h2>[html_encode(section_label)]</h2>"
 		for(var/datum/z121_cookbook_entry/entry in catalog.entries_by_section[category])
 			// 搜索材料时使用纯文本，避免匹配到标签名称或隐藏的技术路径。
-			html += "<a class='entry[entry == current_recipe ? " selected" : ""]' data-search='[entry.search_text]' href='byond://?src=\ref[src];action=view_entry&entry=[entry.id]' onclick='return openEntry(this)'>[entry.title]"
+			html += "<a class='entry[entry == current_recipe ? " selected" : ""]' data-search='[entry.search_text][section_terms]' href='byond://?src=\ref[src];action=view_entry&entry=[entry.id]' onclick='return openEntry(this)'>[entry.title]"
 			if(entry.quality_text && entry.category != "信义料理")
 				html += " <span class='quality'>（[entry.quality_text]）</span>"
 			html += "</a>"
@@ -68,7 +70,7 @@
 	html += "<p id='no-matches' style='display:none'>未找到匹配的条目。</p></div><div class='main'>"
 	if(istype(current_recipe, /datum/z121_cookbook_entry) && (current_recipe in catalog.entries))
 		var/datum/z121_cookbook_entry/entry = current_recipe
-		html += "<h2>[entry.title]</h2><p>栏目：[entry.category]"
+		html += "<h2>[entry.title]</h2><p>栏目：[html_encode(get_recipe_category_display_name(entry.category))]"
 		if(entry.quality_text && entry.category != "信义料理")
 			html += "　品质：[entry.quality_text]"
 		html += "</p>"
