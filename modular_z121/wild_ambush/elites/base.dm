@@ -19,6 +19,7 @@
 	var/next_attack = 0
 	var/active_action = 0
 	var/action_serial = 0
+	var/action_pose
 	var/list/attack_warnings
 	var/harvest_locked = FALSE
 
@@ -38,9 +39,21 @@
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/action_valid(token)
 	return token && active_action == token && ready_to_act()
 
+// 姿势随技能阶段切换，单帧贴图也能保持到前摇或恢复期结束。
+/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/set_action_pose(token, pose)
+	if(!token || token != active_action || pose == action_pose)
+		return
+	action_pose = pose
+	if(!QDELETED(src) && stat != DEAD)
+		update_action_pose()
+
+/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/update_action_pose()
+	icon_state = action_pose ? action_pose : icon_living
+
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/end_action(token)
 	if(!token || token != active_action)
 		return
+	set_action_pose(token, null)
 	active_action = 0
 	QDEL_LIST(attack_warnings)
 
@@ -92,8 +105,8 @@
 			return TRUE
 	return ..()
 
-/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/melee_animation()
-	flick("claw", src)
+/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/proc/on_melee_start()
+	return
 
 // 原生 AI 可能在一次调度中安排多个近战回调。这里只允许一次有效起手。
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/AttackingTarget()
@@ -103,5 +116,5 @@
 		return FALSE
 	next_attack = world.time + attack_interval
 	walk(src, 0)
-	melee_animation()
+	on_melee_start()
 	return ..()

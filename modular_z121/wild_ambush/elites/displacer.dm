@@ -107,7 +107,7 @@
 			return FALSE
 		COOLDOWN_START(src, shift_cooldown, 8 SECONDS)
 		face_atom(victim)
-		flick("shift", src)
+		set_action_pose(token, "shift")
 		clear_decoys()
 		if(can_land(origin))
 			new /obj/structure/z121_displacer_decoy(origin, src)
@@ -167,7 +167,7 @@
 	if(length(sweep_targets(tiles)) >= 2)
 		face_atom(victim)
 		visible_message(span_danger("[src]的两条影鞭向外张开，准备横扫前方！"))
-		flick("sweep", src)
+		set_action_pose(token, "sweep")
 		for(var/turf/place in tiles)
 			warn_tile(place, 0.8 SECONDS)
 		sleep(0.8 SECONDS)
@@ -180,12 +180,12 @@
 				lash_hit(foe, victims[foe], 16, 22)
 	else
 		visible_message(span_danger("[src]扬起影鞭，瞄准了[victim]！"))
-		for(var/side in list("left", "right"))
+		for(var/i in 1 to 2)
 			if(!action_valid(token) || loc != origin || victim != target || QDELETED(victim) || !lash_target(victim, victim.loc))
 				break
 			var/turf/focus = victim.loc
 			face_atom(victim)
-			flick(side, src)
+			set_action_pose(token, "lash")
 			warn_tile(focus, 0.6 SECONDS)
 			sleep(0.6 SECONDS)
 			if(!action_valid(token) || loc != origin || victim != target)

@@ -40,8 +40,11 @@
 	bbarding = new /obj/item/clothing/barding/z121_bulette(src)
 	RegisterSignal(bbarding, list(COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(shell_broken))
 
-/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/bulette/melee_animation()
-	flick(shell_intact() ? "bite" : "bite_broken", src)
+/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/bulette/update_action_pose()
+	if(action_pose && !shell_intact())
+		icon_state = "[action_pose]_broken"
+		return
+	return ..()
 
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/bulette/end_action(token)
 	if(token && token == active_action)
@@ -59,9 +62,9 @@
 	icon_living = "bulette_broken"
 	icon_dead = "bulette_broken_dead"
 	if(stat == DEAD)
+		icon_state = icon_dead
 		return
-	icon_state = icon_living
-	flick("break", src)
+	update_action_pose()
 	visible_message(span_danger("[src]的背甲崩裂，碎片四散飞溅！"))
 
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/bulette/run_armor_check(def_zone, attack_flag = "blunt", absorb_text, soften_text, armor_penetration = PEN_NONE, penetrated_text, damage, blade_dulling, intdamfactor, used_weapon, pen_info, no_debuff = FALSE)
@@ -183,7 +186,7 @@
 	warn_tile(center, windup)
 	if(digging)
 		visible_message(span_boldwarning("[src]一头扎进泥土，前方的地面震颤开裂！"))
-		flick(shell_intact() ? "burrow" : "burrow_broken", src)
+		set_action_pose(token, "burrow")
 		playsound(origin, 'sound/foley/hit_rock.ogg', 75, TRUE)
 		for(var/turf/open/tile in orange(1, center))
 			if(tile.z == center.z && clear_line(center, tile))
@@ -201,7 +204,7 @@
 				sleep(until_step)
 	else
 		visible_message(span_boldwarning("[src]压低身体，朝前方猛扑过去！"))
-		flick(shell_intact() ? "leap" : "leap_broken", src)
+		set_action_pose(token, "leap")
 		LAZYADD(attack_warnings, new /obj/effect/temp_visual/z121_bulette_shadow(center))
 		sleep(windup)
 
@@ -219,6 +222,8 @@
 	// 不让前一轮排队的近战检查在落地时补咬。另一招仍可独立起手。
 	next_attack = world.time + attack_interval
 	if(digging)
+		// 破土时立即结算。先恢复站姿作为动画底图，收尾不占用下一次行动。
+		set_action_pose(token, null)
 		flick(shell_intact() ? "emerge" : "emerge_broken", src)
 		visible_message(span_danger("[src]破土而出，碎石向四面迸射！"))
 	playsound(center, 'sound/foley/smash_rock.ogg', 85, TRUE)
@@ -260,7 +265,7 @@
 	// 格挡或护甲挡住伤害仍算撞上了人，只有扑空才翻身。
 	if(!digging && !connected && action_valid(token))
 		exposed_belly = TRUE
-		flick(shell_intact() ? "belly" : "belly_broken", src)
+		set_action_pose(token, "belly")
 		visible_message(span_boldwarning("[src]扑了个空，翻倒在地，露出了柔软的腹部！"))
 		sleep(1.5 SECONDS)
 

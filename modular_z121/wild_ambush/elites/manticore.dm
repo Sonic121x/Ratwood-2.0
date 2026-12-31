@@ -48,9 +48,8 @@
 	COOLDOWN_DECLARE(dive_cooldown)
 	COOLDOWN_DECLARE(retreat_cooldown)
 
-/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/melee_animation()
+/mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/on_melee_start()
 	last_claw_target = WEAKREF(target)
-	return ..()
 
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/try_special(mob/living/victim)
 	var/after_claw = last_claw_target?.resolve() == victim
@@ -102,14 +101,14 @@
 
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/proc/spike_volley(token, mob/living/victim, turf/origin)
 	face_atom(victim)
-	flick("aim", src)
+	set_action_pose(token, "aim")
 	visible_message(span_danger("[src]高高竖起尾巴，尾刺朝[victim]张开！"))
 	sleep(1 SECONDS)
 	for(var/i in 1 to 3)
 		if(!action_valid(token) || loc != origin || !can_launch_spike(victim))
 			break
 		face_atom(victim)
-		flick("shoot", src)
+		set_action_pose(token, "shoot")
 		Shoot(victim)
 		if(i < 3)
 			sleep(0.5 SECONDS)
@@ -139,7 +138,7 @@
 	var/flight_duration = 0.6 SECONDS
 	var/steps = length(route) - 1
 	for(var/i in 2 to length(route))
-		// 按同一条六帧时间轴分配各步，避免逐步取整把四格俯冲拖长。
+		// 按飞行总时长分配各步，避免逐步取整把四格俯冲拖长。
 		var/step_time = start_time + round(flight_duration * (i - 1) / steps)
 		if(step_time > world.time)
 			sleep(step_time - world.time)
@@ -153,7 +152,7 @@
 	return TRUE
 
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/proc/fly_back(token, mob/living/victim, list/route)
-	flick("retreat", src)
+	set_action_pose(token, "retreat")
 	visible_message(span_warning("[src]振翅向后飞退！"))
 	fly_route(token, victim, route)
 	end_action(token)
@@ -161,25 +160,25 @@
 /mob/living/simple_animal/hostile/retaliate/rogue/z121_elite/manticore/proc/dive(token, mob/living/victim, list/route)
 	var/turf/landing = route[length(route)]
 	face_atom(victim)
-	flick("spread", src)
+	set_action_pose(token, "spread")
 	visible_message(span_danger("[src]猛地展开双翼，准备俯冲！"))
 	warn_tile(landing, 1 SECONDS)
 	sleep(1 SECONDS)
 	if(!action_valid(token) || loc != route[1] || !tracking_prey(victim) || !can_see(src, victim, 6) || !clear_line(loc, landing) || !can_land(landing))
 		end_action(token)
 		return
-	flick("dive", src)
+	set_action_pose(token, "dive")
 	var/arrived = fly_route(token, victim, route)
 	if(arrived && action_valid(token) && tracking_prey(victim) && Adjacent(victim) && clear_line(loc, victim.loc))
 		face_atom(victim)
-		melee_animation()
+		on_melee_start()
 		next_attack = world.time + attack_interval
 		// 只在这次爪击期间监听真正扣血的信号，格挡和护甲全吸收均不击倒。
 		RegisterSignal(src, COMSIG_MOB_AFTERATTACK_SUCCESS, PROC_REF(dive_hit))
 		victim.attack_animal(src)
 		UnregisterSignal(src, COMSIG_MOB_AFTERATTACK_SUCCESS)
 	if(action_valid(token))
-		flick("recover", src)
+		set_action_pose(token, "recover")
 		sleep(1.5 SECONDS)
 	end_action(token)
 
