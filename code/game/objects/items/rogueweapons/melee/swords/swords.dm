@@ -2880,12 +2880,15 @@
 	name = "锯齿板剑"
 	desc = "一块钢板上歪歪斜斜地熔接着参差的锯齿。\
 	刃上孔眼大小不一，看来是将好几把不相配的刀刃熔合，一起固定到沉重的剑柄上。"
-	possible_item_intents = list(/datum/intent/sword/chop/heavy, /datum/intent/sword/thrust/heavy, /datum/intent/sword/cut, /datum/intent/sword/strike)
-	gripped_intents = list(/datum/intent/sword/cut/militia, /datum/intent/maul/spiked, /datum/intent/axe/split,	/datum/intent/sword/cut/rend)
+	possible_item_intents = list(/datum/intent/sword/chop/militia, /datum/intent/sword/thrust/heavy, /datum/intent/sword/chop/heavy, /datum/intent/sword/strike)
+	gripped_intents = list(/datum/intent/sword/chop/militia, /datum/intent/maul/spiked, /datum/intent/axe/split, /datum/intent/sword/cut/rend)
+	force = 30
+	force_wielded = 35
 	alt_grips = null
 	icon = 'icons/roguetown/weapons/swords64.dmi'
 	icon_state = "sawtooth"
 	minstr = 12
+	wdefense = 8 //Handguard gives better flexibility on 1H defense
 	wdefense_wbonus = 5
 	wbalance = WBALANCE_HEAVY
 	slot_flags = ITEM_SLOT_BACK

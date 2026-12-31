@@ -831,10 +831,12 @@
 	name = "卡尔格伦德巨槌"
 	desc = "承袭矮人碎岩巨锤的遗泽而铸，这柄大槌因圣钢与神圣符文而拥有惊人威能。   \
 	对臂力不足或信仰不坚者来说它沉重难驭，但它的猛击足以同时粉碎岩石与头骨。"
+	gripped_intents = list(/datum/intent/mace/smash/crush/demolish, /datum/intent/mace/strike/reach, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
 	icon_state = "malumhammer"
 	is_silver = TRUE
 	minstr = 8//Handled by the unique interaction below. Inverted to start, since they spawn with it, and funny stuff can happen.
 	dropshrink = 1
+	max_integrity = 600
 
 /obj/item/rogueweapon/mace/maul/grand/malum/pickup(mob/living/user)
 	if(HAS_TRAIT(user, TRAIT_FORGEBLESSED))
@@ -884,7 +886,25 @@
 	desc = "这柄巨锤的锤头上铭刻着拉沃克斯的决斗戒律。"
 	icon_state = "ravoxhammer"
 	gripped_intents = list(/datum/intent/mace/smash/crush/demolish, /datum/intent/mace/strike/reach, /datum/intent/mace/sweep, /datum/intent/effect/hobble)
-	max_integrity = 400 // I am reluctant to give a steel goden more force as it breaks weapon so durability it is.
+	max_integrity = 600
+
+/obj/item/rogueweapon/mace/maul/grand/ravox/pickup(mob/living/user)
+	if(HAS_TRAIT(user, TRAIT_SHARPER_BLADES))
+		src.minstr = 8//-10, if you have the ability to use this.
+	else
+		src.minstr = 18
+	..()
+
+/obj/item/rogueweapon/mace/maul/grand/ravox/ComponentInitialize()
+	AddComponent(\
+		/datum/component/silverbless,\
+		pre_blessed = BLESSING_TENNITE,\
+		silver_type = SILVER_PSYDONIAN,\
+		added_force = 0,\
+		added_blade_int = 0,\
+		added_int = 0,\
+		added_def = 3,\
+	)
 
 //Psydonite reliquary maul. Intended for FUCKING SHIT UP.
 /obj/item/rogueweapon/mace/maul/grand/psy

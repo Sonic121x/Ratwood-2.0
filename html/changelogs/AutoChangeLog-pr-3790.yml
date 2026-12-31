@@ -1,0 +1,6 @@
+author: "SirSwagmeyer"
+delete-after: True
+changes:
+  - bugfix: "拉沃克斯的「决斗终结者」现在也带有祝福，信奉拉沃克斯的角色使用时力量要求降低。"
+  - bugfix: "玛勒姆的「卡尔格伦德巨槌」现在拥有与其他神圣巨槌相同的双手招式。"
+  - bugfix: "将这两把巨槌的耐久度提高到与其他神圣巨槌相同的水平。"

@@ -185,6 +185,9 @@
 /datum/job/roguetown/crier
 	display_title = "镇报官"
 
+/datum/job/roguetown/guildmaster
+	display_title = "工匠行会长"
+
 /datum/job/roguetown/guildsman
 	display_title = "行会工匠"
 

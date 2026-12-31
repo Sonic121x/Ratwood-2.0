@@ -1,0 +1,4 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - bugfix: "修复《狂欢之书》的图标显示。"

@@ -2027,7 +2027,10 @@ GLOBAL_LIST_INIT(blueprint_buildable_types, init_blueprint_buildable_types())
 		"layer_type" = "obj",
 		"build_order" = 3,
 		"path" = /obj/structure/spike_pit,
+		//This is a temp fix for spike pits. Ideally we want to have the blueprint planner take reqs direct from recipes. 
 		"reqs" = /datum/crafting_recipe/roguetown/structure/spike_pit,
+		"required_turf" = /turf/open/floor/rogue/dirt, 
+		"one_per_turf" = TRUE,
 		"icon_file" = 'icons/turf/roguefloor.dmi',
 		"icon_state" = "spike_pit"
 	),
@@ -2425,6 +2428,28 @@ GLOBAL_LIST_INIT(blueprint_buildable_types, init_blueprint_buildable_types())
 				to_chat(user, span_warning("位于([target_turf.x], [target_turf.y])的[info["name"]]需要下方有坚实的地板！"))
 				return FALSE
 
+		var/turf/required_turf = info["required_turf"]
+		if(required_turf)
+			var/valid_turf = istype(target_turf, required_turf)
+			// Turfs in the design are built first, so they must be valid ground as well.
+			for(var/planned_type in future_types["[dx]_[dy]_[dz]"])
+				var/planned_path = GLOB.blueprint_buildable_types[planned_type]["path"]
+				if(ispath(planned_path, /turf) && !ispath(planned_path, required_turf))
+					valid_turf = FALSE
+					break
+			if(!valid_turf)
+				to_chat(user, span_warning("位于([target_turf.x], [target_turf.y])的[info["name"]]只能建在[initial(required_turf.name)]上！"))
+				return FALSE
+
+		if(info["one_per_turf"])
+			var/planned_count = 0
+			for(var/planned_type in future_types["[dx]_[dy]_[dz]"])
+				if(planned_type == b_type)
+					planned_count++
+			if(planned_count > 1 || (locate(info["path"]) in target_turf))
+				to_chat(user, span_warning("([target_turf.x], [target_turf.y])处只能建一个[info["name"]]！"))
+				return FALSE
+
 		if(isclosedturf(target_turf))
 			to_chat(user, span_warning("无法建造：([target_turf.x], [target_turf.y])处已有墙体（[target_turf.name]）！"))
 			return FALSE
@@ -2531,6 +2556,15 @@ GLOBAL_LIST_INIT(blueprint_buildable_types, init_blueprint_buildable_types())
 		if(!isfloorturf(target_turf) || istype(target_turf, /turf/open/transparent/openspace) || istype(target_turf, /turf/open/water))
 			to_chat(user, span_warning("下方没有坚实的地板，无法建造[info["name"]]！"))
 			return FALSE
+
+	var/turf/required_turf = info?["required_turf"]
+	if(required_turf && !istype(target_turf, required_turf))
+		to_chat(user, span_warning("[info["name"]]只能建在[initial(required_turf.name)]上！"))
+		return FALSE
+
+	if(info?["one_per_turf"] && (locate(info["path"]) in target_turf))
+		to_chat(user, span_warning("这里已经有一个[info["name"]]了！"))
+		return FALSE
 
 	for(var/mob/living/M in target_turf)
 		to_chat(user, span_warning("([target_turf.x], [target_turf.y])处的生物（[M.name]）挡住了施工位置！请让其移开。"))

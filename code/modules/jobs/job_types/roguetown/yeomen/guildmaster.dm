@@ -2,7 +2,6 @@
 
 /datum/job/roguetown/guildmaster
 	title = "Guildmaster"
-	display_title = "工匠行会长"
 	flag = GUILDMASTER
 	department_flag = YEOMEN
 	faction = "Station"
@@ -13,7 +12,7 @@
 	social_rank = SOCIAL_RANK_YEOMAN
 	allowed_races = ACCEPTED_RACES
 
-	tutorial = "你是谷地工匠行会的领袖。你代表麾下所有工匠的利益，其中包括裁缝、铁匠、巧匠与建筑师。\
+	tutorial = "你是谷地工匠行会的领袖。你代表麾下所有工匠的利益，其中包括裁缝、铁匠和工程师。\
 	镇上的其他居民或许也会向你寻求指引，但他们并不归你管辖。你本身就是经验老到的铁匠与巧匠，足以轻松接手他们的工作。守护工匠们的利益。"
 
 	outfit = /datum/outfit/job/roguetown/guildmaster
@@ -25,18 +24,18 @@
 	round_contrib_points = 3
 	cmode_music = 'sound/music/cmode/towner/combat_retired.ogg'
 
-	job_traits = list(TRAIT_TRAINED_SMITH, TRAIT_SEEPRICES, TRAIT_SMITHING_EXPERT, TRAIT_SEWING_EXPERT, TRAIT_HOMESTEAD_EXPERT, TRAIT_LEGENDARY_MINER)
+	job_traits = list(TRAIT_TRAINED_SMITH, TRAIT_SEEPRICES, TRAIT_SMITHING_EXPERT, TRAIT_SEWING_EXPERT, TRAIT_HOMESTEAD_EXPERT, TRAIT_LEGENDARY_MINER, TRAIT_ENGINEER)
 	// Guildmaster get way less gate due to their role
 
 	advclass_cat_rolls = list(CTAG_GUILDSMASTER = 2)
 	job_subclasses = list(
 		/datum/advclass/guildmaster
 	)
-	spells = list(/obj/effect/proc_holder/spell/invoked/takeapprentice)
+	spells = list(/obj/effect/proc_holder/spell/invoked/takeapprentice, /obj/effect/proc_holder/spell/self/convertrole/guildsman)
 
 /datum/advclass/guildmaster
 	name = "工匠行会长"
-	tutorial = "你是谷地工匠行会的领袖。你代表麾下所有工匠的利益，其中包括裁缝、铁匠、巧匠与建筑师。\
+	tutorial = "你是谷地工匠行会的领袖。你代表麾下所有工匠的利益，其中包括裁缝、铁匠和工程师。\
 	镇上的其他居民或许也会向你寻求指引，但他们并不归你管辖。你本身就是经验老到的铁匠与巧匠，足以轻松接手他们的工作。守护工匠们的利益。"
 	outfit = /datum/outfit/job/roguetown/guildmaster/basic
 	category_tags = list(CTAG_GUILDSMASTER)
@@ -133,3 +132,13 @@
 		else
 			to_chat(src, span_warning("我的公告被打断了！"))
 			return FALSE
+
+/obj/effect/proc_holder/spell/self/convertrole/guildsman
+	name = "征募行会工匠"
+	new_role = "Guildsman"
+	overlay_state = "recruit_servant"
+	recruitment_faction = "工匠行会"
+	recruitment_message = "为行会效力吧，%RECRUIT！"
+	accept_message = "我愿为工匠行会效力！"
+	refuse_message = "我拒绝。"
+	recharge_time = 100

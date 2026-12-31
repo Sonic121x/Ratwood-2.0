@@ -833,7 +833,7 @@
 	icon_state = "saigasplitter"
 	max_blade_int = 300
 	minstr = 12
-	force = 25
+	force = 30
 	force_wielded = 35
 	wdefense = 8
 	wbalance = WBALANCE_HEAVY
@@ -859,7 +859,6 @@
 	desc = "把这件亵渎玛勒姆的造物高举过头，再猛劈向对手。维持架势会消耗耐力。"
 	attack_verb = list("粗暴地抡向", "挥斧猛砸")
 	chargetime = 7
-	swingdelay = 9
 	min_intent_damage = 30
 	max_intent_damage = 40
 	penfactor = PEN_MEDIUM
@@ -913,8 +912,8 @@
 	attack_verb = list("狂怒地砸向", "猛冲向")
 	intent_effect = /datum/status_effect/debuff/dazed/saigasplitter
 	target_parts = list(BODY_ZONE_PRECISE_MOUTH, BODY_ZONE_PRECISE_NECK)
-	swingdelay = 10
 	misscost = 5
+	accuracy_modifier = 25
 
 ////////////////////////////////////////
 // Unique loot axes; mostly from mobs //

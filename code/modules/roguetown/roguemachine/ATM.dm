@@ -9,6 +9,7 @@
 	var/mammonsiphoned = 0
 	var/drilling = FALSE
 	var/drilled = FALSE
+	var/can_be_drilled = TRUE
 	var/has_reported = FALSE
 	var/location_tag
 
@@ -114,6 +115,16 @@
 				return
 			if(mammonsiphoned >499)
 				to_chat(user, "<font color='red'>这台机器已经被榨干了...</font>")
+				return
+			if(can_be_drilled == FALSE)
+				var/def_zone = "[(H.active_hand_index == 2) ? "r" : "l" ]_arm"
+				playsound(src, 'sound/items/beartrap.ogg', 100, TRUE)
+				H.Stun(80)
+				H.apply_damage(150, BRUTE, def_zone)
+				playsound(src, 'sound/vo/male/gen/agony (11).ogg', 100, TRUE)
+				playsound(src, 'sound/vo/mobs/ghost/laugh (5).ogg', 100, TRUE)
+				to_chat(user, "<font color='red'>我的胳膊，疼死了！该死，这台神经锁加固过，我早该看仔细点！</font>")
+				//anti chudling prevention for remote areas
 				return
 			else
 				user.visible_message(span_warning("[user]正在把王冠装到神经锁上！"))

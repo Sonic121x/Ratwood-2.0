@@ -1,6 +1,6 @@
 /datum/advclass/builder
 	name = "工匠"
-	tutorial = "你是一名手艺高超的木匠兼石匠，能将木材与石料塑造成你所需的一切。\
+	tutorial = "你是一名手艺高超的木匠兼石匠，常与工匠行会合作，但并未入会。木材和石料到了你手里，总能派上用场。\
 	修堡垒，搭仓房，铺木地板，竖十字架，修破门，只要有足够的木头和石块，这些活你都做得来。"
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = RACES_ALL_KINDS
