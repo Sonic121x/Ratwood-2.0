@@ -223,10 +223,10 @@
 /turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/tavern/grim)
 "aaD" = (
-/obj/structure/roguemachine/scomm,
-/turf/open/floor/rogue/concrete{
-	scom_tag = University - Summoning Chamber
+/obj/structure/roguemachine/scomm{
+	scom_tag = "University - Summoning Chamber"
 	},
+/turf/open/floor/rogue/concrete,
 /area/rogue/indoors/town/magician/grim)
 "aaE" = (
 /obj/item/reagent_containers/glass/cup/golden/psydon,
