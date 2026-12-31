@@ -8,6 +8,13 @@
 #include "wither.dm"
 #include "ghoul.dm"
 #include "viper.dm"
+#include "elites/base.dm"
+#include "elites/effects.dm"
+#include "elites/manticore.dm"
+#include "elites/bulette.dm"
+#include "elites/displacer.dm"
+#include "elites/materials.dm"
+#include "elites/encounters.dm"
 #include "areas.dm"
 
 #undef Z121_CULTIST_MELEE

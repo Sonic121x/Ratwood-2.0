@@ -1,3 +1,6 @@
+/area/rogue
+	var/list/z121_ambush_tables
+
 // 按实际区域类型匹配，防止继承同一伏击表的营地、哨卡和巢穴也加入新遭遇。
 /area/rogue/Initialize()
 	. = ..()
@@ -47,29 +50,8 @@
 	var/cultist = /mob/living/carbon/human/species/human/northern/z121_cultist
 	var/viper = /mob/living/simple_animal/hostile/retaliate/rogue/z121_viper
 	if(type in woodland)
-		z121_extend_ambush(cultist, viper)
+		z121_extend_ambush(cultist, viper, new /datum/ambush_config/z121_manticore, new /datum/ambush_config/z121_bulette)
 	else if(type in marsh)
-		z121_extend_ambush(ghoul, viper)
+		z121_extend_ambush(ghoul, viper, new /datum/ambush_config/z121_manticore, new /datum/ambush_config/z121_displacer)
 	else if(type in undergrove)
-		z121_extend_ambush(ghoul, cultist)
-
-/area/rogue/proc/z121_extend_ambush(first_type, second_type)
-	if(!length(ambush_mobs) || (first_type in ambush_mobs) || (second_type in ambush_mobs))
-		return
-
-	// 浅拷贝保留原有编队 datum 的身份。与 pickweight 一致，未指定权重和零权重均按 1 计。
-	var/list/extended = ambush_mobs.Copy()
-	var/total = 0
-	for(var/entry in ambush_mobs)
-		var/weight = ambush_mobs[entry]
-		if(!weight)
-			weight = 1
-		if(!isnum(weight) || weight < 1 || round(weight) != weight)
-			return
-		total += weight
-		extended[entry] = 18 * weight
-
-	// 原队伍合计 18W，每个新候选 W，保持整数抽取和原队伍间的相对权重。
-	extended[first_type] = total
-	extended[second_type] = total
-	ambush_mobs = extended
+		z121_extend_ambush(ghoul, cultist, new /datum/ambush_config/z121_bulette, new /datum/ambush_config/z121_displacer)
