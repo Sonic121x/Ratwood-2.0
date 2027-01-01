@@ -101,8 +101,9 @@
 			if(absorbed >= effective)
 				return 0
 			blocked += absorbed / mult
-	if(damage > blocked && damage > 0)
-		H?.z121_dummy_safety?.before_injury(null, attempt)
+	var/datum/z121_dummy_safety/foreign_hit
+	if(attempt && H.z121_dummy_safety)
+		foreign_hit = H.z121_dummy_safety.exclude_attack(null, attempt)
 	var/datum/z121_ai_fight/defender = H?.z121_combat_ai
 	var/obj/item/bodypart/hit_part
 	var/damage_before
@@ -115,6 +116,7 @@
 	if(attempt)
 		attempt.applying_damage = TRUE
 	. = ..()
+	foreign_hit?.end_exclusion()
 	if(attempt)
 		attempt.applying_damage = FALSE
 	if(. && attempt && !QDELETED(H))
@@ -135,10 +137,14 @@
 				brute -= owner.z121_fulu_ward.absorb(max(0, brute * mult - brute_reduction)) / mult
 			if(burn > 0 && owner.z121_fulu_ward)
 				burn -= owner.z121_fulu_ward.absorb(max(0, burn * mult - burn_reduction)) / mult
-	if(owner?.z121_dummy_safety && (brute > 0 || burn > 0 || stamina > 0))
-		if(owner.z121_dummy_safety.before_injury())
-			owner.z121_dummy_safety.before_training_part(src)
-	return ..()
+	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
+	if(!record)
+		return ..()
+	var/training = record.training_damage()
+	var/datum/z121_dummy_damage/entry = record.track_part(src, training)
+	. = ..()
+	if(!QDELETED(src))
+		entry?.observe_part(src, training)
 
 // 跨部位时为当前肢体分配刚好够用的一份。只读剩余护盾，不预扣也不试打。
 /obj/item/bodypart/proc/z121_serpent_burn_budget(remaining)
@@ -167,27 +173,33 @@
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0)
-		z121_dummy_safety?.before_loss(TOX)
-	return ..()
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(TOX)
+	. = ..()
+	z121_dummy_safety?.after_loss(TOX, training)
 
 /mob/living/adjustOxyLoss(amount, updating_health = TRUE, forced = FALSE)
 	if(amount > 0 && z121_has_spatial_barrier())
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0)
-		z121_dummy_safety?.before_loss(OXY)
-	return ..()
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(OXY)
+	. = ..()
+	z121_dummy_safety?.after_loss(OXY, training)
 
 /mob/living/adjustCloneLoss(amount, updating_health = TRUE, forced = FALSE)
 	if(amount > 0 && z121_has_spatial_barrier())
 		return FALSE
 	if(z121_fulu_ward && amount > 0 && !(status_flags & GODMODE))
 		amount = z121_fulu_ward.remaining_loss(amount)
-	if(amount > 0)
-		z121_dummy_safety?.before_loss(CLONE)
-	return ..()
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(CLONE)
+	. = ..()
+	z121_dummy_safety?.after_loss(CLONE, training)
 
 /obj/item/organ/applyOrganDamage(d, maximum = maxHealth)
 	if(d > 0 && owner?.z121_has_spatial_barrier())
@@ -195,10 +207,13 @@
 	if(owner?.z121_fulu_ward && d > 0 && maximum > damage && !(owner.status_flags & GODMODE))
 		d = min(d, maximum - damage)
 		d -= owner.z121_fulu_ward.absorb(d)
-	if(d > 0 && maximum > damage && owner?.z121_dummy_safety?.before_injury())
-		owner.z121_dummy_safety.before_training_organ(src)
+	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
+	var/training = record?.training_damage()
+	var/datum/z121_dummy_damage/entry = record?.track_organ(src, training)
 	var/old_damage = damage
 	. = ..()
+	if(!QDELETED(src))
+		entry?.observe_organ(src, training)
 	// 单独的内伤不会刷新宿主的生命值。
 	if(owner && damage > old_damage)
 		var/datum/status_effect/buff/z121_fulu_wood/effect = owner.has_status_effect(/datum/status_effect/buff/z121_fulu_wood)

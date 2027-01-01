@@ -484,10 +484,10 @@
 	return FALSE
 
 /datum/z121_ai_fight/proc/try_forecast_guard(datum/z121_exchange_state/state, bind_window)
-	if(dummy_level || state.disabled || state.threatened || state.pressing || recovering_stamina || rhythm_origin || world.time >= rhythm_expected_at || rhythm_expected_at - world.time > 0.3 SECONDS)
+	if(dummy_level || state.disabled || state.threatened || state.pressing || rhythm_origin || world.time >= rhythm_expected_at || rhythm_expected_at - world.time > 0.3 SECONDS)
 		return FALSE
 	var/datum/intent/seen = expected_enemy_strike()
-	if(!seen?.masteritem || !seen.parriable_intent || seen.cleave || has_swing_delay(seen) || confirmed_parry_break() || retreating_enemy() || enemy_attack_pending())
+	if(!seen?.masteritem || !visible_melee_weapon(enemy, seen.masteritem) || !seen.parriable_intent || seen.cleave || has_swing_delay(seen) || confirmed_parry_break() || retreating_enemy() || enemy_attack_pending())
 		return FALSE
 	if(guard_read_at != rhythm_expected_at)
 		guard_reads++
@@ -499,11 +499,15 @@
 		return guard_decision("防守受限或有其他威胁")
 	if(world.time < forecast_retry_at || fighter.has_status_effect(/datum/status_effect/debuff/clashcd))
 		return guard_decision("举架冷却或预测失误暂停")
-	var/budget = max(state.reserve, last_defense_budget(seen) + 1)
-	if(saving_stamina() || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, budget))
-		return guard_decision("保留防守耐力")
-	if(!try_raise_guard(budget, forecast = TRUE))
-		return guard_decision("无法举架")
+	if(recovering_stamina)
+		if(!try_rest_guard(rhythm_expected_at, state.reserve, seen))
+			return guard_decision("回气举架条件不足")
+	else
+		var/budget = max(state.reserve, last_defense_budget(seen) + 1)
+		if(saving_stamina() || !can_spend_stamina(fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100, budget))
+			return guard_decision("保留防守耐力")
+		if(!try_raise_guard(budget, forecast = TRUE))
+			return guard_decision("无法举架")
 	forecast_guard = reactive_guard_ref?.resolve()
 	if(!forecast_guard)
 		return FALSE

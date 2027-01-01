@@ -190,9 +190,13 @@
 	return "追击　首次拉开后跟进 [recap_first_chase] 次，斜向短跑 [recap_diagonal_chase] 次，实际跑步 [ran_steps] 格。放弃短跑（按机会）　[format_recap_counts(recap_chase_skips)]。"
 
 /datum/z121_ai_fight/proc/safe_chase_surface(turf/tile)
-	if(uses_pawn_vision() && tile != fighter.loc && !pawn_floor_seen(tile))
-		return pawn_memory_edge(fighter.loc, tile)
-	if(tile.GetComponent(/datum/component/wet_floor))
+	if(uses_pawn_vision() && tile != fighter.loc && !pawn_floor_seen(tile) && !pawn_memory_edge(fighter.loc, tile))
+		return FALSE
+	return walk_surface_safe(tile)
+
+// 已经看过的相邻地面仍可能变湿或失去桥面。记忆只许可尝试该步，不能跳过落脚检查。
+/datum/z121_ai_fight/proc/walk_surface_safe(turf/tile)
+	if(!tile || tile.GetComponent(/datum/component/wet_floor))
 		return FALSE
 	// 离开深水还要支付游泳耐力；有桥面或能悬浮时照常追步。
 	var/turf/open/water/water = tile
@@ -258,7 +262,7 @@
 	step_checks++
 	var/reason
 	var/seen = chase_tile_visible(step, turn_view())
-	if(!seen && !(uses_pawn_vision() && pawn_memory_edge(from, step)))
+	if(!seen && !(uses_pawn_vision() ? pawn_memory_edge(from, step) : rest_memory_edge(from, step)))
 		reason = "不可见"
 	else if(warned_turfs[step] || !safe_footwork_step(from, step))
 		reason = "预警或地形"

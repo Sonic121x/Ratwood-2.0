@@ -364,20 +364,32 @@
 	return ..()
 
 // 只有当前会话仍能控制这具身体、旧件仍在原先收好的挂位时，下一拍才可以尝试取回一次。
-/datum/z121_ai_fight/proc/recover_stowed_weapon(datum/z121_weapon_switch/change)
-	if(!change.stowing && !change.restoring && change.previous && !change.previous.obj_broken && fighter.get_item_by_slot(change.home_slot) == change.previous && free_pickup_hand(change.hand))
-		if(change.finisher)
-			finisher_event("终结换装中断", "已收起旧件，等待安全取回")
-			change.finisher = FALSE
-		change.interrupted = FALSE
-		change.restoring = TRUE
-		change.wanted = change.previous
-		change.previous = null
-		change.slot = change.home_slot
-		change.expires = world.time + 5 SECONDS
-		dummy_record?.weapon_change("换武器中断", change.wanted, "等待安全时取回原件")
+/datum/z121_ai_fight/proc/recover_stowed_weapon(datum/z121_weapon_switch/change, keep_restore = FALSE)
+	var/obj/item/rogueweapon/previous = change.restoring ? change.wanted : change.previous
+	if(change.stowing || (change.restoring && !keep_restore) || change.revision != control_revision || manual_equipment || QDELETED(fighter))
+		cancel_weapon_switch()
 		return
-	cancel_weapon_switch()
+	if(!mount_weapon_safe(previous) || fighter.get_item_by_slot(change.home_slot) != previous || !free_pickup_hand(change.hand) || fighter.get_item_for_held_index(3 - change.hand) != change.partner)
+		cancel_weapon_switch()
+		return
+	if(change.restoring && !change.committing)
+		return
+	// 失联也可能发生在拔刀读条中。换用独立请求，使旧回调失效，不能把它正在拿的物品换成原件。
+	var/datum/z121_weapon_switch/restore = new
+	restore.restoring = TRUE
+	restore.wanted = previous
+	restore.slot = change.home_slot
+	restore.home_slot = change.home_slot
+	restore.hand = change.hand
+	restore.partner = change.partner
+	restore.target = enemy
+	restore.revision = change.revision
+	restore.expires = change.restoring ? change.expires : world.time + 5 SECONDS
+	weapon_switch = restore
+	if(change.finisher)
+		finisher_event("终结换装中断", "已收起旧件，等待安全取回")
+	if(!change.restoring)
+		dummy_record?.weapon_change("换武器中断", previous, "等待安全时取回原件")
 
 // 清醒敌人即使尚未贴身也会打断终结换装。回取旧件仍由 pickup_window 单独核实安全性。
 /datum/z121_ai_fight/proc/weapon_switch_window(finisher)

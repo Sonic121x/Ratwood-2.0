@@ -102,6 +102,35 @@
 		return base
 	return desired
 
+/datum/z121_ai_fight/proc/try_rest_bind()
+	if(!conserve_by_binding() || !prefer_bind_now())
+		return FALSE
+	defense_hold_at = world.time
+	note_rest_hold("省耐争取交缠")
+	defensive_observation("省耐争取交缠")
+	return TRUE
+
+// 先提交退步。即使还要走下一格，也能在步间冷却里防住先到的来招。
+/datum/z121_ai_fight/proc/try_rest_defense(reserve, blocked)
+	var/next_step = melee_step_ready_at()
+	if((!blocked && world.time >= next_step) || !ishuman(enemy) || QDELETED(enemy))
+		return FALSE
+	var/strike_due = committed_threat() || (world.time <= rhythm_expected_at && (blocked || rhythm_expected_at <= next_step))
+	var/has_shield = !isnull(shield_round_at) && !shield_round_used && istype(fighter.get_inactive_held_item(), /obj/item/rogueweapon/shield)
+	if(!strike_due && !has_shield)
+		return FALSE
+	if(!has_control() || moving || evading || warned_turfs[fighter.loc] || fighter.doing || prepared_guard || rest_control_plan || attack_unresolved() || has_secondary_threat())
+		return FALSE
+	if(!can_observe_enemy() || targeting_disabled() || known_enemy_guard() || rest_gain_near() || recovering_from_clash())
+		return FALSE
+	// 原生举架先于交缠拦截。先比较可用的交缠选区，不从普通胸部命中推断精确选区。
+	if(strike_due && (try_rest_bind() || try_forecast_guard(exchange_state, FALSE)))
+		return TRUE
+	if(!has_shield)
+		return FALSE
+	var/contact = rest_shield_contact(null, TRUE)
+	return contact && (blocked || contact - world.tick_lag <= next_step) && try_offhand_shield(0, reserve, null)
+
 /datum/z121_ai_fight/proc/manage_rest_exchange(distance, reserve, threatened)
 	blocked_since = null
 	if(QDELETED(src) || evading || warned_turfs[fighter.loc] || attack_unresolved() || fighter.doing || world.time < special_recovery_until)
@@ -110,13 +139,19 @@
 	var/protect_recovery = uses_rest_footwork() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
 	var/full_rest = uses_full_rest_tactics()
 	var/needs_exit = full_rest || protect_recovery || rest_escape_priority()
-	if(needs_exit && rest_route_step(escape_only = TRUE))
+	var/revision = vision_revision
+	var/handled = needs_exit && rest_route_step(escape_only = TRUE)
+	if(QDELETED(src) || QDELETED(fighter) || !recovering_stamina || is_searching() || revision != vision_revision || !pilot_can_act())
 		return TRUE
-	if(QDELETED(src) || !recovering_stamina || is_searching())
+	var/blocked = !handled && rest_escape_check == world.time && !rest_search_incomplete && fighter.loc == rest_escape_from && last_seen_tile == rest_escape_target && !length(rest_escape_path)
+	if(protect_recovery && try_rest_defense(reserve, blocked))
 		return TRUE
-	var/no_exit = full_rest && !isnull(rest_no_exit_at) && rest_no_exit_at == world.time && fighter.loc == rest_escape_from && last_seen_tile == rest_escape_target && !length(rest_escape_path)
+	if(handled || QDELETED(src))
+		return TRUE
+	var/no_exit = full_rest && blocked && !isnull(rest_no_exit_at) && rest_no_exit_at == world.time
+	var/refund = no_exit && rest_refund_opening()
 	// 没有完成寻路、正在等移动冷却、已经脱险都不能借用突围机会。
-	if(no_exit && !rest_reply_used && !rest_control_used && !threatened && !enemy_attack_pending())
+	if(no_exit && !rest_reply_used && !rest_control_used && !threatened && !enemy_attack_pending() && !refund)
 		if(try_rest_breakout(distance) || QDELETED(src) || rest_control_used)
 			return TRUE
 	// 仍在攻击线内、退路尚未查完时也不为争夺增益改变移动目的。
@@ -125,17 +160,14 @@
 	// 即使自然恢复被冻结，也不能在控制失败后追加攻击或主动贴近。
 	var/allow_reply = full_rest ? (no_exit && !rest_reply_used && !rest_control_used && rest_reply_opening()) : !protect_recovery
 	if(allow_reply && !threatened && !enemy_attack_pending() && !known_enemy_guard() && !attack_unresolved())
-		var/reason = protect_recovery ? "受压破绽快攻" : rest_reply_window(distance)
+		var/reason = (protect_recovery && !refund) ? "受压破绽快攻" : rest_reply_window(distance)
 		if(reason && try_rest_reply(distance, max(reserve, defense_reserve(0)), reason, protect_recovery))
 			return TRUE
 		if(!QDELETED(src) && !protect_recovery && !needs_exit && wait_for_rest_feint(distance, reserve))
 			return TRUE
 	if(QDELETED(src))
 		return TRUE
-	if(!protect_recovery && conserve_by_binding() && prefer_bind_now())
-		defense_hold_at = world.time
-		note_rest_hold("省耐争取交缠")
-		defensive_observation("省耐争取交缠")
+	if(!protect_recovery && try_rest_bind())
 		return TRUE
 	if(pending_counter())
 		interrupt_counter_setup("交锋回气")

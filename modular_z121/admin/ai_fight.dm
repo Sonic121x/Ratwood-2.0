@@ -803,7 +803,7 @@
 		stationary_reply(blade_reply = TRUE)
 		return
 	var/obj/item/active = fighter.get_active_held_item()
-	var/hand_blocked = active?.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index)
+	var/hand_blocked = active?.obj_broken || !fighter.has_hand_for_held_index(fighter.active_hand_index, !!active) || fighter.check_arm_grabbed(fighter.active_hand_index)
 	if(pressed_intent && (hand_blocked || pressed_intent != fighter.a_intent || pressed_intent.masteritem != active))
 		cancel_press()
 		if(QDELETED(src) || !length(weapon_losses) || !validate())
@@ -938,7 +938,9 @@
 			remaining += max(0, pressed_intent.get_chargetime() - (world.time - charge_started_at()))
 		if(!quick_reply_fits(pressed_intent, fighter.rmb_intent?.type, remaining, state.opening))
 			cancel_press()
-	if(visible_swing && !visible_swing.parriable_intent && !committed_threat())
+	// 尚未挥出的蓄力没有命中期限。普通避蓄力不持有回气断线许可，只能等距侧移，
+	// 因而回气时交回完整退路判断。已挥出的攻击仍由上面的紧急避击优先处理。
+	if(visible_swing && !visible_swing.parriable_intent && !committed_threat() && !(recovering_stamina && uses_rest_footwork()))
 		// 已走出双方的触及距离时等这一击收招。仅蓄力未挥出的对手最多牵制一秒。
 		if(state.distance > max(visible_swing.reach, fighter.a_intent?.reach))
 			cancel_press()
@@ -1454,7 +1456,7 @@
 	if(by_memory)
 		if(!pawn_memory_edge(origin, destination) || push_door)
 			return FALSE
-		if(destination.z121_automatic_transfer() || !origin.z121_walk_edge(fighter, destination))
+		if(!walk_surface_safe(destination) || destination.z121_automatic_transfer() || !origin.z121_walk_edge(fighter, destination))
 			pawn_ground -= destination
 			path = null
 			return FALSE
@@ -1543,6 +1545,7 @@
 	if(push_door && (evading || fighter.m_intent == MOVE_INTENT_RUN || fighter.confused || push_door != walkable_door(destination) || push_door.isSwitchingStates))
 		return FALSE
 	var/guarded_step = !evading && !is_searching() && last_seen_tile && (get_dir(origin, last_seen_tile) & get_dir(origin, destination)) && can_press_windup()
+	var/remembered_exit = recovering_stamina && (urgent || planned_exit) && rest_memory_edge(origin, destination) && (by_memory || !sees(destination))
 	moving = TRUE
 	var/step_revision = vision_revision
 	var/ready_before = retreat_ready()
@@ -1581,6 +1584,8 @@
 		recap_fire_position(fire_at_step(fighter.loc), TRUE, crossing && fighter.loc == destination)
 		record_trap_exit(origin, fighter.loc)
 	if(fighter.loc == destination)
+		if(remembered_exit)
+			rest_escape_totals["按目击续走"]++
 		if(pilot_fatigue)
 			pilot_fatigue_step()
 		var/phase = urgent ? "紧急规避" : (is_searching() ? "失联搜索" : (recovering_stamina ? "交锋回气" : "正常交锋"))

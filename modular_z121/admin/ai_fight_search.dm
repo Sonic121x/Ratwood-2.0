@@ -48,7 +48,7 @@
 	if(source == fighter || !is_searching())
 		reset_rest_route()
 	if(source == fighter && weapon_switch)
-		cancel_weapon_switch()
+		recover_stowed_weapon(weapon_switch, keep_restore = TRUE)
 	if(uses_pawn_vision())
 		reset_pawn_observation()
 	if(source == enemy)
@@ -100,8 +100,8 @@
 	cancel_special_wait("目标变化")
 	rest_rear_failure = null
 	clear_pilot_focus()
-	if(weapon_switch)
-		cancel_weapon_switch()
+	if(!switching && weapon_switch)
+		recover_stowed_weapon(weapon_switch, keep_restore = TRUE)
 	finish_stall(switching ? "切换目标" : "失去视野")
 	ready_opportunity = null
 	reset_contact_pressure()
@@ -185,6 +185,15 @@
 		recap_watch_time += world.time - watch_at
 		watch_at = null
 
+/datum/z121_ai_fight/proc/end_contact_search()
+	leave_watch()
+	var/duration = world.time - lost_at
+	recap_lost_time += duration
+	lost_at = null
+	// 搜索中禁止换装。只补回失联耗时，反复失联不能刷新取回期限。
+	if(weapon_switch?.restoring)
+		weapon_switch.expires += duration
+
 /datum/z121_ai_fight/proc/refresh_contact()
 	if(!can_observe_enemy())
 		lose_contact()
@@ -199,11 +208,9 @@
 			return
 		if(can_track_levels())
 			end_level_search()
-		leave_watch()
-		recap_lost_time += world.time - lost_at
+		end_contact_search()
 		recap_reacquired++
 		dummy_record?.event("重新发现目标")
-		lost_at = null
 		search_until = null
 		search_path = null
 		search_points = null

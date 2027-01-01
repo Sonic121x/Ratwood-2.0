@@ -165,10 +165,12 @@
 	if(distance == 1 && shortfall && !dummy_level?.beginner && retreat_ready() && !targeting_disabled() && visible_enemy_reach() == 1)
 		if(make_space(2) || QDELETED(src))
 			return TRUE
-	// 刚退一步且对手没移动时，不在同一轮回气里立即走回原格。
+	// 未补足防守储备时不主动重新贴近，包含刚脱离攻击线和隔着障碍的相邻格。
+	if(shortfall || rest_retreat_target == enemy.loc)
+		return FALSE
 	if(distance == 1 && !fighter.loc.Adjacent(enemy.loc, enemy, fighter) && !threatened)
 		return approach()
-	if(distance > 1 && !(shortfall && rest_retreat_target == enemy.loc))
+	if(distance > 1)
 		return try_press_contact(distance)
 	return FALSE
 
@@ -183,14 +185,26 @@
 /datum/z121_ai_fight/proc/rest_reply_opening()
 	return observed_opening_covers(0) || stable_target_time() || bind_opening() || guard_reply_available()
 
+// 回耐与破绽要来自同一种防守。交缠或架反成功时可能没有普通招架的扣费记录。
+/datum/z121_ai_fight/proc/rest_refund_opening()
+	if(world.time >= refund_reply_until)
+		return FALSE
+	switch(refund_source)
+		if("交缠")
+			return bind_opening()
+		if("架反")
+			return guard_reply_available()
+		if("盾护")
+			return (counter_window?.shield_reply && guard_reply_available()) || (shield_root && shield_root == stable_marker && stable_target_time())
+	return FALSE
+
 // 同一次逼近只还击一轮。持续招架会反复刷新回气等待，不能把净回耐当作唯一解锁条件。
 /datum/z121_ai_fight/proc/rest_reply_window(distance)
 	if(targeting_disabled() || recovering_from_clash() || (!hand_ready() && (dummy_level || !pressure_hand_ready())))
 		return
 	if(rest_reply_exposed())
 		return
-	// 交缠和架反成功不会留下普通招架的扣费回执。仅在本次确实回耐且破绽尚在时放行一击。
-	if(world.time < refund_reply_until && (bind_opening() || guard_reply_available() || (shield_root && shield_root == stable_marker && stable_target_time())))
+	if(rest_refund_opening())
 		return "[refund_source]回耐反击"
 	if(rest_reply_opening())
 		return "确认破绽"

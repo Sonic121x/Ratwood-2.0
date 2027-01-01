@@ -460,9 +460,7 @@
 	if(!can_walk_for_combat() || fighter.pulledby || fighter.confused)
 		return null
 	// 有明确落点时按移动就绪拍唤醒，不把每一步都向上取整到常规决策间隔。
-	var/start_at = world.time + CEILING(max(0, movement_ready_at() - world.time), world.tick_lag)
-	if(start_at > world.time && dummy_level)
-		start_at = max(start_at, dummy_level.next_decision_at)
+	var/start_at = melee_step_ready_at()
 	if(start_at > deadline)
 		return null
 	if(uses_full_rest_tactics())
@@ -477,6 +475,8 @@
 	var/use_memory = !dummy_level?.basic && uses_pawn_vision()
 	var/list/sight = use_memory ? null : turn_view()
 	var/turf/best
+	var/datum/PathNode/best_parent
+	var/turf/best_exit
 	var/best_score = -INFINITY
 	var/exit_at = INFINITY
 	while(length(frontier.L))
@@ -511,6 +511,8 @@
 					exit_at = node.g
 					best_score = score
 					best = first
+					best_parent = node
+					best_exit = step
 				continue
 			if(!seen)
 				continue
@@ -518,9 +520,14 @@
 			if(ready_at > min(exit_at, deadline) || (!isnull(earliest[step]) && earliest[step] <= ready_at))
 				continue
 			earliest[step] = ready_at
-			var/datum/PathNode/z121_evasion/next = new(step, null, ready_at, 0, 0)
+			var/datum/PathNode/z121_evasion/next = new(step, node, ready_at, 0, node.nodes_traversed + 1)
 			next.first_step = first
 			frontier.Insert(next)
+	if(recovering_stamina && (!best || best_parent.prevNode))
+		var/turf/next_exit = continue_melee_exit(start_at, min(exit_at, deadline), incoming)
+		if(next_exit)
+			return next_exit
+	remember_melee_exit(best, best_parent, best_exit)
 	return best
 
 /datum/z121_ai_fight/proc/react_to_committed_strike(datum/intent/incoming, reserve)
@@ -598,23 +605,23 @@
 			try_raise_guard(max(reserve, last_defense_budget(incoming) + 1))
 	return TRUE
 
-// 仅在已确认的持械挥击即将结算、来不及走出攻击线时争取架反。
+// 已确认挥击按结算时刻举架，稳定的瞬发连攻须在下一次出手前举架。
 // 原生激涌最多将剩余耐力补至一半，已生效时不赌重复触发。失败仍必须付得起破架代价。
-/datum/z121_ai_fight/proc/try_rest_guard(deadline, reserve)
+/datum/z121_ai_fight/proc/try_rest_guard(deadline, reserve, datum/intent/forecast)
 	if(deadline - world.time > max(0.3 SECONDS, dummy_level?.decision_interval) || has_secondary_threat() || known_enemy_guard() || rest_gain_near())
 		return FALSE
-	if(fighter.stamina <= fighter.max_stamina * 0.5 || fighter.has_status_effect(/datum/status_effect/buff/adrenaline_rush))
+	if(fighter.stamina <= fighter.max_stamina * 0.5 || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || fighter.has_status_effect(/datum/status_effect/buff/adrenaline_rush))
 		return FALSE
 	var/obj/item/weapon = fighter.get_active_held_item()
-	if(!weapon || weapon.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || prepared_guard || !committed_threat())
+	if(!weapon || weapon.obj_broken || fighter.check_arm_grabbed(fighter.active_hand_index) || prepared_guard || (!forecast && !committed_threat()))
 		return FALSE
 	// 此处正是在支付防御预算。预留破架损耗后至少还能支付一次普通招架，不能重复扣除整份储备。
-	var/remaining = max(last_defense_budget(observed_intent?.resolve()) + 1, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
-	if(!try_raise_guard(remaining))
+	var/remaining = max(last_defense_budget(forecast || observed_intent?.resolve()) + 1, reserve - fighter.max_stamina * BAD_GUARD_FATIGUE_DRAIN / 100)
+	if(!try_raise_guard(remaining, forecast = !!forecast))
 		return FALSE
 	rest_guard_ref = reactive_guard_ref
 	rest_guard_attempts++
-	dummy_record?.event("回气举架", "来招即将命中，无法及时撤离")
+	dummy_record?.event("回气举架", forecast ? "连攻节奏稳定，无法及时撤离" : "来招即将命中，无法及时撤离")
 	return TRUE
 
 /datum/z121_ai_fight/proc/try_raise_guard(reserve, forecast = FALSE, datum/z121_spell_sighting/spell, running_charge = FALSE)

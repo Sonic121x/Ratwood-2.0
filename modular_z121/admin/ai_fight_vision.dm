@@ -197,8 +197,66 @@
 		return FALSE
 	if(!isnull(pawn_ground?[tile]) && world.time <= pawn_ground[tile] + 2 SECONDS)
 		return TRUE
-	// 后续路线不写入通用记忆。只有到达上一落点后，才能按原观察时间迈出下一步。
-	return !isnull(rest_escape_seen_at) && world.time <= rest_escape_seen_at + 2 SECONDS && rest_escape_matches(from, tile, last_seen_tile)
+	return rest_memory_edge(from, tile)
+
+// 从当选终点沿父节点回溯。只保留亲眼看过的连贯路线，第一步真正落地后才启用余下部分。
+/datum/z121_ai_fight/proc/remember_melee_exit(turf/first, datum/PathNode/parent, turf/exit)
+	pending_melee_exit = null
+	if(!parent?.prevNode || !recovering_stamina || !uses_rest_footwork() || is_searching() || !sees(exit))
+		return
+	var/list/route = list(exit)
+	while(parent.prevNode)
+		if(!sees(parent.source))
+			return
+		if(parent.source != first)
+			route += parent.source
+		parent = parent.prevNode
+	queue_melee_exit(first, reverseRange(route), world.time)
+
+/datum/z121_ai_fight/proc/queue_melee_exit(turf/first, list/route, seen_at)
+	pending_melee_exit = list("origin" = fighter.loc, "from" = first, "route" = route, "target" = last_seen_tile,
+		"vision" = vision_revision, "control" = control_revision, "at" = world.time, "seen_at" = seen_at)
+
+// 即使第二格仍在长兵范围内，也能核实原先看见的第三格。每次只授权下一步，不重置目击时间。
+/datum/z121_ai_fight/proc/continue_melee_exit(start_at, deadline, datum/intent/incoming)
+	var/list/route = observed_melee_exit?["route"]
+	var/seen_at = observed_melee_exit?["seen_at"]
+	if(!length(route))
+		route = rest_escape_path
+		seen_at = rest_escape_seen_at
+	if(length(route) < 2 || isnull(seen_at) || !rest_memory_edge(fighter.loc, route[1]))
+		return
+	// 普通回气路线可以斜走，紧急避击每次只走正交步。不能用下一拍无法执行的斜步估算脱险时间。
+	if(!observed_melee_exit)
+		var/turf/from = fighter.loc
+		for(var/turf/tile as anything in route)
+			if(!tile || ISDIAGONALDIR(get_dir(from, tile)))
+				return
+			from = tile
+	var/list/visible = turn_view()
+	var/list/shooters = ranged_contacts(visible)
+	var/shots = ranged_exposure(fighter.loc, shooters, visible)
+	if(rest_route_problem(fighter.loc, last_seen_tile, incoming.reach, incoming, shooters, visible, shots, 0, deadline, observed_melee_exit, start_at))
+		return
+	if(attack_lane_clear(enemy.loc, route[length(route)], incoming, enemy, fighter))
+		return
+	queue_melee_exit(route[1], route.Copy(2), seen_at)
+	return route[1]
+
+// 不写入通用地面记忆。只允许从实际站位迈出刚目击过的一个正交步，不能借此延伸搜索。
+/datum/z121_ai_fight/proc/rest_memory_edge(turf/from, turf/tile)
+	if(!recovering_stamina || (!observed_melee_exit && isnull(rest_escape_seen_at)) || !from || !tile || from != fighter.loc)
+		return FALSE
+	if(!uses_rest_footwork() || is_searching() || is_blind(fighter))
+		return FALSE
+	if(tile.z != from.z || get_dist(from, tile) != 1 || ISDIAGONALDIR(get_dir(from, tile)) || pawn_ground_danger(tile))
+		return FALSE
+	if(!isnull(rest_escape_seen_at) && world.time <= rest_escape_seen_at + 2 SECONDS && rest_escape_matches(from, tile, last_seen_tile))
+		return TRUE
+	var/list/seen = observed_melee_exit
+	if(!seen || from != seen["from"] || tile != seen["route"][1] || world.time > seen["seen_at"] + 2 SECONDS)
+		return FALSE
+	return last_seen_tile == seen["target"] && enemy?.loc == last_seen_tile && vision_revision == seen["vision"] && control_revision == seen["control"]
 
 /datum/z121_ai_fight/proc/pawn_return_known(turf/from, turf/tile)
 	return pawn_ground && from && !warned_turfs[from] && !known_trap_on(from) && !burning_tiles[from] && pawn_memory_edge(from, tile) && !pawn_floor_seen(tile)

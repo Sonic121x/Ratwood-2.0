@@ -447,7 +447,7 @@
 	if(!tile || is_blind(fighter))
 		return FALSE
 	var/seen = chase_tile_visible(tile, visible)
-	if(!seen && !(uses_pawn_vision() && pawn_memory_edge(from, tile)))
+	if(!seen && !(uses_pawn_vision() ? pawn_memory_edge(from, tile) : rest_memory_edge(from, tile)))
 		return FALSE
 	if(!safe_footwork_step(from, tile, urgent = TRUE) || (recovering_stamina && !rest_walk_edge(from, tile)))
 		return FALSE
@@ -468,6 +468,8 @@
 	earliest[origin] = start_at
 	var/list/first_cost = list()
 	var/turf/best
+	var/datum/PathNode/best_parent
+	var/turf/best_exit
 	var/best_cost = INFINITY
 	var/max_severity = INFINITY
 	if(!strike)
@@ -514,6 +516,8 @@
 					cost += 6
 				if(cost < best_cost)
 					best = first
+					best_parent = node
+					best_exit = tile
 					best_cost = cost
 					if(!proposal["swings"] && !proposal["count"] && cost < 12)
 						clear_at = node.g
@@ -522,9 +526,15 @@
 			if(proposal["swings"] && ready + world.tick_lag > proposal["first_hit"])
 				continue
 			earliest[tile] = ready
-			var/datum/PathNode/z121_evasion/next = new(tile, null, ready, 0, node.nodes_traversed + 1)
+			var/datum/PathNode/z121_evasion/next = new(tile, node, ready, 0, node.nodes_traversed + 1)
 			next.first_step = first
 			frontier.Insert(next)
+	// 立即能脱险的落点优先。已有退路不会比新方案更慢时，避免为了重新看见终点而折返。
+	if(recovering_stamina && strike && !has_secondary_threat() && (!best || best_parent.prevNode))
+		var/turf/next_exit = continue_melee_exit(start_at, best ? min(best_parent.g, deadline) : deadline, strike)
+		if(next_exit)
+			return next_exit
+	remember_melee_exit(best, best_parent, best_exit)
 	return best
 
 /datum/z121_ai_fight/proc/handle_flank(reserve, datum/intent/main_swing, guarding = FALSE)

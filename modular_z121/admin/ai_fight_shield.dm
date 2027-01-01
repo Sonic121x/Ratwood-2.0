@@ -344,7 +344,7 @@
 	else
 		incoming = expected_enemy_strike()
 		at = rhythm_expected_at
-	if(!incoming?.masteritem || !melee_intent(incoming, incoming.masteritem) || incoming.masteritem != enemy.get_active_held_item() || isnull(at))
+	if(!incoming?.masteritem || !melee_intent(incoming, incoming.masteritem) || incoming.masteritem != enemy.get_active_held_item() || !visible_melee_weapon(enemy, incoming.masteritem) || isnull(at))
 		return
 	var/datum/status_effect/buff/clash/limbguard/guard_type = /datum/status_effect/buff/clash/limbguard
 	var/lead = at - world.time
@@ -365,12 +365,19 @@
 	rest_shield_choices++
 	dummy_record?.event("盾护回气", "[parse_zone(guard.protected_zone)]，仅等本轮来招")
 
+/datum/z121_ai_fight/proc/rest_shield_reserve()
+	var/datum/intent/incoming
+	if(!is_searching() && can_observe_enemy())
+		incoming = observed_charge_threat() || expected_enemy_strike()
+	return 2 * last_defense_budget(incoming) + 1
+
 // 护位维持会持续推迟回气。原生允许收盾时，只为即将结算的一击短暂保留，走位照常进行。
 /datum/z121_ai_fight/proc/review_rest_shield()
 	var/datum/status_effect/buff/clash/limbguard/guard = prepared_guard
 	if(QDELETED(guard) || world.time < fighter.toggle_timer)
 		return
-	if(!guard.is_active || evading || warned_turfs[fighter.loc] || !can_spend_stamina(1, defense_reserve(0)) || (guard.z121_rest_until && world.time > guard.z121_rest_until))
+	var/remaining = (recovering_stamina && guard.z121_rest_until) ? rest_shield_reserve() : defense_reserve(0)
+	if(!guard.is_active || evading || warned_turfs[fighter.loc] || !can_spend_stamina(1, remaining) || (guard.z121_rest_until && world.time > guard.z121_rest_until))
 		lower_prepared_guard()
 		return
 	// 预计命中和本轮决策可能同拍，避免在原生结算前抢先解除护位。
@@ -409,8 +416,6 @@
 		return "手臂受限"
 	if(pressed_intent || releasing || fighter.z121_attack_held() || fighter.is_swinging() || fighter.doing || fighter.pulledby || fighter.pulling || fighter.incapacitated() || fighter.restrained() || fighter.notransform || fighter.has_status_effect(/datum/status_effect/buff/clash))
 		return "自身动作受限"
-	if(recovering_stamina)
-		return "耐力储备不足"
 	var/cost = special_cost_or_reason(shield.special, shield, reserve, 0)
 	if(!isnum(cost))
 		return cost

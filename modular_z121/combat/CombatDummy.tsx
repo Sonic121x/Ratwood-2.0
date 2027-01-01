@@ -822,7 +822,7 @@ function Challenge() {
           </Box>
           <Box color="#ffbc96">
             <Icon name="triangle-exclamation" mr={1} />
-            外来攻击和环境伤害会中止对练，由此造成的伤亡不会恢复。
+            外来攻击和环境伤害不会中止对练。外伤保留，因外伤死亡不会复活。
           </Box>
         </Box>
       )}

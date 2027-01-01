@@ -318,10 +318,8 @@
 	// 两刀间隔恰等于招架冷却时，须在冷却末尾就能准备选区；实际结算仍由原生当场复查。
 	if(!can_parry_incoming(incoming, max(world.time, impact)))
 		return "来招结算时招架仍未就绪或朝向不符"
-	var/parry_budget = recent_defense_cost()
-	if(is_admin_pilot())
-		// 不能以可能交缠成功为由，切回本次来招已付不起的招架。
-		parry_budget = max(parry_budget, pilot_defense_cost(incoming, FALSE))
+	// 交缠失手仍需支付普通招架。所有身份都计入自身护甲额外消耗，保留原有对手信息权限。
+	var/parry_budget = max(recent_defense_cost(), pilot_defense_cost(incoming, FALSE, allow_profile = is_admin_pilot()))
 	if(!can_spend_stamina(0, parry_budget + 1) || (fighter.d_intent != INTENT_PARRY && has_secondary_threat()))
 		return "保留闪避"
 	var/level = bind_defense_skill()
@@ -339,7 +337,7 @@
 	if(rhythm_expected_at && rhythm_expected_at >= world.time - 0.1 SECONDS)
 		return rhythm_expected_at
 
-// 仅用于交缠和可靠退路同时可选的情况。不能回耐或即将自然回耐时优先避击。
+// 仅在能回耐且自然恢复尚远时，为交缠让出低收益动作。
 /datum/z121_ai_fight/proc/conserve_by_binding()
 	return !dummy_level && saving_stamina() && !rest_gain_near() && !HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA)
 
@@ -380,10 +378,10 @@
 	var/vulnerable = !!fighter.has_status_effect(/datum/status_effect/debuff/vulnerable)
 	if(incoming && (incoming.parriable_intent || vulnerable) && !isnull(impact) && world.time <= impact + grace && impact <= world.time + 0.3 SECONDS && can_observe_enemy())
 		var/obj/item/weapon = incoming.masteritem
-		if(weapon && !weapon.obj_broken && weapon == enemy.get_active_held_item() && weapon.alpha && weapon.invisibility <= fighter.see_invisible)
+		if(weapon && !weapon.obj_broken && weapon == enemy.get_active_held_item() && visible_melee_weapon(enemy, weapon))
 			if((!grace || (!enemy_attack_pending() && !known_enemy_guard())) && attack_lane_clear(enemy.loc, fighter.loc, incoming, enemy, fighter))
 				zone = expected_bind_zone(vulnerable)
-				if(!zone && visible_melee_weapon(enemy, weapon))
+				if(!zone)
 					zone = expected_bind_zone(vulnerable, by_area = TRUE)
 					by_area = !!zone
 	// 举架前只比较可用性，不改选区，也不把尚未执行的预判计入复盘。

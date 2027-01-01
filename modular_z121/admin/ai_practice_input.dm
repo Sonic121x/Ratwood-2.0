@@ -44,6 +44,13 @@
 /datum/z121_ai_fight/proc/movement_ready_at()
 	return player ? player.move_delay : npc_next_move
 
+// 本拍已经能走则立即提交。移动还在冷却时，下一次决策不能早于难度间隔和实际可执行的游戏刻。
+/datum/z121_ai_fight/proc/melee_step_ready_at()
+	var/ready = movement_ready_at()
+	if(ready <= world.time)
+		return world.time
+	return world.time + CEILING(max(ready, dummy_level?.next_decision_at) - world.time, world.tick_lag)
+
 // 每步后会重新面向最后目击点。规划沿用当轮接触状态，实际移动前按当前视野复核。
 /datum/z121_ai_fight/proc/moving_facing_enemy(live = FALSE)
 	return !is_searching() && last_seen_tile && last_seen_tile.z == fighter.z && (!live || can_observe_enemy())
@@ -129,6 +136,23 @@
 	fighter.update_charging_movespeed(pressed_intent)
 	npc_charge = new(fighter, pressed_intent)
 
+// 满蓄后的维持费按鼠标子系统逐拍扣除。两次战斗决策间可能刚付过一次招架费。
+/datum/z121_ai_fight/proc/drop_unsafe_charge(drain)
+	if(drain <= 0 || releasing || !pressed_intent || pressed_intent != fighter?.used_intent || !pilot_can_act() || HAS_TRAIT(fighter, TRAIT_INFINITE_STAMINA))
+		return FALSE
+	if(fighter.max_stamina - fighter.stamina - pilot_payment(drain) > last_defense_budget())
+		return FALSE
+	dummy_record?.event("取消蓄力", "维持后不足以安全防守一次")
+	cancel_press(restore_posture = FALSE)
+	return TRUE
+
+// 只收回本会话按下且尚未松开的左键。手动接管和施法仍交给原生鼠标处理。
+/client/update_to_mob(mob/living/L, seconds_per_tick)
+	if(charging && doneset && z121_fight && z121_fight.fighter == L && L.atkswinging == LEFT_CLICK && !L.channeling_spell)
+		if(z121_fight.press_mouse_revision == z121_fight_watch?.mouse_revision && L.used_intent && z121_fight.drop_unsafe_charge(L.used_intent.get_chargedrain(world.time - full_charge_time)))
+			return FALSE
+	return ..()
+
 // 与玩家的鼠标蓄力使用同一处理频率。松键后的攻击前摇仍需读取最终进度。
 /datum/z121_practice_charge
 	var/mob/living/carbon/human/pawn
@@ -136,6 +160,7 @@
 	var/started
 	var/duration
 	var/percent = 0
+	var/full_charge_time
 
 /datum/z121_practice_charge/New(mob/living/carbon/human/body, datum/intent/action)
 	..()
@@ -153,7 +178,15 @@
 		return PROCESS_KILL
 	if(percent < 100)
 		percent = min(100, 100 * (world.time - started) / duration)
-	else if(!pawn.stamina_add(intent.chargedrain))
+		return
+	// 原生 update_to_mob 先记下满蓄时刻，在下一次处理时才开始收取维持费。
+	if(isnull(full_charge_time))
+		full_charge_time = world.time
+		return
+	var/drain = intent.get_chargedrain(world.time - full_charge_time)
+	if(pawn.z121_combat_ai.drop_unsafe_charge(drain))
+		return PROCESS_KILL
+	if(!pawn.stamina_add(drain))
 		pawn.stop_attack()
 		return PROCESS_KILL
 

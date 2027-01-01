@@ -442,15 +442,8 @@
 	cancel_special_wait("目标变化")
 	// 转火作废原目标的拔刀计划。只保留原件已收好、空手待取的恢复请求，
 	// 转火后仍必须重新通过手位、控制权、装备位置、威胁和读条检查。
-	var/datum/z121_weapon_switch/restore
-	if(next.seen_now && weapon_switch && !weapon_switch.committing)
-		if(weapon_switch.finisher)
-			recover_stowed_weapon(weapon_switch)
-		if(weapon_switch?.restoring)
-			restore = weapon_switch
-			weapon_switch = null
 	if(weapon_switch)
-		cancel_weapon_switch()
+		recover_stowed_weapon(weapon_switch, keep_restore = TRUE)
 	var/previous = primary_foe.number
 	finish_attack_outcome()
 	save_foe_memory()
@@ -464,9 +457,7 @@
 	if(!is_searching())
 		lose_contact(switching = TRUE)
 	else
-		leave_watch()
-		recap_lost_time += world.time - lost_at
-		lost_at = null
+		end_contact_search()
 		vision_revision++
 	level_recap_finish(level_route, "切换主攻目标")
 	clear_level_tracking()
@@ -497,9 +488,8 @@
 		followup_switch(primary_foe, next)
 	primary_foe = next
 	enemy = target
-	if(restore && restore.revision == control_revision && restore.expires > world.time)
-		restore.target = target
-		weapon_switch = restore
+	if(weapon_switch?.restoring)
+		weapon_switch.target = target
 	restore_foe_memory()
 	bind_focus()
 	// 起手信号可能早于主攻切换。沿用真实起手时间，不能重算一次完整前摇。

@@ -1514,14 +1514,18 @@
 	if(skill && fighter.get_skill_level(skill) < SKILL_LEVEL_JOURNEYMAN)
 		return "熟练度不足（[special_skill_label(special, weapon)]）"
 	var/cost = special.stamcost < 1 ? special.stamcost * fighter.max_stamina : special.stamcost
-	if(fits_special_budget(reserve, cost, preview_balance))
+	var/shield_guard = istype(special, /datum/special_intent/limbguard) && istype(weapon, /obj/item/rogueweapon/shield)
+	if(!(shield_guard && recovering_stamina) && fits_special_budget(reserve, cost, preview_balance))
 		return cost
-	if(istype(special, /datum/special_intent/limbguard) && istype(weapon, /obj/item/rogueweapon/shield))
-		// 只为有明确拦截机会的盾护缩小额外余量。扣除启动费仍须留足完整防御及维持费用。
-		if(recovering_stamina || !can_spend_stamina(cost, max(reserve, defense_reserve(0)) + BASE_PARRY_STAMINA_DRAIN))
+	if(shield_guard)
+		// 回气时允许用防御储备启动盾护，落空也须付得起维持费和两次防御。只按当前实有耐力核算。
+		var/remaining = max(reserve, defense_reserve(0))
+		if(recovering_stamina)
+			remaining = max(remaining - cost, rest_shield_reserve())
+		var/upkeep = estimated_stamina_cost(BASE_PARRY_STAMINA_DRAIN)
+		if(!can_spend_stamina(cost, remaining + upkeep))
 			return "耐力储备不足"
-		var/payment = fighter.bodytemperature > BODYTEMP_HEAT_LEVEL_ONE_MAX ? ceil(cost * 1.5) : cost
-		if(fighter.max_stamina / 3 < payment + BASE_PARRY_STAMINA_DRAIN || !rest_shield_contact(null, TRUE))
+		if(fighter.max_stamina / 3 <= estimated_stamina_cost(cost) + upkeep || !rest_shield_contact(null, TRUE))
 			return "盾护回气收益不足"
 		return cost
 	return "耐力储备不足"
@@ -1675,8 +1679,6 @@
 		contact = last_seen_tile
 		escaping_swing = committed_threat()
 	var/guarding = istype(special, /datum/special_intent/limbguard)
-	if(guarding && recovering_stamina)
-		return FALSE
 	var/rest_deadline
 	var/selected_zone = plan["zone"]
 	if(guarding && istype(weapon, /obj/item/rogueweapon/shield) && !dummy_level?.basic)
@@ -1684,6 +1686,8 @@
 		rest_deadline = rest_shield_contact(selected_zone, TRUE)
 		if(!selected_zone || !rest_deadline)
 			return FALSE
+	else if(guarding && recovering_stamina)
+		return FALSE
 	var/atom/click_target = plan["target"]
 	if(!pilot_choices)
 		next_special_check = world.time + 1 SECONDS

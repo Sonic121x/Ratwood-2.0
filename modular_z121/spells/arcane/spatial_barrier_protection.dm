@@ -17,25 +17,31 @@
 
 // 直接设置伤害的效果也要区分新增损伤和治疗。
 /mob/living/carbon/human/setOxyLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getOxyLoss())
-		if(z121_has_spatial_barrier())
-			return FALSE
-		z121_dummy_safety?.before_loss(OXY)
-	return ..()
+	if(amount > getOxyLoss() && z121_has_spatial_barrier())
+		return FALSE
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(OXY)
+	. = ..()
+	z121_dummy_safety?.after_loss(OXY, training, absolute = TRUE)
 
 /mob/living/carbon/human/setToxLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getToxLoss())
-		if(z121_has_spatial_barrier())
-			return FALSE
-		z121_dummy_safety?.before_loss(TOX)
-	return ..()
+	if(amount > getToxLoss() && z121_has_spatial_barrier())
+		return FALSE
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(TOX)
+	. = ..()
+	z121_dummy_safety?.after_loss(TOX, training, absolute = TRUE)
 
 /mob/living/carbon/human/setCloneLoss(amount, updating_health = TRUE, forced = FALSE)
-	if(amount > getCloneLoss())
-		if(z121_has_spatial_barrier())
-			return FALSE
-		z121_dummy_safety?.before_loss(CLONE)
-	return ..()
+	if(amount > getCloneLoss() && z121_has_spatial_barrier())
+		return FALSE
+	if(!z121_dummy_safety)
+		return ..()
+	var/training = z121_dummy_safety.before_loss(CLONE)
+	. = ..()
+	z121_dummy_safety?.after_loss(CLONE, training, absolute = TRUE)
 
 /mob/living/carbon/human/adjustToxLoss(amount, updating_health = TRUE, forced = FALSE)
 	// 嗜毒种族将解毒反转为毒伤时，会在进入通用毒伤结算之前先失血。
@@ -46,9 +52,13 @@
 /obj/item/organ/ears/adjustEarDamage(ddmg, ddeaf)
 	if(ddmg > 0 && owner?.z121_has_spatial_barrier())
 		ddmg = 0
-	if(ddmg > 0 || ddeaf > 0)
-		owner?.z121_dummy_safety?.before_ear_damage(src)
-	return ..()
+	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
+	if(!record)
+		return ..()
+	var/training = record.training_damage()
+	var/datum/z121_dummy_damage/entry = record.track_organ(src, training)
+	. = ..()
+	entry?.observe_organ(src, training)
 
 // 旧伤仍保留，出血不扣血。主动付出的血量或耐力沿用各自的资源接口。
 /mob/living/carbon/human/bleed(amt)
@@ -93,10 +103,10 @@
 /obj/item/bodypart/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
 	if(owner?.z121_has_spatial_barrier())
 		return null
-	if(dam > 0)
-		owner?.z121_dummy_safety?.before_injury(user)
+	var/datum/z121_dummy_safety/foreign_hit = owner?.z121_dummy_safety?.exclude_attack(user)
 	owner?.z121_combat_ai?.observe_shield_contact(src, user, zone_precise, weapon)
 	. = ..()
+	foreign_hit?.end_exclusion()
 	if(user?.z121_combat_ai?.pilot_choices && istype(., /datum/wound) && !istype(., /datum/wound/dynamic))
 		user.z121_combat_ai.confirm_pilot_critical(owner, weapon, zone_precise)
 
@@ -109,9 +119,14 @@
 /obj/item/bodypart/add_embedded_object(obj/item/embedder, silent = FALSE, crit_message = FALSE, entry_side = EMBED_ENTRY_FRONT)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
-	if(embedder && owner?.z121_dummy_safety?.before_injury())
-		owner.z121_dummy_safety.embedded[embedder] = src
-	return ..(embedder, silent, crit_message, entry_side)
+	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
+	var/training = record?.training_damage()
+	. = ..(embedder, silent, crit_message, entry_side)
+	if(. && !QDELETED(record) && (embedder in embedded_objects))
+		if(training)
+			record.embedded[embedder] = src
+		else
+			record.embedded -= embedder
 
 /obj/item/bodypart/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
 	if(owner?.z121_has_spatial_barrier())
@@ -119,10 +134,18 @@
 	var/datum/z121_dummy_safety/record = owner?.z121_dummy_safety
 	if(!record)
 		return ..()
+	var/datum/z121_dummy_safety/foreign_hit = record.exclude_attack(user)
+	// 原生重爆炸写满肢体伤害后直接调用 dismember，即使抵抗成功也不能回退这次覆盖。
+	if(record.external_depth && !user && brute_dam == max_damage)
+		var/datum/z121_dummy_damage/entry = record.part_damage[src]
+		if(entry)
+			entry.refundable -= BRUTE
+			entry.observe(BRUTE, brute_dam)
 	var/obj/item/bodypart/previous = record.detaching_part
 	var/list/prior_stress = record.capture_limb_stress(src)
 	record.detaching_part = src
 	. = ..()
+	foreign_hit?.end_exclusion()
 	if(!QDELETED(record))
 		record.detaching_part = previous
 		if(. && prior_stress)
@@ -132,15 +155,16 @@
 /obj/item/bodypart/chest/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
-	if(dismemberable)
-		owner?.z121_dummy_safety?.before_injury(user)
-	return ..()
+	var/datum/z121_dummy_safety/foreign_hit = owner?.z121_dummy_safety?.exclude_attack(user)
+	. = ..()
+	foreign_hit?.end_exclusion()
 
 /obj/item/bodypart/head/dullahan/dismember(dam_type = BRUTE, bclass = BCLASS_CUT, mob/living/user, zone_precise = src.body_zone, damage = 0, vorpal = FALSE)
 	if(owner?.z121_has_spatial_barrier())
 		return FALSE
-	owner?.z121_dummy_safety?.limb_struck(src)
-	return ..()
+	var/datum/z121_dummy_safety/foreign_hit = owner?.z121_dummy_safety?.exclude_attack(user)
+	. = ..()
+	foreign_hit?.end_exclusion()
 
 /mob/living/carbon/human/death(gibbed, nocutscene = FALSE)
 	if(z121_has_spatial_barrier())
@@ -149,7 +173,7 @@
 	if(!record || stat == DEAD)
 		return ..()
 	// 种族和护命效果仍可能拒绝死亡。实际死亡信号会先于本次原生调用返回。
-	record.training_death = !gibbed && (record.training_damage() || record.training_hypoxia())
+	record.training_death = !gibbed && (record.training_damage() || record.training_blood_death())
 	. = ..()
 	if(!QDELETED(record) && stat != DEAD)
 		record.training_death = FALSE
@@ -170,9 +194,14 @@
 	return ..()
 
 /mob/living/carbon/human/ex_act(severity, target, epicenter, devastation_range, heavy_impact_range, light_impact_range, flame_range)
-	z121_dummy_safety?.interrupt()
 	if((severity != EXPLODE_DEVASTATE && severity != EXPLODE_HEAVY) || !z121_has_spatial_barrier())
-		return ..()
+		var/datum/z121_dummy_safety/record = z121_dummy_safety
+		if(!record)
+			return ..()
+		record.external_depth++
+		. = ..()
+		record.end_exclusion()
+		return
 	// 重爆炸会把 limb.brute_dam 直接写满。保留冲击控制、火焰和内容物的爆炸事件。
 	contents_explosion(severity, target, epicenter, devastation_range, heavy_impact_range, light_impact_range, flame_range)
 	SEND_SIGNAL(src, COMSIG_ATOM_EX_ACT, severity, target, epicenter, devastation_range, heavy_impact_range, light_impact_range, flame_range)

@@ -191,7 +191,7 @@
 /datum/z121_ai_fight/proc/can_answer_rest_pressure()
 	if(dummy_level || !recovering_stamina || rest_reply_used || rest_control_used || isnull(rest_no_exit_at) || rest_no_exit_at != world.time || length(rest_escape_path))
 		return FALSE
-	if(!rest_buffer_reason() || rest_gain_near() || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || is_searching() || targeting_disabled() || recovering_from_clash())
+	if((!rest_buffer_reason() && !rest_refund_opening()) || rest_gain_near() || HAS_TRAIT(fighter, TRAIT_FROZEN_STAMINA) || is_searching() || targeting_disabled() || recovering_from_clash())
 		return FALSE
 	if(moving || world.time < movement_ready_at() || !can_walk_for_combat() || !defense_available() || fighter.doing || fighter.restrained() || evading || unsafe_for_reply() || other_trap_on(fighter.loc))
 		return FALSE

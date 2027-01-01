@@ -348,7 +348,7 @@
 	opened_challenge_mode = FALSE
 	opening_mind = null
 	log_admin("[log_label]，开始战斗。")
-	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "[opponent_name]对练开始！攻击可致残或致死。战后仅恢复本场对练伤势，外来伤亡不恢复。")
+	announce(lethal ? "真实厮杀开始！你昏迷、入睡或濒死后，[opponent_name]仍会攻击你，可能致死。" : "[opponent_name]对练开始！攻击可致残或致死。外伤不会中止对练，战后仅恢复人偶造成的伤势。因外伤死亡不会复活。")
 
 /datum/z121_practice_round/combat_dummy/proc/check_victim(mob/living/source, atom/victim)
 	SIGNAL_HANDLER
@@ -413,8 +413,6 @@
 		reason = "准备中止（[opening_stage]）。[reason]"
 	else if(wrestling_violation)
 		reason = "违规中止，挑战者使用了[wrestling_violation]。"
-	else if(safety?.outside)
-		reason = "对练中止，外来或非对练伤害不予恢复。"
 	else if(!QDELETED(target) && target.stat == DEAD)
 		// 场次的死亡信号可能先于战斗会话收到，趁实际伤害回执仍在时记录归属。
 		if(lethal && fight)
