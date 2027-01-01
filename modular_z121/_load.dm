@@ -321,6 +321,7 @@
 #include "weapons/magic_bow_status.dm"
 #include "weapons/magic_bow_adjustment.dm"
 #include "weapons/moonlight_greatsword.dm"
+#include "weapons/diamond_sword.dm"
 #include "weapons/blacksteel_weapons.dm"
 #include "weapons/blacksteel_scabbards.dm"
 #include "crafting/blacksteel_weapons.dm"

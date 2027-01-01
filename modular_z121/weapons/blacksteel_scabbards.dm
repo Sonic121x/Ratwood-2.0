@@ -1,24 +1,26 @@
 // 普通入鞘由组件拼接图态，直接刷新和武器移出则由鞘本身处理。
 // 仅在新图集中有对应的鞘型和刀柄组合时切换，拔出后恢复原图集。
-/obj/item/rogueweapon/scabbard/proc/z121_select_blacksteel_scabbard(obj/item/rogueweapon/blade)
+/obj/item/rogueweapon/scabbard/proc/z121_select_scabbard_icon(obj/item/rogueweapon/blade)
 	var/blacksteel_icons = 'modular_z121/icon/weapons/blacksteel_scabbards.dmi'
-	if(blade && icon_exists(blacksteel_icons, "[initial(icon_state)]_[blade.sheathe_icon]"))
-		icon = blacksteel_icons
+	var/diamond_icons = 'modular_z121/weapons/diamond_sword.dmi'
+	var/scabbard_icons = istype(blade, /obj/item/rogueweapon/sword/diamond) ? diamond_icons : blacksteel_icons
+	if(blade && icon_exists(scabbard_icons, "[initial(icon_state)]_[blade.sheathe_icon]"))
+		icon = scabbard_icons
 		return TRUE
-	if(icon == blacksteel_icons)
+	if(icon == blacksteel_icons || icon == diamond_icons)
 		icon = initial(icon)
 		return TRUE
 	return FALSE
 
 /obj/item/rogueweapon/scabbard/update_icon(mob/living/user)
-	z121_select_blacksteel_scabbard(hol_comp?.sheathed)
+	z121_select_scabbard_icon(hol_comp?.sheathed)
 	return ..()
 
 // 召回或强制移出只会刷新背带本体。让组件恢复空背带，避免在武器图集中查找背带图态。
 /obj/item/rogueweapon/scabbard/gwstrap/update_icon(mob/living/user)
 	if(hol_comp && !istype(src, /obj/item/rogueweapon/scabbard/gwstrap/nodachi))
 		var/current_icon = hol_comp.sheathed ? hol_comp.sheathed.icon : icon
-		if(current_icon == 'modular_z121/icon/weapons/blacksteel32.dmi' || current_icon == 'modular_z121/icon/weapons/blacksteel64.dmi')
+		if(current_icon == 'modular_z121/icon/weapons/blacksteel32.dmi' || current_icon == 'modular_z121/icon/weapons/blacksteel64.dmi' || current_icon == 'modular_z121/weapons/diamond_sword.dmi')
 			return hol_comp.update_icon(user)
 	return ..()
 
@@ -31,7 +33,7 @@
 		bracers.icon_state = "bracersheath_combatknife"
 		return
 	var/obj/item/rogueweapon/scabbard/scabbard = parent
-	if(istype(scabbard) && scabbard.z121_select_blacksteel_scabbard(sheathed) && isliving(source))
+	if(istype(scabbard) && scabbard.z121_select_scabbard_icon(sheathed) && isliving(source))
 		// eat_sword 直接调用时，操作者在第一个参数。传给原逻辑以同步手持、腰挂和背挂。
 		return ..(scabbard, source)
 	return ..()
