@@ -331,6 +331,7 @@
 	desc = "这套护甲更重外形胜于实用，适合展示威势而非真正厮杀。陈旧的镀金花纹正缓缓失去光泽。"
 	icon_state = "shadowplate"
 	item_state = "shadowplate"
+	flags_inv = HIDEBOOB
 	armor_class = ARMOR_CLASS_MEDIUM
 	allowed_race = NON_DWARVEN_RACE_TYPES
 
@@ -498,6 +499,7 @@
 	name = "钢胸甲"
 	desc = "基础款钢制胸甲。轻便且耐用。弩矢大概会直接穿透，但箭矢未必。"
 	body_parts_covered = COVERAGE_VEST
+	flags_inv = HIDEBOOB
 	icon_state = "cuirass"
 	item_state = "cuirass"
 	armor = ARMOR_PLATE
@@ -559,8 +561,9 @@
 	is_gold = TRUE
 	name = "金色胸甲"
 	icon_state = "goldcuirass"
-	desc = "一件璀璨夺目的纯金胸甲，配有垂甲以增加覆盖。它套在丝绸衬里的护甲 \
-	衣之上，以确保穿戴者的绝对舒适，而神圣徽记则由倾斜的甲片精心拼成。"
+	flags_inv = HIDEBOOB
+	desc = "一件璀璨夺目的纯金胸甲，配有垂甲以扩大防护范围。胸甲下配有一件丝绸衬里的武装短衣， \
+	令穿戴者倍感舒适。神圣的徽记由倾斜的甲片精心拼成。"
 	armor = ARMOR_INDESTRUCTIBLE //Renders its wearer completely invulnerable to damage. The caveat is, however..
 	max_integrity = ARMOR_INT_SIDE_GOLD // ..is that it's extraordinarily fragile, especially against blunt damage.
 	armor_class = ARMOR_CLASS_HEAVY
@@ -735,6 +738,7 @@
 	desc = "雕刻感十足的青铜胸甲，内衬兽皮以提升穿着舒适。甲片被精心锻造 \
 	成普赛多尼亚古代英雄般的雕像体态。  穿上它会令你充满决心。"
 	body_parts_covered = CHEST | VITALS | LEGS
+	flags_inv = HIDEBOOB
 	icon_state = "bronzecuirass"
 	armor = ARMOR_BRONZE
 	smeltresult = /obj/item/ingot/bronze

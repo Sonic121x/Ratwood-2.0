@@ -1,0 +1,4 @@
+author: "IronDragoon"
+delete-after: True
+changes:
+  - bugfix: "薄血吸血鬼不会再因「巨根」造成的血量下降而耗尽命髓。"

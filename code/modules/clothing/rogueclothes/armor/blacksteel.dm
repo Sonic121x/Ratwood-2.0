@@ -48,6 +48,7 @@
 	name = "黑钢胸甲"
 	desc = "由黑钢锻造的基础胸甲。它比普通钢材稍微耐用一些。"
 	body_parts_covered = COVERAGE_TORSO
+	flags_inv = HIDEBOOB
 	icon_state = "grenzelcuirass"
 	item_state = "grenzelcuirass"
 	sleeved = 'icons/roguetown/clothing/onmob/helpers/stonekeep_merc.dmi'

@@ -189,44 +189,44 @@
 	if(in_use)
 		. += span_warning("它正在旋转，发出嗡嗡声。")
 
-/obj/item/construct_skill_core/attack(mob/living/T, mob/U)
-	if(!ishuman(U))
+/obj/item/construct_skill_core/attack(mob/living/target, mob/attacker)
+	if(!ishuman(attacker))
 		return
-	var/mob/living/user = U
-	if(!ishuman(T))
-		to_chat(user, span_warning("[T]不是构装体，使用它不会有效果。"))
+	var/mob/living/user = attacker
+	if(!ishuman(target))
+		to_chat(user, span_warning("[target]不是构装体，使用它不会有效果。"))
 		return
 
-	var/mob/living/carbon/human/M = T
-	if(!M.construct)
-		if(user == M)
+	var/mob/living/carbon/human/golem = target
+	if(!golem.construct)
+		if(user == golem)
 			to_chat(user, span_warning("我不是构装体，使用它不会有效果。"))//Golems can't upgrade themselves anyway, but I think it's at least somewhat useful to say something when an organic tries to use it on themselves
 		else
-			to_chat(user, span_warning("[M]不是构装体，使用它不会有效果。"))
+			to_chat(user, span_warning("[golem]不是构装体，使用它不会有效果。"))
 		return
 	if(user.construct && !self_usable)
 		to_chat(user, span_warning("我无法改造构装体，必须请别人帮忙。"))//Golems NEED to ask organics to modify them.
 		return
 	if(user.get_skill_level(/datum/skill/craft/engineering) < 3 && !self_usable) //need to be at least level 3 skill level in engineering to use this
-		to_chat(user, span_warning("我摆弄着[src]，试图将其正确植入[M]体内，但我的技术还不够娴熟。"))
+		to_chat(user, span_warning("我摆弄着[src]，试图将其正确植入[golem]体内，但我的技术还不够娴熟。"))
 		return
 	if(in_use)
 		to_chat(user, span_warning("还不行——[src]仍在运转。"))
 		return
 
 	var/list/learnable_skills = list()
-	var/datum/sleep_adv/advancement = M.mind?.sleep_adv // 自定义修改：按接受安装角色的技能经验筛选并复核升级资格
+	var/datum/sleep_adv/advancement = golem.mind?.sleep_adv // 自定义修改：按接受安装角色的技能经验筛选并复核升级资格
 	if(!advancement)
 		return
 	for(var/skill_type in SSskills.all_skills)
 		var/datum/skill/skill = GetSkillRef(skill_type)
-		if(skill in M.skills?.known_skills)
+		if(skill in golem.skills?.known_skills)
 			if(advancement.enough_sleep_xp_to_advance(skill_type, 1))
 				learnable_skills += skill
 				// 自定义修改：直接保存可升级的技能对象，供目标选择并按所选技能结算。
 
 	if(!length(learnable_skills))//don't waste the core if we can't use it
-		to_chat(user, span_warning("[M]没有可以提升的技能。"))
+		to_chat(user, span_warning("[golem]没有可以提升的技能。"))
 		return
 
 	in_use = TRUE
@@ -234,20 +234,18 @@
 	var/time_to_upgrade = 130
 	time_to_upgrade -= (user.get_skill_level(/datum/skill/craft/engineering) * 10)//starts at 10 seconds normally, reduced by 1 second per each engineering skill level above 3
 
-	user.visible_message(span_notice("[user]将[src]抵在[M]的头部。"), span_notice("我开始将[src]植入[M]的头部。"))
-	if(!do_mob(user, M, time_to_upgrade, extra_checks = CALLBACK(src, PROC_REF(can_continue_installation), user, M))) // 自定义修改：安装读条期间持续检查接触条件
+	user.visible_message(span_notice("[user]将[src]抵在[golem]的头部。"), span_notice("我开始将[src]植入[golem]的头部。"))
+	if(!do_mob(user, golem, time_to_upgrade, extra_checks = CALLBACK(src, PROC_REF(can_continue_installation), user, golem))) // 自定义修改：安装读条期间持续检查接触条件
 		disable()
 		return
 
-	var/datum/skill/skill_choice = input(M, "提升自己的技能。","技能") as null|anything in learnable_skills
-	if(QDELETED(src))
-		return
-	if(!can_continue_installation(user, M) || M.mind?.sleep_adv != advancement) // 自定义修改：确认选择时再次检查目标、距离和持有状态
-		disable()
-		return
+	var/datum/skill/skill_choice = input(golem, "提升自己的技能。","技能") as null|anything in learnable_skills
+	if(QDELETED(src)) return
+	if(!can_continue_installation(user, golem) || golem.mind?.sleep_adv != advancement) // 自定义修改：确认选择时再次检查目标、距离和持有状态
+		disable(); return
 	if(!(skill_choice in learnable_skills))
 		disable() // 自定义修改：取消选择后复位拓展器，恢复使用和熔炼
-		user.visible_message(span_notice("[src]在[user]手中停止运转。"), span_notice("[src]关闭了。也许[M]还不想提升技能？"))
+		user.visible_message(span_notice("[src]在[user]手中停止运转。"), span_notice("[src]关闭了。也许[golem]还不想提升技能？"))
 		return
 	var/chosen_skill_type = skill_choice.type // 自定义修改：按实际选中的技能结算，支持列表中的每一项
 	if(!advancement.enough_sleep_xp_to_advance(chosen_skill_type, 1))
@@ -255,12 +253,12 @@
 		user.visible_message(span_notice("[src]在[user]手中嘶响后停了下来。"), span_notice("[src]嘶响后恢复了静止状态。"))
 		return
 	advancement.adjust_sleep_xp(chosen_skill_type, -advancement.get_requried_sleep_xp_for_skill(chosen_skill_type, 1))
-	M.adjust_skillrank(chosen_skill_type, 1, FALSE)
-	M.visible_message(span_notice("[M]吸收了[src]。"), span_notice("我将[src]吸收入体内，技艺更加精进。"))
-	if(M.get_skill_level(chosen_skill_type) >= 4)
-		to_chat(M, span_boldgreen("在[LOWER_TEXT(skill_choice.name)]方面获得如此精湛的造诣，堪称真正的凯旋。"))
-		M.adjust_triumphs(1)
-	M.allmig_reward++
+	golem.adjust_skillrank(chosen_skill_type, 1, FALSE)
+	golem.visible_message(span_notice("[golem]吸收了[src]。"), span_notice("我将[src]吸收入体内，技艺更加精进。"))
+	if(golem.get_skill_level(chosen_skill_type) >= 4)
+		to_chat(golem, span_boldgreen("在[LOWER_TEXT(skill_choice.name)]方面获得如此精湛的造诣，堪称真正的凯旋。"))
+		golem.adjust_triumphs(1)
+	golem.allmig_reward++
 	qdel(src)
 
 /obj/item/construct_skill_core/proc/disable() //reset it to inactive mode to be paired later on

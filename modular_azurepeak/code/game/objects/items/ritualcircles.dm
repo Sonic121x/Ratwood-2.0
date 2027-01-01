@@ -1407,30 +1407,41 @@
 		loc.visible_message(span_cult("巨钩从符文中伸出，刺入[target]的脚踝，将其拖到符文上，又刺入其手腕。灵辉从胸口被扯出，重新凝成护甲。 "))
 	addtimer(CALLBACK(src, PROC_REF(zizoarmaments_stage2), target), 20)
 
-/datum/outfit/job/roguetown/darksteelrite/pre_equip(mob/living/carbon/human/H)
-	..()
-	var/list/items = list()
-	items |= H.get_equipped_items(TRUE)
-	for(var/I in items)
-		H.dropItemToGround(I, TRUE)
-	H.drop_all_held_items()
+/// Drops everything worn or held, except for the wearer's own hide, which is destroyed for good when dropped.
+/mob/living/carbon/human/proc/strip_worn_gear()
+	for(var/obj/item/worn_item as anything in get_equipped_items(TRUE))
+		if(worn_item.item_flags & SKIN_ARMOR)
+			continue
+		dropItemToGround(worn_item, TRUE)
+	drop_all_held_items()
 
-	var/helmets = list("阿凡泰因巴尔布特盔 - 带面罩", "阿凡泰因蛙嘴盔 - 强化护颈", "阿凡泰因护鼻盔", "阿凡泰因狼面护鼻盔 - 带面罩")
-	var/helmet_choice = input(H, "选择你的头盔。", "来自那位女士的庇护") as anything in helmets
+/// Clears the armor and shirt this outfit would grant if the wearer's own hide already fills those slots.
+/datum/outfit/job/roguetown/proc/skip_skin_armor_slots(mob/living/carbon/human/wearer)
+	if(wearer.wear_armor?.item_flags & SKIN_ARMOR)
+		armor = null
+	if(wearer.wear_shirt?.item_flags & SKIN_ARMOR)
+		shirt = null
+
+/datum/outfit/job/roguetown/darksteelrite/pre_equip(mob/living/carbon/human/wearer)
+	..()
+	wearer.strip_worn_gear()
+
+	var/helmets = list("BARBUTE - VISORED", "FROGMOUTH - NECK PROTECTION", "BASCINET", "VOLF-FACE - VISORED")
+	var/helmet_choice = input_translation_choice(wearer, "选择你的头盔。", "来自那位女士的庇护", helmets, get_darksteel_rite_choice_labels(), required = TRUE)
 	switch(helmet_choice)
-		if("阿凡泰因巴尔布特盔 - 带面罩")
+		if("BARBUTE - VISORED")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/zizo
-		if("阿凡泰因蛙嘴盔 - 强化护颈")
+		if("FROGMOUTH - NECK PROTECTION")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/frogmouth/zizo
-		if("阿凡泰因护鼻盔")
+		if("BASCINET")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/knight/zizo
-		if("阿凡泰因狼面护鼻盔 - 带面罩")
+		if("VOLF-FACE - VISORED")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate/zizo
 
-	var/armors = list("重甲：阿凡泰因全身板甲", "中甲：阿凡泰因织纹锁甲")
-	var/armors_choice = input(H, "选择你的护甲。", "来自那位女士的庇护") as anything in armors
+	var/armors = list("HEAVY ARMOR", "MEDIUM ARMOR")
+	var/armors_choice = input_translation_choice(wearer, "选择你的护甲。", "来自那位女士的庇护", armors, get_darksteel_rite_choice_labels(), required = TRUE)
 	switch(armors_choice)
-		if("重甲：阿凡泰因全身板甲")
+		if("HEAVY ARMOR")
 			armor = /obj/item/clothing/suit/roguetown/armor/plate/full/zizo
 			pants = /obj/item/clothing/under/roguetown/platelegs/zizo
 			gloves = /obj/item/clothing/gloves/roguetown/plate/zizo
@@ -1438,7 +1449,7 @@
 			shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/zizo
 			wrists = /obj/item/clothing/wrists/roguetown/bracers/zizo
 			neck = /obj/item/clothing/neck/roguetown/bevor/zizo
-		if("中甲：阿凡泰因织纹锁甲")
+		if("MEDIUM ARMOR")
 			armor = /obj/item/clothing/suit/roguetown/armor/plate/fluted/zizo
 			pants = /obj/item/clothing/under/roguetown/platelegs/medium/zizo
 			shoes = /obj/item/clothing/shoes/roguetown/boots/armor/avantyne/zizo
@@ -1447,32 +1458,33 @@
 			wrists = /obj/item/clothing/wrists/roguetown/bracers/zizo
 			neck = /obj/item/clothing/neck/roguetown/bevor/zizo
 
-	var/weapons = list("阿凡泰因大剑", "阿凡泰因长剑", "阿凡泰因刺剑", "阿凡泰因战刀", "阿凡泰因钩镰", "阿凡泰因单手剑") // Funny evyl names
-	var/weapons_choice = input(H, "选择你的武器。", "来自那位女士的兵刃") as anything in weapons
+	var/weapons = list("Absolutio - (greatsword)", "Vindicatio - (longsword)", "Damnatio - (rapier)", "Perditio - (kriegmesser)", "Messis - (billhook)", "Devotio - (arming sword)") // Funny evyl names
+	var/weapons_choice = input_translation_choice(wearer, "选择你的武器。", "来自那位女士的兵刃", weapons, get_darksteel_rite_choice_labels(), required = TRUE)
 	switch(weapons_choice)
-		if("阿凡泰因大剑")
+		if("Absolutio - (greatsword)")
 			r_hand = /obj/item/rogueweapon/greatsword/avantyne
 			l_hand = /obj/item/rogueweapon/scabbard/gwstrap
-		if("阿凡泰因长剑")
+		if("Vindicatio - (longsword)")
 			r_hand = /obj/item/rogueweapon/sword/long/zizo
 			l_hand = /obj/item/rogueweapon/shield/tower/metal/zizo
-		if("阿凡泰因刺剑")
+		if("Damnatio - (rapier)")
 			r_hand = /obj/item/rogueweapon/sword/rapier/zizo
 			l_hand = /obj/item/rogueweapon/shield/tower/metal/zizo
-		if("阿凡泰因战刀")
+		if("Perditio - (kriegmesser)")
 			r_hand = /obj/item/rogueweapon/sword/long/kriegmesser/zizo
 			l_hand = /obj/item/rogueweapon/shield/tower/metal/zizo
-		if("阿凡泰因钩镰")
+		if("Messis - (billhook)")
 			r_hand = /obj/item/rogueweapon/spear/billhook/zizo
 			l_hand = /obj/item/rogueweapon/shield/tower/metal/zizo
-			if(HAS_TRAIT(H, TRAIT_RITUALIST))
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
-		if("阿凡泰因单手剑")
+			if(HAS_TRAIT(wearer, TRAIT_RITUALIST))
+				wearer.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
+		if("Devotio - (arming sword)")
 			r_hand = /obj/item/rogueweapon/sword/arming/zizo
 			l_hand = /obj/item/rogueweapon/shield/tower/metal/zizo
+	skip_skin_armor_slots(wearer)
 
-	H.mind.RemoveSpell(/datum/action/cooldown/spell/mending)
-	H.mind.AddSpell(new /datum/action/cooldown/spell/mending/lesser)
+	wearer.mind.RemoveSpell(/datum/action/cooldown/spell/mending)
+	wearer.mind.AddSpell(new /datum/action/cooldown/spell/mending/lesser)
 
 /obj/structure/ritualcircle/zizo/proc/zizoconversion(mob/living/carbon/human/target)
 	if(!target || QDELETED(target) || target.loc != loc)
@@ -1676,15 +1688,9 @@
 	to_chat(victim, span_cult("你感到阿斯特拉塔赐予的贵族之礼被剥夺，非人诸神正以它为食！"))
 	return TRUE
 
-/datum/outfit/job/roguetown/gildedrite/pre_equip(mob/living/carbon/human/H)
+/datum/outfit/job/roguetown/gildedrite/pre_equip(mob/living/carbon/human/wearer)
 	..()
-	var/list/items = list()
-	items |= H.get_equipped_items(TRUE)
-	for(var/obj/item/I in items)
-		if(istype(I, /obj/item/clothing/suit/roguetown/armor/regenerating/skin))//dont remove nat armor
-			continue
-		H.dropItemToGround(I, TRUE)
-	H.drop_all_held_items()
+	wearer.strip_worn_gear()
 	armor = /obj/item/clothing/suit/roguetown/armor/plate/full/matthios
 	pants = /obj/item/clothing/under/roguetown/platelegs/matthios
 	shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/hauberk/matthios
@@ -1694,7 +1700,7 @@
 	head = /obj/item/clothing/head/roguetown/helmet/heavy/matthios
 	neck = /obj/item/clothing/neck/roguetown/chaincoif/chainmantle/matthios
 	var/weapons = list("Gilded Warflail", "Emancipator (Longsword)", "Drakkyrmaw (Katar)", "Kingslayer (Kriegmesser)")
-	var/weapon_choice = input_translation_choice(H, "选择你的武器。", "马西奥斯的兵刃", weapons, list("Gilded Warflail" = "鎏金战枷", "Emancipator (Longsword)" = "解放者（长剑）", "Drakkyrmaw (Katar)" = "金龙之口（拳刃）", "Kingslayer (Kriegmesser)" = "弑王者（战刀）"))
+	var/weapon_choice = input_translation_choice(wearer, "选择你的武器。", "马西奥斯的兵刃", weapons, required = TRUE)
 	switch(weapon_choice)
 		if("Gilded Warflail")
 			backr = /obj/item/rogueweapon/flail/peasantwarflail/matthios
@@ -1704,13 +1710,10 @@
 			l_hand = /obj/item/rogueweapon/katar/drakkyrmaw
 		if("Kingslayer (Kriegmesser)")
 			backr = /obj/item/rogueweapon/sword/long/oathbreaker_matthios
-	if(istype(H.wear_armor, /obj/item/clothing/suit/roguetown/armor/regenerating/skin))//prevents getting free gilded armor for your hedge knight buddy if you have natural armor
-		armor = null
-	if(istype(H.wear_shirt, /obj/item/clothing/suit/roguetown/armor/regenerating/skin))
-		shirt = null
+	skip_skin_armor_slots(wearer)//prevents getting free gilded armor for your hedge knight buddy if you have natural armor
 
-	H.mind.RemoveSpell(/datum/action/cooldown/spell/mending)
-	H.mind.AddSpell(new /datum/action/cooldown/spell/mending/lesser)
+	wearer.mind.RemoveSpell(/datum/action/cooldown/spell/mending)
+	wearer.mind.AddSpell(new /datum/action/cooldown/spell/mending/lesser)
 
 /obj/structure/ritualcircle/matthios/proc/matthiosconversion(mob/living/carbon/human/target)
 	if(!target || QDELETED(target) || target.loc != loc)
@@ -1890,16 +1893,12 @@
 	victim.emote("painscream", forced = TRUE)
 	return TRUE
 
-/datum/outfit/job/roguetown/viciousrite/pre_equip(mob/living/carbon/human/H)
+/datum/outfit/job/roguetown/viciousrite/pre_equip(mob/living/carbon/human/wearer)
 	..()
-	var/list/items = list()
-	items |= H.get_equipped_items(TRUE)
-	for(var/I in items)
-		H.dropItemToGround(I, TRUE)
-	H.drop_all_held_items()
+	wearer.strip_worn_gear()
 
 	var/helmets = list("VICIOUS HELMET", "VICIOUS SKULLHELM")
-	var/helmet_choice = input_translation_choice(H, "选择你的头盔。", "格拉加尔的武备", helmets, required = TRUE)
+	var/helmet_choice = input_translation_choice(wearer, "选择你的头盔。", "格拉加尔的武备", helmets, required = TRUE)
 	switch(helmet_choice)
 		if("VICIOUS HELMET")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/graggar
@@ -1907,7 +1906,7 @@
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/graggar/skull
 
 	var/armors = list("MEDIUM ARMOR", "HEAVY ARMOR")
-	var/armor_choice = input_translation_choice(H, "选择你的护甲。", "格拉加尔的武备", armors, required = TRUE)
+	var/armor_choice = input_translation_choice(wearer, "选择你的护甲。", "格拉加尔的武备", armors, required = TRUE)
 	switch(armor_choice)
 		if("MEDIUM ARMOR")
 			armor = /obj/item/clothing/suit/roguetown/armor/plate/fluted/graggar
@@ -1929,7 +1928,7 @@
 			mask = /obj/item/clothing/mask/rogue/facemask/steel/graggar
 
 	var/weapons = list("Sanguis - (tomahawk and targe)", "Carnifex - (two-handed greataxe)")
-	var/weapon_choice = input_translation_choice(H, "选择你的武器。", "暴力之刃", weapons, required = TRUE)
+	var/weapon_choice = input_translation_choice(wearer, "选择你的武器。", "暴力之刃", weapons, required = TRUE)
 	switch(weapon_choice)
 		if("Sanguis - (tomahawk and targe)")
 			r_hand = /obj/item/rogueweapon/stoneaxe/woodcut/steel/graggar
@@ -1939,6 +1938,7 @@
 			l_hand = /obj/item/rogueweapon/scabbard/gwstrap
 
 	cloak = /obj/item/clothing/cloak/graggar
+	skip_skin_armor_slots(wearer)
 
 /obj/structure/ritualcircle/graggar/proc/graggarconversion(mob/living/carbon/human/target)
 	if(!target || QDELETED(target) || target.loc != loc)
@@ -2510,18 +2510,14 @@
 	addtimer(CALLBACK(src, PROC_REF(psydonstrip_stage2), target), 20)
 
 //Dropping rite armour. Or, well, basically everything.
-/datum/outfit/job/roguetown/rite_strip/pre_equip(mob/living/carbon/human/H)
+/datum/outfit/job/roguetown/rite_strip/pre_equip(mob/living/carbon/human/wearer)
 	..()
-	var/list/items = list()
-	items |= H.get_equipped_items(TRUE)
-	for(var/I in items)
-		H.dropItemToGround(I, TRUE)
-	H.drop_all_held_items()
-	var/obj/item/chastity/device = H.chastity_device
+	wearer.strip_worn_gear()
+	var/obj/item/chastity/device = wearer.chastity_device
 	if(device)
-		device.remove_chastity(H) // because ritual name is FREEDOM and I find it funny
+		device.remove_chastity(wearer) // because ritual name is FREEDOM and I find it funny
 		if(!QDELETED(device))
-			device.forceMove(get_turf(H))
+			device.forceMove(get_turf(wearer))
 
 /obj/structure/ritualcircle/abyssor_alt_inactive/proc/dreamarmor_stage2(mob/living/carbon/human/target)
 	playsound(loc, 'sound/combat/hits/onmetal/grille (2).ogg', 50)

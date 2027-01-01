@@ -217,60 +217,60 @@
 /datum/outfit/job/roguetown/mercenary/crocsass/pre_equip(mob/living/carbon/human/H)
 	..()
 	if(H.mind)
-		var/weapons = list("镀金卓尔弩","短弓","獠牙匕首","双持卓尔钩镰刀","双持潜猎者镰刃","双持卓尔绍特尔弯刀","双持鞭吻 - 最低力量 10", "双持卓尔软剑 - 最低力量 10")
-		var/weapon_choice = input(H, "选择你的武器。", "你如何取人性命？") as anything in weapons
+		var/weapons = list("Slurbow","Shortbow","Dual Daggers","Dual Hookswords","Dual Falx","Dual Sabers","Dual Shotel","Dual Whips - 10 STR Min", "Dual Urumi - 10 STR Min")
+		var/weapon_choice = input_crocs_assassin_weapon(H, weapons)
 		switch(weapon_choice)
-			if("镀金卓尔弩")
+			if("Slurbow")
 				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/combat/knives, SKILL_LEVEL_EXPERT, TRUE)
 				r_hand = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/slurbow/stalker
 				beltl = /obj/item/rogueweapon/sword/falx/stalker//backup
 				beltr =  /obj/item/quiver/bolts/
-			if("短弓")
+			if("Shortbow")
 				H.adjust_skillrank_up_to(/datum/skill/combat/bows, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/combat/knives, SKILL_LEVEL_EXPERT, TRUE)
 				r_hand = /obj/item/rogueweapon/sword/falx/stalker//backup
 				backr = /obj/item/gun/ballistic/revolver/grenadelauncher/bow
 				beltr = /obj/item/quiver/poisonarrows/
-			if("獠牙匕首")
+			if("Dual Daggers")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/knives, SKILL_LEVEL_EXPERT, TRUE)
 				beltl = /obj/item/rogueweapon/scabbard/sheath
 				r_hand = /obj/item/rogueweapon/huntingknife/idagger/steel/dirk
-			if("双持卓尔钩镰刀")
+			if("Dual Hookswords")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				backr = /obj/item/rogueweapon/scabbard/sword
 				beltl = /obj/item/rogueweapon/scabbard/sword
 				beltr = /obj/item/rogueweapon/sword/sabre/hook/stalker
 				r_hand = /obj/item/rogueweapon/sword/sabre/hook/stalker
-			if("双持潜猎者镰刃")
+			if("Dual Falx")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				backr = /obj/item/rogueweapon/scabbard/sword
 				beltl = /obj/item/rogueweapon/scabbard/sword
 				beltr = /obj/item/rogueweapon/sword/falx/stalker
 				r_hand = /obj/item/rogueweapon/sword/falx/stalker
-			if("双持潜猎者军刀")
+			if("Dual Sabers")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				backr = /obj/item/rogueweapon/scabbard/sword
 				beltl = /obj/item/rogueweapon/scabbard/sword
 				beltr = /obj/item/rogueweapon/sword/sabre/stalker
 				r_hand = /obj/item/rogueweapon/sword/sabre/stalker
-			if("双持卓尔绍特尔弯刀")
+			if("Dual Shotel")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
 				backr = /obj/item/rogueweapon/scabbard/sword
 				beltl = /obj/item/rogueweapon/scabbard/sword
 				beltr = /obj/item/rogueweapon/sword/long/shotel/stalker
 				r_hand = /obj/item/rogueweapon/sword/long/shotel/stalker
-			if("双持鞭吻 - 最低力量 10")//hilarious
+			if("Dual Whips - 10 STR Min")//hilarious
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_EXPERT, TRUE)
 				beltr = /obj/item/rogueweapon/whip/spiderwhip
 				beltl = /obj/item/rogueweapon/whip/spiderwhip
-			if("双持卓尔软剑 - 最低力量 10")
+			if("Dual Urumi - 10 STR Min")
 				ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_EXPERT, TRUE)
 				beltr = /obj/item/rogueweapon/whip/urumi/spider

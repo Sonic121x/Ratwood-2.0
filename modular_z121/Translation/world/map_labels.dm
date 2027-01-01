@@ -1,5 +1,12 @@
 /proc/get_update_map_display(value)
 	var/static/list/labels = list(
+		"Fritz the Grenchensnacker" = "格伦钦斯纳克 Fritz",
+		"Fritz, the guild's pet grenchensnacker, not even they are too sure where he came from." = "Fritz 是工匠行会养的格伦钦斯纳克。就连行会里的人也说不清它是从哪儿来的。",
+		"Mimi the Fox" = "狐狸 Mimi",
+		"Mimi the guild's pet fox." = "Mimi 是工匠行会养的狐狸。",
+		"raw silver" = "银矿石",
+		"This piece of silver ore looks off..." = "这块银矿石看起来有些不对劲……",
+		"This piece of gold ore looks off..." = "这块金矿石看起来有些不对劲……",
 		"Painter Common Bedroom" = "绘梦师集体寝室", "Painter Bedroom" = "绘梦师寝室",
 		"Painter Kitchen" = "绘梦师厨房", "Painter Vault" = "绘梦师宝库", "Painter Temple" = "绘梦师神殿",
 		"Voice's Chambers" = "沧海之声寝室", "Ritual Room" = "仪式室", "Sail Home" = "扬帆返航",

@@ -1,0 +1,4 @@
+author: "ariaworld"
+delete-after: True
+changes:
+  - rscadd: "新增「连环防御」。使用「防御」意图成功招架或闪避后，短时间内更容易挡开或躲过其他对手的攻击。详情见「防御」意图说明。"

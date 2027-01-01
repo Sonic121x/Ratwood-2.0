@@ -173,8 +173,9 @@
 	)
 	return labels[effect_id] || effect_id
 
-/proc/get_update_choice_display(value)
-	var/static/list/weapons = list(
+// 单独构建译名表，避免大量装备名称占满 DM 的全局初始化过程。
+/proc/build_update_choice_labels()
+	return list(
 		"Yes" = "是", "No" = "否",
 		"Small Game" = "小角色", "Highwayman" = "拦路匪", "Realm Boogeyman" = "国度梦魇",
 		"Path of the Dreamer (offense)" = "梦者之道（进攻）", "Path of the Painter (support)" = "绘梦之道（辅助）",
@@ -257,6 +258,10 @@
 		"MIND - Keen Ears & Cicerone" = "心智：敏锐听觉与向导才能",
 		"MATTER - Extra Coinage & Financial Acumen" = "财富：额外钱币与鉴价本领",
 		"Chosen of Matthios" = "马西奥斯的神选者",
+		"Gilded Warflail" = /obj/item/rogueweapon/flail/peasantwarflail/matthios::name,
+		"Emancipator (Longsword)" = "解放者（长剑）",
+		"Drakkyrmaw (Katar)" = "金龙之口（拳刃）",
+		"Kingslayer (Kriegmesser)" = "弑王者（战刀）",
 		"VICIOUS HELMET" = /obj/item/clothing/head/roguetown/helmet/heavy/graggar::name,
 		"VICIOUS SKULLHELM" = /obj/item/clothing/head/roguetown/helmet/heavy/graggar/skull::name,
 		"MEDIUM ARMOR" = "中甲", "HEAVY ARMOR" = "重甲",
@@ -269,6 +274,9 @@
 		"Stunner - Dazed Debuff" = "断头震击（使对手晕眩）",
 		"Headbutt - Vulnerable Debuff" = "头槌（使对手易伤）"
 	)
+
+/proc/get_update_choice_display(value)
+	var/static/list/weapons = build_update_choice_labels()
 	if(value in weapons)
 		return weapons[value]
 	if(value == "Arbalest")
@@ -277,6 +285,23 @@
 		return "燧枪手"
 	var/static/list/labels = list("None" = "无", "Elvish Saber" = "精灵军刀", "Elvish Dagger" = "精灵匕首", "Holy See" = "格伦泽尔霍夫特教廷", "Orthodoxy" = "奥塔瓦正教会", "Misdeed" = "轻罪")
 	return labels[value] || value
+
+/proc/get_darksteel_rite_choice_labels()
+	var/static/list/labels = list(
+		"BARBUTE - VISORED" = "阿凡泰因巴尔布特盔 - 带面罩",
+		"FROGMOUTH - NECK PROTECTION" = "阿凡泰因蛙嘴盔 - 强化护颈",
+		"BASCINET" = /obj/item/clothing/head/roguetown/helmet/heavy/knight/zizo::name,
+		"VOLF-FACE - VISORED" = "阿凡泰因狼面护鼻盔 - 带面罩",
+		"HEAVY ARMOR" = "重甲：阿凡泰因全身板甲",
+		"MEDIUM ARMOR" = "中甲：阿凡泰因织纹锁甲",
+		"Absolutio - (greatsword)" = /obj/item/rogueweapon/greatsword/avantyne::name,
+		"Vindicatio - (longsword)" = /obj/item/rogueweapon/sword/long/zizo::name,
+		"Damnatio - (rapier)" = /obj/item/rogueweapon/sword/rapier/zizo::name,
+		"Perditio - (kriegmesser)" = /obj/item/rogueweapon/sword/long/kriegmesser/zizo::name,
+		"Messis - (billhook)" = /obj/item/rogueweapon/spear/billhook/zizo::name,
+		"Devotio - (arming sword)" = /obj/item/rogueweapon/sword/arming/zizo::name,
+	)
+	return labels
 
 /proc/get_bandit_poster_display(value)
 	if(value == "The Justiciary of [SSmapping.map_adjustment.realm_name]")

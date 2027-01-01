@@ -33,6 +33,7 @@
 	name = "武装短衣"
 	desc = "一件专为征战织就的有领短衣。外展的衣领与袖口让人活动自如，紧密的织法则能抵挡远处射来的致命箭矢。"
 	icon_state = "dgamb"
+	flags_inv = HIDEBOOB
 	body_parts_covered = COVERAGE_ALL_BUT_HANDLEGS
 	color = null
 	chunkcolor = null

@@ -313,6 +313,11 @@
 		revert_cast()
 		return FALSE
 
+	if(istype(target, /mob/living/simple_animal/hostile/boss))
+		to_chat(user, span_warning("[target] 太过强大，不会听从我的召唤。"))
+		revert_cast()
+		return FALSE
+
 	target.faction = list("[user.mind.current.real_name]_faction") //only user faction
 	target.visible_message(span_notice("[target] 转过头来，开始听从 [user] 的召唤！"))
 	if(ishuman(target))

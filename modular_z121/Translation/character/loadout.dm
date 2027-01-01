@@ -1,3 +1,12 @@
+/proc/input_crocs_assassin_weapon(mob/user, list/values)
+	var/static/list/names = list(
+		"Slurbow" = "镀金卓尔弩", "Shortbow" = "短弓", "Dual Daggers" = "双持獠牙匕首",
+		"Dual Hookswords" = "双持卓尔钩镰刀", "Dual Falx" = "双持潜猎者镰刃",
+		"Dual Sabers" = "双持潜猎者军刀", "Dual Shotel" = "双持卓尔绍特尔弯刀",
+		"Dual Whips - 10 STR Min" = "双持鞭吻 - 最低力量 10", "Dual Urumi - 10 STR Min" = "双持卓尔软剑 - 最低力量 10"
+	)
+	return input_translation_choice(user, "选择你的武器。", "你如何取人性命？", values, names, TRUE)
+
 /proc/input_updated_loadout_display(mob/user, list/values, prompt)
 	var/static/list/names = list(
 		"Light Armor" = "轻甲", "Medium Armor" = "中甲",
