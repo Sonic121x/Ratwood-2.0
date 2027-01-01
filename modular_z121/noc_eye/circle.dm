@@ -246,12 +246,21 @@
 				consume += pile.Copy(1, need + 1)
 			for(var/obj/item/I as anything in consume)
 				qdel(I)
+			var/held_count = 0
 			for(var/i in 1 to recipe.yield_count)
+				var/obj/item/product
 				if(recipe.lesson)
-					new /obj/item/noc_lesson(loc, recipe.lesson)
+					product = new /obj/item/noc_lesson(user.loc, recipe.lesson)
 				else
-					new recipe.product(loc)
-			to_chat(user, span_notice("月纹收拢，阵心留下[recipe.yield_count]件[recipe.title]。"))
+					product = new recipe.product(user.loc)
+				if(user.put_in_active_hand(product) || user.put_in_inactive_hand(product))
+					held_count++
+			var/delivery = "落在我脚下"
+			if(held_count == recipe.yield_count)
+				delivery = "落入我手中"
+			else if(held_count)
+				delivery = "中有[held_count]件落入我手中，另[recipe.yield_count - held_count]件落在我脚下"
+			to_chat(user, span_notice("月纹收拢，[recipe.yield_count]件[recipe.title][delivery]。"))
 		if("chant", "restore")
 			if(!research_tier || !noc_edit_chant(user, params, action == "restore"))
 				return FALSE

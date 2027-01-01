@@ -72,8 +72,10 @@
 		list(/datum/action/cooldown/spell/z121/invoked/shrink, /datum/action/cooldown/spell/z121/invoked/projectile/aphrodisiac),
 	)
 	var/list/inks = list(
-		list(/obj/item/magic/melded/t1 = 4), list(/obj/item/magic/melded/t1 = 2), list(/obj/item/magic/melded/t2 = 2),
-		list(/obj/item/magic/melded/t4 = 2, /obj/item/magic/melded/t3 = 2),
+		list(/obj/item/magic/melded/t1 = 1),
+		list(/obj/item/magic/melded/t1 = 1),
+		list(/obj/item/magic/melded/t2 = 1),
+		list(/obj/item/magic/melded/t4 = 1, /obj/item/magic/melded/t3 = 1),
 	)
 	for(var/level in 1 to length(lessons))
 		var/list/cost = inks[level]
