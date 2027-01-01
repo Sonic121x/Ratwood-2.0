@@ -66,7 +66,7 @@
 		to_chat(H, span_warning("我需要腾出一只带有利爪的手，脱下手套才能抓挠。"))
 		return FALSE
 	set_extended(H, !extended)
-	to_chat(H, span_notice(extended ? "我伸出利爪，准备抓挠。" : "我收起利爪，准备出拳。"))
+	to_chat(H, span_notice((extended ? "我伸出利爪，准备抓挠。" : "我收起利爪，准备出拳。")))
 	return TRUE
 
 /datum/action/avali_claws/proc/set_extended(mob/living/carbon/human/H, enabled)
