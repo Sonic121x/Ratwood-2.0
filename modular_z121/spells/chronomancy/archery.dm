@@ -53,8 +53,8 @@
 	S.pulse_damage = round(power * 0.8 + 0.5)
 	S.armor_penetration = P.armor_penetration
 	S.npc_simple_damage_mult = echo ? min(3, P.npc_simple_damage_mult) : P.npc_simple_damage_mult
-	S.def_zone = check_zone(H.zone_selected)
-	S.true_aim = TRUE
+	S.def_zone = P.def_zone || H.zone_selected
+	H.apply_spell_accuracy(S)
 	S.recoverable = ammo
 	if(ammo)
 		ammo.forceMove(S)
@@ -145,7 +145,7 @@
 	if(--pending || !length(impacts) || QDELETED(H))
 		return
 	var/turf/first = impacts[1]
-	first.visible_message(span_danger("奇点箭将在 0.6 秒后收缩，周围两格的空间开始扭曲！"))
+	first.visible_message(span_danger("奇点箭周围的光线骤然弯折，碎石正向箭尖飞去！"))
 	var/datum/z121_fight_wave/chrono/wave = new(H, 6, "奇点收缩")
 	for(var/turf/T as anything in impacts)
 		time_fx(T, "gravity", 2, 6, wave)

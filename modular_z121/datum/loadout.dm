@@ -29,3 +29,12 @@
 	name = "磨损的零点圣域征召者兜帽"
 	path = /obj/item/clothing/head/roguetown/roguehood/zero_sanctum/weathered
 	triumph_cost = 3
+
+/datum/loadout_item/zero_sanctum_march_coat
+	name = "零点圣域征召者行军大衣（仿制品）"
+	path = /obj/item/clothing/cloak/zero_sanctum/march
+
+/datum/loadout_item/zero_sanctum_march_kepi
+	name = "零点圣域征召者行军帽（仿制品）"
+	path = /obj/item/clothing/head/roguetown/helmet/leather/sanctum_kepi
+	triumph_cost = 3

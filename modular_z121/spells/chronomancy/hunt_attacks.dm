@@ -36,13 +36,15 @@
 	playsound(get_turf(src), 'sound/magic/cosmic_expansion.ogg', 48, TRUE)
 	visible_message(span_danger("[src]胸前的沙漏骤然裂开，周围的光线随之扭曲！"))
 	var/list/witnesses = list()
-	for(var/mob/living/L in contributors + list(hunt_owner?.parent))
+	for(var/mob/living/L in contributors + list(hunt_owner?.owner?.parent))
 		if(L.client && is_valid_hunt_target(L))
 			witnesses |= L
 	var/question = "你知道他们为什么选择我们吗？"
 	var/answer = "因为无论我们死在哪里，对他们而言，那都已经是过去了。"
 	var/words = span_danger("[src]说：「[question]」<br>「[answer]」")
-	audible_message(words, hearing_distance = vision_range, runechat_message = "[question] [answer]", ignored_mobs = witnesses)
+	audible_message(words, hearing_distance = vision_range, ignored_mobs = witnesses)
+	// 同一角色的新头顶文字会替换上一条，两句合并显示。
+	show_hunt_dialogue("[question]<br>[answer]", src, vision_range)
 	for(var/mob/living/L in witnesses)
 		to_chat(L, words)
 	log_game("[src]在 [AREACOORD(src)] 进入第二阶段，剩余生命 [health]/[maxHealth]。")

@@ -48,10 +48,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/status = percent >= 100 ? "崩溃" : (percent >= 90 ? "濒临崩溃" : (percent >= 70 ? "不稳定" : "稳定"))
 	items += "时空专修：[C.specialty || "尚未专修"]"
 	items += "悖论：[C.paradox]/[cap]（[round(percent)]% · [status]）"
+	items += "意志加成：悖论上限 +[C.will_paradox_bonus()]（超出 10 的每点意志 +10）"
 	items += "自然恢复：[C.paradox_regen_rate()]/秒"
 	var/hunt_line = C.hunt_status()
 	if(hunt_line)
 		items += hunt_line
+	if(!C.hunt_disabled && C.assignment)
+		items += C.side_status()
 	if(C.mage)
 		items += "维持中的物质屏障：[length(C.walls)] 道（具现 [C.count_summoned_walls()]/[CHRONO_WALL_MAX]）"
 	else
@@ -125,6 +128,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 
 /datum/component/chronomancy/RegisterWithParent()
 	var/mob/living/carbon/human/H = parent
+	main_case = new(src)
+	side_case = new(src, TRUE)
 	hunt_disabled = chrono_is_ascendant_faith(H)
 	H.AddElement(/datum/element/relay_attackers)
 	RegisterSignal(H, SIGNAL_REMOVETRAIT(TRAIT_TIME_WARDEN), PROC_REF(lost))
@@ -132,9 +137,11 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	RegisterSignal(H, COMSIG_MOVABLE_MOVED, PROC_REF(prune))
 	RegisterSignal(H, COMSIG_ATOM_WAS_ATTACKED, PROC_REF(owner_attacked))
 	RegisterSignal(H, COMSIG_ITEM_EQUIPPED, PROC_REF(owner_equipped))
+	RegisterSignal(H, COMSIG_MOB_ITEM_ATTACK, PROC_REF(established_swing))
 	START_PROCESSING(SSobj, src)
 	add_verb(H, /mob/living/carbon/human/proc/chrono_status)
 	if(!hunt_disabled)
+		add_verb(H, /mob/living/carbon/human/proc/chrono_requisition)
 		add_verb(H, /mob/living/carbon/human/proc/chrono_hunt_retrieve)
 	sync_faith_policy()
 
@@ -143,7 +150,10 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(!ishuman(H) || !chrono_is_ascendant_faith(H))
 		return
 	hunt_disabled = TRUE
-	release_hunt()
+	return_gems()
+	remove_verb(H, /mob/living/carbon/human/proc/chrono_requisition)
+	main_case.release_hunt()
+	side_case.release_hunt()
 	hunt_stage = 0
 	hunt_completed = FALSE
 	paradox_regen_bonus = 0
@@ -159,10 +169,12 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 
 /datum/component/chronomancy/UnregisterFromParent()
 	STOP_PROCESSING(SSobj, src)
-	UnregisterSignal(parent, list(SIGNAL_REMOVETRAIT(TRAIT_TIME_WARDEN), COMSIG_LIVING_DEATH, COMSIG_MOVABLE_MOVED, COMSIG_ATOM_WAS_ATTACKED, COMSIG_ITEM_EQUIPPED))
+	UnregisterSignal(parent, list(SIGNAL_REMOVETRAIT(TRAIT_TIME_WARDEN), COMSIG_LIVING_DEATH, COMSIG_MOVABLE_MOVED, COMSIG_ATOM_WAS_ATTACKED, COMSIG_ITEM_EQUIPPED, COMSIG_MOB_ITEM_ATTACK))
+	remove_verb(parent, /mob/living/carbon/human/proc/chrono_requisition)
 	QDEL_NULL(hound_command)
 	clear_time()
-	release_hunt()
+	QDEL_NULL(main_case)
+	QDEL_NULL(side_case)
 	remove_verb(parent, /mob/living/carbon/human/proc/chrono_status)
 	remove_verb(parent, /mob/living/carbon/human/proc/chrono_hunt_retrieve)
 
@@ -171,6 +183,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(clearing)
 		return
 	clearing = TRUE
+	return_gems()
+	quartermaster = null
 	clear_attunements()
 	disarm()
 	prey = null
@@ -225,9 +239,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 
 /datum/component/chronomancy/proc/prune()
 	SIGNAL_HANDLER
+	sync_dust_focus()
+	var/mob/living/carbon/human/H = parent
+	if(ishuman(H))
+		main_case?.hunt_check_arrival(H)
+		side_case?.hunt_check_arrival(H)
 	if(!length(echoes))
 		return
-	var/mob/living/H = parent
 	for(var/obj/structure/time_echo/E in echoes.Copy())
 		if(QDELETED(E) || !isturf(H.loc) || E.z != H.z || get_dist(H, E) > 7)
 			qdel(E)
@@ -248,12 +266,15 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		time_fx(parent, "paradox")
 		next_paradox_fx = world.time + 2 SECONDS
 	sync_weapon_watch()
-	hunt_tick()
+	main_case.hunt_tick()
+	side_case.hunt_tick()
 	refresh_pinned_actions()
 	if(H.client?.stat_tab == "时空守卫" && H.client.stat_panel?.is_ready())
 		H.client.stat_panel.send_message("chrono_status", H.get_chrono_status_items())
 
 /datum/component/chronomancy/proc/refresh()
+	sync_dust_focus()
+	paradox = min(paradox, paradox_cap())
 	if(!busy && paradox && world.time >= recover_at)
 		var/ticks = 1 + FLOOR((world.time - recover_at) / 10, 1)
 		paradox = max(0, paradox - ticks * paradox_regen_rate())
@@ -321,9 +342,13 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/component/chronomancy/proc/paradox_base_regen()
 	return 2
 
+/datum/component/chronomancy/proc/will_paradox_bonus()
+	var/mob/living/H = parent
+	return max(0, H.STAWIL - 10) * 10
+
 /datum/component/chronomancy/proc/full_paradox_cap()
 	var/base = paradox_base_cap()
-	return clamp(paradox_max, base, base + 50)
+	return clamp(paradox_max, base, base + 50) + will_paradox_bonus()
 
 /datum/component/chronomancy/proc/paradox_cap(extra_links = 0)
 	return round(full_paradox_cap() * (100 - 20 * (length(attuned_allies) + extra_links)) / 100)
@@ -332,7 +357,11 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	return 100 * (isnull(value) ? paradox : value) / paradox_cap()
 
 /datum/component/chronomancy/proc/paradox_regen_rate()
-	return paradox_base_regen() + paradox_regen_bonus
+	var/rate = paradox_base_regen() + paradox_regen_bonus
+	var/mob/living/carbon/human/H = parent
+	if(ishuman(H) && istype(H.wear_ring, /obj/item/clothing/ring/homeward))
+		rate *= 1.25
+	return rate
 
 /datum/component/chronomancy/proc/change(amount)
 	if(!amount)
@@ -345,7 +374,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/percent = paradox_percent()
 	var/previous = paradox_percent(old)
 	if((old < cap && paradox >= cap) || (previous < 70 && percent >= 70))
-		to_chat(parent, span_warning("现实正在崩解！悖论 [paradox]/[cap]。"))
+		to_chat(parent, span_warning("耳边响起无数个自己的低语，眼前的现实正在崩解！"))
 	if(percent <= 75)
 		paradox_heartbeat_armed = TRUE
 	if(previous < 80 && percent >= 80)
@@ -396,20 +425,70 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/percent = C ? C.paradox_percent(p) : 0
 	return ..(base_cost * (percent >= 90 ? 1.3 : (percent >= 70 ? 1.15 : 1)))
 
+/datum/component/chronomancy/proc/can_spend_paradox(amount, feedback = FALSE, extra_links = 0)
+	if(amount <= 0)
+		return TRUE
+	var/space = paradox_cap(extra_links) - paradox
+	if(amount <= space)
+		return TRUE
+	if(feedback)
+		to_chat(parent, span_warning("时流已经不堪重负。这次需要 [amount] 点余量，只剩 [max(0, space)] 点。"))
+	return FALSE
+
+/datum/action/cooldown/spell/chrono/proc/has_paradox_room(datum/component/chronomancy/C, feedback)
+	return C && C.can_spend_paradox(strain, feedback)
+
 /datum/action/cooldown/spell/chrono/check_cost(feedback = TRUE)
-	. = ..()
+	var/datum/component/chronomancy/C = owner?.GetComponent(/datum/component/chronomancy)
+	. = has_paradox_room(C, feedback) && ..()
 	if(!.)
 		paradox_price = null
 
 /datum/action/cooldown/spell/chrono/proc/precast_requirements(mob/living/carbon/human/H, datum/component/chronomancy/C, feedback = TRUE, atom/target)
 	return TRUE
 
+// 仰视时从头顶开口选点，俯视时从原生观察视角所在的开口选点。
+// 跨层 get_dist 不能用作射程检查，按施法者与落点的水平距离计算。
+/datum/action/cooldown/spell/chrono/proc/visible_ground_across_z(mob/living/H, turf/target)
+	var/turf/start = get_turf(H)
+	if(!allow_cross_z || !start || !target || abs(start.z - target.z) != 1)
+		return FALSE
+	if(max(abs(start.x - target.x), abs(start.y - target.y)) > cast_range)
+		return FALSE
+	if(target.density && !istype(src, /datum/action/cooldown/spell/chrono/dust) && !istype(src, /datum/action/cooldown/spell/chrono/crystal))
+		return FALSE
+	var/turf/eye = get_turf(H.client?.eye)
+	var/turf/upper
+	var/turf/lower
+	if(target.z > start.z)
+		lower = start
+		upper = GET_TURF_ABOVE(start)
+		if(!upper || upper != eye || !isopenspace(upper) || upper.platform_atom_count || !H.can_zTravel(upper, UP, lower))
+			return FALSE
+		return target in view(cast_range, upper)
+	// 直接点透空地时只允许正下方的目标。俯视可从相邻开口向外瞄准。
+	lower = eye?.z == target.z ? eye : target
+	upper = GET_TURF_ABOVE(lower)
+	if(!upper || upper.z != start.z || !isopenspace(upper) || GET_TURF_BELOW(upper) != lower)
+		return FALSE
+	if(lower == eye && get_dist(start, upper) > 2)
+		return FALSE
+	if(!(upper in view(cast_range, start)) || !H.can_zTravel(lower, DOWN, upper))
+		return FALSE
+	return target in view(cast_range, lower)
+
 /datum/action/cooldown/spell/chrono/before_cast(atom/cast_on)
 	var/mob/living/carbon/human/H = owner
 	var/datum/component/chronomancy/C = H?.GetComponent(/datum/component/chronomancy)
-	if(!C || !precast_requirements(H, C, TRUE, cast_on))
+	if(!has_paradox_room(C, TRUE) || !precast_requirements(H, C, TRUE, cast_on))
 		paradox_price = null
 		return SPELL_CANCEL_CAST
+	if(allow_cross_z)
+		var/turf/target = get_turf(cast_on)
+		if(target && target.z != H.z && !visible_ground_across_z(H, target))
+			to_chat(H, span_warning("我需要透过开口看清相邻楼层的落点。"))
+			paradox_price = null
+			return SPELL_CANCEL_CAST
 	return ..()
 
 /datum/action/cooldown/spell/chrono/on_start_charge()
@@ -457,9 +536,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		if(feedback)
 			to_chat(H, span_warning("正在引导另一项时空技艺。"))
 		return FALSE
-	if(strain > 0 && C.paradox + strain > C.paradox_cap())
-		if(feedback)
-			to_chat(H, span_warning("此次施法会超过悖论上限。"))
+	if(!has_paradox_room(C, feedback))
 		return FALSE
 	return precast_requirements(H, C, feedback, null)
 
@@ -470,29 +547,28 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		paradox_price = null
 		return FALSE
 	C.refresh()
-	if(strain > 0 && C.paradox + strain > C.paradox_cap())
+	if(!has_paradox_room(C, TRUE))
 		paradox_price = null
 		return FALSE
 	var/turf/aim = get_turf(cast_on)
 	if(click_to_activate)
 		var/aim_ok
-		if(istype(src, /datum/action/cooldown/spell/chrono/bolt) || istype(src, /datum/action/cooldown/spell/chrono/ashes))
+		if(aim && aim.z != H.z)
+			aim_ok = visible_ground_across_z(H, aim)
+		else if(istype(src, /datum/action/cooldown/spell/chrono/bolt) || istype(src, /datum/action/cooldown/spell/chrono/ashes))
 			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && aim != get_turf(H)
-		else if(istype(src, /datum/action/cooldown/spell/chrono/crystal))
-			aim_ok = aim && time_clear(H, aim, cast_range, H)
-		else if(istype(src, /datum/action/cooldown/spell/chrono/dust))
-			var/datum/action/cooldown/spell/chrono/dust/D = src
-			aim_ok = aim && time_clear(H, aim, cast_range, D.disassemble_mode ? null : H)
-		else if(istype(src, /datum/action/cooldown/spell/chrono/wall))
-			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && (aim in view(cast_range, H))
-		else if(istype(src, /datum/action/cooldown/spell/chrono/reverse))
-			aim_ok = aim && aim.z == H.z && get_dist(H, aim) <= cast_range && aim != get_turf(H) && (aim in view(cast_range, H))
+		else if(allow_cross_z || istype(src, /datum/action/cooldown/spell/chrono/wall) || istype(src, /datum/action/cooldown/spell/chrono/stabilize) || istype(src, /datum/action/cooldown/spell/chrono/repel) || istype(src, /datum/action/cooldown/spell/chrono/warden/mine))
+			// 定点法术看落点，落点周围的扩散仍由各自的遮挡规则决定。
+			aim_ok = chrono_visible_tile(H, aim, cast_range) && (!aim.density || istype(src, /datum/action/cooldown/spell/chrono/dust) || istype(src, /datum/action/cooldown/spell/chrono/crystal))
+		else if(istype(src, /datum/action/cooldown/spell/chrono/reverse) || istype(src, /datum/action/cooldown/spell/chrono/dust))
+			aim_ok = aim != get_turf(H) && chrono_visible_tile(H, aim, cast_range)
 		else
 			aim_ok = aim && !aim.density && time_clear(H, aim, cast_range)
 		if(!aim_ok)
 			to_chat(H, span_warning("目标超出视野或路径受阻。"))
 			paradox_price = null
 			return FALSE
+	var/committed_strain = strain
 	C.busy = TRUE
 	var/success = perform(H, C, cast_on)
 	if(!QDELETED(C))
@@ -507,35 +583,36 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		return FALSE
 	time_fx(H)
 	H.visible_message(span_notice("[H]施展了[name]。"), span_notice("你施展了[name]。"))
-	C.change(strain)
+	C.change(committed_strain)
 	..()
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/proc/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
 	return FALSE
 
-// 动态屏障及关闭的门也会截断法术。落点允许是被选中的屏障。
-/proc/time_clear(atom/from, turf/dest, reach, mob/living/through_own_wall = null)
+// 定点选取只检查视野和射程，透过窗口或屏障也能选择可见的落点。
+/proc/chrono_visible_tile(atom/from, turf/dest, reach)
 	var/turf/start = get_turf(from)
-	if(!start || !dest || start.z != dest.z || get_dist(start, dest) > reach || !(dest in view(reach, start)))
+	return start && dest && start.z == dest.z && get_dist(start, dest) <= reach && (dest in view(reach, start))
+
+// 需要畅通路径的攻击和扩散仍会被中间的屏障、门窗截断。
+/proc/time_clear(atom/from, turf/dest, reach)
+	var/turf/start = get_turf(from)
+	if(!chrono_visible_tile(start, dest, reach))
 		return FALSE
 	for(var/turf/T in getline(start, dest))
 		if(T == start || T == dest)
 			continue
-		if(chrono_path_blocked(T, through_own_wall))
+		if(chrono_path_blocked(T))
 			return FALSE
 	return TRUE
 
-/proc/chrono_path_blocked(turf/T, mob/living/through_own_wall = null)
+/proc/chrono_path_blocked(turf/T)
 	if(!T || T.density)
 		return TRUE
 	for(var/obj/O in T)
 		if(!O.density)
 			continue
-		if(through_own_wall && istype(O, /obj/structure/time_wall))
-			var/obj/structure/time_wall/W = O
-			if(W.maker == through_own_wall)
-				continue
 		if(O.opacity || istype(O, /obj/structure/time_wall) || istype(O, /obj/structure/mineral_door) || istype(O, /obj/structure/roguewindow))
 			return TRUE
 	return FALSE
@@ -569,7 +646,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	if(caster_sees)
 		to_chat(H, span_danger(message))
 
-/proc/time_hit(mob/living/H, mob/living/victim, amount, kind = "blunt", pen = 0, origin = null, wound = null, mob/living/log_attacker = null, effect_name = null, aim_zone = null, blockable_by_shield = TRUE)
+/proc/time_hit(mob/living/H, mob/living/victim, amount, kind = "blunt", pen = 0, origin = null, wound = null, mob/living/log_attacker = null, effect_name = null, aim_zone = null, blockable_by_shield = TRUE, magical = TRUE)
 	if(QDELETED(victim) || victim.stat == DEAD || amount <= 0 || chrono_attuned(H, victim))
 		return FALSE
 	if(istype(origin, /obj/structure/time_echo) && (kind == "slash" || kind == "残影") && get_dist(origin, victim) > 2)
@@ -617,7 +694,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		qdel(time_attack)
 		if(blocked_by_shield)
 			defense = "格挡"
-	if(!defense && victim.anti_magic_check())
+	if(!defense && magical && victim.anti_magic_check())
 		defense = "抗魔"
 	var/def_zone = BODY_ZONE_CHEST
 	if(!defense && ishuman(H))
@@ -764,6 +841,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	var/step = 0
 	var/turf/last = start
 	var/list/hit_mobs = list()
+	var/list/observation = list()
 	var/near_well = FALSE
 	var/datum/component/chronomancy/chrono = isliving(H) ? H.GetComponent(/datum/component/chronomancy) : null
 	var/datum/z121_fight_wave/chrono/wave
@@ -786,7 +864,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			if(!magic_arrow && istype(O, /obj/structure/time_wall))
 				var/obj/structure/time_wall/W = O
 				if(!preview)
-					W.trigger_burst(H)
+					W.trigger_burst(H, observation = observation)
 				continue
 			blocked = TRUE
 			break
@@ -805,6 +883,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 			var/dmg = amounts[hits]
 			var/pen = magic_arrow ? 0 : 2
 			if(!magic_arrow && near_well && hits == 1)
+				chrono_observe(H, observation)
 				dmg += 40
 				pen += 1
 			if(magic_arrow && !L.mind && istype(L, /mob/living/simple_animal) && !L.GetComponent(/datum/component/precious_creature))
@@ -1001,6 +1080,7 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		S.linked_alert.desc = replacetext(desc_template, "%COUNT%", "[count]")
 
 /datum/component/chronomancy/proc/clear_component_statuses(mob/living/carbon/human/H)
+	H.remove_status_effect(/datum/status_effect/buff/chrono_dust_focus)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_weave)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_primed)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_shot_stance)

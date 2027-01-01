@@ -88,6 +88,7 @@
 		/obj/item/flashlight/flare/torch = 1,
 		/obj/item/rogueweapon/spellbook = 1,
 		/obj/item/chrono_hunt_writ = 1,
+		/obj/item/roguegem/yellow = 1,
 	)
 
 /datum/outfit/job/roguetown/adventurer/paradox_mage
@@ -103,19 +104,40 @@
 	backl = /obj/item/storage/backpack/rogue/satchel
 	backr = /obj/item/rogueweapon/woodstaff/implement
 	belt = /obj/item/storage/belt/rogue/leather
-	backpack_contents = list(/obj/item/flashlight/flare/torch = 1, /obj/item/reagent_containers/glass/bottle/rogue/manapot = 1, /obj/item/rogueweapon/spellbook = 1, /obj/item/chrono_hunt_writ = 1)
+	backpack_contents = list(
+		/obj/item/flashlight/flare/torch = 1,
+		/obj/item/reagent_containers/glass/bottle/rogue/manapot = 1,
+		/obj/item/rogueweapon/spellbook = 1,
+		/obj/item/chrono_hunt_writ = 1,
+		/obj/item/roguegem/yellow = 1,
+	)
+
+/datum/outfit/proc/chrono_choose_starting_uniform(mob/living/carbon/human/H)
+	if(chrono_is_ascendant_faith(H) || !H.client)
+		return
+	var/list/kit = chrono_choose_uniform(H)
+	if(!kit)
+		return
+	cloak = kit[1]
+	if(ispath(kit[2], /obj/item/clothing/head/roguetown/helmet))
+		head = kit[2]
+		mask = null
+	else
+		mask = kit[2]
 
 /datum/outfit/job/roguetown/adventurer/time_warden/pre_equip(mob/living/carbon/human/H, visualsOnly = FALSE)
 	..()
 	chrono_apply_faith_kit(H)
 	if(!visualsOnly && H.mind)
 		H.choose_chronomancy(FALSE)
+		chrono_choose_starting_uniform(H)
 
 /datum/outfit/job/roguetown/adventurer/paradox_mage/pre_equip(mob/living/carbon/human/H, visualsOnly = FALSE)
 	..()
 	chrono_apply_faith_kit(H)
 	if(!visualsOnly && H.mind)
 		H.choose_chronomancy(TRUE)
+		chrono_choose_starting_uniform(H)
 
 /mob/living/carbon/human/proc/choose_chronomancy(mage)
 	var/datum/component/chronomancy/C = GetComponent(/datum/component/chronomancy)

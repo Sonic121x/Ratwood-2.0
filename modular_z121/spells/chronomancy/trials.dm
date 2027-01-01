@@ -1,26 +1,65 @@
-/datum/component/chronomancy
+// Only the encounter holds the landmark lease. Main and side hunts never swap coordinates.
+/datum/chrono_case
+	var/datum/component/chronomancy/owner
+	var/side = FALSE
 	var/obj/effect/landmark/quest_spawner/hunt_site
 	var/turf/hunt_center
 	var/mob/living/simple_animal/hostile/rogue/chrono_interferer/hunt_foe
+	var/mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/knight
+	var/list/hunt_group = list()
+	var/list/hunt_participants = list()
+	var/hunt_expected = 0
+	var/hunt_killed = 0
 	var/hunt_idle = 0
 	var/hunt_outside_since
+	var/hunt_arrival_retry = 0
+
+/datum/chrono_case/proc/hunt_target()
+	if(knight && !QDELETED(knight))
+		return knight
+	if(hunt_foe && !QDELETED(hunt_foe))
+		return hunt_foe
+	return null
+
+/datum/chrono_case/proc/hunt_has_target()
+	return !!hunt_target()
 
 // 重置遭遇不等于放弃本章坐标。只有结案、地标失效或离线清理才释放占用。
-/datum/component/chronomancy/proc/reset_hunt_encounter()
+/datum/chrono_case/proc/reset_hunt_encounter()
 	hunt_outside_since = null
+	var/list/foes = list()
+	for(var/mob/living/simple_animal/hostile/rogue/chrono_interferer/F in hunt_group)
+		if(F)
+			foes |= F
 	if(hunt_foe)
-		var/mob/living/simple_animal/hostile/rogue/chrono_interferer/F = hunt_foe
-		hunt_foe = null
-		if(!QDELETED(F))
-			F.hunt_owner = null
-			// 渐入容器销毁时一并清理尚未现身的目标和定时器。
-			if(istype(F.loc, /obj/effect/quest_spawn))
-				qdel(F.loc)
-			else
-				qdel(F)
+		foes |= hunt_foe
+	hunt_foe = null
+	var/mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/K = knight
+	knight = null
+	hunt_group.Cut()
+	hunt_participants.Cut()
+	hunt_expected = 0
+	hunt_killed = 0
+	for(var/mob/living/simple_animal/hostile/rogue/chrono_interferer/F in foes)
+		if(QDELETED(F))
+			continue
+		F.hunt_owner = null
+		// 渐入容器销毁时一并清理尚未现身的目标和定时器。
+		if(istype(F.loc, /obj/effect/quest_spawn))
+			qdel(F.loc)
+		else
+			qdel(F)
+	if(K && !QDELETED(K))
+		K.hunt_owner = null
+		K.hunt_prey = null
+		// 任务重置直接删除，不触发死亡/掉落，也不留下可拾取装备。
+		if(istype(K.loc, /obj/effect/quest_spawn))
+			qdel(K.loc)
+		else
+			qdel(K)
 	hunt_idle = world.time
 
-/datum/component/chronomancy/proc/release_hunt()
+/datum/chrono_case/proc/release_hunt()
 	reset_hunt_encounter()
 	if(hunt_site)
 		if(hunt_site.claimed_by && hunt_site.claimed_by.resolve() == src)
@@ -29,7 +68,7 @@
 	hunt_center = null
 	hunt_idle = 0
 
-/datum/component/chronomancy/proc/hunt_inside(atom/A)
+/datum/chrono_case/proc/hunt_inside(atom/A)
 	if(!A || !hunt_center)
 		return FALSE
 	var/turf/T = get_turf(A)
@@ -37,12 +76,18 @@
 		return FALSE
 	return get_dist(T, hunt_center) <= CHRONO_HUNT_RADIUS
 
-/datum/component/chronomancy/proc/hunt_can_summon(mob/living/H)
-	if(H != parent || !hunt_site_ok() || !hunt_inside(H))
+/datum/chrono_case/proc/hunt_can_summon(mob/living/H)
+	if(H != owner.parent || !hunt_site_ok() || !hunt_inside(H))
 		return FALSE
 	return get_dist(H, hunt_center) <= CHRONO_HUNT_TRIGGER && (hunt_center in view(CHRONO_HUNT_TRIGGER, H))
 
-/datum/component/chronomancy/proc/hunt_site_ok()
+/datum/chrono_case/proc/hunt_site_ok()
+	// 现身后由存活的目标锁定遭遇，卷轴和后台不得因地标变动重新发起追缉。
+	// 脱战清理仍由 hunt_tick 按战场范围和宽限期处理。
+	if(hunt_center && knight && !QDELETED(knight) && knight.hunt_owner == src && (knight.stat != DEAD || knight.death_pending))
+		return TRUE
+	if(hunt_center && !QDELETED(hunt_foe) && hunt_foe.stat != DEAD && hunt_foe.hunt_owner == src)
+		return TRUE
 	if(!hunt_site || QDELETED(hunt_site) || !hunt_center)
 		return FALSE
 	if(!hunt_site.claimed_by)
@@ -60,8 +105,8 @@
 		return FALSE
 	return hunt_site.claimed_by.resolve() == src
 
-/datum/component/chronomancy/proc/hunt_track_data()
-	if(hunt_disabled)
+/datum/chrono_case/proc/hunt_track_data()
+	if(owner.hunt_disabled)
 		return list(
 			"available" = FALSE,
 			"compass_direction" = "叛离者不受零点圣域追缉委派。",
@@ -91,7 +136,7 @@
 	data["available"] = TRUE
 	data["location"] = location
 	data["region"] = region
-	var/turf/user_turf = parent ? get_turf(parent) : null
+	var/turf/user_turf = owner.parent ? get_turf(owner.parent) : null
 	if(!user_turf)
 		data["compass_direction"] = "位置不明"
 		data["z_hint"] = "未知层"
@@ -126,7 +171,7 @@
 	data["compass_direction"] = "[direction][distance_text]（[distance] 格）"
 	return data
 
-/datum/component/chronomancy/proc/hunt_bearing()
+/datum/chrono_case/proc/hunt_bearing()
 	var/list/D = hunt_track_data()
 	if(!D["available"])
 		return D["compass_direction"]
@@ -137,8 +182,17 @@
 			text += "（[D["region"]]）"
 	return text
 
-/datum/component/chronomancy/proc/hunt_select()
-	if(hunt_disabled || hunt_completed || hunt_stage >= 3)
+// 仅在分配时筛选。开战后地区危险度的波动不能让既有追缉换址。
+/datum/chrono_case/proc/hunt_safe_area(area/A)
+	if(!istype(A, /area/rogue/outdoors))
+		return FALSE
+	switch(A.threat_region)
+		if(THREAT_REGION_AZURE_BASIN, THREAT_REGION_AZURE_GROVE, THREAT_REGION_ROCKHILL_BASIN, THREAT_REGION_ROCKHILL_OUTER_GROVE, THREAT_REGION_ROCKHILL_WOODS_NORTH, THREAT_REGION_ROCKHILL_WOODS_SOUTH, THREAT_REGION_DESERT_NEAR, THREAT_REGION_ISLAND)
+			return TRUE
+	return FALSE
+
+/datum/chrono_case/proc/hunt_select()
+	if(!can_start())
 		return FALSE
 	if(hunt_site_ok())
 		return TRUE
@@ -148,14 +202,10 @@
 	for(var/obj/effect/landmark/quest_spawner/mark in GLOB.quest_landmarks_list)
 		if(QDELETED(mark) || !mark.is_available_for_quest())
 			continue
-		var/area/A = get_area(mark)
-		if(!istype(A, /area/rogue/outdoors))
-			continue
-		var/area/rogue/outdoors/outdoor = A
-		if(!outdoor.threat_region)
+		if(!(QUEST_KILL_EASY in mark.quest_type) || !hunt_safe_area(get_area(mark)))
 			continue
 		eligible += mark
-		if(hunt_stage >= 1 && (istype(mark, /obj/effect/landmark/quest_spawner/medium) || istype(mark, /obj/effect/landmark/quest_spawner/hard)))
+		if(istype(mark, /obj/effect/landmark/quest_spawner/easy))
 			preferred += mark
 	while(preferred.len || eligible.len)
 		var/list/source = preferred.len ? preferred : eligible
@@ -164,9 +214,12 @@
 		var/turf/center = chosen.get_safe_spawn_turf()
 		if(!center)
 			continue
-		if(!isopenturf(center) || center.density)
+		if(!isopenturf(center) || center.density || !hunt_safe_area(get_area(center)))
 			continue
 		if(center.is_blocked_turf(exclude_mobs=TRUE))
+			continue
+		var/datum/chrono_case/other = side ? owner.main_case : owner.side_case
+		if(other?.hunt_center && other.hunt_center.z == center.z && get_dist(center, other.hunt_center) <= 2 * CHRONO_HUNT_RADIUS)
 			continue
 		hunt_site = chosen
 		hunt_center = center
@@ -178,5 +231,22 @@
 		chosen.claimed_by = WEAKREF(src)
 		hunt_idle = world.time
 		return TRUE
-	to_chat(parent, span_warning("暂时没有可用的追缉地标。请稍后在卷轴中重新定位，已结案的章节不受影响。"))
+	to_chat(owner.parent, span_warning("暂时没有可用的追缉地标。请稍后在卷轴中重新定位，已结案的章节不受影响。"))
 	return FALSE
+
+/datum/chrono_case/New(datum/component/chronomancy/C, is_side = FALSE)
+	..()
+	owner = C
+	side = is_side
+
+/datum/chrono_case/Destroy()
+	release_hunt()
+	owner = null
+	return ..()
+
+/datum/chrono_case/proc/can_start()
+	if(QDELETED(owner) || owner.hunt_disabled)
+		return FALSE
+	if(side)
+		return owner.assignment && !owner.side_complete
+	return owner.hunt_stage < 3 && !owner.hunt_completed && world.time >= owner.chapter_opens

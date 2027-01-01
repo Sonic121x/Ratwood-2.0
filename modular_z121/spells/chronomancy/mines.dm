@@ -25,7 +25,7 @@
 	var/count = 0
 	for(var/direction in list(0, NORTHWEST, NORTHEAST, SOUTHWEST, SOUTHEAST))
 		var/turf/T = direction ? get_step(center, direction) : center
-		if(!isopenturf(T) || T.density || !time_clear(parent, T, 8) || locate(/obj/structure/chrono_mine) in T)
+		if(!isopenturf(T) || T.density || !chrono_visible_tile(parent, T, 8) || locate(/obj/structure/chrono_mine) in T)
 			continue
 		var/blocked = FALSE
 		for(var/obj/O in T)
@@ -53,7 +53,7 @@
 		to_chat(parent, span_warning("此处没有空地布雷。"))
 		return FALSE
 	playsound(center, 'sound/magic/whiteflame.ogg', 44, TRUE)
-	center.visible_message(span_warning("[count] 枚空间地雷正在成形，一秒后武装！"))
+	center.visible_message(span_warning("地面浮起一片细密的光纹，空间地雷即将成形！"))
 	return TRUE
 
 /obj/structure/chrono_mine
@@ -88,7 +88,7 @@
 		if(world.time >= group.next_warning)
 			group.next_warning = world.time + 4
 			playsound(src, 'sound/items/stonestone.ogg', 45, TRUE)
-			visible_message(span_danger("[L]触发了[src]，0.6 秒后爆炸！"))
+			visible_message(span_danger("[L]触动了[src]，脚下的光纹骤然亮起！"))
 		addtimer(CALLBACK(src, PROC_REF(explode_mine)), 6)
 		return
 

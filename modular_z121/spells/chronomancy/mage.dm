@@ -51,7 +51,9 @@
 		released = TRUE
 		playsound(get_turf(src), 'sound/magic/magearmordown.ogg', 42, TRUE)
 		if(!QDELETED(ward_owner) && ward_owner.stat != DEAD)
-			ward_owner.apply_status_effect(/datum/status_effect/time_return)
+			var/datum/component/chronomancy/C = ward_owner.GetComponent(/datum/component/chronomancy)
+			var/extended = C?.mage && chrono_equipped(ward_owner.wear_armor, /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum/continuum)
+			ward_owner.apply_status_effect(/datum/status_effect/time_return, extended)
 	return ..()
 
 /datum/status_effect/time_return
@@ -60,6 +62,12 @@
 	tick_interval = 1 SECONDS
 	alert_type = /atom/movable/screen/alert/status_effect/buff/chrono_renew
 	var/pulses = 6
+
+/datum/status_effect/time_return/on_creation(mob/living/new_owner, extended = FALSE)
+	if(extended)
+		duration += 2 SECONDS
+		pulses += 2
+	return ..()
 
 /datum/status_effect/time_return/tick()
 	if(owner.stat == DEAD || !pulses)
@@ -143,7 +151,7 @@
 		return FALSE
 	if(target)
 		var/turf/T = get_turf(target)
-		if(!T || !time_clear(H, T, 5))
+		if(!T || !chrono_visible_tile(H, T, cast_range))
 			if(feedback)
 				to_chat(H, span_warning("目标超出视野或路径受阻。"))
 			return FALSE
@@ -180,7 +188,7 @@
 	if(!locked_paradox)
 		cancel_casting()
 		return .
-	if(!time_clear(H, T, 5))
+	if(!chrono_visible_tile(H, T, cast_range))
 		to_chat(H, span_warning("目标超出视野或路径受阻。"))
 		cancel_casting()
 		return .
@@ -189,8 +197,7 @@
 		if(!time_clear(T, tile, 3))
 			continue
 		var/obj/effect/time_field/F = new(tile)
-		F.color = locked_paradox >= 160 ? "#FF4747" : "#C997FF"
-		F.alpha = 220
+		chrono_telegraph(F, charge_target_time || get_magedex_charge_time())
 		F.z121_time_wave = wave
 		wave.wake_observers(tile)
 		warning_fields += F
@@ -220,7 +227,7 @@
 	reset_locked()
 	if(!C.paradox || QDELETED(H) || H.stat || H.anti_magic_check() || !T)
 		return FALSE
-	if(!power || !time_clear(H, T, 5))
+	if(!power || !chrono_visible_tile(H, T, cast_range))
 		return FALSE
 	C.paradox = 0
 	playsound(T, 'sound/magic/timereverse.ogg', 60, TRUE)
@@ -235,7 +242,7 @@
 /datum/action/cooldown/spell/chrono/dust
 	invocations = list("形骸破碎，万象重铸！")
 	name = "物质重构"
-	desc = "直射重塑沿途晶尘，或引爆相连的自有屏障。"
+	desc = "贯穿沿途生物。每成功筑起一道屏障，消耗该格的自有晶尘。不引爆屏障。"
 	button_icon_state = "split"
 	cooldown_time = 18 SECONDS
 	strain = 16
@@ -257,8 +264,9 @@
 	update_chrono_mode_label(button, dust_mode_labels[disassemble_mode + 1], GLOW_COLOR_ARCANE)
 
 /datum/action/cooldown/spell/chrono/dust/proc/apply_dust_mode()
+	allow_cross_z = disassemble_mode
 	name = disassemble_mode ? "物质分解" : initial(name)
-	desc = disassemble_mode ? "拆解目标格，引爆同格自有屏障后在 5×5 去角范围铺尘。" : initial(desc)
+	desc = disassemble_mode ? "只引爆目标格的自有屏障。爆炸无视遮挡，随后在 5×5 去角范围铺尘。" : initial(desc)
 	invocations = list(disassemble_mode ? "解开维系万物的丝线！" : "形骸破碎，万象重铸！")
 	if(disassemble_mode)
 		button_icon = 'modular_z121/spells/chronomancy/time_fx.dmi'
@@ -281,26 +289,7 @@
 /datum/action/cooldown/spell/chrono/dust/perform(mob/living/carbon/human/H, datum/component/chronomancy/C, atom/target)
 	if(disassemble_mode)
 		return perform_disassemble(H, C, target)
-	var/obj/structure/time_wall/W = locate() in get_turf(target)
-	if(W && (W in C.walls))
-		if(W.detonating)
-			return FALSE
-		var/list/cluster = list(W)
-		for(var/i = 1, i <= length(cluster), i++)
-			var/obj/structure/time_wall/current = cluster[i]
-			for(var/obj/structure/time_wall/other in C.walls)
-				if(other in cluster)
-					continue
-				if(get_dist(get_turf(current), get_turf(other)) <= 1)
-					cluster += other
-		var/started = FALSE
-		for(var/obj/structure/time_wall/detonate as anything in cluster)
-			if(!QDELETED(detonate) && detonate.trigger_burst(H, TRUE))
-				started = TRUE
-		if(started)
-			playsound(get_turf(H), 'sound/magic/heraldzap.ogg', 56, TRUE)
-		return started
-	. = time_fire(H, H, target, 90, 2, kind = "stab", pen = 3, reconstruct = TRUE, effect_name = "物质重构", building_damage = 60)
+	. = time_fire(H, H, target, 90, kind = "stab", pen = 3, reconstruct = TRUE, effect_name = "物质重构", building_damage = 60)
 	if(.)
 		playsound(get_turf(H), 'sound/magic/heraldzap.ogg', 56, TRUE)
 	return .
@@ -309,22 +298,22 @@
 	var/turf/T = get_turf(target)
 	if(!T || !H || QDELETED(H) || H.stat || H.anti_magic_check())
 		return FALSE
-	T.visible_message(span_warning("物质分解锁定了目标格，危险区域即将引爆！"))
+	T.visible_message(span_warning("地面浮起刺眼的晶光，细密的裂纹正向四周蔓延！"))
 	time_fx(T, "warning", 0, 12, new /datum/z121_fight_wave/chrono(H, 12))
 	playsound(T, 'sound/magic/charged.ogg', 50, TRUE)
-	addtimer(CALLBACK(src, PROC_REF(detonate), H, T), 1.2 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(detonate), H, T, H.z), 1.2 SECONDS)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/dust/proc/detonate(mob/living/carbon/human/H, turf/T)
+/datum/action/cooldown/spell/chrono/dust/proc/detonate(mob/living/carbon/human/H, turf/T, caster_z)
 	if(QDELETED(src) || QDELETED(T))
 		return
-	if(!H || QDELETED(H) || H.stat == DEAD)
+	if(!H || QDELETED(H) || H.stat == DEAD || H.z != caster_z)
 		return
 	time_fx(T, "shards")
 	var/obj/structure/time_wall/W = locate() in T
 	// 只有引爆前已存在的晶尘能强化爆炸。屏障自行在碎片结算后铺尘。
-	var/armed = W?.maker == H && W.trigger_burst(H, direct = TRUE, radius = 2)
-	T.visible_message(span_warning("物质分解在目标格轰然引爆！"))
+	var/armed = W?.maker == H && W.trigger_burst(H, direct = TRUE)
+	T.visible_message(span_warning("一声巨响，迸裂的晶尘腾空而起！"))
 	log_game("[H]引爆了物质分解（[T.x],[T.y],[T.z]）。")
 	for(var/mob/living/L in T)
 		if(L == H || chrono_attuned(H, L) || QDELETED(L) || L.stat == DEAD)
@@ -333,7 +322,7 @@
 	if(!armed)
 		// 没有引爆屏障时也能铺尘，直接伤害仍只作用于目标格。
 		for(var/turf/tile in range(2, T))
-			if(chrono_burst_reaches(T, tile, 2))
+			if(chrono_burst_reaches(T, tile, 2, ignore_cover = TRUE))
 				scatter_chrono_dust(H, tile)
 	for(var/obj/structure/S in T)
 		if(QDELETED(S) || (S == W && W.maker == H))
@@ -350,8 +339,8 @@
 /datum/action/cooldown/spell/chrono/wall
 	invocations = list("虚无凝形，晶岩成壁！")
 	name = "物质具现"
-	desc = "射程 5 格 · 一排最多五段 · 持续 18 秒\n每段耐久 40 · 可覆盖生物与门口\n通常 3×3，分解 5×5 去四角 · 90 凿伤 · 普通穿甲 1 · 晶尘穿甲 3"
-	fluff_desc = "只有你的时空法术能引爆屏障。击碎或到期会取消爆炸。主动引爆预警 0.8 秒，晶尘中 1.2 秒。间接引爆预警 1 秒，晶尘中 1.5 秒。物质分解只引爆目标格屏障，爆炸后再铺尘。碎片留下 12 秒晶尘，同一目标连续受击时伤害递减。"
+	desc = "射程 5 格 · 最多五段 · 持续 18 秒 · 耐久 40\n普通 3×3 · 90 凿伤 · 穿甲 1\n晶尘 5×5 去角 · 内圈 90 穿甲 3 · 外圈 60 穿甲 2"
+	fluff_desc = "物质分解只引爆目标格的自有屏障，爆炸无视遮挡，覆盖 5×5 去四角。预警 0.8 秒，晶尘中 1.2 秒。其他引爆预警 1 秒，晶尘中 1.5 秒。击碎或到期会取消爆炸。碎片留下 12 秒晶尘，连续受击伤害递减。"
 	button_icon_state = "wall"
 	cooldown_time = 16 SECONDS
 	strain = 18
@@ -422,6 +411,7 @@
 	return TRUE
 
 /datum/action/cooldown/spell/chrono/pull
+	allow_cross_z = TRUE
 	invocations = list("万物向心，坠落！")
 	name = "引力尖峰"
 	desc = "牵引周围生物，消耗范围内的引力井强化伤害。"
@@ -446,6 +436,7 @@
 	update_chrono_mode_label(button, pull_mode_labels[blast_mode + 1], GLOW_COLOR_ARCANE)
 
 /datum/action/cooldown/spell/chrono/pull/proc/apply_pull_mode()
+	allow_cross_z = !blast_mode
 	name = blast_mode ? "排斥冲击" : initial(name)
 	desc = blast_mode ? "推开前方扇形区域的生物，消耗引力井强化伤害。" : initial(desc)
 	invocations = list(blast_mode ? "以我为界，退散！" : "万物向心，坠落！")
@@ -468,7 +459,7 @@
 	var/turf/T = get_turf(target)
 	if(!T)
 		return FALSE
-	T.visible_message(span_warning("引力尖峰将周围生物猛然扯向中心！"))
+	T.visible_message(span_warning("碎石悬空，四周的尘土正向一点聚拢！"))
 	var/list/turfs = list()
 	var/datum/z121_fight_wave/chrono/wave = new(H, 10)
 	for(var/turf/tile in range(2, T))
@@ -481,11 +472,11 @@
 		if(F.well && (get_turf(F) in turfs))
 			well = F
 			break
-	addtimer(CALLBACK(src, PROC_REF(complete_pull), H, C, T, turfs, well), 10)
+	addtimer(CALLBACK(src, PROC_REF(complete_pull), H, C, T, turfs, well, H.z), 10)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/pull/proc/complete_pull(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/T, list/turfs, obj/effect/time_field/well)
-	if(!H || QDELETED(H) || H.stat == DEAD || H.z != T.z || !C || QDELETED(C))
+/datum/action/cooldown/spell/chrono/pull/proc/complete_pull(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/T, list/turfs, obj/effect/time_field/well, caster_z)
+	if(!H || QDELETED(H) || H.stat == DEAD || H.z != caster_z || !C || QDELETED(C))
 		return
 	playsound(T, 'sound/magic/gravity.ogg', 65, TRUE)
 	time_fx(T, "gravity")
@@ -496,16 +487,18 @@
 		time_fx(tile, "hit", 0, 3)
 		chrono_damage_buildings(H, tile, 60, "引力尖峰")
 		for(var/mob/living/L in tile)
-			if(L == H || chrono_attuned(H, L) || L.stat == DEAD || (L in affected) || L.anti_magic_check())
-				continue
-			affected += L
-			var/near_well = !QDELETED(well) && get_dist(well, L) <= 2
+			if(L != H && L.stat != DEAD && !chrono_attuned(H, L))
+				affected[L] = !QDELETED(well) && get_dist(well, tile) <= 2
+	// 先锁定落点上的所有生物，再逐一结算。移动、重叠或免疫牵引均不影响命中。
+	for(var/mob/living/L as anything in affected)
+		if(QDELETED(L) || L.stat == DEAD)
+			continue
+		var/empowered = affected[L]
+		var/zone = istype(L, /mob/living/simple_animal) ? BODY_ZONE_CHEST : null
+		if(time_hit(H, L, empowered ? 80 : 75, kind = empowered ? "stab" : "blunt", pen = empowered ? 4 : 0, effect_name = "引力尖峰", aim_zone = zone))
 			time_shift(T, L, TRUE, 2, H)
-			if(near_well)
-				time_hit(H, L, 80, kind = "stab", pen = 4, effect_name = "引力尖峰")
-			else
-				time_hit(H, L, 75, kind = "blunt", pen = 0, effect_name = "引力尖峰")
 	if(!QDELETED(well))
+		chrono_observe(H)
 		qdel(well)
 
 /datum/action/cooldown/spell/chrono/pull/proc/get_cone_turfs(turf/start, facing)
@@ -550,39 +543,59 @@
 		if(F.well && (get_turf(F) in turfs))
 			well = F
 			break
-	var/datum/z121_fight_wave/chrono/wave = new(H, 8)
-	for(var/turf/tile in turfs)
-		time_fx(tile, "danger", 0, 8, wave)
-	addtimer(CALLBACK(src, PROC_REF(resolve_blast), H, C, start, turfs, well), 8)
+	// 扇形负责触发井心，井爆覆盖自己的两格范围。两区重合只结算一次。
+	var/list/burst = list()
+	if(well)
+		for(var/turf/tile in range(2, well))
+			if(time_clear(well, tile, 2))
+				burst += tile
+	var/delay = 1 SECONDS
+	var/datum/z121_fight_wave/chrono/wave = new(H, delay)
+	for(var/turf/tile in turfs | burst)
+		time_fx(tile, "danger", 0, delay, wave)
+	addtimer(CALLBACK(src, PROC_REF(resolve_blast), H, C, start, turfs, well, burst), delay)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/pull/proc/resolve_blast(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/start, list/turfs, obj/effect/time_field/well)
+/datum/action/cooldown/spell/chrono/pull/proc/resolve_blast(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/start, list/turfs, obj/effect/time_field/well, list/burst)
 	if(QDELETED(H) || QDELETED(C) || H.stat == DEAD || !get_turf(H) || H.z != start.z)
 		return
 	playsound(start, 'sound/magic/repulse.ogg', 62, TRUE)
 	var/list/affected = list()
-	for(var/turf/tile in turfs)
-		if(!time_clear(start, tile, blast_range))
+	var/turf/epicenter = !QDELETED(well) ? get_turf(well) : null
+	if(epicenter && !time_clear(start, epicenter, blast_range))
+		epicenter = null
+	if(epicenter)
+		chrono_observe(H)
+		epicenter.visible_message(span_danger("引力井猛然翻涌，沉重的冲击向四周炸开！"))
+		qdel(well)
+	for(var/turf/tile in turfs | burst)
+		var/in_cone = (tile in turfs) && time_clear(start, tile, blast_range)
+		var/in_burst = epicenter && (tile in burst) && time_clear(epicenter, tile, 2)
+		if(!in_cone && !in_burst)
 			continue
 		time_fx(tile, "hit", 0, 3)
-		chrono_damage_buildings(H, tile, 60, "排斥冲击")
+		if(in_cone)
+			chrono_damage_buildings(H, tile, 60, "排斥冲击")
 		for(var/mob/living/L in tile)
-			if(L == H || chrono_attuned(H, L) || L.stat == DEAD || (L in affected) || L.anti_magic_check())
-				continue
-			affected += L
-			var/bonus = !QDELETED(well) && get_dist(well, L) <= 2
-			var/turf/start_turf = get_turf(L)
-			var/knock_dir = get_dir(start, start_turf)
-			var/turf/step_one = get_step(start_turf, knock_dir)
-			var/turf/step_two = step_one ? get_step(step_one, knock_dir) : null
-			if((step_one && (step_one.density || locate(/obj/structure/time_wall, step_one))) || (step_two && (step_two.density || locate(/obj/structure/time_wall, step_two))))
-				L.stamina_add(15)
-			time_shift(start, L, FALSE, 2, H)
-			time_hit(H, L, bonus ? 115 : 85, kind = "blunt", pen = 0, effect_name = "排斥冲击")
-	if(!QDELETED(well))
-		qdel(well)
+			if(L != H && L.stat != DEAD && !chrono_attuned(H, L))
+				affected[L] = in_burst ? 200 : 85
+	for(var/mob/living/L as anything in affected)
+		if(QDELETED(L) || L.stat == DEAD)
+			continue
+		var/turf/start_turf = get_turf(L)
+		if(!time_hit(H, L, affected[L], kind = "blunt", pen = 0, effect_name = "排斥冲击") || QDELETED(L) || L.stat == DEAD)
+			continue
+		if(!(start_turf in turfs))
+			continue
+		var/knock_dir = get_dir(start, start_turf)
+		var/turf/step_one = get_step(start_turf, knock_dir)
+		var/turf/step_two = step_one ? get_step(step_one, knock_dir) : null
+		if((step_one && (step_one.density || locate(/obj/structure/time_wall, step_one))) || (step_two && (step_two.density || locate(/obj/structure/time_wall, step_two))))
+			L.stamina_add(15)
+		time_shift(start, L, FALSE, 2, H)
 
 /datum/action/cooldown/spell/chrono/well
+	allow_cross_z = TRUE
 	invocations = list("群星沉降，深渊洞开！")
 	name = "引力井"
 	desc = "半径 4 格 · 预警 1 秒 · 持续 12 秒\n每秒 10 钝伤 · 穿甲 0 · 时滞（速度 −2）\n穿井攻击 +40 伤害"
@@ -608,11 +621,11 @@
 			continue
 		time_fx(tile, "gravity", 0, 10, wave)
 		turfs += tile
-	addtimer(CALLBACK(src, PROC_REF(complete_well), H, C, T, turfs), 10)
+	addtimer(CALLBACK(src, PROC_REF(complete_well), H, C, T, turfs, H.z), 10)
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/well/proc/complete_well(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/T, list/turfs)
-	if(!H || QDELETED(H) || H.stat == DEAD || H.z != T.z || !C || QDELETED(C))
+/datum/action/cooldown/spell/chrono/well/proc/complete_well(mob/living/carbon/human/H, datum/component/chronomancy/C, turf/T, list/turfs, caster_z)
+	if(!H || QDELETED(H) || H.stat == DEAD || H.z != caster_z || !C || QDELETED(C))
 		return
 	var/obj/effect/time_field/created_well = C.field(T, TRUE)
 	playsound(T, 'sound/magic/magnet.ogg', 62, TRUE)
@@ -655,7 +668,8 @@
 		return FALSE
 	time_fx(T, "warning", 0, 5, new /datum/z121_fight_wave/chrono(H, 5, "逆时飞弹起点"))
 	for(var/turf/tile in getline(T, end))
-		time_fx(tile, "pulse")
+		if(tile != T && tile != end)
+			time_fx(tile, "warning", 0, 5)
 	T.visible_message(span_warning("逆时飞弹在起点凝聚，即将沿原路贯穿！"))
 	addtimer(CALLBACK(src, PROC_REF(fire_reverse), H, T, end), 0.5 SECONDS)
 	return TRUE
@@ -669,6 +683,8 @@
 	var/fired
 	if(empowered)
 		fired = time_fire(H, T, end, 135, kind = "stab", pen = 4, pierce = 2, effect_name = "逆时飞弹", reverse_bolt = TRUE, empowered = empowered, building_damage = 60)
+		if(fired)
+			chrono_observe(H)
 	else
 		fired = time_fire(H, T, end, 95, kind = "stab", pen = 2, pierce = 2, effect_name = "逆时飞弹", reverse_bolt = TRUE, empowered = empowered, building_damage = 60)
 	if(fired)
@@ -740,7 +756,7 @@
 		return FALSE
 	time_fx(L, "warning", 0, 6)
 	playsound(get_turf(L), 'sound/items/stonestone.ogg', 35, TRUE)
-	L.visible_message(span_warning("[L]脚下浮现时间停滞的预警！"), span_userdanger("你的脚下浮现时间停滞的预警！"))
+	L.visible_message(span_warning("[L]脚下的尘埃忽然悬停在半空！"), span_userdanger("我脚下的尘埃忽然停住了，连风声也在远去！"))
 	L.z121_combat_ai?.notice_time_freeze(H, 0.6 SECONDS)
 	addtimer(CALLBACK(src, PROC_REF(freeze_target), H, L), 0.6 SECONDS)
 	return TRUE
@@ -770,10 +786,14 @@
 	else
 		opening = L.apply_status_effect(status_path, 4 SECONDS)
 	var/result = immobilized ? "定身 2 秒" : "抵抗定身"
+	var/scene = immobilized ? "[L]的脚步骤然凝住" : "[L]挣脱了停滞的时流"
+	var/personal = immobilized ? "我迈不动脚了" : "我挣脱了停滞的时流"
 	if(opening && !QDELETED(opening))
 		result += "，陷入「[status_label]」"
+		scene += "，露出了破绽"
+		personal += "，一时门户大开"
 	playsound(T, 'sound/magic/timestop.ogg', 60, TRUE)
-	L.visible_message(span_danger("[H]的时间停滞击中[L]！[result]。"), span_userdanger("[H]的时间停滞击中你！[result]。"))
+	L.visible_message(span_danger("[H]扭曲了时流，[scene]！"), span_userdanger("[H]扭曲了时流，[personal]！"))
 	log_combat(H, L, name, addition = result)
 	time_fx(L, "pulse")
 
