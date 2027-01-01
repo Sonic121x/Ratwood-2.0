@@ -125,7 +125,7 @@
 /datum/action/cooldown/spell/chrono/attune/proc/sync_release_mode()
 	if(!currently_charging && owner && owner.click_intercept != src)
 		var/datum/component/chronomancy/C = owner.GetComponent(/datum/component/chronomancy)
-		if(C && !releasing && length(C.attuned_allies) && (length(C.attuned_allies) >= 2 || C.paradox + strain > C.paradox_cap(1) || !check_cost(FALSE)))
+		if(C && !releasing && length(C.attuned_allies) && (length(C.attuned_allies) >= 2 || !C.can_spend_paradox(strain, FALSE, 1) || !check_cost(FALSE)))
 			set_release_mode(TRUE)
 		else if(C && releasing && !length(C.attuned_allies))
 			set_release_mode(FALSE)
@@ -148,9 +148,9 @@
 		if(feedback)
 			to_chat(H, span_warning("你已经与[ally]同调。"))
 		return FALSE
-	if(length(C.attuned_allies) >= 2 || C.paradox + strain > C.paradox_cap(1))
+	if(length(C.attuned_allies) >= 2 || !C.can_spend_paradox(strain, FALSE, 1))
 		if(feedback)
-			to_chat(H, span_warning("最多同调两人，每人占用 20% 上限。请检查同调人数和剩余悖论容量。"))
+			to_chat(H, span_warning("我已无力再将另一人的命运系在自己身上。"))
 		return FALSE
 	return TRUE
 
@@ -160,7 +160,7 @@
 	var/mob/living/ally = target
 	if(releasing)
 		C.clear_attunements()
-		to_chat(H, span_notice("已解除全部同调，悖论上限恢复至 [C.paradox_cap()]。"))
+		to_chat(H, span_notice("相连的时流逐一分开，肩上的重负也随之消散。"))
 	else
 		var/datum/status_effect/buff/chrono_attunement/B = ally.has_status_effect(/datum/status_effect/buff/chrono_attunement)
 		if(!B)
@@ -168,8 +168,11 @@
 		if(QDELETED(B))
 			return FALSE
 		B.link_caster(C)
-		to_chat(H, span_notice("你与[ally]建立了时空同调。悖论上限降至 [C.paradox_cap()]。"))
-		to_chat(ally, span_notice("你不会触发[H]的地雷，也不会受到其时空技艺的伤害或控制。持续至解除或任一方死亡。"))
+		to_chat(H, span_notice("我的脉搏渐渐与[ally]同步，肩上又多了一份无形的重担。"))
+		to_chat(ally, span_notice("我的脉搏渐渐与[H]同步。只要这份联系尚在，时流便会引着对方的法术与陷阱避开我。"))
 	time_fx(ally, "pulse")
 	playsound(ally, 'sound/magic/whiteflame.ogg', 35, TRUE)
 	return TRUE
+
+/datum/action/cooldown/spell/chrono/attune/has_paradox_room(datum/component/chronomancy/C, feedback)
+	return C && (releasing || C.can_spend_paradox(strain, feedback, 1))

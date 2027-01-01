@@ -685,6 +685,8 @@
 #include "spells/chronomancy/examine.dm"
 #include "spells/chronomancy/hunt.dm"
 #include "spells/chronomancy/hunt_ui.dm"
+#include "spells/chronomancy/armory.dm"
+#include "spells/chronomancy/requisition.dm"
 #include "spells/chronomancy/trials.dm"
 #include "spells/chronomancy/hunt_encounter.dm"
 #include "spells/chronomancy/hunt_story.dm"

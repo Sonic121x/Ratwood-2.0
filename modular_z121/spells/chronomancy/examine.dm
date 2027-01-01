@@ -99,32 +99,32 @@
 			lines += span_danger("反噬　自身损失 40 体力，眩晕 1 秒")
 		notes += "建筑钝伤　悖论 40/120/160/200 时为 40/60/80/100。"
 		notes += "按开始引导时的悖论结算。达到 200 时反噬。"
-		notes += "时滞使速度降低 2 点，与晶尘和引力井的时滞不叠加。"
+		notes += "时滞使速度降低 2 点，与引力井的时滞不叠加。"
 		for(var/i in 1 to length(tiers))
 			notes += "[40 * (i - 1)]+　[tiers[i]]"
 	else if(istype(src, /datum/action/cooldown/spell/chrono/dust))
 		var/datum/action/cooldown/spell/chrono/dust/D = src
-		var/list/rebuild = list("直射 <b>90/68/45 凿伤</b> · 穿甲 2 · 晶尘 +25%", "直射重塑沿途晶尘 · 自有屏障逐段连爆，每段 3×3 · 预警 0.8 秒，晶尘中 1.2 秒")
-		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 铺尘范围 5×5 去四角", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "同格自有屏障爆炸 · 最多 21 格 · <b>90 凿伤</b>", "普通 0.8 秒 / 穿甲 1 · 已有晶尘 1.2 秒 / 穿甲 3")
-		rebuild += "每段基础 <b>90 凿伤</b> · 普通穿甲 1 · 晶尘穿甲 3"
+		var/list/rebuild = list("贯穿 7 格 · <b>90/68/45 凿伤</b> · 穿甲 2 · 晶尘 +25%", "筑墙成功时<b>消耗该格自有晶尘</b> · 不引爆屏障")
+		var/list/breakdown = list("锁定单格 · 预警 1.2 秒 · 铺尘 5×5 去四角", "生物 <b>80 凿伤</b> · 穿甲 3 · 盾牌无法格挡", "建筑 200 钝伤 ＋ 200 砍伤", "只引爆目标格自有屏障 · 5×5 去四角 · 无视遮挡", "普通 0.8 秒 · 90 凿伤 · 穿甲 1", "已有晶尘 1.2 秒 · 中心九格 90 穿甲 3 · 外圈 60 穿甲 2")
 		lines += (D.disassemble_mode ? breakdown : rebuild)
-		lines += "[cast_range] 格 · Shift+G 切换 · 共用冷却"
-		rebuild += "最多命中三人，建筑受 60 钝伤。沿途自有晶尘转为屏障，不占具现名额。引爆会沿相邻的自有屏障传递。"
-		breakdown += "只引爆同格自有屏障，不连锁。爆炸后按实际命中范围铺尘，本次铺尘不强化爆炸。没有屏障时仍在去角范围内铺尘，伤害仅限目标格。"
+		lines += "选点 [cast_range] 格 · Shift+G 切换 · 共用冷却"
+		rebuild += "无法筑墙的格子保留晶尘。新墙不占具现名额，需重新铺尘才能强化爆炸。"
+		rebuild += "可命中倒地者，第三个目标起伤害不再递减。建筑受 60 钝伤。"
+		breakdown += "可透过开口瞄准相邻楼层。爆炸后铺尘，周围屏障可留待下次引爆。仅已有晶尘能强化当次爆炸。没有屏障时仍铺尘，伤害仅限目标格。"
 		chrono_mode_details(notes, "物质重构", !D.disassemble_mode, rebuild)
 		chrono_mode_details(notes, "物质分解", D.disassemble_mode, breakdown)
 		notes += "<b>屏障爆炸</b>"
-		notes += "预警期间击碎屏障可阻止爆炸。"
-		notes += "同一目标 0.5 秒内依次承受 100%、75%、50%、25% 碎片伤害，最低 25%。"
-		notes += "每段对建筑造成 90 钝伤，留下 12 秒晶尘，施加时滞（速度 −2）。不伤自身，仍波及未同调的友军。"
+		notes += "间接引爆预警 1 秒，晶尘中 1.5 秒。预警期间击碎屏障可阻止爆炸。"
+		notes += "0.5 秒内连续命中同一目标，碎片伤害依次为 100%、75%、50%、25%，最低 25%。"
+		notes += "每段对建筑造成 90 钝伤，留下 12 秒晶尘。站在自己的晶尘中智力 +2。不伤自身，仍波及未同调的友军。"
 	else if(istype(src, /datum/action/cooldown/spell/chrono/pull))
 		var/datum/action/cooldown/spell/chrono/pull/G = src
 		var/list/pull_lines = list("半径 2 格 · 预警 1 秒 · 向中心牵引 2 格", "<b>75 钝伤</b> · 耗井后井心 2 格内改为 <b>80 凿伤 · 穿甲 3</b>")
-		var/list/push_lines = list("前方 3 格扇形 · 预警 0.8 秒 · 推离 2 格", "<b>85 钝伤</b> · 耗井后井心 2 格内改为 <b>115 钝伤</b>")
+		var/list/push_lines = list("前方 3 格扇形 · 预警 1 秒 · 推离 2 格", "<b>85 钝伤</b> · 耗井后井心 2 格内改为 <b>200 钝伤</b>")
 		lines += (G.blast_mode ? push_lines : pull_lines)
 		lines += "建筑 60 钝伤 · Shift+G 切换 · 共用冷却"
-		pull_lines += "选取 [cast_range] 格内的落点。大型目标可免疫牵引。"
-		push_lines += "朝目标方向释放。撞墙额外损失 15 体力。"
+		pull_lines += "选取 [cast_range] 格内的落点，可透过开口瞄准相邻楼层。大型目标可免疫牵引。"
+		push_lines += "扇形触及井心即引爆。井心两格内即使在扇形外也会受伤，重叠处只结算井爆。仅扇形内推离，撞墙额外损失 15 体力。"
 		chrono_mode_details(notes, "引力尖峰", !G.blast_mode, pull_lines)
 		chrono_mode_details(notes, "排斥冲击", G.blast_mode, push_lines)
 		notes += "两种模式均消耗范围内的自有引力井。仅作用范围与井心 2 格重叠处的生物受强化伤害。钝伤穿甲 0，建筑受 60 钝伤。"
@@ -150,7 +150,7 @@
 			lines += "[cast_range] 格 · Shift+G 切换 · 共用冷却"
 			chrono_mode_details(notes, "排斥", M.mine_mode == 1, repel)
 			chrono_mode_details(notes, "聚合", M.mine_mode == 2, attract)
-			var/path_effect = C.material_path ? "爆炸留下 3×3 晶尘 · 12 秒 · 时滞（速度 −2）" : "井内位移 3 格 · 引力井延长 2 秒（限一次）"
+			var/path_effect = C.material_path ? "爆炸留下 3×3 晶尘 · 12 秒 · 自身智力 +2" : "井内位移 3 格 · 引力井延长 2 秒（限一次）"
 			lines += path_effect
 			notes += "<b>共有效果</b>"
 			notes += common
@@ -175,6 +175,8 @@
 			notes += "开启时每次近战命中可触发协同，关闭后不再触发交错斩击。"
 	else
 		lines += splittext(desc, "\n")
+		if(allow_cross_z)
+			lines += "可透过开口瞄准相邻楼层"
 		if(istype(src, /datum/action/cooldown/spell/chrono/warden/weave) && C.hound_path)
 			lines += "猎犬攻速 +100% · 伤害 +20%"
 	if(fluff_desc && !passive)

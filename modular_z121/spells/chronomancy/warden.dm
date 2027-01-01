@@ -41,7 +41,7 @@
 	if(istype(src, /datum/action/cooldown/spell/chrono/warden/needle))
 		invocations = list(bow ? "千途一矢！" : "万般可能，汇于此刃！")
 	playsound(get_turf(H), 'sound/magic/heraldblink.ogg', 48, TRUE)
-	to_chat(H, span_notice("[name]已准备。八秒内用[item]正常攻击。"))
+	to_chat(H, span_notice("[item]在我手中轻颤。趁这道回响还未消散，正好出手！"))
 	return TRUE
 
 // ---------- 残影与组件辅助 ----------
@@ -76,6 +76,8 @@
 	E.mouse_opacity = MOUSE_OPACITY_ICON
 	time_fx(E, "pulse")
 	track(echoes, E)
+	if(!mage && lifetime == CHRONO_ECHO_LIFETIME && H.wear_armor?.type == /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum && !H.wear_armor.obj_broken)
+		lifetime += 8 SECONDS
 	QDEL_IN(E, lifetime)
 	update_presence_statuses()
 	return E
@@ -274,10 +276,10 @@
 	for(var/obj/structure/time_echo/E in echoes)
 		E.alpha = echo_attack_ready(E) ? 180 : 60
 
-/datum/component/chronomancy/proc/mark_echo_attack(obj/structure/time_echo/E)
+/datum/component/chronomancy/proc/mark_echo_attack(obj/structure/time_echo/E, override_delay = null)
 	if(!E || QDELETED(E))
 		return
-	var/cooldown = echo_attack_cooldown()
+	var/cooldown = override_delay || echo_attack_cooldown()
 	echo_cooldowns[E] = world.time + cooldown
 	refresh_echo_brightness()
 	addtimer(CALLBACK(src, PROC_REF(refresh_echo_brightness)), cooldown)
@@ -350,6 +352,7 @@
 	var/turf/aim_turf = get_turf(aim)
 	if(istype(primed, /datum/action/cooldown/spell/chrono/warden/singularity))
 		if(fire_singularity(arrow, aim_turf))
+			bow_echo(source)
 			disarm()
 		return
 	if(istype(primed, /datum/action/cooldown/spell/chrono/warden/needle))
@@ -374,6 +377,7 @@
 			if(D.needle_ready(aim_turf) && time_ray(H, D, aim_turf, list(round(power * 0.45), round(power * 0.3375), round(power * 0.225)), TRUE, arrow_mult = min(3, arrow.npc_simple_damage_mult)))
 				D.next_needle = world.time + echo_attack_cooldown()
 				time_fx(D, "pulse")
+		bow_echo(source)
 		var/obj/item/recovered = chrono_convert_shot(arrow)
 		if(recovered)
 			recovered.forceMove(length(landing) ? landing[1] : get_turf(H))
@@ -448,7 +452,7 @@
 					time_fx(ET, "pulse", 0, 4)
 					if(ET.z == victim_turf.z)
 						E.Beam(victim_turf, time = 3)
-				mark_echo_attack(E)
+				mark_echo_attack(E, chrono_equipped(source, /obj/item/rogueweapon/sword/long/parallel) ? echo_attack_cooldown() / 2 : null)
 				addtimer(CALLBACK(src, PROC_REF(needle_echo_sweep), E, victim_turf, round(power * 0.65), H, aim_zone, hit_sound_state), 4)
 		for(var/mob/living/simple_animal/time_hound/D in needle_dogs)
 			if(D.needle_ready(victim_turf))
@@ -529,7 +533,7 @@
 		time_hit(H, L, round(power * blink_mult), "slash", 0, E, effect_name = "闪烁灵刃", aim_zone = aim_zone)
 	qdel(E)
 
-/datum/component/chronomancy/proc/sweep(turf/T, amount, radius = 1, list/skip = null, mob/living/H = null, effect_name = "针型聚焦", aim_zone = null, list/hit_sound_state = null, show_fx = TRUE)
+/datum/component/chronomancy/proc/sweep(turf/T, amount, radius = 1, list/skip = null, mob/living/H = null, effect_name = "针型聚焦", aim_zone = null, list/hit_sound_state = null, show_fx = TRUE, penetration = 0)
 	if(!T || amount <= 0)
 		return
 	if(!H)
@@ -549,7 +553,7 @@
 		var/turf/lturf = get_turf(L)
 		if(!lturf || get_dist(T, lturf) > radius || !time_clear(T, lturf, radius))
 			continue
-		time_hit(H, L, amount, "slash", 0, T, effect_name = effect_name, aim_zone = aim_zone)
+		time_hit(H, L, amount, "slash", penetration, T, effect_name = effect_name, aim_zone = aim_zone)
 
 // ---------- 被动残影攻击与武器监听 ----------
 
@@ -1074,7 +1078,7 @@
 		QDEL_IN(illusion, 15)
 		time_fx(origin_turf, "pulse", 0, 10)
 	C.update_presence_statuses()
-	var/aim_zone = check_zone(H.zone_selected)
+	var/aim_zone = H.zone_selected
 	var/list/sound_state = list(FALSE)
 	for(var/turf/origin_turf in origins)
 		var/dx = T.x - origin_turf.x
@@ -1099,7 +1103,7 @@
 				if(tile == origin_turf || (tile in warned))
 					continue
 				warned += tile
-				time_fx(tile, "pulse", 0, 10)
+				time_fx(tile, "warning", 0, 10)
 		addtimer(CALLBACK(C, TYPE_PROC_REF(/datum/component/chronomancy, release_volley), origins[origin_turf], T, power, aim_zone, sound_state), 1 SECONDS)
 	return TRUE
 
@@ -1219,13 +1223,13 @@
 		var/blade_mult = C.weave_mult()
 		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 0.60 * blade_mult), radius, H, zone, "千刃回响", E, 1, sound_state), 12)
 		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.00 * blade_mult), radius, H, zone, "千刃回响", E, 2, sound_state), 17)
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.50 * blade_mult), radius, H, zone, "千刃回响", E, 3, sound_state), 22)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.50 * blade_mult), radius, H, zone, "千刃回响", E, 3, sound_state, weapon), 22)
 	if(warning_turf)
 		playsound(warning_turf, 'sound/magic/charged.ogg', 50, TRUE)
 	C.update_presence_statuses()
 	return TRUE
 
-/datum/action/cooldown/spell/chrono/warden/blades/proc/echo_sweep(datum/component/chronomancy/C, turf/ET, damage, radius, mob/living/carbon/human/H, zone, effect_name, obj/structure/time_echo/E, stage, list/sound_state)
+/datum/action/cooldown/spell/chrono/warden/blades/proc/echo_sweep(datum/component/chronomancy/C, turf/ET, damage, radius, mob/living/carbon/human/H, zone, effect_name, obj/structure/time_echo/E, stage, list/sound_state, obj/item/initial_blade = null)
 	if(!QDELETED(E) && !QDELETED(C) && !QDELETED(ET) && !QDELETED(H) && H.stat != DEAD && H.z == ET.z)
 		if(stage == 1 && sound_state && !sound_state[1])
 			sound_state[1] = TRUE
@@ -1233,7 +1237,9 @@
 		if(stage == 3 && sound_state && !sound_state[2])
 			sound_state[2] = TRUE
 			playsound(ET, 'sound/magic/blade_burst.ogg', 48, TRUE)
-		C.sweep(ET, damage, radius, null, H, effect_name, zone)
+		var/obj/item/blade = H.get_active_held_item()
+		var/bonus = stage == 3 && blade == initial_blade && chrono_equipped(blade, /obj/item/rogueweapon/greatsword/terminus) && blade.wielded
+		C.sweep(ET, damage, radius, null, H, effect_name, zone, penetration = bonus ? 3 : 0)
 	if(stage == 3 && !QDELETED(E))
 		qdel(E)
 
