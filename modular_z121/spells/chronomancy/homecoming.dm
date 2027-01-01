@@ -1053,7 +1053,7 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 /mob/living/carbon/human/species/human/northern/chrono_homecoming_father/acid_act(acidpwr, acid_volume, bodyzone_hit)
 	return FALSE
 
-/mob/living/carbon/human/species/human/northern/chrono_homecoming_father/death(gibbed)
+/mob/living/carbon/human/species/human/northern/chrono_homecoming_father/death(gibbed, nocutscene = FALSE)
 	return FALSE
 
 /obj/item/clothing/ring/homeward

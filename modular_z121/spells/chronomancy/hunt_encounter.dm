@@ -27,7 +27,7 @@
 		return FALSE
 	// 与普通讨伐契约共用渐入预告，实体在预告结束前留在容器中。
 	var/list/pods = list()
-	var/list/group = list()
+	var/list/mob/living/simple_animal/hostile/rogue/chrono_interferer/group = list()
 	var/list/names = list()
 	var/turf/first_spawn
 	for(var/mobtype in types)

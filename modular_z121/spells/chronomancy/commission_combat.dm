@@ -211,7 +211,7 @@
 	var/obj/structure/chrono_prop/P = channel
 	var/turf/center = cast_target
 	var/turf/origin = cast_origin
-	if(mode == "pull" || title in list("刻名", "迟来一剑", "潮汐反转"))
+	if(mode == "pull" || (title in list("刻名", "迟来一剑", "潮汐反转")))
 		origin = center
 	if(title == "收缆")
 		origin = get_turf(P)
