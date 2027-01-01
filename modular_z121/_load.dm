@@ -342,6 +342,7 @@
 #include "quirks/crimson_rites.dm"
 #include "quirks/crimson_code.dm"
 #include "quirks/casting_circle.dm"
+#include "quirks/red_eyes.dm"
 #include "quirks/speech_habit.dm"
 #include "quirks/sleep_talk_history.dm"
 #include "quirks/sleep_talk.dm"

@@ -1,6 +1,7 @@
 #define Z121_COMBAT_READY_SOUND_COOLDOWN (3 SECONDS)
 #define Z121_COMBAT_READY_TEXT_DURATION (3 SECONDS)
 #define Z121_COMBAT_READY_TEXT_WIDTH 640
+#define COMSIG_Z121_COMBAT_MODE_CHANGED "z121_combat_mode_changed"
 
 GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service)
 
@@ -47,6 +48,7 @@ GLOBAL_DATUM(z121_combat_readiness_service, /datum/z121_combat_readiness_service
 		client?.z121_dummy_settings?.current?.request_stop(src)
 	. = ..()
 	if(!QDELETED(src) && was_in_combat != cmode)
+		SEND_SIGNAL(src, COMSIG_Z121_COMBAT_MODE_CHANGED, cmode)
 		readiness?.announce_state_change(cmode)
 
 // 界面和快捷键都走这里。只有实际离开收力时，才补发本次战斗的开启提示。

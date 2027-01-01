@@ -42,6 +42,8 @@ SUBSYSTEM_DEF(custom_bootstrap)
 	register_z121_metamagic()
 	var/datum/quirk/z121_casting_circle/casting_circle = GLOB.quirks[/datum/quirk/z121_casting_circle]
 	casting_circle.register_trait()
+	var/datum/quirk/z121_red_eyes/red_eyes = GLOB.quirks[/datum/quirk/z121_red_eyes]
+	red_eyes.register_trait()
 	var/datum/quirk/z121_jekyll_hyde/jekyll_hyde = GLOB.quirks[/datum/quirk/z121_jekyll_hyde]
 	jekyll_hyde.register_trait()
 	register_z121_fortress()
