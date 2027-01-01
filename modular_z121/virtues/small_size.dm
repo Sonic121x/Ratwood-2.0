@@ -42,12 +42,16 @@
 /proc/register_z121_petite_trait()
 	GLOB.roguetraits[TRAIT_PETITE] = span_info("我身形娇小，步履轻盈，更善于隐匿行踪。巨化的魔力无法改变我这副身躯。")
 
-// 模块内扩展统一技能查询，保留原有生产激励和信仰加值。
-/datum/skill_holder/get_skill_level(skill)
+// 与技能查询同步，教学和成长判定可忽略侍从训练的临时加成。
+/datum/skill_holder/get_skill_level(skill, ignore_squire_bonus = FALSE)
 	var/datum/skill/S = GetSkillRef(skill)
 	var/level = known_skills[S] || SKILL_LEVEL_NONE
 	if(S?.abstract_type in list(/datum/skill/labor, /datum/skill/craft))
 		level += current?.get_inspirational_bonus() || 0
+	if(!ignore_squire_bonus && current?.has_status_effect(/datum/status_effect/buff/squire_training))
+		switch(S.type)
+			if(/datum/skill/combat/swords, /datum/skill/combat/axes, /datum/skill/combat/polearms, /datum/skill/combat/maces)
+				level = max(level, SKILL_LEVEL_EXPERT)
 	if(current)
 		if(istype(S, /datum/skill/misc/lockpicking) && HAS_TRAIT(current, TRAIT_COMMIE))
 			level += 1

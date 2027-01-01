@@ -171,6 +171,7 @@
 #define TRAIT_CHASTITY_LOCKED "上锁贞洁装置" // Prevents removal of the chastity device.
 #define TRAIT_EXTREME_TEMPERATURE_IMMUNE "极端温度免疫" //immunitty to heatstroke and frostbite without damage reduction
 #define TRAIT_COMPLIANT "顺从" //forced to be compliant
+#define TRAIT_TRAINED_COMBATANT "Trained Combatant" //Allows reaching expert level in combat skills
 #define TRAIT_MARTIAL_PROWESS "武术精通" //allows mastering weapon skills
 #define TRAIT_SELF_AWARE "自知" //Absolver/Stigmata trait that allows them to self-diagnose and get full damage numbers.
 #define TRAIT_DEADITE_RESISTANCE "死疫抗性"
@@ -699,6 +700,7 @@ GLOBAL_LIST_INIT(roguetraits, list(
 	TRAIT_HOMESTEAD_EXPERT = span_greentext("开荒立户的手艺我都熟悉。耕作、烹饪、钓鱼、屠宰、伐木、石工与陶艺，我都能练到传奇境界。下矿能练到专家，缝衣和制革能练到熟练工。我也擅长修补坏掉的装备。"),
 	TRAIT_SELF_SUSTENANCE = span_greentext("多年逃避律法、靠大地求生的经历，让我成了样样都懂一点的人。所有制造与劳作技能都能提升到熟练工层次。"),
 	TRAIT_LEGENDARY_MINER = span_greentext("我受过正规采矿技术的训练。我的采矿技能可精进至传奇。"),
+	TRAIT_TRAINED_COMBATANT = span_greentext("无论是靠正规训练还是沙场历练，我都已掌握足够的战斗技巧，能将武器技能训练至专家。"),
 	TRAIT_MARTIAL_PROWESS = span_greentext("我曾受教于战斗大师，这使得我能够将武器技能训练至专家以上。"),
 	TRAIT_MASTERFUL_HUNTER = span_greentext("善猎者，须知土地。野兽在哪儿饮水、在哪儿觅食、擦弯了哪一丛灌木，我都看在眼里。凭这份眼力，我有望成为谷地的传奇猎手。"),
 	TRAIT_EXPERT_HUNTER = span_greentext("我是名熟练的本地猎手；我的狩猎技能可精进至专家层次。"),
@@ -957,6 +959,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_MEDIBOTCOMINGTHROUGH "医疗机器人治疗中" //Is a medbot healing you
 #define TRAIT_PASSTABLE			"可穿过桌子"
 #define TRAIT_NOFLASH			"闪光免疫" //Makes you immune to flashes
+#define TRAIT_BLIND_SENSES		"blind_senses" //Gets by on sound, touch and a sense of space, so covered or hurt eyes take nothing more away
 #define TRAIT_XENO_IMMUNE		"异形寄生免疫"//prevents xeno huggies implanting skeletons
 #define TRAIT_DRUQK				"药物致幻"
 #define TRAIT_BURIED_COIN_GIVEN "已获陪葬钱币" // prevents a human corpse from being used for a corpse multiple times

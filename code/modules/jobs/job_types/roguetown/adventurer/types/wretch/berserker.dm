@@ -18,9 +18,9 @@
 		STATKEY_INT = -2,
 	)
 	subclass_skills = list(
-		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/swords = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/axes = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/maces = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/axes = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/knives = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
@@ -73,7 +73,7 @@
 		var/category_choice = input(H, "选择你的施暴手段。", "砸碎还是劈开！！") as anything in main_choices
 		switch(category_choice)
 			if("徒手大师")
-				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_MASTER, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_EXPERT, TRUE)
 				ADD_TRAIT(H, TRAIT_CIVILIZEDBARBARIAN, TRAIT_GENERIC)
 				gloves = /obj/item/clothing/gloves/roguetown/bandages/pugilist // apperantly normal barb gets em so for consistency sake
 				var/list/unarmed_options = list("拳刃", "指虎", "拳刺", "只用拳头，永不用武器")
@@ -86,8 +86,8 @@
 					if("拳刺")
 						beltr = /obj/item/rogueweapon/katar/punchdagger
 					if("只用拳头，永不用武器")
-						H.adjust_skillrank_up_to(/datum/skill/combat/wrestling, SKILL_LEVEL_MASTER, TRUE)
 						ADD_TRAIT(H, TRAIT_WEAPONLESS, TRAIT_GENERIC)
+						H.adjust_skillrank_up_to(/datum/skill/combat/unarmed, SKILL_LEVEL_MASTER, TRUE)
 						H.change_stat(STATKEY_INT, 2)//no stat malus for pure unarmed
 						H.change_stat(STATKEY_WIL, 2)//nice little bonus for our fist only chuds
 						H.change_stat(STATKEY_SPD, -1) //We are not COMPLETELY breaking the 9 weighted rule for "pure fists".
@@ -109,42 +109,36 @@
 				var/weapon_choice = input_translation_choice(H, "选择你的战争武器！", "让他们的肠子流出来。", martial_options, list("SAWTOOTHED SLABSWORD" = "锯齿板剑"), TRUE)
 				switch(weapon_choice)
 					if("巨剑")
-						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 						r_hand = /obj/item/rogueweapon/greatsword/ancient
 						backl = /obj/item/rogueweapon/scabbard/gwstrap
 					if("铁块") //Actually not a meme anymore
-						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 						r_hand = /obj/item/rogueweapon/sword/long/exe/berserk //not as strong as people think
 					if("战斧")
-						H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_MASTER, TRUE)
 						beltr = /obj/item/rogueweapon/stoneaxe/battle
 					if("巨型钉锤")
-						H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
 						r_hand = /obj/item/rogueweapon/mace/goden/steel
 						backl = /obj/item/rogueweapon/scabbard/gwstrap
 					if("巨型重槌，需 15 力量")
-						H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_MASTER, TRUE)
 						r_hand = /obj/item/rogueweapon/mace/maul/grand
 						backl = /obj/item/rogueweapon/scabbard/gwstrap
 					if("SAWTOOTHED SLABSWORD") //Swapped out the falx for this, it's a primary weapon afterall
-						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 						beltr = /obj/item/rogueweapon/scabbard/sword
 						r_hand = /obj/item/rogueweapon/sword/long/exe/sawtooth
 				var/list/sidearm_options = list("一把武装剑", "一把斧", "钉锤")
 				var/sidearm_choice = input(H, "选择你的副手武器！", "让他们的肠子流出来。") as anything in sidearm_options
 				switch(sidearm_choice)
 					if("一把武装剑")
-						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_EXPERT, TRUE)
+						H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_JOURNEYMAN, TRUE)
 						beltl = /obj/item/rogueweapon/sword/iron
 					if("一把斧")
-						H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_EXPERT, TRUE)
+						H.adjust_skillrank_up_to(/datum/skill/combat/axes, SKILL_LEVEL_JOURNEYMAN, TRUE)
 						if(weapon_choice == "战斧")
 							ADD_TRAIT(H, TRAIT_DUALWIELDER, TRAIT_GENERIC)
 							beltl = /obj/item/rogueweapon/stoneaxe/battle
 						else
 							beltl = /obj/item/rogueweapon/stoneaxe/woodcut
 					if("钉锤")
-						H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_EXPERT, TRUE)
+						H.adjust_skillrank_up_to(/datum/skill/combat/maces, SKILL_LEVEL_JOURNEYMAN, TRUE)
 						beltl = /obj/item/rogueweapon/mace
 		var/helmets = list("沃尔夫头骨盆盔","锅盔加荒野守卫")
 		var/helmet_choice = input(H, "选择你的头盔。", "坚定自身。") as anything in helmets

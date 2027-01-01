@@ -7,8 +7,66 @@
 	)
 	return input_translation_choice(user, "选择你的武器。", "你如何取人性命？", values, names, TRUE)
 
+/proc/input_warrior_weapon_display(mob/user, list/values)
+	var/static/list/names = build_warrior_weapon_labels()
+	return input_translation_choice(user, "选择你的武器。", "执兵而起", values, names, TRUE)
+
+// 分开构建配装译名表，避免超过 DM 全局初始化过程的大小上限。
+/proc/build_warrior_weapon_labels()
+	return list(
+		"Short Sword & Iron Shield" = "钢短剑与铁盾", "Arming Sword & Wood Shield" = "单手剑与木盾",
+		"Longsword & +1 Wrestling" = "长剑（摔跤 +1）", "Broadsword & +1 Wrestling" = "钢制阔剑（摔跤 +1）",
+		"Battle Axe & Wood Shield" = "战斧与木盾", "Mace & Iron Shield" = "钢钉头锤与铁盾",
+		"Flail & Iron Shield" = "钢连枷与铁盾", "Billhook" = "钩镰枪", "Greatflail" = "民兵长连枷",
+		"Rapier & Parrying Dagger" = "刺剑与钢制格挡匕首", "Sabre & Buckler" = "军刀与小圆盾",
+		"Messer & Buckler" = "决斗猎剑与小圆盾", "Dagger & Parrying Dagger" = "钢匕首与钢制格挡匕首",
+		"Dual Wield Shortswords" = "双持钢短剑", "Heavy Dagger & +1 Unarmed" = "赛克斯短刀（徒手 +1）"
+	)
+
+/proc/input_heavy_knight_weapon_display(mob/user, list/values)
+	var/list/names = list(
+		"Greatsword" = /obj/item/rogueweapon/greatsword::name, "Zweihander" = /obj/item/rogueweapon/greatsword/grenz::name,
+		"Great Mace" = /obj/item/rogueweapon/mace/goden/steel::name, "Battle Axe" = /obj/item/rogueweapon/stoneaxe/battle::name,
+		"Greataxe" = /obj/item/rogueweapon/greataxe/steel::name, "Poleaxe" = /obj/item/rogueweapon/greataxe/poleaxe::name,
+		"Estoc" = /obj/item/rogueweapon/estoc::name, "Lucerne" = /obj/item/rogueweapon/eaglebeak::name,
+		"Partizan" = /obj/item/rogueweapon/spear/partizan::name
+	)
+	return input_translation_choice(user, "选择你的武器。", "整备武装", values, names, TRUE)
+
+/proc/input_garrison_loadout_display(mob/user, list/values, prompt, title)
+	var/static/list/names = build_garrison_loadout_labels()
+	return input_translation_choice(user, prompt, title, values, names, TRUE)
+
+/proc/build_garrison_loadout_labels()
+	return list(
+		"Warhammer & Shield" = "战锤与铁盾", "Axe & Shield" = "钢斧与铁盾", "Halberd" = "戟斧",
+		"Greataxe" = "巨斧", "Poleaxe" = "钢制长柄斧", "Shortsword" = "铁短剑与铁盾",
+		"Flail" = "钢连枷", "Warhammer" = "钢战锤",
+		"Rapier + Longbow" = "刺剑与紫杉长弓", "Estoc + Recurve Bow" = "穿甲刺剑与反曲弓",
+		"Sabre + Buckler" = "军刀与小圆盾", "Whip + Crossbow" = "皮鞭与十字弩", "Urumi + Buckler" = "软剑与小圆盾",
+		"Light Coat" = "硬化皮大衣", "Light Brigandine" = "轻型板甲衣", "Medium Cuirass" = "沟槽胸甲",
+		"Stunmace & Shield" = "震击钉头锤与铁盾", "Lucerne" = "卢塞恩锤",
+		"Maul - +STR/CON, -SPD/PER/INT" = "大槌（力量、体质 +1，速度、感知、智力 -1）",
+		"Crossbow - +1 PER, -1 CON" = "十字弩（感知 +1，体质 -1）",
+		"Longsword" = "长剑", "Sabre" = "军刀", "Mace" = "钢钉头锤", "Sword + Bow" = "长剑与短弓",
+		"Axe + Crossbow" = "钢斧与十字弩", "Spear + Shield" = "长矛与鸢盾", "Zweihander" = "钢制双手剑",
+		"Long Bow" = "紫杉长弓", "Slurbow" = "轻弩", "Crossbow" = "十字弩",
+		"Longsword + Crossbow" = "长剑与十字弩", "Billhook + Recurve Bow" = "钩镰枪与反曲弓",
+		"Steel Mace + Longbow" = "钢钉头锤与紫杉长弓", "Sabre + Recurve Bow" = "军刀与反曲弓",
+		"Lance + Kite Shield" = "骑枪与鸢盾", "Bardiche" = "长柄战斧", "Sword & Shield" = "军刀与木盾",
+		"Bow" = "反曲弓", "Sling" = "投石索", "Brigandine Set" = "轻型板甲衣套装", "Maille Set" = "鳞甲套装",
+		"Light Armor" = "轻甲（绗缝护甲衣）", "Medium Armor" = "中甲（铁制锁子短甲）",
+		"Pursue Homesteading" = "投身田园生活", "Dabble in Artisan Smithing" = "钻研工匠锻造",
+		"Write an autobiography" = "撰写自传", "Keep up with your old regimen" = "继续旧日训练",
+		"ONE-EYED" = "独眼", "LUX-TORN" = "灵辉受损", "HAUNTED" = "梦魇缠身", "STIFF-JOINTED" = "关节僵硬"
+	)
+
 /proc/input_updated_loadout_display(mob/user, list/values, prompt)
-	var/static/list/names = list(
+	var/static/list/names = build_updated_loadout_labels()
+	return input_translation_choice(user, prompt, "选择装备", values, names, TRUE)
+
+/proc/build_updated_loadout_labels()
+	return list(
 		"Light Armor" = "轻甲", "Medium Armor" = "中甲",
 		"white" = "白色", "blue" = "蓝色", "black" = "黑色", "red" = "红色", "beige" = "米色", "green" = "绿色",
 		"Kriegmesser & Buckler" = "战刀与小圆盾", "Falchion & Kite Shield" = "弯刃刀与鸢盾", "Sword & Crossbow" = "剑与十字弩",
@@ -31,7 +89,6 @@
 		"Blue Short Cloak" = "蓝色短披风", "Red Short Cloak" = "红色短披风",
 		"Blue Short Furcloak" = "蓝色毛皮短披风", "Red Short Furcloak" = "红色毛皮短披风"
 	)
-	return input_translation_choice(user, prompt, "选择装备", values, names, TRUE)
 
 /proc/input_armor_loadout_display(mob/user, list/values, prompt, title)
 	var/list/names = list("None" = "不戴头盔")
@@ -146,6 +203,12 @@
 
 /proc/get_stashed_item_display(key, item_path)
 	switch(key)
+		if("Wooden Staff")
+			if(item_path == /obj/item/rogueweapon/woodstaff)
+				return /obj/item/rogueweapon/woodstaff::name
+		if("Blindfold")
+			if(item_path == /obj/item/clothing/glasses/blindfold)
+				return /obj/item/clothing/glasses/blindfold::name
 		if("Gem-encrusted Crown")
 			if(item_path == /obj/item/clothing/head/roguetown/nyle/consortcrown)
 				return /obj/item/clothing/head/roguetown/nyle/consortcrown::name

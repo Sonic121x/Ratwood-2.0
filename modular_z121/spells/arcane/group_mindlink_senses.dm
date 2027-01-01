@@ -45,7 +45,12 @@
 
 // 与视野锥遮挡规则一致，但也接受物品和地板，不能仅检查人物。
 /proc/group_mindlink_visible(mob/living/target, atom/subject)
-	return target?.client && z121_visible_in_view(target, subject, target.client.view)
+	if(!target?.client || !z121_visible_in_view(target, subject, target.client.view))
+		return FALSE
+	if(HAS_TRAIT(target, TRAIT_BLIND_SENSES))
+		var/datum/component/blind_senses/senses = target.GetComponent(/datum/component/blind_senses)
+		return senses?.can_see_turf(get_turf(subject))
+	return TRUE
 
 /proc/z121_visible_in_view(mob/living/target, atom/subject, view_size)
 	if(QDELETED(target) || QDELETED(subject) || istype(subject, /atom/movable/screen))

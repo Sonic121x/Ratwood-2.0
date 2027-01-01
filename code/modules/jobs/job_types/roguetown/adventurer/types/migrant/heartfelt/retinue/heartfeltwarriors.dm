@@ -11,7 +11,7 @@
 	category_tags = list(CTAG_HFT_RETINUE)
 	class_select_category = CLASS_CAT_HFT_GUARD
 	subclass_social_rank = SOCIAL_RANK_YEOMAN
-	traits_applied = list(TRAIT_HEAVYARMOR, TRAIT_STEELHEARTED, TRAIT_HEARTFELT) // Heavy Armor MAA footman W/O Guardsman Trait
+	traits_applied = list(TRAIT_HEAVYARMOR, TRAIT_STEELHEARTED, TRAIT_HEARTFELT, TRAIT_TRAINED_COMBATANT) // Heavy Armor MAA footman W/O Guardsman Trait
 	subclass_stats = list(
 		STATKEY_STR = 2,
 		STATKEY_INT = 1,
@@ -29,8 +29,8 @@
 	/datum/skill/combat/whipsflails = SKILL_LEVEL_APPRENTICE,
 	/datum/skill/combat/slings = SKILL_LEVEL_NOVICE,
 	/datum/skill/combat/shields = SKILL_LEVEL_JOURNEYMAN,
-	/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
-	/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
+	/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+	/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 	/datum/skill/misc/climbing = SKILL_LEVEL_JOURNEYMAN,
 	/datum/skill/misc/sneaking = SKILL_LEVEL_APPRENTICE,
 	/datum/skill/misc/reading = SKILL_LEVEL_NOVICE,
@@ -108,6 +108,7 @@
 		else //In case they DC or don't choose close the panel, etc
 			head = /obj/item/clothing/head/roguetown/helmet/bascinet/etruscan
 
+
 // Ranged weapons
 /datum/advclass/heartfelt/retinue/housearb
 	name = "赤心 射手"
@@ -118,7 +119,7 @@
 	category_tags = list(CTAG_HFT_RETINUE)
 	class_select_category = CLASS_CAT_HFT_GUARD
 	subclass_social_rank = SOCIAL_RANK_YEOMAN
-	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED, TRAIT_HEARTFELT) // Medium Armor Forced - Heavier 'Defensive' Class
+	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED, TRAIT_HEARTFELT, TRAIT_TRAINED_COMBATANT) // Medium Armor Forced - Heavier 'Defensive' Class
 	subclass_stats = list(
 		STATKEY_SPD = 2,
 		STATKEY_PER = 2,
@@ -137,8 +138,8 @@
 		/datum/skill/misc/climbing = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/sneaking = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/athletics = SKILL_LEVEL_EXPERT, // A little better; run fast, weak boy.
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/reading = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/riding = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/tracking = SKILL_LEVEL_APPRENTICE,
@@ -321,8 +322,6 @@
 			head = /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted
 		if("沃尔夫面甲头盔")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/volfplate
-		if("带面罩萨勒盔")
-			head = /obj/item/clothing/head/roguetown/helmet/sallet/visored
 		if("开缝锅盔")
 			head = /obj/item/clothing/head/roguetown/helmet/heavy/knight/skettle
 		if("简易头盔")

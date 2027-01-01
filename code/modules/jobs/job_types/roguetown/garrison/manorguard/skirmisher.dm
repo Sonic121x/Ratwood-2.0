@@ -14,10 +14,10 @@
 		STATKEY_WIL = 1
 	)
 	subclass_skills = list(
-		/datum/skill/combat/crossbows = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/bows = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/slings = SKILL_LEVEL_MASTER,//Your entire point is ranged.
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/crossbows = SKILL_LEVEL_JOURNEYMAN, //Jman across the board. You get to pick one to master in.
+		/datum/skill/combat/bows = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/slings = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/knives = SKILL_LEVEL_EXPERT,//You get a knife, just in case.
 		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,//And can double in maces and swords.
 		/datum/skill/combat/swords = SKILL_LEVEL_JOURNEYMAN,
@@ -29,6 +29,7 @@
 		/datum/skill/misc/riding = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/tracking = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/craft/crafting = SKILL_LEVEL_NOVICE,
+		/datum/skill/misc/swimming = SKILL_LEVEL_JOURNEYMAN,
 	)
 	extra_context = "可在轻甲（闪避专精）与中甲之间选择，并且该子职业还能布设陷阱。"
 
@@ -42,27 +43,30 @@
 	beltl = /obj/item/rogueweapon/mace/cudgel
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("十字弩","反曲弓","投石索")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
-		var/armor_options = list("轻甲：绗缝护甲衣", "中甲：铁制锁子短甲")
-		var/armor_choice = input(H, "选择你的护甲。", "穿上护甲") as anything in armor_options
+		var/weapons = list("Crossbow","Bow","Sling")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
+		var/armor_options = list("Light Armor", "Medium Armor")
+		var/armor_choice = input_garrison_loadout_display(H, armor_options, "选择你的护甲。", "穿上护甲")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("十字弩")
+			if("Crossbow")
 				beltr = /obj/item/quiver/bolts
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
-			if("反曲弓") // They can head down to the armory to sideshift into one of the other bows.
+				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, SKILL_LEVEL_MASTER, TRUE)
+			if("Bow") // They can head down to the armory to sideshift into one of the other bows.
 				beltr = /obj/item/quiver/arrows
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve
-			if("投石索")
+				H.adjust_skillrank_up_to(/datum/skill/combat/bows, SKILL_LEVEL_MASTER, TRUE)
+			if("Sling")
 				beltr = /obj/item/quiver/sling/iron
 				r_hand = /obj/item/gun/ballistic/revolver/grenadelauncher/sling // Both are belt slots and it's not worth setting where the cugel goes for everyone else, sad.
+				H.adjust_skillrank_up_to(/datum/skill/combat/slings, SKILL_LEVEL_MASTER, TRUE)
 
 		switch(armor_choice)
-			if("轻甲：绗缝护甲衣")
+			if("Light Armor")
 				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson
 				ADD_TRAIT(H, TRAIT_DODGEEXPERT, TRAIT_GENERIC)
-			if("中甲：铁制锁子短甲")
+			if("Medium Armor")
 				shirt = /obj/item/clothing/suit/roguetown/armor/chainmail/iron
 				ADD_TRAIT(H, TRAIT_MEDIUMARMOR, TRAIT_GENERIC)
 

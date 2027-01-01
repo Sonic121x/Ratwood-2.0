@@ -614,6 +614,12 @@
 	name = "佣兵铺位八钥匙"
 	lockid = "merc_bunk_viii"
 
+/obj/item/roguekey/veteran
+	name = "老兵之家钥匙"
+	desc = "这把钥匙能打开镇上那位坏脾气战术大师的家门。"
+	icon_state = "greenkey"
+	lockid = "veteran"
+
 /obj/item/roguekey/physician
 	name = "城镇医师钥匙"
 	desc = "这把钥匙带着草药香气，触感令人安心。"

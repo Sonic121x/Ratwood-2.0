@@ -1,6 +1,5 @@
 /datum/job/roguetown/guardsman
-	title = "City Guard"
-	display_title = "城卫"
+	title = "City Guard"; display_title = "城卫"
 	flag = GUARDSMAN
 	department_flag = GARRISON
 	faction = "Station"
@@ -84,10 +83,10 @@
 		/datum/skill/combat/polearms = 3,
 		/datum/skill/combat/axes = 3,
 		/datum/skill/combat/whipsflails = 3,
-		/datum/skill/combat/wrestling = 4,
-		/datum/skill/combat/unarmed = 4,
+		/datum/skill/combat/wrestling = 3,
+		/datum/skill/combat/unarmed = 3,
 		/datum/skill/combat/knives = 3,
-		/datum/skill/combat/shields = 4,
+		/datum/skill/combat/shields = 3,
 		/datum/skill/combat/crossbows = 2,
 		/datum/skill/combat/bows = 2,
 		/datum/skill/combat/slings = 2,
@@ -104,37 +103,33 @@
 	..()
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("震击钉头锤与铁盾","卢塞恩锤", "大槌 - +力量/+体质，-速度/-感知/-智力", "十字弩 - +速度/+感知，-力量/-体质")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapons = list("Stunmace & Shield","Lucerne", "Maul - +STR/CON, -SPD/PER/INT", "Crossbow - +1 PER, -1 CON")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("震击钉头锤与铁盾")
+			if("Stunmace & Shield")
 				r_hand = /obj/item/rogueweapon/mace/stunmace
 				backl = /obj/item/rogueweapon/shield/iron
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
-			if("卢塞恩锤")
+			if("Lucerne")
 				r_hand = /obj/item/rogueweapon/eaglebeak/lucerne
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
-			if("大槌 - +力量/+体质，-速度/-感知/-智力")
+			if("Maul - +STR/CON, -SPD/PER/INT")
 				r_hand = /obj/item/rogueweapon/mace/maul
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 4, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				H.change_stat(STATKEY_STR, 1)
 				H.change_stat(STATKEY_CON, 1)
 				H.change_stat(STATKEY_SPD, -1)
 				H.change_stat(STATKEY_PER, -1)
 				H.change_stat(STATKEY_INT, -1)
-			if("十字弩 - +速度/+感知，-力量/-体质")
+			if("Crossbow - +1 PER, -1 CON")
 				r_hand = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
 				backl = /obj/item/quiver/heavybluntbolts
-				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, 5, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/bows, 4, TRUE)
-				H.change_stat(STATKEY_SPD, 1)
-				H.change_stat(STATKEY_STR, -1)
+				H.adjust_skillrank_up_to(/datum/skill/combat/crossbows, 4, TRUE)
+				H.change_stat(STATKEY_PER, 1)
+				H.change_stat(STATKEY_CON, -1)
 
 		backpack_contents = list(
 			/obj/item/rogueweapon/huntingknife/idagger/steel = 1,

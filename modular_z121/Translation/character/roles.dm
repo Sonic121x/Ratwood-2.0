@@ -65,6 +65,10 @@
 	return answer == "赐予初拥" ? "MAKE IT SO" : "I RESCIND"
 
 /proc/get_rogue_trait_display(id)
+	if(id == TRAIT_TRAINED_COMBATANT)
+		return "受训战士"
+	if(id == TRAIT_BLIND_SENSES)
+		return "盲人感知"
 	return get_stat_display_name(id)
 
 /proc/get_character_flaw_options()

@@ -283,6 +283,8 @@
 	desc = "一件胸前又覆了一层板甲的板甲衣。 </br><i>“亨利\
 	来看我们啦！”</i>"
 	icon_state = "heavybrig"
+	armor_class = ARMOR_CLASS_HEAVY
+	max_integrity = ARMOR_INT_CHEST_PLATE_BRIGANDINE + ARMOR_INT_CHEST_PLATE_BRIGANDINE_WEIGHT_MODIFIER
 
 /obj/item/clothing/suit/roguetown/armor/brigandine/heavy/henry/retinue/Initialize(mapload)
 	. = ..()

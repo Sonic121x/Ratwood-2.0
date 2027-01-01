@@ -73,7 +73,8 @@
 /datum/virtue/combat/duelist
 	name = "决斗学徒"
 	desc = "我曾在一位技艺高超的决斗者门下训练。我藏着一对决斗兵器，一把猎剑和一把匕首，以备不时之需。"
-	custom_text = "保证获得剑术与匕首的熟练工等级。"
+	custom_text = "剑术和匕首战斗至少达到熟练级。选择这项美德后，战斗技能可练至专家级。"
+	added_traits = list(TRAIT_TRAINED_COMBATANT)
 	added_stashed_items = list("决斗者梅塞尔刀" = /obj/item/rogueweapon/sword/short/messer/iron/virtue,
 								"决斗者格挡匕首" = /obj/item/rogueweapon/huntingknife/idagger/virtue)
 
@@ -84,7 +85,8 @@
 /datum/virtue/combat/executioner
 	name = "地牢吏学徒"
 	desc = "我曾被安排去做一名地牢吏，也曾受其亲自教导。我藏着一把斧头和一条鞭子，以备有朝一日派上用场。"
-	custom_text = "保证获得斧术与鞭/链枷的熟练工等级。"
+	custom_text = "斧术和鞭与链枷至少达到熟练级。选择这项美德后，战斗技能可练至专家级。"
+	added_traits = list(TRAIT_TRAINED_COMBATANT)
 	added_stashed_items = list("斧头" = /obj/item/rogueweapon/stoneaxe/woodcut,
 								"鞭子" = /obj/item/rogueweapon/whip)
 
@@ -95,7 +97,8 @@
 /datum/virtue/combat/militia
 	name = "民兵"
 	desc = "我曾与本地守军一同训练，以备某日被征召为领主而战。我藏着一把长矛和一柄钉头锤，等到应召之时便可取用。"
-	custom_text = "保证获得长柄武器与钉头锤的熟练工等级。"
+	custom_text = "长柄武器和钝器至少达到熟练级。选择这项美德后，战斗技能可练至专家级。"
+	added_traits = list(TRAIT_TRAINED_COMBATANT)
 	added_stashed_items = list("长矛" = /obj/item/rogueweapon/spear,
 								"钉头锤" = /obj/item/rogueweapon/mace)
 
@@ -106,7 +109,8 @@
 /datum/virtue/combat/brawler
 	name = "斗殴学徒"
 	desc = "我曾在一位老练斗士门下受训，也积累了些徒手搏斗的经验。我还藏着几副指虎。"
-	custom_text = "保证获得徒手与摔跤的熟练工等级。"
+	custom_text = "徒手和摔跤至少达到熟练级。选择这项美德后，战斗技能可练至专家级。"
+	added_traits = list(TRAIT_TRAINED_COMBATANT)
 	added_stashed_items = list("指虎" = /obj/item/clothing/gloves/roguetown/knuckles/bronze,
 								"另一副指虎" = /obj/item/clothing/gloves/roguetown/knuckles/bronze)
 
@@ -146,7 +150,8 @@
 /datum/virtue/combat/shepherd
 	name = "能干牧人"
 	desc = "多年来，为了保护羊群不受强盗与窃贼侵害，我学会了如何用最朴素的武器来自卫。"
-	custom_text = "保证获得长杖与投石索的熟练工等级。"
+	custom_text = "长柄武器和投石索至少达到熟练级。选择这项美德后，战斗技能可练至专家级。"
+	added_traits = list(TRAIT_TRAINED_COMBATANT)
 	added_stashed_items = list("铁头长杖" = /obj/item/rogueweapon/woodstaff/quarterstaff/iron,
 								"投石索" = /obj/item/gun/ballistic/revolver/grenadelauncher/sling,
 								"铁制投石索弹袋" = /obj/item/quiver/sling/iron)

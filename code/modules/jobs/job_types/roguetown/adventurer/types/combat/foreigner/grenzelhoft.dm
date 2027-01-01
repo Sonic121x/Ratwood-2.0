@@ -9,7 +9,7 @@
 	可不知是出于荣耀还是疯狂，你偏偏违逆了这一切，于是被烙成弃徒, 一条“血犬”。 \
 	不过他们终究没能夺走你的装备，只夺走了你的头衔。"
 	allowed_races = RACES_ALL_KINDS
-	traits_applied = list(TRAIT_STEELHEARTED)
+	traits_applied = list(TRAIT_STEELHEARTED, TRAIT_TRAINED_COMBATANT)
 	outfit = /datum/outfit/job/roguetown/adventurer/bluthund
 	cmode_music = 'sound/music/combat_grenzelhoft.ogg'
 	subclass_languages = list(/datum/language/grenzelhoftian)
@@ -24,7 +24,7 @@
 		/datum/skill/combat/polearms = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/combat/wrestling = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/athletics = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/athletics = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/climbing = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/combat/knives = SKILL_LEVEL_APPRENTICE,
@@ -72,6 +72,7 @@
 			if("钢制卢塞恩锤")
 				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 4, TRUE)
 				r_hand = /obj/item/rogueweapon/eaglebeak
+
 /datum/advclass/foreigner/fencerguy
 	name = "异乡剑客"
 	tutorial = "你是一位四处游历的武器行家，曾在格伦泽尔霍夫特的剑术学校受训。你随身带着武器、本领和自尊……坦白说，除此之外也没多少东西了。"
@@ -81,7 +82,7 @@
 	outfit = /datum/outfit/job/roguetown/adventurer/fencerguy
 	subclass_languages = list(/datum/language/grenzelhoftian)
 	cmode_music = 'sound/music/cmode/adventurer/combat_outlander2.ogg'
-	traits_applied = list(TRAIT_INTELLECTUAL, TRAIT_FENCERDEXTERITY)
+	traits_applied = list(TRAIT_INTELLECTUAL, TRAIT_FENCERDEXTERITY, TRAIT_TRAINED_COMBATANT)
 	subclass_stats = list(
 		STATKEY_INT = 2,
 		STATKEY_PER = 3,

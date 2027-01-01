@@ -23,6 +23,7 @@
 	invocations = list("陷入了暴怒！")
 	overlay_state = "bcry"
 	invocation_type = "emote"
+	is_cdr_exempt = TRUE //There was an INTmaxxing exploit that allowed you to indefinitely cycle rage. We aren't doing that here.
 
 /obj/effect/proc_holder/spell/self/rage/cast(mob/living/carbon/human/user)
 	. = ..()

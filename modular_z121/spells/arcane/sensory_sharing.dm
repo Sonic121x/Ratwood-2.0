@@ -106,6 +106,7 @@
 	// client.eye 指向 partner 才说明“正在借眼”；否则该成员看的是自己，无需处理。
 	if(viewer.client.eye != partner)
 		return
+	viewer.z121_sync_borrowed_blind_senses(partner)
 	// 确保锥体保持显示（show_cone 内部有 cone_showing 短路，已显示时几乎零开销）。
 	viewer.update_cone_show()
 	// 性能优化：仅当对方“转了向”（锥体朝向需要变化）时才做较重的锥体重算，
@@ -494,17 +495,35 @@
 	// 群体链接同步目标的失明状态，不能因借眼而看穿目标自身的失明。
 	var/mob/living/group_partner = group_mindlink_borrowed_eye()
 	if(group_partner)
-		if(group_partner.eye_blind || HAS_TRAIT(group_partner, TRAIT_BLIND))
+		z121_sync_borrowed_blind_senses(group_partner)
+		if(is_blind(group_partner))
 			overlay_fullscreen("blind", /atom/movable/screen/fullscreen/blind)
 		else
 			clear_fullscreen("blind")
 		return
 	// 正在借用对方的眼睛 -> 清除本人的失明全屏黑幕，使借来的画面可见。
-	if(sensory_borrowed_eye_partner())
+	var/mob/living/partner = sensory_borrowed_eye_partner()
+	z121_sync_borrowed_blind_senses(partner)
+	if(partner)
 		clear_fullscreen("blind")
 		return
 	// 其它情况：交还原版逻辑，由其依据 TRAIT_BLIND / eye_blind / stat 决定是否盖回黑幕。
 	return ..()
+
+// 本人的遮罩由失明组件持有，借眼时暂时隐藏。副本按观看者的窗口尺寸显示对方的感知范围。
+/mob/living/proc/z121_sync_borrowed_blind_senses(mob/living/partner)
+	var/atom/movable/screen/fullscreen/blind_senses/own_mask = screens["blind_senses"]
+	if(own_mask)
+		own_mask.alpha = partner ? 0 : initial(own_mask.alpha)
+	var/atom/movable/screen/fullscreen/blind_senses/partner_mask = partner ? partner.screens["blind_senses"] : null
+	var/atom/movable/screen/fullscreen/blind_senses/borrowed_mask = screens["z121_borrowed_senses"]
+	if(!partner_mask)
+		if(borrowed_mask)
+			clear_fullscreen("z121_borrowed_senses", FALSE)
+		return
+	if(!borrowed_mask || borrowed_mask.radius_tiles != partner_mask.radius_tiles)
+		borrowed_mask = overlay_fullscreen("z121_borrowed_senses", /atom/movable/screen/fullscreen/blind_senses)
+		borrowed_mask.set_radius(partner_mask.radius_tiles)
 
 // ===========================================================================
 // 临时法术：视角切换

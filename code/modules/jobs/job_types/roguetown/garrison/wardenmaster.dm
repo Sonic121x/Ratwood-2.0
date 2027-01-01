@@ -1,6 +1,5 @@
 /datum/job/roguetown/wardenmaster
-	title = "Master Warden"
-	display_title = "守林总长"
+	title = "Master Warden"; display_title = "守林总长"
 	flag = BOGMASTER
 	department_flag = GARRISON
 	faction = "Station"
@@ -84,7 +83,7 @@
 		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/firearms = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/bows = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/craft/tanning = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/labor/butchering = SKILL_LEVEL_NOVICE,

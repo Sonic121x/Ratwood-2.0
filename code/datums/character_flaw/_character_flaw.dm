@@ -95,6 +95,14 @@ GLOBAL_LIST_INIT(character_flaws, list(
 /datum/charflaw/proc/on_bath(mob/user)
 	return
 
+/// Removes our main flaw for good, letting it clean up its lasting effects first, such as Blindness taking its senses back.
+/mob/living/carbon/human/proc/remove_charflaw()
+	if(!charflaw)
+		return
+	charflaw.on_removal(src)
+	vices -= charflaw
+	QDEL_NULL(charflaw)
+
 /mob/proc/has_flaw(flaw)
 	return
 
@@ -334,21 +342,45 @@ GLOBAL_LIST_INIT(character_flaws, list(
 
 /datum/charflaw/noeyeall
 	name = "失明"
-	desc = "很久以前，我就失去了双眼。"
+	desc = "或是遭逢不幸，或是生来如此，我的双眼什么也看不见。<br>\
+	<small>我只能感知身边几步之内的事物，更远处就得靠耳朵听了。我靠手杖、旁人的搀扶和指尖的触感辨路。</small>"
 	point_value = 2
 	incompatible_vices = list(/datum/charflaw/badsight, /datum/charflaw/noeyer, /datum/charflaw/noeyel, /datum/charflaw/colorblind)
+	/// The blind senses this flaw gave, so they can be taken away again if the flaw is removed.
+	var/datum/weakref/given_senses
 
 /datum/charflaw/noeyeall/on_mob_creation(mob/user)
 	..()
-	if(!ishuman(user))
+	// Preview dummies get every flaw applied, and have no use for a processing component and timers.
+	if(!ishuman(user) || istype(user, /mob/living/carbon/human/dummy))
 		return
-	var/mob/living/carbon/human/H = user
-	var/obj/item/woodstaff = new /obj/item/rogueweapon/woodstaff(get_turf(H))
-	H.put_in_hands(woodstaff, forced = TRUE)
+	var/mob/living/carbon/human/blind_human = user
+	given_senses = WEAKREF(blind_human.AddComponent(/datum/component/blind_senses))
+	// Neither the player nor the mind is attached yet when flaws apply
+	addtimer(CALLBACK(src, PROC_REF(finish_setup), blind_human), 5 SECONDS)
 
-	if(!H.wear_mask)
-		H.equip_to_slot_or_del(new /obj/item/clothing/glasses/blindfold(H), SLOT_WEAR_MASK)
-	H.overlay_fullscreen("blind_flaw", /atom/movable/screen/fullscreen/impaired, 2)
+/**
+ * Once the class is picked, stashes a wooden staff and a blindfold, and gives the player a short reminder of how they get around.
+ *
+ * Both go in the stash rather than on the body, since some classes already start with a staff or a mask of their own.
+ */
+/datum/charflaw/noeyeall/proc/finish_setup(mob/living/carbon/human/blind_human)
+	if(QDELETED(blind_human))
+		return
+	if(blind_human.advsetup)
+		addtimer(CALLBACK(src, PROC_REF(finish_setup), blind_human), 5 SECONDS)
+		return
+	blind_human.mind?.special_items["Wooden Staff"] = /obj/item/rogueweapon/woodstaff
+	blind_human.mind?.special_items["Blindfold"] = /obj/item/clothing/glasses/blindfold
+	to_chat(blind_human, span_info("我的双眼看不见。右键点击手中的杖就能敲地探路，需要时可从储藏中取出木杖。查看伸手可及的东西时，我会用手触摸。牵住别人的手或挽住胳膊，就能让对方为我带路。"))
+
+/// Takes away the blind senses this flaw gave, so the mob can see again.
+/datum/charflaw/noeyeall/on_removal(mob/user)
+	var/datum/component/blind_senses/senses = given_senses?.resolve()
+	if(senses)
+		qdel(senses)
+	given_senses = null
+	return ..()
 
 /datum/charflaw/colorblind
 	name = "色盲"

@@ -249,8 +249,10 @@
 	return COMPONENT_ACTION_BLOCK_TRIGGER
 
 /datum/group_mindlink_view/proc/sync_vision()
-	var/state = "[target.sight]|[target.see_in_dark]|[target.see_invisible]|[target.lighting_alpha]|[target.dir]|[target.cone_showing]|[target.hud_used?.fov?.icon_state]|[target.eye_blind]|[HAS_TRAIT(target, TRAIT_BLIND)]"
+	var/state = "[target.sight]|[target.see_in_dark]|[target.see_invisible]|[target.lighting_alpha]|[target.dir]|[target.cone_showing]|[target.hud_used?.fov?.icon_state]|[is_blind(target)]"
 	if(state == last_visual_state)
+		// 有人引路时感知范围会改变，即使目标没有转身或移动。
+		viewer.z121_sync_borrowed_blind_senses(target)
 		return
 	last_visual_state = state
 	viewer.update_sight()

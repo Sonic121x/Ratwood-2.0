@@ -1,6 +1,5 @@
 /datum/job/roguetown/veteran
-	title = "Veteran"
-	display_title = "老兵"
+	title = "Veteran"; display_title = "老兵"
 	flag = VETERAN
 	department_flag = GARRISON
 	faction = "Station"
@@ -8,18 +7,18 @@
 	spawn_positions = 1
 
 	allowed_sexes = list(MALE, FEMALE) //same as town guard
-	allowed_races = RACES_NO_CONSTRUCT //Constructs are too new to even exist long enough to be veterans, plus noble title.
-	tutorial = "你这一生都与战斗为伴。战争的织锦里，几乎没有哪种杀人手段是你未曾练过的。你不会自称英雄, 那些名号该留给烂在战场泥地里的死人，他们曾陪你把这门古老行当磨得纯熟。你如今夜里已睡不安稳，也不愿再想起自己为了活下去做过什么。拿冒险去换一份安稳军饷，是唯一合乎道理的选择，也许总有一天，你能放下刀兵，让这副疲惫的身躯真正歇息……"
-	allowed_ages = list(AGE_OLD) //Middle-aged veteran NVKE
+	allowed_races = ALL_BUT_BLOODLESS //Constructs are too new to even exist long enough to be veterans, plus noble title.
+	tutorial = "你这一生都与战斗为伴。战争的织锦里，几乎没有哪种杀人手段是你未曾练过的。你不会自称英雄，那些名号该留给烂在战场泥地里的死人，他们曾陪你把这门古老行当磨得纯熟。你如今夜里已睡不安稳，也不愿再想起自己为了活下去做过什么。拿冒险去换一份安稳军饷，是唯一合乎道理的选择，也许总有一天，你能放下刀兵，让这副疲惫的身躯真正歇息……"
+	allowed_ages = list(AGE_OLD) //VETERANS!! ARE!!! OLD!!!
 	advclass_cat_rolls = list(CTAG_VETERAN = 20)
-	selection_color = JCOLOR_SOLDIER
+	social_rank = SOCIAL_RANK_MINOR_NOBLE
 	display_order = JDO_VET
 	whitelist_req = TRUE
-	give_bank_account = 35
-	min_pq = 15 //30 Should...probably actually be a veteran of at least a few weeks before trying to teach others
+	give_bank_account = 135
+	min_pq = 5 //Should...probably actually be a veteran of at least a few weeks before trying to teach others
 	max_pq = null
 	round_contrib_points = 2
-	social_rank = SOCIAL_RANK_MINOR_NOBLE
+
 	cmode_music = 'sound/music/combat_veteran.ogg'
 	job_subclasses = list(
 		/datum/advclass/veteran/battlemaster,
@@ -54,22 +53,23 @@
 	cmode_music = 'sound/music/cmode/towner/combat_retired.ogg'
 
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_HEAVYARMOR)
+	traits_applied = list(TRAIT_BREADY, TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED)
 	subclass_stats = list(
 		STATKEY_INT = 2,
 		STATKEY_STR = 1,
 		STATKEY_SPD = 1,
-		STATKEY_WIL = 2,
+		STATKEY_WIL = 1,
 		STATKEY_CON = 1,
 		STATKEY_PER = 1
 	)
+	age_mod = /datum/class_age_mod/veteran/battlemaster
 	subclass_skills = list(
 		/datum/skill/combat/swords = SKILL_LEVEL_MASTER,
 		/datum/skill/combat/maces = SKILL_LEVEL_MASTER,
 		/datum/skill/combat/axes = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/shields = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/bows = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_JOURNEYMAN,
@@ -95,7 +95,7 @@
 	gloves = /obj/item/clothing/gloves/roguetown/plate/iron
 	wrists = /obj/item/clothing/wrists/roguetown/splintarms/iron
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor
-	beltr = /obj/item/storage/keyring/guardcastle
+	beltr = /obj/item/roguekey/veteran
 	backr = /obj/item/storage/backpack/rogue/satchel/black
 	cloak = /obj/item/clothing/cloak/half/vet
 	belt = /obj/item/storage/belt/rogue/leather/black
@@ -104,57 +104,65 @@
 		/obj/item/rogueweapon/scabbard/sheath = 1
 		)
 	add_verb(H, /mob/proc/haltyell)
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 
 /datum/outfit/job/roguetown/vet/battlemaster/choose_loadout(mob/living/carbon/human/H)
 	. = ..()
+
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("长剑","军刀","铁连枷", "钢制四分杖")
-		var/weapon_choice = input_steel_flail_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
+		var/weapons = list("Longsword","Sabre", "Mace")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("长剑")
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 6, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 6, TRUE)
+			if("Longsword")
 				H.put_in_hands(new /obj/item/rogueweapon/sword/long)
 				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L)
-			if("军刀")
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 6, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 6, TRUE)
+			if("Sabre")
 				H.put_in_hands(new /obj/item/rogueweapon/sword/sabre)
 				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_L)
-			if("铁连枷")
-				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, 6, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 6, TRUE)
-				H.put_in_hands(new /obj/item/rogueweapon/flail/sflail)
-			if("钢制四分杖")
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 6, TRUE) // Funny and rarely utilized weapon option. Why not?
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 6, TRUE)
-				H.put_in_hands(new /obj/item/rogueweapon/woodstaff/quarterstaff/steel)
-				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/gwstrap, SLOT_BACK_L)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+			if("Mace")
+				H.put_in_hands(new /obj/item/rogueweapon/mace/steel)
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen")
+				H.change_stat(STATKEY_WIL, 2)
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)
 
 /datum/advclass/veteran/footman
 	name = "退役步兵"
@@ -162,21 +170,22 @@
 	outfit = /datum/outfit/job/roguetown/vet/footman
 
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_MEDIUMARMOR)
+	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED)
 	subclass_stats = list(
 		STATKEY_CON = 2,
 		STATKEY_INT = 2,
 		STATKEY_STR = 1,
 		STATKEY_PER = 1,
-		STATKEY_WIL = 3
+		STATKEY_WIL = 1
 	)
+	age_mod = /datum/class_age_mod/veteran/footman
 	subclass_skills = list(
-		/datum/skill/combat/swords = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/maces = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/axes = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/maces = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/axes = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/shields = SKILL_LEVEL_EXPERT, // this is a kinda scary skill to give them, surely it won't go wrong though.
-		/datum/skill/combat/wrestling = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/polearms = SKILL_LEVEL_MASTER,
 		/datum/skill/combat/bows = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
@@ -190,21 +199,22 @@
 	)
 
 // No hero, just a normal guy who happened to survive war.
-/datum/outfit/job/roguetown/vet/footman
-	has_loadout = TRUE
 
 /datum/outfit/job/roguetown/vet/footman/pre_equip(mob/living/carbon/human/H)
 	neck = /obj/item/clothing/neck/roguetown/gorget
-	armor = /obj/item/clothing/suit/roguetown/armor/plate/half // Meant to be better than man-at-arms, but worse than knight. No heavy armor!! This is a cuirass, not half-plate.
+	armor = /obj/item/clothing/suit/roguetown/armor/plate/cuirass // Meant to be better than man-at-arms, but worse than knight. No heavy armor!! This is a cuirass, not half-plate.
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
-	head = /obj/item/clothing/head/roguetown/helmet/sallet/visored
+	head = snouthelm_pick(H, /obj/item/clothing/head/roguetown/helmet/sallet/visored, /obj/item/clothing/head/roguetown/helmet/sallet/visored/snouted)
 	pants = /obj/item/clothing/under/roguetown/chainlegs
 	gloves = /obj/item/clothing/gloves/roguetown/plate
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
 	shoes = /obj/item/clothing/shoes/roguetown/boots/armor
+	l_hand = /obj/item/rogueweapon/sword
 	beltl = /obj/item/rogueweapon/scabbard/sword
-	beltr = /obj/item/storage/keyring/guardcastle
+	beltr = /obj/item/roguekey/veteran
 	backr = /obj/item/storage/backpack/rogue/satchel/black
+	backl = /obj/item/rogueweapon/shield/tower/metal
+	r_hand = /obj/item/rogueweapon/spear/billhook
 	belt = /obj/item/storage/belt/rogue/leather/black
 	cloak = /obj/item/clothing/cloak/half/vet
 	backpack_contents = list(
@@ -213,54 +223,49 @@
 		/obj/item/rogueweapon/scabbard/sheath = 1
 		)
 	add_verb(H, /mob/proc/haltyell)
-
-/datum/outfit/job/roguetown/vet/footman/choose_loadout(mob/living/carbon/human/H)
-	. = ..()
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("戟斧与单手剑","长矛与鸢盾", "钢战锤与鸢盾")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
-		H.set_blindness(0)
-		switch(weapon_choice)
-			if("戟斧与单手剑")
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 6, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 6, TRUE)
-				H.put_in_hands(new /obj/item/rogueweapon/halberd)
-				H.put_in_hands(new /obj/item/rogueweapon/sword)
-			if("长矛与鸢盾")
-				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 6, TRUE)
-				H.adjust_skillrank_up_to(/datum/skill/combat/shields, 6, TRUE)
-				H.put_in_hands(new /obj/item/rogueweapon/spear)
-				H.equip_to_slot_or_del(new /obj/item/rogueweapon/shield/tower/metal, SLOT_BACK_L)
-			if("钢战锤与鸢盾")
-				H.adjust_skillrank_up_to(/datum/skill/combat/maces, 6, TRUE) // Funny and rarely utilized weapon option. Why not?
-				H.adjust_skillrank_up_to(/datum/skill/combat/shields, 6, TRUE)
-				H.put_in_hands(new /obj/item/rogueweapon/mace/warhammer/steel)
-				H.equip_to_slot_or_del(new /obj/item/rogueweapon/shield/tower/metal, SLOT_BACK_L)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen")
+				H.change_stat(STATKEY_WIL, 2)
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
-
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)
 
 /datum/advclass/veteran/calvaryman
 	name = "褪色骑士"
@@ -268,26 +273,28 @@
 	outfit = /datum/outfit/job/roguetown/vet/calvaryman
 
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_HEAVYARMOR, TRAIT_NOBLE, TRAIT_GOODTRAINER, TRAIT_EQUESTRIAN) //So they can actually do the job as good as other classes, while trading own potential for some flavor
+	traits_applied = list(TRAIT_HEAVYARMOR, TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED, TRAIT_NOBLE)
+	noble_income = 15
 	subclass_stats = list(
 		STATKEY_CON = 2,
 		STATKEY_WIL = 2,
 		STATKEY_STR = 1,
-		STATKEY_PER = 2,
-		STATKEY_INT = 2,
-		STATKEY_SPD = -1 //Malus in exchange for other things
+		STATKEY_PER = 1,
+		STATKEY_INT = 1,
+		STATKEY_SPD = -1
 	)
+	age_mod = /datum/class_age_mod/veteran/cavalryman
 	subclass_skills = list(
-		/datum/skill/combat/swords = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/maces = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/axes = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/axes = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/shields = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/polearms = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/bows = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/crossbows = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/whipsflails = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/bows = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/whipsflails = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/knives = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/climbing = SKILL_LEVEL_APPRENTICE,
@@ -296,15 +303,11 @@
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/riding = SKILL_LEVEL_JOURNEYMAN,
 	)
-	virtue_restrictions = list(
+	subclass_virtues = list(
 		/datum/virtue/utility/riding
 	)
-	subclass_stashed_items = list("赛加羚鞍饰毯" = /obj/item/caparison, "雾兽鞍饰毯" = /obj/item/caparison/fogbeast)
-	extra_context = "该子职业的藏匿物品中有一条鞍饰毯。请根据坐骑选择赛加羚羊或雾兽款式。"
 
-// You get a SAIGA. Saigas are pretty good, you lose out on your legendary weapon skills and you suck more on foot though. Will give Saddleborn once its in.
-/datum/outfit/job/roguetown/vet/calvaryman
-	has_loadout = TRUE
+// You get a SAIGA. Saigas are pretty good, you lose out on your legendary weapon skills and you suck more on foot though.
 
 /datum/outfit/job/roguetown/vet/calvaryman/pre_equip(mob/living/carbon/human/H)
 	neck = /obj/item/clothing/neck/roguetown/chaincoif
@@ -321,57 +324,73 @@
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/steel/special = 1,
 		/obj/item/rogueweapon/scabbard/sheath = 1,
-		/obj/item/storage/keyring/guardcastle = 1,
-		/obj/item/storage/belt/rogue/pouch/coins/mid = 1 // Former noble, so it makes sense for them to have some more starting capital
+		/obj/item/roguekey/veteran = 1
 		)
 	add_verb(H, /mob/proc/haltyell)
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("长剑 + 反曲弓","钢斧 + 十字弩","长矛 + 鸢盾")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapons = list("Sword + Bow","Axe + Crossbow","Spear + Shield")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("长剑 + 反曲弓")
-				H.put_in_hands(new /obj/item/rogueweapon/sword/long)
-				H.equip_to_slot_or_del(new /obj/item/quiver/arrows, SLOT_BELT_L)
-				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/sword, SLOT_BELT_R)
-				H.equip_to_slot_or_del(new /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve, SLOT_BACK_L)
-			if("钢斧 + 十字弩")
-				H.put_in_hands(new /obj/item/rogueweapon/stoneaxe/woodcut/steel)
-				H.equip_to_slot_or_del(new /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow, SLOT_BACK_L)
-				H.equip_to_slot_or_del(new /obj/item/quiver/bolts, SLOT_BELT_L)
-			if ("长矛 + 鸢盾")
-				H.put_in_hands(new /obj/item/rogueweapon/spear)
-				H.equip_to_slot_or_del(new /obj/item/rogueweapon/shield/tower/metal, SLOT_BACK_L)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+			if("Sword + Bow")
+				r_hand = /obj/item/rogueweapon/sword/long
+				beltl = /obj/item/quiver/arrows
+				beltr = /obj/item/rogueweapon/scabbard/sword
+				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/bow
+
+			if("Axe + Crossbow")
+				r_hand = /obj/item/rogueweapon/stoneaxe/woodcut/steel
+				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
+				beltl = /obj/item/quiver/bolts
+
+			if ("Spear + Shield")
+				r_hand = /obj/item/rogueweapon/spear
+				backl = /obj/item/rogueweapon/shield/tower/metal
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen")
+				H.change_stat(STATKEY_WIL, 2)
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)
 
-	if (H.mind)
-		H.AddSpell(new /obj/effect/proc_holder/spell/self/choose_riding_virtue_mount)
-
-/datum/advclass/veteran/merc
+/datum/advclass/veteran/merc //Objectively the most-used veteran class. Loses access to most armory and manor keys because of the meta statblock.
 	name = "退役佣兵"
 	tutorial = "你曾是个卖命之剑，是为钱而战的武人。你腰包从不干瘪，总有暖和住处，也从不缺一口饱饭，但你心里明白，每一场仗都可能是你的最后一场。如今你成了整支队伍最后的幸存者，而你无法不为此感到悔恨。你专精于剑与长柄兵器，或斧与长柄兵器。"
 	outfit = /datum/outfit/job/roguetown/vet/merc
@@ -379,28 +398,29 @@
 	subclass_languages = list(/datum/language/grenzelhoftian)
 	cmode_music = 'sound/music/combat_grenzelhoft.ogg'
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_HEAVYARMOR)
+	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_STEELHEARTED) //I am sick of fullplate grenzelvets
 	subclass_stats = list(
 		STATKEY_WIL = 3,// two handed weapons require a LOT of stamina.
 		STATKEY_STR = 2,
-		STATKEY_CON = 2,
+		STATKEY_CON = 1,
 		STATKEY_INT = 1,
+		STATKEY_SPD = -1
 	)
+	age_mod = /datum/class_age_mod/veteran/mercenary
 	subclass_skills = list(
-		/datum/skill/combat/swords = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/maces = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/axes = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/shields = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/axes = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/polearms = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/bows = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/whipsflails = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/knives = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/climbing = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/athletics = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/misc/athletics = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/reading = SKILL_LEVEL_NOVICE,
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
 	)
@@ -413,14 +433,14 @@
 /datum/outfit/job/roguetown/vet/merc/pre_equip(mob/living/carbon/human/H)
 	neck = /obj/item/clothing/neck/roguetown/gorget
 	wrists = /obj/item/clothing/wrists/roguetown/bracers
-	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/grenzelhoft // You do GET blacksteel cuirass since its not even THAT good, all things considered
+	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy/grenzelhoft // You do NOT get the BLACKSTEEL CUIRASS because yours BROKE & I hate you. Go on a personal quest to replace it or something.
 	head = /obj/item/clothing/head/roguetown/grenzelhofthat
-	armor = /obj/item/clothing/suit/roguetown/armor/plate/blacksteel_half_plate	//This is a cuirass
+	armor = /obj/item/clothing/suit/roguetown/armor/plate/half
 	pants = /obj/item/clothing/under/roguetown/heavy_leather_pants/grenzelpants
-	shoes = /obj/item/clothing/shoes/roguetown/boots/grenzelhoft
+	shoes = /obj/item/clothing/shoes/roguetown/grenzelhoft
 	gloves = /obj/item/clothing/gloves/roguetown/angle/grenzelgloves
 	beltl = /obj/item/rogueweapon/sword/short
-	beltr = /obj/item/storage/keyring/guardcastle
+	beltr = /obj/item/roguekey/veteran //So they can get into their house.
 	backr = /obj/item/storage/backpack/rogue/satchel/black
 	belt = /obj/item/storage/belt/rogue/leather/black
 	cloak = /obj/item/clothing/cloak/half/vet
@@ -429,76 +449,90 @@
 		/obj/item/rogueweapon/scabbard/sheath = 1
 		)
 	add_verb(H, /mob/proc/haltyell)
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 
 /datum/outfit/job/roguetown/vet/merc/choose_loadout(mob/living/carbon/human/H)
 	. = ..()
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("钢制双手剑","戟斧")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
+		var/weapons = list("Zweihander","Halberd")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("钢制双手剑")
+			if("Zweihander")
 				H.put_in_hands(new /obj/item/rogueweapon/greatsword/grenz)
-				H.adjust_skillrank(/datum/skill/combat/swords, 1, TRUE)
-				H.adjust_skillrank(/datum/skill/combat/polearms, 1, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/swords, 6, TRUE)
 				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/gwstrap, SLOT_BACK_L)
-			if("戟斧")
+			if("Halberd")
 				H.put_in_hands(new /obj/item/rogueweapon/halberd)
-				H.adjust_skillrank(/datum/skill/combat/axes, 1, TRUE) // SO, fun fact. The description of the grenzel halbardier says they specialize in axes, but they get no axe skill. Maybe this guy is where that rumor came from.
-				H.adjust_skillrank(/datum/skill/combat/polearms, 1, TRUE)
+				H.adjust_skillrank_up_to(/datum/skill/combat/polearms, 6, TRUE)
 				H.equip_to_slot_or_del(new /obj/item/rogueweapon/scabbard/gwstrap, SLOT_BACK_L)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen") //You don't get the +2 to willpower because of the existing statblock.
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)
 
 /datum/advclass/veteran/scout
-	name = "前侦察兵"
-	tutorial = "你和你的小队总是游走在主力之前，时刻提防陷阱与伏击。只是你从未真正想过，若自己亲身撞进去，又会是什么下场。你专精于弓术与斧术。" //Slightly reflavored into a full-on former bogmaster. Dodge-maxxing doesnt work on veteran anyhow.
+	name = "退役沼泽卫队长"
+	tutorial = "当年你和沼泽卫队的弟兄们一起跋涉在泥沼间，恐惧沼泽就是你们的战场。可惜如今早已物是人非。你一次又一次遭膝刺菇蜇伤，等到守林人组建起来，你也只得退役了。你专精于弓术与斧术。"
 	outfit = /datum/outfit/job/roguetown/vet/scout
 
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_WOODSMAN, TRAIT_OUTDOORSMAN, TRAIT_PERFECT_TRACKER)
+	traits_applied = list(TRAIT_LONGSTRIDER, TRAIT_OUTDOORSMAN, TRAIT_STEELHEARTED) //No more dexpert. Fuck you.
 	subclass_stats = list(
-		STATKEY_PER = 3, // You are OLD you have OLD EYES. this is to counter that debuff so you can be OBSERVANT. Moved the bonus from BEING OLD since now veterans are forced to be such
+		STATKEY_PER = 3,// you are OLD you have OLD EYES. this is to counter that debuff so you can be OBSERVANT. You sacrifice your strength and armor, so.
 		STATKEY_INT = 2,
-		STATKEY_WIL = 2,
+		STATKEY_WIL = 1,
 		STATKEY_CON = 1,
-		STATKEY_STR = 1 //STR bonus instead of SPD one snce changed to medium armor. Dodge-maxxing is for the Spy Class.
+		STATKEY_SPD = 1,// You get -2 speed from being old.
+		STATKEY_STR = -1
 	)
+	age_mod = /datum/class_age_mod/veteran/scout
 	subclass_skills = list(
-		/datum/skill/combat/swords = SKILL_LEVEL_MASTER,
-		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/axes = SKILL_LEVEL_LEGENDARY,
-		/datum/skill/combat/shields = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/axes = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/polearms = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/bows = SKILL_LEVEL_LEGENDARY, // I very rarely see ranged weapons outside of PVE. Maybe this'll fix that?
-		/datum/skill/combat/crossbows = SKILL_LEVEL_LEGENDARY,
-		/datum/skill/combat/slings = SKILL_LEVEL_LEGENDARY,
+		/datum/skill/combat/bows = SKILL_LEVEL_EXPERT, // I very rarely see ranged weapons outside of PVE. Maybe this'll fix that?
+		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
 		/datum/skill/combat/whipsflails = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/knives = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/knives = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/swimming = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/sneaking = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/climbing = SKILL_LEVEL_EXPERT,
@@ -507,78 +541,86 @@
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/tracking = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/stealing = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/craft/tanning = SKILL_LEVEL_JOURNEYMAN
 	)
 
 // Originally was meant to be a horse archer. I decided that was a bad idea.
-// Former Bogmaster, actually? I feel like that's much cooler than just an archer guy.
-/datum/outfit/job/roguetown/vet/scout
-	has_loadout = TRUE
+// Former Bogmaster maybe? I feel like that'd be cooler than just an archer guy.
 
 /datum/outfit/job/roguetown/vet/scout/pre_equip(mob/living/carbon/human/H)
-	head = /obj/item/clothing/head/roguetown/helmet/bascinet/antler
-	mask = /obj/item/clothing/head/roguetown/roguehood/warden
 	neck = /obj/item/clothing/neck/roguetown/gorget
-	armor = /obj/item/clothing/suit/roguetown/armor/leather/studded/warden
+	armor = /obj/item/clothing/suit/roguetown/armor/leather/hide
 	shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
-	pants = /obj/item/clothing/under/roguetown/chainlegs
-	gloves = /obj/item/clothing/gloves/roguetown/angle
-	wrists = /obj/item/clothing/wrists/roguetown/bracers/iron
-	shoes = /obj/item/clothing/shoes/roguetown/boots/armor/iron
-	beltr = /obj/item/flashlight/flare/torch/lantern
+	pants = /obj/item/clothing/under/roguetown/trou/leather
+	gloves = /obj/item/clothing/gloves/roguetown/fingerless_leather
+	wrists = /obj/item/clothing/wrists/roguetown/bracers/leather
+	shoes = /obj/item/clothing/shoes/roguetown/boots/leather
+	var/weapons = list("Long Bow", "Slurbow", "Crossbow")
+	var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "拿起武器")
+	H.set_blindness(0)
+	switch(weapon_choice)
+		if("Long Bow")
+			beltl = /obj/item/quiver/arrows
+			beltr = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow
+		if("Slurbow")
+			beltr = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow/slurbow
+			beltl = /obj/item/quiver/bolts
+		if("Crossbow")
+			H.put_in_hands(new /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow)
+			beltl = /obj/item/quiver/bolts
 	backr = /obj/item/storage/backpack/rogue/satchel/black
-	backl = /obj/item/rogueweapon/scabbard/gwstrap
-	r_hand = /obj/item/rogueweapon/greataxe/steel
+	backl = /obj/item/rogueweapon/stoneaxe/woodcut/pick
 	belt = /obj/item/storage/belt/rogue/leather/black
-	cloak = /obj/item/clothing/cloak/wardencloak
+	cloak = /obj/item/clothing/cloak/half/vet
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/steel/special = 1,
-		/obj/item/storage/keyring/guardcastle = 1,
+		/obj/item/roguekey/veteran = 1,
 		/obj/item/rogueweapon/scabbard/sheath = 1
 		)
 	add_verb(H, /mob/proc/haltyell)
 	H.cmode_music = 'sound/music/cmode/antag/combat_deadlyshadows.ogg' // so apparently this works for veteran, but not for advents. i dont know why.
-
-/datum/outfit/job/roguetown/vet/scout/choose_loadout(mob/living/carbon/human/H)
-	. = ..()
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("黑角长弓","投石索","十字弩")
-		var/weapon_choice = input(H, "选择你的武器。", "拿起武器") as anything in weapons
-		H.set_blindness(0)
-		switch(weapon_choice)
-			if("黑角长弓")
-				H.put_in_hands(new /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/warden)
-				H.equip_to_slot_or_del(new /obj/item/quiver/arrows, SLOT_BELT_L)
-			if("投石索")
-				H.put_in_hands(new /obj/item/gun/ballistic/revolver/grenadelauncher/sling)
-				H.equip_to_slot_or_del( new /obj/item/quiver/sling/iron, SLOT_BELT_L)
-			if("十字弩")
-				H.put_in_hands(new /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow)
-				H.equip_to_slot_or_del(new /obj/item/quiver/bolts, SLOT_BELT_L)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen")
+				H.change_stat(STATKEY_WIL, 2)
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)
 
 /datum/advclass/veteran/spy
 	name = "前间谍"
@@ -587,35 +629,37 @@
 	subclass_languages = list(/datum/language/thievescant)
 	cmode_music = 'sound/music/cmode/nobility/combat_spymaster.ogg'
 	category_tags = list(CTAG_VETERAN)
-	traits_applied = list(TRAIT_DODGEEXPERT, TRAIT_CICERONE, TRAIT_SEEPRICES, TRAIT_DECEIVING_MEEKNESS) //Mostly SOVL traits
+	vice_restrictions = list(/datum/charflaw/silverweakness)
+	traits_applied = list(TRAIT_DODGEEXPERT, TRAIT_CICERONE, TRAIT_STEELHEARTED, TRAIT_DECEIVING_MEEKNESS)
 	subclass_stats = list(
 		STATKEY_INT = 3,// you are int-maxxing, especially if you go old.
-		STATKEY_PER = 2,
+		STATKEY_PER = 1,
 		STATKEY_CON = 1,
-		STATKEY_SPD = 3,
-		STATKEY_STR = -1
+		STATKEY_SPD = 1,
+		STATKEY_STR = -2
 	)
+	age_mod = /datum/class_age_mod/veteran/spy
 	subclass_skills = list(
-		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/swords = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/maces = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/axes = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/shields = SKILL_LEVEL_JOURNEYMAN,
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/polearms = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/combat/bows = SKILL_LEVEL_MASTER,
+		/datum/skill/combat/bows = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/crossbows = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/whipsflails = SKILL_LEVEL_LEGENDARY,
-		/datum/skill/combat/knives = SKILL_LEVEL_LEGENDARY,
+		/datum/skill/combat/whipsflails = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/knives = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/swimming = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/climbing = SKILL_LEVEL_MASTER,
-		/datum/skill/misc/sneaking = SKILL_LEVEL_LEGENDARY,
-		/datum/skill/misc/athletics = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/misc/climbing = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/sneaking = SKILL_LEVEL_EXPERT,
+		/datum/skill/misc/athletics = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/reading = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/misc/lockpicking = SKILL_LEVEL_EXPERT,
 		/datum/skill/misc/tracking = SKILL_LEVEL_APPRENTICE,
-		/datum/skill/misc/stealing = SKILL_LEVEL_MASTER,
+		/datum/skill/misc/stealing = SKILL_LEVEL_EXPERT,
 	)
 
 // The sneaker. Not really typical, but hey, wildcard. Wanna-be Spymaster. I guess that just makes them a normal spy, or, once one.
@@ -636,36 +680,51 @@
 	backpack_contents = list(
 		/obj/item/rogueweapon/huntingknife/idagger/silver/elvish = 1,
 		/obj/item/rogueweapon/scabbard/sheath = 1,
-		/obj/item/storage/keyring/guardcastle = 1,
+		/obj/item/roguekey/veteran = 1,
 		/obj/item/reagent_containers/glass/bottle/rogue/poison = 1,
 		/obj/item/lockpickring/mundane,
 		)
 	add_verb(H, /mob/proc/haltyell)
-
-/datum/outfit/job/roguetown/vet/spy/choose_loadout(mob/living/carbon/human/H)
-	. = ..()
+	if(H.mind)
+		SStreasury.give_money_account(120, H, "退役金")
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/retirement = list("投身田园生活", "钻研工匠锻造", "撰写自传", "继续旧日训练")
-		var/retirement_choice = input(H, "退役之后，你决定……", "选个消遣") as anything in retirement
+		var/retirement = list("Pursue Homesteading", "Dabble in Artisan Smithing", "Write an autobiography", "Keep up with your old regimen")
+		var/retirement_choice = input_garrison_loadout_display(H, retirement, "退役之后，你决定……", "选个消遣")
 		switch(retirement_choice)
-			if("投身田园生活")
+			if("Pursue Homesteading")
 				ADD_TRAIT(H, TRAIT_HOMESTEAD_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/labor/farming, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/cooking, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/butchering, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/fishing, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("钻研工匠锻造")
+			if("Dabble in Artisan Smithing")
 				ADD_TRAIT(H, TRAIT_SMITHING_EXPERT, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/craft/smelting, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/ceramics, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/carpentry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/craft/masonry, SKILL_LEVEL_APPRENTICE, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/labor/mining, SKILL_LEVEL_APPRENTICE, TRUE)
-			if("撰写自传")
+			if("Write an autobiography")
 				ADD_TRAIT(H, TRAIT_GOODWRITER, TRAIT_GENERIC)
 				H.adjust_skillrank_up_to(/datum/skill/misc/reading, SKILL_LEVEL_MASTER, TRUE)
-			if("继续旧日训练")
+			if("Keep up with your old regimen")
+				H.change_stat(STATKEY_WIL, 2)
 				H.adjust_skillrank_up_to(/datum/skill/misc/athletics, SKILL_LEVEL_EXPERT, TRUE)
 				H.adjust_skillrank_up_to(/datum/skill/misc/swimming, SKILL_LEVEL_EXPERT, TRUE)
+		var/discharged = list("ONE-EYED", "LUX-TORN", "HAUNTED", "STIFF-JOINTED")
+		var/discharged_choice = input_garrison_loadout_display(H, discharged, "是什么迫使你退役？", "选择一项伤病")
+		switch(discharged_choice)
+			if("ONE-EYED")
+				ADD_TRAIT(H, TRAIT_CYCLOPS_RIGHT, TRAIT_GENERIC)
+				H.change_stat(STATKEY_PER, -1)
+			if("LUX-TORN")
+				ADD_TRAIT(H, TRAIT_CRITICAL_WEAKNESS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_CON, -1)
+			if("HAUNTED")
+				ADD_TRAIT(H, TRAIT_PSYCHOSIS, TRAIT_GENERIC)
+				H.change_stat(STATKEY_INT, -1)
+			if("STIFF-JOINTED")
+				ADD_TRAIT(H, TRAIT_NORUN, TRAIT_GENERIC)
+				H.change_stat(STATKEY_SPD, -1)

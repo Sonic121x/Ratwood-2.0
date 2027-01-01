@@ -65,7 +65,7 @@
 	)
 	for(var/i = 1, i <= skill_choices.len, i++)
 		var/datum/skill/learn_item = skill_choices[i]
-		if((L.get_skill_level(learn_item) < SKILL_LEVEL_JOURNEYMAN))
+		if((L.get_skill_level(learn_item, ignore_squire_bonus = TRUE) < SKILL_LEVEL_JOURNEYMAN))
 			continue //skip if they're not high enough level to recycle a skill
 		choices["[learn_item.name]"] = learn_item
 
@@ -88,7 +88,7 @@
 					to_chat(L, span_warning("我最近才刚重整过学业。"))
 					to_chat(usr, span_warning("我的学生这么快还无法再次重整学业。"))
 					return // cannot teach the same student twice
-				if(L.get_skill_level(item) < SKILL_LEVEL_JOURNEYMAN)
+				if(L.get_skill_level(item, ignore_squire_bonus = TRUE) < SKILL_LEVEL_JOURNEYMAN)
 					to_chat(L, span_warning("我在 [item.name] 上的造诣还不够，无法舍弃它。"))
 					to_chat(usr, span_warning("我试图教导 [L] 重整 [item.name]，但我的学生没能领会这堂课！"))
 					return // some basic skill will not require you novice level

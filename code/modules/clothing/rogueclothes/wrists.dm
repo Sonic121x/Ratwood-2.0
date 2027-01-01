@@ -141,7 +141,7 @@
 	sewrepair = TRUE
 	smeltresult = null
 	dropshrink = null
-	salvage_amount = 0 // sry
+	salvage_amount = 1
 	salvage_result = /obj/item/natural/hide/cured
 	color = "#684338"
 	cold_protection = ARM_LEFT | ARM_RIGHT
@@ -179,6 +179,9 @@
 	slot_flags = ITEM_SLOT_WRISTS
 	icon_state = "wrappings"
 	item_state = "wrappings"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 	nudist_approved = TRUE
 
 /obj/item/clothing/wrists/roguetown/nocwrappings
@@ -186,6 +189,9 @@
 	slot_flags = ITEM_SLOT_WRISTS
 	icon_state = "nocwrappings"
 	item_state = "nocwrappings"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 	nudist_approved = TRUE
 
 /obj/item/clothing/wrists/roguetown/allwrappings
@@ -194,6 +200,9 @@
 	slot_flags = ITEM_SLOT_WRISTS
 	icon_state = "nocwrappings" //Greyscale. Accessable in the loadout.
 	item_state = "nocwrappings"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 	nudist_approved = TRUE
 
 /obj/item/clothing/wrists/roguetown/bracers/cloth
@@ -218,18 +227,27 @@
 	name = "僧侣缠腕"
 	desc = "裁切好的麻布与布料被细致缠在前臂上。绷紧的纤维能把流血的创口变成布面上的裂痕，让僧侣更有底气用空手去格挡刀刃。"
 	color = "#BFB8A9"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 	nudist_approved = TRUE
 
 /obj/item/clothing/wrists/roguetown/bracers/cloth/naledi
 	name = "旅者缠腕"
 	desc = "裁切好的麻布与布料被细致缠在前臂上。接受纳莱迪训练的僧侣，很少像他们的奥塔瓦同门那样怀有宿命论心态，因此往往不愿把手腕缠进锯齿般的荆棘里。未染血的手指对秘法也确实更好使。</br>'……于是，当祂吐出最后一息时，他们所流下的巨大泪水，哀哭者之雨，标记了这寂静纪元的开端。愚人会告诉你普赛顿已经死去，碎成了“十块更小的碎片”，可那说不通。祂们是内与外的一切，超越大小与形状。既然是一切，又怎会变成某物？不，祂们只是把耳朵从我们这里转开了。祂们在哀悼，为祂们最伟大的孩子，也为最糟的那个……'"
 	color = "#48443B"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 	nudist_approved = TRUE
 
 /obj/item/clothing/wrists/roguetown/bracers/cloth/gladiator
 	name = "衬垫缠腕"
 	desc = "剪碎的粗麻布与布料，被细致地缠在前臂上。绷紧的纤维能把泣血的深创化为布面上的一道裂痕。 </br>"
 	color = "#BFB8A9"
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 
 //Queensleeves
 /obj/item/clothing/wrists/roguetown/royalsleeves
@@ -240,6 +258,9 @@
 	item_state = "royalsleeves"
 	detail_tag = "_detail"
 	detail_color = CLOTHING_BLACK
+	sewrepair = TRUE
+	salvage_amount = 1
+	salvage_result = /obj/item/natural/cloth
 
 /obj/item/clothing/wrists/roguetown/royalsleeves/update_icon()
 	cut_overlays()

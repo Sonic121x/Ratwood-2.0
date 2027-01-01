@@ -2,9 +2,7 @@
 //Only Adjudicators get decent regen, at 0.5, with the rest at 0.1.
 //Standard stat spread is 8 across the board. Broken up by classes that don't fit this.
 /datum/job/roguetown/orthodoxist
-	title = "Orthodoxist"
-	display_title = "正教徒"
-	f_title = "正教徒"
+	title = "Orthodoxist"; display_title = "正教徒"; f_title = "正教徒"
 	flag = ORTHODOXIST
 	department_flag = INQUISITION
 	faction = "Station"
@@ -25,7 +23,7 @@
 	advjob_examine = TRUE
 	give_bank_account = 15
 	social_rank = SOCIAL_RANK_PEASANT
-	job_traits = list(TRAIT_OUTLANDER, TRAIT_STEELHEARTED, TRAIT_INQUISITION)
+	job_traits = list(TRAIT_OUTLANDER, TRAIT_STEELHEARTED, TRAIT_INQUISITION, TRAIT_TRAINED_COMBATANT)
 	job_subclasses = list(
 		/datum/advclass/psydoniantemplar,
 		/datum/advclass/disciple,

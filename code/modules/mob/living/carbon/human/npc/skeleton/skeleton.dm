@@ -43,8 +43,7 @@
 		src.dna.species.species_traits |= NOBLOOD
 		src.dna.species.soundpack_m = new /datum/voicepack/skeleton()
 		src.dna.species.soundpack_f = new /datum/voicepack/skeleton()
-	if(src.charflaw)
-		QDEL_NULL(src.charflaw)
+	remove_charflaw()
 	faction |= list("undead")
 	name = "骷髅"
 	real_name = "骷髅"

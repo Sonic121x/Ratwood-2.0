@@ -31,6 +31,8 @@
 		return
 
 	REMOVE_TRAIT(H, TRAIT_CLERGYRADICAL, "job")
+	ADD_TRAIT(H, TRAIT_MEDICINE_EXPERT, TRAIT_GENERIC)
+	H.adjust_skillrank_up_to(/datum/skill/misc/medicine, SKILL_LEVEL_EXPERT, TRUE)
 	H.reset_clergy_devotion(CLERIC_T4, CLERIC_REGEN_MAJOR, TRUE, CLERIC_REQ_4)
 	if(!H.mind.has_spell(/obj/effect/proc_holder/spell/invoked/projectile/divineblast))
 		H.mind.AddSpell(new /obj/effect/proc_holder/spell/invoked/projectile/divineblast, H)
@@ -68,12 +70,13 @@
 
 	var/choice = alert(H, {"选择你的道路。
 
-守旧派——献身于单一守护神，恪守其仪礼。
+守旧派——只侍奉一位守护神，恪守其仪礼。你一心修持，已深谙守护神的教义，也赢得了神明的眷顾。
+守旧派效果：医术起始为专家级，最高可达传奇级。
 
 激进派——在守护神的教诲之外寻求智慧。长年的钻研磨锐了你的心智，也让你的身体疲惫不堪。
 
-激进派效果：-1 体质，+2 意志，+1 速度，并获得重创弱点。
-摔跤与徒手格斗起始等级为 2。"}, "侍僧教义", "守旧派", "激进派")
+激进派效果：-1 体质，+2 意志，+1 速度，并获得重创弱点。医术起始为熟练级，最高可达专家级。
+摔跤与徒手起始等级为 2。"}, "侍僧教义", "守旧派", "激进派")
 
 	if(choice == "激进派")
 		grant_radical_path(H)
@@ -121,8 +124,8 @@
 		STATKEY_SPD = 1
 	)
 	subclass_skills = list(
-		/datum/skill/combat/wrestling = SKILL_LEVEL_EXPERT,
-		/datum/skill/combat/unarmed = SKILL_LEVEL_EXPERT,
+		/datum/skill/combat/wrestling = SKILL_LEVEL_JOURNEYMAN,
+		/datum/skill/combat/unarmed = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/staves = SKILL_LEVEL_JOURNEYMAN,
 		/datum/skill/combat/polearms = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/medicine = SKILL_LEVEL_JOURNEYMAN,

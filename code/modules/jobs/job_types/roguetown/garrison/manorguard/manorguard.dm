@@ -1,6 +1,5 @@
 /datum/job/roguetown/manorguard
-	title = "Man at Arms"
-	display_title = "府卫"
+	title = "Man at Arms"; display_title = "府卫"
 	flag = MANATARMS
 	department_flag = GARRISON
 	faction = "Station"
@@ -10,7 +9,7 @@
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_races = ACCEPTED_RACES
 	allowed_ages = list(AGE_ADULT, AGE_MIDDLEAGED, AGE_OLD)
-	job_traits = list(TRAIT_GUARDSMAN, TRAIT_STEELHEARTED)
+	job_traits = list(TRAIT_GUARDSMAN, TRAIT_STEELHEARTED, TRAIT_TRAINED_COMBATANT)
 	tutorial = "你已证明自己忠诚且能干，因此被托付以保卫城镇、执行法令。\
 				你长期接受战斗与守城作战训练，负责处理来自内外的威胁。\
 				服从你的军士长、元帅与王权。向贵族与骑士致以应有敬意，如此你也会得到他们的尊重。不是以平民身份，而是以士兵身份。"

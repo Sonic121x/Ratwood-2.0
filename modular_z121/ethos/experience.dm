@@ -12,7 +12,7 @@
 	// 在即时经验、睡眠积累、关联技能和浮字分流之前拦截。
 	if(H.z121_dummy_blocks_experience(skill, amt))
 		return
-	var/level_before = H.get_skill_level(skill)
+	var/level_before = H.get_skill_level(skill, ignore_squire_bonus = TRUE)
 	if(level_before >= SKILL_LEVEL_APPRENTICE || is_considered_sleeping())
 		return ..(skill, H.z121_genius_experience(H.z121_ethos_experience(skill, amt)), silent, _show_xp)
 	if(amt <= 0 || !HAS_TRAIT(H, TRAIT_GENIUS) || !_show_xp || !(H.client?.prefs.floating_text_toggles & XP_TEXT))
@@ -22,7 +22,7 @@
 	var/datum/skill/skill_ref = GetSkillRef(skill)
 	var/xp_before = H.skills.skill_experience[skill_ref]
 	. = ..(skill, amt, silent, FALSE)
-	if(!COOLDOWN_FINISHED(src, xp_show) || H.get_skill_level(skill) != level_before || enough_sleep_xp_to_advance(skill, 2))
+	if(!COOLDOWN_FINISHED(src, xp_show) || H.get_skill_level(skill, ignore_squire_bonus = TRUE) != level_before || enough_sleep_xp_to_advance(skill, 2))
 		return
 	var/xp_gained = H.skills.skill_experience[skill_ref] - xp_before
 	H.balloon_alert(H, "[xp_gained] 经验")

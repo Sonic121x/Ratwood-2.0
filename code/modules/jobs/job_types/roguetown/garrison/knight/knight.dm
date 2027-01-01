@@ -3,8 +3,8 @@
 	flag = KNIGHT
 	department_flag = NOBLEMEN
 	faction = "Station"
-	total_positions = 2
-	spawn_positions = 2
+	total_positions = 3
+	spawn_positions = 3
 	allowed_races = RACES_TOLERATED_UP
 	allowed_sexes = list(MALE, FEMALE)
 	allowed_ages = list(AGE_ADULT, AGE_MIDDLEAGED, AGE_OLD)
@@ -16,7 +16,7 @@
 	outfit = /datum/outfit/job/roguetown/knight
 	advclass_cat_rolls = list(CTAG_ROYALGUARD = 20)
 	quirk_restrictions = list(/datum/quirk/noble)
-	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_GUARDSMAN, TRAIT_EXPERT_HUNTER)
+	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_GUARDSMAN, TRAIT_EXPERT_HUNTER, TRAIT_GOODTRAINER, TRAIT_TRAINED_COMBATANT)
 	give_bank_account = 22
 	noble_income = 10
 	min_pq = 6 //8
@@ -116,13 +116,14 @@
 Firstly, the squire's buffs and boons or whatever.
 */
 /datum/status_effect/buff/squire_prox
+	id = "squire_prox"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/squire_prox
 	var/mob/living/carbon/knight = null
 	duration = -1
 
 /atom/movable/screen/alert/status_effect/buff/squire_prox
 	name = "效忠誓约"
-	desc = "我正侍奉一位骑士。无论职责为何，我们都不会失手。"
+	desc = "我正侍奉我的骑士。无论肩负何种使命，我们都不会辜负所托。"
 	icon_state = "buff"
 
 /datum/status_effect/buff/squire_prox/on_creation()
@@ -135,8 +136,20 @@ Firstly, the squire's buffs and boons or whatever.
 /datum/status_effect/buff/squire_prox/tick()
 	for(var/mob/living/carbon/H in view(5, owner))
 		if(H == knight)
+			owner.apply_status_effect(/datum/status_effect/buff/squire_training)
 			if(!owner.has_stress_event(/datum/stressevent/squire_prox))
 				owner.add_stress(/datum/stressevent/squire_prox)
+
+/datum/status_effect/buff/squire_training
+	id = "squire_training"
+	alert_type = /atom/movable/screen/alert/status_effect/buff/squire_training
+	duration = 15 SECONDS
+	effectedstats = list(STATKEY_WIL = 1, STATKEY_INT = 1)
+
+/atom/movable/screen/alert/status_effect/buff/squire_training
+	name = "侍从训练"
+	desc = "我的骑士坚定地站在身旁，让我意志愈坚，对自己的本领也更有信心。让邪祟来吧，我们将并肩迎战！"
+	icon_state = "strike"
 
 /datum/status_effect/buff/squire_prox/on_remove()
 	owner.mind.knight = null
@@ -160,6 +173,7 @@ Firstly, the squire's buffs and boons or whatever.
 Now, the knight's.
 */
 /datum/status_effect/buff/knight_prox
+	id = "knight_prox"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/knight_prox
 	var/mob/living/carbon/squire = null
 	duration = -1
@@ -179,8 +193,20 @@ Now, the knight's.
 /datum/status_effect/buff/knight_prox/tick()
 	for(var/mob/living/carbon/H in view(5, owner))
 		if(H == squire)
+			owner.apply_status_effect(/datum/status_effect/buff/knight_inspiration)
 			if(!owner.has_stress_event(/datum/stressevent/knight_prox))
 				owner.add_stress(/datum/stressevent/knight_prox)
+
+/datum/status_effect/buff/knight_inspiration
+	id = "knight_inspiration"
+	alert_type = /atom/movable/screen/alert/status_effect/buff/knight_inspiration
+	duration = 15 SECONDS
+	effectedstats = list(STATKEY_WIL = 1, STATKEY_INT = 1)
+
+/atom/movable/screen/alert/status_effect/buff/knight_inspiration
+	name = "骑士的鼓舞"
+	desc = "侍从在我身旁，令我勇气倍增，头脑清明。只要我们并肩而立，我就绝不会辜负这份信赖。"
+	icon_state = "strike"
 
 /datum/status_effect/buff/knight_prox/on_remove()
 	owner.mind.squire = null

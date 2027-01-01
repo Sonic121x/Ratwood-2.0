@@ -29,6 +29,7 @@
 		/datum/skill/misc/reading = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/tracking = SKILL_LEVEL_APPRENTICE,
 		/datum/skill/misc/hunting = SKILL_LEVEL_APPRENTICE,
+		/datum/skill/misc/swimming = SKILL_LEVEL_JOURNEYMAN,
 	)
 
 	extra_context = "该职业不能选择“骑术娴熟”美德。"
@@ -46,53 +47,48 @@
 
 	H.adjust_blindness(-3)
 	if(H.mind)
-		var/weapons = list("刺剑 + 紫杉长弓","穿甲刺剑 + 反曲弓","军刀 + 小圆盾","皮鞭 + 十字弩","软剑 + 小圆盾")
-		var/armor_options = list("硬化皮大衣", "轻型板甲衣", "沟槽胸甲")
-		var/weapon_choice = input(H, "选择你的武器。", "执兵而起") as anything in weapons
-		var/armor_choice = input(H, "选择你的护甲。", "执兵而起") as anything in armor_options
+		var/weapons = list("Rapier + Longbow","Estoc + Recurve Bow","Sabre + Buckler","Whip + Crossbow","Urumi + Buckler")
+		var/armor_options = list("Light Coat", "Light Brigandine", "Medium Cuirass")
+		var/weapon_choice = input_garrison_loadout_display(H, weapons, "选择你的武器。", "执兵而起")
+		var/armor_choice = input_garrison_loadout_display(H, armor_options, "选择你的护甲。", "执兵而起")
 		H.set_blindness(0)
 		switch(weapon_choice)
-			if("刺剑 + 紫杉长弓")
+			if("Rapier + Longbow")
 				r_hand = /obj/item/rogueweapon/sword/rapier
 				beltl = /obj/item/rogueweapon/scabbard/sword/royal
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow
 				beltr = /obj/item/quiver/arrows
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 
-			if("穿甲刺剑 + 反曲弓")
+			if("Estoc + Recurve Bow")
 				r_hand = /obj/item/rogueweapon/estoc
 				backl = /obj/item/rogueweapon/scabbard/gwstrap
 				beltr = /obj/item/quiver/arrows
 				beltl = /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 
-			if("军刀 + 小圆盾")
+			if("Sabre + Buckler")
 				beltl = /obj/item/rogueweapon/scabbard/sword/royal
 				r_hand = /obj/item/rogueweapon/sword/sabre
 				backl = /obj/item/rogueweapon/shield/buckler
-				H.adjust_skillrank_up_to(/datum/skill/combat/swords, SKILL_LEVEL_MASTER, TRUE)
 
-			if("皮鞭 + 十字弩")
+			if("Whip + Crossbow")
 				beltl = /obj/item/rogueweapon/whip
 				backl = /obj/item/gun/ballistic/revolver/grenadelauncher/crossbow
 				beltr = /obj/item/quiver/bolts
-				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
 
-			if("软剑 + 小圆盾")
+			if("Urumi + Buckler")
 				r_hand = /obj/item/rogueweapon/whip/urumi
 				backl = /obj/item/rogueweapon/shield/buckler
-				H.adjust_skillrank_up_to(/datum/skill/combat/whipsflails, SKILL_LEVEL_MASTER, TRUE)
 
 		switch(armor_choice)
-			if("硬化皮大衣")
+			if("Light Coat")
 				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
 				pants = /obj/item/clothing/under/roguetown/heavy_leather_pants
 				armor = /obj/item/clothing/suit/roguetown/armor/leather/heavy/coat
-			if("轻型板甲衣")
+			if("Light Brigandine")
 				shirt = /obj/item/clothing/suit/roguetown/armor/gambeson/heavy
 				pants = /obj/item/clothing/under/roguetown/splintlegs
 				armor = /obj/item/clothing/suit/roguetown/armor/brigandine/light/retinue
-			if("沟槽胸甲")
+			if("Medium Cuirass")
 				shirt = /obj/item/clothing/suit/roguetown/armor/chainmail
 				pants = /obj/item/clothing/under/roguetown/chainlegs/hose/dyeable/ducal
 				armor = /obj/item/clothing/suit/roguetown/armor/plate/half/fluted
