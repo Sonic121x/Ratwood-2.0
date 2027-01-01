@@ -1830,7 +1830,7 @@
 	display_category = ITEM_CAT_GARMENT_FINE
 
 /datum/crafting_recipe/roguetown/sewing/cloak_poncho_fancycoat
-	name = "华丽外套"
+	name = "华丽外套（宽松款）"
 	result = /obj/item/clothing/cloak/poncho/fancycoat
 	reqs = list(/obj/item/natural/silk = 2, /obj/item/natural/cloth = 1)
 	craftdiff = 3

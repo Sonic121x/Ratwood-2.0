@@ -2216,7 +2216,7 @@
 
 /obj/item/clothing/cloak/poncho/fancycoat
 	sleevetype = "poncho"
-	name = "华丽外套"
+	name = "华丽外套（宽松款）"
 	desc = "通常披在上身的宽松衣物。没人说得清它源自哪种文化，但确实很好看。"
 	icon_state = "fancycoat"
 	item_state = "fancycoat"

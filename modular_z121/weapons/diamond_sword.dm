@@ -1,7 +1,7 @@
 // 剑身图取自用户提供的《Minecraft》钻石剑（Mojang Studios），入鞘图沿用本项目的三种剑鞘。
 /obj/item/rogueweapon/sword/diamond
 	name = "钻石剑"
-	desc = "青绿色的剑刃从深色护手一路延伸到剑尖。凑近看，连刃口都是一格一格的。"
+	desc = "看起来和周围格格不入的武器，来自遥远的异乡，据说制造它的材料只需要一根木棍加两个多佩尔石？怎么可能"
 	icon = 'modular_z121/weapons/diamond_sword.dmi'
 	icon_state = "diamond_sword"
 	item_state = "diamond_sword"
@@ -9,8 +9,8 @@
 	force = 27
 	force_wielded = 32
 	wdefense = 6
-	max_integrity = 450
-	max_blade_int = 450
+	max_integrity = 1561
+	max_blade_int = 1561
 	possible_item_intents = list(/datum/intent/sword/cut/arming/diamond, /datum/intent/sword/thrust/arming/diamond, /datum/intent/sword/strike)
 	gripped_intents = list(/datum/intent/sword/cut/arming/diamond, /datum/intent/sword/thrust/arming/diamond, /datum/intent/sword/strike)
 	smeltresult = null
