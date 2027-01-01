@@ -456,6 +456,7 @@
 #include "datum/legacy_loadout_paths.dm"
 #include "datum/legacy_trait_ids.dm"
 #include "datum/decree_year.dm"
+#include "datum/color_picker.dm"
 #include "vices/grayscale.dm"
 // 腹内法术适配须先于蛇腹者的施法拦截加载。
 #include "quirks/serpent_belly_spell_adapters.dm"
