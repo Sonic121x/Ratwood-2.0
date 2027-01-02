@@ -62,13 +62,6 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 		return TRUE
 	return FALSE
 
-/proc/chrono_homecoming_runechat(atom/movable/anchor, words, distance = DEFAULT_MESSAGE_RANGE)
-	if(!anchor || !words)
-		return
-	for(var/mob/listener in hearers(distance, anchor))
-		if(listener.can_see_runechat(anchor) && listener.can_hear())
-			new /datum/chatmessage(words, anchor, listener)
-
 /proc/chrono_homeward_round_tag()
 	var/tag = GLOB.rogue_round_id || GLOB.round_id || "round"
 	if(SSticker)
@@ -325,11 +318,11 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	ending_timers.Cut()
 
 /datum/chrono_homecoming/proc/schedule_intro_line(delay, role, words)
-	var/id = addtimer(CALLBACK(src, PROC_REF(play_line), role, words), delay)
+	var/id = addtimer(CALLBACK(src, PROC_REF(play_line), role, words), delay, TIMER_STOPPABLE)
 	intro_timers += id
 
 /datum/chrono_homecoming/proc/schedule_ending_step(delay, step)
-	var/id = addtimer(CALLBACK(src, PROC_REF(run_sequence_step), step), delay)
+	var/id = addtimer(CALLBACK(src, PROC_REF(run_sequence_step), step), delay, TIMER_STOPPABLE)
 	ending_timers += id
 
 /datum/chrono_homecoming/proc/play_line(role, words)
@@ -460,12 +453,12 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	if(holder && !QDELETED(holder))
 		to_chat(holder, span_big("磨损的卷轴背面浮现出第四十八道刻痕，卷轴随即化灰散落。"))
 	run_sequence_step("mother_1")
-	schedule_ending_step(2.5 SECONDS, "younger_1")
-	schedule_ending_step(5 SECONDS, "mother_2")
-	schedule_ending_step(7 SECONDS, "spawn_father")
-	schedule_ending_step(8.5 SECONDS, "father_1")
-	schedule_ending_step(11 SECONDS, "mother_3")
-	schedule_ending_step(14 SECONDS, "complete")
+	schedule_ending_step(1 SECONDS, "younger_1")
+	schedule_ending_step(2 SECONDS, "mother_2")
+	schedule_ending_step(2.6 SECONDS, "spawn_father")
+	schedule_ending_step(3.1 SECONDS, "father_1")
+	schedule_ending_step(4.4 SECONDS, "mother_3")
+	schedule_ending_step(5.2 SECONDS, "complete")
 	return TRUE
 
 /datum/chrono_homecoming/proc/run_sequence_step(step)
@@ -556,13 +549,13 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts)
 		if(QDELETED(G))
 			continue
-		animate(G, alpha = 0, time = 1.2 SECONDS)
+		animate(G, alpha = 0, time = 0.8 SECONDS)
 		faded_any = TRUE
 	if(father && !QDELETED(father))
-		animate(father, alpha = 0, time = 1.2 SECONDS)
+		animate(father, alpha = 0, time = 0.8 SECONDS)
 		faded_any = TRUE
 	if(faded_any)
-		schedule_ending_step(1.3 SECONDS, "cleanup_actors")
+		schedule_ending_step(0.9 SECONDS, "cleanup_actors")
 	else
 		cleanup_actors()
 
@@ -923,8 +916,7 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 /mob/living/simple_animal/rogue/chrono_homecoming_ghost/proc/say_line(words)
 	if(QDELETED(src) || !loc || !words)
 		return
-	visible_message(span_notice("[name]轻声说：「[words]」"))
-	chrono_homecoming_runechat(src, words)
+	audible_message(span_notice("[name]轻声说：「[words]」"), runechat_message = words)
 
 /mob/living/simple_animal/rogue/chrono_homecoming_ghost/proc/try_receive_portrait(mob/living/user, obj/item/torn_portrait/P)
 	if(!P || QDELETED(P))
@@ -1045,8 +1037,7 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 /mob/living/carbon/human/species/human/northern/chrono_homecoming_father/proc/say_line(words)
 	if(QDELETED(src) || !loc || !words)
 		return
-	visible_message(span_notice("[name]轻声说：「[words]」"))
-	chrono_homecoming_runechat(src, words)
+	audible_message(span_notice("[name]轻声说：「[words]」"), runechat_message = words)
 
 /mob/living/carbon/human/species/human/northern/chrono_homecoming_father/Destroy()
 	var/datum/chrono_homecoming/Q = quest
@@ -1093,13 +1084,15 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	desc = "一枚温润的婚戒，内圈刻着「归途」。佩戴在戒指栏时，悖论的自然恢复速度提高 25%。"
 	icon = 'modular_z121/spells/chronomancy/icons/provisions_relics.dmi'
 	icon_state = "homeward"
-	mob_overlay_icon = 'modular_z121/spells/chronomancy/icons/provisions_relics.dmi'
-	worn_sprite_sex = MALE
-	sleeved = null
-	sleevetype = null
 	slot_flags = ITEM_SLOT_RING
 	sellprice = 0
 	smeltresult = null
+
+/obj/item/clothing/ring/homeward/build_worn_icon(default_layer = 0, default_icon_file = null, isinhands = FALSE, femaleuniform = NO_FEMALE_UNIFORM, override_state = null, female = FALSE, customi = null, sleeveindex, boobed_overlay = FALSE, icon/clip_mask = null)
+	// 戒指层不传袖部索引。只替换穿戴状态，保留地面和物品栏的独立图标。
+	if(!isinhands && default_layer == RING_LAYER && !override_state)
+		override_state = female ? "g_ring_wedding_f" : "g_ring_wedding"
+	return ..(default_layer, default_icon_file, isinhands, femaleuniform, override_state, female, customi, sleeveindex, boobed_overlay, clip_mask)
 
 /obj/item/clothing/ring/homeward/examine(mob/user)
 	. = ..()

@@ -51,6 +51,7 @@
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/Destroy()
 	STOP_PROCESSING(SSfastprocess, src)
+	hunt_cancel_dialogue()
 	hunt_images_expire()
 	hunt_prey = null
 	hunt_owner = null
@@ -183,16 +184,11 @@
 	else
 		visible_message(span_notice("[src]溃散后留下了[drop_text]。"))
 
-// 剧情台词的聊天记录另行发送，头顶文字沿用普通说话的样式和听取条件。
-/mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/show_hunt_dialogue(words, atom/movable/anchor, distance = DEFAULT_MESSAGE_RANGE)
-	for(var/mob/listener in hearers(distance, src))
-		if(listener.can_see_runechat(src) && listener.can_hear())
-			new /datum/chatmessage(words, anchor, listener)
-
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/death(gibbed)
 	if(resolved || z121_in_star_ward())
 		return FALSE
 	resolved = TRUE
+	hunt_cancel_dialogue()
 	var/datum/chrono_case/hunt_case = hunt_owner
 	var/datum/component/chronomancy/C = hunt_case?.owner
 	var/obj/effect/decal/remains/remains_obj
@@ -205,7 +201,9 @@
 		if(remains_type)
 			remains_obj = new remains_type(loc)
 		if(remains_obj)
-			show_hunt_dialogue(last_words, remains_obj)
+			for(var/mob/listener in hearers(DEFAULT_MESSAGE_RANGE, src))
+				if(listener.can_see_runechat(src) && listener.can_hear())
+					listener.create_chat_message(remains_obj, raw_message = last_words, spans = list("emote"))
 	else if(death_line)
 		visible_message(span_notice(death_line))
 	if(death_turf)

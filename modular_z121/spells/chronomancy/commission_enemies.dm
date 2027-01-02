@@ -43,8 +43,7 @@
 	return ..()
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/proc/speak_line(words)
-	visible_message(span_danger("[src]低声道：「[words]」"))
-	show_hunt_dialogue(words, src)
+	audible_message(span_danger("[src]低声道：「[words]」"), runechat_message = words)
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/process()
 	if(!isturf(loc) || !hunt_owner)
