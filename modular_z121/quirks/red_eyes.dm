@@ -2,8 +2,8 @@
 
 /datum/quirk/z121_red_eyes
 	name = TRAIT_Z121_RED_EYES
-	desc = "进入战斗模式时，你的双眼会泛起猩红的光芒，即使在黑暗中也清晰可见。"
-	custom_text = "红芒能透过头盔，但会被眼罩或蒙眼布遮住。它不会照亮周围，也不会增强视力。"
+	desc = "进入战斗模式时，你的眼睛会泛起猩红的光芒，即使在黑暗中也清晰可见。"
+	custom_text = "每轮默认双眼发光。可在 IC 中使用「设置红眼」选择左眼、右眼或双眼。红芒能透过头盔，但会被眼罩或蒙眼布遮住。它不会照亮周围，也不会增强视力。"
 	point_cost = 0
 	triumph_cost = 0
 	added_traits = list(TRAIT_Z121_RED_EYES)
@@ -31,6 +31,8 @@
 /datum/component/z121_red_eyes
 	dupe_mode = COMPONENT_DUPE_UNIQUE
 	var/list/glows
+	// 本轮选择独立于当前显示，退出战斗或遮住眼睛时仍然保留。
+	var/selected_eyes = EYES
 	var/shown_eyes = NONE
 	var/datum/sprite_accessory/eyes/shown_style
 	var/list/shown_offset
@@ -40,6 +42,7 @@
 		return COMPONENT_INCOMPATIBLE
 
 /datum/component/z121_red_eyes/RegisterWithParent()
+	add_verb(parent, /mob/living/carbon/human/proc/z121_set_red_eyes)
 	// 装备和身体重绘时立即同步。部分法术会直接改写 cmode，由生命更新兜底。
 	RegisterSignal(parent, list(COMSIG_Z121_COMBAT_MODE_CHANGED, COMSIG_LIVING_OVERLAYS_APPLIED, COMSIG_LIVING_DEATH, COMSIG_HUMAN_LIFE), PROC_REF(sync_glow))
 	RegisterSignal(parent, list(COMSIG_ITEM_EQUIPPED, COMSIG_ITEM_DROPPED), PROC_REF(on_equipment_change))
@@ -47,9 +50,34 @@
 	sync_glow(parent)
 
 /datum/component/z121_red_eyes/UnregisterFromParent()
+	remove_verb(parent, /mob/living/carbon/human/proc/z121_set_red_eyes)
 	UnregisterSignal(parent, list(COMSIG_Z121_COMBAT_MODE_CHANGED, COMSIG_LIVING_OVERLAYS_APPLIED, COMSIG_LIVING_DEATH, COMSIG_HUMAN_LIFE))
 	UnregisterSignal(parent, list(COMSIG_ITEM_EQUIPPED, COMSIG_ITEM_DROPPED, SIGNAL_REMOVETRAIT(TRAIT_Z121_RED_EYES)))
 	clear_glow()
+
+/mob/living/carbon/human/proc/z121_set_red_eyes()
+	set name = "设置红眼"
+	set category = "IC"
+	set desc = "选择战斗时泛起红芒的眼睛，设置仅在本轮有效。"
+	set hidden = FALSE
+	if(usr != src || !client || !HAS_TRAIT(src, TRAIT_Z121_RED_EYES))
+		return
+	var/datum/component/z121_red_eyes/red_eyes = GetComponent(/datum/component/z121_red_eyes)
+	if(!red_eyes)
+		return
+
+	var/static/list/options = list("左眼" = LEFT_EYE, "右眼" = RIGHT_EYE, "双眼" = EYES)
+	var/current = find_key_by_value(options, red_eyes.selected_eyes)
+	var/client/player = client
+	var/choice = tgui_input_list(src, "战斗时让哪只眼睛泛起红芒？当前选择为「[current]」。", "设置红眼", options, current)
+	if(!(choice in options) || QDELETED(src) || !client || client != player)
+		return
+	// 菜单打开期间可能失去并重新获得怪癖，旧选择不能写入新组件。
+	if(QDELETED(red_eyes) || GetComponent(/datum/component/z121_red_eyes) != red_eyes || !HAS_TRAIT(src, TRAIT_Z121_RED_EYES))
+		return
+	red_eyes.selected_eyes = options[choice]
+	red_eyes.sync_glow(src)
+	to_chat(src, span_notice("红眼已设为「[choice]」。"))
 
 // 头盔隐藏面罩时，换眼罩可能不触发重绘。卸下物品的信号早于槽位清空。
 /datum/component/z121_red_eyes/proc/on_equipment_change(mob/living/carbon/human/holder, obj/item/item)
@@ -97,7 +125,7 @@
 		return
 	var/obj/item/bodypart/head/head = holder.get_bodypart(BODY_ZONE_HEAD)
 	var/obj/item/organ/eyes/eyes = holder.getorganslot(ORGAN_SLOT_EYES)
-	var/visible = visible_eyes(holder)
+	var/visible = selected_eyes & visible_eyes(holder)
 	if(!visible || !head || head.skeletonized || !eyes?.is_visible())
 		clear_glow()
 		return
