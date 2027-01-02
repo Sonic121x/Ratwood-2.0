@@ -4,6 +4,7 @@ const filterLabels = new Map([
   ['Easy', '简单'],
   ['Medium', '中等'],
   ['Hard', '困难'],
+  ['Hell', '地狱'],
   ['Notorious', '恶名昭著'],
 ]);
 
@@ -13,6 +14,7 @@ const questTypeLabels = new Map([
   ['Kill', '击杀'],
   ['Clear Out', '清剿'],
   ['Raid', '突袭'],
+  ['Hell Raid', '地狱突袭'],
   ['Bounty', '悬赏'],
   ['Recovery', '追回'],
   ['Blockade Defense', '封锁防御'],

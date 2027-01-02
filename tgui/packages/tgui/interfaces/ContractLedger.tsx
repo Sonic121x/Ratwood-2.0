@@ -71,7 +71,7 @@ type ContractLedgerData = ThreatRegionData & {
 const ALL_REGIONS = 'All';
 const ALL_DIFFICULTIES = 'All';
 const STANDING_FILTER = 'Standing';
-const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Hell']; // 自定义修改：增加地狱难度筛选按钮
 const FILTER_BUTTONS = [ALL_DIFFICULTIES, STANDING_FILTER, ...DIFFICULTIES];
 
 type LedgerMode = { kind: 'contracts' } | { kind: 'dynamic'; role: string };

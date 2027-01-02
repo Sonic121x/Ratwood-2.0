@@ -51,7 +51,7 @@
 
 // 大师没有 dummy_level。不要放宽代打的资料读取权限。
 /datum/z121_ai_fight/proc/uses_rest_footwork()
-	return !dummy_level?.basic && (uses_pawn_vision() || is_admin_pilot() || npc_pilot?.type == /datum/z121_npc_pilot)
+	return !dummy_level?.basic && (uses_pawn_vision() || is_admin_pilot() || npc_pilot?.type == /datum/z121_npc_pilot || npc_pilot?.type == /datum/z121_npc_pilot/z121_hell)
 
 // 进阶陪练也使用回气步法，只有完整决策会主动寻找突破口。
 /datum/z121_ai_fight/proc/uses_full_rest_tactics()

@@ -660,6 +660,7 @@
 #include "maps/dungeon/templates.dm"
 
 #include "wild_ambush/_load.dm"
+#include "questing/hell/_load.dm"
 
 #include "inland/surface.dm"
 #include "inland/edges.dm"

@@ -127,6 +127,7 @@
 		QUEST_KILL_EASY = "击杀",
 		QUEST_CLEAR_OUT = "清剿",
 		QUEST_RAID = "突袭",
+		"Hell Raid" = "地狱突袭",
 		QUEST_BOUNTY = "悬赏",
 		QUEST_RECOVERY = "追回",
 		QUEST_BLOCKADE_DEFENSE = "封锁防御",
