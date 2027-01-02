@@ -8,6 +8,7 @@
 	var/list/hunt_cooldowns = list()
 	var/hunt_next_cast = 0
 	var/hunt_heal_done = FALSE
+	var/hunt_dialogue_timer = 0
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_cd_ready(key)
 	var/ready_at = hunt_cooldowns[key]
@@ -37,20 +38,40 @@
 	visible_message(span_danger("[src]胸前的沙漏骤然裂开，周围的光线随之扭曲！"))
 	var/list/witnesses = list()
 	for(var/mob/living/L in contributors + list(hunt_owner?.owner?.parent))
-		if(L.client && is_valid_hunt_target(L))
+		if(L && !QDELETED(L) && L.client && is_valid_hunt_target(L))
 			witnesses |= L
 	var/question = "你知道他们为什么选择我们吗？"
 	var/answer = "因为无论我们死在哪里，对他们而言，那都已经是过去了。"
-	var/words = span_danger("[src]说：「[question]」<br>「[answer]」")
-	audible_message(words, hearing_distance = vision_range, ignored_mobs = witnesses)
-	// 同一角色的新头顶文字会替换上一条，两句合并显示。
-	show_hunt_dialogue("[question]<br>[answer]", src, vision_range)
-	for(var/mob/living/L in witnesses)
-		to_chat(L, words)
+	hunt_say_line(question, witnesses)
+	hunt_dialogue_timer = addtimer(CALLBACK(src, PROC_REF(hunt_phase_two_answer), witnesses, answer), 2.5 SECONDS, TIMER_STOPPABLE)
 	log_game("[src]在 [AREACOORD(src)] 进入第二阶段，剩余生命 [health]/[maxHealth]。")
 	// 允许已经预警的攻击收尾，随后立即选用第二阶段法术。
 	hunt_next_cast = casting_until
 	return TRUE
+
+/mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_say_line(line, list/witnesses)
+	if(QDELETED(src) || stat == DEAD)
+		return
+	var/line_log = span_danger("[src]说：「[line]」")
+	var/list/in_range = hearers(vision_range, src)
+	audible_message(line_log, hearing_distance = vision_range, runechat_message = line)
+	for(var/mob/living/L in witnesses)
+		if(!QDELETED(L) && L.client && !(L in in_range))
+			to_chat(L, line_log)
+
+/mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_phase_two_answer(list/witnesses, line)
+	hunt_dialogue_timer = 0
+	if(QDELETED(src) || stat == DEAD || !hunt_owner || QDELETED(hunt_owner))
+		return
+	var/datum/component/chronomancy/C = hunt_owner.owner
+	if(!C || QDELETED(C) || C.hunt_disabled || hunt_owner.hunt_foe != src)
+		return
+	hunt_say_line(line, witnesses)
+
+/mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_cancel_dialogue()
+	if(hunt_dialogue_timer)
+		deltimer(hunt_dialogue_timer)
+		hunt_dialogue_timer = 0
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/proc/hunt_specials(mob/living/L)
 	if(stat == DEAD || QDELETED(L) || !is_valid_hunt_target(L))

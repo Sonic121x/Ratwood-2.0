@@ -93,7 +93,8 @@
 	aggressive = TRUE
 	wander = TRUE
 	face_atom(hunt_prey)
-	visible_message(span_danger("[src]缓缓抬起头，覆面重甲后传出声音：「把教诲带回过去……你们拦不住朝圣。」"))
+	var/words = "把教诲带回过去……你们拦不住朝圣。"
+	audible_message(span_danger("[src]缓缓抬起头，覆面重甲后传出声音：「[words]」"), runechat_message = words)
 
 /mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/should_target(mob/living/L)
 	if(!L)
