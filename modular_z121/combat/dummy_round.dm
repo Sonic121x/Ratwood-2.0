@@ -238,6 +238,13 @@
 		log_shoe_loss(training_shoes)
 	return challenger_ready(require_awake) && !QDELETED(pawn) && (!require_awake || z121_fight_enemy_awake(pawn)) && !pawn.client && !pawn.key && !pawn.mind?.key && isturf(pawn.loc) && on_station_level(pawn)
 
+// 精力上限取决于意志和运动技能，耐力上限再由精力上限计算。stamina 记录的是已消耗量。
+/datum/z121_practice_round/combat_dummy/proc/refill_pawn_energy_and_stamina()
+	pawn.stamina_reset()
+	pawn.update_energy()
+	pawn.energy = pawn.max_energy
+	pawn.update_stamina()
+
 /datum/z121_practice_round/combat_dummy/opponent_ready(datum/z121_practice_config/config)
 	opening_stage = "保护训练装备"
 	var/mob/living/carbon/human/species/z121_practice/combat_dummy/body = pawn
@@ -246,6 +253,9 @@
 	body.name = body.real_name
 	if(!check_shoes())
 		return
+	// 避免新身体的随机口渴在倒计时期间降低意志。
+	body.set_hydration((HYDRATION_LEVEL_SMALLTHIRST + HYDRATION_LEVEL_HYDRATED) / 2)
+	refill_pawn_energy_and_stamina()
 	if(training_shoes)
 		RegisterSignal(training_shoes, list(COMSIG_ITEM_DROPPED, COMSIG_ITEM_BROKEN, COMSIG_QDELETING), PROC_REF(log_shoe_loss))
 	ADD_TRAIT(body, TRAIT_STUCKITEMS, "z121_combat_dummy")
@@ -339,6 +349,8 @@
 /datum/z121_practice_round/combat_dummy/begin_fight()
 	if(ending || QDELETED(src))
 		return
+	// 倒计时内装备和属性可能变化，在 AI 首次采样前按当前上限补满。
+	refill_pawn_energy_and_stamina()
 	if(!..())
 		return
 	if(round_mirror && !mirror_opening_report)

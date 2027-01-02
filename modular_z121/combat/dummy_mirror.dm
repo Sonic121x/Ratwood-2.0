@@ -543,9 +543,7 @@
 
 /datum/z121_practice_config/combat_dummy/mirror/prepare(datum/z121_practice_round/duel)
 	var/mob/living/carbon/human/body = duel.pawn
-	// 不沿用新生角色随机的轻度饥渴，避免倒计时里先被扣去意志。
 	body.set_nutrition(NUTRITION_LEVEL_WELL_FED)
-	body.set_hydration((HYDRATION_LEVEL_SMALLTHIRST + HYDRATION_LEVEL_HYDRATED) / 2)
 	apply_size(body)
 	. = ..()
 	if(.)
@@ -614,11 +612,7 @@
 			bonus?.refresh()
 		catch(var/exception/error)
 			read_failure("[slots[key]]穿戴效果", error)
-	body.stamina = 0
 	body.updatehealth()
-	body.update_energy()
-	body.energy = body.max_energy
-	body.update_stamina()
 	body.update_move_intent_slowdown()
 	body.update_a_intents()
 	body.regenerate_icons()

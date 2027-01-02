@@ -317,10 +317,7 @@
 	mirror_opening_report["跳过"] = length(effects) - copied - simulated
 	// 属性、装备和持械技能全部落定后，再由原生公式计算两个上限并按满状态开战。
 	pawn.updatehealth()
-	pawn.stamina = 0
-	pawn.update_energy()
-	pawn.energy = pawn.max_energy
-	pawn.update_stamina()
+	refill_pawn_energy_and_stamina()
 	pawn.update_move_intent_slowdown()
 	mirror_opening_report["开场上限"] = list("人偶精力" = pawn.max_energy, "挑战者精力" = target.max_energy, "人偶耐力" = pawn.max_stamina, "挑战者耐力" = target.max_stamina)
 	for(var/id in MOBSTATS)
