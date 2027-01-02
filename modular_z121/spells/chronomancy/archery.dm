@@ -1,3 +1,29 @@
+// 仅回收实物箭矢；魔法箭、绘梦箭与弩矢不进入归巢箭袋。
+/proc/chrono_homing_arrow(obj/item/A)
+	if(!A || QDELETED(A) || !istype(A, /obj/item/ammo_casing/caseless/rogue/arrow))
+		return FALSE
+	if(istype(A, /obj/item/ammo_casing/caseless/rogue/arrow/magic))
+		return FALSE
+	if(A.item_flags & DROPDEL)
+		return FALSE
+	return TRUE
+
+// 只移动原物件，容量已满或未装备归巢箭袋时交回原落地逻辑。
+/proc/chrono_homing_recover(mob/living/H, obj/item/A)
+	if(!ishuman(H) || QDELETED(H) || !chrono_homing_arrow(A))
+		return FALSE
+	var/mob/living/carbon/human/W = H
+	for(var/obj/item/quiver/Q in list(W.beltl, W.beltr, W.backl, W.backr))
+		if(!istype(Q, /obj/item/quiver/homing) || QDELETED(Q))
+			continue
+		if(A.loc == Q && (A in Q.arrows))
+			return TRUE
+		if(length(Q.arrows) >= 25)
+			continue
+		if(Q.eatarrow(A))
+			return TRUE
+	return FALSE
+
 // 发射信号发生在原弹进入移动循环之前。先走原生回收，只转交本体的一份弹药。
 /proc/chrono_convert_shot(obj/projectile/P)
 	var/obj/item/recovered = P.handle_drop()
@@ -80,12 +106,20 @@
 	var/resolved = FALSE
 
 /obj/projectile/chrono_singularity/Destroy()
-	if(!QDELETED(recoverable) && get_turf(src))
-		recoverable.forceMove(get_turf(src))
+	var/obj/item/recovered = recoverable
 	recoverable = null
+	if(!QDELETED(recovered) && !chrono_homing_recover(firer, recovered))
+		var/turf/landing = get_turf(src)
+		if(!landing && firer)
+			landing = get_turf(firer)
+		if(landing)
+			recovered.forceMove(landing)
+		else
+			recovered.moveToNullspace()
 	if(!resolved && group)
 		group.finish_flight(firer)
 	group = null
+	resolved = TRUE
 	return ..()
 
 /obj/projectile/chrono_singularity/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
@@ -133,9 +167,10 @@
 	if(resolved || !T)
 		return
 	resolved = TRUE
-	if(!QDELETED(recoverable))
-		recoverable.forceMove(T)
-		recoverable = null
+	var/obj/item/recovered = recoverable
+	recoverable = null
+	if(!QDELETED(recovered) && !chrono_homing_recover(firer, recovered))
+		recovered.forceMove(T)
 	group.impacts[T] = max(group.impacts[T], pulse_damage)
 	if(istype(struck, /mob/living/simple_animal/hostile/retaliate/rogue/mimic))
 		group.struck_mimics |= struck

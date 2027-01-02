@@ -53,7 +53,7 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 	var/stock_key
 	var/description
 
-/datum/chrono_supply/New(title, group, unlock, list/cost, goods, stock_key = null, note = null)
+/datum/chrono_supply/New(title, group, unlock, list/cost, goods, stock_key = null, note = null, respec_kind = null)
 	label = title
 	section = group
 	chapter = unlock
@@ -61,6 +61,7 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 	items = islist(goods) ? goods : list(goods)
 	src.stock_key = stock_key
 	description = note
+	src.respec_kind = respec_kind
 
 /proc/chrono_supplies()
 	var/static/list/catalog
@@ -75,17 +76,29 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 		catalog = list(
 			new /datum/chrono_supply("刺绣征衣 · 罩袍与兜帽", "征召者补给", 0, list(topaz), kits["刺绣款"]),
 			new /datum/chrono_supply("行军征衣 · 皮大衣与军帽", "征召者补给", 0, list(topaz), kits["行军款"]),
-			new /datum/chrono_supply("圣域行军饼「昨日的麦香」", "征召者补给", 0, list(topaz), /obj/item/reagent_containers/food/snacks/rogue/sanctum_ration, null, "一叠五口、共十点营养的圣域行军饼，永不腐坏；每一口都会带来好点心的满足。一枚托珀石可换一叠，不限次数。"),
+			new /datum/chrono_supply("圣域行军饼「昨日的麦香」×2", "征召者补给", 0, list(topaz), list(/obj/item/reagent_containers/food/snacks/rogue/sanctum_ration, /obj/item/reagent_containers/food/snacks/rogue/sanctum_ration), null, "两叠行军饼，每叠五口、十点营养，永不腐坏；一枚托珀石可换两叠，不限次数。"),
 			new /datum/chrono_supply("生命药水", "药水", 0, list(topaz), /obj/item/reagent_containers/glass/bottle/rogue/healthpot, null, "一瓶50单位的生命药水，寻常旅人常备的应急之物。"),
 			new /datum/chrono_supply("魔力药水", "药水", 0, list(topaz), /obj/item/reagent_containers/glass/bottle/rogue/manapot, null, "一瓶50单位的魔力药水，蓝紫色的液体泛着微光。"),
 			new /datum/chrono_supply("强效生命药水", "药水", 0, list(green), /obj/item/reagent_containers/glass/bottle/rogue/healthpotnew, "healthpotnew", "一瓶50单位的强效生命药水，药性浓烈，全服库存共享。"),
 			new /datum/chrono_supply("强效魔力药水", "药水", 0, list(violet), /obj/item/reagent_containers/glass/bottle/rogue/strongmanapot, "strongmanapot", "一瓶50单位的强效魔力药水，药力汹涌，全服库存共享。"),
+			new /datum/chrono_supply("分歧之页", "时序校订", 1, list(quartz, violet), /obj/item/chrono_respec_page/major, null, "持在手中自用，可重新校订主修路线。第一章结案解锁，每角色每局限购2次。引导10秒，需脱战30秒、清醒且未施法未蓄力；移动或受击打断，取消不消耗。", "major"),
+			new /datum/chrono_supply("旁支之页", "时序校订", 0, list(quartz), /obj/item/chrono_respec_page/minor, null, "持在手中自用，可重新校订辅修路线。入职解锁，每角色限购3次。引导6秒，需脱战30秒、清醒且未施法未蓄力；移动或受击打断，取消不消耗。", "minor"),
 			new /datum/chrono_supply("长剑「并行」", "守卫制式武装", 1, list(quartz, violet, green), /obj/item/rogueweapon/sword/long/parallel),
 			new /datum/chrono_supply("大剑「终焉」", "守卫制式武装", 1, list(ruby, quartz, violet), /obj/item/rogueweapon/greatsword/terminus),
 			new /datum/chrono_supply("军刀「刹那」", "守卫制式武装", 1, list(quartz, green, green), /obj/item/rogueweapon/sword/sabre/instant),
 			new /datum/chrono_supply("反曲弓「未然」", "守卫制式武装", 1, list(violet, violet, quartz), /obj/item/gun/ballistic/revolver/grenadelauncher/bow/recurve/unwritten),
+			new /datum/chrono_supply("长弓「远望」", "守卫制式武装", 1, list(ruby, quartz, green), /obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/farsight, null, "接弦　时空守卫拉满弓进行普通射击时，所有尚在冷却的残影提前 1 秒就绪，无需命中。每 3 秒最多生效一次。"),
+			new /datum/chrono_supply("箭袋「归巢」", "守卫制式武装", 1, list(quartz, green), /obj/item/quiver/homing, null, "归矢　可装 25 支箭。时空守卫将箭袋佩在腰间或背上时，「针型聚焦」和「奇点箭」落地的实体箭会自动回到袋里。袋满时箭留在原处。"),
+			new /datum/chrono_supply("刺剑「先见」", "守卫制式武装", 1, list(quartz, violet, green), /obj/item/rogueweapon/sword/rapier/foresight, null, "时空守卫用这把刺剑施展近战「针型聚焦」时，残影的攻击穿甲提高 1。"),
+			new /datum/chrono_supply("双手刺剑「贯时」", "守卫制式武装", 1, list(ruby, quartz, violet), /obj/item/rogueweapon/estoc/through, null, "时空守卫双手握持这把剑时，「闪烁灵刃」对选中目标造成穿刺伤害，穿甲为 3。"),
+			new /datum/chrono_supply("猎刀「余生」", "守卫制式武装", 1, list(quartz, green), /obj/item/rogueweapon/huntingknife/afterlife, null, "时空守卫用猎刀击中敌人后，若有时空猎犬够得着对方，其中一只会尝试追击。每 5 秒最多生效一次。"),
+			new /datum/chrono_supply("小盾「间隙」", "守卫制式武装", 1, list(violet, green), /obj/item/rogueweapon/shield/buckler/interval, null, "时空守卫用这面小盾招架近战攻击后，悖论减少 3。每 5 秒最多生效一次。"),
+			new /datum/chrono_supply("猎剑「断续」", "守卫制式武装", 1, list(quartz, green, green), /obj/item/rogueweapon/sword/short/messer/sever, null, "时空守卫用这把猎剑近战触发「螺旋斩击」时，伤害倍率为 110%。"),
+			new /datum/chrono_supply("焰形剑「暮火」", "守卫制式武装", 1, list(ruby, violet, green), /obj/item/rogueweapon/greatsword/grenz/flamberge/vesper, null, "时空守卫双手握持这把剑时，「编织战线」对残影的伤害加成提高至 35%。"),
 			new /datum/chrono_supply("法杖「恒定」", "法师制式武装", 1, list(quartz, violet, violet), /obj/item/rogueweapon/woodstaff/implement/greater/constant),
 			new /datum/chrono_supply("奥术书「纪年」", "法师制式武装", 1, list(ruby, quartz, violet), /obj/item/rogueweapon/spellbook/greater/annals),
+			new /datum/chrono_supply("四分杖「抢拍」", "法师制式武装", 1, list(quartz, violet, green), /obj/item/rogueweapon/woodstaff/quarterstaff/steel/tempo, null, "时空法师用杖击中敌人后，6 秒内开始吟唱的下一道法术耗时减半。再次命中会刷新时限。吟唱开始便消耗这次机会，即使中途被打断也一样。"),
+			new /datum/chrono_supply("魔导书「裁页」", "法师制式武装", 1, list(ruby, quartz, violet), /obj/item/rogueweapon/spellbook/greater/verdict, null, "可重新绑定法相。可用书角劈砍、书脊重劈或用封面击退敌人。余咒　时空法师持书施放增加悖论的时空法术后，6 秒内首次用这本书击中敌人，额外造成 25 凿伤，穿甲为 2。每 6 秒最多触发一次。"),
 			new /datum/chrono_supply("战盔「恒视」", "归零者制服", 3, list(ruby, violet, green), /obj/item/clothing/head/roguetown/helmet/sallet/visored/everwatch),
 			new /datum/chrono_supply("战斗外套「千途」", "归零者制服", 3, list(diamond, violet, green), /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum),
 			new /datum/chrono_supply("兜帽「观测」", "归零者制服", 3, list(ruby, violet), /obj/item/clothing/head/roguetown/roguehood/observer),
@@ -176,14 +189,22 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 			prices += "[gem_names[key]] [min(have,cost[key])]/[cost[key]]"
 		var/stock_left = S.stock_key ? chrono_potion_left(S.stock_key) : -1
 		var/stock_text = S.stock_key ? "　库存 [stock_left]/3" : ""
+		var/respec_used = 0
+		var/respec_limit = 0
+		if(S.respec_kind)
+			respec_used = chrono_respec_used(H, S.respec_kind)
+			respec_limit = chrono_respec_limit(S.respec_kind)
+			stock_text = "　剩余 [max(0, respec_limit - respec_used)]/[respec_limit]"
 		var/action = "尚缺宝石"
 		if(hunt_disabled || !HAS_TRAIT(H, TRAIT_TIME_WARDEN))
 			action = "仅可取回"
 		else if(S.stock_key && stock_left <= 0)
 			action = "已售罄"
+		else if(S.respec_kind && respec_used >= respec_limit)
+			action = "已售罄"
 		else if(hunt_stage < S.chapter)
 			action = "待第[S.chapter]章结案"
-		else if(S.chapter == 1 && (S.items[1] in H.chrono_purchases))
+		else if(!S.respec_kind && S.chapter == 1 && (S.items[1] in H.chrono_purchases))
 			action = "已领取"
 		else if(enough)
 			action = "<a href='[link];buy=[i]'>兑换</a>"
@@ -219,7 +240,9 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 		show_supplies()
 
 /datum/component/chronomancy/proc/deliver_supply(mob/living/carbon/human/H, datum/chrono_supply/S)
-	if(hunt_stage < S.chapter || (S.chapter == 1 && (S.items[1] in H.chrono_purchases)))
+	if(hunt_stage < S.chapter || (!S.respec_kind && S.chapter == 1 && (S.items[1] in H.chrono_purchases)))
+		return
+	if(S.respec_kind && !chrono_respec_can_buy(H, S.respec_kind))
 		return
 	var/list/payment = list()
 	for(var/key in S.price)
@@ -251,10 +274,96 @@ GLOBAL_LIST_INIT(chrono_potion_stock, list(
 	for(var/obj/item/roguegem/G in payment)
 		held_gems -= G
 		qdel(G)
-	if(S.chapter == 1)
+	if(S.chapter == 1 && !S.respec_kind)
 		LAZYADD(H.chrono_purchases, S.items[1])
+	if(S.respec_kind)
+		chrono_respec_record_purchase(H, S.respec_kind)
 	playsound(T, 'sound/misc/disposalflush.ogg', 40, TRUE)
 	to_chat(H, span_notice("赫尔墨斯的暗格滑开，送出了[S.label]。"))
 	for(var/obj/item/I in delivery)
 		if(!H.put_in_hands(I))
 			I.forceMove(get_turf(H))
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/farsight
+	name = "制式长弓「远望」"
+	desc = "一张以整段紫杉木削制而成的长弓。弓背保留了富有韧性的浅色边材，弓腹则取自色泽深沉的心材。"
+	icon = 'modular_z121/spells/chronomancy/icons/weapons/farsight.dmi'
+	icon_state = "zero_farsight"
+	item_state = "zero_farsight"
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/farsight/examine(mob/user)
+	. = ..()
+	. += span_notice("接弦　时空守卫拉满弓进行普通射击时，所有尚在冷却的残影提前 1 秒就绪，无需命中。每 3 秒最多生效一次。")
+
+/obj/item/quiver/homing
+	name = "制式箭袋「归巢」"
+	desc = "一只以熟皮缝制的宽口箭袋。拨开袋口的绒衬，便能看见一圈以银线绣成的召回符文。"
+	icon = 'modular_z121/spells/chronomancy/icons/weapons/homing.dmi'
+	icon_state = "zero_homing0"
+	item_state = "zero_homing0"
+	experimental_inhand = TRUE
+	experimental_onhip = TRUE
+	experimental_onback = TRUE
+	max_storage = 25
+	allowed_ammo_type = /obj/item/ammo_casing/caseless/rogue/arrow
+
+/obj/item/quiver/homing/examine(mob/user)
+	. = ..()
+	. += span_notice("归矢　可装 25 支箭。时空守卫将箭袋佩在腰间或背上时，「针型聚焦」和「奇点箭」落地的实体箭会自动回到袋里。袋满时箭留在原处。")
+
+/obj/item/quiver/homing/attackby(obj/A, loc, params)
+	if(istype(A, /obj/item/ammo_casing/caseless/rogue/arrow))
+		if(A in arrows)
+			return
+		return ..()
+	if(istype(A, /obj/item/gun/ballistic/revolver/grenadelauncher/bow))
+		var/before = length(arrows)
+		. = ..()
+		if(length(arrows) != before)
+			update_icon()
+		return .
+	if(istype(A, /obj/item/ammo_casing))
+		return FALSE
+	return ..()
+
+/obj/item/quiver/homing/eatarrow(obj/A)
+	if(!istype(A, /obj/item/ammo_casing/caseless/rogue/arrow) || (A in arrows) || arrows.len >= max_storage)
+		return FALSE
+	A.forceMove(src)
+	arrows += A
+	update_icon()
+	return TRUE
+
+/obj/item/quiver/homing/update_icon()
+	var/new_state = "zero_homing0"
+	if(arrows.len > 12)
+		new_state = "zero_homing2"
+	else if(arrows.len > 0)
+		new_state = "zero_homing1"
+	icon_state = new_state
+	item_state = new_state
+	if(!ismob(loc))
+		return
+	var/mob/M = loc
+	if(iscarbon(M))
+		var/mob/living/carbon/C = M
+		if(C.get_active_held_item() == src || C.get_inactive_held_item() == src)
+			C.update_inv_hands()
+	if(ishuman(M))
+		var/mob/living/carbon/human/H = M
+		if(H.beltr == src || H.beltl == src || H.belt == src)
+			H.update_inv_belt()
+		if(H.backr == src || H.backl == src || H.back == src)
+			H.update_inv_back()
+
+/obj/item/quiver/homing/generateonmob(tag, prop, behind = FALSE, mirrored = FALSE, used_index = null)
+	var/mask = 'icons/roguetown/helpers/inhand.dmi'
+	if(tag == "gen")
+		return chrono_sanctum_onmob(icon, icon_state, behind, mirrored, mask)
+	if(tag == "onbelt")
+		return chrono_sanctum_onmob(icon, "[icon_state]_belt", behind, mirrored, mask)
+	if(tag == "onback")
+		return chrono_sanctum_onmob(icon, "[icon_state]_back", behind, mirrored, mask, TRUE)
+	return ..(tag, prop, behind, mirrored, used_index)
+
+#include "respec.dm"

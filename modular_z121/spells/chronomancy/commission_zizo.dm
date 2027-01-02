@@ -1,37 +1,6 @@
 // 越世者·齐佐骑士：沿用原版 deranged_knight/zizo 的真正任务子类。
 // 只在本子类上挂接委托所需的容器、贡献与清理逻辑，不修改原版骑士。
 
-/proc/chrono_zizo_record_hit(mob/living/owner, mob/living/user)
-	if(!owner || !user)
-		return
-	if(istype(owner, /mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission))
-		var/mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/K = owner
-		K.record_contribution(user)
-
-/obj/item/bodypart/chest/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
-/obj/item/bodypart/head/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
-/obj/item/bodypart/l_arm/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
-/obj/item/bodypart/r_arm/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
-/obj/item/bodypart/l_leg/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
-/obj/item/bodypart/r_leg/chrono_zizo/bodypart_attacked_by(bclass = BCLASS_BLUNT, dam, mob/living/user, zone_precise = src.body_zone, silent = FALSE, crit_message = FALSE, armor, obj/item/weapon, pen_info, no_debuff)
-	chrono_zizo_record_hit(owner, user)
-	return ..()
-
 /obj/effect/decal/remains/human/chrono_zizo
 	name = "越世者·齐佐骑士的残骸"
 	desc = "阿凡泰因甲片与碎骨塌在一起，身首早已不全。只有那柄受诅的阿凡泰因长剑还留在残骸旁。"
@@ -40,14 +9,6 @@
 	name = "越世者·齐佐骑士"
 	desc = "披着阿凡泰因重甲的齐佐骑士。他相信唯有重甲与结伴同行，才能护住跨越裂隙的教诲。"
 	mode = NPC_AI_OFF
-	bodyparts = list(
-		/obj/item/bodypart/chest/chrono_zizo,
-		/obj/item/bodypart/head/chrono_zizo,
-		/obj/item/bodypart/l_arm/chrono_zizo,
-		/obj/item/bodypart/r_arm/chrono_zizo,
-		/obj/item/bodypart/l_leg/chrono_zizo,
-		/obj/item/bodypart/r_leg/chrono_zizo
-	)
 
 	var/datum/chrono_case/hunt_owner
 	var/mob/living/hunt_prey
@@ -201,7 +162,7 @@
 	if(QDELETED(src) || death_resolved || death_pending)
 		return
 	death_pending = TRUE
-	// 等 time_hit 在伤害结算后补记最后一击的贡献，再处理遗骸与长剑。
+	// 等 time_hit 在护甲结算后、伤害结算前记录最后一击的贡献，再处理遗骸与长剑。
 	death_timer_id = addtimer(CALLBACK(src, PROC_REF(finalize_commission_death)), 1)
 
 /mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/proc/finalize_commission_death()
@@ -229,6 +190,7 @@
 			R.name = "越世者·齐佐骑士的断头残骸"
 			R.desc = "阿凡泰因甲片与无头骸骨塌落在地，断口早已被时流磨平。只有那柄受诅的阿凡泰因长剑还留在残骸旁。"
 		T.visible_message(span_notice("[src]的重甲与血肉一同塌落成残骸。[blade_saved ? "那把受诅的阿凡泰因长剑仍留在原地。" : "其余装备也随之一并化作了残骸。"]"))
+		chrono_enemy_dissipate(src, "#B98CFF")
 	var/datum/chrono_case/case = hunt_owner
 	if(case)
 		var/datum/component/chronomancy/C = case.owner

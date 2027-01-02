@@ -75,20 +75,12 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 		tag = "[tag]_[SSticker.round_start_time]"
 	return tag
 
-/proc/chrono_homeward_claim_round(mob/living/H)
-	if(!H || QDELETED(H) || !H.ckey)
-		return FALSE
-	var/round_tag = chrono_homeward_round_tag()
-	if(GLOB.chrono_homeward_claims[H.ckey] == round_tag)
-		return FALSE
-	GLOB.chrono_homeward_claims[H.ckey] = round_tag
-	return TRUE
-
 /datum/chrono_homecoming
 	var/datum/weakref/owner_ref
 	var/datum/weakref/scroll_ref
 	var/datum/weakref/portrait_ref
 	var/datum/weakref/reward_recipient_ref
+	var/reward_ckey
 	var/datum/weakref/deliverer_ref
 	var/turf/meeting_spot
 	var/site_selected = FALSE
@@ -158,6 +150,9 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	return P
 
 /datum/chrono_homecoming/proc/get_holder()
+	var/mob/living/locked = reward_recipient_ref?.resolve()
+	if(locked && !QDELETED(locked))
+		return locked
 	var/obj/item/faded_writ/W = get_scroll()
 	if(W)
 		var/mob/living/M = chrono_homecoming_carrier(W)
@@ -393,19 +388,28 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	if(P && isturf(P.loc))
 		check_ground_portrait(P)
 
+/datum/chrono_homecoming/proc/portrait_reaches_ghost(obj/item/torn_portrait/P, mob/living/simple_animal/rogue/chrono_homecoming_ghost/G)
+	if(!P || QDELETED(P) || !G || QDELETED(G))
+		return FALSE
+	if(G.quest != src || !(G in ghosts))
+		return FALSE
+	var/turf/PT = get_turf(P)
+	var/turf/GT = get_turf(G)
+	if(!PT || !GT || PT.z != GT.z)
+		return FALSE
+	return get_dist(PT, GT) <= 1
+
 /datum/chrono_homecoming/proc/check_ground_portrait(obj/item/torn_portrait/P)
 	if(!P || QDELETED(P) || P.quest != src || !isturf(P.loc))
 		return FALSE
 	if(cleaned || completed || aborted || delivering || !revealed)
 		return FALSE
 	for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts)
-		if(QDELETED(G))
-			continue
-		if(get_dist(P, G) <= 1)
-			return try_deliver_portrait(null, P)
+		if(!QDELETED(G) && portrait_reaches_ghost(P, G))
+			return try_deliver_portrait(null, P, G)
 	return FALSE
 
-/datum/chrono_homecoming/proc/try_deliver_portrait(mob/living/giver, obj/item/torn_portrait/P)
+/datum/chrono_homecoming/proc/try_deliver_portrait(mob/living/giver, obj/item/torn_portrait/P, mob/living/simple_animal/rogue/chrono_homecoming_ghost/target_ghost = null)
 	if(cleaned || completed || aborted || delivering)
 		return FALSE
 	if(!revealed || !length(ghosts))
@@ -417,38 +421,51 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 			return FALSE
 		if(!giver.is_holding(P))
 			return FALSE
+		if(!target_ghost || !(target_ghost in ghosts) || !portrait_reaches_ghost(P, target_ghost))
+			return FALSE
 	else
 		if(!isturf(P.loc))
 			return FALSE
-		var/adjacent = FALSE
-		for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts)
-			if(QDELETED(G))
-				continue
-			if(get_dist(P, G) <= 1)
-				adjacent = TRUE
-				break
-		if(!adjacent)
+		if(!target_ghost || !(target_ghost in ghosts) || !portrait_reaches_ghost(P, target_ghost))
+			target_ghost = null
+			for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts)
+				if(!QDELETED(G) && portrait_reaches_ghost(P, G))
+					target_ghost = G
+					break
+		if(!target_ghost || !portrait_reaches_ghost(P, target_ghost))
 			return FALSE
 	var/mob/living/holder = get_holder()
-	if(!holder || QDELETED(holder))
-		holder = giver
-	if(!holder || QDELETED(holder))
+	if(!holder || QDELETED(holder) || !holder.ckey)
+		var/mob/living/notify = giver && !QDELETED(giver) ? giver : holder
+		if(notify && !QDELETED(notify))
+			to_chat(notify, span_warning("持卷人此刻无法确认归途名册，请稍后再交付画像。"))
 		return FALSE
 	delivering = TRUE
 	reward_recipient_ref = WEAKREF(holder)
+	reward_ckey = holder.ckey
 	deliverer_ref = giver ? WEAKREF(giver) : null
 	cancel_intro_timers()
+	// 先锁定持卷人并回收卷轴，再开始十四秒演出；后续步骤不得再依赖卷轴。
+	var/obj/item/faded_writ/W = get_scroll()
+	scroll_ref = null
+	if(W)
+		W.quest = null
+		W.close_window()
+		qdel(W)
+	notches = 48
 	if(!QDELETED(P))
 		P.quest = null
 		qdel(P)
 	portrait_ref = null
+	if(holder && !QDELETED(holder))
+		to_chat(holder, span_big("磨损的卷轴背面浮现出第四十八道刻痕，卷轴随即化灰散落。"))
 	run_sequence_step("mother_1")
-	schedule_ending_step(0.5 SECONDS, "younger_1")
-	schedule_ending_step(1 SECONDS, "mother_2")
-	schedule_ending_step(1.5 SECONDS, "spawn_father")
-	schedule_ending_step(2 SECONDS, "father_1")
-	schedule_ending_step(2.5 SECONDS, "mother_3")
-	schedule_ending_step(3.5 SECONDS, "complete")
+	schedule_ending_step(2.5 SECONDS, "younger_1")
+	schedule_ending_step(5 SECONDS, "mother_2")
+	schedule_ending_step(7 SECONDS, "spawn_father")
+	schedule_ending_step(8.5 SECONDS, "father_1")
+	schedule_ending_step(11 SECONDS, "mother_3")
+	schedule_ending_step(14 SECONDS, "complete")
 	return TRUE
 
 /datum/chrono_homecoming/proc/run_sequence_step(step)
@@ -498,6 +515,33 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 		F.dir = get_cardinal_dir(F, M)
 	father = F
 
+/datum/chrono_homecoming/proc/award_homeward_ring()
+	var/claim_ckey = reward_ckey
+	if(!claim_ckey)
+		return
+	var/round_tag = chrono_homeward_round_tag()
+	var/mob/living/H = reward_recipient_ref?.resolve()
+	var/original_body = H && !QDELETED(H) && (!H.ckey || H.ckey == claim_ckey)
+	if(GLOB.chrono_homeward_claims[claim_ckey] == round_tag)
+		if(original_body)
+			to_chat(H, span_notice("这一世，婚戒「归途」已经交到过你手中。"))
+		return
+	var/turf/T
+	if(original_body)
+		T = get_turf(H)
+	if(!T && meeting_spot && !QDELETED(meeting_spot))
+		T = get_turf(meeting_spot)
+	if(!T)
+		return
+	var/obj/item/clothing/ring/homeward/R = new(T)
+	if(!R || QDELETED(R))
+		return
+	if(original_body && get_turf(H) == T)
+		H.put_in_hands(R)
+	GLOB.chrono_homeward_claims[claim_ckey] = round_tag
+	if(original_body)
+		to_chat(H, span_big("婚戒「归途」交到了你手中。"))
+
 /datum/chrono_homecoming/proc/finish_completion()
 	if(cleaned || completed || aborted)
 		return
@@ -507,19 +551,7 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 	delivering = FALSE
 	notches = 48
 	GLOB.chrono_homecoming_quests -= src
-	var/mob/living/H = reward_recipient_ref?.resolve()
-	if(!H || QDELETED(H))
-		H = get_holder()
-	if(H && !QDELETED(H))
-		if(chrono_homeward_claim_round(H))
-			var/turf/T = get_turf(H)
-			if(T)
-				var/obj/item/clothing/ring/homeward/R = new(T)
-				if(!H.put_in_hands(R))
-					R.forceMove(T)
-			to_chat(H, span_big("卷轴背面浮现出第四十八道刻痕。婚戒「归途」交到了你手中。"))
-		else
-			to_chat(H, span_notice("卷轴背面浮现出第四十八道刻痕。这一世，婚戒「归途」已经交到过你手中。"))
+	award_homeward_ring()
 	var/faded_any = FALSE
 	for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts)
 		if(QDELETED(G))
@@ -533,9 +565,6 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 		schedule_ending_step(1.3 SECONDS, "cleanup_actors")
 	else
 		cleanup_actors()
-	var/obj/item/faded_writ/W = get_scroll()
-	if(W)
-		W.refresh_view(TRUE)
 
 /datum/chrono_homecoming/proc/cleanup_actors()
 	for(var/mob/living/simple_animal/rogue/chrono_homecoming_ghost/G in ghosts.Copy())
@@ -571,7 +600,8 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 
 /datum/chrono_homecoming/proc/on_scroll_destroyed(obj/item/faded_writ/W)
 	scroll_ref = null
-	if(cleaned || completed || aborted)
+	// 已锁定持卷人并进入演出后，卷轴回收不再中断归途；其他时点仍正常失败并提示。
+	if(cleaned || completed || aborted || delivering)
 		return
 	abort_quest("磨损的时空追缉卷轴已经毁去。")
 
@@ -903,7 +933,9 @@ GLOBAL_LIST_EMPTY(chrono_homeward_claims)
 		if(user)
 			to_chat(user, span_warning("这张画像并不属于这里。"))
 		return FALSE
-	return quest.try_deliver_portrait(user, P)
+	if(!quest.portrait_reaches_ghost(P, src))
+		return FALSE
+	return quest.try_deliver_portrait(user, P, src)
 
 /mob/living/simple_animal/rogue/chrono_homecoming_ghost/CanPass(atom/movable/mover, turf/target)
 	return TRUE

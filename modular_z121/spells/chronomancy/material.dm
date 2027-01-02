@@ -1,4 +1,7 @@
 // 晶尘按施法者区分。刷新同格的到期时间，不叠加图层或另开处理循环。
+/datum/component/chronomancy
+	var/list/owned_crystal_dust = list()
+
 /obj/effect/chrono_dust
 	name = "晶尘"
 	desc = "细小的晶屑浮在地表，强化创造者的物质法术。创造者站在自己的晶尘中时，智力提高 2 点。"
@@ -37,10 +40,13 @@
 
 /obj/effect/chrono_dust/Destroy()
 	var/mob/living/H = maker
-	maker = null
-	if(!QDELETED(H) && H.loc == loc)
+	if(!QDELETED(H))
 		var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
-		C?.sync_dust_focus()
+		if(C)
+			C.owned_crystal_dust -= src
+			if(H.loc == loc)
+				C.sync_dust_focus()
+	maker = null
 	return ..()
 
 /obj/effect/chrono_dust/proc/expire()
@@ -70,9 +76,11 @@
 		D = new(T)
 		D.maker = H
 		D.expires = world.time + dust_duration
+		var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
+		if(C)
+			C.owned_crystal_dust += D
 		addtimer(CALLBACK(D, TYPE_PROC_REF(/obj/effect/chrono_dust, expire)), dust_duration)
 		if(H.loc == T)
-			var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
 			C?.sync_dust_focus()
 
 /// 物质屏障落点检查：允许可通行结构（如门）与无碰撞装饰，阻挡实体墙和密集障碍。
@@ -217,8 +225,8 @@
 /datum/action/cooldown/spell/chrono/crystal
 	allow_cross_z = TRUE
 	name = "聚尘成锋"
-	desc = "射程 7 格 · 预警 0.4 秒\n普通　单格 90 凿伤 · 穿甲 1\n晶尘　中心 110 · 周围八格 55 · 穿甲 3"
-	fluff_desc = "预警时锁定自有晶尘。中心只受 110 直击，外围各受 55 范围伤害。晶锋无法用盾牌格挡，会延时引爆范围内的自有屏障，不伤自身，仍波及未同调的友军。建筑受 60 钝伤，强化后中心 90、外围 30。"
+	desc = "射程 7 格 · 预警 0.4 秒\n普通　单格 90 凿伤 · 穿甲 1\n晶尘　中心 110 · 周围八格 55 · 穿甲 3\n爆发后铺目标周围 3×3 晶尘"
+	fluff_desc = "预警时锁定自有晶尘，本次强化只看预警时已有的自有晶尘。中心只受 110 直击，外围各受 55 范围伤害。晶锋无法用盾牌格挡，会延时引爆范围内的自有屏障，不伤自身，仍波及未同调的友军。建筑受 60 钝伤，强化后中心 90、外围 30。伤害、引爆和建筑结算后铺尘。"
 	invocations = list("聚尘成锋，破土而出！")
 	button_icon = 'modular_z121/spells/chronomancy/crystal.dmi'
 	button_icon_state = "spire"
@@ -281,6 +289,7 @@
 		if(W)
 			W.trigger_burst(H, structure_damage = enhanced ? (tile == T ? 90 : 30) : 60, observation = observation)
 		chrono_damage_buildings(H, tile, enhanced ? (tile == T ? 90 : 30) : 60, name)
+	scatter_chrono_dust(H, T, 1)
 
 // 范围法术每格各结算一次，不伤地板、掉落物、地雷或其他物质屏障。
 /proc/chrono_damage_buildings(mob/living/H, turf/T, amount, source_name)

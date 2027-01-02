@@ -47,14 +47,48 @@
 	max_integrity = 120
 
 /obj/item/clothing/suit/roguetown/armor/manual/arcyne_ward/timeflow/obj_break(damage_flag)
+	if(obj_broken)
+		return
+	var/mob/living/carbon/human/H = ward_owner
 	if(!released && !dismissed)
 		released = TRUE
 		playsound(get_turf(src), 'sound/magic/magearmordown.ogg', 42, TRUE)
-		if(!QDELETED(ward_owner) && ward_owner.stat != DEAD)
-			var/datum/component/chronomancy/C = ward_owner.GetComponent(/datum/component/chronomancy)
-			var/extended = C?.mage && chrono_equipped(ward_owner.wear_armor, /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum/continuum)
-			ward_owner.apply_status_effect(/datum/status_effect/time_return, extended)
+		// 只有真正位于表皮结界槽且主人存活的破盾才结算恢复。
+		if(H && !QDELETED(H) && H.stat != DEAD && H.skin_armor == src)
+			var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
+			var/stitched = C?.mage && chrono_garment_worn(H, /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum/continuum, allow_broken = TRUE)
+			if(stitched)
+				H.apply_status_effect(/datum/status_effect/time_return, TRUE)
+				apply_chrono_stitch_adrenaline(H)
+				if(C.paradox)
+					C.change(-C.paradox)
+				refresh_chrono_status_ui(H)
+			else
+				H.apply_status_effect(/datum/status_effect/time_return)
 	return ..()
+
+/proc/apply_chrono_stitch_adrenaline(mob/living/H)
+	if(!H || QDELETED(H))
+		return
+	var/desired = world.time + 12 SECONDS
+	var/datum/status_effect/buff/adrenaline_rush/rush = H.has_status_effect(/datum/status_effect/buff/adrenaline_rush)
+	if(!rush)
+		rush = H.apply_status_effect(/datum/status_effect/buff/adrenaline_rush)
+		if(rush)
+			rush.duration = desired
+	else if(rush.duration != -1 && rush.duration < desired)
+		// 已有更长同类效果时保持原样；较短时只延长到十二秒，不重新触发覆盖。
+		rush.duration = desired
+
+/proc/refresh_chrono_status_ui(mob/living/carbon/human/H)
+	if(!H || QDELETED(H))
+		return
+	for(var/datum/action/A in H.actions)
+		if(istype(A, /datum/action/cooldown/spell/chrono) || istype(A, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow) || istype(A, /datum/action/cooldown/spell/regenerate_arcyne_ward/timeflow) || istype(A, /datum/action/cooldown/chrono_hunt_command))
+			A.build_all_button_icons(UPDATE_BUTTON_STATUS)
+	H.update_action_buttons()
+	if(H.client?.stat_tab == "时空守卫" && H.client.stat_panel?.is_ready())
+		H.client.stat_panel.send_message("chrono_status", H.get_chrono_status_items())
 
 /datum/status_effect/time_return
 	id = "time_return"
@@ -65,8 +99,9 @@
 
 /datum/status_effect/time_return/on_creation(mob/living/new_owner, extended = FALSE)
 	if(extended)
-		duration += 2 SECONDS
-		pulses += 2
+		// 「现实缝合」：改为 12 次、每秒一次的原量恢复，留出处理间隔确保十二次全部结算。
+		duration += 8 SECONDS
+		pulses = 12
 	return ..()
 
 /datum/status_effect/time_return/tick()
@@ -598,8 +633,8 @@
 	allow_cross_z = TRUE
 	invocations = list("群星沉降，深渊洞开！")
 	name = "引力井"
-	desc = "半径 4 格 · 预警 1 秒 · 持续 12 秒\n每秒 10 钝伤 · 穿甲 0 · 时滞（速度 −2）\n穿井攻击 +40 伤害"
-	fluff_desc = "建筑每秒受 10 钝伤。土归土首击穿甲 +1。逆时飞弹穿甲 +2。排斥冲击或引力尖峰可消耗引力井。"
+	desc = "半径 4 格 · 预警 1 秒 · 持续 12 秒\n时滞（速度 −2）\n穿井攻击 +40 伤害"
+	fluff_desc = "土归土首击穿甲 +1。逆时飞弹穿甲 +2。排斥冲击或引力尖峰可消耗引力井。"
 	button_icon_state = "well"
 	cooldown_time = 18 SECONDS
 	strain = 16
@@ -838,3 +873,73 @@
 	to_chat(recipient, span_notice("[H]替你暂缓了即将到来的伤害。"))
 	playsound(recipient, 'sound/magic/buffrollelectric.ogg', 48, TRUE)
 	return TRUE
+
+// 制式钢制四分杖「抢拍」：时空法师近战命中后，下一道现代法术吟唱耗时减半。
+/atom/movable/screen/alert/status_effect/buff/chrono_tempo
+	parent_type = /atom/movable/screen/alert/status_effect/buff/chronomancy
+	name = "抢先一息"
+	desc = "趁这一口气还没散，下一道咒只需平日一半的工夫。再次命中可刷新时限。"
+	icon = 'modular_z121/spells/chronomancy/icons/weapons/tempo_buff.dmi'
+	icon_state = "tempo"
+
+/datum/status_effect/buff/chrono_tempo
+	id = "chrono_tempo"
+	duration = 6 SECONDS
+	status_type = STATUS_EFFECT_REFRESH
+	alert_type = /atom/movable/screen/alert/status_effect/buff/chrono_tempo
+
+/obj/item/rogueweapon/woodstaff/quarterstaff/steel/tempo/Initialize(mapload)
+	. = ..()
+	RegisterSignal(src, COMSIG_ITEM_ATTACK_SUCCESS, PROC_REF(chrono_tempo_on_hit))
+
+/obj/item/rogueweapon/woodstaff/quarterstaff/steel/tempo/proc/chrono_tempo_on_hit(datum/source, mob/living/target, mob/living/user)
+	SIGNAL_HANDLER
+	if(QDELETED(src) || QDELETED(target) || QDELETED(user))
+		return
+	if(!ishuman(user) || !isliving(target))
+		return
+	var/mob/living/carbon/human/H = user
+	if(H.stat == DEAD || !H.is_holding(src))
+		return
+	if(obj_broken || obj_destroyed || (max_integrity && obj_integrity <= 0))
+		return
+	if(target == H || target.stat == DEAD || chrono_attuned(H, target))
+		return
+	if(!HAS_TRAIT(H, TRAIT_TIME_WARDEN))
+		return
+	var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
+	if(!C || !C.mage || C.clearing)
+		return
+	H.apply_status_effect(/datum/status_effect/buff/chrono_tempo)
+
+// spell_cooldown.dm 两处开吟都是先填 charge_started_at 再算 charge_target_time；
+// 仅在正在结算开吟耗时的窗口消费，检视等其它调用不应消费。
+/datum/action/cooldown/spell/proc/chrono_tempo_duration(normal_time)
+	if(QDELETED(src))
+		return normal_time
+	if(!currently_charging || !charge_started_at || charge_started_at != world.time)
+		return normal_time
+	if(charge_target_time)
+		return normal_time
+	if(owner?.channeling_spell != src)
+		return normal_time
+	if(!charge_required || normal_time <= 0)
+		return normal_time
+	if(click_to_activate && !npc_controlled() && HAS_TRAIT(owner, TRAIT_SWIFTCAST))
+		return normal_time
+	var/mob/living/carbon/human/H = owner
+	if(!ishuman(H) || QDELETED(H) || H.stat == DEAD)
+		return normal_time
+	if(!HAS_TRAIT(H, TRAIT_TIME_WARDEN))
+		return normal_time
+	var/datum/component/chronomancy/C = H.GetComponent(/datum/component/chronomancy)
+	if(!C || !C.mage || C.clearing)
+		return normal_time
+	if(!H.has_status_effect(/datum/status_effect/buff/chrono_tempo))
+		return normal_time
+	if(!H.remove_status_effect(/datum/status_effect/buff/chrono_tempo))
+		return normal_time
+	return normal_time * 0.5
+
+/datum/action/cooldown/spell/get_magedex_charge_time()
+	return chrono_tempo_duration(..())
