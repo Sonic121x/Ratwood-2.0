@@ -655,6 +655,8 @@
 #include "maps/dungeon/room.dm"
 #include "maps/dungeon/puzzles.dm"
 #include "maps/dungeon/guards.dm"
+#include "maps/dungeon/bosses.dm"
+#include "maps/dungeon/encounters.dm"
 #include "maps/dungeon/templates.dm"
 
 #include "wild_ambush/_load.dm"

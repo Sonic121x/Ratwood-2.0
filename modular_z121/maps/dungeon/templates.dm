@@ -273,3 +273,203 @@
 	south_offset = 11
 	east_offset = 9
 	west_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/flagpost
+	name = "折旗哨室"
+	id = "z121_tomb_flagpost"
+	mappath = "modular_z121/maps/dungeon/flagpost.dmm"
+	rarity = 50
+	north_offset = 6
+	east_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/barracks
+	name = "断炊兵营"
+	id = "z121_tomb_barracks"
+	mappath = "modular_z121/maps/dungeon/barracks.dmm"
+	rarity = 50
+	south_offset = 8
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/arrowcourt
+	name = "缺口箭庭"
+	id = "z121_tomb_arrowcourt"
+	mappath = "modular_z121/maps/dungeon/arrowcourt.dmm"
+	rarity = 50
+	north_offset = 9
+	south_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/armory
+	name = "失守的军械库"
+	id = "z121_tomb_armory"
+	mappath = "modular_z121/maps/dungeon/armory.dmm"
+	rarity = 50
+	north_offset = 8
+	south_offset = 8
+	east_offset = 8
+	west_offset = 8
+
+/datum/map_template/dungeon/room/z121_interactive/baptistry
+	name = "退潮洗礼池"
+	id = "z121_tomb_baptistry"
+	mappath = "modular_z121/maps/dungeon/baptistry.dmm"
+	rarity = 50
+	south_offset = 7
+	east_offset = 7
+	west_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/colonnade
+	name = "倾柱长殿"
+	id = "z121_tomb_colonnade"
+	mappath = "modular_z121/maps/dungeon/colonnade.dmm"
+	rarity = 50
+	north_offset = 7
+	south_offset = 7
+	east_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/prayer
+	name = "无声祷室"
+	id = "z121_tomb_prayer"
+	mappath = "modular_z121/maps/dungeon/prayer.dmm"
+	rarity = 50
+	north_offset = 8
+	west_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/tidealtar
+	name = "潮眼祭坛"
+	id = "z121_tomb_tidealtar"
+	mappath = "modular_z121/maps/dungeon/tidealtar.dmm"
+	rarity = 20
+	south_offset = 11
+	east_offset = 10
+
+/datum/map_template/dungeon/room/z121_interactive/windlass
+	name = "停摆的绞盘房"
+	id = "z121_tomb_windlass"
+	mappath = "modular_z121/maps/dungeon/windlass.dmm"
+	rarity = 50
+	south_offset = 7
+	west_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/coalyard
+	name = "熄炉煤场"
+	id = "z121_tomb_coalyard"
+	mappath = "modular_z121/maps/dungeon/coalyard.dmm"
+	rarity = 50
+	north_offset = 8
+	east_offset = 7
+	west_offset = 7
+
+/datum/map_template/dungeon/room/z121_interactive/derailed
+	name = "脱轨车站"
+	id = "z121_tomb_derailed"
+	mappath = "modular_z121/maps/dungeon/derailed.dmm"
+	rarity = 50
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/pitfight
+	name = "双层斗棚"
+	id = "z121_tomb_pitfight"
+	mappath = "modular_z121/maps/dungeon/pitfight.dmm"
+	rarity = 50
+	north_offset = 8
+	south_offset = 8
+	west_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/foreman
+	name = "断轨督军厅"
+	id = "z121_tomb_foreman"
+	mappath = "modular_z121/maps/dungeon/foreman.dmm"
+	rarity = 20
+	north_offset = 11
+	south_offset = 11
+	west_offset = 9
+
+/datum/map_template/dungeon/room/z121_interactive/ravine
+	name = "掷石裂谷"
+	id = "z121_tomb_ravine"
+	mappath = "modular_z121/maps/dungeon/ravine.dmm"
+	rarity = 50
+	south_offset = 9
+	east_offset = 8
+
+/datum/map_template/dungeon/room/z121_interactive/butcher
+	name = "屠骨石窟"
+	id = "z121_tomb_butcher"
+	mappath = "modular_z121/maps/dungeon/butcher.dmm"
+	rarity = 50
+	north_offset = 8
+	east_offset = 8
+
+/datum/map_template/dungeon/room/z121_interactive/granary
+	name = "啮空粮窖"
+	id = "z121_tomb_granary"
+	mappath = "modular_z121/maps/dungeon/granary.dmm"
+	rarity = 50
+	north_offset = 6
+	south_offset = 6
+
+/datum/map_template/dungeon/room/z121_interactive/stalactite
+	name = "缠丝钟乳厅"
+	id = "z121_tomb_stalactite"
+	mappath = "modular_z121/maps/dungeon/stalactite.dmm"
+	rarity = 50
+	south_offset = 7
+	east_offset = 8
+	west_offset = 8
+
+/datum/map_template/dungeon/room/z121_interactive/twinbrood
+	name = "双穴育房"
+	id = "z121_tomb_twinbrood"
+	mappath = "modular_z121/maps/dungeon/twinbrood.dmm"
+	rarity = 50
+	north_offset = 8
+	south_offset = 8
+	east_offset = 7
+
+/datum/map_template/dungeon/hallway/z121_standard
+	name = "军旗岔廊"
+	id = "z121_tomb_standard"
+	mappath = "modular_z121/maps/dungeon/standard.dmm"
+	south_offset = 7
+	east_offset = 5
+	west_offset = 5
+
+/datum/map_template/dungeon/hallway/z121_tidal
+	name = "引潮分水廊"
+	id = "z121_tomb_tidal"
+	mappath = "modular_z121/maps/dungeon/tidal.dmm"
+	north_offset = 7
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/hallway/z121_incline
+	name = "斜井运矿道"
+	id = "z121_tomb_incline"
+	mappath = "modular_z121/maps/dungeon/incline.dmm"
+	north_offset = 5
+	south_offset = 5
+
+/datum/map_template/dungeon/hallway/z121_moult
+	name = "蜕壳石弯"
+	id = "z121_tomb_moult"
+	mappath = "modular_z121/maps/dungeon/moult.dmm"
+	north_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/rest/z121_minercamp
+	name = "矿工营地"
+	id = "z121_tomb_minercamp"
+	mappath = "modular_z121/maps/dungeon/minercamp.dmm"
+	north_offset = 7
+	south_offset = 7
+	east_offset = 6
+	west_offset = 6
+
+/datum/map_template/dungeon/rest/z121_spring
+	name = "地下泉眼"
+	id = "z121_tomb_spring"
+	mappath = "modular_z121/maps/dungeon/spring.dmm"
+	south_offset = 6
+	west_offset = 5

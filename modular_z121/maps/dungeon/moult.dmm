@@ -1,0 +1,547 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave/spider)
+"b" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"d" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"e" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"f" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cobweb1";
+	name = "残破蛛网";
+	desc = "风从断丝间吹过。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"g" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"h" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cocoon_person";
+	name = "裂开的丝茧";
+	desc = "茧壳是从里面撕开的。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"i" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"j" = (
+/obj/structure/spider/stickyweb/thin,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"k" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"l" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"m" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"n" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"o" = (
+/obj/structure/flora/rogueshroom,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"p" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"q" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "蜕壳石弯";
+	desc = "别跟着脚印抄近路。那两团丝里的东西就是这么栽的。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"r" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave/spider)
+"s" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"t" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"u" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cocoon_person";
+	name = "裂开的丝茧";
+	desc = "茧壳是从里面撕开的。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"v" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"w" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"x" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"y" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"z" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"A" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+b
+l
+b
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+d
+b
+b
+b
+d
+d
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+a
+a
+b
+b
+b
+p
+e
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+a
+a
+h
+b
+b
+n
+q
+e
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+d
+a
+f
+i
+j
+b
+b
+e
+e
+a
+a
+a
+"}
+(6,1,1) = {"
+b
+b
+b
+b
+j
+b
+b
+b
+o
+e
+a
+a
+a
+"}
+(7,1,1) = {"
+c
+b
+b
+b
+b
+b
+b
+b
+e
+a
+a
+a
+a
+"}
+(8,1,1) = {"
+b
+b
+b
+g
+b
+b
+b
+b
+a
+a
+a
+a
+a
+"}
+(9,1,1) = {"
+a
+a
+e
+f
+e
+k
+m
+e
+a
+a
+a
+a
+a
+"}
+(10,1,1) = {"
+a
+a
+a
+a
+a
+e
+e
+h
+a
+a
+a
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+a
+a
+a
+a
+e
+o
+a
+a
+a
+a
+a
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+a
+d
+a
+d
+a
+a
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+r
+r
+r
+y
+d
+d
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+a
+a
+a
+r
+r
+y
+p
+d
+a
+a
+a
+"}
+(4,1,2) = {"
+a
+a
+a
+a
+r
+r
+r
+y
+e
+d
+a
+a
+a
+"}
+(5,1,2) = {"
+a
+r
+a
+r
+r
+r
+r
+y
+e
+z
+a
+a
+a
+"}
+(6,1,2) = {"
+a
+r
+r
+r
+r
+r
+r
+y
+e
+d
+a
+a
+a
+"}
+(7,1,2) = {"
+a
+r
+r
+r
+r
+r
+r
+y
+e
+d
+a
+a
+a
+"}
+(8,1,2) = {"
+a
+r
+r
+r
+s
+v
+x
+d
+e
+d
+a
+a
+a
+"}
+(9,1,2) = {"
+a
+a
+r
+r
+t
+u
+b
+d
+d
+A
+a
+a
+a
+"}
+(10,1,2) = {"
+a
+a
+a
+a
+u
+b
+b
+i
+e
+d
+a
+a
+a
+"}
+(11,1,2) = {"
+a
+a
+a
+a
+d
+w
+d
+w
+d
+d
+a
+a
+a
+"}
+(12,1,2) = {"
+a
+a
+a
+a
+a
+r
+a
+r
+a
+a
+a
+a
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

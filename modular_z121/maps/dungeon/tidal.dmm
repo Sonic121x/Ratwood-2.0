@@ -1,0 +1,587 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/lake)
+"b" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"d" = (
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/lake)
+"e" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"f" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"g" = (
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/lake)
+"h" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/lake)
+"i" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"j" = (
+/turf/open/floor/rogue/tile/masonic/moonbw,
+/area/rogue/under/tomb/lake)
+"k" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"l" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"m" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"n" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/lake)
+"o" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"p" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "引潮分水廊";
+	desc = "祭司沿水路往北去了。留下的一双鞋还在南边的渡桥底下。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"q" = (
+/obj/structure/fluff{
+	icon = 'icons/obj/hand_of_god_structures.dmi';
+	icon_state = "sacrificealtar-blue";
+	name = "分水祭坛";
+	desc = "祭坛下的凹槽通向走廊两端。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"r" = (
+/obj/structure/fluff/statue/abyssor,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/lake)
+"s" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/lake)
+"t" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"u" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"v" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"w" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"x" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/tile/bath,
+/area/rogue/under/tomb/lake)
+"y" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"z" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"A" = (
+/turf/open/floor/rogue/tile/bath,
+/area/rogue/under/tomb/lake)
+"B" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/lake)
+"C" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/lake)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+b
+l
+b
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+d
+d
+b
+b
+b
+b
+b
+b
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+d
+d
+h
+f
+b
+g
+b
+o
+f
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+d
+d
+d
+f
+k
+g
+b
+f
+f
+a
+a
+a
+"}
+(5,1,1) = {"
+a
+b
+f
+f
+i
+b
+g
+b
+p
+f
+a
+a
+a
+"}
+(6,1,1) = {"
+a
+b
+f
+f
+f
+b
+j
+b
+f
+f
+a
+a
+a
+"}
+(7,1,1) = {"
+b
+e
+b
+b
+b
+b
+g
+b
+n
+i
+a
+a
+a
+"}
+(8,1,1) = {"
+c
+b
+g
+g
+j
+g
+j
+b
+b
+q
+a
+a
+a
+"}
+(9,1,1) = {"
+b
+e
+b
+b
+b
+b
+g
+b
+b
+i
+a
+a
+a
+"}
+(10,1,1) = {"
+a
+b
+f
+f
+f
+b
+j
+b
+f
+f
+a
+a
+a
+"}
+(11,1,1) = {"
+a
+b
+f
+f
+i
+b
+g
+b
+f
+r
+a
+a
+a
+"}
+(12,1,1) = {"
+a
+d
+d
+d
+f
+b
+g
+n
+f
+f
+a
+a
+a
+"}
+(13,1,1) = {"
+a
+d
+d
+h
+f
+b
+g
+b
+o
+f
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+d
+d
+d
+b
+b
+b
+b
+b
+b
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+b
+m
+b
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+t
+w
+w
+w
+w
+a
+"}
+(3,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+t
+x
+w
+A
+w
+a
+"}
+(4,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+u
+y
+w
+A
+B
+a
+"}
+(5,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(6,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(7,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(8,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+C
+"}
+(9,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(10,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(11,1,2) = {"
+a
+s
+s
+s
+s
+s
+s
+s
+s
+t
+A
+w
+a
+"}
+(12,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+v
+z
+w
+w
+B
+a
+"}
+(13,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+t
+x
+A
+A
+w
+a
+"}
+(14,1,2) = {"
+a
+d
+d
+d
+s
+s
+s
+t
+w
+w
+w
+w
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

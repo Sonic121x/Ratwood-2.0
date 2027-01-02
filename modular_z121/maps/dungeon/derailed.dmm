@@ -1,0 +1,819 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave)
+"b" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"c" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"d" = (
+/obj/structure/table/wood,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"e" = (
+/obj/structure/rack/rogue,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"f" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"g" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"h" = (
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave)
+"i" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/c3,
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave)
+"j" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave)
+"k" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"l" = (
+/turf/closed/wall/mineral/rogue/wood,
+/area/rogue/under/tomb/cave)
+"m" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"n" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"o" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"p" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/cave)
+"q" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 3
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"r" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"s" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"t" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "脱轨车站";
+	desc = "西车断轴，东车翻了。走北墙边那条检票道，弓手看不见你。"
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"u" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/tallstructure.dmi';
+	icon_state = "chains1";
+	name = "断索";
+	desc = "几节锁链还在轻轻摇晃。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/cave)
+"v" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"w" = (
+/obj/structure/fluff{
+	icon = 'icons/obj/track.dmi';
+	icon_state = "track";
+	name = "废弃矿轨";
+	desc = "固定轨枕的铁钉全都生锈了。";
+	density = 0;
+	layer = 2.1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"x" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"y" = (
+/obj/structure/fluff{
+	icon = 'icons/obj/track.dmi';
+	icon_state = "minecart";
+	name = "脱轨的矿车";
+	desc = "轮轴早已锈死，车厢里堆着碎石。";
+	density = 1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"z" = (
+/obj/structure/fluff{
+	icon = 'icons/obj/track.dmi';
+	icon_state = "track";
+	name = "废弃矿轨";
+	desc = "固定轨枕的铁钉全都生锈了。";
+	density = 0;
+	layer = 2.1;
+	dir = 4;
+	deconstructible = 0
+	},
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"A" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"B" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"C" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"D" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/cave)
+"E" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 2
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"F" = (
+/obj/structure/fluff{
+	icon = 'icons/obj/track.dmi';
+	icon_state = "minecart";
+	name = "脱轨的矿车";
+	desc = "轮轴早已锈死，车厢里堆着碎石。";
+	density = 1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"G" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"H" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"I" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave)
+"J" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"K" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"L" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"M" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"N" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"O" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/metal/barograte,
+/area/rogue/under/tomb/cave)
+"P" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"Q" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "shippingcrate";
+	name = "霉烂的粮箱";
+	desc = "黑色的齿印穿透了箱底。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"R" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "woodbucket";
+	name = "破矿桶";
+	desc = "桶沿有几处深深的齿痕。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+s
+v
+s
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+b
+k
+k
+s
+s
+s
+k
+k
+b
+b
+a
+"}
+(3,1,1) = {"
+a
+b
+g
+k
+k
+t
+w
+s
+k
+G
+g
+b
+a
+"}
+(4,1,1) = {"
+a
+b
+g
+l
+k
+s
+w
+s
+k
+l
+g
+b
+a
+"}
+(5,1,1) = {"
+a
+c
+h
+k
+o
+s
+w
+s
+k
+k
+g
+b
+a
+"}
+(6,1,1) = {"
+a
+d
+h
+k
+m
+s
+x
+s
+k
+k
+g
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+i
+k
+p
+u
+y
+B
+k
+k
+g
+b
+a
+"}
+(8,1,1) = {"
+a
+e
+h
+k
+k
+s
+s
+C
+k
+n
+g
+b
+a
+"}
+(9,1,1) = {"
+a
+b
+j
+k
+k
+s
+w
+s
+k
+r
+g
+H
+a
+"}
+(10,1,1) = {"
+a
+f
+h
+m
+k
+s
+w
+s
+k
+k
+g
+b
+a
+"}
+(11,1,1) = {"
+a
+b
+h
+k
+m
+s
+s
+s
+E
+k
+g
+b
+a
+"}
+(12,1,1) = {"
+a
+f
+h
+k
+k
+s
+p
+u
+F
+k
+g
+f
+a
+"}
+(13,1,1) = {"
+a
+b
+h
+n
+k
+s
+w
+s
+k
+k
+g
+b
+a
+"}
+(14,1,1) = {"
+a
+b
+h
+k
+k
+s
+z
+s
+k
+k
+g
+b
+a
+"}
+(15,1,1) = {"
+a
+b
+h
+k
+q
+s
+w
+s
+o
+k
+g
+b
+a
+"}
+(16,1,1) = {"
+a
+b
+g
+l
+k
+s
+w
+s
+k
+l
+g
+b
+a
+"}
+(17,1,1) = {"
+a
+b
+g
+k
+r
+s
+w
+s
+k
+G
+g
+b
+a
+"}
+(18,1,1) = {"
+a
+b
+b
+m
+k
+s
+s
+D
+k
+k
+b
+b
+a
+"}
+(19,1,1) = {"
+a
+a
+a
+a
+a
+s
+A
+s
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+J
+M
+M
+M
+a
+"}
+(3,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+J
+N
+h
+M
+a
+"}
+(4,1,2) = {"
+a
+I
+I
+l
+I
+I
+I
+I
+K
+M
+h
+P
+a
+"}
+(5,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(6,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(7,1,2) = {"
+a
+I
+I
+I
+p
+p
+I
+I
+I
+J
+h
+M
+a
+"}
+(8,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(9,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+Q
+a
+"}
+(10,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+R
+a
+"}
+(11,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(12,1,2) = {"
+a
+I
+I
+I
+I
+I
+p
+p
+I
+J
+h
+M
+a
+"}
+(13,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(14,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(15,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+I
+J
+h
+M
+a
+"}
+(16,1,2) = {"
+a
+I
+I
+l
+I
+I
+I
+I
+L
+M
+M
+P
+a
+"}
+(17,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+J
+O
+h
+M
+a
+"}
+(18,1,2) = {"
+a
+I
+I
+I
+I
+I
+I
+I
+J
+M
+M
+M
+a
+"}
+(19,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

@@ -1,0 +1,796 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/indoors/church)
+"b" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"d" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/church)
+"e" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"f" = (
+/obj/structure/fluff/statue/gargoyle/moss/candles,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/church)
+"g" = (
+/obj/structure/fluff/statue/gargoyle/moss/candles,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"h" = (
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"i" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"j" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"k" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 3
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"l" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"m" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"n" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/indoors/church)
+"o" = (
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/indoors/church)
+"p" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/church)
+"q" = (
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/indoors/church)
+"r" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/churchrough,
+/area/rogue/under/tomb/indoors/church)
+"s" = (
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"t" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"u" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"v" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 2
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"w" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"x" = (
+/obj/structure/fluff/statue/abyssor,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/church)
+"y" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/b2,
+/turf/open/floor/rogue/tile/masonic/spiral,
+/area/rogue/under/tomb/indoors/church)
+"z" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"A" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "倾柱长殿";
+	desc = "柱子倒下的地方正好挡得住飞石。东边的高廊能绕到神像背后。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/church)
+"B" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"C" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/church)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"E" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"F" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"G" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/church)
+"H" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"I" = (
+/obj/effect/decal/mossy,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+"J" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/indoors/church)
+"K" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/green,
+/area/rogue/under/tomb/indoors/church)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+d
+d
+d
+q
+q
+q
+q
+d
+d
+d
+x
+d
+d
+d
+d
+d
+a
+"}
+(3,1,1) = {"
+a
+d
+g
+h
+h
+q
+q
+q
+q
+h
+h
+h
+h
+y
+h
+h
+h
+d
+a
+"}
+(4,1,1) = {"
+a
+d
+h
+h
+l
+h
+h
+l
+s
+s
+s
+i
+h
+h
+h
+h
+h
+d
+a
+"}
+(5,1,1) = {"
+a
+d
+h
+h
+n
+r
+h
+h
+s
+t
+s
+h
+h
+h
+h
+h
+h
+d
+a
+"}
+(6,1,1) = {"
+a
+d
+h
+j
+o
+h
+h
+h
+s
+s
+s
+h
+n
+r
+h
+h
+h
+d
+a
+"}
+(7,1,1) = {"
+b
+b
+b
+j
+j
+b
+b
+b
+s
+s
+s
+w
+o
+b
+b
+b
+b
+e
+b
+"}
+(8,1,1) = {"
+c
+b
+b
+k
+p
+b
+b
+b
+s
+s
+s
+b
+b
+b
+b
+b
+b
+b
+B
+"}
+(9,1,1) = {"
+b
+e
+b
+j
+j
+b
+b
+b
+s
+s
+s
+b
+b
+b
+b
+z
+b
+b
+b
+"}
+(10,1,1) = {"
+a
+d
+h
+j
+j
+h
+n
+h
+s
+s
+v
+h
+h
+h
+n
+h
+h
+d
+a
+"}
+(11,1,1) = {"
+a
+d
+h
+l
+h
+h
+o
+r
+s
+s
+s
+h
+h
+l
+o
+r
+h
+A
+a
+"}
+(12,1,1) = {"
+a
+d
+i
+h
+h
+h
+h
+h
+s
+s
+s
+q
+q
+q
+h
+h
+h
+d
+a
+"}
+(13,1,1) = {"
+a
+f
+h
+m
+h
+h
+h
+h
+s
+s
+s
+q
+q
+q
+h
+h
+m
+d
+a
+"}
+(14,1,1) = {"
+a
+d
+d
+d
+d
+d
+d
+d
+s
+s
+s
+d
+d
+d
+d
+d
+d
+d
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+b
+u
+b
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(3,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(4,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(5,1,2) = {"
+a
+C
+C
+C
+o
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(6,1,2) = {"
+a
+C
+C
+C
+o
+C
+C
+C
+C
+C
+C
+C
+o
+C
+C
+C
+C
+C
+a
+"}
+(7,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+o
+C
+C
+C
+C
+C
+a
+"}
+(8,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(9,1,2) = {"
+a
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(10,1,2) = {"
+a
+C
+C
+C
+C
+C
+o
+C
+C
+C
+C
+C
+C
+C
+o
+C
+C
+C
+a
+"}
+(11,1,2) = {"
+a
+C
+C
+C
+C
+C
+o
+C
+C
+C
+C
+C
+C
+C
+o
+C
+C
+C
+a
+"}
+(12,1,2) = {"
+a
+C
+D
+F
+F
+F
+s
+F
+I
+F
+F
+F
+F
+F
+s
+K
+F
+F
+a
+"}
+(13,1,2) = {"
+a
+C
+E
+G
+b
+w
+b
+b
+b
+b
+z
+b
+b
+b
+b
+b
+G
+s
+a
+"}
+(14,1,2) = {"
+a
+C
+E
+s
+H
+s
+s
+s
+s
+s
+s
+s
+s
+s
+s
+s
+s
+s
+a
+"}
+(15,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+J
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

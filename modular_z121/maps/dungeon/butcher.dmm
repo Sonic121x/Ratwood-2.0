@@ -1,0 +1,862 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave)
+"b" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"d" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"e" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "屠骨石窟";
+	desc = "石脊西边挤得连斧柄都转不开。往东绕，别踩着骨头。"
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"f" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"g" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"h" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"i" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"j" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"k" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"l" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"m" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"n" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/d2,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave)
+"o" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"p" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"q" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"r" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "dryrack";
+	name = "风干架";
+	desc = "熏黑的木梁上还挂着几缕肉丝。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"s" = (
+/obj/structure/fluff/big_chain,
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave)
+"t" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"u" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"v" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave)
+"w" = (
+/obj/effect/decal/cleanable/blood/old,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"x" = (
+/obj/structure/fluff/iconsign/skullsign,
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave)
+"y" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave)
+"z" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave)
+"A" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"C" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"D" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"E" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave)
+"F" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"G" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"H" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"I" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"J" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+"K" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave)
+"L" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/cave)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+a
+q
+b
+b
+b
+b
+a
+b
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+d
+d
+d
+d
+d
+b
+b
+v
+d
+d
+d
+d
+d
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+d
+d
+i
+n
+i
+b
+b
+b
+i
+i
+i
+d
+h
+a
+a
+"}
+(5,1,1) = {"
+a
+b
+d
+d
+j
+o
+i
+r
+r
+r
+w
+i
+i
+d
+d
+a
+a
+"}
+(6,1,1) = {"
+a
+a
+d
+f
+k
+i
+i
+b
+b
+b
+i
+l
+k
+d
+d
+b
+a
+"}
+(7,1,1) = {"
+a
+b
+d
+d
+l
+i
+a
+b
+b
+b
+i
+o
+i
+d
+d
+b
+a
+"}
+(8,1,1) = {"
+b
+b
+d
+d
+i
+a
+a
+a
+s
+a
+a
+a
+l
+d
+d
+b
+a
+"}
+(9,1,1) = {"
+c
+b
+d
+g
+a
+a
+a
+a
+a
+a
+x
+l
+z
+d
+d
+b
+a
+"}
+(10,1,1) = {"
+b
+b
+d
+d
+i
+i
+l
+a
+s
+a
+i
+i
+w
+d
+d
+b
+a
+"}
+(11,1,1) = {"
+a
+b
+e
+d
+i
+i
+i
+b
+b
+b
+i
+m
+w
+d
+d
+b
+a
+"}
+(12,1,1) = {"
+a
+b
+d
+d
+i
+i
+i
+b
+b
+b
+i
+i
+i
+d
+d
+b
+a
+"}
+(13,1,1) = {"
+a
+a
+d
+d
+m
+i
+k
+b
+t
+b
+i
+i
+o
+d
+d
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+d
+h
+l
+i
+i
+b
+b
+b
+i
+i
+i
+d
+d
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+d
+d
+d
+p
+d
+b
+q
+b
+y
+d
+d
+d
+d
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+a
+b
+a
+b
+b
+b
+b
+b
+a
+b
+a
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+u
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+a
+a
+A
+A
+A
+A
+A
+a
+A
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+I
+C
+C
+a
+"}
+(4,1,2) = {"
+a
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+I
+K
+C
+a
+"}
+(5,1,2) = {"
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+J
+E
+C
+a
+"}
+(6,1,2) = {"
+a
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+I
+E
+C
+a
+"}
+(7,1,2) = {"
+a
+A
+A
+A
+A
+A
+a
+A
+A
+A
+A
+A
+A
+I
+E
+L
+a
+"}
+(8,1,2) = {"
+a
+A
+A
+A
+A
+a
+a
+a
+a
+a
+a
+a
+A
+I
+E
+L
+a
+"}
+(9,1,2) = {"
+a
+A
+A
+A
+a
+a
+a
+a
+a
+a
+a
+A
+A
+I
+E
+C
+a
+"}
+(10,1,2) = {"
+a
+A
+A
+A
+A
+A
+A
+a
+a
+a
+A
+A
+A
+I
+E
+C
+a
+"}
+(11,1,2) = {"
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+I
+E
+C
+a
+"}
+(12,1,2) = {"
+a
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+A
+I
+E
+C
+a
+"}
+(13,1,2) = {"
+a
+a
+B
+B
+F
+A
+A
+A
+A
+A
+A
+A
+A
+I
+E
+C
+a
+"}
+(14,1,2) = {"
+a
+a
+C
+D
+C
+B
+B
+B
+H
+B
+B
+B
+B
+G
+E
+C
+a
+"}
+(15,1,2) = {"
+a
+a
+C
+E
+E
+E
+E
+E
+E
+E
+E
+E
+E
+C
+E
+C
+a
+"}
+(16,1,2) = {"
+a
+a
+C
+C
+C
+G
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

@@ -4,11 +4,15 @@
 	anchored = TRUE
 	invisibility = INVISIBILITY_ABSTRACT
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	var/guard_slot = 0
 
 /obj/effect/z121_tomb_controller/encounter
 	anchored = TRUE
 	var/guard_type
 	var/guard_count
+	// 旧房使用同种守卫和未编号的驻守点。新房按驻守点编号指定兵种。
+	var/list/guard_roster
+	var/boss_slot = 0
 	var/reward_type
 	var/list/remaining_guards
 	var/reward_granted = FALSE
@@ -44,18 +48,30 @@
 	reward_type = /obj/structure/closet/crate/chest/gold/z121_guard/bog
 
 /obj/effect/z121_tomb_controller/encounter/bind_room(list/room_tiles)
-	if(remaining_guards || !guard_count || !guard_type || !reward_type)
+	var/expected_count = guard_roster ? length(guard_roster) : guard_count
+	if(remaining_guards || !expected_count || (!guard_roster && !guard_type) || !reward_type)
 		return FALSE
-	var/list/posts = list()
+	var/list/posts = guard_roster ? new/list(expected_count) : list()
 	for(var/turf/tile as anything in room_tiles)
 		for(var/obj/effect/z121_tomb_guard_post/post in tile)
-			posts += post
-	if(length(posts) != guard_count)
+			// 先核对所有编号，避免漏号、重号或地图遍历顺序改变实际站位。
+			if(guard_roster)
+				var/slot = post.guard_slot
+				if(!isnum(slot) || slot < 1 || slot > expected_count || round(slot) != slot)
+					return FALSE
+				if(posts[slot] || !ispath(guard_roster[slot], /mob/living))
+					return FALSE
+				posts[slot] = post
+			else
+				posts += post
+	if(length(posts) != expected_count || (null in posts))
 		return FALSE
 
 	remaining_guards = list()
 	for(var/obj/effect/z121_tomb_guard_post/post as anything in posts)
-		var/mob/living/guard = new guard_type(get_turf(post))
+		var/spawn_type = guard_roster ? guard_roster[post.guard_slot] : guard_type
+		var/is_boss = boss_slot && post.guard_slot == boss_slot
+		var/mob/living/guard = new spawn_type(get_turf(post))
 		qdel(post)
 		if(QDELETED(guard) || guard.stat == DEAD)
 			stop_tracking()
@@ -66,6 +82,8 @@
 			patrol.walk_chance = 0
 		if(istype(guard, /mob/living/simple_animal/hostile/retaliate/rogue/spider))
 			ADD_TRAIT(guard, TRAIT_WEBWALK, INNATE_TRAIT)
+		if(is_boss)
+			z121_bind_dungeon_boss(guard, room_tiles)
 		remaining_guards += guard
 		RegisterSignal(guard, COMSIG_LIVING_DEATH, PROC_REF(guard_defeated))
 		RegisterSignal(guard, COMSIG_QDELETING, PROC_REF(guard_lost))

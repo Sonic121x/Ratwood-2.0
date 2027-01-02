@@ -1,0 +1,491 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/stone/moss,
+/area/rogue/under/tomb/indoors/rest)
+"b" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/indoors/rest)
+"c" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/indoors/rest)
+"d" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/indoors/rest)
+"e" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"f" = (
+/obj/structure/flora/rogueshroom,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"g" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"h" = (
+/obj/structure/flora/rock/pile,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"i" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"j" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"k" = (
+/turf/open/water/cleanshallow,
+/area/rogue/under/tomb/indoors/rest)
+"l" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/indoors/rest)
+"m" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/indoors/rest)
+"n" = (
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/indoors/rest)
+"o" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/indoors/rest)
+"p" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/indoors/rest)
+"q" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/indoors/rest)
+"r" = (
+/obj/structure/fluff/walldeco/vinez,
+/turf/closed/wall/mineral/rogue/decostone/mossy/blue,
+/area/rogue/under/tomb/indoors/rest)
+"s" = (
+/obj/structure/flora/roguetree/stump,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"t" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "地下泉眼";
+	desc = "泉水洗不净伤口。沿东墙上去，架上还剩一根针和几瓣金盏花。"
+	},
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/indoors/rest)
+"u" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/indoors/rest)
+"v" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/rest)
+"w" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/rest)
+"x" = (
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/rest)
+"y" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/rest)
+"z" = (
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"A" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"C" = (
+/obj/structure/rack/rogue,
+/obj/item/needle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"D" = (
+/obj/structure/rack/rogue,
+/obj/item/alch/calendula,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"E" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/blocks/bluestone,
+/area/rogue/under/tomb/indoors/rest)
+"F" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"G" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"H" = (
+/obj/structure/chair/stool/rogue,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"I" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+"J" = (
+/obj/structure/fluff/railing/border{
+	dir = 2
+	},
+/turf/open/floor/rogue/churchmarble,
+/area/rogue/under/tomb/indoors/rest)
+
+(1,1,1) = {"
+a
+a
+a
+a
+l
+o
+l
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+b
+b
+b
+l
+l
+l
+b
+b
+b
+a
+"}
+(3,1,1) = {"
+a
+b
+e
+g
+m
+p
+l
+g
+s
+b
+a
+"}
+(4,1,1) = {"
+a
+b
+f
+g
+l
+l
+l
+g
+g
+b
+a
+"}
+(5,1,1) = {"
+a
+b
+g
+g
+n
+n
+r
+g
+g
+b
+a
+"}
+(6,1,1) = {"
+a
+b
+h
+j
+k
+k
+g
+g
+l
+l
+l
+"}
+(7,1,1) = {"
+a
+b
+g
+k
+k
+k
+k
+n
+l
+l
+u
+"}
+(8,1,1) = {"
+a
+c
+g
+k
+k
+k
+k
+r
+m
+l
+l
+"}
+(9,1,1) = {"
+a
+b
+g
+k
+k
+k
+k
+k
+t
+b
+a
+"}
+(10,1,1) = {"
+a
+d
+f
+k
+k
+k
+k
+f
+g
+c
+a
+"}
+(11,1,1) = {"
+a
+b
+i
+h
+g
+g
+n
+j
+g
+b
+a
+"}
+(12,1,1) = {"
+a
+b
+b
+b
+b
+q
+b
+b
+b
+b
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+v
+v
+v
+v
+v
+v
+v
+v
+v
+a
+"}
+(3,1,2) = {"
+a
+v
+v
+v
+v
+v
+v
+v
+v
+v
+a
+"}
+(4,1,2) = {"
+a
+v
+v
+v
+v
+v
+v
+v
+v
+v
+a
+"}
+(5,1,2) = {"
+a
+v
+v
+v
+n
+n
+n
+v
+v
+v
+a
+"}
+(6,1,2) = {"
+a
+w
+w
+B
+F
+H
+J
+v
+v
+v
+a
+"}
+(7,1,2) = {"
+a
+x
+z
+C
+z
+z
+z
+n
+v
+v
+a
+"}
+(8,1,2) = {"
+a
+x
+x
+D
+z
+z
+z
+n
+v
+v
+a
+"}
+(9,1,2) = {"
+a
+x
+z
+z
+z
+I
+J
+v
+v
+v
+a
+"}
+(10,1,2) = {"
+a
+y
+z
+z
+G
+G
+J
+v
+v
+v
+a
+"}
+(11,1,2) = {"
+a
+x
+A
+E
+v
+v
+n
+v
+v
+v
+a
+"}
+(12,1,2) = {"
+a
+x
+x
+E
+v
+v
+v
+v
+v
+v
+a
+"}
+(13,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

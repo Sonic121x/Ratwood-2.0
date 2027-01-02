@@ -1,0 +1,799 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/indoors)
+"b" = (
+/obj/structure/fluff/walldeco/chains,
+/turf/closed/wall/mineral/rogue/wooddark,
+/area/rogue/under/tomb/indoors)
+"c" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"d" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "barrel2";
+	name = "空酒桶";
+	desc = "桶箍已经锈穿了。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"e" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "shippingcrate";
+	name = "霉烂的粮箱";
+	desc = "黑色的齿印穿透了箱底。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"f" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"g" = (
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"h" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"i" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"j" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/a2,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors)
+"k" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"l" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/beds.dmi';
+	icon_state = "shitbed";
+	name = "翻倒的军床";
+	desc = "床腿都断了，木架上还牢牢钉着一枚铜扣。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"m" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"n" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"o" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/beds.dmi';
+	icon_state = "shitbed";
+	name = "破烂的床架";
+	desc = "有人把床推倒，抵住了另一排床脚。";
+	density = 1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"p" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/beds.dmi';
+	icon_state = "shitbed";
+	name = "破烂的床架";
+	desc = "有人把床推倒，抵住了另一排床脚。";
+	density = 1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"q" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"r" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"s" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"t" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 2
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"u" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"v" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"w" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 3
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"x" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"y" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"z" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/beds.dmi';
+	icon_state = "shitbed";
+	name = "破烂的床架";
+	desc = "有人把床推倒，抵住了另一排床脚。";
+	density = 1;
+	dir = 4;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"A" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/beds.dmi';
+	icon_state = "shitbed";
+	name = "翻倒的军床";
+	desc = "床腿都断了，木架上还牢牢钉着一枚铜扣。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"B" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"C" = (
+/obj/structure/fluff/iconsign/skullsign,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"D" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"E" = (
+/obj/structure/bed/rogue/bedroll,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"F" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"G" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "断炊兵营";
+	desc = "今夜停炊。谁再从北仓搬走一袋面，就和床脚底下的耗子一起吊上横梁。"
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors)
+"H" = (
+/obj/structure/table/wood/poor,
+/obj/structure/fluff{
+	icon = 'icons/roguetown/items/misc.dmi';
+	icon_state = "woodbucket";
+	name = "破矿桶";
+	desc = "桶沿有几处深深的齿痕。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/herringbone,
+/area/rogue/under/tomb/indoors)
+"I" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors)
+"J" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors)
+"K" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"L" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"M" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "shippingcrate";
+	name = "霉烂的粮箱";
+	desc = "黑色的齿印穿透了箱底。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"N" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"O" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/misc/structure.dmi';
+	icon_state = "barrel2";
+	name = "空酒桶";
+	desc = "桶箍已经锈穿了。";
+	density = 1;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"P" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"Q" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"R" = (
+/obj/effect/decal/cleanable/debris/stony,
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"S" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+"T" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors)
+"U" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 8
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+q
+u
+q
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+c
+c
+c
+c
+q
+q
+q
+c
+C
+c
+c
+a
+"}
+(3,1,1) = {"
+a
+d
+g
+k
+g
+q
+q
+q
+g
+g
+F
+c
+a
+"}
+(4,1,1) = {"
+a
+c
+g
+g
+g
+q
+v
+q
+g
+n
+g
+c
+a
+"}
+(5,1,1) = {"
+a
+c
+g
+g
+g
+r
+q
+z
+g
+g
+g
+c
+a
+"}
+(6,1,1) = {"
+a
+c
+g
+l
+l
+q
+q
+A
+l
+g
+g
+I
+a
+"}
+(7,1,1) = {"
+a
+c
+h
+h
+o
+q
+q
+B
+h
+h
+G
+c
+a
+"}
+(8,1,1) = {"
+a
+e
+i
+h
+h
+s
+q
+q
+q
+D
+q
+q
+q
+"}
+(9,1,1) = {"
+b
+c
+j
+m
+h
+t
+q
+q
+q
+q
+q
+q
+J
+"}
+(10,1,1) = {"
+a
+e
+h
+h
+h
+q
+q
+q
+q
+q
+q
+q
+q
+"}
+(11,1,1) = {"
+a
+f
+h
+h
+h
+q
+q
+z
+h
+h
+i
+c
+a
+"}
+(12,1,1) = {"
+a
+c
+g
+l
+l
+q
+q
+A
+l
+g
+g
+c
+a
+"}
+(13,1,1) = {"
+a
+c
+g
+n
+p
+q
+q
+r
+g
+g
+g
+c
+a
+"}
+(14,1,1) = {"
+a
+c
+g
+g
+g
+q
+w
+q
+g
+E
+H
+c
+a
+"}
+(15,1,1) = {"
+a
+d
+g
+k
+g
+q
+q
+s
+g
+g
+g
+c
+a
+"}
+(16,1,1) = {"
+a
+c
+c
+c
+c
+q
+x
+q
+c
+c
+c
+c
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+q
+y
+q
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+K
+K
+K
+R
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(3,1,2) = {"
+a
+K
+g
+P
+Q
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(4,1,2) = {"
+a
+L
+g
+K
+S
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(5,1,2) = {"
+a
+M
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(6,1,2) = {"
+a
+M
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(7,1,2) = {"
+a
+N
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(8,1,2) = {"
+a
+K
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(9,1,2) = {"
+a
+K
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(10,1,2) = {"
+a
+K
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(11,1,2) = {"
+a
+K
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(12,1,2) = {"
+a
+O
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(13,1,2) = {"
+a
+M
+g
+Q
+T
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(14,1,2) = {"
+a
+L
+K
+K
+U
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(15,1,2) = {"
+a
+K
+g
+k
+Q
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(16,1,2) = {"
+a
+K
+K
+K
+Q
+T
+T
+T
+T
+T
+T
+T
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

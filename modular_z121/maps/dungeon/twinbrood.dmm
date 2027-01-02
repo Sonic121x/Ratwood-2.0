@@ -1,0 +1,789 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave/spider)
+"b" = (
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"d" = (
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"e" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"f" = (
+/obj/machinery/light/rogue/firebowl/standing/green,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"g" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/d5,
+/turf/open/floor/rogue/cobble/mossy,
+/area/rogue/under/tomb/cave/spider)
+"h" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"i" = (
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"j" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cobweb1";
+	name = "残破蛛网";
+	desc = "风从断丝间吹过。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/closed/mineral/rogue/bedrock,
+/area/rogue/under/tomb/cave/spider)
+"k" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cocoon_person";
+	name = "裂开的丝茧";
+	desc = "茧壳是从里面撕开的。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"l" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"m" = (
+/obj/structure/spider/stickyweb/thin,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"n" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 4
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"o" = (
+/obj/machinery/light/rogue/firebowl/standing/blue,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"p" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "双穴育房";
+	desc = "东窟石壳，西窟蜜囊。小心别让两窝一齐嗅到你。"
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"q" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 2
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"r" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"s" = (
+/obj/structure/fluff{
+	icon = 'icons/roguetown/mob/monster/wraith.dmi';
+	icon_state = "hauntpile";
+	name = "散落的骸骨";
+	desc = "颅骨缺了一角。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"t" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"u" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 3
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"v" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 5
+	},
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"w" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/dirt,
+/area/rogue/under/tomb/cave/spider)
+"x" = (
+/obj/effect/decal/mossy,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"y" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"z" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/cave/spider)
+"A" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"B" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"C" = (
+/obj/effect/decal/cleanable/debris/stony,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"D" = (
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"E" = (
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"F" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/naturalstone,
+/area/rogue/under/tomb/cave/spider)
+"G" = (
+/obj/structure/fluff/railing/border{
+	dir = 4
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"H" = (
+/obj/structure/fluff/railing/border{
+	dir = 8
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"I" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/border{
+	dir = 1
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+"J" = (
+/obj/structure/fluff{
+	icon = 'modular/Mapping/icons/webbing.dmi';
+	icon_state = "cobweb1";
+	name = "残破蛛网";
+	desc = "风从断丝间吹过。";
+	density = 0;
+	dir = 2;
+	deconstructible = 0
+	},
+/turf/open/floor/rogue/cobblerock,
+/area/rogue/under/tomb/cave/spider)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+a
+d
+d
+d
+d
+d
+a
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+b
+b
+g
+k
+i
+i
+i
+o
+i
+b
+b
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+b
+b
+h
+k
+i
+i
+m
+t
+w
+b
+b
+a
+a
+"}
+(5,1,1) = {"
+a
+a
+b
+b
+i
+l
+i
+q
+i
+u
+i
+b
+b
+a
+a
+"}
+(6,1,1) = {"
+a
+a
+b
+b
+i
+m
+i
+i
+s
+h
+i
+b
+x
+a
+a
+"}
+(7,1,1) = {"
+a
+d
+b
+f
+i
+i
+a
+j
+i
+i
+i
+b
+b
+d
+a
+"}
+(8,1,1) = {"
+b
+d
+b
+b
+a
+a
+a
+a
+a
+a
+a
+b
+b
+d
+b
+"}
+(9,1,1) = {"
+c
+d
+b
+b
+j
+a
+a
+a
+a
+a
+j
+b
+b
+d
+y
+"}
+(10,1,1) = {"
+b
+d
+b
+b
+a
+a
+a
+a
+a
+a
+a
+b
+b
+d
+b
+"}
+(11,1,1) = {"
+a
+d
+b
+b
+i
+h
+i
+i
+a
+j
+i
+f
+b
+d
+a
+"}
+(12,1,1) = {"
+a
+d
+b
+b
+i
+i
+m
+i
+i
+i
+k
+b
+b
+d
+a
+"}
+(13,1,1) = {"
+a
+a
+b
+b
+i
+n
+i
+i
+i
+v
+i
+b
+b
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+b
+b
+k
+o
+i
+i
+i
+m
+w
+b
+b
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+e
+b
+i
+i
+p
+i
+h
+s
+i
+b
+b
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+a
+a
+d
+d
+d
+d
+d
+a
+a
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+b
+r
+b
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+a
+a
+a
+a
+z
+z
+z
+z
+z
+a
+a
+a
+a
+a
+"}
+(3,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+A
+E
+E
+E
+E
+a
+"}
+(4,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+B
+F
+E
+b
+E
+a
+"}
+(5,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+C
+G
+E
+b
+E
+a
+"}
+(6,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+z
+z
+I
+b
+E
+a
+"}
+(7,1,2) = {"
+a
+z
+z
+z
+z
+z
+a
+a
+z
+z
+z
+B
+b
+E
+a
+"}
+(8,1,2) = {"
+a
+z
+z
+z
+a
+a
+a
+a
+a
+a
+a
+E
+b
+J
+a
+"}
+(9,1,2) = {"
+a
+z
+z
+z
+a
+a
+a
+a
+a
+a
+a
+E
+b
+J
+a
+"}
+(10,1,2) = {"
+a
+z
+z
+z
+a
+a
+a
+a
+a
+a
+a
+E
+b
+E
+a
+"}
+(11,1,2) = {"
+a
+z
+z
+z
+z
+z
+z
+z
+a
+a
+z
+B
+b
+E
+a
+"}
+(12,1,2) = {"
+a
+z
+z
+z
+z
+z
+z
+z
+z
+z
+z
+I
+b
+E
+a
+"}
+(13,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+A
+H
+E
+E
+E
+a
+"}
+(14,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+B
+F
+b
+b
+E
+a
+"}
+(15,1,2) = {"
+a
+a
+z
+z
+z
+z
+z
+z
+z
+D
+E
+E
+E
+E
+a
+"}
+(16,1,2) = {"
+a
+a
+a
+a
+a
+z
+z
+z
+z
+z
+a
+a
+a
+a
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

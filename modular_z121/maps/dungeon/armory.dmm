@@ -1,0 +1,858 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/closed/wall/mineral/rogue/decostone,
+/area/rogue/under/tomb/indoors/royal)
+"b" = (
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"c" = (
+/obj/effect/dungeon_directional_helper/north,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"d" = (
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"e" = (
+/obj/structure/fluff/statue/knight/interior,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"f" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"g" = (
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"h" = (
+/obj/effect/decal/cleanable/debris/woody,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"i" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"j" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"k" = (
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"l" = (
+/obj/structure/rack/rogue,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"m" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 2
+	},
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"n" = (
+/obj/machinery/light/rogue/firebowl/standing,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"o" = (
+/obj/machinery/light/rogue/firebowl/standing/red,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"p" = (
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"q" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"r" = (
+/obj/structure/fluff/walldeco/wallshield,
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/royal)
+"s" = (
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/royal)
+"t" = (
+/turf/closed/wall/mineral/rogue/stonebrick,
+/area/rogue/under/tomb/indoors/royal)
+"u" = (
+/obj/effect/dungeon_directional_helper/west,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"v" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 1
+	},
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"w" = (
+/obj/effect/dungeon_directional_helper/east,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"x" = (
+/obj/structure/fluff/walldeco/mercenaryflag,
+/turf/closed/wall/mineral/rogue/craftstone,
+/area/rogue/under/tomb/indoors/royal)
+"y" = (
+/obj/effect/z121_tomb_controller/encounter/expansion/a4,
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"z" = (
+/obj/effect/decal/remains/human,
+/turf/open/floor/rogue/blocks,
+/area/rogue/under/tomb/indoors/royal)
+"A" = (
+/obj/effect/decal/cleanable/debris/stony,
+/turf/open/floor/rogue/blocks/stonered,
+/area/rogue/under/tomb/indoors/royal)
+"B" = (
+/obj/structure/fluff/customsign/wrote{
+	name = "失守的军械库";
+	desc = "北库封死了。别在内圈追斧手，外墙下还有两副满弦的弓。"
+	},
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"C" = (
+/obj/effect/z121_tomb_guard_post{
+	guard_slot = 3
+	},
+/turf/open/floor/rogue/blocks/stonered/tiny,
+/area/rogue/under/tomb/indoors/royal)
+"D" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"E" = (
+/obj/structure/fluff/statue/knight/interior/r,
+/turf/open/floor/rogue/herringbone,
+/area/rogue/under/tomb/indoors/royal)
+"F" = (
+/obj/effect/dungeon_directional_helper/south,
+/turf/open/floor/rogue/blocks/paving,
+/area/rogue/under/tomb/indoors/royal)
+"G" = (
+/turf/open/transparent/openspace,
+/area/rogue/under/tomb/indoors/royal)
+"H" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"I" = (
+/obj/structure/fluff/railing/wood{
+	dir = 1
+	},
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"J" = (
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"K" = (
+/obj/structure/ladder,
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"L" = (
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"M" = (
+/turf/open/floor/rogue/ruinedwood,
+/area/rogue/under/tomb/indoors/royal)
+"N" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"O" = (
+/obj/structure/fluff/walldeco/wallshield,
+/turf/closed/wall/mineral/rogue/decostone,
+/area/rogue/under/tomb/indoors/royal)
+"P" = (
+/obj/effect/decal/cleanable/dirt/cobweb,
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"Q" = (
+/obj/effect/decal/cleanable/debris/woody,
+/obj/structure/fluff/railing/wood{
+	dir = 4
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"R" = (
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"S" = (
+/obj/structure/chair/stool/rogue,
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"T" = (
+/obj/structure/table/wood/poor,
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+"U" = (
+/obj/machinery/light/rogue/candle/floorcandle,
+/obj/structure/fluff/railing/wood{
+	dir = 2
+	},
+/turf/open/floor/rogue/ruinedwood/turned,
+/area/rogue/under/tomb/indoors/royal)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+u
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+d
+d
+d
+l
+l
+d
+d
+d
+d
+d
+d
+d
+d
+d
+D
+a
+"}
+(3,1,1) = {"
+a
+d
+g
+j
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+E
+a
+"}
+(4,1,1) = {"
+a
+d
+g
+k
+k
+k
+q
+k
+k
+k
+k
+k
+n
+k
+g
+D
+a
+"}
+(5,1,1) = {"
+a
+d
+g
+k
+a
+g
+g
+g
+g
+t
+t
+g
+g
+k
+g
+d
+a
+"}
+(6,1,1) = {"
+a
+d
+g
+k
+a
+o
+p
+p
+v
+p
+p
+p
+g
+k
+g
+d
+a
+"}
+(7,1,1) = {"
+a
+d
+g
+k
+a
+p
+g
+g
+g
+g
+h
+A
+g
+B
+g
+d
+a
+"}
+(8,1,1) = {"
+b
+d
+g
+k
+g
+p
+r
+s
+s
+s
+g
+p
+g
+k
+h
+d
+b
+"}
+(9,1,1) = {"
+c
+d
+g
+k
+g
+p
+s
+s
+s
+x
+y
+p
+g
+k
+g
+d
+F
+"}
+(10,1,1) = {"
+b
+d
+g
+k
+g
+p
+r
+s
+s
+s
+g
+p
+g
+q
+g
+d
+b
+"}
+(11,1,1) = {"
+a
+d
+h
+k
+g
+p
+g
+g
+g
+g
+z
+p
+a
+k
+g
+d
+a
+"}
+(12,1,1) = {"
+a
+d
+g
+k
+m
+p
+p
+p
+p
+p
+p
+o
+a
+C
+g
+d
+a
+"}
+(13,1,1) = {"
+a
+d
+g
+k
+g
+g
+t
+t
+g
+g
+g
+g
+a
+k
+g
+d
+a
+"}
+(14,1,1) = {"
+a
+d
+g
+k
+n
+k
+k
+k
+k
+k
+k
+k
+k
+k
+g
+d
+a
+"}
+(15,1,1) = {"
+a
+e
+i
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+j
+g
+d
+a
+"}
+(16,1,1) = {"
+a
+f
+d
+d
+d
+d
+d
+d
+d
+d
+d
+l
+l
+d
+d
+d
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+b
+w
+b
+a
+a
+a
+a
+a
+a
+a
+"}
+
+(1,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+O
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,2) = {"
+a
+G
+H
+J
+J
+J
+J
+J
+J
+J
+J
+J
+N
+J
+R
+G
+a
+"}
+(3,1,2) = {"
+a
+G
+H
+K
+M
+M
+M
+M
+M
+M
+M
+M
+J
+M
+R
+G
+a
+"}
+(4,1,2) = {"
+a
+G
+I
+L
+N
+L
+L
+L
+L
+J
+P
+Q
+J
+M
+R
+G
+a
+"}
+(5,1,2) = {"
+a
+G
+G
+G
+a
+G
+G
+G
+G
+t
+t
+G
+H
+M
+R
+G
+a
+"}
+(6,1,2) = {"
+a
+G
+G
+G
+a
+G
+G
+G
+G
+G
+G
+G
+H
+M
+R
+G
+a
+"}
+(7,1,2) = {"
+a
+G
+G
+G
+a
+G
+G
+G
+G
+G
+G
+G
+H
+M
+S
+G
+a
+"}
+(8,1,2) = {"
+a
+G
+G
+G
+G
+G
+s
+s
+s
+r
+G
+G
+H
+M
+T
+G
+a
+"}
+(9,1,2) = {"
+a
+G
+G
+G
+G
+G
+s
+s
+s
+s
+G
+G
+H
+M
+R
+G
+a
+"}
+(10,1,2) = {"
+a
+G
+G
+G
+G
+G
+s
+s
+s
+s
+G
+G
+H
+M
+R
+G
+a
+"}
+(11,1,2) = {"
+a
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+H
+M
+R
+G
+a
+"}
+(12,1,2) = {"
+a
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+H
+M
+R
+G
+a
+"}
+(13,1,2) = {"
+a
+G
+G
+G
+G
+G
+t
+t
+G
+G
+G
+G
+H
+M
+U
+G
+a
+"}
+(14,1,2) = {"
+a
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+H
+M
+R
+G
+a
+"}
+(15,1,2) = {"
+a
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+H
+K
+R
+G
+a
+"}
+(16,1,2) = {"
+a
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+G
+H
+J
+R
+G
+a
+"}
+(17,1,2) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
