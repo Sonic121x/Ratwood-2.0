@@ -143,45 +143,28 @@
 	var/datum/component/chronomancy/C = GetComponent(/datum/component/chronomancy)
 	if(C?.specialty)
 		return
-	var/list/openers
-	var/list/main
-	var/list/support
-	var/list/trailing
-	if(mage)
-		openers = list()
-		main = list(
-			"物质操纵" = list(/datum/action/cooldown/spell/chrono/ashes, /datum/action/cooldown/spell/chrono/crystal, /datum/action/cooldown/spell/chrono/dust, /datum/action/cooldown/spell/chrono/wall),
-			"引力操纵" = list(/datum/action/cooldown/spell/chrono/bolt, /datum/action/cooldown/spell/chrono/reverse, /datum/action/cooldown/spell/chrono/pull, /datum/action/cooldown/spell/chrono/well),
-		)
-		support = list(
-			"空间折叠" = list(/datum/action/cooldown/spell/chrono/repel, /datum/action/cooldown/spell/chrono/attune),
-			"时间编织" = list(/datum/action/cooldown/spell/chrono/freeze, /datum/action/cooldown/spell/chrono/delay),
-		)
-		trailing = list(/datum/action/cooldown/spell/chrono/stabilize, /datum/action/cooldown/spell/conjure_arcyne_ward/timeflow)
-	else
-		openers = list(/datum/action/cooldown/spell/chrono/warden/echo, /datum/action/cooldown/spell/chrono/warden/needle, /datum/action/cooldown/spell/chrono/warden/weave)
-		main = list(
-			"弓之编织" = list(/datum/action/cooldown/spell/chrono/warden/singularity, /datum/action/cooldown/spell/chrono/warden/volley),
-			"刃之编织" = list(/datum/action/cooldown/spell/chrono/warden/latecut, /datum/action/cooldown/spell/chrono/warden/blades),
-		)
-		support = list(
-			"时空猎犬" = list(/datum/action/cooldown/spell/chrono/warden/hound, /datum/action/cooldown/chrono_hunt_command),
-			"守卫召唤" = list(/datum/action/cooldown/spell/chrono/warden/summon, /datum/action/cooldown/spell/chrono/warden/guard),
-			"空间折叠" = list(/datum/action/cooldown/spell/chrono/warden/tether, /datum/action/cooldown/spell/chrono/warden/mine, /datum/action/cooldown/spell/chrono/attune),
-		)
-		trailing = list(/datum/action/cooldown/spell/conjure_arcyne_ward/timeflow/warden, /datum/action/cooldown/spell/chrono/warden/passive/shot, /datum/action/cooldown/spell/chrono/warden/passive/slash)
+	var/list/config = chrono_class_config(mage)
+	var/list/openers = config["openers"]
+	var/list/main = config["main"]
+	var/list/support = config["support"]
+	var/list/trailing = config["trailing"]
 	var/major = choose_time_group(main, "选择主修")
 	var/minor = choose_time_group(support, "选择辅修")
 	if(QDELETED(src) || !mind || C?.specialty)
 		return
 	C = LoadComponent(/datum/component/chronomancy)
+	if(!C)
+		return
 	C.mage = mage
 	C.material_path = major == "物质操纵"
 	C.hound_path = minor == "时空猎犬"
+	C.respec_major = major
+	C.respec_minor = minor
 	C.sync_faith_policy()
 	if(C.hunt_stage <= 0)
 		C.paradox_max = C.paradox_base_cap()
 	C.specialty = "[major] / [minor]"
+	C.respec_init_tracker()
 	for(var/path in openers + main[major] + support[minor] + trailing)
 		if(path == /datum/action/cooldown/chrono_hunt_command)
 			C.hound_command = new
@@ -194,10 +177,7 @@
 /mob/living/carbon/human/proc/choose_time_group(list/groups, title)
 	var/list/options = list()
 	for(var/group in groups)
-		var/list/labels = list()
-		for(var/datum/action/cooldown/path as anything in groups[group])
-			labels += initial(path.name)
-		options["[group]（[jointext(labels, "、")]）"] = group
+		options["[group]（[chrono_group_skill_label(groups[group])]）"] = group
 	var/choice = input(src, title, "时空技艺") as anything in options
 	return options[choice] || groups[1]
 

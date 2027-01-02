@@ -76,7 +76,7 @@
 	E.mouse_opacity = MOUSE_OPACITY_ICON
 	time_fx(E, "pulse")
 	track(echoes, E)
-	if(!mage && lifetime == CHRONO_ECHO_LIFETIME && H.wear_armor?.type == /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum && !H.wear_armor.obj_broken)
+	if(!mage && lifetime == CHRONO_ECHO_LIFETIME && chrono_garment_worn(H, /obj/item/clothing/suit/roguetown/armor/gambeson/sanctum, exact_type = TRUE))
 		lifetime += 8 SECONDS
 	QDEL_IN(E, lifetime)
 	update_presence_statuses()
@@ -103,7 +103,9 @@
 		if(!T)
 			continue
 		used += T
-		if(spawn_echo(T, H))
+		var/obj/structure/time_echo/E = spawn_echo(T, H)
+		if(E)
+			E.chrono_summoned = TRUE
 			made++
 	return made
 
@@ -225,8 +227,22 @@
 		return 0
 	return max(0, round(get_complex_damage(weapon, H, null, null)))
 
-/datum/component/chronomancy/proc/weave_mult()
-	return weaving > world.time ? CHRONO_WEAVE_MULT : 1
+/datum/component/chronomancy
+	var/next_afterlife_command = 0
+	var/next_interval_parry = 0
+
+/datum/component/chronomancy/proc/wielding_vesper(mob/living/carbon/human/H)
+	if(mage || !ishuman(H) || QDELETED(H))
+		return FALSE
+	var/obj/item/held = H.get_active_held_item()
+	return chrono_equipped(held, /obj/item/rogueweapon/greatsword/grenz/flamberge/vesper) && held.wielded && H.is_holding(held)
+
+/datum/component/chronomancy/proc/weave_mult(include_vesper = TRUE)
+	if(weaving <= world.time)
+		return 1
+	if(include_vesper && wielding_vesper(parent))
+		return 1.35
+	return CHRONO_WEAVE_MULT
 
 /datum/component/chronomancy/proc/echo_attack_cooldown()
 	return weaving > world.time ? CHRONO_WEAVE_COOLDOWN : CHRONO_ECHO_COOLDOWN
@@ -379,7 +395,7 @@
 				time_fx(D, "pulse")
 		bow_echo(source)
 		var/obj/item/recovered = chrono_convert_shot(arrow)
-		if(recovered)
+		if(recovered && !chrono_homing_recover(H, recovered))
 			recovered.forceMove(length(landing) ? landing[1] : get_turf(H))
 	else if(istype(primed, /datum/action/cooldown/spell/chrono/warden/repeat))
 		var/obj/structure/time_echo/repeat_sound_echo
@@ -419,6 +435,7 @@
 		var/turf/body_turf = get_turf(H)
 		var/turf/victim_turf = get_turf(victim)
 		var/aim_zone = check_zone(H.zone_selected)
+		var/echo_pen = (!mage && chrono_equipped(source, /obj/item/rogueweapon/sword/rapier/foresight)) ? 1 : 0
 		var/list/needle_echoes = victim_turf ? ready_echoes(victim_turf, 7) : list()
 		var/total_echoes = length(echoes)
 		var/ready_count = length(needle_echoes)
@@ -453,7 +470,7 @@
 					if(ET.z == victim_turf.z)
 						E.Beam(victim_turf, time = 3)
 				mark_echo_attack(E, chrono_equipped(source, /obj/item/rogueweapon/sword/long/parallel) ? echo_attack_cooldown() / 2 : null)
-				addtimer(CALLBACK(src, PROC_REF(needle_echo_sweep), E, victim_turf, round(power * 0.65), H, aim_zone, hit_sound_state), 4)
+				addtimer(CALLBACK(src, PROC_REF(needle_echo_sweep), E, victim_turf, round(power * 0.65), H, aim_zone, hit_sound_state, echo_pen), 4)
 		for(var/mob/living/simple_animal/time_hound/D in needle_dogs)
 			if(D.needle_ready(victim_turf))
 				D.next_needle = world.time + echo_attack_cooldown()
@@ -479,6 +496,7 @@
 			disarm()
 			return TRUE
 		var/radius = source.wielded ? 2 : 1
+		var/through_direct = !mage && source.wielded && chrono_equipped(source, /obj/item/rogueweapon/estoc/through)
 		var/blink_power = round(power * 1.75)
 		QDEL_NULL(E.tether)
 		echoes -= E
@@ -489,13 +507,13 @@
 		playsound(target_turf, 'sound/magic/charged.ogg', 50, TRUE)
 		H.visible_message(span_danger("[H]的残影闪现到目标处，即将斩出闪烁灵刃！"), span_notice("我的残影闪现到目标处，即将斩出闪烁灵刃！"))
 		var/aim_zone = check_zone(H.zone_selected)
-		addtimer(CALLBACK(src, PROC_REF(blink_cut), E, target_turf, blink_power, radius, H, aim_zone), 1 SECONDS)
+		addtimer(CALLBACK(src, PROC_REF(blink_cut), E, target_turf, blink_power, radius, H, aim_zone, victim, through_direct), 1 SECONDS)
 		disarm()
 		return TRUE
 	disarm()
 	return TRUE
 
-/datum/component/chronomancy/proc/needle_echo_sweep(obj/structure/time_echo/E, turf/T, amount, mob/living/carbon/human/H, aim_zone, list/hit_sound_state)
+/datum/component/chronomancy/proc/needle_echo_sweep(obj/structure/time_echo/E, turf/T, amount, mob/living/carbon/human/H, aim_zone, list/hit_sound_state, penetration = 0)
 	if(QDELETED(src) || QDELETED(E) || QDELETED(T) || QDELETED(H))
 		return
 	if(H.stat == DEAD || H.z != T.z)
@@ -508,10 +526,10 @@
 	if(hit_sound_state && !hit_sound_state[2])
 		hit_sound_state[2] = TRUE
 		time_fx(T, "hit", 1, 3)
-	sweep(T, amount, 1, null, H, "残影·针型聚焦", aim_zone, hit_sound_state, FALSE)
+	sweep(T, amount, 1, null, H, "残影·针型聚焦", aim_zone, hit_sound_state, FALSE, penetration)
 
 
-/datum/component/chronomancy/proc/blink_cut(obj/structure/time_echo/E, turf/T, power, radius, mob/living/carbon/human/H, aim_zone = null)
+/datum/component/chronomancy/proc/blink_cut(obj/structure/time_echo/E, turf/T, power, radius, mob/living/carbon/human/H, aim_zone = null, mob/living/original_target = null, through_direct = FALSE)
 	if(QDELETED(src) || QDELETED(E) || !T)
 		if(!QDELETED(E))
 			qdel(E)
@@ -524,13 +542,15 @@
 	new /obj/effect/temp_visual/spell_impact(T, "#74DBFF", SPELL_IMPACT_LOW)
 	time_fx(T, "hit", radius, 3)
 	var/blink_mult = weave_mult()
+	var/mob/living/direct_target = (through_direct && !QDELETED(original_target)) ? original_target : null
 	for(var/mob/living/L in view(radius, T))
 		if(L == H || chrono_attuned(H, L) || L.stat == DEAD)
 			continue
 		var/turf/lturf = get_turf(L)
 		if(!lturf || get_dist(T, lturf) > radius || !time_clear(T, lturf, radius))
 			continue
-		time_hit(H, L, round(power * blink_mult), "slash", 0, E, effect_name = "闪烁灵刃", aim_zone = aim_zone)
+		var/direct = (L == direct_target)
+		time_hit(H, L, round(power * blink_mult), direct ? "piercing" : "slash", direct ? 3 : 0, E, effect_name = "闪烁灵刃", aim_zone = aim_zone)
 	qdel(E)
 
 /datum/component/chronomancy/proc/sweep(turf/T, amount, radius = 1, list/skip = null, mob/living/H = null, effect_name = "针型聚焦", aim_zone = null, list/hit_sound_state = null, show_fx = TRUE, penetration = 0)
@@ -578,7 +598,10 @@
 	else if(passive_mode == CHRONO_PASSIVE_SLASH)
 		var/obj/item/melee = (!ranged_hit && chrono_melee_weapon(weapon)) ? weapon : find_echo_weapon(H)
 		var/base_power = melee ? warden_melee_power(H, melee) : H.get_punch_dmg()
-		var/slash_power = round(base_power * CHRONO_ECHO_SLASH_MULT * weave_bonus)
+		var/slash_mult = CHRONO_ECHO_SLASH_MULT
+		if(!ranged_hit && !mage && chrono_equipped(weapon, /obj/item/rogueweapon/sword/short/messer/sever) && H.is_holding(weapon))
+			slash_mult = 1.1
+		var/slash_power = round(base_power * slash_mult * weave_bonus)
 		if(slash_power <= 0)
 			return
 		var/slash_reach = (!ranged_hit && melee && melee == weapon && melee.wielded) ? 2 : 1
@@ -640,6 +663,39 @@
 		else
 			playsound(get_turf(E), 'sound/combat/hits/bladed/genslash (1).ogg', 48, TRUE)
 
+/datum/component/chronomancy/proc/has_afterlife_weapon(mob/living/carbon/human/H)
+	if(mage || !ishuman(H) || QDELETED(H))
+		return FALSE
+	for(var/obj/item/weapon in list(H.get_active_held_item(), H.get_inactive_held_item()))
+		if(chrono_equipped(weapon, /obj/item/rogueweapon/huntingknife/afterlife))
+			return TRUE
+	return FALSE
+
+/datum/component/chronomancy/proc/try_afterlife_command(mob/living/carbon/human/H, mob/living/victim, obj/item/weapon)
+	if(QDELETED(src) || clearing || mage || !ishuman(H) || QDELETED(H))
+		return
+	if(world.time < next_afterlife_command || QDELETED(victim) || !isliving(victim) || victim == H || victim.stat == DEAD)
+		return
+	if(chrono_attuned(H, victim) || (victim in dogs))
+		return
+	if(!chrono_equipped(weapon, /obj/item/rogueweapon/huntingknife/afterlife) || !H.is_holding(weapon))
+		return
+	var/mob/living/simple_animal/time_hound/chosen
+	var/best_dist = 999
+	for(var/mob/living/simple_animal/time_hound/D in dogs)
+		if(QDELETED(D) || D.stat == DEAD || D.pack != src || QDELETED(victim))
+			continue
+		if(!D.Adjacent(victim))
+			continue
+		var/dist = get_dist(D, victim)
+		if(dist < best_dist)
+			chosen = D
+			best_dist = dist
+	if(!chosen)
+		return
+	next_afterlife_command = world.time + 5 SECONDS
+	chosen.commanded_bite(H, victim)
+
 /datum/component/chronomancy/proc/on_melee_success(obj/item/source, mob/living/victim, mob/living/user)
 	if(QDELETED(src) || clearing || QDELETED(user) || user != parent)
 		return
@@ -648,6 +704,7 @@
 	var/mob/living/carbon/human/H = parent
 	if(!H || QDELETED(H))
 		return
+	try_afterlife_command(H, victim, source)
 	if(primed && !primed_bow)
 		if(world.time >= prime_until)
 			disarm()
@@ -662,6 +719,8 @@
 /datum/component/chronomancy/proc/on_weapon_hit(mob/living/carbon/human/H, mob/living/victim, ranged_hit, obj/item/weapon)
 	if(QDELETED(src) || QDELETED(H) || QDELETED(victim) || victim == H || chrono_attuned(H, victim) || victim.stat == DEAD)
 		return
+	if(!ranged_hit)
+		try_afterlife_command(H, victim, weapon)
 	var/list/used_echoes = list()
 	var/list/attack_sound = list("echo" = null, "dist" = 999)
 	if(!ranged_hit && chrono_melee_weapon(weapon))
@@ -679,7 +738,7 @@
 	if(!H || QDELETED(H))
 		return
 	sync_crosscut_status(H)
-	if(!(passive_mode != CHRONO_PASSIVE_NONE || has_crosscut(H) || (primed && !primed_bow)))
+	if(!(passive_mode != CHRONO_PASSIVE_NONE || has_crosscut(H) || (primed && !primed_bow) || has_afterlife_weapon(H)))
 		if(weapon_listener)
 			qdel(weapon_listener)
 			weapon_listener = null
@@ -1220,10 +1279,9 @@
 		time_fx(ET, "danger", radius, 12, wave)
 		E.visible_message(span_danger("[H]的千刃回响即将在残影周围[radius]格爆发！"))
 		H.log_message("千刃回响在坐标 [ET.x], [ET.y], [ET.z] 周围 [radius] 格爆发", LOG_ATTACK)
-		var/blade_mult = C.weave_mult()
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 0.60 * blade_mult), radius, H, zone, "千刃回响", E, 1, sound_state), 12)
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.00 * blade_mult), radius, H, zone, "千刃回响", E, 2, sound_state), 17)
-		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, round(power * 1.50 * blade_mult), radius, H, zone, "千刃回响", E, 3, sound_state, weapon), 22)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, power * 0.60, radius, H, zone, "千刃回响", E, 1, sound_state), 12)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, power * 1.00, radius, H, zone, "千刃回响", E, 2, sound_state), 17)
+		addtimer(CALLBACK(src, PROC_REF(echo_sweep), C, ET, power * 1.50, radius, H, zone, "千刃回响", E, 3, sound_state, weapon), 22)
 	if(warning_turf)
 		playsound(warning_turf, 'sound/magic/charged.ogg', 50, TRUE)
 	C.update_presence_statuses()
@@ -1239,7 +1297,7 @@
 			playsound(ET, 'sound/magic/blade_burst.ogg', 48, TRUE)
 		var/obj/item/blade = H.get_active_held_item()
 		var/bonus = stage == 3 && blade == initial_blade && chrono_equipped(blade, /obj/item/rogueweapon/greatsword/terminus) && blade.wielded
-		C.sweep(ET, damage, radius, null, H, effect_name, zone, penetration = bonus ? 3 : 0)
+		C.sweep(ET, round(damage * C.weave_mult()), radius, null, H, effect_name, zone, penetration = bonus ? 3 : 0)
 	if(stage == 3 && !QDELETED(E))
 		qdel(E)
 
@@ -1552,6 +1610,24 @@
 			continue
 		time_hit(H, L, power, "stab", 0, src, BCLASS_BITE, H, "针型聚焦·撕咬", zone)
 
+/mob/living/simple_animal/time_hound/proc/commanded_bite(mob/living/carbon/human/H, mob/living/L)
+	if(QDELETED(src) || stat == DEAD || QDELETED(pack) || QDELETED(H) || H.stat == DEAD)
+		return FALSE
+	if(QDELETED(L) || !isliving(L) || L == H || L.stat == DEAD || (L in pack.dogs) || chrono_attuned(H, L))
+		return FALSE
+	if(!Adjacent(L))
+		return FALSE
+	next_bite = max(next_bite, world.time + (empowered ? 1 SECONDS : 2 SECONDS))
+	if(src.loc != L.loc)
+		src.do_attack_animation_simple(L, ATTACK_EFFECT_BITE)
+	playsound(get_turf(src), pick('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg'), 55, TRUE)
+	new /obj/effect/temp_visual/spell_impact(get_turf(L), "#85DEFF", SPELL_IMPACT_LOW)
+	var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult(FALSE)), "stab", 0, src, BCLASS_BITE, src, "撕咬")
+	if(bit && first_bite && !QDELETED(L))
+		L.stamina_add(12)
+		first_bite = FALSE
+	return bit
+
 /mob/living/simple_animal/time_hound/proc/sync_weave()
 	var/active = pack.weaving > world.time
 	if(active == empowered)
@@ -1581,7 +1657,9 @@
 	var/turf/T = get_turf(src)
 	if(!pack.valid_echo_turf(T))
 		T = pack.find_echo_turf(H, get_dir(H, src), list())
-	pack.spawn_echo(T, H, lifetime)
+	var/obj/structure/time_echo/E = pack.spawn_echo(T, H, lifetime)
+	if(E)
+		E.chrono_hound_echo = TRUE
 
 /mob/living/simple_animal/time_hound/death(gibbed)
 	if(stat != DEAD)
@@ -1647,7 +1725,7 @@
 			src.do_attack_animation_simple(L, ATTACK_EFFECT_BITE)
 		playsound(get_turf(src), pick('sound/combat/hits/bladed/genstab (1).ogg', 'sound/combat/hits/bladed/genstab (2).ogg', 'sound/combat/hits/bladed/genstab (3).ogg'), 55, TRUE)
 		new /obj/effect/temp_visual/spell_impact(get_turf(L), "#85DEFF", SPELL_IMPACT_LOW)
-		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult()), "stab", 0, src, BCLASS_BITE, src, "撕咬")
+		var/bit = time_hit(H, L, round(rand(22, 28) * pack.weave_mult(FALSE)), "stab", 0, src, BCLASS_BITE, src, "撕咬")
 		if(bit && L == pack.prey && world.time >= next_pack_refresh)
 			var/obj/structure/time_echo/best
 			var/latest = world.time
@@ -1663,3 +1741,81 @@
 			L.stamina_add(12)
 			first_bite = FALSE
 	return TRUE
+
+// ---------- 远望长弓 ----------
+
+/datum/component/chronomancy
+	var/next_farsight_shot = 0
+
+/datum/component/chronomancy/proc/expedite_echo_cooldowns(amount = 1 SECONDS)
+	if(QDELETED(src) || clearing)
+		return FALSE
+	var/changed = FALSE
+	var/list/timed = list()
+	for(var/obj/structure/time_echo/E in echoes)
+		if(QDELETED(E))
+			continue
+		var/ready_at = echo_cooldowns[E] || 0
+		if(ready_at <= world.time)
+			continue
+		var/new_ready = max(world.time, ready_at - amount)
+		if(new_ready >= ready_at)
+			continue
+		echo_cooldowns[E] = new_ready
+		changed = TRUE
+		if(new_ready > world.time)
+			timed += E
+	if(!changed)
+		return FALSE
+	refresh_echo_brightness()
+	for(var/obj/structure/time_echo/E in timed)
+		addtimer(CALLBACK(src, TYPE_PROC_REF(/datum/component/chronomancy, refresh_echo_brightness)), echo_cooldowns[E] - world.time)
+	return TRUE
+
+/datum/farsight_shot_tracker
+	var/obj/projectile/expected_shot
+	var/mob/living/firer
+	var/fired = FALSE
+
+/datum/farsight_shot_tracker/New(obj/projectile/expected_shot, mob/living/firer)
+	src.expected_shot = expected_shot
+	src.firer = firer
+
+/datum/farsight_shot_tracker/proc/on_before_fire(obj/item/source, obj/projectile/P, atom/original_target)
+	SIGNAL_HANDLER
+	if(fired || !P || P.firer != firer)
+		return
+	if(expected_shot && P != expected_shot)
+		return
+	fired = TRUE
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/bow/longbow/farsight/process_fire(atom/target, mob/living/user, message = TRUE, params = null, zone_override = "", bonus_spread = 0)
+	var/mob/living/carbon/human/H
+	if(ishuman(user))
+		H = user
+	var/datum/component/chronomancy/C
+	var/datum/farsight_shot_tracker/tracker
+	var/obj/item/ammo_casing/loaded_arrow
+	if(H && !QDELETED(H) && !QDELETED(src) && !obj_broken && H.is_holding(src))
+		C = H.GetComponent(/datum/component/chronomancy)
+		if(C && !QDELETED(C) && !C.mage && !C.clearing && C.parent == H && world.time >= C.next_farsight_shot)
+			var/draw_progress = H.client ? clamp(H.client.chargedprog, 0, 100) : 100
+			var/full_draw = draw_progress >= 100
+			var/was_primed_bow = C.primed_bow
+			var/was_primed = !isnull(C.primed)
+			if(full_draw && !was_primed_bow && !was_primed && chrono_homing_arrow(chambered))
+				loaded_arrow = chambered
+				tracker = new /datum/farsight_shot_tracker(loaded_arrow.BB, H)
+				tracker.RegisterSignal(src, COMSIG_PROJECTILE_BEFORE_FIRE, TYPE_PROC_REF(/datum/farsight_shot_tracker, on_before_fire))
+	. = ..()
+	if(tracker)
+		if(!QDELETED(src))
+			tracker.UnregisterSignal(src, COMSIG_PROJECTILE_BEFORE_FIRE)
+		var/tracker_fired = tracker.fired
+		tracker.expected_shot = null
+		tracker.firer = null
+		qdel(tracker)
+		if(. && tracker_fired && chambered != loaded_arrow && !QDELETED(C) && !QDELETED(H))
+			if(C.expedite_echo_cooldowns(1 SECONDS))
+				C.next_farsight_shot = world.time + 3 SECONDS
+	return .

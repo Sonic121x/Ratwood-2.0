@@ -84,6 +84,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/bridge
 	name = "守桥人艾文"
 	desc = "断矛上的锈迹还沾着河泥。他每走一步，脚下便浮起一道逐渐褪色的足印。"
+	death_line = "守桥人艾文松开了断矛，身后的脚印在暮钟里一步步淡去，桥头终于等来了迟到的换岗。"
 	icon_state = "bridge"
 	icon_living = "bridge"
 	maxHealth = 820
@@ -164,6 +165,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/stag
 	name = "食梦鹿"
 	desc = "鹿角缠满旧日的红绸。它的影子总比它慢上一拍。"
+	death_line = "食梦鹿低下头，角上的红绸一条条滑落在泥里；它未及吞下的明日随着晨光回到了人间。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/stag.dmi'
 	icon_state = "ribbons"
 	icon_living = "ribbons"
@@ -204,6 +206,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/scribe
 	name = "逆行的抄经士"
 	desc = "墨迹沿纸页逆流，淌回他的笔尖。腰间一枚石英透镜泛着幽光。"
+	death_line = "逆行的抄经士合上经卷，纸页终于顺着他走过的方向翻完了最后一页，墨迹静静停住。"
 	icon_state = "scribe"
 	icon_living = "scribe"
 	maxHealth = 1220
@@ -239,6 +242,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/captain
 	name = "无税船长"
 	desc = "他的腰带上缠着黄铜锁链。链条的另一头消失在空气里。"
+	death_line = "无税船长腰间的黄铜锁链寸寸崩散，异时货箱的缆索落在地上，再没有船只回应他的号子。"
 	icon_state = "captain"
 	icon_living = "captain"
 	maxHealth = 1420
@@ -268,6 +272,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/mirror
 	name = "拒签者"
 	desc = "那张脸你再熟悉不过了。对方身上披着一件仿制的征衣。"
+	death_line = "拒签者的身影像两封重叠的回执般裂开，那张与你相同的脸在消散前归于平静。"
 	maxHealth = 1800
 	health = 1800
 	melee_damage_lower = 32

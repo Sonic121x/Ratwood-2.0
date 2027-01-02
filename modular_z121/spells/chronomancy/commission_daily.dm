@@ -2,6 +2,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/lost_guard
 	name = "遗时游魂"
 	desc = "旧哨位上的守卫始终没能等来接防的人。锈蚀的刀锋仍记得最后一班岗，斩过之后还会沿着原地再落一次。"
+	death_line = "遗时游魂的锈刀垂落在地，他朝空无一人的哨位最后看了一眼，身影随更鼓一起散去。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/patrol.dmi'
 	icon_state = "lost_guard"
 	icon_living = "lost_guard"
@@ -35,6 +36,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/rift_hound
 	name = "裂隙猎犬"
 	desc = "在裂隙间追逐昨日气味的猎犬。它会先记住你刚才落脚的位置，再朝那片旧坐标短距扑咬。"
+	death_line = "裂隙猎犬在旧脚印前停住，低头嗅了嗅，像是终于追上了什么；晨风吹散了它身后的裂隙。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/patrol.dmi'
 	icon_state = "rift_hound"
 	icon_living = "rift_hound"
@@ -72,6 +74,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/crystal_golem
 	name = "结晶傀儡"
 	desc = "由不应存在的矿脉凝成的庞大傀儡。它步履迟缓，却会用一次近身震地掀开整片地面。"
+	death_line = "结晶傀儡缓缓跪倒，胸口的晶体一点点暗下去，身后的矿脉重新合拢，仿佛从未被写进地图。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/giants.dmi'
 	icon_state = "crystal_golem"
 	icon_living = "crystal_golem"
@@ -103,6 +106,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/loop_mage
 	name = "循环术士"
 	desc = "他一遍遍念着同一句咒语，两次都只对着你起手时留下的旧地点落声。"
+	death_line = "最后一声回响散尽，循环术士张了张嘴，第一次没有念出下一句，身影随咒文一同淡去。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/patrol.dmi'
 	icon_state = "loop_mage"
 	icon_living = "loop_mage"
@@ -136,6 +140,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/watch_saber
 	name = "失序监察兵"
 	desc = "仍守着一纸过期命令的监察兵。他的剑扫会先在地面划出扇面，再横斩近身之人。"
+	death_line = "失序监察兵横在身前的剑锋缓缓垂下，过期命令的墨迹在火光中蜷成灰，他卸下徽记站定在风里。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/patrol.dmi'
 	icon_state = "watch_saber"
 	icon_living = "watch_saber"
@@ -161,6 +166,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/watch_bow
 	name = "失序弓手"
 	desc = "与监察兵一同留下的弓手。箭路会在放箭前亮起，提醒你离开那条直线。"
+	death_line = "失序弓手松开弓弦，那支迟迟未发的箭落回尘土；他与身旁的监察兵一同摘下早已不该佩戴的徽记。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/patrol.dmi'
 	icon_state = "watch_bow"
 	icon_living = "watch_bow"
@@ -187,6 +193,7 @@
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/agent/time_eater
 	name = "时流吞噬者"
 	desc = "把钟点与脚步声都吞进涟漪的怪物。它的环形攻击只席卷外圈，内圈三尺反而安然无恙。"
+	death_line = "时流吞噬者脚下的涟漪停止旋转，被吞去的钟点、潮汐与脚步声重新落回原处，它的身影也随之散尽。"
 	icon = 'modular_z121/spells/chronomancy/icons/commissions/giants.dmi'
 	icon_state = "time_eater"
 	icon_living = "time_eater"

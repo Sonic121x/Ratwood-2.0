@@ -41,6 +41,7 @@
 	d_type = "slash"
 	armor_penetration = 2
 	var/resolved = FALSE
+	var/death_line = "时空干扰者的轮廓在微光中舒展开来，一缕错位的因果随之归于平静。"
 
 /mob/living/simple_animal/hostile/rogue/chrono_interferer/Initialize(mapload)
 	. = ..()
@@ -195,6 +196,7 @@
 	var/datum/chrono_case/hunt_case = hunt_owner
 	var/datum/component/chronomancy/C = hunt_case?.owner
 	var/obj/effect/decal/remains/remains_obj
+	var/turf/death_turf = get_turf(src)
 	if(chapter_num == 3 && isturf(loc))
 		var/last_words = "这一次……我能回家了吗？"
 		visible_message(span_danger("[src]低声说：「[last_words]」"))
@@ -204,6 +206,10 @@
 			remains_obj = new remains_type(loc)
 		if(remains_obj)
 			show_hunt_dialogue(last_words, remains_obj)
+	else if(death_line)
+		visible_message(span_notice(death_line))
+	if(death_turf)
+		chrono_enemy_dissipate(src)
 	var/valid_chapter_three = FALSE
 	if(C && hunt_case?.side)
 		C.finish_assignment(src)
@@ -235,6 +241,7 @@
 	melee_damage_upper = 36
 	STASPD = 12
 	chapter_num = 2
+	death_line = "失控的时空猎犬伏低身子，最后一声呜咽从三个不同的年代重叠着传来，随后随风散去。"
 	attack_cooldown = 13
 	// 沃尔夫的追击间隔为 3，特殊扑杀仍沿用本章独立冷却。
 	move_cooldown = 3

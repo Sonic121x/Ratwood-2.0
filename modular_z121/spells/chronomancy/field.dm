@@ -338,6 +338,72 @@
 			wave.wake_observers(T)
 		QDEL_IN(F, duration)
 
+// 敌人被击杀后的独立消散演出：青蓝重影渐隐、裂隙合拢；不阻路、不延迟结算。
+
+/obj/effect/chrono_dissipate
+	name = "消散的时序裂隙"
+	desc = "一道正在合拢的裂隙，重影在微光中渐渐褪去。"
+	icon = 'modular_z121/spells/chronomancy/time_fx.dmi'
+	icon_state = "paradox"
+	anchored = TRUE
+	density = FALSE
+	opacity = FALSE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	layer = ABOVE_MOB_LAYER
+	alpha = 0
+
+/obj/effect/chrono_dissipate/Initialize(mapload, mob/living/source, dissipate_tint = "#74DBFF")
+	. = ..()
+	color = dissipate_tint
+	alpha = 210
+	transform = matrix().Scale(1.35)
+	animate(src, alpha = 0, transform = matrix().Scale(0.12), time = 1.2 SECONDS, easing = SINE_EASING | EASE_IN)
+	if(source && !QDELETED(source))
+		var/turf/T = get_turf(src)
+		if(T)
+			new /obj/effect/chrono_dissipate_echo(T, source, dissipate_tint, -2, 1)
+			new /obj/effect/chrono_dissipate_echo(T, source, dissipate_tint, 2, -1)
+	QDEL_IN(src, 1.2 SECONDS)
+
+/obj/effect/chrono_dissipate_echo
+	name = "褪去的重影"
+	desc = ""
+	icon = null
+	icon_state = null
+	anchored = TRUE
+	density = FALSE
+	opacity = FALSE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	layer = ABOVE_MOB_LAYER
+	alpha = 0
+
+/obj/effect/chrono_dissipate_echo/Initialize(mapload, mob/living/source, dissipate_tint = "#74DBFF", offset_x = 0, offset_y = 0)
+	. = ..()
+	if(source && !QDELETED(source))
+		appearance = new /mutable_appearance(source)
+		color = dissipate_tint
+		alpha = 170
+		layer = ABOVE_MOB_LAYER
+		mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+		pixel_x += offset_x
+		pixel_y += offset_y
+		animate(src, alpha = 0, time = 1.2 SECONDS, easing = SINE_EASING | EASE_OUT)
+	QDEL_IN(src, 1.2 SECONDS)
+
+/proc/chrono_enemy_dissipate(mob/living/source, dissipate_tint = "#74DBFF")
+	var/turf/T = get_turf(source)
+	if(!T)
+		return
+	var/nearby_dissipating = FALSE
+	for(var/obj/effect/chrono_dissipate/D in range(7, T))
+		if(!QDELETED(D))
+			nearby_dissipating = TRUE
+			break
+	if(source && !QDELETED(source))
+		new /obj/effect/chrono_dissipate(T, source, dissipate_tint)
+	if(!nearby_dissipating)
+		playsound(T, 'sound/combat/hits/onglass/glassbreak (2).ogg', 26, TRUE)
+
 /obj/effect/time_field
 	name = "时空涟漪"
 	desc = "时空技艺留下的涟漪，会随施法方式凝成不同形态。"
@@ -388,7 +454,7 @@
 		F.z121_time_wave = new(parent, null, "引力井")
 		F.next_pulse = world.time
 		F.name = "引力井"
-		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，[CHRONO_WELL_RADIUS] 格内的生物会陷入时滞（速度 −2），每秒受到 10 点钝伤。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
+		F.desc = "井边的尘土悬在半空。除施法者及其同调者外，[CHRONO_WELL_RADIUS] 格内的生物会陷入时滞（速度 −2）。穿过此处的「土归土」首目标伤害 +40 且穿甲 +1；「逆时飞弹」伤害 +40 且穿甲 +2。"
 	else if(link)
 		F.name = "空间系绳"
 		F.tether_beam = F.Beam(link, icon_state = "chain", time = duration, beam_color = "#74DBFF", alpha = 210)
@@ -440,21 +506,6 @@
 		if(world.time >= next_pulse)
 			next_pulse = world.time + 10
 			time_fx(src, "gravity")
-			var/hit_any = FALSE
-			for(var/mob/living/L in view(CHRONO_WELL_RADIUS, src))
-				if(L != maker && !chrono_attuned(maker, L) && L.stat != DEAD && time_clear(src, get_turf(L), CHRONO_WELL_RADIUS))
-					time_hit(maker, L, 10, "blunt", 0, effect_name = "引力井")
-					hit_any = TRUE
-			for(var/turf/T in view(CHRONO_WELL_RADIUS, src))
-				if(!istype(T, /turf/closed/wall) && !(locate(/obj/structure) in T))
-					continue
-				if(time_clear(src, T, CHRONO_WELL_RADIUS))
-					chrono_damage_buildings(maker, T, 10, "引力井")
-			if(hit_any && world.time >= next_message)
-				next_message = world.time + 3 SECONDS
-				visible_message(span_warning("[src]向内猛拽着周围的一切！"))
-				if(!QDELETED(maker))
-					to_chat(maker, span_notice("引力井正在牵引周围的生物。"))
 		for(var/mob/living/slow_target in view(CHRONO_WELL_RADIUS, src))
 			if(slow_target != maker && !chrono_attuned(maker, slow_target) && slow_target.stat != DEAD && !slow_target.anti_magic_check() && time_clear(src, get_turf(slow_target), CHRONO_WELL_RADIUS))
 				slow_target.apply_status_effect(/datum/status_effect/debuff/chrono_drag, 1 SECONDS)

@@ -584,6 +584,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 	time_fx(H)
 	H.visible_message(span_notice("[H]施展了[name]。"), span_notice("你施展了[name]。"))
 	C.change(committed_strain)
+	if(committed_strain > 0)
+		C.grant_verdict_lingering(H)
 	..()
 	return TRUE
 
@@ -718,13 +720,17 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 		else
 			bclass = BCLASS_BLUNT
 	var/block = victim.run_armor_check(def_zone, kind, armor_penetration = pen, damage = amount, intdamfactor = (kind == "blunt" ? 1.6 : 1), blade_dulling = bclass)
-	if(istype(victim, /mob/living/simple_animal/hostile/rogue/chrono_interferer) && amount > block)
-		var/mob/living/simple_animal/hostile/rogue/chrono_interferer/CI = victim
+	if(amount > block && (istype(victim, /mob/living/simple_animal/hostile/rogue/chrono_interferer) || istype(victim, /mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission)))
 		var/mob/living/hunt_credit = H
 		if(!ishuman(hunt_credit) && ishuman(log_attacker))
 			hunt_credit = log_attacker
 		if(hunt_credit)
-			CI.record_contribution(hunt_credit)
+			if(istype(victim, /mob/living/simple_animal/hostile/rogue/chrono_interferer))
+				var/mob/living/simple_animal/hostile/rogue/chrono_interferer/CI = victim
+				CI.record_contribution(hunt_credit)
+			else
+				var/mob/living/carbon/human/species/human/northern/deranged_knight/zizo/commission/K = victim
+				K.record_contribution(hunt_credit)
 	// 与原生命中提示一致，在结算前记录实际部位，避免致命一击后再读取目标。
 	var/limb_hit = victim.check_limb_hit(def_zone)
 	var/zone_text = victim.has_limbs && limb_hit ? "的[parse_zone(limb_hit)]" : ""
@@ -1082,6 +1088,8 @@ GLOBAL_DATUM_INIT(time_warden_traits, /datum/time_warden_traits, new)
 /datum/component/chronomancy/proc/clear_component_statuses(mob/living/carbon/human/H)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_dust_focus)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_weave)
+	H.remove_status_effect(/datum/status_effect/buff/chrono_tempo)
+	H.remove_status_effect(/datum/status_effect/buff/chrono_verdict)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_primed)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_shot_stance)
 	H.remove_status_effect(/datum/status_effect/buff/chrono_slash_stance)
