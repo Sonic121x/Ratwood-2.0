@@ -15,7 +15,7 @@
 	return landmark ? get_turf(landmark) : null
 
 /datum/quest/kill/z121_hell/populate_scroll_ui_static_data(list/data)
-	data["faction_progress_noun"] = "本波敌寇"
+	data["faction_progress_noun"] = "劫掠者"
 	data["progress_required"] = 0
 
 /datum/quest/kill/z121_hell/populate_scroll_ui_data(list/data)
@@ -35,24 +35,24 @@
 	switch(hell_phase)
 		if(Z121_HELL_WAIT)
 			wave_number = progress_current + 1
-			stage = "等待签约者携卷到场"
+			stage = "待领契之人携卷赴战"
 		if(Z121_HELL_SPAWNING)
-			stage = "敌军集结"
+			stage = "贼众正在集结"
 		if(Z121_HELL_REVEAL)
-			stage = "敌军即将现身"
+			stage = "脚步声渐近"
 		if(Z121_HELL_COMBAT)
-			stage = "交战中，共 [wave_size] 人"
+			stage = "来敌 [wave_size] 人"
 			data["progress_current"] = wave_kills
 			data["progress_required"] = wave_size
 		if(Z121_HELL_REST)
 			var/rest_seconds = rest_timer_id ? CEILING(timeleft(rest_timer_id) / 10, 1) : 0
-			stage = "已击退，休整 [rest_seconds] 秒"
-	var/wave_label = "第 [wave_number]/[Z121_HELL_WAVES] 波 · [stage]"
+			stage = "已伏诛，尚可休整 [rest_seconds] 秒"
+	var/wave_label = "第 [wave_number] 拨 · [stage]"
 	if(!hunt_timer_id)
 		// 计时尚未开始时，卷轴不会渲染倒计时栏。
 		data["title"] = "地狱突袭 · [wave_label]"
 		return
-	data["hunt_timer_label"] = "[wave_label] · 总剩余时间"
+	data["hunt_timer_label"] = "[wave_label] · 距期满尚余"
 	data["hunt_timer_seconds"] = CEILING(timeleft(hunt_timer_id) / 10, 1)
 
 /obj/item/quest_writ/z121_hell
@@ -61,7 +61,7 @@
 
 /obj/item/quest_writ/z121_hell/Initialize(mapload)
 	. = ..()
-	desc = "签约者须携此卷轴进入任务地点 [Z121_HELL_RANGE] 格内，方可迎战每一波敌军。三波攻势共限时 [Z121_HELL_LIMIT / (1 MINUTES)] 分钟，波间休整 [Z121_HELL_BREAK / (1 SECONDS)] 秒。离场不会暂停计时。"
+	desc = "卷首以朱墨写道：“每逢贼众来袭，领契之人须携此卷守在令状所指之地 [Z121_HELL_RANGE] 步之内。自头一拨逼近算起，限 [Z121_HELL_LIMIT / (1 MINUTES)] 分钟歼尽三拨来敌。两战之间仅有 [Z121_HELL_BREAK / (1 SECONDS)] 秒可供喘息，中途离去亦不宽限。”"
 
 /obj/item/quest_writ/z121_hell/process()
 	. = ..()

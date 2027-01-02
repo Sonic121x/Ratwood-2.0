@@ -51,7 +51,7 @@
 
 /datum/quest/kill/z121_hell/claim_failure_reason(mob/living/user)
 	if(get_lapse_time() < world.time || !hell_landmark())
-		return "这份地狱委托已失效，请等待台账更新。"
+		return "这份契约已作废，另择一份吧。"
 	return ..()
 
 /datum/quest/kill/z121_hell/materialize(obj/effect/landmark/quest_spawner/landmark)
@@ -59,11 +59,11 @@
 	return !materialized && landmark && landmark == hell_landmark()
 
 /datum/quest/kill/z121_hell/get_title()
-	return "击退荒岛劫掠者的三波攻势"
+	return "剿灭荒岛劫掠者"
 
 /datum/quest/kill/z121_hell/get_objective_text()
 	var/base = get_base_reward()
-	return "每波需签约者携卷到场。任务点 [Z121_HELL_RANGE] 格内有 1～2 人、3～4 人、5 人以上时，分别迎战 4、8、12 名敌人，其中四分之一获得 AI 点化和红眼。三波共限 [Z121_HELL_LIMIT / (1 MINUTES)] 分钟，波间休整 [Z121_HELL_BREAK / (1 SECONDS)] 秒。税前赏金 [base + minimum_combat_reward]～[base + 3 * minimum_combat_reward] 枚玛门币。"
+	return "斥候来报，贼众分三拨逼近，披甲老兵压阵。领契之人须携令状守住此地，半个钟头内尽歼来敌。尤须提防交锋时双目泛红之徒。依敌势强弱，赏 [base + minimum_combat_reward] 至 [base + 3 * minimum_combat_reward] 枚玛门币。"
 
 /datum/quest/kill/z121_hell/calculate_deposit()
 	return QUEST_DEPOSIT_HARD

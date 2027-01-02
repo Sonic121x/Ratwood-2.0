@@ -33,7 +33,7 @@
 /datum/quest/kill/z121_hell/proc/prepare_hell_wave(obj/effect/landmark/quest_spawner/landmark, groups)
 	var/list/places = hell_spawn_tiles(landmark)
 	if(length(places) < wave_size)
-		fail_hell("任务地点没有足够的空地让敌军现身。")
+		fail_hell("此地已无列阵之处，贼众改道了。")
 		return
 
 	var/list/squad = hell_squad(current_wave)
@@ -49,7 +49,7 @@
 			if(QDELETED(body) || QDELETED(pod) || body.loc != pod)
 				if(!QDELETED(body) && !body.z121_has_player_history())
 					qdel(body)
-				fail_hell("敌军集结失败。")
+				fail_hell("贼众尚未集结便已散去。")
 				return
 			pod.contained_atom = body
 			body.faction |= "quest"
@@ -63,23 +63,23 @@
 			body.AddComponent(/datum/component/quest_object/kill/z121_hell, src, current_wave)
 
 	if(!hell_landmark() || length(pending_pods) != wave_size)
-		fail_hell("敌军未能在任务地点集结。")
+		fail_hell("贼众并未在约定之地露面。")
 		return
 	hell_phase = Z121_HELL_REVEAL
 	for(var/obj/effect/quest_spawn/z121_hell/pod as anything in pending_pods)
 		if(QDELETED(pod) || !pod.reveal_contained())
-			fail_hell("敌军集结时失去了目标。")
+			fail_hell("贼众尚在集结，卷上的踪迹便断了。")
 			return
 	on_first_pop()
 	reveal_timer_id = addtimer(CALLBACK(src, PROC_REF(reveal_hell_wave), current_wave), QUEST_SPAWN_REVEAL_TIME, TIMER_STOPPABLE)
-	announce_to_bearer("<b>第 [current_wave]/[Z121_HELL_WAVES] 波。</b>[wave_size] 名敌寇将在 [QUEST_SPAWN_REVEAL_TIME / (1 SECONDS)] 秒后现身！")
+	announce_to_bearer("<b>第 [current_wave] 拨贼众逼近了！</b>听脚步声，约有 [wave_size] 人，再过 [QUEST_SPAWN_REVEAL_TIME / (1 SECONDS)] 秒就到眼前！")
 
 /datum/quest/kill/z121_hell/proc/reveal_hell_wave(wave_number)
 	if(wave_number != current_wave || hell_phase != Z121_HELL_REVEAL || failed || complete)
 		return
 	reveal_timer_id = null
 	if(!hell_landmark())
-		fail_hell("任务地点已失效。")
+		fail_hell("卷上的路标已褪去，贼众再无踪迹。")
 		return
 	var/list/bodies = list()
 	var/threat_points = 0
@@ -91,25 +91,25 @@
 		pod.finish_reveal(body)
 		bodies |= body
 	if(length(bodies) != wave_size)
-		fail_hell("本波敌军未能全部现身。")
+		fail_hell("来敌中有几人不知去向，卷轴再也寻不到他们。")
 		return
 	pending_pods.Cut()
 	// 移到地面可能触发机关，最后一人落地后再核对整波。
 	for(var/mob/living/carbon/human/body as anything in bodies)
 		if(!is_wave_member(body) || !isturf(body.loc) || body.stat == DEAD)
-			fail_hell("敌军现身时失去了目标。")
+			fail_hell("两军尚未接阵，卷上的踪迹便断了。")
 			return
 		threat_points += initial_threat_point(body.type)
 	var/enlightened_count = z121_enlighten_wave(bodies)
 	if(enlightened_count != wave_size / 4)
-		fail_hell("本波敌军未能完成点化。")
+		fail_hell("来敌与斥候所报不符，卷轴认不出那些红眼的凶徒。")
 		return
 	if(!record_wave_reward(wave_number, threat_points, enlightened_count))
-		fail_hell("本波赏金无法登记。")
+		fail_hell("卷上记载赏金的字迹已模糊难辨。")
 		return
 	hell_phase = Z121_HELL_COMBAT
 	quest_scroll?.update_quest_text()
-	announce_to_bearer("敌军中有 [enlightened_count] 人受到点化，交战时留意他们眼中的红光。")
+	announce_to_bearer("卷轴低语道：“这拨人里有 [enlightened_count] 个狠角色。交手时，留神他们眼里的红光。”")
 
 // 普通击杀委托把删除也视为击杀。这里只接受本波首次死亡，防止清理或移除目标时推进波次。
 /datum/component/quest_object/kill/z121_hell
@@ -138,11 +138,11 @@
 	counted = TRUE
 	var/datum/quest/kill/z121_hell/contract = quest_ref?.resolve()
 	if(contract && contract.current_wave == wave_number && !contract.failed && !contract.complete)
-		addtimer(CALLBACK(contract, TYPE_PROC_REF(/datum/quest/kill/z121_hell, fail_hell), "本波敌军中有目标意外消失。"), 0)
+		addtimer(CALLBACK(contract, TYPE_PROC_REF(/datum/quest/kill/z121_hell, fail_hell), "有贼人脱了身，卷轴再也寻不到他的踪迹。"), 0)
 
 /datum/component/quest_object/kill/z121_hell/on_mob_examine(datum/source, mob/user, list/examine_list)
 	var/datum/quest/kill/z121_hell/contract = quest_ref?.resolve()
 	if(counted || !contract || contract.current_wave != wave_number || contract.hell_phase != Z121_HELL_COMBAT)
 		return
 	if(contract.quest_scroll && get_atom_on_turf(contract.quest_scroll, /mob/living) == user)
-		examine_list += span_notice("这是地狱突袭契约第 [wave_number] 波的目标！")
+		examine_list += span_notice("你认出了此人，正是契约上要剿杀的荒岛劫掠者之一。")

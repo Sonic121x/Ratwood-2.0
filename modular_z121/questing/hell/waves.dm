@@ -26,7 +26,7 @@
 		return
 	var/obj/effect/landmark/quest_spawner/landmark = hell_landmark()
 	if(!landmark)
-		fail_hell("任务地点已失效。")
+		fail_hell("卷上的路标已褪去，贼众再无踪迹。")
 		return
 	if(hell_phase != Z121_HELL_WAIT)
 		return
@@ -62,7 +62,7 @@
 	hunt_timer_id = addtimer(CALLBACK(src, PROC_REF(on_hunt_timeout)), Z121_HELL_LIMIT, TIMER_STOPPABLE)
 	hunt_warn_2m_id = addtimer(CALLBACK(src, PROC_REF(warn_hunt_time_left), "两分钟"), Z121_HELL_LIMIT - (2 MINUTES), TIMER_STOPPABLE)
 	hunt_warn_30s_id = addtimer(CALLBACK(src, PROC_REF(warn_hunt_time_left), "三十秒"), Z121_HELL_LIMIT - (30 SECONDS), TIMER_STOPPABLE)
-	announce_to_bearer("<b>已抵达地狱突袭地点。</b>三波攻势共限时 [Z121_HELL_LIMIT / (1 MINUTES)] 分钟，离场期间仍会计时。")
+	announce_to_bearer("<b>卷轴在你手中微微发烫。</b>贼众已近，须在 [Z121_HELL_LIMIT / (1 MINUTES)] 分钟内歼尽三拨来敌。即便离开此地，契约也不宽限。")
 
 /datum/quest/kill/z121_hell/proc/hell_target_died(wave_number)
 	if(complete || failed || current_wave != wave_number || hell_phase != Z121_HELL_COMBAT)
@@ -75,11 +75,11 @@
 	if(current_wave == Z121_HELL_WAVES)
 		hell_phase = Z121_HELL_FINISHED
 		mark_complete()
-		announce_to_bearer("<b>三波敌寇已尽数击退！</b>请将卷轴交回大契约台账，领取税前赏金 [reward_amount] 枚玛门币及押金。")
+		announce_to_bearer("<b>最后一名劫掠者倒下了，卷轴也随之沉寂。</b>凭此卷到大契约台账领赏，取回押金。卷上记下的赏金共 [reward_amount] 枚玛门币，尚未扣税。")
 		return
 	hell_phase = Z121_HELL_REST
 	rest_timer_id = addtimer(CALLBACK(src, PROC_REF(end_hell_rest), current_wave), Z121_HELL_BREAK, TIMER_STOPPABLE)
-	announce_to_bearer("第 [current_wave] 波已击退。休整 [Z121_HELL_BREAK / (1 SECONDS)] 秒后，请携卷留在任务地点 [Z121_HELL_RANGE] 格内迎战下一波。")
+	announce_to_bearer("第 [current_wave] 拨贼众已伏诛。且莫收刀，只有 [Z121_HELL_BREAK / (1 SECONDS)] 秒可供喘息。携卷守在令状所指之地 [Z121_HELL_RANGE] 步之内，准备迎敌。")
 
 /datum/quest/kill/z121_hell/proc/end_hell_rest(wave_number)
 	if(hell_phase != Z121_HELL_REST || wave_number != current_wave || failed || complete)
@@ -88,18 +88,18 @@
 	hell_phase = Z121_HELL_WAIT
 	hell_check_arrival()
 	if(hell_phase == Z121_HELL_WAIT)
-		announce_to_bearer("休整结束。请携卷返回任务地点 [Z121_HELL_RANGE] 格内，余下时限仍在倒数。")
+		announce_to_bearer("卷轴催促道：“速携我返回令状所指之地 [Z121_HELL_RANGE] 步之内，莫让余党逃了！”")
 
 /datum/quest/kill/z121_hell/on_hunt_timeout()
 	hunt_timer_id = null
-	fail_hell("三十分钟已过，余下的敌寇逃脱了。")
+	fail_hell("半个钟头已过，余下的劫掠者已逃之夭夭。")
 
 /datum/quest/kill/z121_hell/proc/fail_hell(reason)
 	if(QDELETED(src) || complete || failed)
 		return
 	failed = TRUE
 	hell_phase = Z121_HELL_FINISHED
-	announce_to_bearer("<b>地狱突袭契约失效。</b>[reason]卷轴碎裂，押金将按原有规则退还。")
+	announce_to_bearer("[reason]<b>卷轴碎裂，此契作废。</b>押金依约退还。")
 	// 未完成的卷轴在销毁时自行处理退款和任务删除。主动放弃由台账先解绑。
 	if(!QDELETED(quest_scroll) && quest_scroll.assigned_quest == src)
 		qdel(quest_scroll)
